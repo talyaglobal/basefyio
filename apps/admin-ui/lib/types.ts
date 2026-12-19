@@ -817,12 +817,16 @@ export interface SqlResult {
     ok: boolean;
     rowCount: number | null;
     error?: string;
+    /** Not run: the SQL guard refuses it (GRANT, REVOKE, …); `error` says why (#24). */
+    skipped?: boolean;
     line?: number;
     capped?: boolean;
     duration: number;
   }[];
   succeeded?: number;
   failed?: number;
+  /** Statements the SQL guard refused, listed in `statements` with `skipped: true` (#24). */
+  skipped?: number;
 }
 
 export interface ApiError {

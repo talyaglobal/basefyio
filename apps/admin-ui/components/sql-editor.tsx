@@ -10,6 +10,7 @@ import { api } from '@/lib/api';
 import { rowsForJson } from '@/lib/result-json';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { countOf } from '@/lib/utils';
+import { separateRunSummary, separateRunToast, skippedStatements, statementOutcome } from '@/lib/sql-separate-run';
 import type { SqlResult } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
@@ -326,9 +327,8 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           ? { separateStatements: true, runId }
           : { page, limit: 100, countTotal: page === 1, runId },
       );
-      if (data.mode === 'separate' && data.failed) {
-        toast.warning(`${data.failed} of ${(data.statements ?? []).length} statements failed; the others ran.`);
-      }
+      const separateNote = data.mode === 'separate' ? separateRunToast(data) : null;
+      if (separateNote) toast.warning(separateNote);
       // Only page 1 counts rows; later pages carry the count forward.
       if (page > 1 && data.total == null && result?.total != null) {
         data.total = result.total;
@@ -627,7 +627,7 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
         </label>
         <span>
           {separateStatements
-            ? 'Each statement commits on its own; a failing one is reported and the next still runs.'
+            ? 'Each statement commits on its own; a failing one is reported and the next still runs. GRANT, REVOKE and other statements the editor refuses are skipped and listed.'
             : 'The script runs as one transaction: if any statement fails, none of it is kept.'}
         </span>
       </div>
@@ -861,21 +861,50 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
           {result.mode === 'separate' && result.statements ? (
             // Run separately: every statement with its outcome, in order (#325).
             <div className="space-y-4" data-testid="sql-statement-results">
-              <div className="text-xs font-medium">
-                {result.succeeded ?? 0} succeeded · {result.failed ?? 0} failed
-              </div>
+              <div className="text-xs font-medium">{separateRunSummary(result)}</div>
+              {(() => {
+                // Statements the SQL guard refused were not sent to the database (#24).
+                const { items, reasons } = skippedStatements(result);
+                if (!items.length) return null;
+                return (
+                  <div
+                    className="space-y-2 rounded-md border border-warning-border bg-warning-subtle p-3 text-xs text-warning-text"
+                    data-testid="sql-skipped-statements"
+                  >
+                    <div className="font-medium">
+                      Skipped {countOf(items.length, 'statement')}: the SQL editor does not run them
+                    </div>
+                    <ul className="space-y-0.5">
+                      {items.map((st) => (
+                        <li key={st.index}>
+                          Statement {st.index}
+                          {st.line ? ` (line ${st.line})` : ''}
+                          <span className="ml-2 font-mono">{st.statement}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {reasons.map((reason) => (
+                      <p key={reason} className="whitespace-pre-wrap">{reason}</p>
+                    ))}
+                  </div>
+                );
+              })()}
               {(() => {
                 let okIdx = 0;
                 return result.statements.map((st) => {
                   const rs = st.ok ? result.resultSets?.[okIdx++] : undefined;
+                  const outcome = statementOutcome(st);
+                  const tone =
+                    outcome === 'ok' ? 'text-muted-foreground' : outcome === 'skipped' ? 'text-warning-text' : 'text-destructive';
                   return (
                     <div key={st.index} className="space-y-1">
-                      <div className={`text-xs font-medium ${st.ok ? 'text-muted-foreground' : 'text-destructive'}`}>
+                      <div className={`text-xs font-medium ${tone}`}>
                         Statement {st.index}
-                        {st.line ? ` (line ${st.line})` : ''} · {st.ok ? (st.rowCount != null ? countOf(st.rowCount, 'row') : 'executed') : 'failed'}
+                        {st.line ? ` (line ${st.line})` : ''} ·{' '}
+                        {outcome === 'ok' ? (st.rowCount != null ? countOf(st.rowCount, 'row') : 'executed') : outcome}
                         <span className="ml-2 font-mono font-normal">{st.statement}</span>
                       </div>
-                      {!st.ok && <div className="whitespace-pre-wrap text-xs text-destructive">{st.error}</div>}
+                      {outcome === 'failed' && <div className="whitespace-pre-wrap text-xs text-destructive">{st.error}</div>}
                       {rs?.fields?.length ? renderResultTable(rs.fields, rs.rows) : null}
                     </div>
                   );

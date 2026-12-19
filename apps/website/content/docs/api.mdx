@@ -381,7 +381,7 @@ The SQL guard checks the whole script before anything runs, and answers `400` wi
 
 With only the anon key, a statement that names a `SECURITY DEFINER` function answers `403`, as the same call through `/rest/v1/rpc` does: such a function runs as its owner, outside row-level security. Call it with a signed-in user's token or the service key, or open that one function to `anon` (`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;` over the direct database connection).
 
-A script runs as one transaction: if any statement fails, none of it is kept. Send `"separateStatements": true` (the SQL editor's *Run statements separately* switch) to run each statement on its own; a failing statement is reported and the next one still runs. A statement is stopped after 30 seconds. Full list: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+A script runs as one transaction: if any statement fails, none of it is kept. Send `"separateStatements": true` (the SQL editor's *Run statements separately* switch) to run each statement on its own; a failing statement is reported and the next one still runs, and a statement the SQL guard refuses (`GRANT`, `REVOKE`, …) is skipped and listed instead of refusing the whole script. A statement is stopped after 30 seconds. Full list: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
 
 ## Platform health
 

@@ -77,10 +77,17 @@ the first error. With `separateStatements: true` (the SQL editor's *Run statemen
 switch) each statement runs on its own, in order, and commits by itself; a failing statement is
 reported and the next one still runs. The script is split on top-level semicolons (dollar-quoted
 bodies and `BEGIN ATOMIC` blocks stay whole), at most 500 statements. The response is `200` with
-`mode: "separate"`, `succeeded`, `failed` and `statements: [{ index, statement, ok, rowCount,
-error?, line?, duration }]`; `resultSets` holds the outputs of the statements that succeeded, in
-order. A transaction the script opens and does not close is rolled back at the end. The guard
-still checks the whole script before anything runs.
+`mode: "separate"`, `succeeded`, `failed`, `skipped` and `statements: [{ index, statement, ok,
+skipped?, rowCount, error?, line?, duration }]`; `resultSets` holds the outputs of the statements
+that succeeded, in order. A transaction the script opens and does not close is rolled back at the end.
+
+The guard reads every statement before anything runs. In this mode a statement it refuses (`GRANT`,
+`REVOKE`, `ALTER DEFAULT PRIVILEGES`, `COPY`, …) is **skipped**, never sent to the database, and listed
+with `skipped: true` and the refusal in `error`; the other statements run, so a migration bundle with
+`GRANT` lines works in the editor (run the grants over the direct connection). Two cases still refuse
+the whole script with `400`: `SET ROLE` / `SET SESSION AUTHORIZATION` (skipping them would run the rest
+with more privilege than written), and anything the guard finds in the remaining statements read
+together. Without `separateStatements` one refused statement refuses the whole script, as before.
 
 ## Limits
 
