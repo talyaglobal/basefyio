@@ -189,7 +189,7 @@ The API applies its versioned schema migrations on every start (`prisma migrate 
 
 ## Monitoring
 
-- `GET /api/health` — always 200; read `status` (`ok` or `degraded`) and `checks.email`.
+- `GET /api/health` — public, no key, always 200; read `status` (`ok` or `degraded`), `release.version` and the one-word `checks` (email, database, redis, keycloak, storage, documentStore, bus). `GET /api/health/ready` answers 503 while the database is down or the API is draining. See [Platform health](/docs/api#platform-health).
 - `GET /api/metrics` — Prometheus text, published only when `METRICS_TOKEN` is set and sent as a bearer token.
 - `GET /api/v1/projects/:id/data-engine/health` (anon key) — whether the document store is reachable.
 - `docker compose ps` — every stateful service has a health check; the API waits for them at start.

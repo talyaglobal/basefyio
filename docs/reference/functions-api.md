@@ -384,7 +384,7 @@ A function sees the project's secrets plus these variables, which a secret canno
 | `HTTP_PROXY`, `HTTPS_PROXY` (and lower case) | the egress proxy, with a credential scoped to the project |
 | `BASEFYIO_DB_URL` | the project's database, set only while the [database path](#database-path) is on; `SUPABASE_DB_URL` too with Supabase compatibility on |
 
-Secret names starting with `BASEFYIO_`, `BF_`, `SUPABASE_` or `DENO_` are reserved. A change to
+Secret names starting with `BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`, `NODE_`, `NPM_`, `LD_`, `DYLD_`, `RUST_`, `MALLOC_`, `GLIBC_` or `SSL_CERT_`, and process names such as `PATH`, `HOME`, `TMPDIR` and `HTTP_PROXY`, are reserved. A change to
 a secret, a key or the egress list reaches the function on its next call.
 
 ## Secrets

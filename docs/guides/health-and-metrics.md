@@ -22,7 +22,8 @@ curl -s https://api.<your-domain>/api/health
     "redis": { "state": "ok" },
     "keycloak": { "state": "ok" },
     "storage": { "state": "ok" },
-    "documentStore": { "state": "skipped" }
+    "documentStore": { "state": "skipped" },
+    "bus": { "state": "skipped" }
   }
 }
 ```
@@ -34,7 +35,7 @@ curl -s https://api.<your-domain>/api/health
 - `checks.email.state` is one of `unchecked` (not probed yet), `ok`, `failing` (the provider
   rejected a send) or `not-configured` (no mail key at all). Password resets, verification
   codes and team invitations depend on it.
-- `checks.database`, `redis`, `keycloak`, `storage` and `documentStore` are probed on every
+- `checks.database`, `redis`, `keycloak`, `storage`, `documentStore` and `bus` (the message bus) are probed on every
   call with a one-second limit each (`SELECT 1`, `PING`, Keycloak's `/health/ready`, MinIO's
   `/minio/health/live`, the document engine's own ping). Each is `ok`, `failing` or `skipped`
   (not configured on this install). Any `failing` check makes `status` `degraded`.
