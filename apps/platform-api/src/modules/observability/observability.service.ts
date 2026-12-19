@@ -334,7 +334,7 @@ export class ObservabilityService {
     const alerts = await this.prisma.rootAlert.findMany({
       where: rootAlertStatusWhere(status),
       orderBy: { createdAt: 'desc' },
-      take: Math.min(Math.max(Number.isFinite(limit) ? limit : 100, 1), 200),
+      take: Math.min(Math.max(limit, 1), 200),
     });
     const resolverIds = [...new Set(alerts.map((a) => a.resolvedById).filter((id): id is string => !!id))];
     const resolvers = resolverIds.length

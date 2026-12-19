@@ -39,7 +39,8 @@ export class ObservabilityController {
   @Get('root-alerts')
   @RequireManagementPermission('canViewRootAlerts')
   async listRootAlerts(@Query('limit') limit?: string, @Query('status') status?: string) {
-    const take = limit ? Number(limit) : 100;
+    const n = limit ? Math.floor(Number(limit)) : 100;
+    const take = Number.isFinite(n) ? n : 100;
     const filter = parseRootAlertStatus(status);
     // No `status`: the plain array an older dashboard expects during a rollout (open alerts).
     if (status === undefined) return this.observability.listRootAlerts(take, filter);
