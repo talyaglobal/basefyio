@@ -40,6 +40,7 @@ import {
   withFragmentParams,
 } from './oauth-return.util';
 import { revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
+import { REFRESH_REUSE_REVOKE_ENV, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
   optionalKeycloakLookup,
@@ -1802,7 +1803,7 @@ export class ProjectSdkAuthService {
       grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken,
     });
 
-    try {
+    const call = async () => {
       const { data } = await firstValueFrom(
         this.http.post(tokenUrl, params.toString(), {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -1815,10 +1816,33 @@ export class ProjectSdkAuthService {
         expiresIn: data.expires_in,
         ...(typeof data.id_token === 'string' ? { idToken: data.id_token as string } : {}),
       };
+    };
+
+    try {
+      // Single-use refresh tokens: a grace window for concurrent refreshes, and reuse after it
+      // ends the session (#445, see refresh-reuse.ts).
+      return await refreshWithReuseDetection(realmName, refreshToken, call, {
+        store: this.reuseStore(),
+        endSession: async (sid) => {
+          await this.keycloak.revokeUserSession(realmName, sid);
+          await revokeSessions(this.redis.durable(), realmName, [sid]);
+        },
+        revokeOnReuse: !this.switchedOff(REFRESH_REUSE_REVOKE_ENV),
+        warn: (msg) => this.logger.warn(msg),
+      });
     } catch (err) {
       // A 5xx is not a verdict on the refresh token either: never end the session on it.
       rethrowIfKeycloakDown(err);
       throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+  }
+
+  /** The cache Redis for refresh-token rotation records, or null when there is none (tests). */
+  private reuseStore(): ReuseStore | null {
+    try {
+      return (this.redis?.getClient?.() as unknown as ReuseStore) ?? null;
+    } catch {
+      return null;
     }
   }
 
