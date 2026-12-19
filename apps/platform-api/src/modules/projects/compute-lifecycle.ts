@@ -29,6 +29,15 @@ export interface FinalDumpStorage {
   ensurePlatformBucket(bucket: string): Promise<void>;
   putPlatformObjectStream(bucket: string, key: string, stream: Readable): Promise<void>;
   statObjectIn(bucket: string, key: string): Promise<{ size: number } | null>;
+  removePlatformObject(bucket: string, key: string): Promise<void>;
+}
+
+/** A pg_dump that runs longer than this is killed and the purge fails (it is retried later). */
+const DEFAULT_FINAL_DUMP_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+
+function finalDumpTimeoutMs(): number {
+  const n = Number(process.env.COMPUTE_FINAL_DUMP_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_FINAL_DUMP_TIMEOUT_MS;
 }
 
 export interface FinalDumpInput {
@@ -55,12 +64,16 @@ type PgTool = (cmd: string, args: string[], o: RunOptions) => Promise<{ stdout: 
  * storage: nothing is written to the pod's disk (its writable paths are small emptyDirs, and a
  * dump can be gigabytes). The bytes are counted on the way; the stored object must be read back
  * with exactly that size, or this throws and the purge stops (the project stays in the trash).
+ * pg_dump is killed after COMPUTE_FINAL_DUMP_TIMEOUT_MS (default 2 h). A killed or failed pg_dump
+ * still ends its stdout normally, so on any failure the object just written is removed (best
+ * effort, logged): only verified dumps stay in the bucket.
  */
 export async function takeFinalDump(
   storage: FinalDumpStorage,
   input: FinalDumpInput,
   run: PgTool = runPgTool,
   now: Date = new Date(),
+  log: (msg: string) => void = () => undefined,
 ): Promise<FinalDump> {
   const key = getBackupKey();
   const stamp = now.toISOString().replace(/[:.]/g, '-');
@@ -80,9 +93,17 @@ export async function takeFinalDump(
 
   await storage.ensurePlatformBucket(FINAL_DUMP_BUCKET);
   let bytes = 0;
+  const discard = async () => {
+    try {
+      await storage.removePlatformObject(FINAL_DUMP_BUCKET, objectKey);
+    } catch (err: any) {
+      log(`could not remove the unverified final dump ${FINAL_DUMP_BUCKET}/${objectKey}: ${err?.message ?? err}`);
+    }
+  };
   try {
     await run('pg_dump', args, {
       env,
+      timeoutMs: finalDumpTimeoutMs(),
       sink: async (stdout) => {
         const counter = new Transform({
           transform(chunk: Buffer, _enc, cb) {
@@ -98,11 +119,22 @@ export async function takeFinalDump(
       },
     });
   } catch (err: any) {
+    await discard();
     throw new Error(`final dump of ${input.dbName} failed: ${dumpFailureReason(err, [input.login.password, ...(input.secrets ?? [])])}`);
   }
-  if (bytes === 0) throw new Error(`final dump of ${input.dbName} is empty`);
-  const stored = await storage.statObjectIn(FINAL_DUMP_BUCKET, objectKey);
+  if (bytes === 0) {
+    await discard();
+    throw new Error(`final dump of ${input.dbName} is empty`);
+  }
+  let stored: { size: number } | null;
+  try {
+    stored = await storage.statObjectIn(FINAL_DUMP_BUCKET, objectKey);
+  } catch (err) {
+    await discard();
+    throw err;
+  }
   if (!stored || Number(stored.size) !== bytes) {
+    await discard();
     throw new Error(`final dump of ${input.dbName} could not be read back from ${FINAL_DUMP_BUCKET}/${objectKey}`);
   }
   return { bucket: FINAL_DUMP_BUCKET, key: objectKey, size: bytes, encrypted: !!key };

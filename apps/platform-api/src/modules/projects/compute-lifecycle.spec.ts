@@ -48,8 +48,66 @@ describe('takeFinalDump: streamed, never on the pod disk', () => {
         const size = storedSize ? storedSize(n) : n;
         return size === null ? null : { size };
       }),
+      removePlatformObject: jest.fn(async (_b: string, key: string) => {
+        objects.delete(key);
+      }),
     };
   }
+
+  describe('review 2, item 2: timeout and no unverified object left behind', () => {
+    it('pg_dump runs with a timeout: 2 h by default, COMPUTE_FINAL_DUMP_TIMEOUT_MS when set', async () => {
+      const prev = process.env.COMPUTE_FINAL_DUMP_TIMEOUT_MS;
+      try {
+        delete process.env.COMPUTE_FINAL_DUMP_TIMEOUT_MS;
+        const run = pgDump(['PGDMP']);
+        await takeFinalDump(storage(), input, run as any);
+        expect((run.mock.calls[0] as any)[2].timeoutMs).toBe(2 * 60 * 60 * 1000);
+        process.env.COMPUTE_FINAL_DUMP_TIMEOUT_MS = '60000';
+        const run2 = pgDump(['PGDMP']);
+        await takeFinalDump(storage(), input, run2 as any);
+        expect((run2.mock.calls[0] as any)[2].timeoutMs).toBe(60000);
+      } finally {
+        if (prev === undefined) delete process.env.COMPUTE_FINAL_DUMP_TIMEOUT_MS;
+        else process.env.COMPUTE_FINAL_DUMP_TIMEOUT_MS = prev;
+      }
+    });
+
+    it('a pg_dump that dies or times out after writing part of the stream: the partial object is removed', async () => {
+      const st = storage();
+      const dying = jest.fn(async (_c: string, _a: string[], o: any) => {
+        await o.sink(Readable.from([Buffer.from('PGDMP-half')]));
+        throw new PgToolError('pg_dump', null as any, 'timed out');
+      });
+      await expect(takeFinalDump(st, input, dying as any)).rejects.toThrow(/final dump of kb_shop failed/);
+      expect(st.removePlatformObject).toHaveBeenCalledTimes(1);
+      expect(st.objects.size).toBe(0);
+    });
+
+    it('a size mismatch or an empty dump: the object is removed too, and the error still surfaces', async () => {
+      const mismatch = storage((n) => n - 1);
+      await expect(takeFinalDump(mismatch, input, pgDump(['PGDMP']) as any)).rejects.toThrow(/could not be read back/);
+      expect(mismatch.removePlatformObject).toHaveBeenCalledTimes(1);
+      expect(mismatch.objects.size).toBe(0);
+      const empty = storage();
+      await expect(takeFinalDump(empty, input, pgDump([]) as any)).rejects.toThrow(/is empty/);
+      expect(empty.removePlatformObject).toHaveBeenCalledTimes(1);
+    });
+
+    it('a failing removal is only logged; the dump error is what the purge sees', async () => {
+      const st = storage((n) => n - 1);
+      st.removePlatformObject.mockRejectedValueOnce(new Error('s3 down'));
+      const log = jest.fn();
+      await expect(takeFinalDump(st, input, pgDump(['PGDMP']) as any, undefined, log)).rejects.toThrow(/could not be read back/);
+      expect(log).toHaveBeenCalledWith(expect.stringMatching(/could not remove .*s3 down/));
+    });
+
+    it('a verified dump is kept', async () => {
+      const st = storage();
+      await takeFinalDump(st, input, pgDump(['PGDMP']) as any);
+      expect(st.removePlatformObject).not.toHaveBeenCalled();
+      expect(st.objects.size).toBe(1);
+    });
+  });
 
   it('pg_dump stdout goes straight to object storage (no -f file), with the admin login only in the environment', async () => {
     const run = pgDump(['PGDMP', '-body-']);

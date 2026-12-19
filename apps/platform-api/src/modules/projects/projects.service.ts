@@ -3979,7 +3979,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       dbName: project.dbName,
       login,
       secrets: project.dbPassword ? [project.dbPassword] : [],
-    });
+    }, undefined, undefined, (msg) => this.logger.warn(msg));
     this.logger.log(`Final dump of "${project.dbName}" stored: ${dump.bucket}/${dump.key} (${dump.size} bytes)`);
     assertHeld();
     const { retained } = await this.infra.purgeCompute(project.id, cluster);

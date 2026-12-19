@@ -227,6 +227,9 @@ describe('purge', () => {
         dbName: 'kb_shop',
         login: { host: HOST, port: 5432, user: 'postgres', password: 'adminpw' },
       }),
+      undefined,
+      undefined,
+      expect.any(Function), // the log for an unverified dump that could not be removed
     );
   });
 
