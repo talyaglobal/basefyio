@@ -69,9 +69,9 @@
       "file": "realtime-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 102854,
-      "capturedAt": "2026-12-16T09:17:00.645Z",
-      "platformVersion": "5.7.35"
+      "bytes": 97026,
+      "capturedAt": "2026-12-19T05:30:31.384Z",
+      "platformVersion": "5.12.36"
     },
     {
       "name": "backup",
@@ -169,9 +169,9 @@
       "file": "realtime-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 92896,
-      "capturedAt": "2026-12-16T09:18:46.401Z",
-      "platformVersion": "5.7.35"
+      "bytes": 84896,
+      "capturedAt": "2026-12-19T05:32:20.117Z",
+      "platformVersion": "5.12.36"
     },
     {
       "name": "backup",
