@@ -369,7 +369,10 @@ describe('open streams are checked again, per project', () => {
     expect(b.end).not.toHaveBeenCalled();
     expect(inspector.end).not.toHaveBeenCalled();
     // The inspector (dashboard) is not a public stream and is never looked at.
-    expect(prisma.project.findMany.mock.calls[1][0].where.id.in.sort()).toEqual(['p1', 'p2']);
+    const where = prisma.project.findMany.mock.calls[1][0].where;
+    expect(where.id.in.sort()).toEqual(['p1', 'p2']);
+    // Only projects with the switch on are read.
+    expect(where.modules).toEqual({ path: [CHANNEL_ACCESS_MODULE_KEY, 'enabled'], equals: true });
   });
 
   it('a presence member the rules no longer allow is closed; a table-only stream costs no query', async () => {

@@ -33,7 +33,7 @@ import { WalSourceService } from './wal/wal-source.service';
 import { WalPublicationService } from './wal/wal-publication.service';
 import { RedisService } from '../redis/redis.service';
 import { isRevoked } from '../../common/auth/session-revocation';
-import { channelAccessFromModules, channelActorOf, firstDenied } from './realtime-channel-access';
+import { CHANNEL_ACCESS_MODULE_KEY, channelAccessFromModules, channelActorOf, firstDenied } from './realtime-channel-access';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -367,8 +367,14 @@ export class RealtimeDataService {
     if (watched.length === 0) return 0;
     let modules: Map<string, unknown>;
     try {
+      // Only projects with the switch on come back (and only their modules are read); with it off
+      // everywhere the answer is empty. The query itself stays: a switch turned on after a stream
+      // opened is known only to the replica that wrote it.
       const rows = await this.prisma.project.findMany({
-        where: { id: { in: [...new Set(watched.map((s) => s.projectId))] } },
+        where: {
+          id: { in: [...new Set(watched.map((s) => s.projectId))] },
+          modules: { path: [CHANNEL_ACCESS_MODULE_KEY, 'enabled'], equals: true },
+        },
         select: { id: true, modules: true },
       });
       modules = new Map(rows.map((r) => [r.id, r.modules]));
