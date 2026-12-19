@@ -169,6 +169,10 @@ export class ProjectSdkAuthController {
 </body></html>`;
   }
 
+  /**
+   * Mail a password reset code. Same answer whether or not the address has an account; 429 after
+   * three requests for one address (or twenty from one IP) in an hour (#563).
+   */
   @Post('forgot-password')
   async forgotPassword(
     @Req() req: Request,
@@ -179,7 +183,7 @@ export class ProjectSdkAuthController {
       throw new BadRequestException('Field "email" is required');
     }
     await this.assertHuman(req, projectId, body);
-    return this.sdkAuth.forgotPassword(projectId, body.email);
+    return this.sdkAuth.forgotPassword(projectId, body.email, this.clientIp(req));
   }
 
   @Post('reset-password')
@@ -201,6 +205,7 @@ export class ProjectSdkAuthController {
     return this.sdkAuth.resetPassword(projectId, otp, body.newPassword, body.email);
   }
 
+  /** Mail a sign-in link; limited like forgot-password (#563). */
   @Post('magic-link')
   async sendMagicLink(
     @Req() req: Request,
@@ -208,7 +213,7 @@ export class ProjectSdkAuthController {
   ) {
     const { projectId } = this.getPayload(req);
     await this.assertHuman(req, projectId, body);
-    return this.sdkAuth.sendMagicLink(projectId, body.email);
+    return this.sdkAuth.sendMagicLink(projectId, body?.email, this.clientIp(req));
   }
 
   @Post('magic-link/verify')

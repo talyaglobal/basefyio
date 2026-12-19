@@ -234,7 +234,13 @@ export class ProjectSdkAuthService {
         .catch(() => null);
       const known = classifyKeycloakUserError(err, { password: data.password, passwordPolicy: policies?.passwordPolicy });
       if (known?.status === 409) throw new ConflictException({ message: known.message, code: known.code });
-      if (known) throw new BadRequestException({ message: known.message, code: known.code });
+      if (known) {
+        throw new BadRequestException({
+          message: known.message,
+          code: known.code,
+          ...(known.field ? { details: { field: known.field } } : {}),
+        });
+      }
       this.logger.error(`Sign-up on ${projectId}: Keycloak refused the new user: ${err?.message ?? err}`);
       throw new InternalServerErrorException('Could not create the user right now; please try again');
     }
@@ -644,9 +650,61 @@ export class ProjectSdkAuthService {
     return { message: 'Email verified successfully' };
   }
 
-  /** Re-sends per address and hour, and per client IP and hour, for verify-email/resend. */
+  /**
+   * Mails per address and hour, and per client IP and hour, for each route that mails a code or
+   * link to an address the caller names (verify-email/resend, forgot-password, magic-link).
+   */
   static readonly RESEND_PER_ADDRESS_PER_HOUR = 3;
   static readonly RESEND_PER_IP_PER_HOUR = 20;
+
+  /**
+   * Counts one request to mail `kind` to `address` (and from `clientIp`) and answers which limit
+   * it went over, if any. The address is counted normalised (trimmed, lower case) and whether or
+   * not an account holds it, so a 429 reveals nothing about accounts (#563). Each kind has its own
+   * counters; the GoTrue routes share them with the SDK routes that send the same mail.
+   */
+  async overMailLimit(
+    kind: 'verify_resend' | 'reset_send' | 'magic_send',
+    projectId: string,
+    address: string,
+    clientIp?: string,
+  ): Promise<'address' | 'ip' | null> {
+    const hit = async (key: string, limit: number) => {
+      const n = await this.redis.incr(key);
+      if (n === 1) await this.redis.expire(key, 3600);
+      return n > limit;
+    };
+    if (await hit(`${kind}:${projectId}:${this.emailHash(address)}`, ProjectSdkAuthService.RESEND_PER_ADDRESS_PER_HOUR)) {
+      return 'address';
+    }
+    if (clientIp && (await hit(`${kind}_ip:${projectId}:${clientIp}`, ProjectSdkAuthService.RESEND_PER_IP_PER_HOUR))) {
+      return 'ip';
+    }
+    return null;
+  }
+
+  /** The SDK routes' 429 for {@link overMailLimit}: same body for known and unknown addresses. */
+  private async assertMailLimit(
+    kind: 'verify_resend' | 'reset_send' | 'magic_send',
+    projectId: string,
+    address: string,
+    clientIp: string | undefined,
+    what: string,
+  ): Promise<void> {
+    const over = await this.overMailLimit(kind, projectId, address, clientIp);
+    if (over === 'address') throw this.tooManyCodes(`Too many ${what} e-mails for this address. Try again later.`);
+    if (over === 'ip') throw this.tooManyCodes(`Too many ${what} e-mails. Try again later.`);
+  }
+
+  /** A trimmed address, or a 400 naming the field. */
+  private requireAddress(email: unknown): string {
+    const address = typeof email === 'string' ? email.trim() : '';
+    if (!address) throw new BadRequestException('Field "email" is required');
+    if (address.length > 320 || !address.includes('@')) {
+      throw new BadRequestException('Field "email" must be an e-mail address');
+    }
+    return address;
+  }
 
   /**
    * A new verification code for an address that signed up and has not confirmed it yet.
@@ -662,17 +720,7 @@ export class ProjectSdkAuthService {
     const project = await this.getProject(projectId);
     const answer = { message: 'If the address is waiting for verification, a new code has been sent' };
 
-    const hit = async (key: string, limit: number) => {
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 3600);
-      return n > limit;
-    };
-    if (await hit(`verify_resend:${projectId}:${this.emailHash(address)}`, ProjectSdkAuthService.RESEND_PER_ADDRESS_PER_HOUR)) {
-      throw this.tooManyCodes('Too many verification e-mails for this address. Try again later.');
-    }
-    if (clientIp && (await hit(`verify_resend_ip:${projectId}:${clientIp}`, ProjectSdkAuthService.RESEND_PER_IP_PER_HOUR))) {
-      throw this.tooManyCodes('Too many verification e-mails. Try again later.');
-    }
+    await this.assertMailLimit('verify_resend', projectId, address, clientIp, 'verification');
 
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, address).catch(() => null);
     if (!user?.id || this.keycloak.isAnonymousUser(user) || user.emailVerified) return answer;
@@ -681,8 +729,11 @@ export class ProjectSdkAuthService {
   }
 
   /* ───────── Forgot Password ───────── */
-  async forgotPassword(projectId: string, email: string) {
+  async forgotPassword(projectId: string, rawEmail: unknown, clientIp?: string) {
+    const email = this.requireAddress(rawEmail);
     const project = await this.getProject(projectId);
+    // Counted before the lookup, so known and unknown addresses meet the same limit (#563).
+    await this.assertMailLimit('reset_send', projectId, email, clientIp, 'password reset');
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     // An anonymous identity has no reachable address; answer as for an unknown one.
     if (!user || this.keycloak.isAnonymousUser(user)) {
@@ -722,8 +773,10 @@ export class ProjectSdkAuthService {
   }
 
   /* ───────── Magic Link ───────── */
-  async sendMagicLink(projectId: string, email: string) {
+  async sendMagicLink(projectId: string, rawEmail: unknown, clientIp?: string) {
+    const email = this.requireAddress(rawEmail);
     const project = await this.getProject(projectId);
+    await this.assertMailLimit('magic_send', projectId, email, clientIp, 'sign-in link');
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     if (!user || this.keycloak.isAnonymousUser(user)) {
       return { message: 'If an account exists, a magic link has been sent' };

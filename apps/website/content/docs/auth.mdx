@@ -40,8 +40,8 @@ Sign a new user up, then sign them in. The SDK stores the session and refreshes 
 const { data, error } = await bf.auth.signUp({
   email: 'jane@example.com',
   password: 'a-strong-password',
-  firstName: 'Jane',   // optional
-  lastName: 'Doe',     // optional
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
 })
 
 // Sign in
@@ -328,7 +328,7 @@ if (error?.status === 429 && error.code === 'too_many_attempts') {
 }
 ```
 
-The same code, `too_many_attempts`, is also used for the limits on one-time codes (three verification mails per address per hour, five wrong codes per address). See [Errors](/docs/errors#too-many-attempts).
+The same code, `too_many_attempts`, is also used for the limits on one-time codes (three verification, password-reset or magic-link mails per address per hour, twenty of each per client IP per hour, five wrong codes per address). The mail limits count the address whether or not it has an account, so a 429 does not show who signed up. See [Errors](/docs/errors#too-many-attempts).
 
 ## Sessions in the dashboard \{#sessions-dashboard\}
 
@@ -374,9 +374,9 @@ Not using JavaScript? Every method maps to a REST endpoint under `/api/rest/v1/a
 | `POST /api/rest/v1/auth/signin` | `{ email, password }` | Sign in, return tokens |
 | `POST /api/rest/v1/auth/verify-email` | `{ otp }` | Confirm an email code |
 | `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | Mail a new verification code |
-| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Email a reset code |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Email a reset code; 429 after three per address (or twenty per IP) in an hour |
 | `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | Set a new password |
-| `POST /api/rest/v1/auth/magic-link` | `{ email }` | Email a magic-link code |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | Email a magic-link code; 429 after three per address (or twenty per IP) in an hour |
 | `POST /api/rest/v1/auth/magic-link/verify` | `{ otp }` | Exchange code for tokens |
 | `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | Refresh the access token |
 | `GET /api/rest/v1/auth/me` | — | Current user (Bearer token), with `provider` and `providers` |

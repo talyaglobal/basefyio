@@ -617,7 +617,8 @@ export class SupabaseAuthCompatService {
       const known = classifyKeycloakUserError(err, { password: body.password, passwordPolicy: policies?.passwordPolicy });
       if (known?.code === 'weak_password') throw new GoTrueError(422, 'weak_password', known.message, { reasons: ['policy'] });
       if (known?.status === 409) throw new ConflictException('Email already registered');
-      if (known) throw new GoTrueError(400, 'validation_failed', 'Signup requires a valid email');
+      // A name from the metadata that the realm refused (#565) is named; anything else was the address.
+      if (known) throw new GoTrueError(400, 'validation_failed', known.field ? known.message : 'Signup requires a valid email');
       throw err;
     }
 
@@ -639,10 +640,31 @@ export class SupabaseAuthCompatService {
     return this.sessionFromTokens(project, tokens);
   }
 
-  async recover(projectId: string, body: { email?: string; code_challenge?: string; code_challenge_method?: string }, redirectTo?: string): Promise<void> {
+  /**
+   * The SDK routes' mail limits, on the GoTrue routes that send the same mails (#563): GoTrue's
+   * 429 `over_email_send_rate_limit`, counted per address whether or not an account holds it.
+   */
+  private async assertMailLimit(
+    kind: 'verify_resend' | 'reset_send' | 'magic_send',
+    projectId: string,
+    email: string,
+    clientIp: string | undefined,
+  ): Promise<void> {
+    if (await this.sdkAuth.overMailLimit(kind, projectId, email, clientIp)) {
+      throw new GoTrueError(429, 'over_email_send_rate_limit', 'Email rate limit exceeded');
+    }
+  }
+
+  async recover(
+    projectId: string,
+    body: { email?: string; code_challenge?: string; code_challenge_method?: string },
+    redirectTo?: string,
+    clientIp?: string,
+  ): Promise<void> {
     const email = (body.email ?? '').trim();
     if (!email) throw new GoTrueError(400, 'validation_failed', 'Password recovery requires an email');
     const project = await this.getProject(projectId);
+    await this.assertMailLimit('reset_send', projectId, email, clientIp);
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     // An unknown address, or an anonymous identity's placeholder, is answered like a known one.
     if (!user?.id || this.keycloak.isAnonymousUser(user)) return;
@@ -661,10 +683,12 @@ export class SupabaseAuthCompatService {
     projectId: string,
     body: { email?: string; create_user?: boolean; data?: Record<string, unknown>; code_challenge?: string; code_challenge_method?: string },
     redirectTo?: string,
+    clientIp?: string,
   ): Promise<void> {
     const email = (body.email ?? '').trim();
     if (!email) throw new GoTrueError(400, 'validation_failed', 'You must provide either an email or phone number');
     const project = await this.getProject(projectId);
+    await this.assertMailLimit('magic_send', projectId, email, clientIp);
     const realm = project.keycloakRealm;
     const found = await this.keycloak.findUserInRealm(realm, email);
     const user = found?.id && !this.keycloak.isAnonymousUser(found) ? found : null;
@@ -687,12 +711,13 @@ export class SupabaseAuthCompatService {
     this.sendLinkMail(project, link, 'magiclink', user?.email ?? email, {});
   }
 
-  async resend(projectId: string, body: { type?: string; email?: string }, redirectTo?: string): Promise<void> {
+  async resend(projectId: string, body: { type?: string; email?: string }, redirectTo?: string, clientIp?: string): Promise<void> {
     const email = (body.email ?? '').trim();
     if (!email) throw new GoTrueError(400, 'validation_failed', 'Resend requires an email');
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     if (body.type === 'signup') {
+      await this.assertMailLimit('verify_resend', projectId, email, clientIp);
       const user = await this.keycloak.findUserInRealm(realm, email);
       if (!user?.id || user.emailVerified) return;
       const link = await this.issueLink(project, { type: 'signup', userId: user.id, email, redirectTo: await this.resolveRedirect(projectId, redirectTo) });
