@@ -50,6 +50,7 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'db-extra-roles', event: 'database_role.created', severity: 'MEDIUM', resourceType: 'database_role' },
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'auth' && p[3] === 'config', event: 'auth_config.updated', severity: 'HIGH', resourceType: 'auth_config' },
   { method: 'POST', match: (p) => p[0] === 'auth' && (p[1] === 'change-password' || p[1] === 'reset-password'), event: 'user.password.changed', severity: 'HIGH', resourceType: 'user' },
+  { method: 'POST', match: (p) => p[0] === 'auth' && p[1] === 'logout-all', event: 'user.sessions.ended', severity: 'HIGH', resourceType: 'user' },
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   // Teams: invitations, roles, membership and ownership are the events an admin looks for (#428).

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { oauthLoginErrorMessage } from '@/lib/oauth-errors';
+import { loginNoticeMessage } from '@/lib/session-end';
 import { api } from '@/lib/api';
 import { setTokens, startProactiveRefresh, isAuthenticated, hasSessionMarker } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -104,6 +105,13 @@ function LoginForm() {
       const { message, cancelled } = oauthLoginErrorMessage(errorParam);
       if (cancelled) toast.info(message);
       else toast.error(message);
+      window.history.replaceState(null, '', '/login');
+    }
+
+    // A password change or "Sign out of all devices" ended this session (SEC-61).
+    const notice = loginNoticeMessage(searchParams.get('notice'));
+    if (notice) {
+      toast.info(notice);
       window.history.replaceState(null, '', '/login');
     }
 

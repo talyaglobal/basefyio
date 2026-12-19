@@ -173,6 +173,7 @@ export class AuthController {
       user.email,
       body.newPassword,
       !!body.allowIdentityEdit,
+      user.sid,
     );
   }
 
@@ -183,6 +184,14 @@ export class AuthController {
     @Body() body: ChangePasswordDto,
   ) {
     return this.authService.completeForcedPasswordChange(user.sub, body.newPassword);
+  }
+
+  /** Sign out of all devices: every browser session and every CLI session of the account. */
+  @UseGuards(JwtAuthGuard)
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  async logoutAll(@CurrentUser() user: JwtPayload) {
+    return this.authService.signOutEverywhere(user.sub, user.email);
   }
 
   @UseGuards(JwtAuthGuard)

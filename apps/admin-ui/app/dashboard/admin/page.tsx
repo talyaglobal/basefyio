@@ -575,11 +575,14 @@ export default function ManagementPage() {
     }
     setSavingPassword(true);
     try {
-      await api.auth.resetManagementUserPassword(passwordDialogUser.id, {
+      const result = await api.auth.resetManagementUserPassword(passwordDialogUser.id, {
         newPassword: newPassword.trim(),
         forceChangeOnFirstLogin: false,
       });
       toast.success(`Password reset for ${passwordDialogUser.email}`);
+      if (result?.sessionsRevoked === false) {
+        toast.warning('Their sessions could not be ended. Ask them to use Sign out of all devices on their account page.');
+      }
       setPasswordDialogUser(null);
       setNewPassword('');
     } catch (err: any) {

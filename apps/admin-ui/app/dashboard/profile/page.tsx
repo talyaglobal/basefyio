@@ -13,6 +13,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
+import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
+import { signOutThisTab } from '@/lib/sign-out';
 import {
   ArrowLeft,
   Bell,
@@ -216,8 +218,17 @@ export default function ProfilePage() {
     }
     setChangingPassword(true);
     try {
-      await api.auth.changePassword(newPassword);
-      toast.success('Password changed successfully');
+      const next = passwordChangeFollowUp(await api.auth.changePassword(newPassword));
+      if (next.signOut) {
+        signOutThisTab(LOGIN_NOTICE.passwordChanged);
+        return;
+      }
+      if (next.warning) {
+        toast.success('Password changed');
+        toast.warning(next.warning);
+      } else {
+        toast.success('Password changed. Your other devices are signed out.');
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');

@@ -10,6 +10,7 @@ import {
   InternalServerErrorException,
   NotFoundException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -1097,6 +1098,7 @@ return 0
     email: string,
     newPassword: string,
     allowIdentityEdit = false,
+    currentSessionId?: string,
   ) {
     this.ensureStrongPassword(newPassword);
     let methods: {
@@ -1133,7 +1135,9 @@ return 0
       throw new InternalServerErrorException(`Failed to change password: ${err.message}`);
     }
 
-    return { message: 'Password changed successfully' };
+    // Every other session ends, the CLI's included; the one that asked stays when it can.
+    const sessions = await this.endSessionsAfterPasswordChange(userId, email, currentSessionId);
+    return { message: 'Password changed successfully', ...sessions };
   }
 
   async completeForcedPasswordChange(userId: string, newPassword: string) {
@@ -1159,7 +1163,60 @@ return 0
       );
     }
 
-    return { message: 'Password changed successfully' };
+    // The old password was set by someone else: every session ends, this one too.
+    const sessions = await this.endSessionsAfterPasswordChange(userId, user?.email);
+    return { message: 'Password changed successfully', ...sessions };
+  }
+
+  /**
+   * After a dashboard password change or reset, end the account's sessions: all of them, or all
+   * but `keepSessionId`. Offline sessions (the CLI's own) always end. Never fails the password
+   * change: one retry, then an error log without tokens or session ids, and
+   * `sessionsRevoked: false` so the page can point to "Sign out of all devices".
+   * `currentSessionEnded` tells the page to sign its tab out.
+   */
+  private async endSessionsAfterPasswordChange(
+    userId: string,
+    email?: string,
+    keepSessionId?: string,
+  ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
+    try {
+      const { keptCurrent } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
+      return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
+    } catch (err: any) {
+      const status = err?.response?.status ?? err?.status;
+      this.logger.error(
+        `Could not end the sessions of user ${userId} after a password change${status ? ` (status ${status})` : ''}`,
+      );
+      return { sessionsRevoked: false, currentSessionEnded: false };
+    }
+  }
+
+  private async endPlatformSessionsWithRetry(
+    userId: string,
+    email?: string,
+    keepSessionId?: string,
+  ): Promise<{ keptCurrent: boolean }> {
+    try {
+      return await this.keycloak.endPlatformUserSessions(userId, { email, keepSessionId });
+    } catch {
+      return this.keycloak.endPlatformUserSessions(userId, { email, keepSessionId });
+    }
+  }
+
+  /**
+   * "Sign out of all devices": ends every session of the account, browser and CLI, this one
+   * too. The caller then signs its own tab out.
+   */
+  async signOutEverywhere(userId: string, email?: string) {
+    try {
+      await this.endPlatformSessionsWithRetry(userId, email);
+    } catch (err: any) {
+      const status = err?.response?.status ?? err?.status;
+      this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
+      throw new ServiceUnavailableException('We could not sign you out of all devices. Please try again.');
+    }
+    return { message: 'Signed out of all devices' };
   }
 
   /**
@@ -2078,6 +2135,8 @@ return 0
     this.ensureStrongPassword(newPassword);
 
     let kcUser: any;
+    // Platform accounts only; project realms keep their own flow.
+    let sessionsRevoked: boolean | undefined;
 
     if (resetToken.realm) {
       kcUser = await this.keycloak.findUserByEmailInRealm(resetToken.realm, resetToken.email);
@@ -2115,6 +2174,8 @@ return 0
         );
       }
       await this.keycloak.resetPlatformUserPassword(kcUser.id, newPassword);
+      // Before the sign-in below, so the session it opens is not ended.
+      sessionsRevoked = (await this.endSessionsAfterPasswordChange(kcUser.id, resetToken.email)).sessionsRevoked;
     }
 
     await this.prisma.passwordResetToken.update({
@@ -2149,13 +2210,16 @@ return 0
     if (!resetToken.realm) {
       try {
         const tokens = await this.login(resetToken.email, newPassword);
-        return { message: 'Your password has been reset.', autoSignedIn: true, ...tokens };
+        return { message: 'Your password has been reset.', autoSignedIn: true, sessionsRevoked, ...tokens };
       } catch (err) {
         this.logger.warn(`Auto sign-in after reset failed for ${resetToken.email}: ${err}`);
       }
     }
 
-    return { message: 'Your password has been reset. You can now sign in.' };
+    return {
+      message: 'Your password has been reset. You can now sign in.',
+      ...(sessionsRevoked === undefined ? {} : { sessionsRevoked }),
+    };
   }
 
   async getProfile(userId: string) {
@@ -2622,6 +2686,8 @@ return 0
       data: { failedAttempts: 0, consecutiveFailed: 0, lockedUntil: null },
     });
 
+    const { sessionsRevoked } = await this.endSessionsAfterPasswordChange(targetUserId, target.email);
+
     this.logger.log(
       `Root user ${currentUserId} reset password for ${targetUserId} (forceChangeOnFirstLogin=${forceChangeOnFirstLogin})`,
     );
@@ -2630,6 +2696,7 @@ return 0
       id: target.id,
       email: target.email,
       forceChangeOnFirstLogin,
+      sessionsRevoked,
     };
   }
 

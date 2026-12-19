@@ -9,6 +9,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { useDashboard } from '@/app/dashboard/layout';
 import { useTourPrefs } from '@/lib/tour-prefs';
 import type { UserProfile } from '@/lib/types';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
+import { signOutThisTab } from '@/lib/sign-out';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,6 +31,7 @@ import {
   Laptop,
   Link2,
   Loader2,
+  LogOut,
   RotateCcw,
   Save,
   Unlink,
@@ -77,6 +81,7 @@ export default function AccountPage() {
   const [showNewPw, setShowNewPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [signingOutEverywhere, setSigningOutEverywhere] = useState(false);
   const forcePasswordChange = searchParams.get('forcePasswordChange') === '1';
 
   useEffect(() => {
@@ -311,12 +316,22 @@ export default function AccountPage() {
     }
     setChangingPassword(true);
     try {
-      await api.auth.changePassword(
+      const result = await api.auth.changePassword(
         newPassword,
         isExternalAuth && canEditIdentity,
       );
       Cookies.remove('basefyio_force_password_change', { path: '/' });
-      toast.success('Password changed successfully');
+      const next = passwordChangeFollowUp(result);
+      if (next.signOut) {
+        signOutThisTab(LOGIN_NOTICE.passwordChanged);
+        return;
+      }
+      if (next.warning) {
+        toast.success('Password changed');
+        toast.warning(next.warning);
+      } else {
+        toast.success('Password changed. Your other devices are signed out.');
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -327,6 +342,25 @@ export default function AccountPage() {
       toast.error(err.message || 'Failed to change password');
     } finally {
       setChangingPassword(false);
+    }
+  };
+
+  const handleSignOutEverywhere = async () => {
+    const ok = await confirmDialog({
+      title: 'Sign out of all devices?',
+      description:
+        'This ends every session of your account: other browsers, the basefyio CLI, and this tab. You will need to sign in again.',
+      confirmText: 'Sign out of all devices',
+      destructive: true,
+    });
+    if (!ok) return;
+    setSigningOutEverywhere(true);
+    try {
+      await api.auth.logoutAll();
+      signOutThisTab(LOGIN_NOTICE.signedOutEverywhere);
+    } catch (err: any) {
+      toast.error(err.message || 'We could not sign you out of all devices. Please try again.');
+      setSigningOutEverywhere(false);
     }
   };
 
@@ -882,6 +916,27 @@ export default function AccountPage() {
         </div>
       </div>
       )}
+
+      <div className="rounded-lg border bg-card p-6 space-y-4">
+        <h2 className="flex items-center gap-2 text-sm font-medium">
+          <LogOut className="h-4 w-4" />
+          Sessions
+        </h2>
+        <p className="text-xs text-muted-foreground">
+          Signed in somewhere you no longer use, or lost a device? End every session of your account, including
+          the basefyio CLI. You will be signed out here too.
+        </p>
+        <div className="flex justify-end">
+          <Button variant="destructive" size="sm" onClick={handleSignOutEverywhere} disabled={signingOutEverywhere}>
+            {signingOutEverywhere ? (
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <LogOut className="mr-1.5 h-3.5 w-3.5" />
+            )}
+            Sign out of all devices
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

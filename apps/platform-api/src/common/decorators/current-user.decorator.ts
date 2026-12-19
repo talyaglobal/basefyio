@@ -8,6 +8,8 @@ export interface JwtPayload {
   given_name?: string;
   family_name?: string;
   name?: string;
+  /** Keycloak session id of the token (`sid`, or `session_state` on older tokens). */
+  sid?: string;
 }
 
 export const CurrentUser = createParamDecorator(

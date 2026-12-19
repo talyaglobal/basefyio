@@ -105,6 +105,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       given_name: payload.given_name,
       family_name: payload.family_name,
       name: payload.name,
+      sid:
+        (typeof payload.sid === 'string' && payload.sid) ||
+        (typeof payload.session_state === 'string' && payload.session_state) ||
+        undefined,
     };
   }
 }

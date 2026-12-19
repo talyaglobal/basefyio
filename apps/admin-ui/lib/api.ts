@@ -20,6 +20,7 @@ import type {
   JobPostingListItem,
 } from './careers-types';
 import { buildApplicationsQuery } from './careers-utils';
+import type { PasswordChangeSessions } from './session-end';
 import type { ConsoleStatus, PublicStatus, IncidentView, IncidentInput } from './platform-status-types';
 import type { CapacityOverview, CapacityHistoryPoint, CapacityBenchmarkRun, SimulationInput, SimulationResult } from './capacity-types';
 import type { AdvisorCategory, AdvisorReport, SlowQueryReport } from './advisors';
@@ -871,6 +872,8 @@ export const api = {
       return request<{
         message: string;
         autoSignedIn?: boolean;
+        /** false when the other sessions could not be ended (platform accounts). */
+        sessionsRevoked?: boolean;
         accessToken?: string;
         refreshToken?: string;
       }>('/auth/reset-password', {
@@ -939,16 +942,20 @@ export const api = {
       newPassword: string,
       allowIdentityEdit = false,
     ) {
-      return request<{ message: string }>('/auth/change-password', {
+      return request<{ message: string } & PasswordChangeSessions>('/auth/change-password', {
         method: 'POST',
         body: JSON.stringify({ newPassword, allowIdentityEdit }),
       });
     },
     completeForcedPasswordChange(newPassword: string) {
-      return request<{ message: string }>('/auth/complete-forced-password-change', {
+      return request<{ message: string } & PasswordChangeSessions>('/auth/complete-forced-password-change', {
         method: 'POST',
         body: JSON.stringify({ newPassword }),
       });
+    },
+    /** End every session of the account: other browsers, the CLI, and this one. */
+    logoutAll() {
+      return request<{ message: string }>('/auth/logout-all', { method: 'POST' });
     },
     async uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
       const token = getAccessToken();
@@ -1067,7 +1074,7 @@ export const api = {
       userId: string,
       data: { newPassword: string; forceChangeOnFirstLogin: boolean },
     ) {
-      return request<{ id: string; email: string; forceChangeOnFirstLogin: boolean }>(
+      return request<{ id: string; email: string; forceChangeOnFirstLogin: boolean; sessionsRevoked?: boolean }>(
         `/auth/management/users/${userId}/reset-password`,
         {
           method: 'POST',

@@ -1589,6 +1589,71 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     return { message: 'All sessions signed out' };
   }
 
+  /**
+   * End a dashboard account's sessions (master realm): every online session, or every one but
+   * `keepSessionId` (the session that asked), and always every offline session. `basefyio login`
+   * holds an offline session of its own that no dashboard sign-out reaches, and Keycloak's
+   * `users.logout` ends online sessions only, so offline ones are listed per client and deleted.
+   *
+   * An offline session whose id is the kept session's was created from that same browser session
+   * (CLI authorised with prompt=none); Keycloak ends the two together, so then nothing is kept and
+   * `keptCurrent` is false. When nothing is kept, `users.logout` also sets the user's not-before,
+   * so tokens issued earlier are refused on refresh. A session that is already gone is skipped.
+   */
+  async endPlatformUserSessions(
+    userId: string,
+    opts: { email?: string; keepSessionId?: string } = {},
+  ): Promise<{ keptCurrent: boolean }> {
+    await this.ensureAuth();
+    const realm = 'master';
+    const id = await this.resolvePlatformUserId(userId, opts.email);
+    const offlineIds = await this.listPlatformOfflineSessionIds(id);
+    const keep =
+      opts.keepSessionId && !offlineIds.includes(opts.keepSessionId) ? opts.keepSessionId : undefined;
+
+    if (keep) {
+      const online = await this.client.users.listSessions({ realm, id });
+      for (const s of online ?? []) {
+        if (s?.id && s.id !== keep) {
+          await this.client.realms.deleteSession({ realm, session: s.id, isOffline: false }, { catchNotFound: true });
+        }
+      }
+    } else {
+      await this.client.users.logout({ realm, id });
+    }
+    for (const sessionId of offlineIds) {
+      await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
+    }
+    return { keptCurrent: !!keep };
+  }
+
+  /**
+   * Ids of the user's offline sessions in the master realm: those of the two clients the CLI
+   * asks for offline tokens (platform client, sign-in client) and of any other client the user
+   * holds an offline token or consent for.
+   */
+  private async listPlatformOfflineSessionIds(keycloakUserId: string): Promise<string[]> {
+    const realm = 'master';
+    const clientIds = new Set<string>([
+      this.getPlatformOAuthClientId(),
+      this.config.get<string>('keycloak.adminClientId') || 'admin-cli',
+    ]);
+    const consents = await this.client.users.listConsents({ realm, id: keycloakUserId });
+    for (const c of consents ?? []) {
+      if (c?.clientId) clientIds.add(c.clientId);
+    }
+    const ids = new Set<string>();
+    for (const clientId of clientIds) {
+      const [client] = await this.client.clients.find({ realm, clientId });
+      if (!client?.id) continue;
+      const sessions = await this.client.users.listOfflineSessions({ realm, id: keycloakUserId, clientId: client.id });
+      for (const s of sessions ?? []) {
+        if (s?.id) ids.add(s.id);
+      }
+    }
+    return [...ids];
+  }
+
   /** OAuth/identity providers the user has linked (e.g. google, github). */
   async listUserFederatedIdentities(realmName: string, userId: string): Promise<string[]> {
     await this.ensureAuth();
