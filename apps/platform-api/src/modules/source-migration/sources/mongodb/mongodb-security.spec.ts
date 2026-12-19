@@ -326,6 +326,7 @@ describe('no password in errors or logs', () => {
       {} as any,
       { teamMember: { findUnique: async () => ({}) } } as any,
       activity as any,
+      { setBinding: async () => undefined } as any,
       {} as any,
       { getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }) } as any,
     );

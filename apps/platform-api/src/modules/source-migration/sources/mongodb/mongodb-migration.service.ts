@@ -24,7 +24,10 @@ import { IMPORT_QUEUE } from '../../../queue/queue.module';
 import type { ImportJobProgress } from '../../../queue/import.processor';
 import { ProjectsService } from '../../../projects/projects.service';
 import { ProjectActivityKind, ProjectActivityService } from '../../../projects/project-activity.service';
+import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
 import { migrationFeatureGate } from '../../features';
+import { importCancelKey } from '../../job/cancel-flags';
+import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
 import { SafeDialer } from '../../net/safe-dial';
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
@@ -54,9 +57,7 @@ import {
   MONGODB_JOB_NAME,
   MONGODB_TEAM_LOCK_SETUP_TTL_S,
   MONGODB_TEAM_LOCK_TTL_S,
-  mongodbCancelKey,
-  mongodbTeamLockKey,
-  releaseMongoTeamLock,
+  RELEASE_IF_OWNER,
   REPLACE_IF_EQUAL,
   type RedisLike,
 } from './mongodb-run-keys';
@@ -190,6 +191,7 @@ export class MongoMigrationService {
     private readonly projectsService: ProjectsService,
     private readonly prisma: PrismaService,
     private readonly activity: ProjectActivityService,
+    private readonly realtime: RealtimeDataService,
     @InjectQueue(IMPORT_QUEUE) private readonly queue: Queue,
     @Optional() private readonly redis?: RedisService,
   ) {}
@@ -425,12 +427,12 @@ export class MongoMigrationService {
         throw new HttpException(MongoMigrationService.START_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
       }
       await this.assertTargetBudget(dto.teamId, creds);
-      // The team lock as the other sources take it (mongodb-run-keys.ts; to become the common lock).
+      // The team lock common to every source (job/team-lock.ts): never beside a PostgreSQL or another document run.
       const lockToken = await this.acquireTeamLock(dto.teamId);
       try {
         return await this.startLocked(dto, userId, creds, proposal, lockToken);
       } catch (err) {
-        await releaseMongoTeamLock(this.redis?.getClient() as unknown as RedisLike, dto.teamId, lockToken);
+        await this.releaseTeamLock(dto.teamId, lockToken);
         throw err;
       }
     } finally {
@@ -440,9 +442,9 @@ export class MongoMigrationService {
 
   /** One migration per team (owner decision 3), as the other sources do it: SET NX, a stale lock taken over. */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException('A MongoDB migration is already running for this team. Wait for it to finish.');
+    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
     const client = this.redisClient();
-    const key = mongodbTeamLockKey(teamId);
+    const key = migrationTeamLockKey(teamId);
     const token = randomUUID();
     try {
       const got = await client.set(key, token, 'EX', MONGODB_TEAM_LOCK_SETUP_TTL_S, 'NX');
@@ -464,6 +466,17 @@ export class MongoMigrationService {
       throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
     }
     throw busy();
+  }
+
+  /** Frees the team lock when this caller still owns it. Best effort: the TTL frees it anyway. */
+  private async releaseTeamLock(teamId: string | undefined, token: string | undefined): Promise<void> {
+    const client = this.redis?.getClient() as unknown as RedisLike | undefined;
+    if (!client || !teamId || !token) return;
+    try {
+      await client.eval(RELEASE_IF_OWNER, 1, migrationTeamLockKey(teamId), token);
+    } catch {
+      /* the TTL is the backstop */
+    }
   }
 
   private async startLocked(dto: StartMongoDto, userId: string, creds: MongoCredentials, proposal: ApprovedMongoProposal, lockToken: string) {
@@ -521,7 +534,7 @@ export class MongoMigrationService {
       named = await this.redisClient().eval(
         REPLACE_IF_EQUAL,
         1,
-        mongodbTeamLockKey(dto.teamId),
+        migrationTeamLockKey(dto.teamId),
         lockToken,
         `${lockToken}:${String(job.id)}`,
         MONGODB_TEAM_LOCK_TTL_S,
@@ -542,17 +555,19 @@ export class MongoMigrationService {
 
   // ── Run (called by the import processor) ─────────────────
 
+  /**
+   * Stops the run when its job is no longer active (the queue monitor failed it). A cancel arrives through
+   * `cancelled`: the import processor's shared flag (job/cancel-flags.ts), which it copies from Redis while the job
+   * runs, so a cancel answered on an api pod reaches a run in the migration worker.
+   */
   private cancelWatcher(
     job: { id?: string | number | null; getState?: () => Promise<string> },
-    local: () => boolean,
+    cancelled: () => boolean,
   ): { isCancelled: () => boolean; ended: () => boolean; stop: () => void } {
     let remote = false;
     let ended = false;
     let busy = false;
-    const jobId = String(job.id);
-    const client = this.redis?.getClient() as unknown as RedisLike | undefined;
     const check = async () => {
-      if (client && (await client.get(mongodbCancelKey(jobId)))) return true;
       if (typeof job.getState === 'function') {
         const state = await job.getState();
         if (state === 'failed' || state === 'completed' || state === 'unknown') {
@@ -563,7 +578,7 @@ export class MongoMigrationService {
       return false;
     };
     const timer =
-      client || typeof job.getState === 'function'
+      typeof job.getState === 'function'
         ? setInterval(() => {
             if (busy || remote) return;
             busy = true;
@@ -578,10 +593,20 @@ export class MongoMigrationService {
           }, MongoMigrationService.CANCEL_POLL_MS)
         : null;
     timer?.unref?.();
-    return { isCancelled: () => remote || local(), ended: () => ended, stop: () => timer && clearInterval(timer) };
+    return { isCancelled: () => remote || cancelled(), ended: () => ended, stop: () => timer && clearInterval(timer) };
   }
 
-  async process(job: Job<MongoJobData>, isCancelledLocal: () => boolean): Promise<ImportProgress> {
+  /** Whether the shared cancel flag of a job is set; an unanswered read is not a cancel (the watcher retries). */
+  private async sharedCancelSet(jobId: string): Promise<boolean> {
+    try {
+      return Number(await this.redis?.getDurableClient().exists(importCancelKey(jobId))) > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /** `isCancelledShared`: the import processor's cancel flag for this job (shared across processes through Redis). */
+  async process(job: Job<MongoJobData>, isCancelledShared: () => boolean): Promise<ImportProgress> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     const timeout = new Promise<never>((_, reject) => {
@@ -592,17 +617,18 @@ export class MongoMigrationService {
     });
     const secrets: string[] = [];
     const clean = (t: string) => redactSecrets(t, secrets);
-    const watcher = this.cancelWatcher(job, isCancelledLocal);
+    const watcher = this.cancelWatcher(job, isCancelledShared);
     const isCancelled = () => stopped || watcher.isCancelled();
     const client = this.redis?.getClient() as unknown as RedisLike | undefined;
     let running: Promise<ImportProgress> | null = null;
     try {
       if (!(await this.enabled(job.data.teamId, job.data.userId))) throw new Error(MongoMigrationService.SWITCHED_OFF);
-      const early = await client?.get(mongodbCancelKey(String(job.id))).catch(() => null);
-      if (early) throw new MigrationCancelledError();
+      // A cancel answered before this run started (on any pod): read the shared flag once, before the processor's
+      // watcher has had its first answer.
+      if (isCancelledShared() || (await this.sharedCancelSet(String(job.id)))) throw new MigrationCancelledError();
       if (job.data.lockToken && client) {
         const extended = await client
-          .eval(EXTEND_IF_OWNER, 1, mongodbTeamLockKey(job.data.teamId), job.data.lockToken, MONGODB_TEAM_LOCK_TTL_S)
+          .eval(EXTEND_IF_OWNER, 1, migrationTeamLockKey(job.data.teamId), job.data.lockToken, MONGODB_TEAM_LOCK_TTL_S)
           .catch(() => null);
         if (extended !== null && Number(extended) === 0) throw new Error(MongoMigrationService.LOCK_LOST);
       }
@@ -649,7 +675,7 @@ export class MongoMigrationService {
         if (grace !== undefined) clearTimeout(grace);
       }
       watcher.stop();
-      await releaseMongoTeamLock(this.redis?.getClient() as unknown as RedisLike, job.data.teamId, job.data.lockToken);
+      await this.releaseTeamLock(job.data.teamId, job.data.lockToken);
       try {
         await job.updateData({ ...job.data, source: '', dbPassword: '' });
       } catch (err: any) {
@@ -860,6 +886,18 @@ export class MongoMigrationService {
         );
       }
 
+      // Realtime on for every migrated collection, so db.<collection>.on(...) works right away. A binding that fails
+      // is reported; it never fails the migration.
+      await report('Switching realtime on...', 95, 'verify');
+      for (const name of written) {
+        try {
+          await this.realtime.setBinding(d.projectId, 'collection', name, true);
+        } catch (err: any) {
+          progress.warnings.push(`Realtime could not be switched on for ${name}; switch it on in the Realtime page.`);
+          this.logger.warn(`Realtime binding for ${name} failed: ${redactSecrets(String(err?.message), secrets)}`);
+        }
+      }
+
       const rowsInTarget = progress.tables!.reduce((n, t) => n + (t.destinationRows ?? 0), 0);
       progress.verification = {
         tablesInTarget: written.size,
@@ -879,7 +917,7 @@ export class MongoMigrationService {
       userId: d.userId,
       kind: ProjectActivityKind.MONGODB_MIGRATION_COMPLETED,
       title: 'MongoDB migration completed',
-      detail: `${progress.database.rows} document(s) in ${progress.database.tables} collection(s).`,
+      detail: `${progress.database.rows} document(s) in ${progress.database.tables} collection(s); realtime on for each.`,
       metadata: {
         collections: progress.database.tables,
         documents: progress.database.rows,

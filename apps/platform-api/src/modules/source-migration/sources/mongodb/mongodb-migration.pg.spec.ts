@@ -1,7 +1,8 @@
 /**
  * A MongoDB migration end to end, from a real MongoDB into a real PostgreSQL, read back the way the SDK reads it
  * (`db.users.findOne({ name: 'Batuhan' })`, `db.users.findMany({ company: 'technoplatz' })` → the REST collection
- * query). The source connection goes through the real dialer (loopback allowed, TLS off for the test server only).
+ * query), and with realtime on for each migrated collection (`bf.db.users.on(...)` receives the next change).
+ * The source connection goes through the real dialer (loopback allowed, TLS off for the test server only).
  * Runs only with both MIGRATION_PG_TEST_URL and MONGO_TEST_URL (throwaway servers), e.g.
  *   MIGRATION_PG_TEST_URL=postgresql://postgres@127.0.0.1:55441/postgres MONGO_TEST_URL=mongodb://127.0.0.1:27017 \
  *     npx jest mongodb-migration.pg
@@ -16,12 +17,40 @@ import { Decimal128, MongoClient, ObjectId, type Db } from 'mongodb';
 import { EnvMigrationFeatureGate, setMigrationFeatureGate } from '../../features';
 import { collectionsOn, freshDatabase } from '../../targets/pg-test-db.testing-spec';
 import { LoopbackDialer } from '../postgres/loopback-dialer.testing-spec';
+import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
+import { RealtimeFanoutService } from '../../../realtime-data/realtime-fanout.service';
+import { CollectionService } from '../../../projects/collection.service';
 import { MONGODB_JOB_NAME, MongoMigrationService, type MongoJobData } from './mongodb-migration.service';
 import { loopbackMongoString, noDns } from './fake-mongo.testing-spec';
 
 const pgUrl = process.env.MIGRATION_PG_TEST_URL;
 const mongoUrl = process.env.MONGO_TEST_URL;
 const d = pgUrl && mongoUrl ? describe : describe.skip;
+
+/**
+ * The realtime service as one api pod runs it: bindings in memory (the platform table), the fan-out local only (no
+ * Redis), every subscriber allowed by policy. The migration switches the bindings on through `setBinding`; a write
+ * through the collection API then reaches a subscriber of `collection:<name>`, the channel `bf.db.<name>.on(...)`
+ * opens.
+ */
+function liveRealtime() {
+  const bindings: Array<{ projectId: string; kind: string; entity: string }> = [];
+  const prisma = {
+    realtimeBinding: {
+      upsert: async ({ create }: any) => {
+        if (!bindings.some((b) => b.projectId === create.projectId && b.kind === create.kind && b.entity === create.entity)) bindings.push(create);
+        return create;
+      },
+      deleteMany: async () => ({ count: 0 }),
+      findMany: async ({ where }: any) => bindings.filter((b) => b.projectId === where.projectId),
+    },
+  };
+  const fanout = new RealtimeFanoutService({ isReady: () => false } as any, { get: () => 'off' } as any);
+  const policy = { filterByPolicy: async (_p: string, event: unknown, candidates: unknown[]) => ({ deliverTo: candidates, event }) };
+  const presence = { join: async () => undefined, heartbeat: async () => undefined, leave: async () => undefined };
+  const realtime = new RealtimeDataService(prisma as any, fanout, policy as any, presence as any);
+  return { realtime, bindings };
+}
 
 d('MongoDB migration into PostgreSQL, read back through the SDK query', () => {
   const SOURCE_DB = `mig_mongo_e2e_${Date.now().toString(36)}`;
@@ -58,6 +87,7 @@ d('MongoDB migration into PostgreSQL, read back through the SDK query', () => {
     const u = new URL(db.url);
     const project = { id: 'p1', name: 'app', slug: 'app', teamId: 't1', dbHost: u.hostname, dbPort: Number(u.port), dbUser: decodeURIComponent(u.username), dbPassword: decodeURIComponent(u.password) || 'x', dbName: u.pathname.slice(1) };
     const queue = { add: jest.fn(async () => ({ id: '1' })), getJob: jest.fn(async () => null) };
+    const live = liveRealtime();
     const svc = new MongoMigrationService(
       { create: jest.fn(async () => project) } as any,
       {
@@ -67,9 +97,13 @@ d('MongoDB migration into PostgreSQL, read back through the SDK query', () => {
         project: { update: async () => undefined },
       } as any,
       { append: async () => undefined } as any,
+      live.realtime,
       queue as any,
-      // Rate-limit counters, the team lock and the cancel flag: a Redis that always allows.
-      { getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }) } as any,
+      // Rate-limit counters, the team lock and the shared cancel flag: a Redis that always allows.
+      {
+        getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }),
+        getDurableClient: () => ({ exists: async () => 0 }),
+      } as any,
     );
     (svc as any).dialer = new LoopbackDialer(true);
     (svc as any).sourceOptions = { plainForTests: true, dns: noDns };
@@ -115,6 +149,28 @@ d('MongoDB migration into PostgreSQL, read back through the SDK query', () => {
     const idx = await db.pool.query(`SELECT indexname FROM pg_indexes WHERE schemaname = 'nosql' AND tablename = 'users' ORDER BY indexname`);
     expect(idx.rows.map((r) => r.indexname)).toEqual(expect.arrayContaining(['idx_users_company$$name', 'idx_users_name']));
     expect(result.notMigrated?.some((e) => e.kind === 'index' && /TTL/.test(e.reason))).toBe(true);
+
+    // Realtime is on for each migrated collection: bf.db.users.on(...) receives the next change to a migrated document.
+    expect(live.bindings.map((b) => `${b.kind}:${b.entity}`).sort()).toEqual(['collection:orders', 'collection:users']);
+    expect(await live.realtime.isEnabled('p1', 'collection', 'users')).toBe(true);
+    const frames: string[] = [];
+    const subscription = live.realtime.subscribe('p1', ['collection:users'], { write: (f: string) => frames.push(f) } as any, { role: 'service_role' });
+    const u2 = new URL(db.url);
+    const liveCollections = new CollectionService(
+      { project: { findFirst: async () => ({ id: 'p1', teamId: 't1', dbHost: u2.hostname, dbPort: Number(u2.port || 5432), dbUser: decodeURIComponent(u2.username), dbPassword: decodeURIComponent(u2.password), dbName: u2.pathname.slice(1) }) } } as any,
+      {} as any,
+      live.realtime,
+    );
+    await liveCollections.updateDocument('p1', 'users', one.data[0].id, { age: 31 });
+    let change: any;
+    for (let i = 0; i < 100 && !change; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      const frame = frames.find((f) => f.includes('event: data_change'));
+      if (frame) change = JSON.parse(frame.split('data: ')[1]);
+    }
+    live.realtime.unsubscribe(subscription);
+    expect(change).toMatchObject({ type: 'UPDATE', kind: 'collection', entity: 'users' });
+    expect(change.new.data).toMatchObject({ _id: '64b7f0c2a1b2c3d4e5f60701', name: 'Batuhan', age: 31 });
 
     // A second run (a fresh job: the first one's sealed source was cleared) leaves one row per document.
     await svc.start({ teamId: 't1', connectionString, name: 'app', proposal: checked.proposal as any }, 'user-1');

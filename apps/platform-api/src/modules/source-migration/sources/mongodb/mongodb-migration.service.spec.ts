@@ -19,7 +19,9 @@ import {
   mongoEnvSourceCap,
   type MongoJobData,
 } from './mongodb-migration.service';
-import { EXTEND_IF_OWNER, RELEASE_IF_OWNER, REPLACE_IF_EQUAL, mongodbCancelKey, mongodbTeamLockKey } from './mongodb-run-keys';
+import { EXTEND_IF_OWNER, RELEASE_IF_OWNER, REPLACE_IF_EQUAL } from './mongodb-run-keys';
+import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
+import { importCancelKey } from '../../job/cancel-flags';
 import { MongoEnabledGuard } from './mongodb-enabled.guard';
 import { INDEX_REASONS } from './mongodb-indexes';
 import { ProjectActivityKind } from '../../../projects/project-activity.service';
@@ -59,6 +61,7 @@ function fakeRedis(store: Map<string, string>) {
         return 'OK';
       },
     }),
+    getDurableClient: () => ({ exists: async (key: string) => (store.has(key) ? 1 : 0) }),
   };
 }
 
@@ -91,6 +94,7 @@ function build(
   const projects = { create: jest.fn(async () => project), forceDelete: jest.fn(async () => undefined) };
   const queue = { add: jest.fn(async () => ({ id: '42', remove: jest.fn() })), getJob: jest.fn(async () => null as any) };
   const activity = { append: jest.fn(async () => undefined) };
+  const realtime = { setBinding: jest.fn(async (..._args: unknown[]) => undefined as unknown) };
   const prisma = {
     teamMember: { findUnique: jest.fn(async () => (opts.member === false ? null : { teamId: 't1' })) },
     subscription: { findUnique: jest.fn(async () => (opts.plan === undefined ? null : { plan: { maxDbSizeBytes: opts.plan } })) },
@@ -98,7 +102,7 @@ function build(
     project: { update: jest.fn(async () => undefined) },
   };
   const store = new Map<string, string>();
-  const svc = new MongoMigrationService(projects as any, prisma as any, activity as any, queue as any, fakeRedis(store) as any);
+  const svc = new MongoMigrationService(projects as any, prisma as any, activity as any, realtime as any, queue as any, fakeRedis(store) as any);
   const readers: ReturnType<typeof fakeReader>[] = [];
   let opens = 0;
   const open = jest.fn(async () => {
@@ -110,7 +114,7 @@ function build(
   (svc as any).openSession = open;
   (svc as any).targetPool = () => pool;
   (svc as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
-  return { svc, pool, projects, queue, activity, prisma, store, open, readers };
+  return { svc, pool, projects, queue, activity, realtime, prisma, store, open, readers };
 }
 
 function fakeJob(data: MongoJobData) {
@@ -253,18 +257,29 @@ describe('MongoMigrationService', () => {
         /this team can migrate up to/,
       );
       expect(b.projects.create).not.toHaveBeenCalled();
-      expect(b.store.has(mongodbTeamLockKey('t1'))).toBe(false);
+      expect(b.store.has(migrationTeamLockKey('t1'))).toBe(false);
     });
 
     it('one migration per team: a second start is refused while the first holds the lock', async () => {
       const b = build();
       await startedJob(b);
-      expect(b.store.get(mongodbTeamLockKey('t1'))).toMatch(/:42$/);
+      expect(b.store.get(migrationTeamLockKey('t1'))).toMatch(/:42$/);
       b.queue.getJob.mockResolvedValue({ getState: async () => 'active' });
       await expect(b.svc.start({ teamId: 't1', connectionString: CONN, database: 'app', name: 'other', proposal: approved() }, 'u1')).rejects.toBeInstanceOf(
         ConflictException,
       );
       expect(b.projects.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('the lock is the one every source takes: a PostgreSQL run of the team blocks a MongoDB start', async () => {
+      const b = build();
+      b.store.set(migrationTeamLockKey('t1'), 'pg-token:99');
+      b.queue.getJob.mockResolvedValue({ getState: async () => 'active' });
+      await expect(b.svc.start({ teamId: 't1', connectionString: CONN, database: 'app', name: 'my-app', proposal: approved() }, 'u1')).rejects.toThrow(
+        MIGRATION_TEAM_BUSY,
+      );
+      expect(b.projects.create).not.toHaveBeenCalled();
+      expect(b.store.get(migrationTeamLockKey('t1'))).toBe('pg-token:99');
     });
   });
 
@@ -322,8 +337,30 @@ describe('MongoMigrationService', () => {
       expect(b.activity.append).toHaveBeenCalledWith('proj-1', expect.objectContaining({ kind: ProjectActivityKind.MONGODB_MIGRATION_COMPLETED }));
       expect(job.data.source).toBe('');
       expect(job.data.dbPassword).toBe('');
-      expect(b.store.has(mongodbTeamLockKey('t1'))).toBe(false);
+      expect(b.store.has(migrationTeamLockKey('t1'))).toBe(false);
       expect(JSON.stringify([out, progress, b.activity.append.mock.calls])).not.toContain(PASSWORD);
+      // Realtime on for each migrated collection, as for every document migration.
+      expect(b.realtime.setBinding.mock.calls).toEqual([['proj-1', 'collection', 'users', true]]);
+      expect(progress.find((p) => p.detail === 'Switching realtime on...')).toBeDefined();
+    });
+
+    it('a realtime binding that fails is reported and the migration still completes', async () => {
+      const b = build();
+      b.realtime.setBinding.mockRejectedValue(new Error(`connection refused for ${PASSWORD}`));
+      const { job, progress } = await startedJob(b);
+      const out = await b.svc.process(job, () => false);
+      expect(out.warnings).toContain('Realtime could not be switched on for users; switch it on in the Realtime page.');
+      expect(progress[progress.length - 1]).toMatchObject({ step: 'completed', percent: 100 });
+      expect(b.pool.collections.get('users')!.size).toBe(2);
+      expect(JSON.stringify([out, (b.svc as any).logger.warn.mock.calls])).not.toContain(PASSWORD);
+    });
+
+    it('a collection that clashes with a table gets no realtime binding', async () => {
+      const b = build();
+      b.pool.publicTables.add('users');
+      const { job } = await startedJob(b);
+      await b.svc.process(job, () => false);
+      expect(b.realtime.setBinding).not.toHaveBeenCalled();
     });
 
     it('a read that fails mid-copy reconnects and continues after the last _id, writing each document once', async () => {
@@ -364,12 +401,24 @@ describe('MongoMigrationService', () => {
       await expect(b.svc.process(job, () => false)).rejects.toThrow(/passed the size this team can migrate/);
     });
 
-    it('a cancel flag set before the run stops it as cancelled', async () => {
+    it('the shared cancel flag (import:cancel:<id>) set before the run stops it as cancelled', async () => {
       const b = build();
       const { job } = await startedJob(b);
-      b.store.set(mongodbCancelKey('42'), '1');
+      b.store.set(importCancelKey('42'), '1');
+      expect(importCancelKey('42')).toBe('import:cancel:42');
       await expect(b.svc.process(job, () => false)).rejects.toThrow('Migration cancelled by user');
       expect(b.activity.append).toHaveBeenCalledWith('proj-1', expect.objectContaining({ kind: ProjectActivityKind.MONGODB_MIGRATION_CANCELLED }));
+      expect(b.store.has(migrationTeamLockKey('t1'))).toBe(false);
+      expect(b.pool.collections.has('users')).toBe(false);
+    });
+
+    it('the processor flag set during the run stops it as cancelled', async () => {
+      const b = build();
+      const { job } = await startedJob(b);
+      let calls = 0;
+      await expect(b.svc.process(job, () => ++calls > 3)).rejects.toThrow('Migration cancelled by user');
+      expect(b.store.has(migrationTeamLockKey('t1'))).toBe(false);
+      expect(job.data.source).toBe('');
     });
 
     it('oversized documents are skipped without being mapped', async () => {
@@ -384,12 +433,16 @@ describe('MongoMigrationService', () => {
   describe('the import processor', () => {
     it('hands MongoDB jobs to the MongoDB service with the shared cancel flag', async () => {
       const mongodb = { process: jest.fn(async () => ({ ok: true })) };
-      const importService = { isJobCancelled: jest.fn(() => true) };
+      const stopWatch = jest.fn();
+      const importService = { isJobCancelled: jest.fn(() => true), watchJobCancel: jest.fn(() => stopWatch) };
       const processor = new ImportProcessor(importService as any, {} as any, {} as any, undefined, undefined, mongodb as any);
       const job: any = { id: 7, name: MONGODB_JOB_NAME, data: {} };
       await processor.process(job);
       expect(mongodb.process).toHaveBeenCalledWith(job, expect.any(Function));
       expect((mongodb.process.mock.calls[0] as any[])[1]()).toBe(true);
+      // The processor copies a cancel answered on another pod into that flag while the job runs.
+      expect(importService.watchJobCancel).toHaveBeenCalledWith('7');
+      expect(stopWatch).toHaveBeenCalled();
     });
   });
 });
