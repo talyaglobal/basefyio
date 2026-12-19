@@ -63,7 +63,7 @@ The same actions are available with a platform API token that has the `team:read
 | --- | --- | --- |
 | GET | `/:id/members` | Members and their roles |
 | GET | `/:id/invites` | Invites waiting for an answer |
-| POST | `/:id/invites` | Invite `{ usernameOrEmail }` |
+| POST | `/:id/invites` | Invite `{ usernameOrEmail }` (or `{ email }`); invitees join as `MEMBER`, so `role` may only be `MEMBER`; other fields are refused with `400` |
 | POST | `/:id/invites/:inviteId/reinvite` | Send an invite again |
 | DELETE | `/:id/invites/:inviteId` | Cancel an invite |
 | PATCH | `/:id/members/:userId/role` | Set a member's role (`ADMIN` or `MEMBER`; Owner only) |
