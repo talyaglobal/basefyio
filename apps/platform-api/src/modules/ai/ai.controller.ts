@@ -16,6 +16,7 @@ import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.de
 import { FeatureFlagsService } from '../features/feature-flags.service';
 import { AiContext, AiService, ChatMessage } from './ai.service';
 import { AiSqlValidatorService } from './ai-sql-validator.service';
+import { redactSecrets } from './ai-provider';
 
 interface ChatBody {
   message: string;
@@ -123,7 +124,7 @@ export class AiController {
     } catch (err: any) {
       // streamPrepared does not throw; this is the belt to its braces.
       if (!res.destroyed) {
-        res.write(`data: ${JSON.stringify({ type: 'error', message: `Error: ${err?.message ?? 'stream failed'}` })}\n\n`);
+        res.write(`data: ${JSON.stringify({ type: 'error', message: `Error: ${redactSecrets(err?.message ?? 'stream failed')}` })}\n\n`);
       }
     } finally {
       res.off('close', onClose);
