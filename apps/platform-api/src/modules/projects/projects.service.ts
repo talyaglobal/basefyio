@@ -16,6 +16,7 @@ import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
 import { roleTimeoutStatements } from './role-timeouts';
 import { isProjectHeld } from '../../common/project-hold';
 import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
+import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { Pool } from 'pg';
@@ -262,6 +263,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly walLifecycle?: WalLifecycleService,
     @Optional() private readonly functionsPlans?: FunctionsPlansService,
     @Optional() private readonly dbCertificates?: DbCertificatesService,
+    @Optional() private readonly keyCache?: ApiKeyCacheService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -2937,10 +2939,17 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     const before = postgrestTypesEnabled(project.modules);
     if (before !== postgrestTypes) {
-      const modules = { ...((project.modules as Record<string, unknown> | null) ?? {}) };
-      if (postgrestTypes) modules[REST_POSTGREST_TYPES_KEY] = true;
-      else delete modules[REST_POSTGREST_TYPES_KEY];
-      await this.prisma.project.update({ where: { id: project.id }, data: { modules: modules as any } });
+      // Only this key of `modules` is written, so a concurrent change to another switch stored there
+      // (channel access rules, functions settings) is never undone by a stale copy of the whole object.
+      await this.prisma.$executeRawUnsafe(
+        postgrestTypes
+          ? `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], 'true'::jsonb, true) WHERE "id" = $2`
+          : `UPDATE "projects" SET "modules" = CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" - $1::text ELSE "modules" END WHERE "id" = $2`,
+        REST_POSTGREST_TYPES_KEY,
+        project.id,
+      );
+      // A raw write passes the cache's Prisma hook by: drop the project's keys here.
+      this.keyCache?.invalidateProject(project.id);
       await this.activity.append(project.id, {
         userId,
         kind: ProjectActivityKind.PROJECT_UPDATED,
