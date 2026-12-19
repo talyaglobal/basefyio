@@ -4,13 +4,14 @@ import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { Alert } from '@/components/ui/alert';
 import { api } from '@/lib/api';
 import { friendlyError } from '@/lib/network-error';
 import { friendlyDbError } from '@/lib/db-error';
 import { columnWidth } from '@/lib/column-widths';
 import { defaultTable, tableFromKey } from '@/lib/table-key';
 import { clampCell, nextCell, type CellPos } from '@/lib/grid-keys';
-import type { RlsPolicyTable } from '@/lib/rls-policies';
+import { rlsOffBanner, type RlsPolicyTable } from '@/lib/rls-policies';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type {
   TableInfo,
@@ -1132,6 +1133,26 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     };
   }, [projectId, selected, rlsReload]);
   const policiesHref = `/dashboard/projects/${projectId}/database?tab=policies`;
+  const [enablingRls, setEnablingRls] = useState(false);
+  async function enableRls(t: RlsPolicyTable) {
+    const banner = rlsOffBanner(t);
+    const ok = await confirmDialog({
+      title: `Enable row-level security on "${t.name}"`,
+      description: banner?.confirm ?? '',
+      confirmText: 'Enable RLS',
+    });
+    if (!ok) return;
+    setEnablingRls(true);
+    try {
+      const r = await api.projects.dbSetRls(projectId, { table: t.name, enabled: true });
+      toast.success(r.message);
+      setRlsReload((n) => n + 1);
+    } catch (err: any) {
+      toast.error(friendlyError(err));
+    } finally {
+      setEnablingRls(false);
+    }
+  }
 
   async function reloadTableData() {
     if (!selected) return;
@@ -2110,6 +2131,21 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     </Button>
                   </div>
                 </div>
+
+                {selectedRls && rlsOffBanner(selectedRls) && (
+                  <Alert
+                    variant="danger"
+                    title={rlsOffBanner(selectedRls)!.title}
+                    action={
+                      <Button size="sm" variant="outline" disabled={enablingRls} onClick={() => void enableRls(selectedRls)}>
+                        {enablingRls ? 'Enabling…' : 'Enable RLS'}
+                      </Button>
+                    }
+                    className="mx-4 mt-2 shrink-0"
+                  >
+                    {rlsOffBanner(selectedRls)!.detail}
+                  </Alert>
+                )}
 
                 {/* Data area + optional column panel */}
                 <div className="flex-1 flex min-h-0">

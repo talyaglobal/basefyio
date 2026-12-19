@@ -54,6 +54,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { signInStateNotice } from '@/lib/management-users';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
+import { CopyableId } from '@/components/ui/copyable-id';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
@@ -2120,8 +2122,8 @@ export default function ManagementPage() {
                 Prev
               </Button>
               <span className="text-xs text-muted-foreground whitespace-nowrap">
-                Page {usersPage} / {usersTotalPages}
-                {usersTotal > 0 ? ` · ${usersTotal} total` : ''}
+                Page {usersPage.toLocaleString('en-US')} / {usersTotalPages.toLocaleString('en-US')}
+                {usersTotal > 0 ? ` · ${usersTotal.toLocaleString('en-US')} total` : ''}
               </span>
               <Button
                 variant="outline"
@@ -2959,7 +2961,7 @@ export default function ManagementPage() {
           <h2 className="text-base font-semibold">Audit Logs</h2>
           <p className="text-xs text-muted-foreground">
             {auditRowsCurrent
-              ? `${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage} of ${auditTotalExact ? auditTotalPages : `${auditTotalPages}+`}${auditLoading ? ' · loading…' : ''}`
+              ? `${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage.toLocaleString('en-US')} of ${auditTotalExact ? auditTotalPages.toLocaleString('en-US') : `${auditTotalPages.toLocaleString('en-US')}+`}${auditLoading ? ' · loading…' : ''}`
               : auditLoading
                 ? 'Loading…'
                 : auditError
@@ -2982,23 +2984,11 @@ export default function ManagementPage() {
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               From
-              <input
-                type="date"
-                lang="en-US"
-                value={auditDateFrom}
-                onChange={(e) => setAuditDateFrom(e.target.value)}
-                className="h-9 rounded-md border bg-background px-3 text-sm text-foreground"
-              />
+              <DateInput aria-label="From date" value={auditDateFrom} onChange={setAuditDateFrom} className="h-9" />
             </label>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               To
-              <input
-                type="date"
-                lang="en-US"
-                value={auditDateTo}
-                onChange={(e) => setAuditDateTo(e.target.value)}
-                className="h-9 rounded-md border bg-background px-3 text-sm text-foreground"
-              />
+              <DateInput aria-label="To date" value={auditDateTo} onChange={setAuditDateTo} className="h-9" />
             </label>
             <select aria-label="Severity filter"
               value={auditSeverityFilter}
@@ -3133,21 +3123,32 @@ export default function ManagementPage() {
                       </button>
                     </td>
                     <td className="max-w-[220px] px-2 py-2">
-                      <div className="truncate text-xs" title={log.actorDisplayName || log.actorUserId}>
-                        {log.actorDisplayName || log.actorUserId}
-                      </div>
+                      {log.actorDisplayName ? (
+                        <div className="truncate text-xs" title={log.actorDisplayName}>
+                          {log.actorDisplayName}
+                        </div>
+                      ) : (
+                        <CopyableId value={log.actorUserId} label="Actor ID" />
+                      )}
                     </td>
                     <td className="max-w-[240px] px-2 py-2">
-                      <div
-                        className="truncate text-xs text-muted-foreground"
-                        title={log.resourceDisplayName || `${log.resourceType}${log.resourceId ? `:${log.resourceId}` : ''}`}
-                      >
-                        {log.resourceDisplayName ||
-                          `${log.resourceType}${log.resourceId ? `:${log.resourceId}` : ''}`}
-                      </div>
+                      {log.resourceDisplayName ? (
+                        <div className="truncate text-xs text-muted-foreground" title={log.resourceDisplayName}>
+                          {log.resourceDisplayName}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                          {log.resourceType}
+                          {log.resourceId ? (
+                            <>
+                              :<CopyableId value={log.resourceId} label="Resource ID" />
+                            </>
+                          ) : null}
+                        </div>
+                      )}
                     </td>
-                    <td className="max-w-[260px] truncate px-2 py-2 font-mono text-xs text-muted-foreground" title={log.traceId}>
-                      {log.traceId}
+                    <td className="max-w-[260px] truncate px-2 py-2">
+                      <CopyableId value={log.traceId} label="Trace ID" />
                     </td>
                   </tr>
                 ))
@@ -3158,7 +3159,7 @@ export default function ManagementPage() {
         {auditTotalPages > 1 && (
           <div className="flex items-center justify-between pt-2">
             <p className="text-xs text-muted-foreground">
-              Showing {((auditPage - 1) * AUDIT_PAGE_SIZE) + 1}–{Math.min(auditPage * AUDIT_PAGE_SIZE, auditTotal)} of {auditTotal.toLocaleString('en-US')}
+              Showing {(((auditPage - 1) * AUDIT_PAGE_SIZE) + 1).toLocaleString('en-US')}–{Math.min(auditPage * AUDIT_PAGE_SIZE, auditTotal).toLocaleString('en-US')} of {auditTotal.toLocaleString('en-US')}
             </p>
             <div className="flex items-center gap-1">
               <Button
@@ -3178,7 +3179,7 @@ export default function ManagementPage() {
                 Prev
               </Button>
               <span className="px-2 text-sm">
-                {auditPage} / {auditTotalPages}
+                {auditPage.toLocaleString('en-US')} / {auditTotalPages.toLocaleString('en-US')}
               </span>
               <Button
                 variant="outline"

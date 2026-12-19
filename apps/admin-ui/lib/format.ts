@@ -58,6 +58,23 @@ export function utcIso(value: DateInput): string {
   return d ? d.toISOString() : '';
 }
 
+/** "2026-12-19" (the value of an <input type="date">) -> "Dec 19, 2026"; "" or anything else -> "". Read as a calendar date, never shifted by the time zone. */
+export function formatDateInputValue(value: string | null | undefined): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
+  if (!m) return '';
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo - 1 || date.getUTCDate() !== d) return '';
+  return new Intl.DateTimeFormat(UI_LOCALE, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(date);
+}
+
+/** A long id for a table cell: UUIDs keep their first 8 characters, other ids are cut at 12; short values stay whole. */
+export function shortId(id: string | null | undefined): string {
+  if (!id) return '';
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return `${id.slice(0, 8)}…`;
+  return id.length > 16 ? `${id.slice(0, 12)}…` : id;
+}
+
 /** Digits grouped with commas ("1,000"). */
 export function formatNumber(n: number | null | undefined): string {
   return n == null ? '—' : n.toLocaleString(UI_LOCALE);
