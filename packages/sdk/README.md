@@ -25,6 +25,44 @@ const { data, error } = await basefyio.from('todos').select('*').eq('done', fals
 from the environment. That only works on the server; in a browser pass `projectId` and `apiKey` explicitly.
 The legacy `KOLAYBASE_*` variable names are still read as a fallback.
 
+## Authentication
+
+Sign-in, sign-up, sessions and password reset are on `basefyio.auth`; the full list is in the
+[Auth docs](https://basefyio.com/docs/auth). Three methods that are easy to miss:
+
+### Anonymous sign-in
+
+Let a visitor use your app before creating an account. Turn it on under Auth > Settings ("Allow
+anonymous sign-in"); until then the call is refused with 403, and sign-ins are rate-limited (429).
+
+```ts
+const { data, error } = await basefyio.auth.signInAnonymously();
+basefyio.auth.isAnonymous(); // true
+
+// Later: keep the same user id and data, add an email and password
+await basefyio.auth.upgradeAnonymous({ email: 'jane@example.com', password: 'a-strong-password' });
+```
+
+The tokens carry the claim `is_anonymous`, so a policy can tell these users apart.
+
+### Multi-factor authentication (authenticator app)
+
+```ts
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await basefyio.auth.enrollMfa();
+const { data: done } = await basefyio.auth.verifyMfaEnrollment('123456');
+// done.recoveryCodes: shown once, each works a single time
+
+// At sign-in, an account with an authenticator returns no session:
+const { error, mfa } = await basefyio.auth.signIn({ email, password });
+if (mfa) {
+  await basefyio.auth.verifyMfa(mfa.challengeId, '123456');
+  // or with a recovery code: verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+```
+
+`signIn` answers `error.code === 'mfa_required'` together with the `mfa` challenge. Needs basefyio-js 2.11.0 or newer.
+
 ## Collections (NoSQL documents)
 
 Read one record or many by property name on `db`:
