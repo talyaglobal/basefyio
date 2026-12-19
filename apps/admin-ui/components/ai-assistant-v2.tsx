@@ -22,6 +22,7 @@ import { useActiveTeam } from '@/app/dashboard/layout';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
+import { PageGuide } from '@/components/page-guide';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { MarkdownView, MarkdownTable } from '@/components/ai-markdown';
@@ -1174,6 +1175,9 @@ export function AiAssistantV2() {
             </button>
           </div>
         </div>
+
+        {/* What the current page is for; folds to one row so the chat keeps its space. */}
+        <PageGuide />
 
         {/* Session tabs */}
         <div

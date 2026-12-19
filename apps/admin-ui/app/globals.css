@@ -371,3 +371,22 @@ html [data-sonner-toast][data-styled] :is([data-button], [data-cancel]):focus-vi
 @media (prefers-reduced-motion: reduce) {
   .feedback-shine { animation: none; }
 }
+
+/* Page guide in the AI panel (components/page-guide.tsx): its <details> slide open and shut where
+   the browser can animate to an intrinsic size; elsewhere they open at once. Off under reduced motion. */
+.page-guide::details-content,
+.page-guide-details::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.page-guide:not([open])::details-content,
+.page-guide-details:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-guide::details-content,
+  .page-guide-details::details-content {
+    transition: block-size var(--duration-fast, 150ms) ease-in-out, content-visibility var(--duration-fast, 150ms) allow-discrete;
+  }
+}
