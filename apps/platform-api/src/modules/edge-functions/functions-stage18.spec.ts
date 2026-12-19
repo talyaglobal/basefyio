@@ -233,6 +233,13 @@ describe('log filters and the live-tail cursor', () => {
     expect(() => parseLogFilters({ level: 'fatal' })).toThrow(BadRequestException);
     expect(() => parseLogFilters({ q: 'x'.repeat(201) })).toThrow(BadRequestException);
     expect(() => parseLogFilters({ after: '12a' })).toThrow(BadRequestException);
+    // Documented range 1 to 1,000 (QA #544): out of range or not a whole number is 400, not clamped.
+    expect(parseLogFilters({ limit: '1000' }).limit).toBe(1000);
+    expect(parseLogFilters({ limit: '1' }).limit).toBe(1);
+    expect(parseLogFilters({ limit: '' }).limit).toBe(200);
+    for (const limit of ['1001', '0', '-5', '2.5', 'abc', '99999999999', ['5', '6']]) {
+      expect(() => parseLogFilters({ limit })).toThrow(BadRequestException);
+    }
     expect(() => parseLogFilters({ after: '1'.repeat(20) })).toThrow(BadRequestException);
     expect(escapeLike('50%_off\\')).toBe('50\\%\\_off\\\\');
   });
