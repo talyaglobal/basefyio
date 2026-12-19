@@ -81,7 +81,7 @@ async function rewrite(name: string): Promise<Record<string, string>> {
     writeFileSync(join(dir, 'server.crt'), 'crt');
     writeFileSync(join(dir, 'server.key'), 'key');
   }
-  const cfg = { 'pgbouncer.configDir': dir, ...s.cfg };
+  const cfg: Record<string, unknown> = { 'pgbouncer.configDir': dir, ...s.cfg };
   const prisma = { project: { findMany: jest.fn(async () => fixture()) } };
   const svc = new PgBouncerService(prisma as any, { get: (k: string) => cfg[k] } as any);
   if (s.clientLimits) (svc as any).dbClientLimitsSupported = true;
