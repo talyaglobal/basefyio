@@ -1580,6 +1580,7 @@ function SettingsTab({
           checked={allowAnonymous}
           onChange={setAllowAnonymous}
         />
+        <p className="text-xs text-muted-foreground">Saved with “Save Settings” at the bottom of this page.</p>
       </div>
 
       <BotProtectionCard projectId={projectId} config={config} onSaved={onSaved} />
@@ -1726,7 +1727,7 @@ function BotProtectionCard({
           {missingSecret && <p className="text-xs text-destructive">A secret key is needed to turn this on.</p>}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={saving || missingSecret}
           onClick={() => save({
             captchaEnabled: enabled,
@@ -1742,6 +1743,7 @@ function BotProtectionCard({
             Remove secret key
           </Button>
         )}
+        <span className="text-xs text-muted-foreground">Saves the bot protection settings above only.</span>
       </div>
     </div>
   );
