@@ -556,6 +556,14 @@ describe('branch setup past its deadline, restarts and parent deletion (#178 rev
     });
     await expect(svc.remove('b1', 'u1')).rejects.toMatchObject({ response: { code: 'FAILED_SETUP_CLEANUP_PENDING' } });
     expect(log).not.toContain('deleteRow');
+    // The claim is given back: the row is FAILED again and still names what must go.
+    const calls = svc.prisma.project.updateMany.mock.calls.map((c: any) => c[0]);
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ where: { id: 'b1', status: 'FAILED' }, data: expect.objectContaining({ status: 'DELETED' }) }),
+        expect.objectContaining({ where: { id: 'b1', status: 'DELETED' }, data: { status: 'FAILED', deletedAt: null } }),
+      ]),
+    );
 
     svc.dropDatabase = jest.fn(async (n: string) => void log.push(`dropDatabase:${n}`));
     await expect(svc.remove('b1', 'u1')).resolves.toEqual({ message: 'Project deleted' });
@@ -563,17 +571,30 @@ describe('branch setup past its deadline, restarts and parent deletion (#178 rev
   });
 
   it('a second concurrent removal of the same failed row is refused, not repeated', async () => {
-    const { svc } = build();
+    const { svc, log } = build();
     svc.findOne = jest.fn(async () => ({ id: 'b1', name: 'x', slug: 'x', teamId: TEAM, status: 'FAILED', createdBy: 'u1', keycloakRealm: 'bf-x', dbName: 'kb_x', dbUser: 'kb_user_x' }));
     let claimed = false;
-    svc.prisma.project.deleteMany = jest.fn(async () => {
+    svc.prisma.project.updateMany = jest.fn(async (args: any) => {
+      if (args.data.status !== 'DELETED') return { count: 1 };
       const count = claimed ? 0 : 1;
       claimed = true;
       return { count };
     });
+    svc.dropDatabase = jest.fn(async (n: string) => void log.push(`dropDatabase:${n}`));
     const results = await Promise.allSettled([svc.remove('b1', 'u1'), svc.remove('b1', 'u1')]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect((results.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
+    // Only the claimant dropped anything.
+    expect(log.filter((l) => l === 'dropDatabase:kb_x')).toHaveLength(1);
+  });
+
+  it('a delete racing a generic retry never drops what the retry (same names) is creating', async () => {
+    const { svc, log } = build();
+    svc.findOne = jest.fn(async () => ({ id: 'p1', name: 'x', slug: 'x', teamId: TEAM, status: 'FAILED', createdBy: 'u1', keycloakRealm: 'bf-x', dbName: 'kb_x', dbUser: 'kb_user_x' }));
+    // The retry moved the row FAILED -> PROVISIONING first: the delete's status-guarded claim finds nothing.
+    svc.prisma.project.updateMany = jest.fn(async (args: any) => ({ count: args.data.status === 'DELETED' ? 0 : 1 }));
+    await expect(svc.remove('p1', 'u1')).rejects.toBeInstanceOf(ConflictException);
+    expect(log.some((l) => l.startsWith('dropDatabase') || l.startsWith('deleteRealm'))).toBe(false);
   });
 
   it('a parent deleted mid-setup fails and removes its PROVISIONING branch; the setup then finds no row to activate', async () => {
@@ -593,7 +614,7 @@ describe('branch setup past its deadline, restarts and parent deletion (#178 rev
     // From now on the row is no longer PROVISIONING: the activate update matches nothing.
     svc.prisma.project.updateMany = jest.fn(async (args: any) => {
       updates.push(args);
-      return { count: args.data.status === 'FAILED' ? 1 : 0 };
+      return { count: args.data.status === 'FAILED' || args.data.status === 'DELETED' ? 1 : 0 };
     });
     await svc.trashBranchesOf('parent', 'u1');
     expect(updates.find((u) => u.data.status === 'FAILED')).toMatchObject({
@@ -607,5 +628,19 @@ describe('branch setup past its deadline, restarts and parent deletion (#178 rev
     expect(onActive).not.toHaveBeenCalled();
     // What the late setup made is removed as well.
     expect(log.filter((l) => l === `deleteRealm:${row.keycloakRealm}`).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a branch whose setup won the race (ACTIVE by now) goes to the trash, its resources untouched', async () => {
+    const { svc, log } = build();
+    svc.prisma.project.findMany = jest.fn(async () => [
+      { id: 'b1', name: 'Shop [pr-42]', slug: 's', teamId: TEAM, status: 'PROVISIONING', keycloakRealm: 'bf-s', dbName: 'kb_b1', dbUser: 'kb_user_b1', dbReadonlyUser: null },
+    ]);
+    // Activate ran between the list and the update: the PROVISIONING -> FAILED update matches nothing.
+    svc.prisma.project.updateMany = jest.fn(async () => ({ count: 0 }));
+    svc.prisma.project.findFirst = jest.fn(async () => ({ status: 'ACTIVE' }));
+    svc.remove = jest.fn(async () => ({ message: 'Project moved to trash' }));
+    await svc.trashBranchesOf('parent', 'u1', { reasonCode: 'parent_deleted' });
+    expect(svc.remove).toHaveBeenCalledWith('b1', 'u1', expect.objectContaining({ reasonCode: 'parent_deleted' }));
+    expect(log.some((l) => l.startsWith('dropDatabase') || l.startsWith('deleteRealm') || l === 'deleteRow')).toBe(false);
   });
 });

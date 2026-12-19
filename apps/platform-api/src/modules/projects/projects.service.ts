@@ -636,7 +636,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       } else {
         await this.createDatabase(dbName);
         await this.createDatabaseUser(dbUser, dbPassword, dbName);
-        await this.applyRlsBootstrap(dbName, dbUser, dataAccess);
+        await this.applyRlsBootstrap(dbName, dbUser, dataAccess, { setup: true });
       }
       if (plan.importSource === 'MANUAL') {
         // Imports bring their own extension layout (the importer installs into an
@@ -1230,12 +1230,24 @@ export class ProjectsService implements OnApplicationBootstrap {
         // removed outright, like a failed setup (#178).
         if (child.status === 'PROVISIONING' || child.status === 'FAILED') {
           const message = 'The parent project was deleted while this branch was being set up.';
-          await this.prisma.project.updateMany({
-            where: { id: child.id, status: 'PROVISIONING' },
-            data: { status: 'FAILED', provisioningError: message, branchSyncStatus: 'failed', branchSyncError: message },
-          });
-          await this.removeFailedProject(child, userId);
-          continue;
+          const failed =
+            child.status === 'FAILED'
+              ? { count: 1 }
+              : await this.prisma.project.updateMany({
+                  where: { id: child.id, status: 'PROVISIONING' },
+                  data: { status: 'FAILED', provisioningError: message, branchSyncStatus: 'failed', branchSyncError: message },
+                });
+          if (failed.count > 0) {
+            await this.removeFailedProject(child, userId);
+            continue;
+          }
+          // The setup finished (ACTIVE) or failed between the list and the update: what the row
+          // is now decides; an ACTIVE branch goes to the trash like any other (#178 review).
+          const now = await this.prisma.project.findFirst({ where: { id: child.id }, select: { status: true } });
+          if (now?.status === 'FAILED') {
+            await this.removeFailedProject(child, userId);
+            continue;
+          }
         }
         await this.remove(child.id, userId, {
           reasonCode: reason?.reasonCode || 'parent_deleted',
@@ -1428,20 +1440,29 @@ export class ProjectsService implements OnApplicationBootstrap {
     dbUser: string;
     dbReadonlyUser?: string | null;
   }, userId: string) {
+    // Claimed first, guarded by the status: a retry (which reuses the names) or a second delete
+    // running at the same time can no longer take the row, and this one never drops resources
+    // a retry has just created. A claim left behind by a crash is purged with the trash.
+    const claim = await this.prisma.project.updateMany({
+      where: { id: project.id, status: 'FAILED' },
+      data: { status: 'DELETED', deletedAt: new Date() },
+    });
+    if (claim.count === 0) {
+      throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'This project was already removed or is being set up again.' });
+    }
     await this.deleteProjectRealm(project.keycloakRealm);
     const cleaned = await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
-    // The row is the only record of the resource names: keep it until they are really gone.
+    // The row is the only record of the resource names: keep it (FAILED again) until they are gone.
     if (!cleaned) {
+      await this.prisma.project
+        .updateMany({ where: { id: project.id, status: 'DELETED' }, data: { status: 'FAILED', deletedAt: null } })
+        .catch(() => undefined);
       throw new ServiceUnavailableException({
         code: 'FAILED_SETUP_CLEANUP_PENDING',
         message: 'What the failed setup created could not be removed yet. Try again in a minute.',
       });
     }
-    // Claimed once: a second delete or retry running at the same time finds nothing to remove.
-    const { count } = await this.prisma.project.deleteMany({ where: { id: project.id, status: 'FAILED' } });
-    if (count === 0) {
-      throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'This project was already removed or is being set up again.' });
-    }
+    await this.prisma.project.deleteMany({ where: { id: project.id, status: 'DELETED' } });
     this.logger.log(`Failed project "${project.name}" (${project.id}) deleted by user ${userId}`);
     const memberIds = await this.teamMemberUserIds(project.teamId);
     const actorName = await this.resolveActorName(userId);
@@ -4290,6 +4311,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     dbName: string,
     dbUser: string,
     flags: DataAccessFlags = withDataAccessDefaults(),
+    opts: { setup?: boolean } = {},
   ): Promise<void> {
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
     const sanitizedUser = dbUser.replace(/[^a-z0-9_]/g, '');
@@ -4302,7 +4324,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       password: this.config.get('database.password'),
       database: sanitizedDb,
       connectionTimeoutMillis: 10_000,
-      statement_timeout: SETUP_STATEMENT_TIMEOUT_MS,
+      // Only a new project's setup is bounded; re-applying it on an existing database may take longer.
+      ...(opts.setup ? { statement_timeout: SETUP_STATEMENT_TIMEOUT_MS } : {}),
     });
     try {
       await this.runRlsBootstrap(pool, sanitizedUser, flags);
