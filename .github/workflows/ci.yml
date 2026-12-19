@@ -119,6 +119,16 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      # Source of the MongoDB migration acceptance spec (copied into the Postgres above).
+      mongo:
+        image: mongo:7.0.35
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -163,11 +173,13 @@ jobs:
           FN_PG_TEST_URL: postgresql://postgres:pw@127.0.0.1:55439/postgres
           # The PostgreSQL migration source copies one database of this server into another (pg_dump from the runner).
           MIGRATION_PG_TEST_URL: postgresql://postgres:pw@127.0.0.1:55439/postgres
+          # The MongoDB migration source reads this server and writes into the Postgres above.
+          MONGO_TEST_URL: mongodb://127.0.0.1:27017
         run: |
           npm ci
           npx prisma generate
           npx prisma migrate deploy
-          npx jest src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts --no-coverage --forceExit
+          npx jest src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts --no-coverage --forceExit
 
   typecheck-admin-ui:
     name: Admin UI — typecheck
