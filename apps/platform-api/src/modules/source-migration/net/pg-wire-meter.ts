@@ -83,6 +83,9 @@ export function meterPgClient(client: any, limits: PgWireLimits): void {
   const connection = client?.connection;
   if (!connection || typeof connection.attachListeners !== 'function') return;
   const meter = new PgWireMeter(limits);
+  // A client checked out of a pool has no 'error' listener of its own (the pool removes its idle one), so a stream
+  // ended below would otherwise raise an uncaught exception. Queries still get the error.
+  if (typeof client.on === 'function') client.on('error', () => undefined);
   const attach = connection.attachListeners.bind(connection);
   connection.attachListeners = (stream: any) => {
     const before = new Set<Listener>(stream.listeners('data'));

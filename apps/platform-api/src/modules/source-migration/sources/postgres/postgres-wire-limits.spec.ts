@@ -12,6 +12,7 @@ import { SUMMARY_SQL, TABLES_SQL } from './postgres-catalog';
 import { pgWireLimits, PostgresSession, SOURCE_SENT_TOO_MUCH, type PostgresOpenOptions } from './postgres-source';
 import { dataRow, defaultQuery, flood, header, msg, rowDescription, startFakePg, type FakePg } from './fake-pg-wire.testing-spec';
 import { LoopbackDialer } from './loopback-dialer.testing-spec';
+import { Pool } from 'pg';
 
 const MB = 1024 * 1024;
 const LIMITS: PostgresOpenOptions = { connectTimeoutMs: 4000, maxMessageBytes: 1 * MB, maxResponseBytes: 2 * MB, queryTimeoutMs: 600 };
@@ -179,6 +180,46 @@ describe('a hostile source against the PostgreSQL session', () => {
       expect(tables.map((t) => t.name)).toEqual(['a', 'b']);
     } finally {
       await session.close();
+    }
+  });
+});
+
+describe('a client checked out of a bare metered pool', () => {
+  let fake: FakePg | null = null;
+  afterEach(async () => {
+    await fake?.close();
+    fake = null;
+  });
+
+  it.each([
+    ['the meter', { maxMessageBytes: 1024 * 1024, maxResponseBytes: 2 * 1024 * 1024, queryTimeoutMs: 60_000 }],
+    ['the timer', { maxMessageBytes: 1024 * 1024, maxResponseBytes: 2 * 1024 * 1024, queryTimeoutMs: 300 }],
+  ])('has an error listener of its own, so a stream ended by %s cannot crash the process', async (by, limits) => {
+    fake = await startFakePg({
+      onQuery: (sql, conn) => {
+        if (sql !== 'select big') return defaultQuery(sql, conn);
+        if (by === 'the meter') {
+          conn.send(rowDescription(['x']));
+          conn.send(header('D', 0x7ffffff0));
+        }
+      },
+    });
+    const dial = new LoopbackDialer(true);
+    // No pool 'error' handler and no client 'error' handler: the caller forgot both.
+    const pool = new Pool(dial.pgPoolConfig({ host: '127.0.0.1', port: fake.port, user: 'u', password: 'pw-123456', database: 'd', max: 1 }, {}, pgWireLimits(limits)));
+    const uncaught: unknown[] = [];
+    const onUncaught = (e: unknown) => uncaught.push(e);
+    process.on('uncaughtException', onUncaught);
+    try {
+      const client = await pool.connect();
+      const err = await client.query('select big').catch((e) => e);
+      expect(err).toBeInstanceOf(SourceError);
+      await new Promise((r) => setTimeout(r, 100));
+      expect(uncaught).toEqual([]);
+      client.release(true);
+    } finally {
+      process.removeListener('uncaughtException', onUncaught);
+      await pool.end().catch(() => undefined);
     }
   });
 });
