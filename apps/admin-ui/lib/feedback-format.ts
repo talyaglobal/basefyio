@@ -85,6 +85,25 @@ export function feedbackBadgeCounts(
   return { total, changed, awaiting };
 }
 
+/**
+ * ROOT badge: items that need the team's attention = OPEN items nobody has answered yet, plus OPEN or
+ * IN_PROGRESS items whose newest comment is by the reporter. Awaiting reply items are the reporter's move.
+ */
+export function rootAttentionCount(rows: BadgeRow[]): number {
+  let n = 0;
+  for (const r of rows) {
+    if (r.deletedAt) continue;
+    const reporterLast = !!r.lastCommentByUserId && r.lastCommentByUserId === r.userId;
+    if (r.status === 'OPEN' && (!r.lastCommentByUserId || reporterLast)) n++;
+    else if (r.status === 'IN_PROGRESS' && reporterLast) n++;
+  }
+  return n;
+}
+
+export function rootBadgeTitle(n: number): string {
+  return `${n} feedback${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} the team's attention (new, or the reporter replied last).`;
+}
+
 const feedbacksOf = (n: number, one: string, many: string) => `${n} of your feedbacks ${n === 1 ? one : many}`;
 
 /** Tooltip of the sidebar badge: explains both counts. It is not the number of Open feedbacks. */

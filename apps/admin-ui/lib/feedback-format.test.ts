@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, typeCountsNote } from './feedback-format';
+import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, rootAttentionCount, typeCountsNote } from './feedback-format';
 
 describe('feedbackBadgeTitle', () => {
   it('says the badge counts changes, not Open items', () => {
@@ -68,5 +68,19 @@ describe('feedbackBadgeCounts', () => {
 describe('activityDetailLabel', () => {
   it('names the new status', () => {
     expect(activityDetailLabel('IN_PROGRESS -> AWAITING_REPLY')).toBe('In progress -> Awaiting reply');
+  });
+});
+
+describe('rootAttentionCount', () => {
+  it('counts unanswered OPEN items and items whose newest comment is the reporter\'s', () => {
+    const rows = [
+      { id: 'a', userId: 'u1', status: 'OPEN', lastCommentByUserId: null },
+      { id: 'b', userId: 'u1', status: 'OPEN', lastCommentByUserId: 'staff' },
+      { id: 'c', userId: 'u1', status: 'IN_PROGRESS', lastCommentByUserId: 'u1' },
+      { id: 'd', userId: 'u1', status: 'IN_PROGRESS', lastCommentByUserId: 'staff' },
+      { id: 'e', userId: 'u1', status: 'AWAITING_REPLY', lastCommentByUserId: 'staff' },
+      { id: 'f', userId: 'u1', status: 'OPEN', lastCommentByUserId: null, deletedAt: 'x' },
+    ];
+    expect(rootAttentionCount(rows)).toBe(2);
   });
 });

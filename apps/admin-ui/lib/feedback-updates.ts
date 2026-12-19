@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { getAccessToken, parseJwt } from '@/lib/auth';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
-import { feedbackBadgeCounts, type FeedbackBadgeCounts } from '@/lib/feedback-format';
+import { feedbackBadgeCounts, rootAttentionCount, type FeedbackBadgeCounts } from '@/lib/feedback-format';
 
 const KEY = 'basefyio_feedback_seen';
 const EVENT = 'basefyio:feedback-seen';
@@ -39,19 +39,29 @@ export function markFeedbackSeen(rows: Row[]) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function useFeedbackUpdateCount(): FeedbackBadgeCounts {
+export function useFeedbackUpdateCount(isRoot = false): FeedbackBadgeCounts {
   const [count, setCount] = useState<FeedbackBadgeCounts>(NONE);
   const check = useCallback(async () => {
     const uid = me();
     if (!uid) return;
     try {
+      if (isRoot) {
+        // ROOT sees every item: count what needs the team (new, or the reporter replied last).
+        const [open, progress] = await Promise.all([
+          api.feedback.listPage({ limit: 100, status: 'OPEN' }),
+          api.feedback.listPage({ limit: 100, status: 'IN_PROGRESS' }),
+        ]);
+        const n = rootAttentionCount([...open.items, ...progress.items]);
+        setCount({ total: n, changed: n, awaiting: 0 });
+        return;
+      }
       const data = await api.feedback.listPage({ limit: 100 });
       const own = data.items.filter((r) => r.userId === uid);
       const seen = readSeen();
       if (!seen) markFeedbackSeen(own); // first run: nothing is "new"
       setCount(feedbackBadgeCounts(own, uid, (r) => !!seen && seen[r.id] !== undefined && seen[r.id] !== signature(r)));
     } catch { /* keep the last count */ }
-  }, []);
+  }, [isRoot]);
   useEffect(() => {
     void check();
     const t = setInterval(() => void check(), 120_000);
