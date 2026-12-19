@@ -179,7 +179,7 @@ describe('answers read into memory (SEC-63)', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   }, 15_000);
 
-  it('after one row above the cap the full page size comes back', async () => {
+  it('after one row above the cap the full page size comes back, and the skipped row is in the import warnings', async () => {
     process.env.MIGRATION_SOURCE_MAX_RESPONSE_BYTES = String(1 * MiB);
     const rows = Array.from({ length: 2500 }, (_, i) => ({ id: i + 1, body: i === 5 ? 'z'.repeat(2 * MiB) : 'y' }));
     const pages: Array<[number, number]> = [];
@@ -194,16 +194,25 @@ describe('answers read into memory (SEC-63)', () => {
     const inserted: number[] = [];
     svc.insertSingleRow = jest.fn(async (_c: unknown, _t: string, _k: string[], row: { id: number }) => inserted.push(row.id));
     const pool = { connect: async () => ({ query: async () => ({ rows: [] }), release: () => undefined }) };
-    const res = await svc.copyTableDataFromRest(base, HEADERS, pool, 'items', [
-      { column_name: 'id', data_type: 'integer' },
-      { column_name: 'body', data_type: 'text' },
-    ]);
+    const warnings: string[] = [];
+    const res = await svc.copyTableDataFromRest(
+      base,
+      HEADERS,
+      pool,
+      'items',
+      [
+        { column_name: 'id', data_type: 'integer' },
+        { column_name: 'body', data_type: 'text' },
+      ],
+      (m: string) => warnings.push(m),
+    );
     expect(res.rowCount).toBe(2499);
     expect(inserted).not.toContain(6);
     // Past the row, pages are full size again rather than one row at a time for the rest of the table.
     const after = pages.filter(([offset]) => offset > 5);
     expect(after[0]).toEqual([6, 1000]);
     expect(pages.length).toBeLessThan(20);
+    expect(warnings).toEqual(['Table "items": 1 row(s) larger than 1 MB were not copied.']);
   }, 60_000);
 
   it('a well-behaved table whose pages pass the cap is read in smaller pages, every row kept', async () => {

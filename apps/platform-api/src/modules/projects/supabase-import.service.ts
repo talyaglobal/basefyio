@@ -2853,7 +2853,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           let strategyUsed: string;
           if (sourcePool) {
             rowCount = await this.copyTableDataFromDirectPostgres(
-              sourcePool, pool, table.table_name, columns,
+              sourcePool, pool, table.table_name, columns, (m) => progress.warnings.push(m),
             );
             strategyUsed = 'Direct SQL';
             // Fallback to PostgREST if Direct SQL returned 0 rows —
@@ -2871,7 +2871,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
                 );
               }
               const result = await this.copyTableDataFromRest(
-                baseUrl, headers, pool, table.table_name, columns,
+                baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m),
               );
               if (result.rowCount > 0) {
                 rowCount = result.rowCount;
@@ -2880,7 +2880,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             }
           } else {
             const result = await this.copyTableDataFromRest(
-              baseUrl, headers, pool, table.table_name, columns,
+              baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m),
             );
             rowCount = result.rowCount;
             strategyUsed = result.strategyLabel;
@@ -3994,6 +3994,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pool: Pool,
     tableName: string,
     columns: SupabaseColumn[],
+    warn?: (message: string) => void,
   ): Promise<{ rowCount: number; strategyLabel: string }> {
     const sb = this.restClient(baseUrl, headers);
 
@@ -4132,7 +4133,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       : 'PostgREST';
 
     if (oversizedRows > 0) {
-      this.logger.warn(`Table "${sanitized}": ${oversizedRows} row(s) above ${formatLimit(sourceMaxResponseBytes())} were skipped`);
+      const message = `Table "${sanitized}": ${oversizedRows} row(s) larger than ${formatLimit(sourceMaxResponseBytes())} were not copied.`;
+      this.logger.warn(message);
+      warn?.(message);
     }
     if (totalRows === 0) {
       this.logger.warn(
