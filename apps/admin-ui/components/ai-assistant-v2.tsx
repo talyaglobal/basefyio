@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { Button } from '@/components/ui/button';
 import { MarkdownView, MarkdownTable } from '@/components/ai-markdown';
 import { parseMarkdown, resultTableMarkdown, type Block } from '@/lib/ai-markdown';
 import { canHandOffPlan, planSqlStatements, prepareHandoff } from '@/lib/ai-plan-handoff';
@@ -35,6 +36,7 @@ import {
   type AgentStepStatus,
 } from '@/lib/agent-sql';
 import {
+  ArrowDown,
   Bot,
   CheckCircle2,
   ChevronDown,
@@ -117,6 +119,16 @@ class StoppedError extends Error {
   constructor() {
     super('Stopped');
     this.name = 'StoppedError';
+  }
+}
+
+/** Copy text and say whether it worked; the clipboard can be missing (http) or denied. */
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success('Copied');
+  } catch {
+    toast.error('Copy failed. Select the text and copy it by hand.');
   }
 }
 
@@ -613,6 +625,12 @@ export function AiAssistantV2() {
   }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  /** The message list; it follows a streaming reply only while the reader is at its bottom. */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
+  const [showJump, setShowJump] = useState(false);
+  /** Short status for screen readers ("Reply ready", "Stopped"); the streamed text itself is not announced token by token. */
+  const [announcement, setAnnouncement] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -663,9 +681,34 @@ export function AiAssistantV2() {
     }
   }, [context.page, activeTeamId]);
 
+  const onMessagesScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    pinnedRef.current = pinned;
+    setShowJump((v) => (v === !pinned ? v : !pinned));
+  }, []);
+  const jumpToLatest = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    pinnedRef.current = true;
+    setShowJump(false);
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+  }, []);
+  // Opening the panel or switching tabs starts at the latest message.
   useEffect(() => {
-    if (open) setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
-  }, [messages, open, agentStatus]);
+    if (open) pinnedRef.current = true;
+  }, [open, activeSessionId]);
+  // Follow new text only while pinned: scrolling up to read stops the follow, scrolling back down resumes it.
+  useEffect(() => {
+    if (!open || !pinnedRef.current) return;
+    const id = requestAnimationFrame(() => {
+      const el = scrollRef.current;
+      if (el && pinnedRef.current) el.scrollTop = el.scrollHeight;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [messages, open, agentStatus, activeSessionId]);
 
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 150);
@@ -877,6 +920,10 @@ export function AiAssistantV2() {
     setMessages((p) => [...p, { id: genId(), role: 'user', content: trimmed, mode }]);
     setInput('');
     setLoading(true);
+    // Sending is a request to see the answer: follow it again even if the reader had scrolled up.
+    pinnedRef.current = true;
+    setShowJump(false);
+    setAnnouncement('Generating a reply');
     // The conversation's server row exists before any of its turns is filed.
     const serverSession = ensureServerSession(sessionId);
     const controller = new AbortController();
@@ -903,6 +950,7 @@ export function AiAssistantV2() {
           id: genId(), role: 'assistant', content, mode, agentSteps,
           ...(awaiting ? { agentRequest: handoff?.sql.length ? handoff.request : trimmed, agentPlan: planReply } : {}),
         }]);
+        setAnnouncement(awaiting ? 'Agent is waiting for your approval' : 'Reply ready');
         notify();
       } else {
         // One bubble that fills in as the reply streams; it is saved once it settles.
@@ -920,6 +968,7 @@ export function AiAssistantV2() {
             ? p.map((m) => (m.id === replyId ? { ...m, content, streaming: false } : m))
             : p.filter((m) => m.id !== replyId),
         );
+        setAnnouncement(result.aborted ? 'Stopped' : result.incomplete ? 'The reply was cut off' : 'Reply ready');
         if (!result.aborted) notify();
       }
     } catch (err: any) {
@@ -929,6 +978,7 @@ export function AiAssistantV2() {
           .map((m) => (m.id === replyId ? { ...m, streaming: false } : m))
           .filter((m) => m.id !== replyId || m.content),
       );
+      setAnnouncement(err instanceof StoppedError ? 'Stopped' : 'The assistant could not answer');
       if (!(err instanceof StoppedError)) {
         // The refusal is part of the conversation: the message never sits there unanswered (#352).
         setMessages((p) => [...p, { id: genId(), role: 'assistant', content: aiErrorText(err), mode }]);
@@ -1063,6 +1113,13 @@ export function AiAssistantV2() {
   return (
     <div
       data-tour="shell-ai-v2"
+      onKeyDown={(e) => {
+        // Esc stops a reply in progress (the Stop button's shortcut); otherwise it is left to whatever else uses it.
+        if (e.key === 'Escape' && loading && !e.defaultPrevented) {
+          e.preventDefault();
+          stop();
+        }
+      }}
       className="flex shrink-0 md:w-[var(--ai-w)] max-md:fixed max-md:bottom-0 max-md:right-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:w-[min(100vw,380px)] max-md:shadow-float"
       style={{ '--ai-w': `${sidebarWidth}px` } as React.CSSProperties}
     >
@@ -1147,7 +1204,14 @@ export function AiAssistantV2() {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
+        <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          ref={scrollRef}
+          onScroll={onMessagesScroll}
+          aria-label="Conversation"
+          aria-busy={loading}
+          className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0"
+        >
           {messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-4 px-2">
               <div className="flex h-11 w-11 items-center justify-center rounded-md border bg-muted">
@@ -1213,6 +1277,20 @@ export function AiAssistantV2() {
           )}
           <div ref={messagesEndRef} />
         </div>
+        {showJump && messages.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={jumpToLatest}
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1 bg-background shadow-float"
+          >
+            <ArrowDown aria-hidden />
+            Jump to latest
+          </Button>
+        )}
+        </div>
+        <div role="status" aria-live="polite" className="sr-only">{announcement}</div>
 
         {/* Input area */}
         <div className="border-t p-2.5 shrink-0 space-y-2">
@@ -1287,7 +1365,8 @@ export function AiAssistantV2() {
                   <button
                     onClick={stop}
                     aria-label="Stop generating"
-                    title="Stop"
+                    aria-keyshortcuts="Escape"
+                    title="Stop (Esc)"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border bg-background text-foreground hover:bg-accent transition-colors"
                   >
                     <Square className="h-3 w-3 fill-current" />
@@ -1666,10 +1745,9 @@ function AssistantBody({
                 {settled && (
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(code);
-                        toast.success('Copied');
-                      }}
+                      type="button"
+                      onClick={() => void copyText(code)}
+                      aria-label={`Copy ${isSql ? 'SQL' : 'code'}`}
                       className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
                       <span className="text-xs">Copy</span>
@@ -1816,10 +1894,9 @@ function SqlBlock({
         </div>
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => {
-              navigator.clipboard.writeText(sql);
-              toast.success('Copied');
-            }}
+            type="button"
+            onClick={() => void copyText(sql)}
+            aria-label="Copy SQL"
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
             <Copy className="h-3 w-3" />
             <span className="text-xs">Copy</span>

@@ -40,12 +40,62 @@ describe('AI panel markdown (#161 stage 2)', () => {
     expect(md).toContain('first 20 of 25 rows shown');
   });
 
-  it('keeps only http(s) and mailto links', () => {
+  it('keeps only absolute http(s) links', () => {
     expect(safeHref('https://basefyio.com')).toBe('https://basefyio.com');
-    expect(safeHref('javascript:alert(1)')).toBeNull();
-    expect(safeHref('data:text/html,x')).toBeNull();
+    expect(safeHref('http://example.com/a?b=1')).toBe('http://example.com/a?b=1');
+    for (const bad of [
+      'javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      ' javascript:alert(1)',
+      'java\tscript:alert(1)',
+      'data:text/html,<script>alert(1)</script>',
+      'vbscript:msgbox(1)',
+      'mailto:a@b.c',
+      '//evil.example',
+      '/dashboard',
+      'https://a.example/"onmouseover="alert(1)',
+      "https://a.example/'x",
+      'https://a.example/<x>',
+      'https://a b.example',
+    ]) {
+      expect(safeHref(bad)).toBeNull();
+    }
     const [link] = parseInline('[x](javascript:alert(1))');
     expect(link.t).not.toBe('link');
+    expect(parseInline('[x](mailto:a@b.c)').some((n) => n.t === 'link')).toBe(false);
+  });
+
+  it('keeps raw HTML in model output as text, never as markup', () => {
+    const blocks = parseMarkdown('<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n# <b>t</b>');
+    expect(blocks).toEqual([
+      { t: 'paragraph', c: [{ t: 'text', v: '<script>alert(1)</script>' }] },
+      { t: 'paragraph', c: [{ t: 'text', v: '<img src=x onerror=alert(1)>' }] },
+      { t: 'heading', level: 1, c: [{ t: 'text', v: '<b>t</b>' }] },
+    ]);
+  });
+
+  it('turns bare https URLs into links and leaves other schemes as text', () => {
+    expect(parseInline('see https://basefyio.com/docs.')).toEqual([
+      { t: 'text', v: 'see ' },
+      { t: 'link', href: 'https://basefyio.com/docs', c: [{ t: 'text', v: 'https://basefyio.com/docs' }] },
+      { t: 'text', v: '.' },
+    ]);
+    expect(parseInline('javascript:alert(1)')).toEqual([{ t: 'text', v: 'javascript:alert(1)' }]);
+  });
+
+  it('parses headings, nested inline marks, ordered lists and fenced code with a language', () => {
+    const blocks = parseMarkdown('## Steps\n\n1. **Create** `users`\n2. Add *index*\n\n```ts\nconst a = 1;\n```');
+    expect(blocks[0]).toEqual({ t: 'heading', level: 2, c: [{ t: 'text', v: 'Steps' }] });
+    expect(blocks[1]).toEqual({
+      t: 'list',
+      ordered: true,
+      start: 1,
+      items: [
+        [{ t: 'strong', c: [{ t: 'text', v: 'Create' }] }, { t: 'text', v: ' ' }, { t: 'code', v: 'users' }],
+        [{ t: 'text', v: 'Add ' }, { t: 'em', c: [{ t: 'text', v: 'index' }] }],
+      ],
+    });
+    expect(blocks[2]).toEqual({ t: 'code', lang: 'ts', v: 'const a = 1;', closed: true });
   });
 
   it('does not italicise snake_case names', () => {
