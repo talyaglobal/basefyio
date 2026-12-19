@@ -4,8 +4,8 @@ import { StorageFacadeError } from './storage-facade.errors';
 /**
  * Security audit 2026-12-08 (storage-v1-list-anon-skips-bucket-privacy): in presets mode the
  * storage/v1 list returned the object index of a private bucket with no access rule to the
- * bare anon key, while download, info and sign answer that key "Bucket is private". The list
- * now gives the same answer.
+ * bare anon key, while download, info and sign refused that key. The list now gives the same
+ * answer, since 2026-12-19 the one a missing bucket gives (L3).
  */
 const project = { id: 'p1', slug: 'proj', storagePrefix: null, teamId: 't1', status: 'ACTIVE', storageAuthz: 'presets' } as any;
 const anon = { caller: { kind: 'anon' }, role: 'anon' } as any;
@@ -35,7 +35,7 @@ describe('storage/v1 list in presets mode', () => {
     const svc = build({ bucketPublic: false });
     await expect(svc.list(project, anon, 'docs', { prefix: '' })).rejects.toBeInstanceOf(StorageFacadeError);
     await expect(svc.list(project, anon, 'docs', { prefix: '' })).rejects.toMatchObject({
-      message: 'Bucket is private',
+      message: 'Bucket not found',
     });
   });
 

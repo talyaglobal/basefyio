@@ -29,8 +29,8 @@ import { Request, Response } from 'express';
 import { createReadStream } from 'fs';
 import { StorageService } from './storage.service';
 import { ImageTransformService } from './image-transform.service';
-import { StorageAccessService, StoragePolicyMode } from './storage-access.service';
-import { isPrivileged, ownerMeta, storageCaller } from './storage-caller';
+import { StorageAccessService, StoragePolicyMode, decide } from './storage-access.service';
+import { isPrivileged, ownerMeta, ownerOf, storageCaller } from './storage-caller';
 import {
   ContentLengthGuard,
   Semaphore,
@@ -338,8 +338,13 @@ export class StorageController {
     @Param('bucketName') bucketName: string,
     @Query('path') path: string,
     @CurrentUser() user?: JwtPayload,
+    @Req() req?: Request,
   ) {
-    return this.storage.getPublicUrl(projectId, user?.sub, bucketName, path || '');
+    const result = await this.storage.getPublicUrl(projectId, user?.sub, bucketName, path || '');
+    // An end user (anon or signed in) gets the answer a missing bucket gives, so private bucket
+    // names cannot be probed here (security tick 2026-12-19, L3).
+    if (!result.public && !isPrivileged(storageCaller(req))) throw new NotFoundException(`Bucket "${bucketName}" not found`);
+    return result;
   }
 
   // ── Folders & Objects ──────────────────────────────────
@@ -373,14 +378,26 @@ export class StorageController {
     @CurrentUser() user?: JwtPayload,
     @Req() req?: Request,
   ) {
-    await this.access.assertPresetAuthz(storageCaller(req), projectId);
+    const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
     const existing = await this.storage.findExistingObjects(
       projectId,
       user?.sub,
       bucketName,
       body.paths || [],
     );
-    return { existing };
+    if (isPrivileged(caller)) return { existing };
+    // The read rule applies here too: under owner-only an end user learns only about their own
+    // files, not which paths other users hold (security tick 2026-12-19, L4).
+    const stat = this.statFn(projectId, user?.sub, bucketName);
+    const readable = await Promise.all(
+      existing.map(async (key) => {
+        const mode = await this.access.resolveMode(projectId, bucketName, key);
+        if (!mode || mode === 'public-read') return true;
+        return decide(caller, mode, mode === 'owner-only' ? ownerOf(await stat(key)) : undefined) === 'allow';
+      }),
+    );
+    return { existing: existing.filter((_, i) => readable[i]) };
   }
 
   @Post('buckets/:bucketName/objects/move')

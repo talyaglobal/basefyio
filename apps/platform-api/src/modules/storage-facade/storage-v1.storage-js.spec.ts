@@ -647,9 +647,10 @@ describe('download / exists / info', () => {
   it('refuses the bare public key on a private bucket with no rule (and does not reveal which paths exist)', async () => {
     for (const path of ['dir/file.txt', 'dir/missing.txt']) {
       const res = await fetch(`${base}/api/storage/v1/object/docs/${path}`, { headers: { apikey: PROJECT.anonKey } });
-      // Supabase style: HTTP 400 carrying statusCode "403"; identical for an existing and a missing path.
+      // Supabase style: HTTP 400 carrying statusCode "404"; identical for an existing and a missing path,
+      // and identical to a missing bucket, so a private bucket's name is not revealed (L3, 2026-12-19).
       expect(res.status).toBe(400);
-      expect((await res.json()).statusCode).toBe('403');
+      expect(await res.json()).toEqual({ statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' });
     }
   });
 
@@ -1122,7 +1123,8 @@ describe('preset access rules', () => {
     await user('alice').from('docs').upload('mine.txt', 'mine');
     expect(await text((await user('alice').from('docs').download('mine.txt')).data)).toBe('mine');
     expect(((await user('bob').from('docs').download('mine.txt')).error as StorageApiError).statusCode).toBe('403');
-    expect(((await anon().from('docs').download('mine.txt')).error as StorageApiError).statusCode).toBe('403');
+    // A private bucket answers the anon key as a missing bucket would (L3, 2026-12-19).
+    expect(((await anon().from('docs').download('mine.txt')).error as StorageApiError).statusCode).toBe('404');
     expect((await user('bob').from('docs').list()).data).toEqual([]);
     expect((await user('alice').from('docs').list()).data?.map((e) => e.name)).toEqual(['mine.txt']);
     expect(((await user('bob').from('docs').remove(['mine.txt'])).error as StorageApiError).statusCode).toBe('403');
@@ -1133,9 +1135,9 @@ describe('preset access rules', () => {
   it('authenticated-read: the anon key is refused, a signed-in user is not', async () => {
     access.resolveMode.mockResolvedValue('authenticated-read');
     await user('alice').from('docs').upload('shared.txt', 'shared');
-    expect(((await anon().from('docs').download('shared.txt')).error as StorageApiError).statusCode).toBe('403');
+    expect(((await anon().from('docs').download('shared.txt')).error as StorageApiError).statusCode).toBe('404');
     expect(await text((await user('bob').from('docs').download('shared.txt')).data)).toBe('shared');
-    expect(((await anon().from('docs').list()).error as StorageApiError).statusCode).toBe('403');
+    expect(((await anon().from('docs').list()).error as StorageApiError).statusCode).toBe('404');
   });
 });
 
