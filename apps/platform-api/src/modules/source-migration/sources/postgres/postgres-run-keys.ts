@@ -5,6 +5,7 @@
  */
 export { EXTEND_IF_OWNER, RELEASE_IF_OWNER, REPLACE_IF_EQUAL, type RedisLike } from '../firestore/firestore-run-keys';
 import { RELEASE_IF_OWNER, type RedisLike } from '../firestore/firestore-run-keys';
+import { migrationTeamLockKey } from '../../job/team-lock';
 
 /** Job name on the shared import queue. */
 export const POSTGRES_JOB_NAME = 'postgres-import';
@@ -15,8 +16,9 @@ export const POSTGRES_TEAM_LOCK_TTL_S = 9 * 60 * 60;
 export const POSTGRES_TEAM_LOCK_SETUP_TTL_S = 15 * 60;
 export const POSTGRES_CANCEL_TTL_S = 60 * 60;
 
+/** The team lock common to every source (job/team-lock.ts). */
 export function postgresTeamLockKey(teamId: string): string {
-  return `lock:postgres-migration:team:${teamId}`;
+  return migrationTeamLockKey(teamId);
 }
 
 export function postgresCancelKey(jobId: string): string {

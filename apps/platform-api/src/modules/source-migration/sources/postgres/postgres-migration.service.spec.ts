@@ -18,6 +18,8 @@ import {
   PostgresMigrationService,
   WRITE_ACCESS_WARNING,
 } from './postgres-migration.service';
+import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
+import { firestoreTeamLockKey } from '../firestore/firestore-run-keys';
 import type { PostgresTableInfo } from './postgres-source';
 
 jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -190,9 +192,21 @@ describe('start', () => {
     redisClient.get.mockImplementation(async () => 'other-token:7');
     const queueJob = { getState: async () => 'active' };
     (svc as any).queue.getJob = jest.fn(async () => queueJob);
-    await expect(svc.start({ ...CONN, name: 'app' }, 'u1')).rejects.toMatchObject({ status: 409 });
+    await expect(svc.start({ ...CONN, name: 'app' }, 'u1')).rejects.toMatchObject({ status: 409, message: MIGRATION_TEAM_BUSY });
     expect(projects.create).not.toHaveBeenCalled();
   });
+
+  it('is refused while a migration of another source holds the team lock (one lock for every source)', async () => {
+    const { svc, projects, redisClient } = build({ lock: null });
+    // The lock as a running migration of the other source names it: its token and its job on the shared queue.
+    redisClient.get.mockImplementation(async () => 'other-source-token:9');
+    (svc as any).queue.getJob = jest.fn(async () => ({ getState: async () => 'active' }));
+    await expect(svc.start({ ...CONN, name: 'app' }, 'u1')).rejects.toMatchObject({ status: 409, message: MIGRATION_TEAM_BUSY });
+    expect((redisClient.set.mock.calls[0] as unknown[])[0]).toBe(migrationTeamLockKey('t1'));
+    expect(firestoreTeamLockKey('t1')).toBe(migrationTeamLockKey('t1'));
+    expect(projects.create).not.toHaveBeenCalled();
+  });
+
 
   it('refuses a malformed pick', async () => {
     const { svc } = build();

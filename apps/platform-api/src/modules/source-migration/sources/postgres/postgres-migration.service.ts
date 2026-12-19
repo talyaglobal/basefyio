@@ -37,6 +37,7 @@ import {
 } from '../../../projects/migration-table-selection.util';
 import { migrationFeatureGate } from '../../features';
 import { SafeDialer } from '../../net/safe-dial';
+import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
 import { localPgDumpMajor } from '../../schema/pg-dump-child';
 import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
@@ -474,7 +475,7 @@ export class PostgresMigrationService {
 
   /** One migration per team (owner decision 3), as the other optional source does it: SET NX, stale lock taken over. */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException('A PostgreSQL migration is already running for this team. Wait for it to finish.');
+    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
     const client = this.redisClient();
     const key = postgresTeamLockKey(teamId);
     const token = randomUUID();

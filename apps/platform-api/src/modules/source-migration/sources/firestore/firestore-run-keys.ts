@@ -1,12 +1,15 @@
 /**
  * Redis keys of a Firestore migration, shared by the service that starts and runs it and by the import service
- * that cancels and recovers jobs on the shared queue. No imports: both sides load it without pulling in the other.
+ * that cancels and recovers jobs on the shared queue. It imports only job/team-lock, so both sides load it without
+ * pulling in the other.
  *
- *  - The team lock: one Firestore migration per team at a time. Taken with SET NX before anything is created,
+ *  - The team lock: one migration per team at a time, of any source (job/team-lock.ts). Taken with SET NX before anything is created,
  *    released by the job when it ends (or by cancel / the stale sweep); the TTL is the backstop for a worker
  *    that died. Value `<token>` while the start request runs, `<token>:<jobId>` once the job is queued.
  *  - The cancel flag: set by the cancel route, read by the worker running the job on any replica.
  */
+
+import { migrationTeamLockKey } from '../../job/team-lock';
 
 /** Job name on the shared import queue. */
 export const FIRESTORE_JOB_NAME = 'firestore-import';
@@ -19,8 +22,9 @@ export const FIRESTORE_TEAM_LOCK_TTL_S = 9 * 60 * 60;
 export const FIRESTORE_TEAM_LOCK_SETUP_TTL_S = 15 * 60;
 export const FIRESTORE_CANCEL_TTL_S = 60 * 60;
 
+/** The team lock common to every source (job/team-lock.ts): a Firestore and a PostgreSQL migration never run at once. */
 export function firestoreTeamLockKey(teamId: string): string {
-  return `lock:firestore-migration:team:${teamId}`;
+  return migrationTeamLockKey(teamId);
 }
 
 export function firestoreCancelKey(jobId: string): string {
