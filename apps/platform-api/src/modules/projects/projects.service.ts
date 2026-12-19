@@ -35,6 +35,7 @@ import { QuotaService, QuotaExceededException } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
 import { isGrandfatheredPlan } from '../billing/billing-plan-rules';
 import { buildProjectResources, type ProjectResources } from './project-resources';
+import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
 import { InfrastructureService } from '../infrastructure/infrastructure.service';
 import { DataEngineService } from '../data-engine/data-engine.service';
 import { CreateProjectDto, UpdateDataAccessDto } from './dto/create-project.dto';
@@ -1804,6 +1805,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   ) {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { not: 'DELETED' } },
+      include: { infrastructure: DEDICATED_ADMIN_SELECT },
     });
     if (!project) throw new NotFoundException('Project not found');
     await this.assertTeamPermission(project.teamId, userId, 'canResetDbPassword');
@@ -1814,7 +1816,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (chosen) this.assertStrongDbPassword(chosen);
     const password = chosen || randomBytes(24).toString('base64url');
 
-    const pool = this.getAdminPool();
+    // The role lives on the project's own server: the shared cluster, or its dedicated instance.
+    const pool = this.projectAdminPool(project);
     const client = await pool.connect();
     const sanitizedUser = project.dbUser.replace(/[^a-z0-9_]/g, '');
 
@@ -4141,6 +4144,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         dbPort: true,
         dbUser: true,
         dbName: true,
+        infrastructure: DEDICATED_ADMIN_SELECT,
       },
     });
     if (!row) return;
@@ -4149,12 +4153,14 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     const cfgHost = this.config.get<string>('database.host')!;
     const cfgPort = Number(this.config.get<number>('database.port'));
-    if (row.dbHost !== cfgHost || Number(row.dbPort) !== cfgPort) {
+    const onShared = row.dbHost === cfgHost && Number(row.dbPort) === cfgPort;
+    // A dedicated instance is granted through its own admin login; one without a record is skipped as before.
+    if (!onShared && !(row.infrastructure?.pgAdminUser && row.infrastructure?.pgAdminPassword)) {
       return;
     }
     const sanitizedDb = row.dbName.replace(/[^a-z0-9_]/g, '');
     const sanitizedUser = row.dbUser.replace(/[^a-z0-9_]/g, '');
-    const pool = this.getAdminPool();
+    const pool = this.projectAdminPool(row);
     const client = await pool.connect();
     try {
       await client.query(`GRANT CREATE ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
@@ -4180,6 +4186,26 @@ export class ProjectsService implements OnApplicationBootstrap {
       connectionTimeoutMillis: 10_000,
       // Setup statements (and lock waits) are cancelled by the server instead of hanging (#178).
       ...(opts.setup ? { statement_timeout: SETUP_STATEMENT_TIMEOUT_MS } : {}),
+    });
+  }
+
+  /**
+   * An admin pool on the server a project lives on: exactly getAdminPool() on the shared cluster
+   * (and wherever no dedicated admin login is recorded, as before); the dedicated instance's own
+   * admin login otherwise.
+   */
+  private projectAdminPool(project: ProjectHostRef): Pool {
+    const login = projectAdminLogin(project, this.sharedAdminTarget());
+    const shared = this.sharedAdminTarget();
+    if (!login || (login.host === shared.host && Number(login.port) === Number(shared.port))) return this.getAdminPool();
+    return new Pool({
+      host: login.host,
+      ssl: platformPgSsl(login.host),
+      port: login.port,
+      user: login.user,
+      password: login.password,
+      database: 'postgres',
+      connectionTimeoutMillis: 10_000,
     });
   }
 

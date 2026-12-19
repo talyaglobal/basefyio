@@ -17,6 +17,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { mapPgError } from './pg-error.util';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
 
 /**
  * A rejected statement in the project's own DDL (a trigger on a function that
@@ -72,6 +73,7 @@ export class ProjectDatabaseService {
   ): Promise<T> {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: 'ACTIVE' },
+      ...(asAdmin ? { include: { infrastructure: DEDICATED_ADMIN_SELECT } } : {}),
     });
     if (!project) throw new NotFoundException('Project not found');
     if (userId) {
@@ -80,13 +82,24 @@ export class ProjectDatabaseService {
       });
       if (!m) throw new NotFoundException('Project not found');
     }
+    // The admin login of the server the project lives on: the platform's on the shared cluster,
+    // the dedicated instance's own otherwise (admin-login.ts). On a host with neither, the
+    // platform login is tried as before and the server refuses it.
+    const admin = asAdmin
+      ? projectAdminLogin(project as ProjectHostRef, {
+          host: this.config.get<string>('database.host') || 'localhost',
+          port: Number(this.config.get<number>('database.port') ?? 5432),
+          user: this.config.get<string>('database.user') || '',
+          password: this.config.get<string>('database.password') || '',
+        })
+      : null;
     const pool = new Pool({
       host: project.dbHost,
       ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
-      user: asAdmin ? this.config.get<string>('database.user') : project.dbUser,
+      user: asAdmin ? (admin?.user ?? this.config.get<string>('database.user')) : project.dbUser,
       password: asAdmin
-        ? this.config.get<string>('database.password')
+        ? (admin?.password ?? this.config.get<string>('database.password'))
         : project.dbPassword,
       database: project.dbName,
       statement_timeout: 30_000,

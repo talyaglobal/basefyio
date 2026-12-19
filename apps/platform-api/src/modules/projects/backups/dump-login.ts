@@ -12,9 +12,13 @@
  * admin login (`database.*`, a superuser), which row security never applies
  * to. `--no-owner` keeps owners out of the output; the grants are kept (#318)
  * and mapped onto the restoring project's roles (archive-restore-sql.ts).
- * A project on a dedicated host keeps its own login: the platform holds no
- * admin credentials for that server here.
+ * A project on a dedicated host is dumped with that instance's admin login when
+ * the caller loaded it (`infrastructure`, see admin-login.ts): the spike of
+ * 2026-12-02 showed a dump as the project's role failing on tables owned by
+ * `postgres`. Without a recorded admin login it keeps its own login, as before.
  */
+import { DedicatedAdminRecord, projectAdminLogin } from '../admin-login';
+
 export interface AdminLogin {
   host: string;
   port: number;
@@ -42,14 +46,19 @@ export function adminLoginFromEnv(env: NodeJS.ProcessEnv = process.env): AdminLo
 }
 
 export function resolveDumpLogin(
-  project: { dbHost: string | null; dbPort: number | null; dbUser: string; dbPassword: string | null },
+  project: {
+    dbHost: string | null;
+    dbPort: number | null;
+    dbUser: string;
+    dbPassword: string | null;
+    infrastructure?: DedicatedAdminRecord | null;
+  },
   admin: AdminLogin | null,
 ): DumpLogin {
   const host = project.dbHost || 'postgres';
   const port = Number(project.dbPort || 5432);
-  if (admin && admin.user && host === admin.host && port === Number(admin.port)) {
-    return { host, port, user: admin.user, password: admin.password, admin: true };
-  }
+  const login = projectAdminLogin(project, admin);
+  if (login) return { host, port, user: login.user, password: login.password, admin: true };
   return { host, port, user: project.dbUser, password: project.dbPassword || '', admin: false };
 }
 

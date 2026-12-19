@@ -1,3 +1,4 @@
+import { DEDICATED_ADMIN_SELECT, DedicatedAdminRecord } from '../projects/admin-login';
 import { InjectQueue, OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
@@ -148,6 +149,8 @@ export class ExportProcessor extends WorkerHost {
   async process(job: Job<ExportJobData>): Promise<ExportJobResult> {
     const project = await this.prisma.project.findFirst({
       where: { id: job.data.projectId, status: 'ACTIVE' },
+      // A dedicated instance is dumped with its own admin login (null on the shared cluster).
+      include: { infrastructure: DEDICATED_ADMIN_SELECT },
     });
     if (!project) {
       throw new NotFoundException('Project not found');
@@ -352,6 +355,7 @@ export class ExportProcessor extends WorkerHost {
       dbUser: string;
       dbPassword: string;
       dbName: string;
+      infrastructure?: DedicatedAdminRecord | null;
     },
     outputPath: string,
     countsPath: string | null = null,

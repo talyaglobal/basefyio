@@ -61,6 +61,11 @@ export const instancePodName = instancePvcName;
  */
 export const clusterHost = (cluster: string, namespace: string) => `${cluster}-rw.${namespace}.svc`;
 
+/** Whether a project's `db_host` is a compute cluster's read-write Service (`p-<12 hex>-rw.<ns>.svc`). */
+export function isComputeClusterHost(host: string | null | undefined): boolean {
+  return typeof host === 'string' && /^p-[0-9a-f]{12}-rw\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\.svc$/.test(host);
+}
+
 /**
  * TLS only. CNPG appends a catch-all `host all all all scram-sha-256` after these lines, which
  * would accept plaintext (spike 2026-12-02), so plaintext is rejected explicitly first.
