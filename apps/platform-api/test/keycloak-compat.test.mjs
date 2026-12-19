@@ -591,10 +591,15 @@ test('SEC-61: the recorded ids are the sid claims of real tokens, so their acces
       data.set(k, v);
     },
   };
-  const recording = new KeycloakAdminService(config, { durable: () => memory });
+  // The booted service (its admin client is made in onModuleInit), with an in-memory store in
+  // place of Redis for this test only; the constructor's optional `redis` is a plain property.
+  const recording = kc;
+  assert.ok(!('redis' in kc) || kc.redis === undefined, 'the shared service runs without Redis here');
+  kc.redis = { durable: () => memory };
   const email = `revoked-${RUN}@example.test`;
-  const id = await kc.createPlatformUser({ email, password: 'Revoked-pass-1!', firstName: 'Revoked', lastName: 'Compat' });
+  let id;
   try {
+    id = await kc.createPlatformUser({ email, password: 'Revoked-pass-1!', firstName: 'Revoked', lastName: 'Compat' });
     const signIn = async (offline) => {
       const res = await formPost(tokenUrl('master'), {
         grant_type: 'password',
@@ -618,7 +623,9 @@ test('SEC-61: the recorded ids are the sid claims of real tokens, so their acces
     const fresh = await signIn(false);
     assert.equal(await isPlatformTokenRevoked(memory, claims(kept.access_token)), true, 'every earlier session after end-all');
     assert.equal(await isPlatformTokenRevoked(memory, claims(fresh.access_token)), false, 'the sign-in made right after');
+    assert.ok(data.size >= 3, 'markers were written through the service');
   } finally {
-    await kc.deletePlatformUser(id);
+    kc.redis = undefined;
+    if (id) await kc.deletePlatformUser(id);
   }
 });
