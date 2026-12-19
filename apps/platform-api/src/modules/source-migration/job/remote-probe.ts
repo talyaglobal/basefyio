@@ -10,7 +10,7 @@ import { MIGRATION_PROBE_QUEUE } from '../../queue/queue.module';
 
 /**
  * Source probes: the short source checks a user waits on (MongoDB validate and the proposal, the MongoDB start
- * check, PostgreSQL validate) run in the migration worker, not in the internet-facing api, whenever a worker exists
+ * check, PostgreSQL validate and start check) run in the migration worker, not in the internet-facing api, whenever a worker exists
  * (MIGRATION_WORKER=off on the api). A hostile source then costs the worker's memory, never the api's.
  *
  *  - The api puts one job on PROBE_QUEUE: the input sealed with `encryptRequired` (as the start job seals its
@@ -32,8 +32,8 @@ export const PROBE_RESULT_TTL_S = 60;
 export const DEFAULT_PROBE_TIMEOUT_MS = 25_000;
 export const MIGRATIONS_UNAVAILABLE = 'Migrations are temporarily unavailable. Try again shortly.';
 
-export type ProbeKind = 'mongodb-validate' | 'mongodb-start-check' | 'postgres-validate';
-export const PROBE_KINDS: readonly ProbeKind[] = ['mongodb-validate', 'mongodb-start-check', 'postgres-validate'];
+export type ProbeKind = 'mongodb-validate' | 'mongodb-start-check' | 'postgres-validate' | 'postgres-start-check';
+export const PROBE_KINDS: readonly ProbeKind[] = ['mongodb-validate', 'mongodb-start-check', 'postgres-validate', 'postgres-start-check'];
 
 export interface ProbeJobData {
   kind: ProbeKind;

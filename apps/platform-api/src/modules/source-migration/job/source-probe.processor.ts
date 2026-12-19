@@ -25,8 +25,8 @@ export interface ProbeContext {
 }
 
 /**
- * The migration worker's side of the source probes (job/remote-probe.ts): runs MongoDB validate and start checks and
- * PostgreSQL validate for the api, answers under the result key, and keeps the heartbeat that tells the api a worker
+ * The migration worker's side of the source probes (job/remote-probe.ts): runs the MongoDB and PostgreSQL validate
+ * and start checks for the api, answers under the result key, and keeps the heartbeat that tells the api a worker
  * is there. Listed only in MigrationWorkerModule (MIGRATION_WORKER=only).
  */
 @Processor(PROBE_QUEUE, { concurrency: probeConcurrency() })
@@ -95,6 +95,8 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
         return this.mongodb.probeStartCheck(input, ctx);
       case 'postgres-validate':
         return this.postgres.probeValidate(input);
+      case 'postgres-start-check':
+        return this.postgres.probeStartCheck(input);
       default:
         return Promise.reject(Object.assign(new Error(MIGRATIONS_UNAVAILABLE), { probeKind: String(kind).slice(0, 40) }));
     }

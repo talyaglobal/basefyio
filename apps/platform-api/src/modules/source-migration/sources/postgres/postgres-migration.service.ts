@@ -66,6 +66,7 @@ import {
   REPLACE_IF_EQUAL,
   type RedisLike,
 } from './postgres-run-keys';
+import { MAX_SOURCE_TABLES } from './postgres-catalog';
 import {
   CopyStopped,
   isSupportedVersion,
@@ -253,6 +254,34 @@ export function failedStatementRecorder(progress: ImportProgress): (raw: string)
   };
 }
 
+/** A table as a start check reports it (through the probe queue when the worker runs the check). */
+export interface PostgresStartCheckTable {
+  name: string;
+  bytes: number | null;
+}
+
+/** The probe's answer as start-check tables: names and sizes only, at most MAX_SOURCE_TABLES. */
+export function startCheckTables(value: unknown): PostgresStartCheckTable[] {
+  if (!Array.isArray(value) || value.length > MAX_SOURCE_TABLES) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+  return value
+    .filter((t): t is { name: string; bytes: unknown } => !!t && typeof (t as { name?: unknown }).name === 'string')
+    .map((t) => ({ name: t.name, bytes: typeof t.bytes === 'number' && Number.isFinite(t.bytes) ? t.bytes : null }));
+}
+
+/**
+ * Statements of a dump that would undo the limits the migration sets on its target connection (pg_dump writes
+ * `SET statement_timeout = 0;` and the like at the top): left out of the replay.
+ */
+const TIMEOUT_SETTINGS = String.raw`(?:statement_timeout|lock_timeout|idle_in_transaction_session_timeout|idle_session_timeout|transaction_timeout)`;
+const TIMEOUT_OVERRIDE = new RegExp(
+  String.raw`^\s*(?:(?:SET|RESET)\s+(?:SESSION\s+|LOCAL\s+)?"?${TIMEOUT_SETTINGS}"?\b|RESET\s+ALL\b|SELECT\s+(?:pg_catalog\s*\.\s*)?set_config\s*\(\s*'${TIMEOUT_SETTINGS}')`,
+  'i',
+);
+
+export function isTimeoutOverride(raw: string): boolean {
+  return TIMEOUT_OVERRIDE.test(statementHead(raw));
+}
+
 function unseal(value: string | undefined): string {
   if (!value) return '';
   return isEncrypted(value) ? decryptRequired(value) : value;
@@ -292,6 +321,9 @@ export class PostgresMigrationService {
   static readonly VALIDATE_BUSY = 'A connection check is already running for you. Wait for it to finish, then try again.';
   static readonly CANCEL_POLL_MS = 2000;
   static STOP_GRACE_MS = 30_000;
+  /** Live progress: at most one write per this many ms between tables, with the last LIVE_TABLES tables. */
+  static PROGRESS_EVERY_MS = 2000;
+  static readonly LIVE_TABLES = 20;
   /** Owner decision 3: wall time 8 h. */
   static readonly JOB_TIMEOUT_MS = 8 * 60 * 60 * 1000;
   static readonly SWITCHED_OFF =
@@ -644,27 +676,22 @@ export class PostgresMigrationService {
     lockToken: string,
   ) {
     // Connect and measure before anything is created: bad credentials or a source over the limit leave no project.
+    // MIGRATION_WORKER=off: the source is read in the migration worker (job/remote-probe.ts), never in this process.
     const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
-    let session: PostgresSession | null = null;
-    try {
-      session = await this.openForUser(creds);
-      const summary = await session.summary();
-      await this.assertVersion(summary.major, summary.versionNum);
-      const tables = await session.tables();
-      const picked = selection ? tables.filter((t) => selection.has(t.name)) : tables;
-      if (selection && picked.length === 0) throw new BadRequestException('None of the selected tables exist at the source any more. Test the connection again.');
-      const bytes = picked.reduce((n, t) => n + (t.bytes ?? 0), 0);
-      if (maxSourceBytes !== null && bytes > maxSourceBytes) {
-        throw new BadRequestException(
-          `The selected tables hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Pick fewer tables, or move to a larger plan.`,
-        );
-      }
-    } catch (err) {
-      this.logFailure(`PostgreSQL start for ${describeCredentials(creds)}`, err, [creds.password]);
-      if (err instanceof HttpException) throw err;
-      throw new BadRequestException(err instanceof SourceError ? err.message : POSTGRES_ERROR_MESSAGES.unreachable);
-    } finally {
-      await session?.close().catch(() => undefined);
+    let tables: PostgresStartCheckTable[];
+    if (usesRemoteProbe()) {
+      if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
+      tables = startCheckTables(await this.probe.run<unknown>('postgres-start-check', { source: serializeCredentials(creds) }));
+    } else {
+      tables = await this.startCheck(creds);
+    }
+    const picked = selection ? tables.filter((t) => selection.has(t.name)) : tables;
+    if (selection && picked.length === 0) throw new BadRequestException('None of the selected tables exist at the source any more. Test the connection again.');
+    const bytes = picked.reduce((n, t) => n + (t.bytes ?? 0), 0);
+    if (maxSourceBytes !== null && bytes > maxSourceBytes) {
+      throw new BadRequestException(
+        `The selected tables hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Pick fewer tables, or move to a larger plan.`,
+      );
     }
 
     const options = schemaObjectOptions(dto);
@@ -716,6 +743,28 @@ export class PostgresMigrationService {
     }
     this.logger.log(`PostgreSQL migration job ${job.id} enqueued for project ${project.id}`);
     return { jobId: job.id, project: { id: project.id, name: project.name, slug: project.slug }, reimport: false };
+  }
+
+  /** What a start checks the pick against: the version (refused here), table names and sizes, nothing else. */
+  private async startCheck(creds: PostgresCredentials): Promise<PostgresStartCheckTable[]> {
+    let session: PostgresSession | null = null;
+    try {
+      session = await this.openForUser(creds);
+      const summary = await session.summary();
+      await this.assertVersion(summary.major, summary.versionNum);
+      return (await session.tables()).map((t) => ({ name: t.name, bytes: t.bytes }));
+    } catch (err) {
+      this.logFailure(`PostgreSQL start for ${describeCredentials(creds)}`, err, [creds.password]);
+      if (err instanceof HttpException) throw err;
+      throw new BadRequestException(err instanceof SourceError ? err.message : POSTGRES_ERROR_MESSAGES.unreachable);
+    } finally {
+      await session?.close().catch(() => undefined);
+    }
+  }
+
+  /** Worker side of a `postgres-start-check` probe. */
+  async probeStartCheck(input: Record<string, unknown>): Promise<PostgresStartCheckTable[]> {
+    return this.startCheck(deserializeCredentials(String(input.source ?? '')));
   }
 
   // ── Run (called by the import processor) ─────────────────
@@ -867,10 +916,16 @@ export class PostgresMigrationService {
       warnings: [],
       tables: [],
     };
-    const report = async (detail: string, percent: number, step: ImportJobProgress['step'] = 'database') => {
+    // While the run goes on, the job carries the last tables only: the whole report goes out once, at the end, so a
+    // source with thousands of tables does not rewrite a growing report into Redis for each one.
+    const live = (): ImportProgress => ({ ...progress, ...(progress.tables ? { tables: progress.tables.slice(-PostgresMigrationService.LIVE_TABLES) } : {}) });
+    let lastWrite = 0;
+    const report = async (detail: string, percent: number, step: ImportJobProgress['step'] = 'database', always = true) => {
       checkCancelled();
+      if (!always && Date.now() - lastWrite < PostgresMigrationService.PROGRESS_EVERY_MS) return;
+      lastWrite = Date.now();
       progress.warnings = progress.warnings.map((w) => redactSecrets(w, secrets));
-      await job.updateProgress({ step, detail, percent, progress, strategy: STRATEGY } satisfies ImportJobProgress);
+      await job.updateProgress({ step, detail, percent, progress: live(), strategy: STRATEGY } satisfies ImportJobProgress);
     };
 
     await report('Connecting to the source...', 2);
@@ -936,12 +991,15 @@ export class PostgresMigrationService {
         logger: this.logger,
         prepare: async (client) => {
           await client.query("set statement_timeout = '120s'");
+          await client.query("set lock_timeout = '60s'");
+          await client.query("set idle_in_transaction_session_timeout = '120s'");
         },
         leaveOut: {
           test: isLeftOutStatement,
           warning: (n) => `${n} schema statement(s) were left out: policies naming roles of the source, and functions in languages a project database does not run (listed under Not migrated).`,
         },
-        filter: (statements) => this.filterSchema(statements, selection ? keep : null, options, progress),
+        // The dump's own `SET statement_timeout = 0` and the like would cancel the limits set in `prepare`.
+        filter: (statements) => this.filterSchema(statements.filter((st) => !isTimeoutOverride(st)), selection ? keep : null, options, progress),
         onFailure: refused,
       });
       if (applied.applied + applied.skipped === 0) {
@@ -952,12 +1010,15 @@ export class PostgresMigrationService {
       const total = picked.reduce((n, t) => n + (t.bytes ?? 0), 0);
       let moved = 0;
       const percent = () => (total > 0 ? Math.min(88, 10 + Math.floor((moved / total) * 78)) : 50);
-      // The text stream can be larger than the tables on disk; twice the limit is the backstop for the run.
-      const streamCap = d.maxSourceBytes !== null ? d.maxSourceBytes * 2 : undefined;
+      // The sizes the source reported are not trusted: what it streams may not pass the limit (the rows, summed over
+      // the run), and the project database is measured between tables.
+      const streamCap = d.maxSourceBytes !== null ? d.maxSourceBytes : undefined;
+      const sizeStop = () => new Error(`The copy passed the size this team can migrate (${formatBytes(d.maxSourceBytes ?? 0)}) and was stopped.`);
       let streamed = 0;
       for (const [i, table] of picked.entries()) {
         checkCancelled();
-        await report(`Table ${i + 1} of ${picked.length}: ${table.name}`, percent());
+        if (i > 0 && (await this.targetOverLimit(pool, d.maxSourceBytes))) throw sizeStop();
+        await report(`Table ${i + 1} of ${picked.length}: ${table.name}`, percent(), 'database', i === 0 || i === picked.length - 1);
         const target = await pool.connect();
         let lastReport = Date.now();
         try {
@@ -969,7 +1030,7 @@ export class PostgresMigrationService {
               streamed += n;
               if (Date.now() - lastReport > 5000) {
                 lastReport = Date.now();
-                void job.updateProgress({ step: 'database', detail: `${table.name}: ${formatBytes(streamed)} read`, percent: percent(), progress, strategy: STRATEGY }).catch(() => undefined);
+                void job.updateProgress({ step: 'database', detail: `${table.name}: ${formatBytes(streamed)} read`, percent: percent(), progress: live(), strategy: STRATEGY }).catch(() => undefined);
               }
             },
           });
@@ -978,9 +1039,7 @@ export class PostgresMigrationService {
           progress.tables!.push(this.reconciliation(table, res.sourceRows, res.rows));
         } catch (err: any) {
           if (err instanceof CopyStopped && err.reason === 'cancelled') throw new MigrationCancelledError();
-          if (err instanceof CopyStopped && err.reason === 'too_large') {
-            throw new Error(`The copy passed the size this team can migrate (${formatBytes(d.maxSourceBytes ?? 0)}) and was stopped.`);
-          }
+          if (err instanceof CopyStopped && err.reason === 'too_large') throw sizeStop();
           checkCancelled();
           this.logger.warn(`[Job ${String(job.id)}] table ${table.name} not copied: ${redactSecrets(String(err?.message ?? err), secrets)}`);
           progress.database.failedTables.push(table.name);
@@ -994,6 +1053,7 @@ export class PostgresMigrationService {
         }
         moved += table.bytes ?? 0;
       }
+      if (await this.targetOverLimit(pool, d.maxSourceBytes)) throw sizeStop();
       if (progress.database.failedTables.length) {
         progress.warnings.push(
           `${progress.database.failedTables.length} table(s) could not be copied: ${progress.database.failedTables.slice(0, 10).join(', ')}${progress.database.failedTables.length > 10 ? ', …' : ''}.`,
@@ -1133,6 +1193,18 @@ export class PostgresMigrationService {
       primaryKey: 'unknown',
       strategy: 'PostgreSQL COPY',
     };
+  }
+
+  /** Whether the project database has grown past `limit` (a size that cannot be read is not a stop). */
+  protected async targetOverLimit(pool: Pool, limit: number | null): Promise<boolean> {
+    if (limit === null) return false;
+    try {
+      const { rows } = await pool.query<{ bytes: string }>('select pg_database_size(current_database())::bigint as bytes');
+      const bytes = Number(rows[0]?.bytes);
+      return Number.isFinite(bytes) && bytes > limit;
+    } catch {
+      return false;
+    }
   }
 
   /** The project database, as the project's own role. */

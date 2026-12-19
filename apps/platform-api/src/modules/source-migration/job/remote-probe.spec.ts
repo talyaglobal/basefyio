@@ -337,3 +337,66 @@ describe('the two new sources stay off in a production api without the worker', 
     expect(migrationFeatureGate()).toBeDefined();
   });
 });
+
+describe('PostgreSQL start through the probe queue', () => {
+  const GB = 1024 * 1024 * 1024;
+  const DTO = { teamId: 't1', connectionString: 'postgresql://reader:pw-123456@db.example.com:5432/app', name: 'app' } as any;
+
+  function services() {
+    const redis = sharedRedis();
+    redis.keys.set(PROBE_WORKER_KEY, '1');
+    // The worker side: the only place the source is opened.
+    const workerOpen = jest.fn(async () => ({
+      snapshot: null,
+      summary: async () => ({ version: 'PostgreSQL 16.4', versionNum: 160004, major: 16, encoding: 'UTF8', database: 'app', inRecovery: false, bytes: 10, counts: { units: 2, rows: 2 }, canWrite: false }),
+      tables: async () => [
+        { schema: 'public', name: 'orders', kind: 'r', rows: 1, bytes: 1 * GB, indexes: 0, primaryKey: true, uniques: 0, references: [], partitions: [], rlsFiltered: false },
+        { schema: 'public', name: 'notes', kind: 'r', rows: 1, bytes: 4096, indexes: 0, primaryKey: true, uniques: 0, references: [], partitions: [], rlsFiltered: false },
+      ],
+      close: async () => undefined,
+    }));
+    const worker = new PostgresMigrationService({} as any, {} as any, {} as any, {} as any, redis.service);
+    (worker as any).openSession = workerOpen;
+    (worker as any).assertVersion = jest.fn(async () => undefined);
+    (worker as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    const processor = new SourceProbeProcessor({} as any, worker, redis.service);
+    const { queue: probeQueue, added } = fakeQueue((job) => processor.process(job));
+    const probe = new SourceProbeClient(probeQueue as any, redis.service);
+
+    // The api side: never opens the source.
+    const prisma = {
+      teamMember: { findUnique: jest.fn(async () => ({ teamId: 't1' })) },
+      subscription: { findUnique: jest.fn(async () => ({ plan: { maxDbSizeBytes: BigInt(512 * 1024 * 1024) } })) },
+      plan: { findUnique: jest.fn(async () => null) },
+    };
+    const projects = { create: jest.fn(async () => ({ id: 'p1', name: 'app', slug: 'app', dbHost: 'h', dbPort: 5432, dbUser: 'u', dbPassword: 'pw', dbName: 'd' })), forceDelete: jest.fn() };
+    const importQueue = { add: jest.fn(async () => ({ id: '7', remove: jest.fn() })), getJob: jest.fn(async () => null) };
+    const api = new PostgresMigrationService(projects as any, prisma as any, { append: jest.fn() } as any, importQueue as any, redis.service, probe);
+    const apiOpen = jest.fn(async () => {
+      throw new Error('must not dial in the api');
+    });
+    (api as any).openSession = apiOpen;
+    (api as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    return { api, apiOpen, workerOpen, projects, importQueue, added };
+  }
+
+  it('checks names, sizes and the version in the worker; the api never opens the source', async () => {
+    const s = services();
+    const res: any = await withWorkerMode('off', () => s.api.start({ ...DTO, tables: ['public.notes'] }, 'u1'));
+    expect(res.jobId).toBe('7');
+    expect(s.apiOpen).not.toHaveBeenCalled();
+    expect(s.workerOpen).toHaveBeenCalledTimes(1);
+    expect(s.added.map((j: any) => j.name)).toEqual(['postgres-start-check']);
+    expect(isEncrypted(s.added[0].data.sealed)).toBe(true);
+    expect(s.projects.create).toHaveBeenCalled();
+  });
+
+  it('refuses a pick above the limit with the sizes the worker read, before anything is created', async () => {
+    const s = services();
+    const err: any = await withWorkerMode('off', () => s.api.start({ ...DTO, tables: ['public.orders'] }, 'u1')).catch((e) => e);
+    expect(err).toBeInstanceOf(HttpException);
+    expect(err.message).toMatch(/^The selected tables hold 1\.0 GB; this team can migrate up to 512 MB\./);
+    expect(s.apiOpen).not.toHaveBeenCalled();
+    expect(s.projects.create).not.toHaveBeenCalled();
+  });
+});
