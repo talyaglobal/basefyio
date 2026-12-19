@@ -1087,19 +1087,25 @@ as the branch row exists. With async create on (`PROJECT_ASYNC_CREATE`), `status
 seconds), the branch turns `ACTIVE`, and then the copy runs and `syncStatus` moves from `pending` to
 `ready`, `partial` or `failed`. A setup that has not finished after 5 minutes, whichever step hangs,
 or that fails, leaves the branch `FAILED` with the reason in `setup.error` and `syncError`, and
-everything created for it is removed; a branch whose server restarted mid-setup is failed the same
-way after 7 minutes. `pg_dump` and `pg_restore` each get `BRANCH_COPY_TIMEOUT_MS` (default 30
+everything created for it is removed (by the names the row stores, at once, and again if the hung
+step finishes later); a branch whose server restarted mid-setup is failed the same way after 7
+minutes. For up to 10 minutes after a deadline failure, retry and delete answer 409
+`SETUP_STILL_SETTLING` with `retryAfterSeconds`, so attempts never stack. Deleting a failed branch
+removes its database, role and realm first; if that cannot be done yet the answer is 503
+`FAILED_SETUP_CLEANUP_PENDING` and the row stays. Deleting a parent fails and removes a branch
+still being set up, and a branch whose parent went during its setup goes to the trash. `pg_dump` and `pg_restore` each get `BRANCH_COPY_TIMEOUT_MS` (default 30
 minutes) before the copy is failed. With the switch off, create waits for the setup as before.
 
 The list answers `[{ id, name, slug, status, branchName, dataMode, syncStatus, syncError, createdAt,
 createdBy, setup: { status, startedAt, finishedAt, error, steps: [{ key, label, state }] } }]`.
 Delete answers `{ "message": "Preview branch moved to trash" }`; a branch still `PROVISIONING`
 answers 409 until its setup has finished or failed. Retry is for `FAILED` branches only (409
-otherwise): the failed row is removed and the branch created again with new resource names, so
+otherwise; a second retry running at the same time also gets 409): the parent and auth checks run
+first, then the failed row is removed and the branch created again with new resource names, so
 the answer is the create answer plus `previousBranchId`. Reset needs the branch name in `confirm`
 (400 otherwise), refuses while the branch is being set up or copied (409), moves the branch to the
-trash and creates it again; if the new one cannot start, the error says that the old one is in the
-trash, restorable for 24 hours. The generic `POST /api/projects/:id/provisioning/retry` answers 409
+trash and creates it again; if the new one cannot start, now or later in its background setup, the
+error says that the old one is in the trash, restorable for 24 hours. The generic `POST /api/projects/:id/provisioning/retry` answers 409
 `BRANCH_RETRY_ON_PARENT` for a branch.
 
 ## Platform audit log (root console)

@@ -262,8 +262,8 @@ describe('ProjectBranchService.createPreviewBranch — async setup (#178, #297)'
     expect(populate).toHaveBeenCalledWith(parentRow, branchRow, 'full', 'u1');
   });
 
-  it('fails the copy with a reason when the parent was deleted during the setup', async () => {
-    const { svc, prisma } = fakes();
+  it('fails the copy and trashes the branch when the parent was deleted during the setup', async () => {
+    const { svc, prisma, projectsService } = fakes();
     prisma.project.findUnique.mockImplementation(async ({ where }: any) =>
       where.id === 'parent' ? { ...parentRow, status: 'DELETED' } : branchRow,
     );
@@ -274,6 +274,7 @@ describe('ProjectBranchService.createPreviewBranch — async setup (#178, #297)'
       where: { id: 'child' },
       data: { branchSyncStatus: 'failed', branchSyncError: expect.stringMatching(/parent project was deleted/) },
     });
+    expect(projectsService.remove).toHaveBeenCalledWith('child', 'u1', expect.objectContaining({ reasonCode: 'parent_deleted' }));
   });
 });
 
@@ -470,6 +471,20 @@ describe('ProjectBranchService.populateBranch', () => {
     } finally {
       delete process.env.BRANCH_COPY_TIMEOUT_MS;
     }
+  });
+
+  it('labels a tool stopped for too much output as a failure, not a timeout', async () => {
+    const { svc, prisma } = fakes();
+    execFileMock.mockImplementation((cmd: string, _a: string[], _o: unknown, cb: (e: any, r?: any) => void) =>
+      cmd === 'pg_dump'
+        ? cb(Object.assign(new Error('stdout maxBuffer length exceeded'), { killed: true, signal: 'SIGTERM', code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER', stderr: '' }))
+        : cb(null, { stdout: '', stderr: '' }),
+    );
+    await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
+    const data = prisma.project.update.mock.calls[0][0].data;
+    expect(data.branchSyncStatus).toBe('failed');
+    expect(data.branchSyncError).toMatch(/^pg_dump failed: .*maxBuffer/);
+    expect(data.branchSyncError).not.toMatch(/did not finish within/);
   });
 
   describe('pg_dump login (row security)', () => {

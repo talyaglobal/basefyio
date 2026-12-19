@@ -1,7 +1,12 @@
 import { ConflictException } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { ProjectsController } from './projects.controller';
-import { BRANCH_STUCK_MESSAGE, initialProvisioningState, PROVISIONING_STUCK_MESSAGE } from './project-provisioning-state';
+import {
+  BRANCH_LATE_CLEANUP_HOLD_MS,
+  BRANCH_STUCK_MESSAGE,
+  initialProvisioningState,
+  PROVISIONING_STUCK_MESSAGE,
+} from './project-provisioning-state';
 import { wantsAsyncCreate } from './project-async-create';
 
 /**
@@ -32,6 +37,10 @@ function build() {
         return { count: 1 };
       }),
       delete: jest.fn(async () => void log.push('deleteRow')),
+      deleteMany: jest.fn(async () => {
+        log.push('deleteRow');
+        return { count: 1 };
+      }),
     },
     teamMember: { findUnique: jest.fn(async () => ({ role: 'OWNER' })), findMany: jest.fn(async () => []) },
     user: { findUnique: jest.fn(async () => null) },
@@ -476,5 +485,127 @@ describe('ProjectsService.createBranchAsync (#178, #297)', () => {
     await expect(svc.retryProvisioning('b1', 'u1')).rejects.toMatchObject({
       response: { code: 'BRANCH_RETRY_ON_PARENT' },
     });
+  });
+});
+
+describe('branch setup past its deadline, restarts and parent deletion (#178 review)', () => {
+  const BRANCH = { parentProjectId: 'parent', branchName: 'pr-42', dataMode: 'schema' as const };
+  const BRANCH_DTO = { teamId: TEAM, name: 'Shop [pr-42]' } as any;
+  beforeAll(() => {
+    process.env.ORG_PERMISSIONS_ENFORCED = 'off';
+  });
+
+  async function deadlineFailure() {
+    const b = build();
+    let release!: () => void;
+    const hung = new Promise<void>((r) => (release = r));
+    b.svc.createDatabase = jest.fn(async () => {
+      await hung;
+      b.log.push('createDatabase');
+    });
+    const row = await b.svc.createBranchAsync(BRANCH_DTO, 'u1', BRANCH, { deadlineMs: 20, onActive: jest.fn() });
+    await b.svc.provisioningRunFor(row.id);
+    const failed = b.updates.find((u) => u.data.status === 'FAILED')!;
+    return { ...b, row, failed, release };
+  }
+
+  it('removes the resources by name at the deadline and holds retry/delete until the late work settles', async () => {
+    const { svc, log, failed, row, release, updates } = await deadlineFailure();
+    // Removed at once, before the hung step ever returns: nothing is left if this replica dies now.
+    expect(log).toEqual(expect.arrayContaining(['deleteRealm:bf-shop_x1', 'dropDatabase:kb_db1', 'dropDatabaseUser:kb_user_u1']));
+    expect(log).not.toContain('createDatabase');
+    expect(failed.data.provisioningError).toMatch(/being removed/);
+    const until = Date.parse(failed.data.provisioningState.lateCleanupUntil);
+    expect(until - Date.now()).toBeGreaterThan(BRANCH_LATE_CLEANUP_HOLD_MS - 5_000);
+
+    // Deadline, then retry: refused with the seconds to wait while the late work may run.
+    svc.prisma.project.findFirst = jest.fn(async () => ({ id: row.id, status: 'FAILED', provisioningState: failed.data.provisioningState }));
+    await expect(svc.assertSetupSettled(row.id)).rejects.toMatchObject({
+      response: { code: 'SETUP_STILL_SETTLING', retryAfterSeconds: expect.any(Number) },
+    });
+    // Once the hold has passed, the retry may go ahead.
+    await expect(svc.assertSetupSettled(row.id, new Date(until + 1000))).resolves.toBeUndefined();
+
+    // The hung step finishes: its work is rolled back and the hold is cleared at once.
+    release();
+    await new Promise((r) => setTimeout(r, 10));
+    const cleared = updates.find((u) => u.where.status === 'FAILED' && u.data.provisioningState && !u.data.status);
+    expect(cleared?.data.provisioningState.lateCleanupUntil).toBeUndefined();
+    expect(log.filter((l) => l === 'dropDatabase:kb_db1').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('after a restart, deleting the FAILED row cleans up by its stored names, and keeps the row if that fails', async () => {
+    const { svc, log } = build();
+    const stored = {
+      id: 'b1',
+      name: 'Shop [pr-42]',
+      slug: 'shop-pr-42',
+      teamId: TEAM,
+      status: 'FAILED',
+      createdBy: 'u1',
+      keycloakRealm: 'bf-shop-pr-42',
+      dbName: 'kb_b1',
+      dbUser: 'kb_user_b1',
+      dbReadonlyUser: null,
+    };
+    svc.findOne = jest.fn(async () => stored);
+    // The hold expired with the replica that set it: nothing in memory remembers the attempt.
+    svc.prisma.project.findFirst = jest.fn(async () => ({ provisioningState: null }));
+    svc.dropDatabase = jest.fn(async () => {
+      throw new Error('connection refused');
+    });
+    await expect(svc.remove('b1', 'u1')).rejects.toMatchObject({ response: { code: 'FAILED_SETUP_CLEANUP_PENDING' } });
+    expect(log).not.toContain('deleteRow');
+
+    svc.dropDatabase = jest.fn(async (n: string) => void log.push(`dropDatabase:${n}`));
+    await expect(svc.remove('b1', 'u1')).resolves.toEqual({ message: 'Project deleted' });
+    expect(log).toEqual(expect.arrayContaining(['deleteRealm:bf-shop-pr-42', 'dropDatabase:kb_b1', 'dropDatabaseUser:kb_user_b1', 'deleteRow']));
+  });
+
+  it('a second concurrent removal of the same failed row is refused, not repeated', async () => {
+    const { svc } = build();
+    svc.findOne = jest.fn(async () => ({ id: 'b1', name: 'x', slug: 'x', teamId: TEAM, status: 'FAILED', createdBy: 'u1', keycloakRealm: 'bf-x', dbName: 'kb_x', dbUser: 'kb_user_x' }));
+    let claimed = false;
+    svc.prisma.project.deleteMany = jest.fn(async () => {
+      const count = claimed ? 0 : 1;
+      claimed = true;
+      return { count };
+    });
+    const results = await Promise.allSettled([svc.remove('b1', 'u1'), svc.remove('b1', 'u1')]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect((results.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
+  });
+
+  it('a parent deleted mid-setup fails and removes its PROVISIONING branch; the setup then finds no row to activate', async () => {
+    const { svc, log, updates } = build();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    svc.createDatabase = jest.fn(async () => {
+      await gate;
+      log.push('createDatabase');
+    });
+    const onActive = jest.fn(async () => undefined);
+    const row = await svc.createBranchAsync(BRANCH_DTO, 'u1', BRANCH, { deadlineMs: 60_000, onActive });
+
+    svc.prisma.project.findMany = jest.fn(async () => [
+      { id: row.id, name: row.name, slug: row.slug, teamId: TEAM, status: 'PROVISIONING', keycloakRealm: row.keycloakRealm, dbName: row.dbName, dbUser: row.dbUser, dbReadonlyUser: null },
+    ]);
+    // From now on the row is no longer PROVISIONING: the activate update matches nothing.
+    svc.prisma.project.updateMany = jest.fn(async (args: any) => {
+      updates.push(args);
+      return { count: args.data.status === 'FAILED' ? 1 : 0 };
+    });
+    await svc.trashBranchesOf('parent', 'u1');
+    expect(updates.find((u) => u.data.status === 'FAILED')).toMatchObject({
+      where: { id: row.id, status: 'PROVISIONING' },
+      data: { branchSyncStatus: 'failed', provisioningError: expect.stringMatching(/parent project was deleted/) },
+    });
+    expect(log).toContain('deleteRow');
+
+    release();
+    await svc.provisioningRunFor(row.id);
+    expect(onActive).not.toHaveBeenCalled();
+    // What the late setup made is removed as well.
+    expect(log.filter((l) => l === `deleteRealm:${row.keycloakRealm}`).length).toBeGreaterThanOrEqual(2);
   });
 });

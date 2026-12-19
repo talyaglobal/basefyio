@@ -80,7 +80,11 @@ function fakes(child: Record<string, unknown> | null) {
     },
     projectInfrastructure: { findUnique: jest.fn().mockResolvedValue(null) },
   };
-  const projectsService = { findOne: jest.fn().mockResolvedValue({ id: 'parent' }) };
+  const projectsService = {
+    findOne: jest.fn().mockResolvedValue({ id: 'parent' }),
+    assertSetupSettled: jest.fn().mockResolvedValue(undefined),
+    assertAuthHealthy: jest.fn().mockResolvedValue(undefined),
+  };
   const entitlement = { assertCan: jest.fn().mockResolvedValue(undefined) };
   const activity = { append: jest.fn().mockResolvedValue(undefined) };
   const queries: string[] = [];
@@ -154,7 +158,10 @@ describe('ProjectBranchService.resetPreviewBranch', () => {
       .mockResolvedValue({ project: { id: 'new' }, previewBranch: null } as any);
     const res = await svc.resetPreviewBranch('parent', 'child', 'u1', ' pr-42 ');
     expect(del).toHaveBeenCalledWith('parent', 'child', 'u1');
-    expect(create).toHaveBeenCalledWith('parent', 'u1', { name: 'pr-42', dataMode: 'full' });
+    // A new branch that fails later in the background still says where the old one is.
+    expect(create).toHaveBeenCalledWith('parent', 'u1', { name: 'pr-42', dataMode: 'full' }, {
+      failureNote: expect.stringMatching(/"pr-42" is in the trash and can be restored for 24 hours/),
+    });
     expect(del.mock.invocationCallOrder[0]).toBeLessThan(create.mock.invocationCallOrder[0]);
     expect(res.previousBranchId).toBe('child');
   });
@@ -169,6 +176,18 @@ describe('ProjectBranchService.resetPreviewBranch — a create that cannot start
       /Keycloak is unavailable.*"pr-42" is in the trash and can be restored for 24 hours/,
     );
   });
+
+  it('never repeats a raw cause: connection strings and passwords are scrubbed', async () => {
+    const { svc } = fakes(child);
+    jest.spyOn(svc, 'deletePreviewBranch').mockResolvedValue({ message: 'ok' });
+    jest
+      .spyOn(svc, 'createPreviewBranch')
+      .mockRejectedValue(new Error('connect failed postgres://admin:s3cret@db:5432/x password=s3cret\nstack line'));
+    const err = await svc.resetPreviewBranch('parent', 'child', 'u1', 'pr-42').catch((e) => e);
+    expect(err.message).not.toContain('s3cret');
+    expect(err.message).not.toContain('stack line');
+    expect(err.message).toMatch(/\[connection\]/);
+  });
 });
 
 describe('ProjectBranchService.retryPreviewBranch (#297)', () => {
@@ -178,8 +197,48 @@ describe('ProjectBranchService.retryPreviewBranch (#297)', () => {
     return f;
   }
 
+  it('waits while a deadline-failed attempt may still run, touching nothing (deadline then retry)', async () => {
+    const { svc } = withRemove({ ...child, status: 'FAILED' });
+    const ps = (svc as any).projectsService;
+    ps.assertSetupSettled.mockRejectedValue(new ConflictException('Try again in 420 seconds.'));
+    const create = jest.spyOn(svc, 'createPreviewBranch');
+    await expect(svc.retryPreviewBranch('parent', 'child', 'u1')).rejects.toThrow(/420 seconds/);
+    expect(ps.remove).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('runs the parent and auth checks before removing the failed row', async () => {
+    const parentDown = withRemove({ ...child, status: 'FAILED' });
+    parentDown.prisma.project.findUnique.mockResolvedValue({ ...parentRow, status: 'PAUSED' });
+    await expect(parentDown.svc.retryPreviewBranch('parent', 'child', 'u1')).rejects.toBeInstanceOf(BadRequestException);
+    expect((parentDown.svc as any).projectsService.remove).not.toHaveBeenCalled();
+
+    const authDown = withRemove({ ...child, status: 'FAILED' });
+    (authDown.svc as any).projectsService.assertAuthHealthy.mockRejectedValue(new Error('Keycloak is unavailable'));
+    await expect(authDown.svc.retryPreviewBranch('parent', 'child', 'u1')).rejects.toThrow(/Keycloak/);
+    expect((authDown.svc as any).projectsService.remove).not.toHaveBeenCalled();
+  });
+
+  it('two concurrent retries create the branch once; the second is refused', async () => {
+    const { svc } = withRemove({ ...child, status: 'FAILED' });
+    const ps = (svc as any).projectsService;
+    ps.remove
+      .mockResolvedValueOnce({ message: 'Project deleted' })
+      .mockRejectedValueOnce(new ConflictException('This project was already removed or is being set up again.'));
+    const create = jest
+      .spyOn(svc, 'createPreviewBranch')
+      .mockResolvedValue({ project: { id: 'new', status: 'PROVISIONING' }, previewBranch: null } as any);
+    const results = await Promise.allSettled([
+      svc.retryPreviewBranch('parent', 'child', 'u1'),
+      svc.retryPreviewBranch('parent', 'child', 'u1'),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
   it('removes the failed row and creates the branch again under the same name and mode', async () => {
     const { svc } = withRemove({ ...child, status: 'FAILED', branchDataMode: 'full' });
+    const size = jest.spyOn(svc as any, 'databaseSize').mockResolvedValue(1024);
     const create = jest
       .spyOn(svc, 'createPreviewBranch')
       .mockResolvedValue({ project: { id: 'new', status: 'PROVISIONING' }, previewBranch: null } as any);
@@ -187,6 +246,7 @@ describe('ProjectBranchService.retryPreviewBranch (#297)', () => {
     const remove = (svc as any).projectsService.remove as jest.Mock;
     expect(remove).toHaveBeenCalledWith('child', 'u1', expect.objectContaining({ reasonCode: 'preview_branch_retry' }));
     expect(create).toHaveBeenCalledWith('parent', 'u1', { name: 'pr-42', dataMode: 'full' });
+    expect(size).toHaveBeenCalled();
     expect(remove.mock.invocationCallOrder[0]).toBeLessThan(create.mock.invocationCallOrder[0]);
     expect(res.previousBranchId).toBe('child');
   });

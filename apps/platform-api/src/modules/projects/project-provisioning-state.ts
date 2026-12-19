@@ -39,6 +39,13 @@ export const BRANCH_SETUP_DEADLINE_MS = 5 * 60_000;
 /** The sweep fails a branch still PROVISIONING after this long (its replica went away). */
 export const BRANCH_STUCK_AFTER_MS = BRANCH_SETUP_DEADLINE_MS + 2 * 60_000;
 
+/**
+ * After a branch setup passed its deadline, the hung attempt may still finish (and then remove
+ * what it made) for up to this long. Retry and delete wait for it, so attempts never stack and
+ * the failed row, which holds the names, keeps its place in the per-project limit meanwhile.
+ */
+export const BRANCH_LATE_CLEANUP_HOLD_MS = 10 * 60_000;
+
 export const BRANCH_STUCK_MESSAGE =
   'Branch setup was interrupted (the server restarted while it ran). Everything created for it was removed. Retry or delete the branch.';
 
@@ -63,6 +70,8 @@ export interface ProvisioningStateDoc {
   steps: Record<ProvisioningStepKey, ProvisioningStepRecord>;
   error?: string;
   input?: ProvisioningInput;
+  /** Set when a deadline failed the setup while its work still ran: retry/delete wait until then. */
+  lateCleanupUntil?: string;
 }
 
 const ALLOWED: Record<ProvisioningStepState, ProvisioningStepState[]> = {
@@ -199,4 +208,15 @@ export function publicProvisioning(row: {
 /** A status that is not ready for use: the project's routes answer 409 while it lasts. */
 export function isSetupStatus(status: string | null | undefined): status is 'PROVISIONING' | 'FAILED' {
   return status === 'PROVISIONING' || status === 'FAILED';
+}
+
+/**
+ * Seconds until a failed branch may be retried or deleted: > 0 while the attempt that passed
+ * its deadline may still be running (see BRANCH_LATE_CLEANUP_HOLD_MS), else 0.
+ */
+export function lateCleanupWaitSeconds(provisioningState: unknown, now: Date): number {
+  const until = parseProvisioningState(provisioningState)?.lateCleanupUntil;
+  const t = until ? Date.parse(until) : NaN;
+  if (!Number.isFinite(t)) return 0;
+  return Math.max(0, Math.ceil((t - now.getTime()) / 1000));
 }

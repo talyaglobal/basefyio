@@ -111,6 +111,8 @@ import {
   PROVISIONING_STUCK_MESSAGE,
   BRANCH_STUCK_AFTER_MS,
   BRANCH_STUCK_MESSAGE,
+  BRANCH_LATE_CLEANUP_HOLD_MS,
+  lateCleanupWaitSeconds,
   type ProvisioningStateDoc,
   type ProvisioningStepKey,
   type ProvisioningStepState,
@@ -119,6 +121,9 @@ import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE';
+
+/** Longest single statement (or lock wait) of a project's database setup before the server cancels it. */
+const SETUP_STATEMENT_TIMEOUT_MS = 120_000;
 
 /**
  * Set when the new project is a preview branch of another. Branches are free (capped per
@@ -162,6 +167,8 @@ interface ProjectCreatePlan {
 interface BackgroundProvisioningOptions {
   deadlineMs?: number;
   onActive?: (projectId: string) => Promise<void>;
+  /** Appended to the failure reason, e.g. where a reset left the previous branch. */
+  failureNote?: string;
 }
 
 /** The setup of a preview branch ran past its deadline; `step` names what was still running. */
@@ -173,7 +180,7 @@ export class ProvisioningDeadlineError extends Error {
     super(
       `Branch setup did not finish within ${Math.round(deadlineMs / 60_000)} minute(s)` +
         (runningSteps.length ? ` (still running: ${runningSteps.join(', ')})` : '') +
-        '. Everything created for it is removed. Retry or delete the branch.',
+        '. Its database and auth realm are being removed; retry or delete the branch once the server has finished that (at most 10 minutes).',
     );
   }
 }
@@ -705,12 +712,21 @@ export class ProjectsService implements OnApplicationBootstrap {
   private async dropProvisionedDatabase(
     plan: { dbName: string; dbUser: string },
     companionUser?: string | null,
-  ): Promise<void> {
-    await this.dropDatabase(plan.dbName).catch((err: any) =>
-      this.logger.warn(`Rollback: could not drop database "${plan.dbName}": ${err?.message ?? err}`),
+  ): Promise<boolean> {
+    const dbDropped = await this.dropDatabase(plan.dbName).then(
+      () => true,
+      (err: any) => {
+        this.logger.warn(`Rollback: could not drop database "${plan.dbName}": ${err?.message ?? err}`);
+        return false;
+      },
     );
-    await this.dropDatabaseUser(plan.dbUser).catch(() => undefined);
+    const userDropped = await this.dropDatabaseUser(plan.dbUser).then(
+      () => true,
+      () => false,
+    );
     await this.dropReadonlyRoleQuietly(companionUser ?? readonlyRoleNameFor(plan.dbUser));
+    // True when both are gone (or never existed): only then may the row that names them go.
+    return dbDropped && userDropped;
   }
 
   /** The row fields known before anything is provisioned. */
@@ -942,7 +958,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     dto: CreateProjectDto & { teamId: string },
     userId: string,
     branch: ProjectBranchOption,
-    opts: { deadlineMs: number; onActive: (projectId: string) => Promise<void> },
+    opts: { deadlineMs: number; onActive: (projectId: string) => Promise<void>; failureNote?: string },
   ) {
     const timer = this.createTimer();
     let plan: ProjectCreatePlan;
@@ -1050,18 +1066,23 @@ export class ProjectsService implements OnApplicationBootstrap {
     } catch (err) {
       // provisionProjectResources removed everything it created before it threw.
       await writes;
-      await this.markProvisioningFailed(plan, doc, err);
+      await this.markProvisioningFailed(plan, doc, err, opts.failureNote);
       if (err instanceof ProvisioningDeadlineError) {
         // The finished sub-steps are in the summary; whatever is missing from it is what hung.
         this.logger.error(`Setup of ${id} passed its deadline: ${err.message}. ${timer.summary('steps finished so far')}`);
-        // The setup goes on behind the deadline. If it still succeeds, what it created has no
-        // row to belong to and is removed; if it fails, it rolled itself back already.
+        // Remove what exists now, by the names the row also stores (idempotent), so nothing is
+        // left if this replica goes away. The hung work may still create something later: if it
+        // succeeds it is rolled back; if it fails it rolled itself back. Retry and delete wait
+        // for that (lateCleanupUntil) so attempts never stack.
+        await this.deleteProjectRealm(plan.realmName);
+        await this.dropProvisionedDatabase(plan).catch(() => false);
+        const clearHold = () => this.clearLateCleanupHold(id);
         void work.then(
           (late) =>
-            this.rollbackProvisioned(plan, late).catch((e: any) =>
-              this.logger.warn(`Late rollback of ${id} failed: ${e?.message ?? e}`),
-            ),
-          () => undefined,
+            this.rollbackProvisioned(plan, late)
+              .catch((e: any) => this.logger.warn(`Late rollback of ${id} failed: ${e?.message ?? e}`))
+              .then(clearHold),
+          clearHold,
         );
       }
       return;
@@ -1086,7 +1107,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       flipped = out.count;
     } catch (err) {
       await this.rollbackProvisioned(plan, res);
-      await this.markProvisioningFailed(plan, withStep(doc, 'api', 'failed', new Date()), err);
+      await this.markProvisioningFailed(plan, withStep(doc, 'api', 'failed', new Date()), err, opts.failureNote);
       return;
     }
     if (flipped === 0) {
@@ -1130,16 +1151,23 @@ export class ProjectsService implements OnApplicationBootstrap {
     },
     doc: ProvisioningStateDoc,
     err: unknown,
+    note?: string,
   ): Promise<void> {
-    const message =
+    const base =
       err instanceof ProvisioningDeadlineError ? err.message.slice(0, 300) : provisioningErrorMessage(err);
+    const message = note ? `${base} ${note}`.slice(0, 600) : base;
+    const now = new Date();
+    let failed = failedState(doc, message, now);
+    if (err instanceof ProvisioningDeadlineError) {
+      failed = { ...failed, lateCleanupUntil: new Date(now.getTime() + BRANCH_LATE_CLEANUP_HOLD_MS).toISOString() };
+    }
     this.logger.error(`Async setup of "${plan.normalizedName}" (${plan.projectId}) failed: ${(err as any)?.message ?? err}`);
     const { count } = await this.prisma.project.updateMany({
       where: { id: plan.projectId, status: 'PROVISIONING' },
       data: {
         status: 'FAILED',
         provisioningError: message,
-        provisioningState: failedState(doc, message, new Date()) as any,
+        provisioningState: failed as any,
         // A branch list reads the copy status: a branch whose setup failed never copies.
         ...(plan.branch ? { branchSyncStatus: 'failed', branchSyncError: message } : {}),
       },
@@ -1153,6 +1181,91 @@ export class ProjectsService implements OnApplicationBootstrap {
       'updated',
       { status: 'FAILED' },
     ).catch(() => undefined);
+  }
+
+  /**
+   * Refuses (409 with the seconds to wait) while a branch setup that passed its deadline may still
+   * be running on the server (#178): a retry would stack attempts, a delete would free the limit
+   * slot that attempt still uses.
+   */
+  async assertSetupSettled(id: string, now: Date = new Date()): Promise<void> {
+    const row = await this.prisma.project.findFirst({ where: { id }, select: { provisioningState: true } });
+    const wait = lateCleanupWaitSeconds(row?.provisioningState, now);
+    if (wait > 0) {
+      throw new ConflictException({
+        code: 'SETUP_STILL_SETTLING',
+        retryAfterSeconds: wait,
+        message: `The last setup attempt may still be finishing on the server. Try again in ${wait} seconds.`,
+      });
+    }
+  }
+
+  /**
+   * A parent's branches follow it to the trash. A branch still being set up (or failed) is failed
+   * and removed outright, so a setup still running finds no row to activate (#178).
+   */
+  async trashBranchesOf(
+    parentId: string,
+    userId: string,
+    reason?: { reasonCode?: string; reasonLabel?: string; details?: string },
+  ): Promise<void> {
+    const liveBranches = await this.prisma.project.findMany({
+      where: { parentProjectId: parentId, status: { not: 'DELETED' } },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        teamId: true,
+        status: true,
+        keycloakRealm: true,
+        dbName: true,
+        dbUser: true,
+        dbReadonlyUser: true,
+      },
+    });
+    for (const child of liveBranches) {
+      try {
+        // A branch still being set up (or failed) has nothing to keep: it is failed first, so its
+        // setup, if still running, finds no row to activate and removes what it made, and then
+        // removed outright, like a failed setup (#178).
+        if (child.status === 'PROVISIONING' || child.status === 'FAILED') {
+          const message = 'The parent project was deleted while this branch was being set up.';
+          await this.prisma.project.updateMany({
+            where: { id: child.id, status: 'PROVISIONING' },
+            data: { status: 'FAILED', provisioningError: message, branchSyncStatus: 'failed', branchSyncError: message },
+          });
+          await this.removeFailedProject(child, userId);
+          continue;
+        }
+        await this.remove(child.id, userId, {
+          reasonCode: reason?.reasonCode || 'parent_deleted',
+          reasonLabel: reason?.reasonLabel || 'Parent project deleted',
+          details: reason?.details,
+        });
+      } catch (err: any) {
+        this.logger.warn(
+          `Preview branch "${child.name}" could not follow its parent to the trash: ${err?.message}`,
+        );
+      }
+    }
+  }
+
+  /** Fails fast when the auth server is down, before anything is removed or created (branch retry/reset). */
+  async assertAuthHealthy(): Promise<void> {
+    await this.keycloak.assertHealthy();
+  }
+
+  /** The hung attempt behind a deadline failure has settled: retry and delete need not wait any more. */
+  private async clearLateCleanupHold(id: string): Promise<void> {
+    try {
+      const row = await this.prisma.project.findFirst({ where: { id, status: 'FAILED' }, select: { provisioningState: true } });
+      const doc = parseProvisioningState(row?.provisioningState);
+      if (!doc?.lateCleanupUntil) return;
+      const { lateCleanupUntil: _done, ...rest } = doc;
+      await this.prisma.project.updateMany({ where: { id, status: 'FAILED' }, data: { provisioningState: rest as any } });
+    } catch (err: any) {
+      this.logger.warn(`Late-cleanup hold of ${id} not cleared (it expires on its own): ${err?.message ?? err}`);
+    }
   }
 
   /**
@@ -1316,8 +1429,19 @@ export class ProjectsService implements OnApplicationBootstrap {
     dbReadonlyUser?: string | null;
   }, userId: string) {
     await this.deleteProjectRealm(project.keycloakRealm);
-    await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
-    await this.prisma.project.delete({ where: { id: project.id } });
+    const cleaned = await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
+    // The row is the only record of the resource names: keep it until they are really gone.
+    if (!cleaned) {
+      throw new ServiceUnavailableException({
+        code: 'FAILED_SETUP_CLEANUP_PENDING',
+        message: 'What the failed setup created could not be removed yet. Try again in a minute.',
+      });
+    }
+    // Claimed once: a second delete or retry running at the same time finds nothing to remove.
+    const { count } = await this.prisma.project.deleteMany({ where: { id: project.id, status: 'FAILED' } });
+    if (count === 0) {
+      throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'This project was already removed or is being set up again.' });
+    }
     this.logger.log(`Failed project "${project.name}" (${project.id}) deleted by user ${userId}`);
     const memberIds = await this.teamMemberUserIds(project.teamId);
     const actorName = await this.resolveActorName(userId);
@@ -2836,7 +2960,10 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
 
     // Async create (#331): a failed setup is removed outright; one still running is refused.
-    if (project.status === 'FAILED') return this.removeFailedProject(project, userId);
+    if (project.status === 'FAILED') {
+      await this.assertSetupSettled(id);
+      return this.removeFailedProject(project, userId);
+    }
     if (project.status === 'PROVISIONING') {
       throw new ConflictException({
         code: 'PROJECT_PROVISIONING',
@@ -2891,25 +3018,7 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     // A parent's preview branches go to the trash with it. Restoring the
     // parent does not bring them back; they are restored one by one if needed.
-    if (!project.parentProjectId) {
-      const liveBranches = await this.prisma.project.findMany({
-        where: { parentProjectId: id, status: { not: 'DELETED' } },
-        select: { id: true, name: true },
-      });
-      for (const child of liveBranches) {
-        try {
-          await this.remove(child.id, userId, {
-            reasonCode: reason?.reasonCode || 'parent_deleted',
-            reasonLabel: reason?.reasonLabel || 'Parent project deleted',
-            details: reason?.details,
-          });
-        } catch (err: any) {
-          this.logger.warn(
-            `Preview branch "${child.name}" could not follow its parent to the trash: ${err?.message}`,
-          );
-        }
-      }
-    }
+    if (!project.parentProjectId) await this.trashBranchesOf(id, userId, reason);
 
     // Branches are not counted, so there is nothing to give back for one. A deactivated
     // project already gave its slot back (#406): recount instead of counting it twice.
@@ -3795,7 +3904,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async createDatabase(dbName: string) {
-    const pool = this.getAdminPool();
+    const pool = this.getAdminPool({ setup: true });
     const client = await pool.connect();
     try {
       const sanitized = dbName.replace(/[^a-z0-9_]/g, '');
@@ -3818,7 +3927,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async createDatabaseUser(username: string, password: string, dbName: string) {
-    const pool = this.getAdminPool();
+    const pool = this.getAdminPool({ setup: true });
     const client = await pool.connect();
     const sanitizedUser = username.replace(/[^a-z0-9_]/g, '');
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
@@ -3848,6 +3957,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       password: this.config.get('database.password'),
       database: sanitizedDb,
       connectionTimeoutMillis: 10_000,
+      statement_timeout: SETUP_STATEMENT_TIMEOUT_MS,
     });
     const projectClient = await projectPool.connect();
     try {
@@ -4020,7 +4130,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
   }
 
-  private getAdminPool(): Pool {
+  private getAdminPool(opts: { setup?: boolean } = {}): Pool {
     return new Pool({
       host: this.config.get('database.host'),
       ssl: platformPgSsl(this.config.get('database.host')),
@@ -4030,6 +4140,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       database: 'postgres',
       // An unreachable server fails the step instead of holding it until the OS gives up.
       connectionTimeoutMillis: 10_000,
+      // Setup statements (and lock waits) are cancelled by the server instead of hanging (#178).
+      ...(opts.setup ? { statement_timeout: SETUP_STATEMENT_TIMEOUT_MS } : {}),
     });
   }
 
@@ -4190,6 +4302,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       password: this.config.get('database.password'),
       database: sanitizedDb,
       connectionTimeoutMillis: 10_000,
+      statement_timeout: SETUP_STATEMENT_TIMEOUT_MS,
     });
     try {
       await this.runRlsBootstrap(pool, sanitizedUser, flags);
