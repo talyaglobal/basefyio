@@ -265,6 +265,26 @@ export class ComputeJobsService {
     });
   }
 
+  /** Clusters whose latest finished delete job says they were retained (purge or reaper). */
+  async retainedClusters(): Promise<Array<{ clusterName: string; projectId: string }>> {
+    const rows = (await this.prisma.computeJob.findMany({
+      where: { kind: 'delete', status: 'succeeded' },
+      orderBy: { createdAt: 'desc' },
+      select: { clusterName: true, projectId: true, result: true, createdAt: true },
+    })) as Array<{ clusterName: string; projectId: string; result: unknown; createdAt: Date }>;
+    const seen = new Set<string>();
+    const out: Array<{ clusterName: string; projectId: string }> = [];
+    // Same instant: a release (`retained: false`) is always written after the retain it ends.
+    const rank = (r: { result: unknown }) => ((r.result as { retained?: unknown } | null)?.retained === false ? 0 : 1);
+    for (const r of [...rows].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || rank(a) - rank(b))) {
+      const retained = (r.result as { retained?: unknown } | null)?.retained;
+      if (typeof retained !== 'boolean' || seen.has(r.clusterName)) continue;
+      seen.add(r.clusterName);
+      if (retained) out.push({ clusterName: r.clusterName, projectId: r.projectId });
+    }
+    return out;
+  }
+
   /** Clear provision passwords the API never collected. */
   async scrubSecrets(now = Date.now()): Promise<number> {
     const r = await this.prisma.computeJob.updateMany({

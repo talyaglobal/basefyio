@@ -93,6 +93,34 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
   async housekeeping(): Promise<void> {
     await this.jobs.scrubSecrets();
     await this.reapUnclaimedClusters();
+    await this.releaseRemovedRetained();
+  }
+
+  /**
+   * A retained instance an operator removed by hand (cluster and volume claim deleted) gives its
+   * volume back to the capacity budget: for each cluster the database still counts as retained
+   * but Kubernetes no longer has, a finished delete job with `retained: false` is recorded.
+   */
+  async releaseRemovedRetained(): Promise<string[]> {
+    if (!this.driver) return [];
+    const retained = await this.jobs.retainedClusters();
+    if (retained.length === 0) return [];
+    const present = new Set((await this.driver.listManaged()).map((c) => c.name));
+    const released: string[] = [];
+    for (const r of retained) {
+      if (present.has(r.clusterName)) continue;
+      await this.jobs.recordDone({
+        kind: 'delete',
+        projectId: r.projectId,
+        clusterName: r.clusterName,
+        payload: { released: true },
+        result: { retained: false, released: 'cluster no longer exists' },
+        workerId: this.workerId,
+      });
+      released.push(r.clusterName);
+      this.logger.log(`Retained cluster ${r.clusterName} is gone; its volume no longer counts against the compute budget`);
+    }
+    return released;
   }
 
   /** Run one claimed job to its end. Never throws: the outcome lands on the row. */

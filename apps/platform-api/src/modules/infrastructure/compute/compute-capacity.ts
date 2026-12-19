@@ -9,13 +9,19 @@ import type { ComputeBudget } from './compute-settings';
  *  - an instance with an infrastructure row: CPU and memory unless it is hibernated (STOPPED),
  *    and its volume in every state;
  *  - a provision queued or running whose cluster has no row yet: CPU, memory and a volume;
- *  - a purged project's instance kept while COMPUTE_DELETE_VOLUMES is off (its row is gone): the
- *    volume, as long as the latest purge of that cluster says it was retained.
+ *  - a retained instance (a purge or the reaper kept it while COMPUTE_DELETE_VOLUMES is off; no row
+ *    any more): its volume, counted apart in `retainedVolumes`, as long as the latest finished
+ *    delete job of that cluster says `retained: true`. An operator frees it by removing the cluster
+ *    (and its volume claim); the worker sees it gone within one housekeeping round (5 minutes) and
+ *    records `retained: false` (ComputeWorkerService.releaseRemovedRetained).
  */
 export interface ComputeUsage {
   cpuMillis: number;
   memoryMb: number;
+  /** Volumes of live and hibernated instances that still have a project. */
   volumes: number;
+  /** Volumes of retained instances (no project any more). */
+  retainedVolumes: number;
 }
 
 export interface CapacityInfraRow {
@@ -36,7 +42,7 @@ export interface CapacityJobRow {
 }
 
 export function measureComputeUsage(rows: CapacityInfraRow[], jobs: CapacityJobRow[]): ComputeUsage {
-  const usage: ComputeUsage = { cpuMillis: 0, memoryMb: 0, volumes: 0 };
+  const usage: ComputeUsage = { cpuMillis: 0, memoryMb: 0, volumes: 0, retainedVolumes: 0 };
   const seen = new Set<string>();
   for (const r of rows) {
     if (!isComputeClusterHost(r.pgContainerHost)) continue;
@@ -47,9 +53,10 @@ export function measureComputeUsage(rows: CapacityInfraRow[], jobs: CapacityJobR
     usage.memoryMb += Number(r.pgMemoryMb) || 0;
   }
 
-  // Newest first: the latest purge of a cluster decides whether its volume is still kept.
-  const ordered = [...jobs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-  const purgeDecided = new Set<string>();
+  // Newest first: the latest finished delete of a cluster decides whether its volume is still kept.
+  // Same instant: a release (`retained: false`) is always written after the retain it ends.
+  const ordered = [...jobs].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || retainedRank(a) - retainedRank(b));
+  const decided = new Set<string>();
   for (const j of ordered) {
     if (seen.has(j.clusterName)) continue;
     const payload = (j.payload ?? {}) as Record<string, unknown>;
@@ -62,12 +69,17 @@ export function measureComputeUsage(rows: CapacityInfraRow[], jobs: CapacityJobR
       usage.volumes += 1;
       continue;
     }
-    if (j.kind === 'delete' && j.status === 'succeeded' && payload.purge === true && !purgeDecided.has(j.clusterName)) {
-      purgeDecided.add(j.clusterName);
-      if ((j.result as Record<string, unknown> | null)?.retained === true) usage.volumes += 1;
+    const retained = (j.result as Record<string, unknown> | null)?.retained;
+    if (j.kind === 'delete' && j.status === 'succeeded' && typeof retained === 'boolean' && !decided.has(j.clusterName)) {
+      decided.add(j.clusterName);
+      if (retained) usage.retainedVolumes += 1;
     }
   }
   return usage;
+}
+
+function retainedRank(j: CapacityJobRow): number {
+  return (j.result as Record<string, unknown> | null)?.retained === false ? 0 : 1;
 }
 
 /** Sizes that would not fit the budget next to what the pool holds now. */
@@ -77,7 +89,7 @@ export function fullComputeTiers(usage: ComputeUsage, budget: ComputeBudget): Co
     return (
       usage.cpuMillis + size.cpuMillis > budget.cpuMillis ||
       usage.memoryMb + size.memoryMb > budget.memoryMb ||
-      usage.volumes + 1 > budget.volumes
+      usage.volumes + usage.retainedVolumes + 1 > budget.volumes
     );
   });
 }

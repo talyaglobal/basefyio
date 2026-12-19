@@ -332,6 +332,20 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
     });
   });
 
+  describe('releasing retained instances an operator removed', () => {
+    it('records a release for a retained cluster that no longer exists, and only for that one', async () => {
+      const { jobs, prisma, kube, worker } = setup();
+      kube.seedCluster('p-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 60_000); // still there
+      for (const name of ['p-aaaaaaaaaaaa', 'p-bbbbbbbbbbbb']) {
+        await jobs.recordDone({ kind: 'delete', projectId: 'x', clusterName: name, payload: { reaped: true }, result: { retained: true } });
+      }
+      expect(await worker.releaseRemovedRetained()).toEqual(['p-bbbbbbbbbbbb']);
+      expect(prisma.jobs[2]).toMatchObject({ clusterName: 'p-bbbbbbbbbbbb', status: 'succeeded', payload: { released: true }, result: { retained: false } });
+      // Once released it is not released again.
+      expect(await worker.releaseRemovedRetained()).toEqual([]);
+    });
+  });
+
   describe('reaper', () => {
     const OLD = 16 * 60_000;
     it('COMPUTE_DELETE_VOLUMES off (default): an unclaimed cluster is retained (labelled, hibernated), never deleted, and recorded', async () => {

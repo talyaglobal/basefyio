@@ -43,32 +43,48 @@ describe('compute capacity', () => {
       ],
       [],
     );
-    expect(usage).toEqual({ cpuMillis: 500, memoryMb: 1024, volumes: 2 });
+    expect(usage).toEqual({ cpuMillis: 500, memoryMb: 1024, volumes: 2, retainedVolumes: 0 });
   });
 
   it('counts a provision in flight once, and not again once its row exists', () => {
     const inFlight = measureComputeUsage([], [job({ clusterName: 'p-cccccccccccc', payload: { tier: 'medium' }, status: 'running' })]);
-    expect(inFlight).toEqual({ cpuMillis: 1000, memoryMb: 2048, volumes: 1 });
+    expect(inFlight).toEqual({ cpuMillis: 1000, memoryMb: 2048, volumes: 1, retainedVolumes: 0 });
     const recorded = measureComputeUsage(
       [row('cccccccccccc', 1000, 2048)],
       [job({ clusterName: 'p-cccccccccccc', payload: { tier: 'medium' }, status: 'running' })],
     );
-    expect(recorded).toEqual({ cpuMillis: 1000, memoryMb: 2048, volumes: 1 });
+    expect(recorded).toEqual({ cpuMillis: 1000, memoryMb: 2048, volumes: 1, retainedVolumes: 0 });
   });
 
-  it('a retained purged instance holds a volume until a later purge removes it', () => {
-    const retained = job({ kind: 'delete', clusterName: 'p-dddddddddddd', status: 'succeeded', payload: { purge: true }, result: { retained: true } });
-    expect(measureComputeUsage([], [retained]).volumes).toBe(1);
-    const removed = job({ kind: 'delete', clusterName: 'p-dddddddddddd', status: 'succeeded', payload: { purge: true }, result: { retained: false } });
-    expect(measureComputeUsage([], [retained, removed]).volumes).toBe(0);
-    // A refused-create delete (no purge) never counts.
-    expect(measureComputeUsage([], [job({ kind: 'delete', status: 'succeeded', result: {} })]).volumes).toBe(0);
+  it('retained instances (purged or reaped) are counted apart, and freed once the worker records them gone', () => {
+    const purged = job({ kind: 'delete', clusterName: 'p-dddddddddddd', status: 'succeeded', payload: { purge: true }, result: { retained: true } });
+    const reaped = job({ kind: 'delete', clusterName: 'p-eeeeeeeeeeee', status: 'succeeded', payload: { reaped: true }, result: { retained: true } });
+    expect(measureComputeUsage([], [purged, reaped])).toEqual({ cpuMillis: 0, memoryMb: 0, volumes: 0, retainedVolumes: 2 });
+    // An operator removed p-dddddddddddd; the worker saw it gone and recorded the release.
+    const released = job({ kind: 'delete', clusterName: 'p-dddddddddddd', status: 'succeeded', payload: { released: true }, result: { retained: false } });
+    expect(measureComputeUsage([], [purged, reaped, released]).retainedVolumes).toBe(1);
+    // A refused-create delete with no retained answer never counts.
+    expect(measureComputeUsage([], [job({ kind: 'delete', status: 'succeeded', result: {} })]).retainedVolumes).toBe(0);
+  });
+
+  it('a release written in the same millisecond as its retain still frees the volume', () => {
+    const at = new Date(5_000_000);
+    const retained = job({ kind: 'delete', clusterName: 'p-ffffffffffff', status: 'succeeded', result: { retained: true }, createdAt: at });
+    const released = job({ kind: 'delete', clusterName: 'p-ffffffffffff', status: 'succeeded', result: { retained: false }, createdAt: at });
+    expect(measureComputeUsage([], [released, retained]).retainedVolumes).toBe(0);
+    expect(measureComputeUsage([], [retained, released]).retainedVolumes).toBe(0);
+  });
+
+  it('retained volumes take budget room like live ones', () => {
+    expect(fullComputeTiers({ cpuMillis: 0, memoryMb: 0, volumes: 1, retainedVolumes: 5 }, { cpuMillis: 2000, memoryMb: 4096, volumes: 6 })).toEqual([
+      'micro', 'small', 'medium', 'large', 'xl',
+    ]);
   });
 
   it('marks the sizes that do not fit: CPU, memory and volumes each', () => {
     const budget = { cpuMillis: 2000, memoryMb: 4096, volumes: 6 };
-    expect(fullComputeTiers({ cpuMillis: 1500, memoryMb: 1024, volumes: 2 }, budget)).toEqual(['medium', 'large', 'xl']);
-    expect(fullComputeTiers({ cpuMillis: 0, memoryMb: 3584, volumes: 2 }, budget)).toEqual(['small', 'medium', 'large', 'xl']);
-    expect(fullComputeTiers({ cpuMillis: 0, memoryMb: 0, volumes: 6 }, budget)).toEqual(['micro', 'small', 'medium', 'large', 'xl']);
+    expect(fullComputeTiers({ cpuMillis: 1500, memoryMb: 1024, volumes: 2, retainedVolumes: 0 }, budget)).toEqual(['medium', 'large', 'xl']);
+    expect(fullComputeTiers({ cpuMillis: 0, memoryMb: 3584, volumes: 2, retainedVolumes: 0 }, budget)).toEqual(['small', 'medium', 'large', 'xl']);
+    expect(fullComputeTiers({ cpuMillis: 0, memoryMb: 0, volumes: 6, retainedVolumes: 0 }, budget)).toEqual(['micro', 'small', 'medium', 'large', 'xl']);
   });
 });
