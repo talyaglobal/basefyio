@@ -73,3 +73,21 @@ export function installedPgDumps(): Promise<PgDumpBinary[]> {
 export function pickPgDump(installed: readonly PgDumpBinary[], sourceMajor: number): PgDumpBinary | null {
   return installed.find((b) => b.major >= sourceMajor) ?? null;
 }
+
+/**
+ * For a caller that has always run the default pg_dump (the one on PATH): the installed client for a source newer
+ * than that default, else null. A source the default can read keeps exactly the binary and arguments it had, and a
+ * source newer than every client gets null too, so the default refuses it as before.
+ */
+export async function newerPgDumpFor(
+  sourceMajor: number,
+  deps: { defaultMajor: () => Promise<number | null>; installed: () => Promise<PgDumpBinary[]> } = {
+    defaultMajor: () => localPgDumpMajor(),
+    installed: installedPgDumps,
+  },
+): Promise<PgDumpBinary | null> {
+  const fallback = await deps.defaultMajor();
+  if (fallback === null || !(sourceMajor > fallback)) return null;
+  const pick = pickPgDump(await deps.installed(), sourceMajor);
+  return pick && pick.major > fallback ? pick : null;
+}

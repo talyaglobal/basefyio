@@ -121,6 +121,7 @@ import {
   pgDumpChildEnabled,
   pgDumpConnInfo,
 } from '../source-migration/schema/pg-dump-child';
+import { newerPgDumpFor } from '../source-migration/schema/pg-dump-binaries';
 import { SUPABASE_ROOT_CA_2021, isSupabaseProjectRef } from '../source-migration/sources/supabase/supabase-source';
 import {
   filterSchemaObjects,
@@ -2283,6 +2284,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     } catch (err: any) {
       return { sql: null, reason: `the source address was refused: ${err.message}` };
     }
+    // A source newer than the default pg_dump is read with the installed client of its version (the image has 16
+    // and 17); any other source runs the default exactly as before.
+    const newer = await newerPgDumpFor(majorVersion);
     return dumpSchemaWithChild(
       { ...target, user: conn.user, database: 'postgres' },
       {
@@ -2291,6 +2295,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         excludeTables,
         // With the kill switch on, the dump follows the earlier route's TLS: encrypted, not verified.
         tls: safeDialEnabled() ? SupabaseImportService.SOURCE_TLS : { trustCertificate: true },
+        ...(newer ? { bin: newer.bin, clientMajor: async () => newer.major } : {}),
       },
     );
   }

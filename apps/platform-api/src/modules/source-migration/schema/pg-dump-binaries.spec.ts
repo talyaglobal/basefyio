@@ -1,4 +1,4 @@
-import { discoverPgDumps, pickPgDump, type PgDumpBinary } from './pg-dump-binaries';
+import { discoverPgDumps, newerPgDumpFor, pickPgDump, type PgDumpBinary } from './pg-dump-binaries';
 
 const IMAGE: Record<string, number> = {
   // The api image: 16 linked on PATH as the default, 16 and 17 under /usr/libexec.
@@ -58,5 +58,28 @@ describe('pickPgDump', () => {
   it('has no client for a source newer than every one installed', () => {
     expect(pickPgDump(installed, 18)).toBeNull();
     expect(pickPgDump([], 16)).toBeNull();
+  });
+});
+
+describe('newerPgDumpFor (callers that have always run the default pg_dump)', () => {
+  const image = { defaultMajor: async () => 16, installed: jest.fn(async () => [
+    { major: 16, bin: 'pg_dump' },
+    { major: 17, bin: '/usr/libexec/postgresql17/pg_dump' },
+  ]) };
+
+  it('is null for a source the default reads, without even looking at the other clients', async () => {
+    image.installed.mockClear();
+    for (const major of [12, 15, 16]) expect(await newerPgDumpFor(major, image)).toBeNull();
+    expect(image.installed).not.toHaveBeenCalled();
+  });
+
+  it('names the installed client of a newer source', async () => {
+    expect(await newerPgDumpFor(17, image)).toEqual({ major: 17, bin: '/usr/libexec/postgresql17/pg_dump' });
+  });
+
+  it('is null for a source newer than every client, and when there is no default pg_dump', async () => {
+    expect(await newerPgDumpFor(18, image)).toBeNull();
+    expect(await newerPgDumpFor(17, { ...image, defaultMajor: async () => null })).toBeNull();
+    expect(await newerPgDumpFor(NaN, image)).toBeNull();
   });
 });

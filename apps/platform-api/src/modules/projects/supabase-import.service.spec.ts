@@ -4,10 +4,13 @@ jest.mock('./projects.service', () => ({ ProjectsService: class {} }));
 jest.mock('../auth/keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
 jest.mock('pg', () => ({ Pool: jest.fn(), Client: class {} }));
 // The in-process schema dump is its own unit (pg-dump-child.spec.ts); here only its result matters.
+// The image's clients as pg-dump-binaries finds them: 16 on PATH (the default), 17 beside it.
 jest.mock('../source-migration/schema/pg-dump-child', () => ({
   ...jest.requireActual('../source-migration/schema/pg-dump-child'),
   dumpSchemaWithChild: jest.fn(),
+  localPgDumpMajor: jest.fn(async (bin?: string) => (bin === '/usr/libexec/postgresql17/pg_dump' ? 17 : 16)),
 }));
+process.env.MIGRATION_PG_DUMP_BINS = 'pg_dump,/usr/libexec/postgresql17/pg_dump';
 // The source URLs in these tests are made up; the real guard resolves names (it has its own tests).
 jest.mock('../flows/flow-url-guard', () => ({
   resolveSafeUrl: jest.fn(async () => ({ address: '203.0.113.10', family: 4 })),
@@ -684,6 +687,40 @@ describe('SupabaseImportService.dumpSourceSchema', () => {
     expect(opts).toMatchObject({ password: PASSWORD, sourceMajor: 15, tls: { ca: [SUPABASE_ROOT_CA_2021] } });
     expect(opts.tls.trustCertificate).toBeUndefined();
     expect(mockDocker.createContainer).not.toHaveBeenCalled();
+  });
+
+  it.each([12, 15, 16])('a PostgreSQL %i source (not newer than the default pg_dump 16) runs exactly the binary and arguments it always did', async (major) => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: 'CREATE TABLE public.items ();' });
+    await dumpService().dumpSourceSchema(REF, PASSWORD, major);
+    const [, opts] = (dumpSchemaWithChild as jest.Mock).mock.calls[0];
+    // No bin (pg_dump on PATH) and no clientMajor (its own --version probe): the options as before this change.
+    expect(Object.keys(opts).sort()).toEqual(['excludeTables', 'password', 'sourceMajor', 'tls']);
+    expect(opts).toEqual({ password: PASSWORD, sourceMajor: major, excludeTables: [], tls: { ca: [SUPABASE_ROOT_CA_2021] } });
+  });
+
+  it('a PostgreSQL 17 source (newer than the default) is read in this process with the installed pg_dump 17', async () => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: 'CREATE TABLE public.items ();' });
+    await expect(dumpService().dumpSourceSchema(REF, PASSWORD, 17)).resolves.toEqual({ sql: 'CREATE TABLE public.items ();' });
+    const [, opts] = (dumpSchemaWithChild as jest.Mock).mock.calls[0];
+    expect(opts).toMatchObject({ password: PASSWORD, sourceMajor: 17, excludeTables: [], bin: '/usr/libexec/postgresql17/pg_dump' });
+    await expect(opts.clientMajor()).resolves.toBe(17);
+    expect(mockDocker.createContainer).not.toHaveBeenCalled();
+  });
+
+  it('a source newer than every installed pg_dump goes the way it always did (default client, then the container route)', async () => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: null, reason: 'the source runs PostgreSQL 18, newer than the pg_dump 16 available here' });
+    mockDocker.pull.mockImplementation((_image: string, cb: any) =>
+      cb(Object.assign(new Error('connect ENOENT /nonexistent/docker.sock'), { code: 'ENOENT' })),
+    );
+    await expect(dumpService().dumpSourceSchema(REF, PASSWORD, 18)).resolves.toEqual({
+      sql: null,
+      reason: 'the source runs PostgreSQL 18, newer than the pg_dump 16 available here; then pulling postgres:18-alpine failed: connect ENOENT /nonexistent/docker.sock',
+    });
+    const [, opts] = (dumpSchemaWithChild as jest.Mock).mock.calls[0];
+    expect(Object.keys(opts).sort()).toEqual(['excludeTables', 'password', 'sourceMajor', 'tls']);
   });
 
   it('falls back to the container when the in-process dump cannot run, and names both reasons', async () => {
