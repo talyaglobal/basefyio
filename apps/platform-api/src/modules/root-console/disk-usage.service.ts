@@ -7,6 +7,7 @@ import * as path from 'path';
 import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { dockerConnectionFromConfig, dockerHttpTarget } from '../../common/docker/docker-connection';
+import { pitrClusterSettings } from '../projects/pitr-cluster/pitr-cluster.config';
 import { BucketInventoryEntry, PLATFORM_BUCKETS, StorageService } from '../storage/storage.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
@@ -100,14 +101,19 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const sleep = (ms: number) => new Promise<null>((resolve) => setTimeout(() => resolve(null), ms));
 
 /** Buckets that hold our own backups rather than customer or platform files. */
-const BACKUP_BUCKETS = new Set(['bf-platform-pitr', 'bf-platform-auto-backups']);
+const BACKUP_BUCKETS = new Set(['bf-platform-pitr', 'bf-platform-auto-backups', 'basefyio-pg-backups']);
+
+/** Our backup buckets, including a PITR archive bucket renamed through PITR_ARCHIVE_BUCKET. */
+function isBackupBucket(bucket: string): boolean {
+  return BACKUP_BUCKETS.has(bucket) || bucket === pitrClusterSettings().archiveBucket;
+}
 /** Platform-owned buckets carry a `-platform-` infix under either naming generation. */
 const PLATFORM_BUCKET_RE = /^(bf|kb)-platform-/;
 
 type BucketGroup = 'project' | 'stale' | 'backups' | 'platform' | 'orphan';
 
 /** Sort the bucket inventory into what the disk panel shows. */
-function splitBuckets(
+export function splitBuckets(
   buckets: BucketInventoryEntry[],
   statusByProject: Map<string, string>,
 ): Record<BucketGroup, { bytes: number; buckets: number }> {
@@ -120,7 +126,7 @@ function splitBuckets(
   };
   for (const b of buckets) {
     let group: BucketGroup;
-    if (BACKUP_BUCKETS.has(b.bucket)) group = 'backups';
+    if (isBackupBucket(b.bucket)) group = 'backups';
     else if (PLATFORM_BUCKETS.includes(b.bucket) || PLATFORM_BUCKET_RE.test(b.bucket)) group = 'platform';
     else {
       const status = b.projectId ? statusByProject.get(b.projectId) : undefined;

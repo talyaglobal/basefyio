@@ -33,6 +33,8 @@ export const PLATFORM_BUCKETS: readonly string[] = [
   'bf-platform-functions',
   'bf-platform-marketing',
   'bf-platform-pitr',
+  // The WAL and base-backup archive of the PITR cluster (PITR_ARCHIVE_BUCKET, pitr-cluster.config.ts).
+  'basefyio-pg-backups',
 ];
 
 /** Namespace of the platform buckets; a project prefix equal to it reaches no bucket at all. */

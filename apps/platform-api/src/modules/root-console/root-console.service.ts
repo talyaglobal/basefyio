@@ -5,6 +5,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectCostService, isPayingSubscription } from '../billing/project-cost.service';
 import type { CostLine, ProjectCostReport } from '../billing/project-cost.pricing';
 import { BucketInventory, PLATFORM_BUCKETS, StorageService } from '../storage/storage.service';
+import { pitrClusterSettings } from '../projects/pitr-cluster/pitr-cluster.config';
 import { DiskUsageService } from './disk-usage.service';
 import {
   countPermanentlyDeletedProjects,
@@ -743,10 +744,16 @@ export class RootConsoleService {
   }
 }
 
-function categorize(bucket: string, projectStatus: string | undefined): StorageCategory {
+export function categorize(bucket: string, projectStatus: string | undefined): StorageCategory {
   // Backups, exports and imports live in `-platform-` buckets too; without this
   // they read as "no owning project", which invites someone to reclaim them.
-  if (PLATFORM_BUCKETS.includes(bucket) || /^(bf|kb)-platform-/.test(bucket)) return 'platform';
+  if (
+    PLATFORM_BUCKETS.includes(bucket) ||
+    /^(bf|kb)-platform-/.test(bucket) ||
+    bucket === pitrClusterSettings().archiveBucket
+  ) {
+    return 'platform';
+  }
   if (!projectStatus) return 'orphan';
   return projectStatus === 'DELETED' || projectStatus === 'DEACTIVATED' ? 'deleted_project' : 'project';
 }
