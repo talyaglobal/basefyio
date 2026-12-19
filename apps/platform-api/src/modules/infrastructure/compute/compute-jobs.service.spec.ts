@@ -290,6 +290,19 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
       expect(kube.cluster(NAME)).toBeDefined();
     });
 
+    it('a wake after a retained purge (restore) clears the retained mark, so the reaper and capacity treat it as live', async () => {
+      const { jobs, prisma, kube, worker } = await provisioned();
+      prisma.projects.push({ id: PROJECT, status: 'DELETED' });
+      await purge(jobs);
+      await pumpUntilIdle(worker);
+      await jobs.enqueue({ kind: 'wake', projectId: PROJECT, clusterName: NAME });
+      await pumpUntilIdle(worker);
+      const c = kube.cluster(NAME);
+      expect(c.metadata.labels['basefyio.com/retained']).toBeUndefined();
+      expect(c.metadata.annotations['basefyio.com/purged-at']).toBeUndefined();
+      expect(c.metadata.annotations['cnpg.io/hibernation']).toBe('off');
+    });
+
     it('COMPUTE_DELETE_VOLUMES=on: the cluster, its volume and its secret are deleted', async () => {
       const { jobs, prisma, kube, worker } = await provisioned({ COMPUTE_DELETE_VOLUMES: 'on' });
       prisma.projects.push({ id: PROJECT, status: 'DELETED' });

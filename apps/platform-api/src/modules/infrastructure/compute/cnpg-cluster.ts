@@ -149,6 +149,16 @@ export function hibernationPatch(on: boolean) {
   return { metadata: { annotations: { [HIBERNATION_ANNOTATION]: on ? 'on' : 'off' } } };
 }
 
+/** Wake: hibernation off, and a retained mark (a purge that a restore overtook) cleared. */
+export function wakePatch() {
+  return {
+    metadata: {
+      labels: { [LABEL_RETAINED]: null },
+      annotations: { [HIBERNATION_ANNOTATION]: 'off', [ANNOTATION_PURGED_AT]: null },
+    },
+  };
+}
+
 /**
  * Kept instead of deleted while COMPUTE_DELETE_VOLUMES is off: hibernated, labelled retained, stamped.
  * `purged`: the purge of a project in the trash; `reaped`: a cluster no project row claims.

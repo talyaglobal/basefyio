@@ -19,7 +19,7 @@ import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/val
 import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Pool } from 'pg';
+import { Client, Pool } from 'pg';
 import { randomBytes, randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -37,6 +37,9 @@ import { isGrandfatheredPlan } from '../billing/billing-plan-rules';
 import { buildProjectResources, type ProjectResources } from './project-resources';
 import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
 import { computeClusterOf, takeFinalDump } from './compute-lifecycle';
+
+/** Advisory lock class of compute purges and restores (second key: hashtext(project id)). */
+const COMPUTE_LOCK_CLASS = 257_257_102;
 import { isComputeClusterHost } from '../infrastructure/compute/cnpg-cluster';
 import { InfrastructureService } from '../infrastructure/infrastructure.service';
 import { DataEngineService } from '../data-engine/data-engine.service';
@@ -3525,6 +3528,23 @@ export class ProjectsService implements OnApplicationBootstrap {
   async restore(id: string, userId: string) {
     const project = await this.prisma.project.findUnique({ where: { id } });
     if (!project) throw new NotFoundException('Project not found');
+    if (!computeClusterOf(project)) return this.restoreLoaded(project, userId);
+    // A project on a reserved compute instance: under the purge's lock, with the row read again inside it.
+    const run = await this.withComputeLock(id, async () => {
+      const fresh = await this.prisma.project.findUnique({ where: { id } });
+      if (!fresh) throw new NotFoundException('Project not found');
+      return this.restoreLoaded(fresh, userId);
+    });
+    if (!run.locked) {
+      throw new ConflictException(
+        'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.',
+      );
+    }
+    return run.value;
+  }
+
+  private async restoreLoaded(project: Awaited<ReturnType<PrismaService['project']['findUnique']>> & {}, userId: string) {
+    const id = project.id;
     if (project.status !== 'DELETED') {
       throw new ForbiddenException('Project is not deleted');
     }
@@ -3591,6 +3611,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (computeCluster) {
       // Its names were never changed; the hibernated instance is started, and the project only
       // comes back once its database answers. Nothing is changed when it does not.
+      await this.assertComputeInstanceRestorable(project, computeCluster);
       try {
         await this.infra.wakeCompute(id, computeCluster);
       } catch (err: any) {
@@ -3744,15 +3765,16 @@ export class ProjectsService implements OnApplicationBootstrap {
     },
     userId?: string,
   ): Promise<void> {
-    // First, so a failed final dump stops the teardown before anything is gone.
-    const onCompute = await this.purgeComputeInstance(project);
-    await this.deleteProjectRealm(project.keycloakRealm);
-    if (!onCompute) {
-      await this.dropExtraRolesQuietly(project);
-      await this.dropDatabase(project.dbName).catch(() => {});
-      await this.dropDatabaseUser(project.dbUser).catch(() => {});
-      await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+    // A project on a reserved compute instance has its own purge (lock, final dump, worker).
+    if (computeClusterOf(project)) {
+      await this.purgeComputeProject(project, { actorUserId: userId ?? null, record: true });
+      return;
     }
+    await this.deleteProjectRealm(project.keycloakRealm);
+    await this.dropExtraRolesQuietly(project);
+    await this.dropDatabase(project.dbName).catch(() => {});
+    await this.dropDatabaseUser(project.dbUser).catch(() => {});
+    await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
 
     await this.removeFunctionsData(project.id);
 
@@ -3776,27 +3798,85 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /**
-   * The purge of a project on a reserved compute instance: start it, take the final dump
-   * (uploaded and read back), then have the worker remove the instance (or keep it hibernated
-   * while COMPUTE_DELETE_VOLUMES is off). Any failure throws, so the project stays in the trash and
-   * the hourly purge tries again. Returns false, having done nothing, for every other project.
+   * The purge of a project on a reserved compute instance, the whole teardown under one lock per
+   * project (`withComputeLock`), which restore takes too, so the two never interleave and only one
+   * replica purges a project:
+   *  1. the row is read again: a project no longer in the trash (restored meanwhile) is left alone;
+   *  2. the instance is started, the final dump streamed to object storage and read back;
+   *  3. the worker removes the instance (or keeps it retained while COMPUTE_DELETE_VOLUMES is off);
+   *  4. realm, Functions data, and the row, the last only while it is still in the trash.
+   * Any failure throws before the realm and the row are touched, so the project stays in the trash
+   * and the hourly purge tries again. Another replica holding the lock: skipped ('busy').
    */
-  private async purgeComputeInstance(project: {
-    id: string;
-    teamId?: string | null;
-    dbName: string;
-    dbHost?: string | null;
-    dbPort?: number | null;
-    dbPassword?: string | null;
-  }): Promise<boolean> {
-    const cluster = computeClusterOf(project);
-    if (!cluster) return false;
-    // A purge that already went through (the row delete after it failed): nothing left to dump.
-    const purged = await this.prisma.computeJob.findFirst({
-      where: { clusterName: cluster, projectId: project.id, kind: 'delete', status: 'succeeded', payload: { path: ['purge'], equals: true } },
-      select: { id: true },
+  private async purgeComputeProject(
+    project: { id: string; name: string },
+    opts: { actorUserId?: string | null; record: boolean },
+  ): Promise<'purged' | 'busy' | 'not-in-trash'> {
+    const run = await this.withComputeLock(project.id, async () => {
+      const fresh = await this.prisma.project.findUnique({ where: { id: project.id } });
+      if (!fresh || fresh.status !== 'DELETED') return 'not-in-trash' as const;
+      const cluster = computeClusterOf(fresh);
+      if (!cluster) return 'not-in-trash' as const;
+
+      await this.purgeComputeInstance(fresh, cluster);
+
+      await this.deleteProjectRealm(fresh.keycloakRealm);
+      await this.removeFunctionsData(fresh.id);
+      const reason = await lastTrashReason(this.prisma, fresh.id);
+      // Only while it is still in the trash: never the row of a project that came back.
+      const { count } = await this.prisma.project.deleteMany({ where: { id: fresh.id, status: 'DELETED' } });
+      if (count === 0) {
+        this.logger.warn(`Purge of "${fresh.name}": the row was no longer in the trash; left in place`);
+        return 'not-in-trash' as const;
+      }
+      if (opts.record) {
+        await recordProjectDeletion(this.prisma, this.logger, {
+          kind: 'permanent',
+          project: fresh,
+          actorUserId: opts.actorUserId ?? null,
+          reason,
+        });
+      }
+      this.logger.log(`Project "${fresh.name}" permanently deleted with its compute instance ${cluster}`);
+      this.pgbouncer.regenerateConfig().catch((err) => this.logger.warn(`PgBouncer config update failed: ${err}`));
+      return 'purged' as const;
     });
-    if (purged) return true;
+    if (!run.locked) {
+      this.logger.log(`Purge of "${project.name}" skipped: another process holds it`);
+      return 'busy';
+    }
+    return run.value;
+  }
+
+  /** Steps 2 and 3 of purgeComputeProject. Throws on any failure. */
+  private async purgeComputeInstance(
+    project: {
+      id: string;
+      teamId?: string | null;
+      dbName: string;
+      dbHost?: string | null;
+      dbPort?: number | null;
+      dbPassword?: string | null;
+      deletedAt?: Date | null;
+    },
+    cluster: string,
+  ): Promise<void> {
+    // A purge that already went through for this trash (a later step failed): nothing left to dump.
+    // Only one newer than this trash: after a restore and a new trash, the dump is taken again.
+    if (project.deletedAt) {
+      const purged = await this.prisma.computeJob.findFirst({
+        where: {
+          clusterName: cluster,
+          projectId: project.id,
+          kind: 'delete',
+          status: 'succeeded',
+          payload: { path: ['purge'], equals: true },
+          createdAt: { gt: project.deletedAt },
+        },
+        select: { id: true },
+      });
+      if (purged) return;
+    }
     if (!this.storage) throw new Error(`final dump of ${project.dbName} needs object storage, which is not available`);
     const infrastructure = await this.prisma.projectInfrastructure.findUnique({
       where: { projectId: project.id },
@@ -3820,7 +3900,78 @@ export class ProjectsService implements OnApplicationBootstrap {
         ? `Instance ${cluster} kept hibernated with its volume (COMPUTE_DELETE_VOLUMES is off)`
         : `Instance ${cluster} deleted with its volume`,
     );
-    return true;
+  }
+
+  /**
+   * Before a restore wakes a reserved instance: a purge of it still queued or running (an earlier
+   * attempt whose API process died) refuses; a purge of this trash that removed the instance
+   * (COMPUTE_DELETE_VOLUMES on, a later step failed) refuses with what really happened, and the
+   * project stays in the trash, never ACTIVE without a database. A retained instance is fine: the
+   * wake clears its retained label.
+   */
+  private async assertComputeInstanceRestorable(
+    project: { id: string; deletedAt?: Date | null },
+    cluster: string,
+  ): Promise<void> {
+    const purges = await this.prisma.computeJob.findMany({
+      where: {
+        clusterName: cluster,
+        projectId: project.id,
+        kind: 'delete',
+        payload: { path: ['purge'], equals: true },
+        ...(project.deletedAt ? { createdAt: { gt: project.deletedAt } } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { status: true, result: true },
+    });
+    if (purges.some((j) => j.status === 'queued' || j.status === 'running')) {
+      throw new ConflictException(
+        'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.',
+      );
+    }
+    const done = purges.find((j) => j.status === 'succeeded');
+    if (done && (done.result as { retained?: boolean } | null)?.retained !== true) {
+      throw new ConflictException(
+        'The database of this project was already removed permanently, so it cannot be restored. A final backup of it was kept: contact support to recover the data.',
+      );
+    }
+  }
+
+  /**
+   * One process at a time per project for the purge and the restore of a project on a reserved
+   * compute instance: a PostgreSQL session advisory lock on the shared cluster, held by a connection
+   * of its own (released when it closes, so a crashed replica never leaves it held). Not the Redis
+   * cron lease: that one runs every replica when Redis is down, and it does not cover a permanent
+   * delete or a restore. Never waits: `{ locked: false }` when another process holds it.
+   */
+  private async withComputeLock<T>(projectId: string, fn: () => Promise<T>): Promise<{ locked: true; value: T } | { locked: false }> {
+    const client = this.computeLockClient();
+    await client.connect();
+    try {
+      const res = await client.query('SELECT pg_try_advisory_lock($1::int, hashtext($2)) AS ok', [COMPUTE_LOCK_CLASS, projectId]);
+      if (!res.rows?.[0]?.ok) return { locked: false };
+      try {
+        return { locked: true, value: await fn() };
+      } finally {
+        await client.query('SELECT pg_advisory_unlock($1::int, hashtext($2))', [COMPUTE_LOCK_CLASS, projectId]).catch(() => undefined);
+      }
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+  }
+
+  /** The connection that holds a compute lock (a seam for tests). */
+  protected computeLockClient(): Pick<Client, 'connect' | 'query' | 'end'> {
+    const host = this.config.get<string>('database.host');
+    return new Client({
+      host,
+      ssl: platformPgSsl(host),
+      port: this.config.get<number>('database.port'),
+      user: this.config.get<string>('database.user'),
+      password: this.config.get<string>('database.password'),
+      database: 'postgres',
+      connectionTimeoutMillis: 10_000,
+    });
   }
 
   /**
@@ -3865,20 +4016,21 @@ export class ProjectsService implements OnApplicationBootstrap {
       .update({ where: { id }, data: { status: 'DELETED', deletedAt: new Date() } })
       .catch(() => undefined);
 
-    // A reserved compute instance is dumped and removed first; a failure leaves the project in the trash.
-    const onCompute = await this.purgeComputeInstance(project);
+    // A reserved compute instance: its own purge (final dump first); a failure leaves it in the trash.
+    if (computeClusterOf(project)) {
+      await this.purgeComputeProject(project, { record: false });
+      return;
+    }
 
     // A failure here must not strand the rest of the teardown.
     await this.deleteProjectRealm(project.keycloakRealm).catch((err) =>
       this.logger.warn(`Realm cleanup failed for "${project.name}": ${err.message}`),
     );
 
-    if (!onCompute) {
-      await this.dropExtraRolesQuietly(project);
-      await this.dropDatabase(project.dbName).catch(() => {});
-      await this.dropDatabaseUser(project.dbUser).catch(() => {});
-      await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
-    }
+    await this.dropExtraRolesQuietly(project);
+    await this.dropDatabase(project.dbName).catch(() => {});
+    await this.dropDatabaseUser(project.dbUser).catch(() => {});
+    await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
     await this.removeFunctionsData(id);
 
     await this.prisma.project.delete({ where: { id } });
@@ -3918,16 +4070,17 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     for (const project of expired) {
       try {
-        // A reserved compute instance first: dumped, then removed; a failure keeps the project in the trash.
-        const onCompute = await this.purgeComputeInstance(project);
+        // A reserved compute instance: its own purge (lock, final dump); a failure keeps it in the trash.
+        if (computeClusterOf(project)) {
+          await this.purgeComputeProject(project, { record: true });
+          continue;
+        }
         await this.deleteProjectRealm(project.keycloakRealm);
 
-        if (!onCompute) {
-          await this.dropExtraRolesQuietly(project);
-          await this.dropDatabase(project.dbName).catch(() => {});
-          await this.dropDatabaseUser(project.dbUser).catch(() => {});
-          await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
-        }
+        await this.dropExtraRolesQuietly(project);
+        await this.dropDatabase(project.dbName).catch(() => {});
+        await this.dropDatabaseUser(project.dbUser).catch(() => {});
+        await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
         await this.removeFunctionsData(project.id);
 
         const reason = await lastTrashReason(this.prisma, project.id);

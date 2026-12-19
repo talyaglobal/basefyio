@@ -16,7 +16,25 @@ const ID = '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b';
 const HOST = 'p-0f1e2d3c4b5a-rw.basefyio-compute.svc';
 const dump = takeFinalDump as jest.MockedFunction<typeof takeFinalDump>;
 
-function build(over: Record<string, unknown> = {}) {
+/** Advisory locks of the shared cluster, shared by every "replica" built in one test. */
+function fakeLockClient(locks: Set<string>) {
+  return {
+    connect: jest.fn(async () => undefined),
+    end: jest.fn(async () => undefined),
+    query: jest.fn(async (sql: string, params: any[]) => {
+      const key = params.join(':');
+      if (sql.includes('pg_try_advisory_lock')) {
+        if (locks.has(key)) return { rows: [{ ok: false }] };
+        locks.add(key);
+        return { rows: [{ ok: true }] };
+      }
+      locks.delete(key);
+      return { rows: [{}] };
+    }),
+  };
+}
+
+function build(over: Record<string, unknown> = {}, locks: Set<string> = new Set()) {
   const project: Record<string, any> = {
     id: ID,
     name: 'Shop',
@@ -43,11 +61,17 @@ function build(over: Record<string, unknown> = {}) {
       findMany: jest.fn(async () => [project]),
       update: jest.fn(async ({ data }: any) => {
         order.push(`project.update:${data.status}`);
-        return { ...project, ...data };
+        Object.assign(project, data);
+        return { ...project };
       }),
       delete: jest.fn(async () => {
         order.push('project.delete');
         return project;
+      }),
+      deleteMany: jest.fn(async ({ where }: any) => {
+        const hit = where.id === project.id && (!where.status || where.status === project.status);
+        order.push(`project.deleteMany:${hit ? 1 : 0}`);
+        return { count: hit ? 1 : 0 };
       }),
     },
     teamMember: { findUnique: jest.fn(async () => ({ role: 'OWNER' })), findMany: jest.fn(async () => []) },
@@ -56,7 +80,7 @@ function build(over: Record<string, unknown> = {}) {
     projectDeletionRecord: { create: jest.fn(async () => ({})) },
     projectActivityLog: { findFirst: jest.fn(async () => null) },
     projectInfrastructure: { findUnique: jest.fn(async () => ({ pgAdminUser: 'postgres', pgAdminPassword: 'adminpw' })) },
-    computeJob: { findFirst: jest.fn(async () => null) },
+    computeJob: { findFirst: jest.fn(async () => null), findMany: jest.fn(async (): Promise<any[]> => []) },
   };
   const infra = {
     hibernateCompute: jest.fn(async () => {
@@ -118,7 +142,8 @@ function build(over: Record<string, unknown> = {}) {
   jest.spyOn(svc as any, 'uniqueDeletedSlug').mockResolvedValue('shop-deleted');
   jest.spyOn(svc as any, 'assertCanManageDeleted').mockResolvedValue(undefined);
   jest.spyOn(svc as any, 'trashBranchesOf').mockResolvedValue(undefined);
-  return { svc, prisma, infra, keycloak, order, spies, project, storage };
+  jest.spyOn(svc as any, 'computeLockClient').mockImplementation(() => fakeLockClient(locks));
+  return { svc, prisma, infra, keycloak, order, spies, project, storage, locks };
 }
 
 beforeEach(() => {
@@ -177,7 +202,7 @@ describe('purge', () => {
   it('wakes, takes the final dump with the instance admin login, then purges; no shared-cluster drops', async () => {
     const { svc, order, project } = build(deleted);
     await (svc as any).performPermanentTeardown(project, 'u1');
-    expect(order).toEqual(['wake', 'purge', 'realm.delete', 'project.delete']);
+    expect(order).toEqual(['wake', 'purge', 'realm.delete', 'project.deleteMany:1']);
     expect(dump).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -203,18 +228,28 @@ describe('purge', () => {
     expect(order).toEqual([]);
   });
 
-  it('a purge already done (row delete failed afterwards) is not repeated', async () => {
+  it('a purge already done for this trash (row delete failed afterwards) is not repeated', async () => {
     const { svc, order, project, prisma } = build(deleted);
     prisma.computeJob.findFirst.mockResolvedValueOnce({ id: 'j' });
     await (svc as any).performPermanentTeardown(project, 'u1');
     expect(dump).not.toHaveBeenCalled();
-    expect(order).toEqual(['realm.delete', 'project.delete']);
+    expect(order).toEqual(['realm.delete', 'project.deleteMany:1']);
+    // Only a purge newer than this trash counts (item 4).
+    expect(prisma.computeJob.findFirst.mock.calls[0][0].where.createdAt).toEqual({ gt: new Date(0) });
+  });
+
+  it('a row without deletedAt never takes the shortcut: the dump is taken again', async () => {
+    const { svc, project, prisma } = build({ status: 'DELETED', deletedAt: null });
+    prisma.computeJob.findFirst.mockResolvedValue({ id: 'old' });
+    await (svc as any).performPermanentTeardown(project, 'u1');
+    expect(prisma.computeJob.findFirst).not.toHaveBeenCalled();
+    expect(dump).toHaveBeenCalledTimes(1);
   });
 
   it('the hourly retention purge runs it; listing the trash leaves it to the hourly run', async () => {
     const hourly = build(deleted);
     await (hourly.svc as any).purgeDeletedProjectsPastRetention();
-    expect(hourly.order).toEqual(['wake', 'purge', 'realm.delete', 'project.delete']);
+    expect(hourly.order).toEqual(['wake', 'purge', 'realm.delete', 'project.deleteMany:1']);
 
     const listing = build(deleted);
     expect(await (listing.svc as any).purgeDeletedProjectsPastRetention({ withCompute: false })).toBe(0);
@@ -224,7 +259,7 @@ describe('purge', () => {
   it('force delete (cancelled import) goes through the same purge', async () => {
     const { svc, order } = build();
     await svc.forceDelete(ID);
-    expect(order).toEqual(['project.update:DELETED', 'wake', 'purge', 'realm.delete', 'project.delete']);
+    expect(order).toEqual(['project.update:DELETED', 'wake', 'purge', 'realm.delete', 'project.deleteMany:1']);
   });
 
   it('a shared-cluster project is torn down exactly as before', async () => {
@@ -241,5 +276,95 @@ describe('purge', () => {
     expect(prisma.projectInfrastructure.findUnique).not.toHaveBeenCalled();
     expect(prisma.computeJob.findFirst).not.toHaveBeenCalled();
     expect(dump).not.toHaveBeenCalled();
+  });
+});
+
+describe('purge and restore never interleave (review items 2, 3, 5)', () => {
+  const deleted = { status: 'DELETED', deletedAt: new Date(0), name: 'Shop (deleted)', slug: 'shop-deleted' };
+
+  it('restore while a purge holds the project is refused, and nothing is changed', async () => {
+    const locks = new Set<string>();
+    const purging = build(deleted, locks);
+    const restoring = build(deleted, locks);
+    let release!: () => void;
+    dump.mockImplementationOnce(
+      () => new Promise((r) => (release = () => r({ bucket: 'b', key: 'k', size: 1, encrypted: false }))),
+    );
+    const purge = (purging.svc as any).performPermanentTeardown(purging.project, 'u1');
+    await new Promise((r) => setImmediate(r));
+    await expect(restoring.svc.restore(ID, 'u1')).rejects.toThrow(/being removed permanently right now/);
+    expect(restoring.infra.wakeCompute).not.toHaveBeenCalled();
+    expect(restoring.prisma.project.update).not.toHaveBeenCalled();
+    release();
+    await purge;
+    expect(purging.order).toEqual(['wake', 'purge', 'realm.delete', 'project.deleteMany:1']);
+  });
+
+  it('two replicas purging the same project: only one dumps', async () => {
+    const locks = new Set<string>();
+    const a = build(deleted, locks);
+    const b = build(deleted, locks);
+    let release!: () => void;
+    dump.mockImplementationOnce(() => new Promise((r) => (release = () => r({ bucket: 'b', key: 'k', size: 1, encrypted: false }))));
+    const first = (a.svc as any).purgeDeletedProjectsPastRetention();
+    await new Promise((r) => setImmediate(r));
+    await (b.svc as any).purgeDeletedProjectsPastRetention();
+    release();
+    await first;
+    expect(dump).toHaveBeenCalledTimes(1);
+    expect(b.order).toEqual([]);
+    expect(a.order).toEqual(['wake', 'purge', 'realm.delete', 'project.deleteMany:1']);
+  });
+
+  it('a project restored before the purge got the lock: no dump, no realm delete, row kept', async () => {
+    const { svc, order, project, prisma, keycloak } = build(deleted);
+    const stale = { ...project };
+    project.status = 'ACTIVE';
+    await (svc as any).performPermanentTeardown(stale, 'u1');
+    expect(order).toEqual([]);
+    expect(dump).not.toHaveBeenCalled();
+    expect(keycloak.deleteRealm).not.toHaveBeenCalled();
+    expect(prisma.project.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('the row delete only takes a row still in the trash, and records nothing otherwise', async () => {
+    const { svc, project, prisma, order } = build(deleted);
+    // Restored between the worker's purge and the row delete (cannot happen under the lock; the delete still checks).
+    prisma.computeJob.findFirst.mockImplementationOnce(async () => {
+      project.status = 'ACTIVE';
+      return { id: 'done' };
+    });
+    await (svc as any).performPermanentTeardown(project, 'u1');
+    expect(order).toEqual(['realm.delete', 'project.deleteMany:0']);
+    expect(prisma.projectDeletionRecord.create).not.toHaveBeenCalled();
+  });
+
+  it('restore refuses while a purge job of the instance is queued or running', async () => {
+    const { svc, prisma, infra } = build(deleted);
+    prisma.computeJob.findMany.mockResolvedValueOnce([{ status: 'running', result: null }]);
+    await expect(svc.restore(ID, 'u1')).rejects.toThrow(/being removed permanently right now/);
+    expect(infra.wakeCompute).not.toHaveBeenCalled();
+    expect(prisma.computeJob.findMany.mock.calls[0][0].where).toMatchObject({
+      clusterName: 'p-0f1e2d3c4b5a',
+      kind: 'delete',
+      createdAt: { gt: new Date(0) },
+    });
+  });
+
+  it('restore after a purge that removed the instance says so, and the project stays in the trash', async () => {
+    const { svc, prisma, infra } = build(deleted);
+    prisma.computeJob.findMany.mockResolvedValueOnce([{ status: 'succeeded', result: { retained: false } }]);
+    await expect(svc.restore(ID, 'u1')).rejects.toThrow(
+      'The database of this project was already removed permanently, so it cannot be restored. A final backup of it was kept: contact support to recover the data.',
+    );
+    expect(infra.wakeCompute).not.toHaveBeenCalled();
+    expect(prisma.project.update).not.toHaveBeenCalled();
+  });
+
+  it('restore after a purge that only retained the instance wakes it and brings the project back', async () => {
+    const { svc, prisma, order } = build(deleted);
+    prisma.computeJob.findMany.mockResolvedValueOnce([{ status: 'succeeded', result: { retained: true } }]);
+    await svc.restore(ID, 'u1');
+    expect(order).toEqual(['wake', 'project.update:ACTIVE']);
   });
 });

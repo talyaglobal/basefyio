@@ -21,6 +21,7 @@ import {
   podRunsSize,
   resizePatch,
   retainPatch,
+  wakePatch,
   superuserSecretName,
 } from './cnpg-cluster';
 import { ComputeKubeClient } from './compute-kube-client';
@@ -124,7 +125,7 @@ export class KubernetesDbDriver {
   async wake(cluster: string): Promise<void> {
     const s = this.settings();
     await this.mustExist(cluster);
-    await this.kube.patch('clusters', s.namespace, cluster, hibernationPatch(false));
+    await this.kube.patch('clusters', s.namespace, cluster, wakePatch());
     await this.waitFor(cluster, isClusterHealthy, s.readyTimeoutMs, `cluster ${cluster} waking`);
   }
 
