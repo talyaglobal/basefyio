@@ -100,8 +100,36 @@ export function rootAttentionCount(rows: BadgeRow[]): number {
   return n;
 }
 
+/**
+ * Unread items per status, for the chips on the Feedback page and the sidebar badge.
+ * ROOT: an item the team has to answer (see rootAttentionCount) whose status/comment count differs from the
+ * one last seen. Reporter: own items that changed since they last looked, or await their reply.
+ */
+export function unreadByStatus(
+  rows: (BadgeRow & { commentCount?: number; comments?: unknown[] })[],
+  uid: string,
+  isRoot: boolean,
+  seen: Record<string, string> | null,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const r of rows) {
+    if (r.deletedAt) continue;
+    const sig = `${r.status}|${r.commentCount ?? r.comments?.length ?? 0}`;
+    const wasSeen = seen?.[r.id] === sig;
+    let unread: boolean;
+    if (isRoot) unread = rootAttentionCount([r]) === 1 && !wasSeen;
+    else {
+      if (r.userId !== uid) continue;
+      const changed = !!seen && seen[r.id] !== undefined && seen[r.id] !== sig;
+      unread = changed || (r.status === 'AWAITING_REPLY' && r.lastCommentByUserId !== uid);
+    }
+    if (unread) out[r.status] = (out[r.status] ?? 0) + 1;
+  }
+  return out;
+}
+
 export function rootBadgeTitle(n: number): string {
-  return `${n} feedback${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} the team's attention (new, or the reporter replied last).`;
+  return `${n} feedback${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} the team's attention and ${n === 1 ? 'is' : 'are'} unread (new, or the reporter replied last).`;
 }
 
 const feedbacksOf = (n: number, one: string, many: string) => `${n} of your feedbacks ${n === 1 ? one : many}`;

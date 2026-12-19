@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, rootAttentionCount, typeCountsNote } from './feedback-format';
+import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, rootAttentionCount, unreadByStatus, typeCountsNote } from './feedback-format';
 
 describe('feedbackBadgeTitle', () => {
   it('says the badge counts changes, not Open items', () => {
@@ -82,5 +82,22 @@ describe('rootAttentionCount', () => {
       { id: 'f', userId: 'u1', status: 'OPEN', lastCommentByUserId: null, deletedAt: 'x' },
     ];
     expect(rootAttentionCount(rows)).toBe(2);
+  });
+});
+
+describe('unreadByStatus', () => {
+  const rows = [
+    { id: 'a', userId: 'u1', status: 'OPEN', commentCount: 0, lastCommentByUserId: null },
+    { id: 'c', userId: 'u1', status: 'IN_PROGRESS', commentCount: 3, lastCommentByUserId: 'u1' },
+    { id: 'd', userId: 'u1', status: 'IN_PROGRESS', commentCount: 2, lastCommentByUserId: 'staff' },
+  ];
+  it('counts ROOT attention items per status and drops them once seen at the same signature', () => {
+    expect(unreadByStatus(rows, 'root', true, null)).toEqual({ OPEN: 1, IN_PROGRESS: 1 });
+    expect(unreadByStatus(rows, 'root', true, { a: 'OPEN|0', c: 'IN_PROGRESS|3' })).toEqual({});
+    expect(unreadByStatus(rows, 'root', true, { a: 'OPEN|0', c: 'IN_PROGRESS|2' })).toEqual({ IN_PROGRESS: 1 });
+  });
+  it('counts the reporter own awaiting and changed items only', () => {
+    const own = [{ id: 'x', userId: 'me', status: 'AWAITING_REPLY', lastCommentByUserId: 'staff' }, { id: 'y', userId: 'other', status: 'AWAITING_REPLY', lastCommentByUserId: 'staff' }];
+    expect(unreadByStatus(own, 'me', false, null)).toEqual({ AWAITING_REPLY: 1 });
   });
 });

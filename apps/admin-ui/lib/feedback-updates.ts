@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { getAccessToken, parseJwt } from '@/lib/auth';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
-import { feedbackBadgeCounts, rootAttentionCount, type FeedbackBadgeCounts } from '@/lib/feedback-format';
+import { unreadByStatus, type FeedbackBadgeCounts } from '@/lib/feedback-format';
 
 const KEY = 'basefyio_feedback_seen';
 const EVENT = 'basefyio:feedback-seen';
@@ -13,7 +13,8 @@ type Row = {
   id: string; userId: string; status: string; commentCount?: number; comments?: unknown[];
   deletedAt?: string | null; lastCommentByUserId?: string | null;
 };
-const NONE: FeedbackBadgeCounts = { total: 0, changed: 0, awaiting: 0 };
+export type FeedbackUnread = FeedbackBadgeCounts & { byStatus: Record<string, number> };
+const NONE: FeedbackUnread = { total: 0, changed: 0, awaiting: 0, byStatus: {} };
 type Seen = Record<string, string>;
 
 const signature = (r: Row) => `${r.status}|${r.commentCount ?? r.comments?.length ?? 0}`;
@@ -30,36 +31,32 @@ function me(): string | null {
 }
 
 /** Remember the current state of the user's own items; call it when the feedback page shows them. */
-export function markFeedbackSeen(rows: Row[]) {
+export function markFeedbackSeen(rows: Row[], all = false) {
   const uid = me();
   if (!uid) return;
   const seen = readSeen() ?? {};
-  for (const r of rows) if (r.userId === uid) seen[r.id] = signature(r);
+  for (const r of rows) if (all || r.userId === uid) seen[r.id] = signature(r);
   try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch {}
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function useFeedbackUpdateCount(isRoot = false): FeedbackBadgeCounts {
-  const [count, setCount] = useState<FeedbackBadgeCounts>(NONE);
+export function useFeedbackUpdateCount(isRoot = false): FeedbackUnread {
+  const [count, setCount] = useState<FeedbackUnread>(NONE);
   const check = useCallback(async () => {
     const uid = me();
     if (!uid) return;
     try {
-      if (isRoot) {
-        // ROOT sees every item: count what needs the team (new, or the reporter replied last).
-        const [open, progress] = await Promise.all([
-          api.feedback.listPage({ limit: 100, status: 'OPEN' }),
-          api.feedback.listPage({ limit: 100, status: 'IN_PROGRESS' }),
-        ]);
-        const n = rootAttentionCount([...open.items, ...progress.items]);
-        setCount({ total: n, changed: n, awaiting: 0 });
-        return;
-      }
-      const data = await api.feedback.listPage({ limit: 100 });
-      const own = data.items.filter((r) => r.userId === uid);
+      // ROOT sees every item, so only the statuses that can need a reply are fetched; a reporter's own items are few.
+      const pages = isRoot
+        ? await Promise.all(['OPEN', 'IN_PROGRESS', 'AWAITING_REPLY'].map((status) => api.feedback.listPage({ limit: 100, status })))
+        : [await api.feedback.listPage({ limit: 100 })];
+      const rows = pages.flatMap((p) => p.items).filter((r) => isRoot || r.userId === uid);
       const seen = readSeen();
-      if (!seen) markFeedbackSeen(own); // first run: nothing is "new"
-      setCount(feedbackBadgeCounts(own, uid, (r) => !!seen && seen[r.id] !== undefined && seen[r.id] !== signature(r)));
+      if (!seen && !isRoot) markFeedbackSeen(rows); // first run: nothing is "new"
+      const byStatus = unreadByStatus(rows, uid, isRoot, seen);
+      const total = Object.values(byStatus).reduce((a, b) => a + b, 0);
+      const awaiting = isRoot ? 0 : byStatus.AWAITING_REPLY ?? 0;
+      setCount({ total, changed: total - awaiting, awaiting, byStatus });
     } catch { /* keep the last count */ }
   }, [isRoot]);
   useEffect(() => {
