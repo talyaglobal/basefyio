@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ManagementPermissionGuard } from '../../common/guards/management-permission.guard';
@@ -18,6 +19,15 @@ import { RequestWithTraceId } from '../../common/middleware/trace-id.middleware'
 import { AuditSinkService } from '../../common/audit/audit-sink.service';
 import { toAuditEvent } from '../../common/audit/audit-event';
 import { ObservabilityService } from './observability.service';
+
+/** A paging parameter: absent, or a number (out-of-range values are clamped later). Anything else is a 400. */
+function pagingNumber(name: string, raw: string | undefined): number | undefined {
+  const v = raw?.trim();
+  if (!v) return undefined;
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new BadRequestException(`Query parameter "${name}" must be a number`);
+  return Math.floor(n);
+}
 
 @Controller('observability')
 @UseGuards(JwtAuthGuard, ManagementPermissionGuard)
@@ -30,7 +40,7 @@ export class ObservabilityController {
   @Get('root-alerts')
   @RequireManagementPermission('canViewRootAlerts')
   async listRootAlerts(@Query('limit') limit?: string) {
-    return this.observability.listRootAlerts(limit ? Number(limit) : 100);
+    return this.observability.listRootAlerts(pagingNumber('limit', limit) ?? 100);
   }
 
   @Patch('root-alerts/:id/read')
@@ -51,10 +61,12 @@ export class ObservabilityController {
     @Query('dateTo') dateTo?: string,
     @Query('asOf') asOf?: string,
   ) {
+    const pageNo = pagingNumber('page', page);
+    const pageSize = pagingNumber('limit', limit);
     return this.observability.listAuditLogs({
       asOf: asOf?.trim() || undefined,
-      page: page ? Math.floor(Number(page)) : undefined,
-      limit: limit ? Math.floor(Number(limit)) : undefined,
+      page: pageNo,
+      limit: pageSize,
       search: search?.trim() || undefined,
       severity: severity?.trim() || undefined,
       success: success?.trim() || undefined,

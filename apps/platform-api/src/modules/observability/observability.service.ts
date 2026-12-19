@@ -92,30 +92,54 @@ export class ObservabilityService {
     );
   }
 
+  /**
+   * Whether a failed audit row counts towards REPEATED_FAILED_PRIVILEGED_ACTIONS. Denials (401,
+   * 403), rate limits (429) and server errors (>= 500) do; plain client errors (400, 404, 409,
+   * 413, 415, 422 ...) are a caller's mistake, not probing, and do not. A row without an HTTP
+   * status (a failed root action, an MCP tool call) counts.
+   */
+  static countsAsPrivilegeFailure(metadataJson: unknown): boolean {
+    const raw = (metadataJson as { statusCode?: unknown } | null | undefined)?.statusCode;
+    const code = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+    if (!Number.isFinite(code)) return true;
+    return code === 401 || code === 403 || code === 429 || code >= 500;
+  }
+
+  private static readonly FAILED_ACTIONS_WINDOW_MS = 10 * 60 * 1000;
+  private static readonly FAILED_ACTIONS_THRESHOLD = 3;
+
   private async evaluateAlertRules(params: CaptureRootActionParams, auditLogId: string) {
     if (!params.success) {
-      const since = new Date(Date.now() - 10 * 60 * 1000);
-      const failedCount = await this.prisma.auditLog.count({
-        where: {
-          actorUserId: params.actorUserId,
-          success: false,
-          createdAt: { gte: since },
-        },
+      const kind = 'REPEATED_FAILED_PRIVILEGED_ACTIONS';
+      const since = new Date(Date.now() - ObservabilityService.FAILED_ACTIONS_WINDOW_MS);
+      // One actor's failures in ten minutes are few, and (actor_user_id, created_at) is indexed.
+      const failed = await this.prisma.auditLog.findMany({
+        where: { actorUserId: params.actorUserId, success: false, createdAt: { gte: since } },
+        select: { metadataJson: true },
+        take: 1000,
       });
-      if (failedCount >= 3) {
-        const actor = await this.prisma.user.findUnique({
-          where: { id: params.actorUserId },
-          select: { id: true, email: true, firstName: true, lastName: true },
-        });
-        const actorLabel = formatUserLabel(actor);
-        await this.createRootAlert(
-          'REPEATED_FAILED_PRIVILEGED_ACTIONS',
-          'HIGH',
-          'Repeated failed privileged actions',
-          `${actorLabel} (${params.actorUserId}) produced ${failedCount} failed privileged actions in the last 10 minutes.`,
-          auditLogId,
-        );
+      const failedCount = failed.filter((r) => ObservabilityService.countsAsPrivilegeFailure(r.metadataJson)).length;
+      if (failedCount < ObservabilityService.FAILED_ACTIONS_THRESHOLD) return;
+
+      const actor = await this.prisma.user.findUnique({
+        where: { id: params.actorUserId },
+        select: { id: true, email: true, firstName: true, lastName: true },
+      });
+      const message =
+        `${formatUserLabel(actor)} (${params.actorUserId}) produced ${failedCount} failed privileged actions in the last 10 minutes ` +
+        `(denied 401/403, rate-limited 429, server errors 5xx and failed root actions; plain client errors are not counted).`;
+      // One open alert per actor and kind per window: a burst updates its count instead of
+      // raising (and mailing) a new alert for every failing row.
+      const open = await this.prisma.rootAlert.findFirst({
+        where: { kind, isRead: false, createdAt: { gte: since }, message: { contains: `(${params.actorUserId})` } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+      if (open) {
+        await this.prisma.rootAlert.update({ where: { id: open.id }, data: { message } });
+        return;
       }
+      await this.createRootAlert(kind, 'HIGH', 'Repeated failed privileged actions', message, auditLogId);
       return;
     }
 
@@ -299,7 +323,7 @@ export class ObservabilityService {
   async listRootAlerts(limit = 100) {
     const alerts = await this.prisma.rootAlert.findMany({
       orderBy: { createdAt: 'desc' },
-      take: Math.min(Math.max(limit, 1), 200),
+      take: Math.min(Math.max(Number.isFinite(limit) ? Math.floor(limit) : 100, 1), 200),
     });
     const auditIds = alerts.map((a) => a.relatedAuditLogId).filter((id): id is string => !!id);
     const audits = auditIds.length
@@ -325,6 +349,8 @@ export class ObservabilityService {
   }
 
   private static readonly AUDIT_PAGE_MAX = 100;
+  /** Highest page number read (100 million rows deep at the largest page size); keeps the offset an integer Prisma takes. */
+  private static readonly AUDIT_PAGE_LAST = 1_000_000;
   /** Time budget of the exact count; past it the estimate is used. */
   private static readonly AUDIT_COUNT_TIMEOUT_MS = 3_000;
   /** Time budget of one page of rows (index on created_at: normally milliseconds). */
@@ -386,7 +412,9 @@ export class ObservabilityService {
     /** Snapshot cut-off from the first page: rows written since do not shift later pages. */
     asOf?: string;
   } = {}) {
-    const take = Math.min(Math.max(opts.limit ?? 50, 1), ObservabilityService.AUDIT_PAGE_MAX);
+    // A NaN here reached Prisma, which refuses it, and the page answered 503 (2026-12-19).
+    const finite = (v: number | undefined, fallback: number) => (v !== undefined && Number.isFinite(v) ? Math.floor(v) : fallback);
+    const take = Math.min(Math.max(finite(opts.limit, 50), 1), ObservabilityService.AUDIT_PAGE_MAX);
     const asOfDate = opts.asOf ? new Date(opts.asOf) : new Date();
     const asOf = Number.isNaN(asOfDate.getTime()) ? new Date() : asOfDate;
 
@@ -465,7 +493,7 @@ export class ObservabilityService {
     const counted = await this.boundedAuditCount(where, !opts.search && andConditions.length === 1);
     let total = counted.total ?? 0;
     let totalPages = Math.max(Math.ceil(total / take), 1);
-    const requested = Math.max(opts.page ?? 1, 1);
+    const requested = Math.min(Math.max(finite(opts.page, 1), 1), ObservabilityService.AUDIT_PAGE_LAST);
     const page = counted.total === null ? requested : Math.min(requested, totalPages);
     const skip = (page - 1) * take;
     // A deep offset walks every skipped row; in the second half read from the oldest end instead.
@@ -473,6 +501,7 @@ export class ObservabilityService {
     const fromOldest = counted.exact && skip > total / 2;
     const size = counted.exact ? Math.min(take, total - skip) : take;
     let rows: AuditLog[];
+    const readStarted = Date.now();
     try {
       rows = await this.withStatementTimeout(ObservabilityService.AUDIT_ROWS_TIMEOUT_MS, (tx) =>
         tx.auditLog.findMany({
@@ -483,7 +512,14 @@ export class ObservabilityService {
         }),
       );
     } catch (err: any) {
-      this.logger.warn(`Audit log page could not be read: ${err?.message ?? err}`);
+      // Which budget ran out (statement_timeout ~10 s, pool wait 5 s, transaction 12 s) and for what
+      // filter shape; the search text itself is not logged.
+      this.logger.error(
+        `Audit log page could not be read after ${Date.now() - readStarted} ms ` +
+          `(${err?.code ?? err?.name ?? 'error'}; page ${page}, limit ${take}, search ${opts.search ? 'yes' : 'no'}, ` +
+          `severity ${opts.severity ?? '-'}, success ${opts.success ?? '-'}, from ${opts.dateFrom ?? '-'}, to ${opts.dateTo ?? '-'}, ` +
+          `count ${counted.exact ? 'exact' : counted.total === null ? 'unknown' : 'estimate'}): ${String(err?.message ?? err).split('\n').filter((l) => l.trim()).pop() ?? ''}`,
+      );
       throw new ServiceUnavailableException(
         'The audit log could not be read in time. Narrow the date range or the search and retry.',
       );
