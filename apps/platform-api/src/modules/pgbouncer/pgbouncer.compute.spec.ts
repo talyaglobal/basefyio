@@ -14,9 +14,10 @@ import { join } from 'path';
 import { PgBouncerService } from './pgbouncer.service';
 
 const HOST = 'p-0f1e2d3c4b5a-rw.basefyio-compute.svc';
+const PROJECT_ID = '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b';
 const shared = { id: 'p1', dbName: 'kb_a', dbUser: 'kb_user_a', dbPassword: 'pa', extraRoles: [], team: null };
 const compute = (over: Record<string, unknown> = {}) => ({
-  id: 'p2', dbName: 'kb_b', dbUser: 'kb_user_b', dbPassword: 'pb', extraRoles: [], team: null,
+  id: PROJECT_ID, dbName: 'kb_b', dbUser: 'kb_user_b', dbPassword: 'pb', extraRoles: [], team: null,
   computeTier: 'small', infrastructure: { id: 'i2', pgContainerHost: HOST, pgContainerPort: 5432 },
   ...over,
 });
@@ -90,5 +91,28 @@ describe('pooler routing of reserved compute instances', () => {
   it('per-pod pool by size and pod count', () => {
     const svc = new PgBouncerService({} as any, { get: () => undefined } as any);
     expect(['micro', 'small', 'medium', 'large', 'xl', 'shared', null].map((t) => svc.computePoolPerPod(t))).toEqual([7, 12, 22, 47, 72, 7, 7]);
+  });
+
+  it('an instance host that is not this project\'s own cluster is never routed (warned, left out)', async () => {
+    const ca = caFile();
+    const { ini, warn } = await rewrite(
+      [
+        compute({ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }),
+        compute({ id: undefined, dbName: 'kb_c' }),
+      ],
+      { 'pgbouncer.serverTlsCaFile': ca },
+    );
+    expect(ini).not.toContain('kb_b');
+    expect(ini).not.toContain('kb_c');
+    expect(ini).not.toContain(HOST);
+    expect(warn.mock.calls.map((c) => String(c[0])).join('\n')).toMatch(/kb_b: database host .* is not this project's compute instance/);
+  });
+
+  it('the project id is read on every pass, not only with per-project certificates on', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'pgb-select-'));
+    const prisma = { project: { findMany: jest.fn(async (_args: any) => []) } };
+    const svc = new PgBouncerService(prisma as any, { get: (k: string) => (k === 'pgbouncer.configDir' ? dir : undefined) } as any);
+    await svc.regenerateConfig();
+    expect(prisma.project.findMany.mock.calls[0][0].select.id).toBe(true);
   });
 });

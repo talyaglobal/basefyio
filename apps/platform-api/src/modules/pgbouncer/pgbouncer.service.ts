@@ -16,7 +16,7 @@ import { buildGateRules } from '../network-restrictions/gate/gate-rules';
 import { buildGateTls } from '../network-restrictions/gate/gate-tls';
 import { DenyList } from '../network-restrictions/gate/gate-direct';
 import { readDbTlsSettings } from '../db-certificates/db-tls-settings';
-import { COMPUTE_SIZES, isComputeClusterHost, isDedicatedTier } from '../infrastructure/compute/cnpg-cluster';
+import { COMPUTE_SIZES, clusterNameFor, isComputeClusterHost, isDedicatedTier } from '../infrastructure/compute/cnpg-cluster';
 
 const execFileAsync = promisify(execFile);
 
@@ -173,8 +173,10 @@ export class PgBouncerService implements OnModuleInit {
               dbCertificate: { select: { host: true, leafCertPem: true, leafKeyEnc: true } },
             }
           : {}),
-        // Read on every pass: a project on a reserved compute instance is routed to its own host.
-        // Without such projects (every install today) the files are byte-identical to before.
+        // Read on every pass: a project on a reserved compute instance is routed to its own host,
+        // only when that host is the project's own cluster (by id). Without such projects (every
+        // install today) the files are byte-identical to before.
+        id: true,
         infrastructure: { select: { id: true, pgContainerHost: true, pgContainerPort: true } },
         computeTier: true,
         ...(restrictions || gateRules
@@ -476,6 +478,20 @@ ${this.serverResetLines()}${tlsLines}${serverTlsLines(serverTlsCa)}`;
 
   private computeDatabaseLine(p: PoolerProject, host: string, dbClientLimits: boolean, serverTlsCa: string | null): string | null {
     const key = p.id ?? p.dbName;
+    // The same rule as computeClusterOf: the host must be this project's own cluster.
+    let own = false;
+    try {
+      own = !!p.id && host.split('-rw.')[0] === clusterNameFor(p.id);
+    } catch {
+      own = false;
+    }
+    if (!own) {
+      if (!this.unverifiedComputeWarned.has(`host:${key}`)) {
+        this.unverifiedComputeWarned.add(`host:${key}`);
+        this.logger.warn(`Pooler: ${p.dbName}: database host ${host} is not this project's compute instance; left out`);
+      }
+      return null;
+    }
     if (!serverTlsCa) {
       if (!this.unverifiedComputeWarned.has(key)) {
         this.unverifiedComputeWarned.add(key);
