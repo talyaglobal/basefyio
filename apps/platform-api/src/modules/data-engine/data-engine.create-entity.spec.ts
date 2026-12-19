@@ -24,6 +24,15 @@ describe('DataEngineService.createEntityDefinition', () => {
     expect(tx.dataEngineOutbox.create).toHaveBeenCalled();
   });
 
+  it('refuses a field starting with "_" with 422 and writes nothing (AZ-14)', async () => {
+    const { svc, prisma } = build();
+    const bad = { name: '_bad', kind: 'scalar', type: 'text', validationRules: [] };
+    const err: any = await svc.createEntityDefinition('p1', { logicalName: 'n', displayName: 'N', fields: [bad] }).catch((e) => e);
+    expect(err.getStatus()).toBe(422);
+    expect(err.message).toContain('fields[0].name may not start with "_"');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it('accepts a missing field list as empty', async () => {
     const { svc, tx } = build();
     await svc.createEntityDefinition('p1', { logicalName: 'note', displayName: 'Note' } as any);

@@ -22,6 +22,7 @@ import { QuotaService } from '../billing/quota.service';
 import { StorageCatalogService } from './storage-catalog.service';
 import { BucketLimitsService } from './bucket-limits.service';
 import { downloadOnlyHeaders, withoutAnonymousListing } from './storage-public-safety';
+import { assertObjectPath, assertWritableObjectPath } from './object-path';
 import {
   PLATFORM_BUCKETS as PLATFORM_BUCKET_NAMES,
   classifyBucket,
@@ -41,6 +42,9 @@ export interface StorageObject {
   lastModified: Date;
   etag?: string;
 }
+
+/** What an end user may know of a bucket (#546): a public one, with its upload limits, and no counts or sizes. */
+export type PublicBucketSummary = Omit<BucketSummary, 'objectCount' | 'totalSize'>;
 
 export interface BucketSummary {
   id: string;
@@ -268,6 +272,29 @@ export class StorageService {
       });
     }
 
+    return results;
+  }
+
+  /**
+   * The project's public buckets, for a caller that is not the service key or a team member (#546). Private buckets
+   * are left out entirely, and no bucket is walked: counts and sizes are not an end user's to know.
+   */
+  async listPublicBuckets(projectId: string): Promise<PublicBucketSummary[]> {
+    const project = await this.assertProjectAccess(projectId);
+    const limits = (await this.limits?.forProject(project.id).catch(() => undefined)) ?? new Map();
+    const results: PublicBucketSummary[] = [];
+    for (const b of await this.ownedPhysicalBuckets(project)) {
+      if (!(await this.isBucketPublic(b.physical))) continue;
+      const l = limits.get(b.name);
+      results.push({
+        id: b.physical,
+        name: b.name,
+        public: true,
+        createdAt: b.creationDate.toISOString(),
+        fileSizeLimit: l?.fileSizeLimit ?? null,
+        allowedMimeTypes: l?.allowedMimeTypes ?? null,
+      });
+    }
     return results;
   }
 
@@ -662,6 +689,7 @@ export class StorageService {
     if (clean.includes('..') || clean.split('/').some((seg) => seg.trim() === '')) {
       throw new BadRequestException('Invalid folder path');
     }
+    assertWritableObjectPath(`${clean}/`, 'folder path');
 
     const marker = `${clean}/`;
     await this.client.putObject(minioBucket, marker, Buffer.alloc(0), 0, {
@@ -789,6 +817,8 @@ export class StorageService {
 
     const destRaw = (destFolder || '').replace(/^\/+/, '');
     if (destRaw.includes('..')) throw new BadRequestException('Invalid destination');
+    if (destRaw) assertWritableObjectPath(destRaw, 'destination folder');
+    for (const raw of sources || []) if (raw) assertObjectPath(raw, 'source path');
     const dest = destRaw && !destRaw.endsWith('/') ? `${destRaw}/` : destRaw;
 
     // Plan every move first, so a missing source or a name clash is refused
@@ -913,17 +943,19 @@ export class StorageService {
     return { name: dest, size: stat.size, etag: stat.etag, id };
   }
 
-  /** A read of `..` or a NUL is a bad request, not a store error (500). Names that merely contain two dots are fine. */
+  /**
+   * A read of `..`, a NUL, a backslash or an over-long key is a bad request, not a store error (500). Names that merely
+   * contain two dots are fine.
+   */
   private assertReadableKey(objectName: string): void {
-    const key = String(objectName ?? '');
-    if (!key || key.includes('\0') || key.split('/').some((seg) => seg === '..' || seg === '.')) {
-      throw new BadRequestException('Invalid object path');
-    }
+    assertObjectPath(String(objectName ?? ''));
   }
 
   private cleanKey(raw: string, what: string): string {
     const key = (raw || '').replace(/^\/+/, '');
     if (!key || key.includes('..') || key.includes('\0')) throw new BadRequestException(`Invalid ${what} key`);
+    if (what === 'destination') assertWritableObjectPath(key, `${what} key`);
+    else assertObjectPath(key, `${what} key`);
     return key;
   }
 
@@ -957,6 +989,7 @@ export class StorageService {
     if (!path || path === '/') {
       throw new BadRequestException('File path is required');
     }
+    assertWritableObjectPath(path);
 
     const project = await this.assertProjectAccess(projectId, userId);
     await this.assertWithinBucketLimits(projectId, bucketName, buffer.length, contentType);
@@ -997,6 +1030,23 @@ export class StorageService {
    * from the source listing — MinIO needs it up front to avoid buffering the
    * stream itself, which would defeat the purpose.
    */
+  /** Storage the team's plan has left (bytes), or null without a limit: what a copy from a migration source may add. */
+  async storageHeadroom(teamId: string): Promise<number | null> {
+    return this.quota.storageHeadroomBytes(teamId);
+  }
+
+  /** The bucket's own file size limit in bytes, or null when it has none. */
+  async bucketFileSizeLimit(projectId: string, bucketName: string): Promise<number | null> {
+    return (await this.limits?.get(projectId, bucketName))?.fileSizeLimit ?? null;
+  }
+
+  /** Removes what an interrupted streamed upload left behind (multipart parts); best effort, the object is untouched. */
+  async discardIncompleteUpload(projectId: string, bucketName: string, path: string): Promise<void> {
+    const project = await this.assertProjectAccess(projectId, undefined);
+    const minioBucket = await this.ownedBucket(project, bucketName);
+    await this.client.removeIncompleteUpload(minioBucket, path.replace(/^\/+/, ''));
+  }
+
   async uploadObjectStream(
     projectId: string,
     userId: string | undefined,
@@ -1011,6 +1061,7 @@ export class StorageService {
     if (!path || path === '/') {
       throw new BadRequestException('File path is required');
     }
+    assertWritableObjectPath(path);
 
     const project = await this.assertProjectAccess(projectId, userId);
     await this.assertWithinBucketLimits(projectId, bucketName, size, contentType);
@@ -1167,6 +1218,7 @@ export class StorageService {
 
     // Expand any folder paths (ending in '/') into all the objects beneath them
     // so selecting a folder deletes its whole contents.
+    for (const raw of objectNames || []) if (raw) assertObjectPath(raw);
     const keys = new Set<string>();
     for (const raw of objectNames || []) {
       const name = (raw || '').replace(/^\/+/, '');

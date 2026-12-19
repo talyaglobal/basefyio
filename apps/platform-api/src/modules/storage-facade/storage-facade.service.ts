@@ -658,6 +658,8 @@ export class StorageFacadeService {
     const out: SupabaseBucket[] = [];
     for (const b of names) {
       const isPublic = await this.storage.bucketIsPublic(b.physical);
+      // An end user sees the public buckets only (#546); private names are the project's business.
+      if (!isPublic && !isPrivileged(who.caller)) continue;
       const row = await this.catalog.getBucketIfAvailable(project.id, b.name);
       const limits = await this.limits.get(project.id, b.name);
       out.push({
@@ -683,6 +685,8 @@ export class StorageFacadeService {
     this.requireBucketReader(who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, name);
     const isPublic = await this.storage.bucketIsPublic(minioBucket);
+    // Same answer as a bucket that does not exist, so an end user cannot probe private names (#546).
+    if (!isPublic && !isPrivileged(who.caller)) throw StorageFacadeError.bucketNotFound();
     const row = await this.catalog.getBucketIfAvailable(project.id, name);
     const limits = await this.limits.get(project.id, name);
     const now = new Date().toISOString();

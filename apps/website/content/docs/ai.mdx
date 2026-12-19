@@ -16,11 +16,28 @@ Keeping document data in the Data Engine (MongoDB) instead of tables? Store vect
 
 Open your project and choose **AI / Embeddings**.
 
-- **Vector Search (pgvector)** — enable it to create the pgvector extension and the embedding tables in your project database. Disabling keeps the tables.
+- **Vector Search (pgvector)** — enable it to create the pgvector extension and the embedding tables in your project database. Disabling keeps the tables unless you ask to drop them (see [turning vector search off](#disable-vector-search)).
 - **Embedding provider** — pick the provider and model for this project. Switching model can re-embed your existing vectors.
 - **API key** — use a per-project key for the selected provider instead of the platform's.
 - **Where your data goes** — the provider, model, country the text is sent to and the provider's retention statement. Your application can show the same information to its own users.
 - **API Reference** — endpoints, your keys and a quick start, ready to copy.
+
+### Turning vector search off \{#disable-vector-search\}
+
+Turning pgvector off does not delete anything by default. The tables `kb_embeddings` and `kb_embeddings_store` and the `vector` extension stay in your database, and turning it on again brings the embeddings back. Over the API, the call is `DELETE /api/projects/:projectId/embeddings/enable` (a team member's session, or an API token with the `embeddings:write` permission):
+
+```json
+{
+  "message": "pgvector disabled",
+  "projectId": "…",
+  "dataPreserved": true,
+  "tables": ["kb_embeddings", "kb_embeddings_store"],
+  "extensionKept": true,
+  "note": "…"
+}
+```
+
+To remove the two tables as well, add `?dropData=true` (or send `{ "dropData": true }`). The answer then has `dataPreserved: false` and `tables: []`, and turning pgvector on again creates empty tables. This cannot be undone. The `vector` extension is always kept, so your own vector columns keep working.
 
 ### The basefyio AI assistant
 

@@ -48,3 +48,18 @@ export function activityActionLabel(action: string): string {
 export function activityDetailLabel(detail: string): string {
   return detail.replace(/\b(OPEN|IN_PROGRESS|DONE|CLOSED)\b/g, (s) => STATUS_LABELS[s] ?? s);
 }
+
+/**
+ * Tooltip of the sidebar badge on "Your Feedbacks". The badge counts items whose status or
+ * comment count changed since the page was last opened, not the Open items.
+ */
+export function feedbackBadgeTitle(updates: number): string {
+  const items = updates === 1 ? '1 of your feedbacks has' : `${updates} of your feedbacks have`;
+  return `${items} a new status or reply since you last looked. This is not the number of Open feedbacks.`;
+}
+
+/** Says which items the Issues and Ideas counts include: they follow the selected status (and search). */
+export function typeCountsNote(status: string | null): string {
+  if (!status) return 'Issues and Ideas count feedbacks of every status.';
+  return `Issues and Ideas count only feedbacks with the status ${STATUS_LABELS[status] ?? status}.`;
+}

@@ -62,11 +62,11 @@ await bf.auth.signOut({ scope: 'global' })
 
 Every method returns `{ data, error }` — check `error` before using `data`. One account per email is enforced per project, so a duplicate `signUp` returns an error.
 
-## Sessions & tokens
+## Sessions & tokens \{#sessions-and-tokens\}
 
 After sign-in the SDK keeps the session in memory and refreshes the access token before it expires. Read it any time, attach a token to your own backend calls, or react to auth changes:
 
-**Single-use refresh tokens.** Under Auth > Policies you can make each refresh token work once: a token that was already used is refused, so a stolen one stops working after the next refresh. Projects created from release 5.4.6 on start with it on, as they start with brute-force protection and an 8-character password minimum; older projects keep it off until you turn it on. With it on, refresh from one place at a time; basefyio-js 2.4.0 and later share one refresh between calls made at the same moment, and keep the session on a network error.
+**Single-use refresh tokens.** Under Auth > Policies you can make each refresh token work once: a token that was already used is refused, so a stolen one stops working after the next refresh. Presenting a used token again also ends its session, including the tokens the earlier refresh returned, so the user signs in again; only a repeat that arrives while that refresh runs or within 2 seconds after it gets the same new tokens (two tabs refreshing at once). Projects created from release 5.4.6 on start with it on, as they start with brute-force protection and an 8-character password minimum; older projects keep it off until you turn it on. With it on, refresh from one place at a time; basefyio-js 2.4.0 and later share one refresh between calls made at the same moment, and keep the session on a network error.
 
 ```ts
 const session = bf.auth.getSession()
@@ -80,12 +80,12 @@ const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
 
 ## Email verification
 
-If **Send an email verification code at sign-up** is on (project → **Auth → Settings**), users who sign up through the SDK or the API receive a code by email. Users who register on the hosted login page (the identity server's own Register form) do not get one automatically: mail it with `resendVerification`. Unless the project holds sign-in until the address is confirmed, users can sign in before they verify, with `emailVerified: false`. Confirm the code they enter. Until the address is confirmed, the token of that user counts as the anon key for your data: the REST data routes, SQL, Realtime stream tickets and Functions in `user` mode treat the caller as `anon`, so `auth.uid()` is null and row-level policies written for signed-in users match nothing. The token still works on the `/auth/...` routes, so the person can confirm the code, request a new one or sign out. After `verifyEmail`, sign in again to get a normal signed-in token:
+If **Send an email verification code at sign-up** is on (project → **Auth → Settings**), users who sign up through the SDK or the API receive a code by email. Users who register on the hosted login page (the identity server's own Register form) do not get one automatically: mail it with `resendVerification`. There is no setting that holds sign-in until the address is confirmed: users can sign in before they verify, with `emailVerified: false`. Confirm the code they enter. Until the address is confirmed, the token of that user counts as the anon key for your data: the REST data routes, SQL, Realtime stream tickets and Functions in `user` mode treat the caller as `anon`, so `auth.uid()` is null and row-level policies written for signed-in users match nothing. The token still works on the `/auth/...` routes, so the person can confirm the code, request a new one or sign out. After `verifyEmail`, sign in again to get a normal signed-in token:
 
 ```ts
 const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
-// data.verificationRequired === true; data.accessToken is absent when the project
-// holds sign-in until the address is confirmed - no session starts then.
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
 
 const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
 
@@ -194,6 +194,45 @@ Copy it straight from the Providers panel (there's a copy button) — a mismatch
 
 </Callout>
 
+## Multi-factor authentication (authenticator apps) \{#mfa\}
+
+A user can add an authenticator app (TOTP) as a second step at sign-in. When an account has one, `signIn` returns no session: `data` is null, `error.code` is `mfa_required` and `mfa` carries the challenge. Finish with the code from the app, or with a one-time recovery code.
+
+```ts
+const { data, error, mfa } = await bf.auth.signIn({ email, password })
+if (mfa) {
+  // mfa: { challengeId, methods: ['totp', 'recovery'], expiresIn, enrollmentRequired }
+  await bf.auth.verifyMfa(mfa.challengeId, '123456')
+  // or, with a recovery code:
+  await bf.auth.verifyMfa(mfa.challengeId, 'a1b2c3d4', { recovery: true })
+}
+
+// A signed-in user adds an authenticator: show enrollment.otpauthUrl as a QR code
+const { data: enrollment } = await bf.auth.enrollMfa()
+const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
+// done.recoveryCodes: shown once, each works a single time instead of an app code
+```
+
+Manage it afterwards with three more calls. All of them act on the signed-in user:
+
+```ts
+// Is an authenticator set up, and how many recovery codes are left?
+const { data: status } = await bf.auth.getMfaStatus()
+// { enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }
+
+// Turn it off. Needs a current app code, or a recovery code with { recovery: true }
+await bf.auth.disableMfa('123456')
+await bf.auth.disableMfa('a1b2c3d4', { recovery: true })   // answers { enabled: false }
+
+// Make new recovery codes. The old ones stop working. Needs a current app code
+const { data: fresh } = await bf.auth.regenerateRecoveryCodes('123456')
+// { recoveryCodes: [...] }   shown once
+```
+
+The REST routes are `GET /api/rest/v1/auth/mfa`, `POST …/mfa/disable` and `POST …/mfa/recovery-codes`, with the anon key and the user's access token. A wrong code is `401` with `code: "invalid_code"`. Wrong codes on these calls are counted per user: more than 10 tries in 15 minutes answer `403` with `code: "too_many_attempts"`. A sign-in challenge that gets too many wrong codes ends with `401` and the same code, and the user signs in again. With the service key, `POST …/mfa/disable` with `{ userId }` turns it off for one user without a code (for example when they lost the app and the recovery codes).
+
+You can also ask a user to enroll (Auth → MFA in the dashboard) and make enrollment a condition of signing in (Auth → Settings → **Enforce MFA enrollment at sign-in**). Without it, the sign-in answer carries `mfaEnrollmentRequired` for your app to act on.
+
 ## Hosted login page and passkeys \{#hosted-login\}
 
 Social sign-in, passkeys and authenticator-app setup run on your project's**hosted login page**, served by basefyio. Its address is shown under Auth → Settings → **Hosted login page** in the dashboard, with a copy button. Your app never links to a fixed page: each sign-in is started by the SDK (or by `GET /api/rest/v1/auth/signin/<provider>?redirect_to=…` with the anon key, which answers `{ url }` for that attempt), and the browser comes back to `redirect_to`, which must be listed under Providers → Redirect URLs.
@@ -265,6 +304,36 @@ const { payload } = await jwtVerify(token, jwks, {
 // payload.sub is the user id; payload.role is 'authenticated'
 ```
 
+## Password policy and sign-in lockout \{#password-policy\}
+
+Open **Auth → Policies** in the dashboard to set the rules for your end users' passwords and what happens after repeated wrong passwords.
+
+| Setting | Meaning |
+| --- | --- |
+| Minimum length | 6 to 128 characters. Projects created from release 5.4.6 on start at **8**; older projects keep their own value (6 unless changed). The same minimum is shown under Auth → Settings → Password Policy. |
+| Require uppercase, lowercase, digit, special character | Each is off until you switch it on. |
+| Password history | 0 to 24 earlier passwords a user may not reuse. |
+| Expiry (days) | 0 means passwords never expire. |
+| Brute-force protection | Locks an account for a while after repeated failures. On for new projects: 10 failures (`Max login failures`), a 60-second wait increment and a 900-second maximum wait, all editable, with an optional permanent lockout. |
+| Single-use refresh tokens | See [Sessions & tokens](#sessions-and-tokens). |
+
+A password the policy refuses at sign-up is `400` with `code: "weak_password"` and the rule that failed, for example `Password must be at least 8 characters`. A password reset or an anonymous upgrade with a password under the minimum is also `400`, with the message but without that code. On the Supabase-compatible API under `/api/auth/v1` the refusal is `422 weak_password`.
+
+**Sign-in lockout.** When brute-force protection has locked the account, `signin` answers `429` with `code: "too_many_attempts"`, the message `Too many failed sign-in attempts. Try again in N seconds.` and a `Retry-After` header holding the project's wait increment (60 seconds by default). The answer is the same for the right password while the lock lasts, and an address without an account gets it after as many failures, so it does not show which addresses have accounts. Show the wait to the user and retry after it:
+
+```ts
+const { error } = await bf.auth.signIn({ email, password })
+if (error?.status === 429 && error.code === 'too_many_attempts') {
+  // wait, then let the user try again
+}
+```
+
+The same code, `too_many_attempts`, is also used for the limits on one-time codes (three verification mails per address per hour, five wrong codes per address). See [Errors](/docs/errors#too-many-attempts).
+
+## Sessions in the dashboard \{#sessions-dashboard\}
+
+**Auth → Sessions** lists every active session of the project's end users: user, IP address, location, the clients that use it, when it started and when it was last used. **Revoke** ends one session: its refresh token stops working at once (the next refresh answers `401`), and its access tokens are refused by the REST API and realtime right away. A user's details panel under **Auth → Users** lists the same sessions for that one user, with the same Revoke button. A revoked user signs in again to get a new session.
+
 ## Managing users from the dashboard
 
 Project → **Auth → Users** lists everyone who has signed up. You can add a user manually (**Add User**), reset a password, edit their profile, or remove them. Adding a user with an email that already exists is rejected.
@@ -301,7 +370,7 @@ Not using JavaScript? Every method maps to a REST endpoint under `/api/rest/v1/a
 
 | Method & path | Body | Purpose |
 | --- | --- | --- |
-| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | Create a user; tokens unless the project holds sign-in until the address is verified |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | Create a user and start a session; with `verificationRequired: true` the address is not confirmed yet |
 | `POST /api/rest/v1/auth/signin` | `{ email, password }` | Sign in, return tokens |
 | `POST /api/rest/v1/auth/verify-email` | `{ otp }` | Confirm an email code |
 | `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | Mail a new verification code |
@@ -318,6 +387,9 @@ Not using JavaScript? Every method maps to a REST endpoint under `/api/rest/v1/a
 | `POST /api/rest/v1/auth/mfa/enroll` | `{ challengeId? }` | Start enrolling an authenticator app |
 | `POST /api/rest/v1/auth/mfa/verify-enrollment` | `{ code, challengeId? }` | Confirm the first code; returns recovery codes |
 | `POST /api/rest/v1/auth/mfa/challenge` | `{ challengeId, code }` | Finish a sign-in that asked for a second factor |
+| `GET /api/rest/v1/auth/mfa` | — | Second-factor status of the signed-in user (Bearer token) |
+| `POST /api/rest/v1/auth/mfa/disable` | `{ code }` or `{ recoveryCode }` | Turn the authenticator off (Bearer token) |
+| `POST /api/rest/v1/auth/mfa/recovery-codes` | `{ code }` | Replace the recovery codes (Bearer token) |
 | `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | URL that ends the browser session |
 
 ```bash

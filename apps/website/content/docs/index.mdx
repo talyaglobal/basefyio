@@ -76,6 +76,8 @@ console.log(data?.url)
 | [SDK Reference](/docs/sdk) | JavaScript/TypeScript client, plus Python, Go, Dart, Swift and Kotlin clients |
 | [CLI Reference](/docs/cli) | Project management, migrations, type generation |
 | [MCP Server](/docs/mcp) | Give an AI agent scoped access to your projects over the Model Context Protocol |
+| [Projects](/docs/projects) | Folders, tags, deactivating a project, the trash, and Sheet to App |
+| [Team and roles](/docs/teams) | Invite people, cancel invites, and what Owners, Admins and Members may do |
 | [Security & RLS](/docs/security) | Row-level security, API keys, JWT authentication |
 | [Self-Hosting](/docs/self-hosting) | Docker Compose deployment, configuration, and operations |
 
@@ -98,7 +100,7 @@ Every basefyio project is a complete backend, isolated from other projects. When
 
 ### Projects & Teams
 
-Projects are the fundamental unit of isolation. Each project belongs to a **team**, and team members have role-based access: `OWNER`, `ADMIN`, or `MEMBER`. Each role has granular permissions for project management, member management, billing, and integrations. A personal team is created automatically for every user.
+Projects are the fundamental unit of isolation. Each project belongs to a **team**, and team members have role-based access: `OWNER`, `ADMIN`, or `MEMBER`. Each role has granular permissions for project management, member management, billing, and integrations. A personal team is created automatically for every user. See [Team and roles](/docs/teams) for invites and the permissions table, and [Projects](/docs/projects) for folders, tags, deactivation and the trash.
 
 ### Two Data Planes
 
@@ -131,9 +133,9 @@ Configure providers, token lifetimes, email templates, and password policies fro
 
 S3-compatible file storage powered by object storage. Each project can have multiple storage buckets:
 
-- **Private buckets** — Files accessible only via signed URLs (time-limited) or the service key
+- **Private buckets** — Files accessible via a time-limited signed URL, a signed-in user's access token (narrowed by the bucket's access rule) or the service key
 - **Public buckets** — Files accessible via permanent public URLs
-- Upload files up to 10 MB via the API, larger files via direct object storage access
+- A single upload request accepts files up to 500 MB by default (a self-hosted install can change it); larger files go through resumable uploads
 - Organize files into folders within buckets
 
 ### Row-Level Security (RLS)
@@ -153,6 +155,10 @@ Run migrations as the database owner instead, over a direct database connection.
 ### Table Editor
 
 Visual spreadsheet-style editor for your database tables. Create tables, add/edit/delete columns, insert rows, inline-edit cells, manage foreign keys, sort, filter, paginate, and deduplicate — all without writing SQL.
+
+### Database: schemas, columns and enums
+
+The **Database** page of a project has a tab for each kind of object: Schemas, Columns, Enums, Indexes, Triggers, Functions, Extensions, Policies and Roles. **Schemas**, **Columns** and **Enums** are read-only listings with a filter box. **Enums** shows every enum type of the project's user schemas: its schema, name, values in order, and comment. An enum is created with SQL, for example `CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')` in the SQL Editor, and then used as a column type.
 
 ### Real-time Events
 

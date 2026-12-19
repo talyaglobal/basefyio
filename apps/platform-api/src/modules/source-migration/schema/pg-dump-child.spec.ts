@@ -77,8 +77,10 @@ describe('dumpSchemaWithChild', () => {
     expect(dbname).toMatch(/sslrootcert='[^']+roots\.pem'/);
     // The password only in the child's environment; nothing else of this process's environment leaks in.
     expect(args.join(' ')).not.toContain(PASSWORD);
-    expect(Object.keys(opts.env).sort()).toEqual(['LANG', 'PATH', 'PGCONNECT_TIMEOUT', 'PGPASSWORD']);
+    expect(Object.keys(opts.env).sort()).toEqual(['LANG', 'PATH', 'PGCONNECT_TIMEOUT', 'PGPASSFILE', 'PGPASSWORD']);
     expect(opts.env.PGPASSWORD).toBe(PASSWORD);
+    // No password file is read: without HOME libpq would fall back to the process owner's ~/.pgpass.
+    expect(opts.env.PGPASSFILE).toBe('/dev/null');
   });
 
   it('leaves out the tables it is told to, each as one quoted --exclude-table argument', async () => {

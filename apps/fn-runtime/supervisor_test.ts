@@ -577,6 +577,31 @@ Deno.test({ name: "a frozen deno.lock that does not match the imports fails the 
   assert(bad.log.includes("deno.lock does not match the function's imports"), bad.log);
 } });
 
+Deno.test({ name: "#560: the first call after an idle stop starts a fresh process and answers 200, not 502 idle", ...opts, fn: async () => {
+  // A supervisor of its own with a short idle timeout. The function takes a while to start (top-level await), so a
+  // cold start spans several idle checks: the process being started must not be taken for an idle one.
+  const quick = await startSupervisor({ FN_IDLE_MS: "1000" });
+  try {
+    const v = await deploy(quick, P, "slowstart", `
+    await new Promise((r) => setTimeout(r, 900));
+    export default { fetch: () => new Response("ok") };`);
+    const warm = await invoke(quick, P, "slowstart", v, { method: "GET" });
+    assertEquals(await warm.text(), "ok");
+    // Past the idle timeout the process is stopped; the next call is a cold start.
+    await new Promise((r) => setTimeout(r, 2500));
+    for (let i = 0; i < 2; i++) {
+      const r = await invoke(quick, P, "slowstart", v, { method: "GET" });
+      const body = await r.text();
+      assertEquals(r.status, 200, `call ${i + 1} after the idle stop: ${body}`);
+      assertEquals(body, "ok");
+      if (i === 0) assertEquals(r.headers.get("x-bf-cold-start"), "1");
+      await new Promise((r) => setTimeout(r, 2500));
+    }
+  } finally {
+    await quick.stop();
+  }
+} });
+
 Deno.test({ name: "teardown", ...opts, fn: async () => {
   await s.stop();
 } });
