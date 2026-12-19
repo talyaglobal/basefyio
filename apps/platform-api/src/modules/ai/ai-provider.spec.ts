@@ -162,9 +162,12 @@ describe('streamChat', () => {
     );
     const out = await all(streamChat({ ...INPUT, provider: 'claude' }));
     expect(out).toEqual<StreamPiece[]>([
+      { type: 'usage', inputTokens: 0, outputTokens: 0, complete: false },
+      { type: 'usage', inputTokens: 21, outputTokens: 1, complete: false },
       { type: 'text', text: 'Hel' },
       { type: 'text', text: 'lo' },
-      { type: 'usage', inputTokens: 21, outputTokens: 6 },
+      { type: 'usage', inputTokens: 21, outputTokens: 6, complete: true },
+      { type: 'usage', inputTokens: 21, outputTokens: 6, complete: true },
     ]);
     const [url, init] = f.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://api.anthropic.com/v1/messages');
@@ -181,7 +184,10 @@ describe('streamChat', () => {
       ]),
     );
     const out = await all(streamChat({ ...INPUT, apiKey: 'AIza1234567', provider: 'gemini', model: 'gemini-x' }));
-    expect(out).toEqual([{ type: 'text', text: 'A' }, { type: 'text', text: 'B' }, { type: 'usage', inputTokens: 8, outputTokens: 5 }]);
+    expect(out.filter((p) => p.type === 'text')).toEqual([{ type: 'text', text: 'A' }, { type: 'text', text: 'B' }]);
+    expect(out[out.length - 1]).toEqual({ type: 'usage', inputTokens: 8, outputTokens: 5, complete: true });
+    // Counts arrive with every chunk, so a stream stopped after the first one still knows them.
+    expect(out).toContainEqual({ type: 'usage', inputTokens: 8, outputTokens: 1, complete: true });
     const [url, init] = f.mock.calls[0] as [string, RequestInit];
     expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-x:streamGenerateContent?alt=sse');
     expect(url).not.toContain('AIza');
@@ -218,6 +224,7 @@ describe('streamChat', () => {
       return Promise.resolve(new Response(stream, { status: 200 }));
     });
     const gen = streamChat({ ...INPUT, provider: 'claude', signal: ac.signal });
+    expect((await gen.next()).value).toEqual({ type: 'usage', inputTokens: 0, outputTokens: 0, complete: false });
     expect((await gen.next()).value).toEqual({ type: 'text', text: 'x' });
     ac.abort();
     expect(seen!.aborted).toBe(true);
