@@ -122,7 +122,7 @@ asked for); the status is 206 when the page is a strict subset of the total, 200
 one object, or 406 `PGRST116` when the query matched zero or several rows. A `Range: 0-9`
 header pages like `offset`/`limit`. `Accept-Profile` / `Content-Profile` choose the schema (see
 [Exposed schemas](#exposed-schemas)); GeoJSON and `vnd.pgrst.plan` are not served (406 `PGRST107`), and `text/csv`
-only on reads (see [CSV](#csv)). In this
+only on reads and `rpc` (see [CSV](#csv)). In this
 dialect `order=col` without `nullsfirst`/`nullslast` follows Postgres (ASC NULLS LAST / DESC
 NULLS FIRST), which is what `.order()` expects; the platform dialect keeps its original
 default (ASC NULLS FIRST / DESC NULLS LAST).
@@ -133,8 +133,19 @@ A table read with `Accept: text/csv` (postgrest-js `.csv()`) answers `text/csv; 
 both dialects: a header line with the column names, then one line per row (RFC 4180 quoting). NULL
 is an empty field, `true`/`false` are written as such, timestamps as ISO 8601 and JSON or array
 columns as their JSON text. No rows, empty body. When `Accept` lists several types, the first one
-served wins (`application/json, text/csv` is JSON). Writes and `rpc` answer JSON only; `Accept:
-text/csv` there is 406 `PGRST107` in the PostgREST dialect.
+served wins (`application/json, text/csv` is JSON). `rpc` (POST and GET) answers CSV the same way:
+the rows of a set-returning or table function, one row for a composite result, and a bare value as a
+one-column file headed by the function's name; a `void` function still answers 204. Writes answer
+JSON only; `Accept: text/csv` there is 406 `PGRST107` in the PostgREST dialect.
+
+An insert may also send its rows as CSV: `POST /api/rest/v1/<table>` with `Content-Type: text/csv`,
+in both dialects. The first line names the columns, each following line is a row; RFC 4180 quoting,
+LF or CRLF line ends. Every value is sent as text for Postgres to cast to the column's type; an
+empty field is an empty string and the word `NULL` (quoted or not) is SQL null, as in PostgREST. A
+line with a different number of fields than the header, a repeated or empty column name, or a broken
+quote answers 400 (`PGRST102` in the PostgREST dialect) before anything is written. At most 100,000
+rows and 10 MB per body. Upserts (`Prefer: resolution=…`), `?columns=` and `Prefer:
+return=representation` work as with a JSON body, and the inserted rows go to realtime as usual.
 
 CSV values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-`
 or `@` is not escaped or prefixed, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it
@@ -148,8 +159,14 @@ such values before opening the export in a spreadsheet (for example prefix them 
 document with one definition per table or view the key's role can use (columns with their Postgres
 type in `format`, `required` for NOT NULL columns without a default, primary keys marked `<pk/>`) and
 the read, insert, update and delete operations of each, as PostgREST serves it. `Accept-Profile`
-chooses an exposed schema. Functions (`/rpc/…`) are not described yet. The anon key gets 403: the
-document lists every table name, which a public key should not reveal.
+chooses an exposed schema. Functions the key's role may execute are listed under `/rpc/<name>`:
+their input arguments as the POST body (required unless they have a default; overloads merged, an
+argument required only when every overload requires it), a GET operation for `STABLE` and
+`IMMUTABLE` functions, the function's comment as its description, and a note on `SECURITY DEFINER`
+functions. Trigger functions, functions owned by an extension and functions with unnamed arguments
+(other than a single JSON one) are left out. Listing a function changes nothing about calling it:
+the grants and the `SECURITY DEFINER` rule for the anon key apply as before. The anon key gets 403:
+the document lists every table and function name, which a public key should not reveal.
 
 ### Exposed schemas
 
@@ -247,7 +264,7 @@ DELETE /api/rest/v1/todos?id=eq.7
   a table with no primary key needs `on_conflict=` (400 otherwise). It runs under the caller's
   role, so row-level security applies.
 - A read whose `Accept` header excludes JSON and CSV (for example `application/geo+json`) is 406;
-  `text/csv` is served on reads (see [CSV](#csv)).
+  `text/csv` is served on reads and `rpc`, and accepted as an insert body (see [CSV](#csv)).
 - A `bigint` column is a JSON number while it is a safe integer, as it already is inside an
   embedded row, and a string beyond 2^53 where a number would lose digits.
 - A JSON-path column is named after its last key: `select=meta->>color` returns `{ "color": … }`.

@@ -1,4 +1,6 @@
 import {
+  CsvBodyError,
+  csvToRows,
   acceptSupported,
   rowsToCsv,
   wantsCsv,
@@ -185,5 +187,37 @@ describe('profiles and columns', () => {
     expect(parseColumnsParam('a, b')).toEqual(['a', 'b']);
     expect(parseColumnsParam(undefined)).toBeUndefined();
     expect(parseColumnsParam('')).toBeUndefined();
+  });
+});
+
+describe('csvToRows (#442)', () => {
+  it('reads a header and rows as PostgREST does: values as text, NULL as null, empty as empty string', () => {
+    expect(csvToRows('name,age,note\nJ Doe,62,NULL\nJane,,""\n')).toEqual([
+      { name: 'J Doe', age: '62', note: null },
+      { name: 'Jane', age: '', note: '' },
+    ]);
+  });
+
+  it('honours RFC 4180 quoting, CRLF and a byte order mark', () => {
+    expect(csvToRows('\uFEFFid,title\r\n1,"a, ""b""\r\nc"\r\n')).toEqual([{ id: '1', title: 'a, "b"\r\nc' }]);
+  });
+
+  it('round-trips what rowsToCsv writes', () => {
+    const rows = [{ id: '1', title: 'x,y' }, { id: '2', title: ' lead' }];
+    expect(csvToRows(rowsToCsv(rows))).toEqual(rows);
+  });
+
+  it('answers no rows for an empty body or a header alone', () => {
+    expect(csvToRows('')).toEqual([]);
+    expect(csvToRows('a,b\n')).toEqual([]);
+  });
+
+  it('refuses malformed CSV with a message naming the fault', () => {
+    expect(() => csvToRows('a,b\n1\n')).toThrow(new CsvBodyError('CSV line 2 has 1 fields, the header has 2'));
+    expect(() => csvToRows('a,a\n1,2')).toThrow(CsvBodyError);
+    expect(() => csvToRows('a,\n1,2')).toThrow(CsvBodyError);
+    expect(() => csvToRows('a\n"open')).toThrow(/unterminated/);
+    expect(() => csvToRows('a\n"x"y')).toThrow(/after a closing quote/);
+    expect(() => csvToRows('a\nx"y')).toThrow(/quote inside an unquoted field/);
   });
 });

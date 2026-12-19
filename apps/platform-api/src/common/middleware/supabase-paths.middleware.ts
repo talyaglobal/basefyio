@@ -83,6 +83,16 @@ export const isFormBody = (req: RequestLike) =>
   !isRawStorageUpload(req) && !isFunctionInvoke(req) && hasMediaType(req, /^application\/x-www-form-urlencoded$/i);
 
 /**
+ * The body-parser `type` predicate for CSV (#442): read as text only for a REST insert
+ * (`POST /rest/v1/<table>`, after the rewrite always under `/api`). Every other text/csv body,
+ * a storage upload of a .csv file above all, is left to its route as before.
+ */
+export const isCsvRestInsert = (req: RequestLike) =>
+  req.method === 'POST' &&
+  /^\/api\/rest\/v1\/[A-Za-z_][A-Za-z0-9_]*\/?(\?|$)/.test(req.url ?? '') &&
+  hasMediaType(req, /^text\/csv$/i);
+
+/**
  * The bound `server.requestTimeout` used to give every request: it must arrive
  * in full within REQUEST_TIMEOUT_MS. Only the arrival — the response may take
  * as long as it needs, as before: progress streams that write only when
