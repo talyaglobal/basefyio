@@ -54,3 +54,8 @@ export function toggleActor<T extends ChannelAccess>(access: T, action: ChannelA
 export function newChannelRule(pattern = 'broadcast:private-*'): ChannelRule {
   return { pattern, join: ['service', 'authenticated'], send: ['service', 'authenticated'], presence: ['service', 'authenticated'] };
 }
+
+/** The confirmation a successful save shows (toast and the card's live region). */
+export function channelAccessSavedMessage(enabled: boolean): string {
+  return enabled ? 'Channel access saved: rules are enforced.' : 'Channel access saved: rules are off.';
+}

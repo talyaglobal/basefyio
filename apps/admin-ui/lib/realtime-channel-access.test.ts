@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { channelPatternProblem, newChannelRule, toggleActor } from './realtime-channel-access';
+import { channelAccessSavedMessage, channelPatternProblem, newChannelRule, toggleActor } from './realtime-channel-access';
 
 describe('channel access helpers (#437)', () => {
   it('accepts the patterns the server accepts', () => {
@@ -33,5 +33,10 @@ describe('channel access helpers (#437)', () => {
     expect(opened.join).toEqual(r.join);
     expect(toggleActor(opened, 'send', 'service', false).send).toEqual(['authenticated', 'anon']);
     expect(opened.pattern).toBe('broadcast:private-*');
+  });
+
+  it('confirms a save, saying whether the rules are on', () => {
+    expect(channelAccessSavedMessage(true)).toBe('Channel access saved: rules are enforced.');
+    expect(channelAccessSavedMessage(false)).toBe('Channel access saved: rules are off.');
   });
 });

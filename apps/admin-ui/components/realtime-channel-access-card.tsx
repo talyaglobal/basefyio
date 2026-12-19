@@ -10,6 +10,7 @@ import {
   ACTOR_LABEL,
   CHANNEL_ACTIONS,
   CHANNEL_ACTORS,
+  channelAccessSavedMessage,
   channelPatternProblem,
   newChannelRule,
   toggleActor,
@@ -69,6 +70,8 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
   const [def, setDef] = useState<ChannelAccess | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Confirmation of the last save, read out by the live region below. */
+  const [status, setStatus] = useState<string | null>(null);
 
   const apply = (s: ChannelAccessSettings) => {
     setSaved(s);
@@ -103,10 +106,14 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
       return;
     }
     setError(null);
+    setStatus(null);
     setBusy(true);
     try {
-      apply(await api.projects.setRealtimeChannelAccess(projectId, { enabled, default: def, rules }));
-      toast.success('Channel access rules saved');
+      const next = await api.projects.setRealtimeChannelAccess(projectId, { enabled, default: def, rules });
+      apply(next);
+      const message = channelAccessSavedMessage(next.enabled);
+      setStatus(message);
+      toast.success(message);
     } catch (err: any) {
       setError(err?.message || 'Could not save the channel access rules');
     } finally {
@@ -211,7 +218,13 @@ export function RealtimeChannelAccessCard({ projectId }: { projectId: string }) 
           </>
         )}
 
-        <div aria-live="polite">{error && <p className="text-sm text-destructive">{error}</p>}</div>
+        <div aria-live="polite">
+          {error ? (
+            <p className="text-sm text-destructive">{error}</p>
+          ) : (
+            status && <p className="text-sm text-success-text">{status}</p>
+          )}
+        </div>
         <Button type="submit" size="sm" disabled={busy}>
           Save channel access
         </Button>
