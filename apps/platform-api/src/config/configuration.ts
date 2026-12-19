@@ -188,6 +188,14 @@ export default () => {
      */
     clientTlsMode: process.env.PGBOUNCER_CLIENT_TLS_MODE === 'require' ? 'require' : 'allow',
     /**
+     * CA bundle for `server_tls_sslmode = verify-full` (every server: the shared cluster and the reserved
+     * compute instances, as PgBouncer has no per-database setting). Unset (default): no server TLS lines,
+     * as before, and projects on a reserved instance are left out of the pooler.
+     */
+    serverTlsCaFile: process.env.PGBOUNCER_SERVER_TLS_CA_FILE || '',
+    /** Pods that run a pooler; a reserved instance's connections are shared between them. */
+    computePoolerPods: parseInt(process.env.COMPUTE_POOLER_PODS || '4', 10),
+    /**
      * Seconds between config reconciliations. 0 (default) = only at boot, as
      * before. With several API replicas, each with its own pooler (Kubernetes),
      * a project created on one replica reaches the others on the next pass.

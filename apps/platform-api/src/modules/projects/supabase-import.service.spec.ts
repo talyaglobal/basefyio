@@ -433,6 +433,16 @@ describe('SupabaseImportService.runSyncImport', () => {
     ]);
   });
 
+  it('lists the rows a sync left at the source for their size in the import warnings', async () => {
+    const { svc } = syncing({
+      tables: ['items'],
+      perTable: { items: { copied: 3, sourceRows: 5, destinationRows: 0, skippedRows: 2 } as any },
+    });
+    const progress = progressOf();
+    await svc.runSyncImport('https://x.supabase.co', headers, project, progress, 'job');
+    expect(progress.warnings).toContain('Table "items": 2 row(s) larger than 256 MB were not copied.');
+  });
+
   it('repairs keys first when asked, and marks the repaired table', async () => {
     const { svc, destination } = syncing({
       tables: ['bare'],
@@ -998,9 +1008,12 @@ describe('SupabaseImportService.copyTableDataFromDirectPostgres', () => {
 
   it('asks for timestamps as text, so no microseconds are lost to a JavaScript Date', async () => {
     const svc = service();
-    const { sourceClient, sourcePool, destPool } = pools(async () => ({ rows: [] }));
+    // One small row, so the page query runs after the row widths are read.
+    const { sourceClient, sourcePool, destPool } = pools(async (sql: string) =>
+      sql.startsWith('SELECT ctid') ? { rows: [{ t: '(0,1)', w: '10' }] } : { rows: [] },
+    );
     await svc.copyTableDataFromDirectPostgres(sourcePool, destPool, 'drag_runs', COLUMNS);
-    const sql = sourceClient.query.mock.calls[0][0] as string;
+    const sql = sourceClient.query.mock.calls.map((c: any[]) => c[0] as string).find((q: string) => q.startsWith('SELECT "id"'))!;
     expect(sql).toContain('"created_at"::text AS "created_at"');
     expect(sql).toContain('SELECT "id", ');
   });

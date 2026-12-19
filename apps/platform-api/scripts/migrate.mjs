@@ -136,6 +136,13 @@ async function connectWithRetry(connectionString) {
 }
 
 async function main() {
+  // The compute worker (COMPUTE_WORKER=only) shares the image but never migrates: the api rollout
+  // does. Its Deployment runs `node dist/main` directly; this guards a worker started with the
+  // image's default command.
+  if ((process.env.COMPUTE_WORKER || '').trim().toLowerCase() === 'only' && !checkOnly) {
+    console.log('[migrate] compute worker: migrations are left to the api; skipped');
+    return;
+  }
   // A manual install keeps its settings in ./.env; containers pass them as variables.
   if (!process.env.DATABASE_URL) {
     try {

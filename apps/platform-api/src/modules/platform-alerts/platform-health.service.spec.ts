@@ -261,4 +261,59 @@ describe('PlatformHealthService', () => {
     } as any);
     await expect(svc.runDailyCheck()).resolves.toBeUndefined();
   });
+
+  describe('dedicated instances', () => {
+    const HOST = 'p-0f1e2d3c4b5a-rw.basefyio-compute.svc';
+    const dedicated = (slug: string, over: Record<string, unknown> = {}) =>
+      project({
+        slug,
+        dbName: `kb_${slug}`,
+        keycloakRealm: `kb-${slug}`,
+        dbHost: HOST,
+        infrastructure: { pgAdminUser: 'postgres', pgAdminPassword: 'x' },
+        ...over,
+      });
+
+    function withInstances(projects: any[], answer: (host: string) => string[] | Error) {
+      const t = setup({ projects, realms: projects.map((p) => p.keycloakRealm), databases: projects.map((p) => p.dbName) });
+      const logins: any[] = [];
+      (t.svc as any).listDatabasesOn = async (login: any) => {
+        logins.push(login);
+        const r = answer(login.host);
+        if (r instanceof Error) throw r;
+        return new Set(r);
+      };
+      return { ...t, logins };
+    }
+
+    it('with no dedicated instance nothing is asked and no alert is touched', async () => {
+      const t = withInstances([project({ slug: 'a', dbName: 'kb_a', keycloakRealm: 'kb-a' })], () => []);
+      await t.svc.runDailyCheck();
+      expect(t.logins).toHaveLength(0);
+      expect(t.resolved).not.toContain('dedicated_database_missing');
+      expect(t.resolved).not.toContain('dedicated_compute_unhealthy');
+    });
+
+    it('reads each instance with its own admin login and raises a missing database', async () => {
+      const t = withInstances([dedicated('a'), dedicated('b')], () => ['kb_a']);
+      await t.svc.runDailyCheck();
+      expect(t.logins[0]).toEqual({ host: HOST, port: 5432, user: 'postgres', password: 'x' });
+      const alert = t.raised.find((a) => a.kind === 'dedicated_database_missing');
+      expect(alert.metadata.projects.map((p: any) => p.slug)).toEqual(['b']);
+      expect(t.resolved).toContain('dedicated_compute_unhealthy');
+    });
+
+    it('an instance that does not answer is unhealthy, never "missing"', async () => {
+      const t = withInstances([dedicated('a')], () => new Error('connect ETIMEDOUT'));
+      await t.svc.runDailyCheck();
+      expect(t.raised.map((a) => a.kind)).toEqual(['dedicated_compute_unhealthy']);
+      expect(t.resolved).toContain('dedicated_database_missing');
+    });
+
+    it('skips paused projects (hibernated) and Docker containers', async () => {
+      const t = withInstances([dedicated('a', { status: 'PAUSED' }), dedicated('b', { dbHost: 'bf-pg-b' })], () => []);
+      await t.svc.runDailyCheck();
+      expect(t.logins).toHaveLength(0);
+    });
+  });
 });

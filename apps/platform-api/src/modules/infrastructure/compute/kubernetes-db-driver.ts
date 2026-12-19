@@ -8,7 +8,10 @@ import {
   LABEL_MANAGED,
   LABEL_MANAGED_VALUE,
   LABEL_PROJECT,
+  LABEL_RETAINED,
   buildClusterManifest,
+  clusterQuotaRefusal,
+  quotaShortfall,
   buildSuperuserSecret,
   clusterHost,
   clusterNameFor,
@@ -19,6 +22,8 @@ import {
   isClusterHibernated,
   podRunsSize,
   resizePatch,
+  retainPatch,
+  wakePatch,
   superuserSecretName,
 } from './cnpg-cluster';
 import { ComputeKubeClient } from './compute-kube-client';
@@ -36,6 +41,14 @@ export interface ProvisionedCluster {
   volumeName: string;
   cpuMillis: number;
   memoryMb: number;
+}
+
+/** The namespace quota has no room for the size: nothing is (or stays) created. */
+export class ComputeQuotaError extends Error {
+  constructor(detail: string) {
+    super(`compute quota exceeded: ${detail}`);
+    this.name = 'ComputeQuotaError';
+  }
 }
 
 export class ComputeTimeoutError extends Error {
@@ -76,6 +89,11 @@ export class KubernetesDbDriver {
       throw new Error(`cluster ${name} belongs to another project`);
     }
 
+    if (!existing) {
+      // The ResourceQuota is the hard stop: a size it cannot hold is refused before anything is made.
+      const short = quotaShortfall(await this.kube.list('resourcequotas', s.namespace), tier);
+      if (short) throw new ComputeQuotaError(short);
+    }
     const adminPassword = await this.ensureSuperuserSecret(name, s.namespace, projectId);
     if (!existing) {
       try {
@@ -88,7 +106,11 @@ export class KubernetesDbDriver {
       this.logger.log(`Cluster ${name} already exists for project ${projectId}; waiting for it`);
     }
 
-    await this.waitFor(name, isClusterHealthy, s.readyTimeoutMs, `cluster ${name} becoming healthy`);
+    await this.waitFor(name, isClusterHealthy, s.readyTimeoutMs, `cluster ${name} becoming healthy`, undefined, (c) => {
+      // A quota refusal the pre-check could not see (another create raced it): fail now, not at the timeout.
+      const refused = clusterQuotaRefusal(c);
+      if (refused) throw new ComputeQuotaError(refused);
+    });
     return {
       host: clusterHost(name, s.namespace),
       port: 5432,
@@ -122,8 +144,22 @@ export class KubernetesDbDriver {
   async wake(cluster: string): Promise<void> {
     const s = this.settings();
     await this.mustExist(cluster);
-    await this.kube.patch('clusters', s.namespace, cluster, hibernationPatch(false));
+    await this.kube.patch('clusters', s.namespace, cluster, wakePatch());
     await this.waitFor(cluster, isClusterHealthy, s.readyTimeoutMs, `cluster ${cluster} waking`);
+  }
+
+  /**
+   * A purged project's instance while COMPUTE_DELETE_VOLUMES is off: hibernated and labelled
+   * retained, so nothing irreversible happens and the reaper leaves it. Gone already: nothing to do.
+   */
+  async retain(cluster: string, opts: { reason?: 'purged' | 'reaped'; wait?: boolean } = {}): Promise<void> {
+    const s = this.settings();
+    const found = await this.kube.get('clusters', s.namespace, cluster);
+    if (!found) return;
+    await this.kube.patch('clusters', s.namespace, cluster, retainPatch(new Date(), opts.reason ?? 'purged'));
+    if (opts.wait === false) return;
+    await this.waitFor(cluster, isClusterHibernated, s.hibernateTimeoutMs, `cluster ${cluster} hibernation (retained)`);
+    this.logger.log(`Cluster ${cluster} retained hibernated with its volume (COMPUTE_DELETE_VOLUMES is off)`);
   }
 
   /**
@@ -143,13 +179,14 @@ export class KubernetesDbDriver {
   }
 
   /** Clusters this worker manages: name, project and age, for the reaper. */
-  async listManaged(): Promise<Array<{ name: string; projectId: string | null; createdAt: Date | null }>> {
+  async listManaged(): Promise<Array<{ name: string; projectId: string | null; createdAt: Date | null; retained: boolean }>> {
     const s = this.settings();
     const items = await this.kube.list('clusters', s.namespace, `${LABEL_MANAGED}=${LABEL_MANAGED_VALUE}`);
     return items.map((c) => ({
       name: String(c?.metadata?.name ?? ''),
       projectId: c?.metadata?.labels?.[LABEL_PROJECT] ?? null,
       createdAt: c?.metadata?.creationTimestamp ? new Date(c.metadata.creationTimestamp) : null,
+      retained: !!c?.metadata?.labels?.[LABEL_RETAINED],
     }));
   }
 
@@ -189,12 +226,14 @@ export class KubernetesDbDriver {
     timeoutMs: number,
     what: string,
     andAlso?: () => Promise<boolean>,
+    check?: (c: any) => void,
   ): Promise<void> {
     const ns = this.settings().namespace;
     const deadline = Date.now() + timeoutMs;
     for (;;) {
       const c = await this.kube.get('clusters', ns, cluster);
       if (!c) throw new Error(`cluster ${cluster} disappeared while waiting for ${what}`);
+      check?.(c);
       if (done(c) && (!andAlso || (await andAlso()))) return;
       if (Date.now() + this.pollMs > deadline) throw new ComputeTimeoutError(what, timeoutMs);
       await sleep(this.pollMs);

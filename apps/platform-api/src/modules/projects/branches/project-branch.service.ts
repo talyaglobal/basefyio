@@ -72,6 +72,15 @@ interface DbTarget {
  * disposable — it is meant for trying a migration or a feature against real
  * structure without touching the project people depend on.
  */
+/**
+ * A project with a dedicated compute size runs on its own instance; a branch is copied on the
+ * shared server, which would leave that instance. Refused until branching can place a copy on a
+ * dedicated instance too.
+ */
+export const DEDICATED_BRANCH_REFUSAL =
+  'Branching is not available yet for projects with a dedicated compute size (a database reserved for this project). ' +
+  'Your project was not changed. Branch a project on Shared compute, or contact support if you need branches here.';
+
 @Injectable()
 export class ProjectBranchService {
   private readonly logger = new Logger(ProjectBranchService.name);
@@ -133,7 +142,7 @@ export class ProjectBranchService {
     }
     const dedicated = await this.prisma.projectInfrastructure.findUnique({ where: { projectId: parentId } });
     if (dedicated) {
-      throw new BadRequestException('Branching is not yet available for projects on a dedicated database');
+      throw new BadRequestException(DEDICATED_BRANCH_REFUSAL);
     }
 
     await this.entitlement.assertCan(parentId, EntitlementKey.PROJECT_BRANCHES);
@@ -566,7 +575,7 @@ export class ProjectBranchService {
       throw new BadRequestException('Preview branches are available for PostgreSQL projects only');
     }
     if (await this.prisma.projectInfrastructure.findUnique({ where: { projectId: parentId } })) {
-      throw new BadRequestException('Branching is not yet available for projects on a dedicated database');
+      throw new BadRequestException(DEDICATED_BRANCH_REFUSAL);
     }
     await this.entitlement.assertCan(parentId, EntitlementKey.PROJECT_BRANCHES);
     if (dataMode === 'full') {

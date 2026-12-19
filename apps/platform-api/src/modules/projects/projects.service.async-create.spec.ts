@@ -46,7 +46,7 @@ function build() {
     user: { findUnique: jest.fn(async () => null) },
   };
   svc.quota = { assertCanCreateProject: jest.fn(async () => undefined), getTeamPlan: jest.fn(async () => null) };
-  svc.infra = { isDedicatedDbEnabled: () => false };
+  svc.infra = { isDedicatedDbEnabled: () => false, dedicatedPlacement: async () => ({ regionHasCapacity: false, full: [] }) };
   svc.uniqueSlug = async () => 'shop_x1';
   svc.newProjectStoragePrefix = async () => null;
   svc.uniqueDatabaseNameAndUser = async () => ({ dbName: 'kb_db1', dbUser: 'kb_user_u1' });

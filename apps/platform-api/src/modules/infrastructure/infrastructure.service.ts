@@ -18,7 +18,17 @@ import {
 import { randomBytes } from 'crypto';
 import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from './dedicated-db-driver';
 import { ComputeJobsService } from './compute/compute-jobs.service';
-import { dedicatedDbDriver } from './compute/compute-settings';
+import { computeOpenToTeam, computeSettings, dedicatedDbDriver } from './compute/compute-settings';
+import { ComputeUsage, fullComputeTiers, measureComputeUsage } from './compute/compute-capacity';
+import type { ComputeTierId } from '../projects/project-compute';
+
+/** Where a team may place a dedicated size right now. */
+export interface DedicatedPlacement {
+  /** Dedicated sizes are offered to this team at all (host or cluster, switches, canary list). */
+  regionHasCapacity: boolean;
+  /** Sizes that do not fit the compute budget now (kubernetes driver only). */
+  full: ComputeTierId[];
+}
 import { KubernetesJobDriver } from './compute/kubernetes-job-driver';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
@@ -75,6 +85,30 @@ export class InfrastructureService implements OnModuleInit {
       };
     }
     return (this.kubernetesDriver ??= new KubernetesJobDriver(this.computeJobs));
+  }
+
+  /**
+   * The queue for a project that already lives on a reserved compute instance. Whatever
+   * DEDICATED_DB_DRIVER says now: such a project was made by the kubernetes driver.
+   */
+  private computeJobDriver(): KubernetesJobDriver {
+    if (!this.computeJobs) throw new InternalServerErrorException('The compute job queue is not available');
+    return (this.kubernetesDriver ??= new KubernetesJobDriver(this.computeJobs));
+  }
+
+  /** Trash of a project on a reserved instance: queue its hibernation. */
+  hibernateCompute(projectId: string, clusterName: string): Promise<void> {
+    return this.computeJobDriver().hibernate(projectId, clusterName);
+  }
+
+  /** Restore or purge of a project on a reserved instance: start it and wait until it is healthy. */
+  wakeCompute(projectId: string, clusterName: string): Promise<void> {
+    return this.computeJobDriver().wake(projectId, clusterName);
+  }
+
+  /** Purge of a project on a reserved instance, after its final dump. */
+  purgeCompute(projectId: string, clusterName: string): Promise<{ retained: boolean }> {
+    return this.computeJobDriver().purge(projectId, clusterName);
   }
 
   /** Metadata labels attached to managed Docker resources (prefix is configurable). */
@@ -158,6 +192,43 @@ export class InfrastructureService implements OnModuleInit {
       this.config.get<boolean>('docker.dedicatedDbEnabled') === true &&
       this.driver().isAvailable()
     );
+  }
+
+  /**
+   * What `compute-options` and create offer this team. Docker driver: exactly the old rule.
+   * Kubernetes driver: additionally the team must be on COMPUTE_CANARY_TEAMS or COMPUTE_PUBLIC
+   * must be on; with both unset nobody is offered a dedicated size.
+   */
+  async dedicatedPlacement(teamId: string): Promise<DedicatedPlacement> {
+    const enabled = this.isDedicatedDbEnabled();
+    if (!enabled) return { regionHasCapacity: false, full: [] };
+    if (this.driver().name !== 'kubernetes') return { regionHasCapacity: true, full: [] };
+    if (!computeOpenToTeam(teamId)) return { regionHasCapacity: false, full: [] };
+    // A soft check: two creates can both pass it. The namespace ResourceQuota is the hard stop; the
+    // worker refuses a size the quota cannot hold before making anything, and create then answers the
+    // capacity message through its fail-closed path (KubernetesJobDriver, refuseDedicatedCreate).
+    return { regionHasCapacity: true, full: fullComputeTiers(await this.computeUsage(), computeSettings().budget) };
+  }
+
+  /** What the compute pool holds now (compute-capacity.ts), from project_infrastructure and compute_jobs. */
+  async computeUsage(): Promise<ComputeUsage> {
+    const [rows, jobs] = await Promise.all([
+      this.prisma.projectInfrastructure.findMany({
+        // Narrowed in SQL; compute-capacity.ts checks the exact host form.
+        where: { pgContainerHost: { startsWith: 'p-', endsWith: '.svc' } },
+        select: { pgContainerName: true, pgContainerHost: true, pgCpuMillis: true, pgMemoryMb: true, status: true },
+      }),
+      this.prisma.computeJob.findMany({
+        where: {
+          OR: [
+            { kind: 'provision', status: { in: ['queued', 'running'] } },
+            { kind: 'delete', status: 'succeeded' },
+          ],
+        },
+        select: { kind: true, clusterName: true, status: true, payload: true, result: true, createdAt: true },
+      }),
+    ]);
+    return measureComputeUsage(rows, jobs);
   }
 
   // ── Provision Dedicated Postgres ─────────────────────

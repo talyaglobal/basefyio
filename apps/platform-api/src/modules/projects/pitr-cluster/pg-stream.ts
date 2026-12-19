@@ -22,7 +22,7 @@ export interface ObjectSink {
   getPlatformObject(bucket: string, key: string): Promise<{ stream: Readable }>;
 }
 
-interface RunOptions {
+export interface RunOptions {
   env: NodeJS.ProcessEnv;
   input?: Readable;
   signal?: AbortSignal;
@@ -41,6 +41,11 @@ export class PgToolError extends Error {
     super(`${tool} exited with ${code}: ${stderr.slice(-2000)}`);
     this.name = 'PgToolError';
   }
+}
+
+/** Run a PostgreSQL client tool; exported for the final dump of a purge (compute-lifecycle.ts). */
+export function runPgTool(cmd: string, args: string[], o: RunOptions): Promise<{ stdout: string; stderr: string }> {
+  return run(cmd, args, o);
 }
 
 function run(cmd: string, args: string[], o: RunOptions): Promise<{ stdout: string; stderr: string }> {

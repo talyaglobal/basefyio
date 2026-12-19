@@ -119,6 +119,14 @@ export class QuotaService {
     }
   }
 
+  /** Storage the team's plan has left, in bytes (never below 0); null when the plan has no storage limit. */
+  async storageHeadroomBytes(teamId: string): Promise<number | null> {
+    const { plan, usage } = await this.getTeamPlanAndUsage(teamId);
+    if (plan.maxStorageBytes === null || plan.maxStorageBytes === undefined) return null;
+    const left = plan.maxStorageBytes - (usage?.storageBytes ?? BigInt(0));
+    return left > BigInt(0) ? Number(left) : 0;
+  }
+
   /**
    * Count bytes just stored in a project's buckets toward the quota right away (#322).
    * Without this the total only moved when storage was measured, so a free

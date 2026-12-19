@@ -41,6 +41,9 @@ export const LABEL_SIZE = 'basefyio.com/compute-size';
 /** On the instance pods; the namespace's NetworkPolicies select on it. */
 export const LABEL_POD_ROLE = 'basefyio.com/compute';
 export const HIBERNATION_ANNOTATION = 'cnpg.io/hibernation';
+/** On a purged project's cluster kept while COMPUTE_DELETE_VOLUMES is off; the reaper skips it. */
+export const LABEL_RETAINED = 'basefyio.com/retained';
+export const ANNOTATION_PURGED_AT = 'basefyio.com/purged-at';
 export const ADMIN_USER = 'postgres';
 
 /** `p-<first 12 hex of the project id>`: short enough for every name CNPG derives from it. */
@@ -60,6 +63,11 @@ export const instancePodName = instancePvcName;
  * form is in the certificate CNPG issues, so verify-full works against it.
  */
 export const clusterHost = (cluster: string, namespace: string) => `${cluster}-rw.${namespace}.svc`;
+
+/** Whether a project's `db_host` is a compute cluster's read-write Service (`p-<12 hex>-rw.<ns>.svc`). */
+export function isComputeClusterHost(host: string | null | undefined): boolean {
+  return typeof host === 'string' && /^p-[0-9a-f]{12}-rw\.[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?\.svc$/.test(host);
+}
 
 /**
  * TLS only. CNPG appends a catch-all `host all all all scram-sha-256` after these lines, which
@@ -141,6 +149,29 @@ export function hibernationPatch(on: boolean) {
   return { metadata: { annotations: { [HIBERNATION_ANNOTATION]: on ? 'on' : 'off' } } };
 }
 
+/** Wake: hibernation off, and a retained mark (a purge that a restore overtook) cleared. */
+export function wakePatch() {
+  return {
+    metadata: {
+      labels: { [LABEL_RETAINED]: null },
+      annotations: { [HIBERNATION_ANNOTATION]: 'off', [ANNOTATION_PURGED_AT]: null },
+    },
+  };
+}
+
+/**
+ * Kept instead of deleted while COMPUTE_DELETE_VOLUMES is off: hibernated, labelled retained, stamped.
+ * `purged`: the purge of a project in the trash; `reaped`: a cluster no project row claims.
+ */
+export function retainPatch(now: Date, reason: 'purged' | 'reaped' = 'purged') {
+  return {
+    metadata: {
+      labels: { [LABEL_RETAINED]: reason },
+      annotations: { [HIBERNATION_ANNOTATION]: 'on', [ANNOTATION_PURGED_AT]: now.toISOString() },
+    },
+  };
+}
+
 /** Healthy: the one instance is ready and the operator says so. */
 export function isClusterHealthy(cluster: any): boolean {
   const st = cluster?.status ?? {};
@@ -152,6 +183,45 @@ export function isClusterHibernated(cluster: any): boolean {
   const conditions: any[] = Array.isArray(cluster?.status?.conditions) ? cluster.status.conditions : [];
   const cond = conditions.find((c) => c?.type === HIBERNATION_ANNOTATION);
   return cond?.status === 'True' && Number(cluster?.status?.readyInstances ?? 0) === 0;
+}
+
+/**
+ * The namespace ResourceQuota is the hard stop behind the software budget (compute-capacity.ts):
+ * two creates can both pass the budget check, and only the quota refuses the second. Before a
+ * cluster is made, the worker reads the quotas and refuses a size that does not fit what they
+ * still allow, so nothing is created; the reason is null when it fits (or nothing is readable).
+ */
+export function quotaShortfall(quotas: any[], tier: DedicatedTier): string | null {
+  const size = COMPUTE_SIZES[tier];
+  const need: Record<string, [number, (q: unknown) => number]> = {
+    'requests.cpu': [size.cpuMillis, cpuMillis],
+    'limits.cpu': [size.cpuMillis, cpuMillis],
+    'requests.memory': [size.memoryMb, memoryMb],
+    'limits.memory': [size.memoryMb, memoryMb],
+    'requests.storage': [memoryMb(size.storage), memoryMb],
+    persistentvolumeclaims: [1, (q) => Number(q)],
+    pods: [1, (q) => Number(q)],
+  };
+  for (const q of quotas) {
+    const hard = q?.status?.hard ?? {};
+    const used = q?.status?.used ?? {};
+    for (const [key, [amount, parse]] of Object.entries(need)) {
+      if (hard[key] === undefined) continue;
+      const h = parse(hard[key]);
+      const u = used[key] === undefined ? 0 : parse(used[key]);
+      if (!Number.isFinite(h) || !Number.isFinite(u)) continue;
+      if (u + amount > h) return `${key} (${q?.metadata?.name ?? 'quota'}: ${used[key] ?? 0} used of ${hard[key]})`;
+    }
+  }
+  return null;
+}
+
+/** The operator reporting that the namespace quota refused part of the cluster (a race the pre-check missed). */
+export function clusterQuotaRefusal(cluster: any): string | null {
+  const st = cluster?.status ?? {};
+  const texts = [st.phase, st.phaseReason, ...(Array.isArray(st.conditions) ? st.conditions.map((c: any) => c?.message) : [])];
+  const hit = texts.find((t) => typeof t === 'string' && /exceeded quota/i.test(t));
+  return hit ? String(hit).slice(0, 300) : null;
 }
 
 /** CPU in millicores from a Kubernetes quantity (`250m`, `1`, `0.5`); NaN when unreadable. */

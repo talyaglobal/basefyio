@@ -37,6 +37,23 @@ import { Queue } from 'bullmq';
 import { firstValueFrom, from, switchMap } from 'rxjs';
 import { resolveSafeUrl, pinnedLookup } from '../flows/flow-url-guard';
 import { createPinnedFetch } from '../flows/pinned-fetch';
+import {
+  boundSourceRequest,
+  DEFAULT_SOURCE_IDLE_MS,
+  formatLimit,
+  isResponseTooLarge,
+  limitObjectStream,
+  ObjectCopyStopped,
+  objectWallMs,
+  sourceMaxObjectBytes,
+  sourceMaxResponseBytes,
+  sourceMaxRowBytes,
+  sourceQueryTimeoutMs,
+  sourceRequestMaxMs,
+  sourceUndeclaredObjectBytes,
+  statedSize,
+  StorageBudget,
+} from '../source-migration/net/source-limits';
 import { Pool, type PoolConfig } from 'pg';
 import { randomUUID } from 'crypto';
 import { Readable } from 'stream';
@@ -89,7 +106,7 @@ import {
   runStatementGroup,
   sanitizeSchemaDump,
 } from './supabase-schema-dump.util';
-import { sourceSelectList, withTransientRetry } from './supabase-copy.util';
+import { pageWidthSql, planPageReads, rowWidthSql, sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
@@ -316,16 +333,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    */
   private get safeHttp() {
     return {
+      // Every answer read into memory is capped (on its decompressed bytes) and has a wall-clock limit
+      // (source-limits.ts); an object download sets its own limits.
       get: (url: string, config?: any) =>
         from(resolveSafeUrl(url)).pipe(
           switchMap((pinned) =>
-            this.http.get(url, { ...(config ?? {}), maxRedirects: 0, lookup: pinnedLookup(pinned) as any, proxy: false } as any),
+            this.http.get(url, { ...boundSourceRequest(config), maxRedirects: 0, lookup: pinnedLookup(pinned) as any, proxy: false } as any),
           ),
         ),
       post: (url: string, data?: any, config?: any) =>
         from(resolveSafeUrl(url)).pipe(
           switchMap((pinned) =>
-            this.http.post(url, data, { ...(config ?? {}), maxRedirects: 0, lookup: pinnedLookup(pinned) as any, proxy: false } as any),
+            this.http.post(url, data, { ...boundSourceRequest(config), maxRedirects: 0, lookup: pinnedLookup(pinned) as any, proxy: false } as any),
           ),
         ),
     };
@@ -1380,7 +1399,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       };
 
       const level = async (name: string): Promise<void> => {
-        const { copied, sourceRows, destinationRows } = await this.syncTable(sourcePool, pool, name);
+        const { copied, sourceRows, destinationRows, skippedRows } = await this.syncTable(sourcePool, pool, name);
+        if (skippedRows) {
+          progress.warnings.push(
+            `Table "${name}": ${skippedRows} row(s) larger than ${formatLimit(sourceMaxRowBytes())} were not copied.`,
+          );
+        }
         if (copied > 0) {
           changed++;
           progress.database.rows += copied;
@@ -1527,7 +1551,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     sourcePool: Pool,
     pool: Pool,
     table: string,
-  ): Promise<{ copied: number; sourceRows: number; destinationRows: number }> {
+  ): Promise<{ copied: number; sourceRows: number; destinationRows: number; skippedRows?: number }> {
     const ident = `"public"."${table.replace(/"/g, '""')}"`;
 
     const [{ rows: srcCount }, { rows: dstCount }] = await Promise.all([
@@ -1584,16 +1608,30 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const conflict = keys.join(', ');
     let copied = 0;
+    let skippedRows = 0;
     const pageSize = 1000;
     let offset = 0;
 
     while (true) {
-      const { rows } = await sourcePool.query(
-        `select ${columns.join(', ')} from ${ident} ${where}
-          order by ${conflict} limit ${pageSize} offset ${offset}`,
+      // Measured before it is read (SEC-65): a row above the cap stays at the source, a large page is read in batches.
+      const page = await this.readMeasuredPage(sourcePool, {
+        from: ident,
+        select: columns.join(', '),
+        width: rowWidthSql(columns),
+        where,
         params,
-      );
-      if (rows.length === 0) break;
+        orderBy: conflict,
+        limit: pageSize,
+        offset,
+      });
+      skippedRows += page.skipped + page.missing;
+      const rows = page.rows;
+      if (page.measured === 0) break;
+      if (rows.length === 0) {
+        if (page.measured < pageSize) break;
+        offset += pageSize;
+        continue;
+      }
 
       const values = rows
         .map(
@@ -1610,11 +1648,58 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       );
       copied += result.rowCount ?? 0;
 
-      if (rows.length < pageSize) break;
+      if (page.measured < pageSize) break;
       offset += pageSize;
     }
 
-    return { copied, sourceRows: source, destinationRows: destination };
+    return { copied, sourceRows: source, destinationRows: destination, ...(skippedRows ? { skippedRows } : {}) };
+  }
+
+  /**
+   * One page of a source table, measured before it is read: every row's width as read (the text length of each
+   * value) is asked for first; rows above MIGRATION_SOURCE_MAX_ROW_BYTES stay at the source, and a page whose rows
+   * together pass it is read by row in batches under it. Measuring and reading share one read-only snapshot on one
+   * connection. `measured` is the page's row count, `skipped` the rows above the cap, `missing` measured rows a
+   * batched read did not return.
+   */
+  private async readMeasuredPage(
+    sourcePool: Pool,
+    q: { from: string; select: string; width: string; where?: string; params?: unknown[]; orderBy: string; limit: number; offset: number },
+  ): Promise<{ rows: any[]; measured: number; skipped: number; missing: number }> {
+    const where = q.where ?? '';
+    const params = q.params ?? [];
+    const window = `ORDER BY ${q.orderBy} LIMIT ${Math.floor(q.limit)} OFFSET ${Math.floor(q.offset)}`;
+    const client = await sourcePool.connect();
+    let open = false;
+    try {
+      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      open = true;
+      const { rows: widths } = await client.query<{ t: string; w: string }>(
+        `SELECT ctid::text AS t, (${q.width}) AS w FROM ${q.from} ${where} ${window}`,
+        params,
+      );
+      const plan = planPageReads(widths, sourceMaxRowBytes());
+      let rows: any[] = [];
+      let missing = 0;
+      if (plan.whole) {
+        rows = (await client.query(`SELECT ${q.select} FROM ${q.from} ${where} ${window}`, params)).rows;
+      } else {
+        for (const batch of plan.batches) {
+          const res = await client.query(
+            `SELECT ${q.select} FROM ${q.from} WHERE ctid = ANY($1::tid[]) ORDER BY ${q.orderBy}`,
+            [batch],
+          );
+          missing += Math.max(0, batch.length - res.rows.length);
+          rows.push(...res.rows);
+        }
+      }
+      await client.query('COMMIT');
+      open = false;
+      return { rows, measured: Math.max(widths.length, rows.length), skipped: plan.skipped.length, missing };
+    } finally {
+      if (open) await client.query('ROLLBACK').catch(() => undefined);
+      client.release();
+    }
   }
 
   /**
@@ -1643,6 +1728,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     }
 
     const sourceCatalog = await this.loadSourceStorageCatalog(baseUrl, headers, project);
+    const budget = await this.storageBudget(project);
 
     for (let b = 0; b < buckets.length; b++) {
       if (this.isJobCancelled(jobId)) return;
@@ -1682,19 +1768,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       for (const obj of missing) {
         if (this.isJobCancelled(jobId)) return;
         try {
-          const { stream, size, contentType } = await this.openSupabaseObjectStream(
-            baseUrl, headers, supabaseBucketId, obj.name,
-          );
-          await this.storage.uploadObjectStream(
-            project.id, undefined, logicalBucketName, obj.name, stream,
-            obj.metadata?.size ?? size ?? 0,
-            obj.metadata?.mimetype || contentType || 'application/octet-stream',
+          await this.copySourceObject(
+            baseUrl, headers, project, supabaseBucketId, logicalBucketName, obj, budget,
             ownerMetaFor(sourceCatalog?.objects.get(`${supabaseBucketId}/${obj.name}`)),
           );
           progress.storage.objects++;
         } catch (err: any) {
           this.logger.warn(`Sync: "${logicalBucketName}/${obj.name}" failed: ${err.message}`);
-          progress.warnings.push(`Storage object "${logicalBucketName}/${obj.name}" failed: ${err.message}`);
+          progress.warnings.push(this.objectFailure(logicalBucketName, obj.name, err));
         }
       }
     }
@@ -2023,10 +2104,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     connectionTimeoutMillis: number;
     statement_timeout: number;
   }): PoolConfig {
+    // A client-side limit per query as well as the server's statement_timeout: the time a result takes to arrive
+    // counts too (SEC-65).
+    const bounded = { ...params, query_timeout: sourceQueryTimeoutMs() };
     if (!safeDialEnabled()) {
-      return { ...params, ssl: { rejectUnauthorized: false } };
+      return { ...bounded, ssl: { rejectUnauthorized: false } };
     }
-    return this.sourceDialer.pgPoolConfig(params, SupabaseImportService.SOURCE_TLS);
+    return this.sourceDialer.pgPoolConfig(bounded, SupabaseImportService.SOURCE_TLS);
   }
 
   /**
@@ -2524,46 +2608,6 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Copy the identities the foreign keys point at.
-   *
-   * Rows all over the schema reference `auth.users`. Without those rows the keys
-   * restored after the load would refuse to attach, and the application would
-   * read orphaned references where the source had none.
-   */
-  private async copyAuthUsers(sourcePool: Pool, pool: Pool): Promise<number> {
-    const { rows } = await sourcePool.query<Record<string, unknown>>(
-      `select id, email, phone, created_at, updated_at, last_sign_in_at,
-              email_confirmed_at, raw_user_meta_data, raw_app_meta_data
-         from auth.users`,
-    );
-    if (rows.length === 0) return 0;
-
-    const cols = [
-      'id', 'email', 'phone', 'created_at', 'updated_at', 'last_sign_in_at',
-      'email_confirmed_at', 'raw_user_meta_data', 'raw_app_meta_data',
-    ];
-
-    const client = await pool.connect();
-    try {
-      for (let i = 0; i < rows.length; i += 500) {
-        const batch = rows.slice(i, i + 500);
-        const values = batch
-          .map((_, n) => `(${cols.map((__, c) => `$${n * cols.length + c + 1}`).join(', ')})`)
-          .join(', ');
-        const params = batch.flatMap((r) => cols.map((c) => r[c] ?? null));
-        await client.query(
-          `insert into auth.users (${cols.join(', ')}) values ${values}
-           on conflict (id) do nothing`,
-          params,
-        );
-      }
-    } finally {
-      client.release();
-    }
-    return rows.length;
-  }
-
-  /**
    * Apply a dumped schema to the destination, one statement at a time.
    *
    * Statement by statement rather than as one script because a dump from a
@@ -2891,7 +2935,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           let strategyUsed: string;
           if (sourcePool) {
             rowCount = await this.copyTableDataFromDirectPostgres(
-              sourcePool, pool, table.table_name, columns,
+              sourcePool, pool, table.table_name, columns, (m) => progress.warnings.push(m),
             );
             strategyUsed = 'Direct SQL';
             // Fallback to PostgREST if Direct SQL returned 0 rows —
@@ -2909,7 +2953,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
                 );
               }
               const result = await this.copyTableDataFromRest(
-                baseUrl, headers, pool, table.table_name, columns,
+                baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m),
               );
               if (result.rowCount > 0) {
                 rowCount = result.rowCount;
@@ -2918,7 +2962,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             }
           } else {
             const result = await this.copyTableDataFromRest(
-              baseUrl, headers, pool, table.table_name, columns,
+              baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m),
             );
             rowCount = result.rowCount;
             strategyUsed = result.strategyLabel;
@@ -3443,10 +3487,25 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       headers['Authorization']?.replace(/^Bearer\s+/i, '').trim() ||
       headers['apikey']?.trim() ||
       '';
+    const bounded = createPinnedFetch(undefined, {
+      maxResponseBytes: sourceMaxResponseBytes(),
+      timeoutMs: DEFAULT_SOURCE_IDLE_MS,
+      wallMs: sourceRequestMaxMs(),
+    });
+    // An answer above the cap is final; marked as an abort, the client does not download it again on its own
+    // (the caller reads a smaller page instead).
+    const fetchOnce: typeof fetch = async (input, init) => {
+      try {
+        return await bounded(input as any, init);
+      } catch (err: any) {
+        if (isResponseTooLarge(err) && err && typeof err === 'object') err.code = 'ABORT_ERR';
+        throw err;
+      }
+    };
     return createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       db: { schema: 'public' },
-      global: { fetch: createPinnedFetch() },
+      global: { fetch: fetchOnce },
     });
   }
 
@@ -3755,7 +3814,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pageSize: number,
     preferredStrategy: number,
     retries = 2,
-  ): Promise<{ rows: any[] | null | undefined; strategy: number }> {
+  ): Promise<{ rows: any[] | null | undefined; strategy: number; tooLarge?: boolean }> {
     type StrategyFn = () => Promise<any[] | null | undefined>;
 
     const strategies: Array<{ name: string; fn: StrategyFn }> = [
@@ -3793,6 +3852,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           const msg = err.message || '';
           const httpStatus = err.response?.status;
 
+          // The page is above the answer cap: every strategy reads the same rows, so the caller asks for fewer.
+          if (isResponseTooLarge(err)) {
+            return { rows: undefined, strategy: actualIdx, tooLarge: true };
+          }
+
           if (httpStatus === 403 || httpStatus === 401 || this.isAccessDeniedError(msg)) {
             this.logger.warn(
               `"${tableName}" access denied via "${s.name}" offset=${offset}: ${msg.slice(0, 200)}`,
@@ -3829,6 +3893,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     destPool: Pool,
     tableName: string,
     columns: SupabaseColumn[],
+    warn?: (message: string) => void,
   ): Promise<number> {
     const sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '');
     const columnNames = columns.map((c) =>
@@ -3847,9 +3912,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     let offset = 0;
     const pageSize = 2000;
     let firstPageLogged = false;
+    // Rows are measured on the server before a page is read (SEC-65): one above the cap stays there, and a page
+    // whose rows together pass it is read in batches by row, so a read never holds more than the cap.
+    const rowCap = sourceMaxRowBytes();
+    const widthSql = pageWidthSql(sanitized, columns);
+    let skippedRows = 0;
+    let missingRows = 0;
 
     while (true) {
       let rows: any[];
+      let pageRows = 0;
+      let skippedHere = 0;
+      let missingHere = 0;
       try {
         // A page that cannot be read is retried while the failure is the kind
         // that passes (no free connection slot, a dropped connection), and
@@ -3859,13 +3933,40 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         rows = await withTransientRetry(
           async () => {
             const src = await sourcePool.connect();
+            // Measured and read in one snapshot on one connection, so a row cannot grow between the two.
+            let open = false;
             try {
-              const res = await src.query(
-                `SELECT ${colList} FROM public."${sanitized}" ORDER BY ctid LIMIT $1 OFFSET $2`,
-                [pageSize, offset],
-              );
-              return res.rows;
+              await src.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+              open = true;
+              const { rows: widths } = await src.query<{ t: string; w: string }>(widthSql, [pageSize, offset]);
+              const plan = planPageReads(widths, rowCap);
+              pageRows = widths.length;
+              skippedHere = plan.skipped.length;
+              missingHere = 0;
+              let out: any[];
+              if (plan.whole) {
+                const res = await src.query(
+                  `SELECT ${colList} FROM public."${sanitized}" ORDER BY ctid LIMIT $1 OFFSET $2`,
+                  [pageSize, offset],
+                );
+                pageRows = Math.max(pageRows, res.rows.length);
+                out = res.rows;
+              } else {
+                out = [];
+                for (const batch of plan.batches) {
+                  const res = await src.query(
+                    `SELECT ${colList} FROM public."${sanitized}" WHERE ctid = ANY($1::tid[]) ORDER BY ctid`,
+                    [batch],
+                  );
+                  missingHere += Math.max(0, batch.length - res.rows.length);
+                  out.push(...res.rows);
+                }
+              }
+              await src.query('COMMIT');
+              open = false;
+              return out;
             } finally {
+              if (open) await src.query('ROLLBACK').catch(() => undefined);
               src.release();
             }
           },
@@ -3886,7 +3987,15 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         );
       }
 
-      if (!rows.length) break;
+      skippedRows += skippedHere;
+      missingRows += missingHere;
+      if (!pageRows) break;
+      if (!rows.length) {
+        // Every row of this page was above the cap.
+        if (pageRows < pageSize) break;
+        offset += pageSize;
+        continue;
+      }
 
       if (!firstPageLogged) {
         const sampleRow = rows[0];
@@ -3930,17 +4039,27 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         } finally {
           retryClient.release();
         }
-        if (rows.length < pageSize) break;
+        if (pageRows < pageSize) break;
         offset += pageSize;
         continue;
       } finally {
         client.release();
       }
 
-      if (rows.length < pageSize) break;
+      if (pageRows < pageSize) break;
       offset += pageSize;
     }
 
+    if (skippedRows > 0) {
+      const message = `Table "${sanitized}": ${skippedRows} row(s) larger than ${formatLimit(rowCap)} were not copied.`;
+      this.logger.warn(message);
+      warn?.(message);
+    }
+    if (missingRows > 0) {
+      const message = `Table "${sanitized}": ${missingRows} row(s) measured on the source were not returned when read, and were not copied.`;
+      this.logger.warn(message);
+      warn?.(message);
+    }
     if (totalRows === 0) {
       this.logger.warn(`Table "${sanitized}": 0 rows via direct PG — check table exists in public schema`);
     } else {
@@ -3957,6 +4076,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pool: Pool,
     tableName: string,
     columns: SupabaseColumn[],
+    warn?: (message: string) => void,
   ): Promise<{ rowCount: number; strategyLabel: string }> {
     const sb = this.restClient(baseUrl, headers);
 
@@ -3972,17 +4092,38 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     const knownCols = new Set(columnNames);
     let totalRows = 0;
     let offset = 0;
-    const pageSize = 1000;
+    // Smaller once a page passes the answer cap (wide rows); full size again past the stretch that needed it.
+    const FULL_PAGE = 1000;
+    let pageSize = FULL_PAGE;
+    let smallUntil = 0;
     let firstPageLogged = false;
     let preferredStrategy = 0;
+    let oversizedRows = 0;
 
     while (true) {
-      const { rows, strategy } = await this.fetchPageWithFallback(
+      const { rows, strategy, tooLarge } = await this.fetchPageWithFallback(
         sb, baseUrl, headers, tableName, columnNames,
         offset, pageSize, preferredStrategy,
       );
 
       if (strategy >= 0) preferredStrategy = strategy;
+      if (tooLarge) {
+        if (pageSize > 1) {
+          // The rows of the page that first passed the cap are read smaller; after them the full size is tried again.
+          if (offset >= smallUntil) smallUntil = offset + pageSize;
+          pageSize = Math.max(1, Math.floor(pageSize / 4));
+          this.logger.warn(`"${tableName}" page at offset ${offset} is above the answer cap; reading ${pageSize} row(s) at a time`);
+          continue;
+        }
+        // One row alone is above the cap: it cannot be read over the REST API.
+        oversizedRows++;
+        this.logger.warn(`"${tableName}" row at offset ${offset} is larger than ${formatLimit(sourceMaxResponseBytes())} and was skipped`);
+        offset += 1;
+        // Past the row that needed it, pages are full size again.
+        pageSize = FULL_PAGE;
+        smallUntil = 0;
+        continue;
+      }
       // Every strategy but the CSV one (the last) returns parsed JSON.
       const jsonIsParsed = strategy !== CSV_STRATEGY;
 
@@ -4055,6 +4196,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
         if (rows.length < pageSize) { client.release(); break; }
         offset += pageSize;
+        if (pageSize < FULL_PAGE && offset >= smallUntil) pageSize = FULL_PAGE;
         client.release();
         continue;
       } finally {
@@ -4065,12 +4207,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
       if (rows.length < pageSize) break;
       offset += pageSize;
+      if (pageSize < FULL_PAGE && offset >= smallUntil) pageSize = FULL_PAGE;
     }
 
     const strategyLabel = preferredStrategy >= 0 && preferredStrategy < this.STRATEGY_LABELS.length
       ? this.STRATEGY_LABELS[preferredStrategy]
       : 'PostgREST';
 
+    if (oversizedRows > 0) {
+      const message = `Table "${sanitized}": ${oversizedRows} row(s) larger than ${formatLimit(sourceMaxResponseBytes())} were not copied.`;
+      this.logger.warn(message);
+      warn?.(message);
+    }
     if (totalRows === 0) {
       this.logger.warn(
         `Table "${sanitized}": 0 rows imported via ${strategyLabel} — ` +
@@ -4568,6 +4716,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // source database, not behind the storage API; with the password they
     // come across too, so the facade can apply the app's own policies here.
     const sourceCatalog = await this.loadSourceStorageCatalog(baseUrl, headers, project);
+    // The plan's storage left to this import, taken as bytes arrive by every object it copies (SEC-64).
+    const budget = await this.storageBudget(project);
 
     for (const bucket of buckets) {
       const logicalBucketName = (bucket.name || bucket.id || '').trim();
@@ -4648,25 +4798,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         // bodies stream through, so concurrency costs bandwidth, not heap.
         const copyOne = async (obj: SupabaseStorageObject) => {
           try {
-            const { stream, size, contentType } = await this.openSupabaseObjectStream(
+            await this.copySourceObject(
               baseUrl,
               headers,
+              project,
               supabaseBucketId,
-              obj.name,
-            );
-
-            // Prefer the listing's size; fall back to the response header. A
-            // zero here would make storage buffer the stream to measure it.
-            const byteLength = obj.metadata?.size ?? size ?? 0;
-
-            await this.storage.uploadObjectStream(
-              project.id,
-              undefined,
               logicalBucketName,
-              obj.name,
-              stream,
-              byteLength,
-              obj.metadata?.mimetype || contentType || 'application/octet-stream',
+              obj,
+              budget,
               ownerMetaFor(sourceCatalog?.objects.get(`${supabaseBucketId}/${obj.name}`)),
             );
             progress.storage.objects++;
@@ -4686,9 +4825,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             this.logger.warn(
               `Failed to import object "${obj.name}" from bucket "${logicalBucketName}": ${err.message}`,
             );
-            progress.warnings.push(
-              `Storage object "${logicalBucketName}/${obj.name}" failed: ${err.message}`,
-            );
+            progress.warnings.push(this.objectFailure(logicalBucketName, obj.name, err));
           }
         };
 
@@ -4982,6 +5119,91 @@ ${statement.create}`);
   }
 
   /**
+   * Copy one object from the source into the project, bounded by the bytes that actually arrive (SEC-64): at most
+   * the size the download states (Content-Length, else the listing's size when it is above zero, else a small limit
+   * for an unsized object), never above the bucket's file size limit or MIGRATION_SOURCE_MAX_OBJECT_BYTES; the bytes
+   * are taken from the plan's remaining storage as they arrive (shared by the objects copied at once); and the copy
+   * stops after 5 minutes without data or when it runs slower than the accepted rate. A stopped object is not kept
+   * and the copy throws ObjectCopyStopped; a storage-limit stop names the limit, so the caller stops as it did.
+   */
+  private async copySourceObject(
+    baseUrl: string,
+    headers: Record<string, string>,
+    project: { id: string },
+    sourceBucketId: string,
+    bucketName: string,
+    obj: SupabaseStorageObject,
+    budget: StorageBudget,
+    meta: Record<string, string>,
+  ): Promise<void> {
+    if (budget.unknown) {
+      // Without the plan's figure nothing is stored; the wording must not read as a limit hit, which stops the bucket.
+      throw new ObjectCopyStopped('quota_unknown', "the plan's remaining storage could not be read");
+    }
+    const abort = new AbortController();
+    const opened = await this.openSupabaseObjectStream(baseUrl, headers, sourceBucketId, obj.name, abort.signal);
+    const stated = statedSize(opened.size) ?? statedSize(obj.metadata?.size);
+    const bucketLimit = await this.storage.bucketFileSizeLimit(project.id, bucketName).catch(() => null);
+    const ceiling = Math.min(sourceMaxObjectBytes(), bucketLimit && bucketLimit > 0 ? bucketLimit : Infinity);
+    const limit = Math.min(ceiling, stated ?? sourceUndeclaredObjectBytes());
+    if (stated !== undefined && stated > ceiling) {
+      abort.abort();
+      opened.stream.destroy();
+      throw new ObjectCopyStopped('too_large', `it is larger than the ${formatLimit(ceiling)} allowed for one object here`);
+    }
+    const limited = limitObjectStream(opened.stream, {
+      limit,
+      limitLabel: formatLimit(limit),
+      budget,
+      wallMs: objectWallMs(limit),
+      onStop: () => abort.abort(),
+    });
+    try {
+      await this.storage.uploadObjectStream(
+        project.id,
+        undefined,
+        bucketName,
+        obj.name,
+        limited.stream,
+        stated ?? 0,
+        obj.metadata?.mimetype || opened.contentType || 'application/octet-stream',
+        meta,
+      );
+    } catch (err) {
+      budget.give(limited.taken());
+      abort.abort();
+      limited.stream.destroy();
+      // A multipart upload the stop cut short leaves parts behind; nothing of the object is kept.
+      await this.storage.discardIncompleteUpload(project.id, bucketName, obj.name).catch(() => undefined);
+      // The upload may report the aborted download rather than why it was stopped; the stop reason wins.
+      throw limited.stopped() ?? err;
+    }
+  }
+
+  /** A failed object in the import warnings: a stopped one as skipped with its reason. */
+  private objectFailure(bucketName: string, name: string, err: any): string {
+    return err instanceof ObjectCopyStopped && err.reason !== 'quota'
+      ? `Storage object "${bucketName}/${name}" was skipped: ${err.message}.`
+      : `Storage object "${bucketName}/${name}" failed: ${err?.message}`;
+  }
+
+  /**
+   * The plan's remaining storage for the project's team, looked up by the project id (the import job carries no
+   * team). No limit only when the plan has none; when the team or the figure cannot be read, the budget fails
+   * closed and every object is skipped with a warning.
+   */
+  private async storageBudget(project: { id: string }): Promise<StorageBudget> {
+    try {
+      const owner = await this.prisma.project.findUnique({ where: { id: project.id }, select: { teamId: true } });
+      if (!owner?.teamId) throw new Error('project has no team');
+      return new StorageBudget(await this.storage.storageHeadroom(owner.teamId));
+    } catch (err: any) {
+      this.logger.warn(`Storage import for project ${project.id}: remaining storage unreadable (${err?.message}); objects are skipped`);
+      return StorageBudget.unreadable();
+    }
+  }
+
+  /**
    * Open the source object as a stream rather than reading it into a Buffer.
    *
    * Buckets allow objects up to 500 MB, and objects are copied concurrently, so
@@ -4994,6 +5216,7 @@ ${statement.create}`);
     headers: Record<string, string>,
     bucketId: string,
     objectPath: string,
+    signal?: AbortSignal,
   ): Promise<{ stream: Readable; size: number; contentType?: string }> {
     const encodedPath = objectPath
       .split('/')
@@ -5004,11 +5227,14 @@ ${statement.create}`);
       this.safeHttp.get(
         `${baseUrl}/storage/v1/object/${encodeURIComponent(bucketId)}/${encodedPath}`,
         {
-          headers,
+          // The bytes as stored: the length the server states is then the length that arrives.
+          headers: { ...headers, 'Accept-Encoding': 'identity' },
           responseType: 'stream',
           timeout: 300000,
+          // The body is bounded by limitObjectStream (bytes, storage left, time), not here.
           maxContentLength: Infinity,
           maxBodyLength: Infinity,
+          ...(signal ? { signal } : {}),
         },
       ),
     );

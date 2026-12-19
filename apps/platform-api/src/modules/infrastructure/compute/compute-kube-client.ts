@@ -6,7 +6,7 @@ import { CNPG_API } from './cnpg-cluster';
  * Secrets and PersistentVolumeClaims, and reading Pods. Small on purpose, so tests run the worker against
  * FakeComputeKubeClient and the Role it needs stays obvious.
  */
-export type ComputeKind = 'clusters' | 'secrets' | 'persistentvolumeclaims' | 'pods';
+export type ComputeKind = 'clusters' | 'secrets' | 'persistentvolumeclaims' | 'pods' | 'resourcequotas';
 
 export interface ComputeKubeClient {
   /** The object, or null when it does not exist. */
@@ -27,6 +27,7 @@ const BASE: Record<ComputeKind, string> = {
   secrets: '/api/v1',
   persistentvolumeclaims: '/api/v1',
   pods: '/api/v1',
+  resourcequotas: '/api/v1',
 };
 
 const path = (kind: ComputeKind, namespace: string, name?: string) =>

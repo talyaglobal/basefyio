@@ -1,7 +1,15 @@
 import { Logger } from '@nestjs/common';
 import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from '../dedicated-db-driver';
 import { clusterNameFor, isDedicatedTier } from './cnpg-cluster';
-import { ComputeJobTimeoutError, ComputeJobsService } from './compute-jobs.service';
+import { ComputeJobFailedError, ComputeJobTimeoutError, ComputeJobsService } from './compute-jobs.service';
+
+/** A provision the namespace ResourceQuota refused; create answers the capacity message. */
+export class ComputeAtCapacityError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = 'ComputeAtCapacityError';
+  }
+}
 import { ComputeSettings, computeSettings } from './compute-settings';
 
 /**
@@ -56,6 +64,10 @@ export class KubernetesJobDriver implements DedicatedDbDriver {
       if (!(err instanceof ComputeJobTimeoutError) || err.claimed) {
         await this.discardPostgres(clusterName, undefined, opts.projectId);
       }
+      // The namespace quota had no room (two creates raced the budget check): say so plainly.
+      if (err instanceof ComputeJobFailedError && /compute quota exceeded/.test(err.message)) {
+        throw new ComputeAtCapacityError(err.message);
+      }
       throw err;
     }
   }
@@ -69,6 +81,31 @@ export class KubernetesJobDriver implements DedicatedDbDriver {
       // The reaper removes it within 15 minutes when this cannot be queued.
       this.logger.warn(`Could not queue removal of ${containerName}: ${err?.message ?? err}`);
     }
+  }
+
+  // ── Lifecycle of a project's instance (trash, restore, purge) ─────────────────────────────
+
+  /** Trash: queue the hibernation (CPU and memory freed, the volume kept); not waited for. */
+  async hibernate(projectId: string, clusterName: string): Promise<void> {
+    await this.jobs.enqueue({ kind: 'hibernate', projectId, clusterName, payload: { reason: 'trash' } });
+  }
+
+  /** Restore and purge: start the instance and wait until it answers. */
+  async wake(projectId: string, clusterName: string): Promise<void> {
+    const s = this.settings();
+    const job = await this.jobs.enqueue({ kind: 'wake', projectId, clusterName });
+    await this.jobs.waitFor(job.id, { waitMs: s.jobWaitMs, claimTimeoutMs: s.claimTimeoutMs });
+  }
+
+  /**
+   * Purge, after the final dump: the worker removes the cluster and its volume, or, while
+   * COMPUTE_DELETE_VOLUMES is off (the default), keeps it hibernated and marked retained.
+   */
+  async purge(projectId: string, clusterName: string): Promise<{ retained: boolean }> {
+    const s = this.settings();
+    const job = await this.jobs.enqueue({ kind: 'delete', projectId, clusterName, payload: { purge: true, reason: 'purge' } });
+    const done = await this.jobs.waitFor(job.id, { waitMs: s.jobWaitMs + s.hibernateTimeoutMs, claimTimeoutMs: s.claimTimeoutMs });
+    return { retained: (done.result as any)?.retained === true };
   }
 
   /** The project a cluster was provisioned for, from its provision job. */
