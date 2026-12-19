@@ -38,6 +38,11 @@ export interface PgDumpOptions {
    * kept tables may need.
    */
   excludeTables?: readonly string[];
+  /**
+   * An exported snapshot (`pg_export_snapshot()`) of a transaction the caller keeps open, so the schema is read at
+   * the same moment as the data (`--snapshot`). Only the id format pg_export_snapshot returns is accepted.
+   */
+  snapshot?: string;
   timeoutMs?: number;
   maxBytes?: number;
   /** The binary (default `pg_dump` on PATH). */
@@ -93,6 +98,13 @@ export function excludeTableArgs(tables: readonly string[] = []): string[] {
     const quote = (ident: string) => `"${ident.replace(/"/g, '""')}"`;
     return `--exclude-table=${quote(entry.slice(0, dot))}.${quote(entry.slice(dot + 1))}`;
   });
+}
+
+/** `--snapshot=<id>` for an id as pg_export_snapshot returns it (hex groups and dashes); throws on anything else. */
+export function snapshotArgs(snapshot: string | undefined): string[] {
+  if (snapshot === undefined) return [];
+  if (!/^[0-9A-Fa-f]{1,16}(?:-[0-9A-Fa-f]{1,16}){1,3}$/.test(snapshot)) throw new Error('not a snapshot id');
+  return [`--snapshot=${snapshot}`];
 }
 
 let cachedClientMajor: Promise<number | null> | null = null;
@@ -153,6 +165,7 @@ export async function dumpSchemaWithChild(target: PgDumpTarget, opts: PgDumpOpti
       '--schema-only',
       ...(opts.schemas ?? ['public']).map((s) => `--schema=${s}`),
       ...excludeTableArgs(opts.excludeTables),
+      ...snapshotArgs(opts.snapshot),
       '--no-owner',
       '--no-privileges',
       '--no-comments',

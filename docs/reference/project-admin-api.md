@@ -649,9 +649,11 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | GET | `/api/projects/import-supabase/jobs/:jobId/events` | session · token `projects:read` | the same as a server-sent event stream |
 | POST | `/api/projects/import-supabase/jobs/:jobId/cancel` | session · token `projects:write` | stop the job; a newly created project is removed, a re-import target is kept |
 | POST | `/api/projects/:id/import-supabase/repair-keys` | session · token `projects:write` | add the source's primary keys to imported tables that lack one |
-| GET | `/api/projects/migrate/sources?teamId=` | session · token `projects:read` | `{ firestore }`: the optional migration sources switched on for the team |
+| GET | `/api/projects/migrate/sources?teamId=` | session · token `projects:read` | `{ firestore, postgres }`: the optional migration sources switched on for the team |
 | POST | `/api/projects/migrate/firestore/validate` | session · token `projects:write` | Firestore (behind a feature flag): `{ serviceAccount, teamId, sampleSize? }` → `{ valid, sourceProjectId, projectName, collections, proposal }` |
 | POST | `/api/projects/migrate/firestore` | session · token `projects:write` | Firestore (behind a feature flag): start a migration job for an approved proposal |
+| POST | `/api/projects/migrate/postgres/validate` | session · token `projects:write` | PostgreSQL (behind a feature flag): connection → version, size, tables, what will not be migrated, write-access warning |
+| POST | `/api/projects/migrate/postgres` | session · token `projects:write` | PostgreSQL (behind a feature flag): create a project and start the copy |
 | POST | `/api/projects/import-export-zip` | session · token `projects:write` | create or overwrite a project from a basefyio export archive (multipart) |
 | POST | `/api/projects/:id/data-imports/inspect` | session · token `data:write` | upload a CSV, XLSX or JSON file → preview and an inferred column plan |
 | POST | `/api/projects/:id/data-imports/jobs` | session · token `data:write` | start the import into a new or existing table (plan body) |
@@ -837,6 +839,97 @@ What the run writes:
 The completed report has `tables[]` (one line per collection: documents at the source, copied,
 here) and `notMigrated[]` (`kind`, `name`, `count`, `reason`, `ids`). The key is sealed in the job
 while it runs and cleared when the job ends; it is never logged or stored with the project.
+
+### PostgreSQL migration
+
+Copy a PostgreSQL database into a new basefyio project. The source is only read. Behind a feature flag
+(`MIGRATION_SOURCE_POSTGRES`, off by default): while it is off both routes answer 404 (before the body
+is validated) and `GET /api/projects/migrate/sources` reports `"postgres": false`. Sources from
+PostgreSQL 12 up to the version of the `pg_dump` in the API image (16) are supported.
+
+```json
+POST /api/projects/migrate/postgres/validate
+{ "teamId": "…", "connectionString": "postgresql://reader:…@db.example.com:5432/shop" }
+```
+
+Instead of `connectionString`, give the separate fields `host`, `port` (default 5432), `database`
+(default: the user name), `user` and `password`; sending both forms is a 400. Only host, port,
+database, user, password and `sslmode` are read from a connection string; other parameters
+(`sslrootcert`, `passfile`, `options`) are ignored, a `host` or `port` parameter and lists of hosts are
+refused, and `sslmode=disable` is refused.
+
+The connection is always TLS. The certificate is verified against the host name with the system's
+trust store; `caCertificate` (PEM, at most 16 KB) adds the server's CA, for example a cloud provider's
+root. `"trustCertificate": true` is the explicit opt-in for a self-signed server: the connection stays
+encrypted, the certificate is not checked, and the answer says `tls.verified: false`. The host must
+resolve only to public addresses; private, loopback, link-local and metadata addresses, ports below
+1024 and the ports 2375, 2376, 2379, 2380, 6443, 10250 and 10255 are refused, and the name is checked
+again on every connection. The server must accept connections from basefyio's addresses.
+
+The answer:
+
+```json
+{
+  "valid": true, "host": "db.example.com", "database": "shop", "user": "reader",
+  "version": "PostgreSQL 16.4", "sizeBytes": 734003200, "maxSourceBytes": 2147483648, "tooLarge": false,
+  "tableCount": 12, "estimatedRows": 120400,
+  "tables": [{ "schema": "public", "name": "orders", "rows": 90000, "bytes": 52428800, "indexes": 3,
+               "primaryKey": true, "uniques": 0, "references": ["public.customers"] }],
+  "notMigrated": [{ "kind": "schema", "name": "analytics", "count": 4, "reason": "Only the public schema is migrated." }],
+  "canWrite": true, "writeWarning": "This login can change data at the source. …",
+  "warnings": [], "tls": { "verified": true }
+}
+```
+
+`canWrite` is true when the login can insert, update, delete or empty a table, or is a superuser (and
+the server is not a standby). It is a warning, not a refusal. A login that can only read is safer:
+
+```sql
+CREATE ROLE basefyio_reader LOGIN PASSWORD '…';
+GRANT pg_read_all_data TO basefyio_reader;  -- PostgreSQL 14 or newer
+-- older: GRANT USAGE ON SCHEMA public TO basefyio_reader;
+--        GRANT SELECT ON ALL TABLES IN SCHEMA public TO basefyio_reader;
+```
+
+`notMigrated` lists what the source holds and the migration will not bring: roles and their grants,
+schemas other than `public`, extensions a project cannot have, large objects, foreign tables,
+functions in a language other than SQL and PL/pgSQL, policies that name roles of the source, event
+triggers and publications. `warnings` names a pooled connection (use the direct one if the schema copy
+fails), an encoding other than UTF-8, a server that cannot share a snapshot, tables whose rows
+row-level security hides from the login, and a trusted certificate. Errors are fixed messages, never
+the server's text: the server could not be reached (refused and timed out read the same), its
+certificate could not be verified, it refused the login, or its version is not supported.
+
+```json
+POST /api/projects/migrate/postgres
+{ "teamId": "…", "connectionString": "…", "name": "shop",
+  "tables": ["public.orders", "public.customers"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.name`, at most 5000) defaults to every table of `public`; a partitioned table
+brings its partitions. `includeIndexes` and `includeForeignKeys` (default true) leave out non-unique
+indexes or foreign keys; primary keys and unique constraints always come. The answer is
+`{ jobId, project: { id, name, slug }, reimport: false }`; status, events and cancel are the import-job
+routes above, and cancelling deletes the new project.
+
+How the copy runs:
+
+- One snapshot: a `REPEATABLE READ READ ONLY` transaction exports its snapshot; the schema
+  (`pg_dump --schema-only --no-owner --no-privileges`, run by the API) and every table are read at it.
+  Each table is one `COPY (SELECT …) TO STDOUT` at the source piped into `COPY … FROM STDIN` in the
+  project, as the project's own role. Generated columns are computed again by the project.
+- Extensions on the platform's list are created first. Foreign keys and triggers are added after the
+  data; sequences are set last, to the source's position or past the highest key copied.
+- A table the project refuses is listed in `database.failedTables` and the copy goes on. The report
+  has `tables[]` (rows at the source in the snapshot, copied, here) and `notMigrated[]`, as for the
+  other sources.
+
+Limits: the selected tables may hold at most the database size of the team's plan (as the plans
+table holds it), and never more than `MIGRATION_POSTGRES_MAX_SOURCE_BYTES` (default 50 GiB); a run is
+stopped after 8 hours; one PostgreSQL migration runs per team at a time (409 otherwise). Connection
+checks are limited to 10 per user per minute and 20 different servers per team per day; starts to 5
+per user and 10 per team every 10 minutes (429). The credentials are sealed in the job while it runs
+and cleared when it ends; they are never logged or stored with the project.
 
 ### Repairing primary keys
 

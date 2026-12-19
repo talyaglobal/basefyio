@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Optional, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtOrPlatformTokenGuard } from '../../../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../../../api-tokens/scopes.guard';
 import { Scopes } from '../../../api-tokens/scopes.decorator';
@@ -6,6 +6,7 @@ import { CurrentUser, type JwtPayload } from '../../../../common/decorators/curr
 import { FirestoreMigrationService } from './firestore-migration.service';
 import { StartFirestoreDto, ValidateFirestoreDto } from './firestore-migration.dto';
 import { FirestoreEnabledGuard } from './firestore-enabled.guard';
+import { PostgresMigrationService } from '../postgres/postgres-migration.service';
 
 /**
  * Migration sources beyond the Supabase import (plan: migration-sources, section 1). Guards and scopes are those of
@@ -15,13 +16,20 @@ import { FirestoreEnabledGuard } from './firestore-enabled.guard';
 @Controller('projects/migrate')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
 export class FirestoreMigrationController {
-  constructor(private readonly firestore: FirestoreMigrationService) {}
+  constructor(
+    private readonly firestore: FirestoreMigrationService,
+    @Optional() private readonly postgres?: PostgresMigrationService,
+  ) {}
 
   /** Which optional sources the dashboard may show. A source that is off is not listed as available at all. */
   @Scopes('projects:read')
   @Get('sources')
   async sources(@CurrentUser() user: JwtPayload, @Query('teamId') teamId?: string) {
-    return this.firestore.sources(user.sub, typeof teamId === 'string' && teamId ? teamId : undefined);
+    const team = typeof teamId === 'string' && teamId ? teamId : undefined;
+    // Membership is checked by the first call; the second only reads its switch.
+    const listed = await this.firestore.sources(user.sub, team);
+    const postgres = this.postgres ? await this.postgres.enabled(team ?? '', user.sub) : false;
+    return { ...listed, postgres };
   }
 
   /** Check a service-account key, list the collections and return the proposal to approve. */

@@ -19,6 +19,13 @@ import {
   releaseFirestoreTeamLock,
   type RedisLike,
 } from '../source-migration/sources/firestore/firestore-run-keys';
+import {
+  POSTGRES_CANCEL_TTL_S,
+  POSTGRES_JOB_NAME,
+  postgresCancelKey,
+  postgresJobNeverRan,
+  releasePostgresTeamLock,
+} from '../source-migration/sources/postgres/postgres-run-keys';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
@@ -357,10 +364,20 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const d = job.data as { teamId?: string; lockToken?: string } | undefined;
       await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d?.teamId, d?.lockToken);
     }
+    // PostgreSQL migrations share the queue the same way.
+    const postgres = (job as { name?: string }).name === POSTGRES_JOB_NAME;
+    if (postgres && postgresJobNeverRan(job as { processedOn?: number })) {
+      const d = job.data as { teamId?: string; lockToken?: string } | undefined;
+      await releasePostgresTeamLock(this.redis?.getClient() as unknown as RedisLike, d?.teamId, d?.lockToken);
+    }
     await this.activity.append(projectId, {
       userId: job.data?.userId ?? null,
-      kind: firestore ? ProjectActivityKind.FIRESTORE_MIGRATION_CANCELLED : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
-      title: firestore ? 'Firestore migration auto-cancelled' : 'Supabase import auto-cancelled',
+      kind: firestore
+        ? ProjectActivityKind.FIRESTORE_MIGRATION_CANCELLED
+        : postgres
+          ? ProjectActivityKind.POSTGRES_MIGRATION_CANCELLED
+          : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
+      title: firestore ? 'Firestore migration auto-cancelled' : postgres ? 'PostgreSQL migration auto-cancelled' : 'Supabase import auto-cancelled',
       detail: reason,
       metadata: {
         reason,
@@ -880,6 +897,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         .set(firestoreCancelKey(String(jobId)), '1', 'EX', FIRESTORE_CANCEL_TTL_S)
         .catch(() => undefined);
     }
+    const postgresJob = job.name === POSTGRES_JOB_NAME;
+    if (postgresJob) {
+      await this.redis
+        ?.getClient()
+        .set(postgresCancelKey(String(jobId)), '1', 'EX', POSTGRES_CANCEL_TTL_S)
+        .catch(() => undefined);
+    }
 
     // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
     const stopped = await stopJob(job, 3000);
@@ -888,6 +912,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       // stopping after it is failed; it releases its own lock once it has.
       const d = job.data as { teamId?: string; lockToken?: string };
       await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
+    }
+    if (postgresJob && stopped === 'removed') {
+      const d = job.data as { teamId?: string; lockToken?: string };
+      await releasePostgresTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
     }
 
     const data = job.data as ImportJobData;

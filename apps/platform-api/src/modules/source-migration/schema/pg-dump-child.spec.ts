@@ -7,6 +7,7 @@ import {
   dumpSchemaWithChild,
   excludeTableArgs,
   migrationTmpDir,
+  snapshotArgs,
   pgDumpChildEnabled,
   pgDumpConnInfo,
   type PgDumpTarget,
@@ -201,4 +202,15 @@ describe('excludeTableArgs', () => {
       expect(() => excludeTableArgs([name])).toThrow(/not a schema\.table name/);
     },
   );
+});
+
+describe('snapshotArgs', () => {
+  it('passes an exported snapshot id as one argument', () => {
+    expect(snapshotArgs('00000003-0000001B-1')).toEqual(['--snapshot=00000003-0000001B-1']);
+    expect(snapshotArgs(undefined)).toEqual([]);
+  });
+
+  it.each([['x'], ['00000003-1; rm'], ["1-1' --"], ['-1-1'], ['']])('refuses %p', (id) => {
+    expect(() => snapshotArgs(id)).toThrow(/not a snapshot id/);
+  });
 });
