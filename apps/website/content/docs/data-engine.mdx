@@ -67,7 +67,7 @@ Every stored document carries these reserved fields automatically:
 | `_createdBy` | string | User ID who created the document |
 | `_deletedAt` | ISO 8601 \| null | Soft-delete timestamp (null if active) |
 
-User schemas cannot define fields starting with `_`. The system rejects them with HTTP 422.
+User schemas cannot define fields starting with `_`. The system rejects them with HTTP 422. The same holds for the top-level keys of a document you write: the system fields above are ignored when sent (so a document you read can be written back), and any other key starting with `_`, such as `_deleted`, is rejected with HTTP 422.
 
 ## REST API
 

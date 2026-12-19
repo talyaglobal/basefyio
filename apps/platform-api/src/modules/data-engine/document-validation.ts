@@ -1,4 +1,5 @@
-import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
+import { BadRequestException, PayloadTooLargeException, UnprocessableEntityException } from '@nestjs/common';
+import { RESERVED_FIELDS } from '@basefyio/data-engine';
 
 export const MAX_DOCUMENT_BYTES = 1024 * 1024;
 export const MAX_ARRAY_ITEMS = 1000;
@@ -188,20 +189,42 @@ function checkFields(
 }
 
 /**
- * Validate a document before a write: it must be a plain object (not an array),
- * within the size, array and nesting limits, and match the entity's declared
+ * Top-level keys starting with `_` belong to the system (AZ-14). The envelope fields a read returns
+ * (`_id`, `_version`, `_status`, `_deletedAt`, ...) are dropped, so a document read back can be written
+ * again and none of them can be set by a client. Any other `_` key (`_deleted`, `_secret`) is refused
+ * with 422 instead of being stored. Nested keys are user data and stay as they are.
+ */
+export function stripSystemFields(body: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const refused: string[] = [];
+  for (const [key, value] of Object.entries(body)) {
+    if (!key.startsWith('_')) out[key] = value;
+    else if (!RESERVED_FIELDS.has(key)) refused.push(key);
+  }
+  if (refused.length) {
+    const errors = refused.map((k) => `"${k}" is not allowed: fields starting with "_" are reserved for the system`);
+    throw new UnprocessableEntityException({ message: `Validation failed: ${errors.join('; ')}`, errors });
+  }
+  return out;
+}
+
+/**
+ * Validate a document before a write and return what may be stored: it must be a plain object
+ * (not an array), within the size, array and nesting limits, free of `_` keys other than the
+ * envelope fields (which are dropped, see {@link stripSystemFields}), and match the entity's declared
  * fields (required fields and scalar types). `partial` (PATCH) skips the
  * required-field check for fields that are absent. `enforceRules` also applies each field's
  * validation rules (see {@link enforcesRules}).
  */
 export function validateDocument(
-  body: unknown,
+  input: unknown,
   fields: unknown,
   opts: { partial?: boolean; enforceRules?: boolean } = {},
-): void {
-  if (!isObject(body)) {
+): Record<string, unknown> {
+  if (!isObject(input)) {
     throw new BadRequestException('Request body must be a JSON object');
   }
+  const body = stripSystemFields(input);
   if (Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_DOCUMENT_BYTES) {
     throw new PayloadTooLargeException(`Document exceeds the ${MAX_DOCUMENT_BYTES / 1024 / 1024} MB limit`);
   }
@@ -213,4 +236,5 @@ export function validateDocument(
       throw new BadRequestException({ message: `Validation failed: ${errors.join('; ')}`, errors });
     }
   }
+  return body;
 }
