@@ -1,3 +1,4 @@
+import { clusterQuotaRefusal, quotaShortfall } from './cnpg-cluster';
 import { dedicatedSizeFor } from '../../projects/project-compute';
 import {
   COMPUTE_SIZES,
@@ -160,5 +161,23 @@ describe('compute switches', () => {
       readyTimeoutMs: 180_000,
       reapAfterMs: 900_000,
     });
+  });
+});
+
+describe('quota pre-check (the ResourceQuota is the hard stop behind the budget)', () => {
+  const quota = (hard: Record<string, string>, used: Record<string, string>) => [{ metadata: { name: 'compute-quota' }, status: { hard, used } }];
+
+  it('fits, or names the first resource that does not', () => {
+    expect(quotaShortfall(quota({ 'requests.cpu': '2', 'limits.memory': '4Gi', persistentvolumeclaims: '6' }, { 'requests.cpu': '1', 'limits.memory': '2Gi', persistentvolumeclaims: '2' }), 'large')).toMatch(/^requests\.cpu/);
+    expect(quotaShortfall(quota({ 'requests.cpu': '2', 'limits.memory': '4Gi' }, { 'requests.cpu': '1', 'limits.memory': '2Gi' }), 'medium')).toBeNull();
+    expect(quotaShortfall(quota({ 'requests.storage': '60Gi' }, { 'requests.storage': '55Gi' }), 'micro')).toMatch(/^requests\.storage/);
+    expect(quotaShortfall(quota({ persistentvolumeclaims: '6' }, { persistentvolumeclaims: '6' }), 'micro')).toMatch(/^persistentvolumeclaims/);
+    expect(quotaShortfall(quota({ pods: '12' }, {}), 'xl')).toBeNull();
+    expect(quotaShortfall([], 'xl')).toBeNull();
+  });
+
+  it('reads a quota refusal from the cluster status', () => {
+    expect(clusterQuotaRefusal({ status: { phase: 'Setting up primary' } })).toBeNull();
+    expect(clusterQuotaRefusal({ status: { conditions: [{ message: 'pods "p-1" is forbidden: exceeded quota: compute-quota' }] } })).toMatch(/exceeded quota/);
   });
 });

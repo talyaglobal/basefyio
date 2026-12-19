@@ -144,7 +144,7 @@ describe('ProjectBranchService.createPreviewBranch — validation', () => {
       [{ parent: { databaseType: 'NOSQL' } }, /PostgreSQL projects only/],
       [{ parent: { parentProjectId: 'grand' } }, /cannot be branched again/],
       [{ parent: { status: 'PAUSED' } }, /active project/],
-      [{ dedicated: true }, /dedicated database/],
+      [{ dedicated: true }, /dedicated compute size/],
     ];
     for (const [over, re] of cases) {
       const { svc, projectsService } = fakes(over as any);

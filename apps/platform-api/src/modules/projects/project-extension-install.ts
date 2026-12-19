@@ -1,6 +1,7 @@
 import { Client } from 'pg';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { adminLoginFromEnv } from './backups/dump-login';
+import { DedicatedAdminRecord, projectAdminLogin } from './admin-login';
 import { ALLOWED_EXTENSIONS } from './project-database.service';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 
@@ -18,7 +19,7 @@ export interface ExtensionInstallResult {
  * Only works when the database lives on the cluster the admin login reaches.
  */
 export async function installAllowedExtensions(
-  target: { dbHost?: string | null; dbPort?: number | null; dbName: string },
+  target: { dbHost?: string | null; dbPort?: number | null; dbName: string; infrastructure?: DedicatedAdminRecord | null },
   names: string[],
 ): Promise<ExtensionInstallResult> {
   const unique = [...new Set(names)];
@@ -26,10 +27,11 @@ export async function installAllowedExtensions(
   const unsupported = unique.filter((n) => !ALLOWED_EXTENSIONS.has(n));
   const problems: string[] = [];
   if (wanted.length === 0) return { unsupported, problems };
-  const admin = adminLoginFromEnv();
+  // The platform admin on the shared cluster; a dedicated instance's own admin when the caller loaded it.
+  const admin = projectAdminLogin(target, adminLoginFromEnv());
   const host = target.dbHost || 'postgres';
   const port = Number(target.dbPort || 5432);
-  if (!(admin.user && host === admin.host && port === Number(admin.port))) {
+  if (!admin) {
     problems.push(`extensions (${wanted.join(', ')}) need the platform admin login, which does not reach this database`);
     return { unsupported, problems };
   }

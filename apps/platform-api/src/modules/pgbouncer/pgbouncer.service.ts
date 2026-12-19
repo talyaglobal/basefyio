@@ -16,6 +16,7 @@ import { buildGateRules } from '../network-restrictions/gate/gate-rules';
 import { buildGateTls } from '../network-restrictions/gate/gate-tls';
 import { DenyList } from '../network-restrictions/gate/gate-direct';
 import { readDbTlsSettings } from '../db-certificates/db-tls-settings';
+import { COMPUTE_SIZES, clusterNameFor, isComputeClusterHost, isDedicatedTier } from '../infrastructure/compute/cnpg-cluster';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 const execFileAsync = promisify(execFile);
@@ -38,8 +39,14 @@ export interface PoolerProject {
   networkRestriction?: { enabled: boolean; allowedCidrs: string[]; tlsRequired: boolean } | null;
   /** The project's database server certificate; read only while gate-tls.json is written. */
   dbCertificate?: { host: string; leafCertPem: string; leafKeyEnc: string } | null;
-  /** A dedicated database: read with the certificate, and such a project gets no project host. */
-  infrastructure?: { id: string } | null;
+  /**
+   * A dedicated database. Such a project gets no project host in gate-tls.json. When its host is a
+   * reserved compute instance (`p-<hex>-rw.<ns>.svc`), its `[databases]` line points there instead
+   * of the shared host; a Docker instance keeps today's line.
+   */
+  infrastructure?: { id: string; pgContainerHost?: string | null; pgContainerPort?: number | null } | null;
+  /** The compute size; sizes the per-pod pool of a reserved instance. */
+  computeTier?: string | null;
   team?: {
     subscription?: { plan?: { maxDbConnections: number | null } | null } | null;
   } | null;
@@ -54,6 +61,15 @@ export type DbConnectionLimitSource = 'project' | 'plan' | 'platform' | 'none';
  * client.
  */
 const CLIENTS_PER_SERVER_CONNECTION = 10;
+
+/** Connections of a reserved instance kept out of the pooler's reach (platform admin, health, worker, superuser reserve). */
+const COMPUTE_PLATFORM_CONNECTIONS = 10;
+
+/** `server_tls_*` lines, only when a readable CA bundle is configured; otherwise nothing, as before. */
+function serverTlsLines(caFile: string | null): string {
+  if (!caFile) return '';
+  return `server_tls_sslmode = verify-full\nserver_tls_ca_file = ${caFile}\n`;
+}
 
 /**
  * Statements accepted for `server_reset_query`, one per `;`-separated part.
@@ -158,9 +174,14 @@ export class PgBouncerService implements OnModuleInit {
               id: true,
               teamId: true,
               dbCertificate: { select: { host: true, leafCertPem: true, leafKeyEnc: true } },
-              infrastructure: { select: { id: true } },
             }
           : {}),
+        // Read on every pass: a project on a reserved compute instance is routed to its own host,
+        // only when that host is the project's own cluster (by id). Without such projects (every
+        // install today) the files are byte-identical to before.
+        id: true,
+        infrastructure: { select: { id: true, pgContainerHost: true, pgContainerPort: true } },
+        computeTier: true,
         ...(restrictions || gateRules
           ? { networkRestriction: { select: { enabled: true, allowedCidrs: true, tlsRequired: true } } }
           : {}),
@@ -187,7 +208,8 @@ export class PgBouncerService implements OnModuleInit {
     const tlsReady = await this.ensureTlsCert();
 
     const dbClientLimits = await this.supportsDbClientLimits();
-    const iniContent = this.buildIni(projects, tlsReady, dbClientLimits);
+    const serverTlsCa = await this.serverTlsCaFile();
+    const iniContent = this.buildIni(projects, tlsReady, dbClientLimits, serverTlsCa);
     const userlistContent = this.buildUserlist(projects);
     // Only when network restrictions are on: with them off no hba file exists and the ini is unchanged.
     const hbaContent = restrictions ? this.buildHba(projects) : '';
@@ -235,9 +257,11 @@ export class PgBouncerService implements OnModuleInit {
     projects: PoolerProject[],
     tlsReady: boolean,
     dbClientLimits = false,
+    serverTlsCa: string | null = null,
   ): string {
     const dbEntries = projects
-      .map((p) => this.databaseLine(p, dbClientLimits))
+      .map((p) => this.databaseLine(p, dbClientLimits, serverTlsCa))
+      .filter((line): line is string => line !== null)
       .join('\n');
 
     // "allow" (default) = opportunistic: plaintext keeps working for existing
@@ -274,7 +298,38 @@ log_pooler_errors = 1
 admin_users = pgbouncer_admin
 stats_users = pgbouncer_admin
 ignore_startup_parameters = extra_float_digits,search_path
-${this.serverResetLines()}${tlsLines}`;
+${this.serverResetLines()}${tlsLines}${serverTlsLines(serverTlsCa)}`;
+  }
+
+  /**
+   * PGBOUNCER_SERVER_TLS_CA_FILE: the CA bundle the pooler verifies its servers with. PgBouncer has
+   * one server TLS setting for every database (no per-database sslmode), so when it is set
+   * `server_tls_sslmode = verify-full` applies to the shared host too: the bundle must hold the CA of
+   * the shared cluster and the platform CA of the reserved instances (COMPUTE_SERVER_CA_SECRET).
+   * Unset (the default): no line is written and the pooler keeps its default, as before. Only a plain
+   * absolute path of a file that exists is written; a missing file would stop the pooler.
+   */
+  private serverTlsWarned = false;
+  private async serverTlsCaFile(): Promise<string | null> {
+    const path = String(this.config.get<string>('pgbouncer.serverTlsCaFile') ?? '').trim();
+    if (!path) return null;
+    const warn = (why: string) => {
+      if (this.serverTlsWarned) return;
+      this.serverTlsWarned = true;
+      this.logger.warn(`PGBOUNCER_SERVER_TLS_CA_FILE ${JSON.stringify(path.slice(0, 120))} ${why}; server TLS lines not written`);
+    };
+    if (!/^\/[A-Za-z0-9_./-]*$/.test(path) || path.includes('..')) {
+      warn('is not a plain absolute path');
+      return null;
+    }
+    try {
+      await access(path);
+    } catch {
+      warn('cannot be read');
+      return null;
+    }
+    this.serverTlsWarned = false;
+    return path;
   }
 
   /** PGBOUNCER_NETWORK_RESTRICTIONS: enforce each project's allowlist and TLS requirement. Off by default. */
@@ -400,8 +455,18 @@ ${this.serverResetLines()}${tlsLines}`;
     return `server_reset_query = ${query}\nserver_reset_query_always = 1\n`;
   }
 
-  /** One `[databases]` line; exactly the old line unless a cap applies to this project. */
-  private databaseLine(p: PoolerProject, dbClientLimits: boolean): string {
+  /** Projects on a reserved instance left out of the ini because server TLS is not verified; warned once each. */
+  private readonly unverifiedComputeWarned = new Set<string>();
+
+  /**
+   * One `[databases]` line; exactly the old line unless a cap applies to this project. A project on a
+   * reserved compute instance goes to its own host, always with a pool that fits the instance; it is
+   * left out (null) while the pooler cannot verify the instance's certificate, so its traffic never
+   * crosses the network unverified.
+   */
+  private databaseLine(p: PoolerProject, dbClientLimits: boolean, serverTlsCa: string | null = null): string | null {
+    const host = p.infrastructure?.pgContainerHost;
+    if (host && isComputeClusterHost(host)) return this.computeDatabaseLine(p, host, dbClientLimits, serverTlsCa);
     const base = `${p.dbName} = host=${this.pgHost} port=${this.pgPort} dbname=${p.dbName}`;
     const limit = this.resolveDbConnectionLimit(p);
     if (limit === null) return base;
@@ -412,6 +477,51 @@ ${this.serverResetLines()}${tlsLines}`;
       ? ` max_db_client_connections=${limit * CLIENTS_PER_SERVER_CONNECTION}`
       : '';
     return `${base} pool_size=${limit} max_db_connections=${limit}${clientCap}`;
+  }
+
+  private computeDatabaseLine(p: PoolerProject, host: string, dbClientLimits: boolean, serverTlsCa: string | null): string | null {
+    const key = p.id ?? p.dbName;
+    // The same rule as computeClusterOf: the host must be this project's own cluster.
+    let own = false;
+    try {
+      own = !!p.id && host.split('-rw.')[0] === clusterNameFor(p.id);
+    } catch {
+      own = false;
+    }
+    if (!own) {
+      if (!this.unverifiedComputeWarned.has(`host:${key}`)) {
+        this.unverifiedComputeWarned.add(`host:${key}`);
+        this.logger.warn(`Pooler: ${p.dbName}: database host ${host} is not this project's compute instance; left out`);
+      }
+      return null;
+    }
+    if (!serverTlsCa) {
+      if (!this.unverifiedComputeWarned.has(key)) {
+        this.unverifiedComputeWarned.add(key);
+        this.logger.warn(
+          `Pooler: ${p.dbName} is on a reserved compute instance but PGBOUNCER_SERVER_TLS_CA_FILE is not set; left out until the pooler can verify the instance`,
+        );
+      }
+      return null;
+    }
+    if (!/^[A-Za-z0-9_]+$/.test(p.dbName)) return null;
+    const rawPort = Number(p.infrastructure?.pgContainerPort);
+    const port = Number.isInteger(rawPort) && rawPort > 0 && rawPort < 65536 ? rawPort : 5432;
+    const perPod = this.computePoolPerPod(p.computeTier);
+    const limit = Math.min(this.resolveDbConnectionLimit(p) ?? perPod, perPod);
+    const clientCap = dbClientLimits ? ` max_db_client_connections=${limit * CLIENTS_PER_SERVER_CONNECTION}` : '';
+    return `${p.dbName} = host=${host} port=${port} dbname=${p.dbName} pool_size=${limit} max_db_connections=${limit}${clientCap}`;
+  }
+
+  /**
+   * Backends one pooler pod may open to a reserved instance: the instance's max_connections, less
+   * room for the platform (admin, health checks, the worker, superuser reserve), shared by every
+   * pod that runs a pooler (COMPUTE_POOLER_PODS, default 4). An unknown size counts as the smallest.
+   */
+  computePoolPerPod(tier: string | null | undefined): number {
+    const size = isDedicatedTier(tier) ? COMPUTE_SIZES[tier] : COMPUTE_SIZES.micro;
+    const pods = Math.max(1, this.intSetting('pgbouncer.computePoolerPods', 4));
+    return Math.max(1, Math.floor((size.maxConnections - COMPUTE_PLATFORM_CONNECTIONS) / pods));
   }
 
   private intSetting(key: string, fallback: number): number {

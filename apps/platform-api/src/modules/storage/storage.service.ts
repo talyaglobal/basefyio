@@ -1030,6 +1030,23 @@ export class StorageService {
    * from the source listing — MinIO needs it up front to avoid buffering the
    * stream itself, which would defeat the purpose.
    */
+  /** Storage the team's plan has left (bytes), or null without a limit: what a copy from a migration source may add. */
+  async storageHeadroom(teamId: string): Promise<number | null> {
+    return this.quota.storageHeadroomBytes(teamId);
+  }
+
+  /** The bucket's own file size limit in bytes, or null when it has none. */
+  async bucketFileSizeLimit(projectId: string, bucketName: string): Promise<number | null> {
+    return (await this.limits?.get(projectId, bucketName))?.fileSizeLimit ?? null;
+  }
+
+  /** Removes what an interrupted streamed upload left behind (multipart parts); best effort, the object is untouched. */
+  async discardIncompleteUpload(projectId: string, bucketName: string, path: string): Promise<void> {
+    const project = await this.assertProjectAccess(projectId, undefined);
+    const minioBucket = await this.ownedBucket(project, bucketName);
+    await this.client.removeIncompleteUpload(minioBucket, path.replace(/^\/+/, ''));
+  }
+
   async uploadObjectStream(
     projectId: string,
     userId: string | undefined,

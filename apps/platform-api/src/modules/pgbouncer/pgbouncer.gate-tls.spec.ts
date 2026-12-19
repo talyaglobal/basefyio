@@ -67,7 +67,7 @@ describe('gate-tls.json (DB_TLS_HOST_SUFFIX with PGBOUNCER_GATE_RULES)', () => {
   it('holds each project server certificate and decrypted key, mode 0600, and never a CA key', async () => {
     const { dir, select } = await run({ 'dbTls.hostSuffix': SUFFIX, 'pgbouncer.gateRules': true });
     expect(select.dbCertificate).toEqual({ select: { host: true, leafCertPem: true, leafKeyEnc: true } });
-    expect(select.infrastructure).toEqual({ select: { id: true } });
+    expect(select.infrastructure).toEqual({ select: { id: true, pgContainerHost: true, pgContainerPort: true } });
     const path = join(dir, 'gate-tls.json');
     expect(statSync(path).mode & 0o777).toBe(0o600);
     const text = readFileSync(path, 'utf8');

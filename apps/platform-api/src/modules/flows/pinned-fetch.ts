@@ -25,7 +25,7 @@ export function responseBytes(data: unknown): Uint8Array {
 
 export function createPinnedFetch(
   resolve: (url: string) => Promise<SafeAddress> = resolveSafeUrl,
-  opts: { maxResponseBytes?: number; timeoutMs?: number } = {},
+  opts: { maxResponseBytes?: number; timeoutMs?: number; wallMs?: number } = {},
 ): typeof fetch {
   const pinnedFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const req = typeof input === 'object' && 'url' in input && !(input instanceof URL) ? (input as Request) : null;
@@ -46,8 +46,15 @@ export function createPinnedFetch(
       throw new TypeError('unsupported request body');
     }
 
-    const signal = (init?.signal ?? req?.signal ?? undefined) as AbortSignal | undefined;
-    if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+    const callerSignal = (init?.signal ?? req?.signal ?? undefined) as AbortSignal | undefined;
+    if (callerSignal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+    // A wall-clock limit when the caller asks for one, on top of the inactivity timeout: a server that keeps
+    // sending a little at a time never trips the latter.
+    const signal = opts.wallMs
+      ? callerSignal
+        ? AbortSignal.any([callerSignal, AbortSignal.timeout(opts.wallMs)])
+        : AbortSignal.timeout(opts.wallMs)
+      : callerSignal;
     const pinned = await resolve(url);
     const res = await axios.request({
       url,

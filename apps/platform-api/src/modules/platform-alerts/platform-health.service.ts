@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { PlatformAlertsService } from './platform-alerts.service';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { isComputeClusterHost } from '../infrastructure/compute/cnpg-cluster';
 
 /**
  * A daily check that the platform's own records still match reality.
@@ -55,6 +56,8 @@ interface LiveProject {
   dbPort: number;
   keycloakRealm: string;
   status: string;
+  /** The dedicated instance's admin login; null on the shared cluster. */
+  infrastructure?: { pgAdminUser: string | null; pgAdminPassword: string | null } | null;
 }
 
 function nameList(projects: Array<{ name: string; slug: string }>, limit = NAMES_IN_ALERT): string {
@@ -89,11 +92,13 @@ export class PlatformHealthService {
           dbPort: true,
           keycloakRealm: true,
           status: true,
+          infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } },
         },
       })) as LiveProject[];
       if (projects.length === 0) return;
 
       await this.checkDatabases(projects);
+      await this.checkDedicatedDatabases(projects);
       await this.checkRealms(projects);
       await this.checkBackups(projects);
     } catch (err: any) {
@@ -148,6 +153,66 @@ export class PlatformHealthService {
         `Either finish provisioning them or move them out of the live statuses.`,
       metadata: { projects: missing.map((p) => ({ id: p.id, name: p.name, slug: p.slug, dbName: p.dbName })) },
     });
+  }
+
+  /**
+   * Dedicated compute (a CNPG cluster per project): each ACTIVE project's database must exist on
+   * its own instance, read with that instance's admin login. An instance that does not answer is
+   * reported as unreachable, never as a missing database. Projects on Docker containers and on
+   * the shared cluster are not touched here; with no dedicated cluster nothing runs at all.
+   */
+  private async checkDedicatedDatabases(projects: LiveProject[]): Promise<void> {
+    const dedicated = projects.filter(
+      (p) => p.status === 'ACTIVE' && isComputeClusterHost(p.dbHost) && p.infrastructure?.pgAdminUser && p.infrastructure?.pgAdminPassword,
+    );
+    if (dedicated.length === 0) return;
+    const missing: LiveProject[] = [];
+    const unreachable: LiveProject[] = [];
+    for (const p of dedicated) {
+      let present: Set<string>;
+      try {
+        present = await this.listDatabasesOn({
+          host: p.dbHost,
+          port: p.dbPort,
+          user: p.infrastructure!.pgAdminUser!,
+          password: p.infrastructure!.pgAdminPassword!,
+        });
+      } catch (err: any) {
+        this.logger.warn(`Dedicated instance of ${p.slug} did not answer: ${err?.message ?? err}`);
+        unreachable.push(p);
+        continue;
+      }
+      if (!present.has(p.dbName)) missing.push(p);
+    }
+    if (missing.length === 0) await this.alerts.resolve('dedicated_database_missing');
+    else
+      await this.alerts.raise({
+        kind: 'dedicated_database_missing',
+        severity: 'critical',
+        title: `${missing.length} project${missing.length === 1 ? ' has' : 's have'} no database on its dedicated instance: ${nameList(missing, NAMES_IN_TITLE)}`,
+        detail: `The instance answers but the database the record names is not on it: ${nameList(missing)}.`,
+        metadata: { projects: missing.map((p) => ({ id: p.id, name: p.name, slug: p.slug, dbName: p.dbName, host: p.dbHost })) },
+      });
+    if (unreachable.length === 0) await this.alerts.resolve('dedicated_compute_unhealthy');
+    else
+      await this.alerts.raise({
+        kind: 'dedicated_compute_unhealthy',
+        severity: 'critical',
+        title: `${unreachable.length} dedicated database instance${unreachable.length === 1 ? ' does' : 's do'} not answer: ${nameList(unreachable, NAMES_IN_TITLE)}`,
+        detail: `These ACTIVE projects run on their own instance and it refused or timed out: ${nameList(unreachable)}.`,
+        metadata: { projects: unreachable.map((p) => ({ id: p.id, name: p.name, slug: p.slug, host: p.dbHost })) },
+      });
+  }
+
+  /** The database names on one server (verified TLS through platformPgSsl). Replaced in tests. */
+  protected async listDatabasesOn(login: { host: string; port: number; user: string; password: string }): Promise<Set<string>> {
+    const pool = new Pool({ ...login, ssl: platformPgSsl(login.host), database: 'postgres', max: 1, connectionTimeoutMillis: 10_000 });
+    try {
+      const { rows } = await pool.query<{ datname: string }>('SELECT datname FROM pg_database');
+      return new Set(rows.map((r) => r.datname));
+    } finally {
+      await pool.end().catch(() => undefined);
+    }
   }
 
   /** Every live project's Keycloak realm must exist, or nobody can sign in to it. */
