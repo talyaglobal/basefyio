@@ -41,6 +41,7 @@ jobs:
   test-api:
     name: Platform API — lint + test
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     # The Data Engine vector suite (data-vector.mongo.spec.ts) runs against the
     # MongoDB version production runs; without MONGO_TEST_URL it is skipped.
