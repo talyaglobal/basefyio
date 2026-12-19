@@ -1067,7 +1067,10 @@ action `custom_domain.released`).
 |---|---|---|---|
 | POST | `/api/projects/:id/branches` | session · token `projects:write` | `{ name, dataMode?: "schema"\|"full" }` — create a branch of this project |
 | GET | `/api/projects/:id/branches` | session · token `projects:read` | the project's branches |
-| DELETE | `/api/projects/:id/branches/:branchId` | session · token `projects:write` | move a branch to the trash |
+| GET | `/api/projects/:id/branches/:branchId/schema-diff` | session · token `projects:read` | read-only schema comparison of the branch with its parent |
+| POST | `/api/projects/:id/branches/:branchId/reset` | session · token `projects:write` | `{ confirm: <branch name> }` — recreate the branch from the parent; the old one goes to the trash |
+| POST | `/api/projects/:id/branches/:branchId/retry` | session · token `projects:write` | set a branch whose setup failed up again (same name and data mode) |
+| DELETE | `/api/projects/:id/branches/:branchId` | session · token `projects:write` | move a branch to the trash (a branch whose setup failed is removed outright) |
 
 A preview branch is a separate project in the same team whose database is populated from the
 parent: `schema` (default) copies tables, functions and policies; `full` also copies every row and
@@ -1078,10 +1081,26 @@ relational projects on the shared cluster can be branched; the plan must include
 otherwise). Branches do not count against the plan's project quota.
 
 Create answers `{ project: { id, name, slug, status, teamId, createdAt }, previewBranch: {
-parentProjectId, parentName, parentSlug, branchName, dataMode, syncStatus, syncError } }` at once;
-the copy runs in the background and `syncStatus` moves from `pending` to `ready` or `failed`. The
-list answers `[{ id, name, slug, status, branchName, dataMode, syncStatus, syncError, createdAt,
-createdBy }]`. Delete answers `{ "message": "Preview branch moved to trash" }`.
+parentProjectId, parentName, parentSlug, branchName, dataMode, syncStatus, syncError } }` as soon
+as the branch row exists. With async create on (`PROJECT_ASYNC_CREATE`), `status` is
+`PROVISIONING`: the branch's database and auth realm are set up in the background (usually 20 to 60
+seconds), the branch turns `ACTIVE`, and then the copy runs and `syncStatus` moves from `pending` to
+`ready`, `partial` or `failed`. A setup that has not finished after 5 minutes, whichever step hangs,
+or that fails, leaves the branch `FAILED` with the reason in `setup.error` and `syncError`, and
+everything created for it is removed; a branch whose server restarted mid-setup is failed the same
+way after 7 minutes. `pg_dump` and `pg_restore` each get `BRANCH_COPY_TIMEOUT_MS` (default 30
+minutes) before the copy is failed. With the switch off, create waits for the setup as before.
+
+The list answers `[{ id, name, slug, status, branchName, dataMode, syncStatus, syncError, createdAt,
+createdBy, setup: { status, startedAt, finishedAt, error, steps: [{ key, label, state }] } }]`.
+Delete answers `{ "message": "Preview branch moved to trash" }`; a branch still `PROVISIONING`
+answers 409 until its setup has finished or failed. Retry is for `FAILED` branches only (409
+otherwise): the failed row is removed and the branch created again with new resource names, so
+the answer is the create answer plus `previousBranchId`. Reset needs the branch name in `confirm`
+(400 otherwise), refuses while the branch is being set up or copied (409), moves the branch to the
+trash and creates it again; if the new one cannot start, the error says that the old one is in the
+trash, restorable for 24 hours. The generic `POST /api/projects/:id/provisioning/retry` answers 409
+`BRANCH_RETRY_ON_PARENT` for a branch.
 
 ## Platform audit log (root console)
 

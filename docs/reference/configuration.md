@@ -731,6 +731,7 @@ these is passed by either compose file today; use an override.
 | `BACKUP_VERIFY_REPLAY_PASSWORD` | unset | no / no | Password of `BACKUP_VERIFY_REPLAY_USER`. |
 | `BRANCH_LIMIT_PER_PROJECT` | `3` | no / no | Live preview branches per project. |
 | `BRANCH_MAX_DB_MB` | `2048` | no / no | Largest parent database a full-data branch may copy; larger ones need a schema-only branch. |
+| `BRANCH_COPY_TIMEOUT_MS` | `1800000` | no / no | Time allowed for each of `pg_dump` and `pg_restore` when a branch is copied; past it the copy is marked failed. |
 
 ## Integrations
 

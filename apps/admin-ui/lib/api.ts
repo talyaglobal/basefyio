@@ -1926,6 +1926,13 @@ export const api = {
     branchSchemaDiff(projectId: string, branchId: string) {
       return request<BranchSchemaDiff>(`/projects/${projectId}/branches/${branchId}/schema-diff`);
     },
+    /** Set a branch whose setup failed up again under the same name and data mode (#297). */
+    retryBranch(projectId: string, branchId: string) {
+      return request<PreviewBranchCreateResponse & { previousBranchId: string }>(
+        `/projects/${projectId}/branches/${branchId}/retry`,
+        { method: 'POST' },
+      );
+    },
     /** Recreate a branch from its parent; the old branch goes to the trash. `confirm` repeats the branch name. */
     resetBranch(projectId: string, branchId: string, confirm: string) {
       return request<PreviewBranchCreateResponse & { previousBranchId: string }>(

@@ -30,6 +30,18 @@ export const PROVISIONING_DEDUPE_WINDOW_MS = PROVISIONING_STUCK_AFTER_MS;
 export const PROVISIONING_STUCK_MESSAGE =
   'Setup did not finish within 10 minutes. Everything created for it was removed. Retry or delete the project.';
 
+/**
+ * Preview branches (#178, #297): the replica running a branch setup fails it after this long,
+ * whichever step hangs. A normal setup takes 20 to 60 seconds.
+ */
+export const BRANCH_SETUP_DEADLINE_MS = 5 * 60_000;
+
+/** The sweep fails a branch still PROVISIONING after this long (its replica went away). */
+export const BRANCH_STUCK_AFTER_MS = BRANCH_SETUP_DEADLINE_MS + 2 * 60_000;
+
+export const BRANCH_STUCK_MESSAGE =
+  'Branch setup was interrupted (the server restarted while it ran). Everything created for it was removed. Retry or delete the branch.';
+
 export interface ProvisioningStepRecord {
   state: ProvisioningStepState;
   startedAt?: string;

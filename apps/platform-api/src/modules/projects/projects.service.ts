@@ -109,6 +109,8 @@ import {
   withStep,
   PROVISIONING_DEDUPE_WINDOW_MS,
   PROVISIONING_STUCK_MESSAGE,
+  BRANCH_STUCK_AFTER_MS,
+  BRANCH_STUCK_MESSAGE,
   type ProvisioningStateDoc,
   type ProvisioningStepKey,
   type ProvisioningStepState,
@@ -150,6 +152,30 @@ interface ProjectCreatePlan {
   dbPort: number;
   /** Start with the Functions switch on (platform flag functions_default_on_for_new_projects, Stage 19). */
   functionsOn?: boolean;
+}
+
+/**
+ * Extra rules for one background setup. A preview branch (#178, #297) sets both: the setup is
+ * failed after `deadlineMs` whatever step hangs, and `onActive` starts the copy from the parent
+ * once the row is ACTIVE.
+ */
+interface BackgroundProvisioningOptions {
+  deadlineMs?: number;
+  onActive?: (projectId: string) => Promise<void>;
+}
+
+/** The setup of a preview branch ran past its deadline; `step` names what was still running. */
+export class ProvisioningDeadlineError extends Error {
+  constructor(
+    readonly deadlineMs: number,
+    readonly runningSteps: string[],
+  ) {
+    super(
+      `Branch setup did not finish within ${Math.round(deadlineMs / 60_000)} minute(s)` +
+        (runningSteps.length ? ` (still running: ${runningSteps.join(', ')})` : '') +
+        '. Everything created for it is removed. Retry or delete the branch.',
+    );
+  }
 }
 
 /** A dedicated Postgres container, held until the project row exists. */
@@ -904,15 +930,61 @@ export class ProjectsService implements OnApplicationBootstrap {
     return { project, accepted: true };
   }
 
+  /**
+   * A preview branch, set up like an async create (#178, #297): the cheap checks run now and the
+   * row is saved as PROVISIONING (branch fields included) and returned at once; the database and
+   * realm are set up in the background with a hard deadline. On success the row turns ACTIVE and
+   * `onActive` starts the copy from the parent; on failure or past the deadline the row is FAILED
+   * with the reason (also in `branchSyncStatus`/`branchSyncError`) and everything created for it
+   * is removed. A branch never counts toward the plan, so no usage counter moves.
+   */
+  async createBranchAsync(
+    dto: CreateProjectDto & { teamId: string },
+    userId: string,
+    branch: ProjectBranchOption,
+    opts: { deadlineMs: number; onActive: (projectId: string) => Promise<void> },
+  ) {
+    const timer = this.createTimer();
+    let plan: ProjectCreatePlan;
+    try {
+      plan = await this.planProjectCreate(dto, userId, 'BRANCH', { branch }, timer);
+    } catch (err) {
+      this.logger.log(timer.summary('project-create timings (branch, refused)'));
+      throw err;
+    }
+    const state = initialProvisioningState(new Date(), { replica: hostname() });
+    const placeholder = () => `provisioning_${randomBytes(24).toString('hex')}`;
+    const project = await timer.step('project_row', () =>
+      this.prisma.project.create({
+        data: {
+          ...this.projectRowData(plan),
+          status: 'PROVISIONING',
+          anonKey: placeholder(),
+          serviceKey: placeholder(),
+          provisioningState: state as any,
+        },
+      }),
+    );
+    this.publishProjectEvent(project, userId, 'created', { status: 'PROVISIONING' }).catch(() => undefined);
+    this.logger.log(`Preview branch "${project.name}" accepted for async setup (${project.id})`);
+    this.startBackgroundProvisioning(plan, state, timer, opts);
+    return project;
+  }
+
   /** Projects this replica is setting up right now. */
   private readonly provisioningInflight = new Set<string>();
 
   /** Resolves when every background setup of this replica has settled (tests, shutdown). */
   private provisioningRuns = new Map<string, Promise<void>>();
 
-  private startBackgroundProvisioning(plan: ProjectCreatePlan, state: ProvisioningStateDoc, timer: StepTimer): void {
+  private startBackgroundProvisioning(
+    plan: ProjectCreatePlan,
+    state: ProvisioningStateDoc,
+    timer: StepTimer,
+    opts: BackgroundProvisioningOptions = {},
+  ): void {
     this.provisioningInflight.add(plan.projectId);
-    const run = this.runBackgroundProvisioning(plan, state, timer)
+    const run = this.runBackgroundProvisioning(plan, state, timer, opts)
       .catch((err: any) =>
         this.logger.error(`Async setup of ${plan.projectId} ended with an error: ${err?.message ?? err}`, err?.stack),
       )
@@ -933,6 +1005,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     plan: ProjectCreatePlan,
     initial: ProvisioningStateDoc,
     timer: StepTimer,
+    opts: BackgroundProvisioningOptions = {},
   ): Promise<void> {
     const id = plan.projectId;
     let doc = initial;
@@ -957,13 +1030,43 @@ export class ProjectsService implements OnApplicationBootstrap {
     };
 
     let res: ProvisionedResources;
+    const work = this.provisionProjectResources(plan, timer, (step, to) => void save(withStep(doc, step, to, new Date())));
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
-      res = await this.provisionProjectResources(plan, timer, (step, to) => void save(withStep(doc, step, to, new Date())));
+      res = opts.deadlineMs
+        ? await Promise.race([
+            work,
+            new Promise<never>((_, reject) => {
+              deadline = setTimeout(() => {
+                const running = Object.entries(doc.steps)
+                  .filter(([, s]) => s?.state === 'running')
+                  .map(([k]) => k);
+                reject(new ProvisioningDeadlineError(opts.deadlineMs!, running));
+              }, opts.deadlineMs);
+              (deadline as any).unref?.();
+            }),
+          ])
+        : await work;
     } catch (err) {
       // provisionProjectResources removed everything it created before it threw.
       await writes;
       await this.markProvisioningFailed(plan, doc, err);
+      if (err instanceof ProvisioningDeadlineError) {
+        // The finished sub-steps are in the summary; whatever is missing from it is what hung.
+        this.logger.error(`Setup of ${id} passed its deadline: ${err.message}. ${timer.summary('steps finished so far')}`);
+        // The setup goes on behind the deadline. If it still succeeds, what it created has no
+        // row to belong to and is removed; if it fails, it rolled itself back already.
+        void work.then(
+          (late) =>
+            this.rollbackProvisioned(plan, late).catch((e: any) =>
+              this.logger.warn(`Late rollback of ${id} failed: ${e?.message ?? e}`),
+            ),
+          () => undefined,
+        );
+      }
       return;
+    } finally {
+      if (deadline) clearTimeout(deadline);
     }
 
     await save(withStep(doc, 'api', 'running', new Date()));
@@ -1001,6 +1104,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       timer,
       { publishCreated: false },
     );
+
+    if (opts.onActive) {
+      // Not awaited: a branch copy can run for many minutes and is tracked on its own row.
+      void opts.onActive(id).catch((err: any) =>
+        this.logger.error(`After-setup step of ${id} failed: ${err?.message ?? err}`),
+      );
+    }
   }
 
   /** Removes a finished setup that has no row to belong to: the realm, then the database side. */
@@ -1010,11 +1120,19 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async markProvisioningFailed(
-    plan: { projectId: string; teamId: string; userId: string; normalizedName: string; slug: string },
+    plan: {
+      projectId: string;
+      teamId: string;
+      userId: string;
+      normalizedName: string;
+      slug: string;
+      branch?: ProjectBranchOption;
+    },
     doc: ProvisioningStateDoc,
     err: unknown,
   ): Promise<void> {
-    const message = provisioningErrorMessage(err);
+    const message =
+      err instanceof ProvisioningDeadlineError ? err.message.slice(0, 300) : provisioningErrorMessage(err);
     this.logger.error(`Async setup of "${plan.normalizedName}" (${plan.projectId}) failed: ${(err as any)?.message ?? err}`);
     const { count } = await this.prisma.project.updateMany({
       where: { id: plan.projectId, status: 'PROVISIONING' },
@@ -1022,11 +1140,13 @@ export class ProjectsService implements OnApplicationBootstrap {
         status: 'FAILED',
         provisioningError: message,
         provisioningState: failedState(doc, message, new Date()) as any,
+        // A branch list reads the copy status: a branch whose setup failed never copies.
+        ...(plan.branch ? { branchSyncStatus: 'failed', branchSyncError: message } : {}),
       },
     });
     if (count === 0) return;
-    // A failed project does not hold a plan slot.
-    this.usageService.decrementProjectCount(plan.teamId).catch(() => {});
+    // A failed project does not hold a plan slot; a branch never held one.
+    if (!plan.branch) this.usageService.decrementProjectCount(plan.teamId).catch(() => {});
     this.publishProjectEvent(
       { id: plan.projectId, name: plan.normalizedName, slug: plan.slug, teamId: plan.teamId },
       plan.userId,
@@ -1059,6 +1179,7 @@ export class ProjectsService implements OnApplicationBootstrap {
           status: true,
           updatedAt: true,
           provisioningState: true,
+          parentProjectId: true,
         },
         take: 100,
       });
@@ -1068,14 +1189,19 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     let swept = 0;
     for (const row of rows) {
-      if (!isProvisioningStuck(row, now)) continue;
+      // A branch has its own, shorter deadline on the replica that runs it; the sweep only
+      // catches a branch whose replica went away (a restart or a deploy mid-setup).
+      const isBranch = !!row.parentProjectId;
+      if (!isProvisioningStuck(row, now, isBranch ? BRANCH_STUCK_AFTER_MS : undefined)) continue;
       const doc = parseProvisioningState(row.provisioningState) ?? initialProvisioningState(row.updatedAt);
+      const message = isBranch ? BRANCH_STUCK_MESSAGE : PROVISIONING_STUCK_MESSAGE;
       const { count } = await this.prisma.project.updateMany({
         where: { id: row.id, status: 'PROVISIONING' },
         data: {
           status: 'FAILED',
-          provisioningError: PROVISIONING_STUCK_MESSAGE,
-          provisioningState: failedState(doc, PROVISIONING_STUCK_MESSAGE, now) as any,
+          provisioningError: message,
+          provisioningState: failedState(doc, message, now) as any,
+          ...(isBranch ? { branchSyncStatus: 'failed', branchSyncError: message } : {}),
         },
       });
       if (count === 0) continue;
@@ -1083,7 +1209,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       this.logger.warn(`Provisioning sweep: "${row.name}" (${row.id}) was stuck; marked FAILED, removing its resources`);
       await this.deleteProjectRealm(row.keycloakRealm);
       await this.dropProvisionedDatabase(row, row.dbReadonlyUser);
-      this.usageService.decrementProjectCount(row.teamId).catch(() => {});
+      if (!isBranch) this.usageService.decrementProjectCount(row.teamId).catch(() => {});
       if (row.createdBy) {
         this.publishProjectEvent(row, row.createdBy, 'updated', { status: 'FAILED' }).catch(() => undefined);
       }
@@ -1113,6 +1239,14 @@ export class ProjectsService implements OnApplicationBootstrap {
       throw new ConflictException({
         code: 'PROJECT_NOT_FAILED',
         message: row.status === 'PROVISIONING' ? 'The project is still being set up.' : 'Only a project whose setup failed can be retried.',
+      });
+    }
+    // A branch is set up as a branch (its own realm defaults, no plan slot, a copy from the
+    // parent afterwards): this generic path would make it an ordinary empty project.
+    if (row.parentProjectId) {
+      throw new ConflictException({
+        code: 'BRANCH_RETRY_ON_PARENT',
+        message: "Retry a preview branch from its parent project's Branches page.",
       });
     }
     const role = await this.assertTeamMember(row.teamId, userId);
@@ -3713,6 +3847,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
       database: sanitizedDb,
+      connectionTimeoutMillis: 10_000,
     });
     const projectClient = await projectPool.connect();
     try {
@@ -3893,6 +4028,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
       database: 'postgres',
+      // An unreachable server fails the step instead of holding it until the OS gives up.
+      connectionTimeoutMillis: 10_000,
     });
   }
 
@@ -4052,6 +4189,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
       database: sanitizedDb,
+      connectionTimeoutMillis: 10_000,
     });
     try {
       await this.runRlsBootstrap(pool, sanitizedUser, flags);

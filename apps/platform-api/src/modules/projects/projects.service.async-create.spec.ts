@@ -1,7 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { ProjectsController } from './projects.controller';
-import { initialProvisioningState, PROVISIONING_STUCK_MESSAGE } from './project-provisioning-state';
+import { BRANCH_STUCK_MESSAGE, initialProvisioningState, PROVISIONING_STUCK_MESSAGE } from './project-provisioning-state';
 import { wantsAsyncCreate } from './project-async-create';
 
 /**
@@ -350,5 +350,131 @@ describe('ProjectsController POST /projects (#331)', () => {
     expect(wantsAsyncCreate('0', undefined)).toBe(false);
     expect(wantsAsyncCreate(undefined, false)).toBe(false);
     expect(wantsAsyncCreate(['1'], undefined)).toBe(false);
+  });
+});
+
+describe('ProjectsService.createBranchAsync (#178, #297)', () => {
+  const BRANCH = { parentProjectId: 'parent', branchName: 'pr-42', dataMode: 'schema' as const };
+  const BRANCH_DTO = { teamId: TEAM, name: 'Shop [pr-42]' } as any;
+  beforeAll(() => {
+    process.env.ORG_PERMISSIONS_ENFORCED = 'off';
+  });
+
+  it('answers with a PROVISIONING branch row at once, sets it up, then starts the copy', async () => {
+    const { svc, log, updates } = build();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    svc.createDatabase = jest.fn(async () => {
+      await gate;
+      log.push('createDatabase');
+    });
+    const onActive = jest.fn(async () => void log.push('copy'));
+    const row = await svc.createBranchAsync(BRANCH_DTO, 'u1', BRANCH, { deadlineMs: 60_000, onActive });
+    expect(row.status).toBe('PROVISIONING');
+    expect(row).toMatchObject({ parentProjectId: 'parent', branchName: 'pr-42', branchSyncStatus: 'pending', importSource: 'BRANCH' });
+    expect(log).not.toContain('createDatabase');
+    expect(onActive).not.toHaveBeenCalled();
+
+    release();
+    await svc.provisioningRunFor(row.id);
+    expect(updates.some((u) => u.data.status === 'ACTIVE')).toBe(true);
+    expect(onActive).toHaveBeenCalledWith(row.id);
+    expect(log.indexOf('copy')).toBeGreaterThan(log.indexOf('createDatabase'));
+    // A branch never holds a plan slot and gets no default extensions (it copies its parent's).
+    expect(svc.usageService.incrementProjectCount).not.toHaveBeenCalled();
+    expect(svc.quota.assertCanCreateProject).not.toHaveBeenCalled();
+    expect(svc.provisioning.installDefaultExtensions).not.toHaveBeenCalled();
+  });
+
+  it('fails a setup that hangs past the deadline with a clear reason, then removes what finishes late', async () => {
+    const { svc, log, updates } = build();
+    let release!: () => void;
+    const hung = new Promise<void>((r) => (release = r));
+    svc.createDatabase = jest.fn(async () => {
+      await hung;
+      log.push('createDatabase');
+    });
+    const onActive = jest.fn(async () => undefined);
+    const row = await svc.createBranchAsync(BRANCH_DTO, 'u1', BRANCH, { deadlineMs: 30, onActive });
+    await svc.provisioningRunFor(row.id);
+
+    const failed = updates.find((u) => u.data.status === 'FAILED')!;
+    expect(failed.where).toEqual({ id: row.id, status: 'PROVISIONING' });
+    expect(failed.data.provisioningError).toMatch(/did not finish within .*still running: database/);
+    expect(failed.data.branchSyncStatus).toBe('failed');
+    expect(failed.data.branchSyncError).toBe(failed.data.provisioningError);
+    expect(failed.data.provisioningState.steps.database.state).toBe('failed');
+    expect(svc.usageService.decrementProjectCount).not.toHaveBeenCalled();
+    expect(onActive).not.toHaveBeenCalled();
+
+    // The hung step finishes after all: nothing it created may survive without a row.
+    release();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(log).toEqual(expect.arrayContaining(['deleteRealm:bf-shop_x1', 'dropDatabase:kb_db1']));
+    expect(updates.some((u) => u.data.status === 'ACTIVE')).toBe(false);
+  });
+
+  it('marks a failed branch setup on the copy status too and gives no plan slot back', async () => {
+    const { svc, updates } = build();
+    svc.keycloak.createClients = jest.fn(async () => {
+      throw new Error('keycloak 502');
+    });
+    const row = await svc.createBranchAsync(BRANCH_DTO, 'u1', BRANCH, { deadlineMs: 60_000, onActive: jest.fn() });
+    await svc.provisioningRunFor(row.id);
+    const failed = updates.find((u) => u.data.status === 'FAILED')!;
+    expect(failed.data).toMatchObject({ branchSyncStatus: 'failed' });
+    expect(failed.data.branchSyncError).toMatch(/keycloak 502/);
+    expect(svc.usageService.decrementProjectCount).not.toHaveBeenCalled();
+  });
+
+  it('runs the cheap checks first: a refused plan creates no row', async () => {
+    const { svc } = build();
+    svc.keycloak.assertHealthy = jest.fn(async () => {
+      throw new Error('Keycloak is unavailable');
+    });
+    await expect(
+      svc.createBranchAsync(BRANCH_DTO, 'u1', BRANCH, { deadlineMs: 60_000, onActive: jest.fn() }),
+    ).rejects.toThrow('Keycloak is unavailable');
+    expect(svc.prisma.project.create).not.toHaveBeenCalled();
+  });
+
+  it('the sweep fails a branch whose replica went away sooner, without touching the plan count', async () => {
+    const now = new Date('2026-12-07T12:00:00Z');
+    const { svc, updates, log } = build();
+    const branchRow = (id: string, minAgo: number) => ({
+      id,
+      name: id,
+      slug: id,
+      teamId: TEAM,
+      createdBy: 'u1',
+      keycloakRealm: `bf-${id}`,
+      dbName: `kb_${id}`,
+      dbUser: `kb_user_${id}`,
+      dbReadonlyUser: null,
+      status: 'PROVISIONING',
+      parentProjectId: 'parent',
+      updatedAt: new Date(now.getTime() - minAgo * 60_000),
+      provisioningState: initialProvisioningState(new Date(now.getTime() - minAgo * 60_000)),
+    });
+    svc.prisma.project.findMany = jest.fn(async () => [branchRow('old', 8), branchRow('running', 4)]);
+    await expect(svc.sweepStuckProvisioning(now)).resolves.toBe(1);
+    expect(updates).toHaveLength(1);
+    expect(updates[0].where).toEqual({ id: 'old', status: 'PROVISIONING' });
+    expect(updates[0].data).toMatchObject({
+      status: 'FAILED',
+      provisioningError: BRANCH_STUCK_MESSAGE,
+      branchSyncStatus: 'failed',
+      branchSyncError: BRANCH_STUCK_MESSAGE,
+    });
+    expect(log).toEqual(expect.arrayContaining(['deleteRealm:bf-old', 'dropDatabase:kb_old']));
+    expect(svc.usageService.decrementProjectCount).not.toHaveBeenCalled();
+  });
+
+  it('the generic retry refuses a branch row (it would come back as an ordinary empty project)', async () => {
+    const { svc } = build();
+    svc.prisma.project.findFirst = jest.fn(async () => ({ id: 'b1', teamId: TEAM, status: 'FAILED', parentProjectId: 'parent' }));
+    await expect(svc.retryProvisioning('b1', 'u1')).rejects.toMatchObject({
+      response: { code: 'BRANCH_RETRY_ON_PARENT' },
+    });
   });
 });

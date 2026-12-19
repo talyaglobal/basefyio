@@ -1484,6 +1484,8 @@ export interface PreviewBranchListItem {
   syncError: string | null;
   createdAt: string;
   createdBy: string | null;
+  /** Setup of the branch's database and realm (#297): steps while PROVISIONING, the reason when FAILED. Absent on older API. */
+  setup?: ProjectProvisioning;
 }
 
 export interface PreviewBranchCreateResponse {

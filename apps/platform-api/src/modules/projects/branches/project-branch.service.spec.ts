@@ -227,6 +227,56 @@ describe('ProjectBranchService.createPreviewBranch — happy path', () => {
   });
 });
 
+describe('ProjectBranchService.createPreviewBranch — async setup (#178, #297)', () => {
+  it('answers with the PROVISIONING row and starts the copy only once the setup is ACTIVE', async () => {
+    const { svc, projectsService } = fakes();
+    const provisioning = { ...branchRow, status: 'PROVISIONING' };
+    let onActive!: (id: string) => Promise<void>;
+    (projectsService as any).isAsyncCreateEnabled = () => true;
+    (projectsService as any).createBranchAsync = jest.fn(async (_dto: any, _u: string, _b: any, opts: any) => {
+      onActive = opts.onActive;
+      return provisioning;
+    });
+    const populate = jest.spyOn(svc, 'populateBranchById').mockResolvedValue(undefined);
+
+    const out = await svc.createPreviewBranch('parent', 'u1', { name: 'pr-42' });
+    expect(projectsService.create).not.toHaveBeenCalled();
+    expect((projectsService as any).createBranchAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Shop [pr-42]', teamId: 't1' }),
+      'u1',
+      { parentProjectId: 'parent', branchName: 'pr-42', dataMode: 'schema' },
+      expect.objectContaining({ deadlineMs: 5 * 60_000 }),
+    );
+    expect(out.project.status).toBe('PROVISIONING');
+    expect(populate).not.toHaveBeenCalled();
+
+    await onActive('child');
+    expect(populate).toHaveBeenCalledWith('parent', 'child', 'schema', 'u1');
+  });
+
+  it('copies into an ACTIVE branch from the parent as it is now', async () => {
+    const { svc, prisma } = fakes();
+    prisma.project.findUnique.mockImplementation(async ({ where }: any) => (where.id === 'parent' ? parentRow : branchRow));
+    const populate = jest.spyOn(svc, 'populateBranch').mockResolvedValue(undefined);
+    await svc.populateBranchById('parent', 'child', 'full', 'u1');
+    expect(populate).toHaveBeenCalledWith(parentRow, branchRow, 'full', 'u1');
+  });
+
+  it('fails the copy with a reason when the parent was deleted during the setup', async () => {
+    const { svc, prisma } = fakes();
+    prisma.project.findUnique.mockImplementation(async ({ where }: any) =>
+      where.id === 'parent' ? { ...parentRow, status: 'DELETED' } : branchRow,
+    );
+    const populate = jest.spyOn(svc, 'populateBranch');
+    await svc.populateBranchById('parent', 'child', 'schema', 'u1');
+    expect(populate).not.toHaveBeenCalled();
+    expect(prisma.project.update).toHaveBeenCalledWith({
+      where: { id: 'child' },
+      data: { branchSyncStatus: 'failed', branchSyncError: expect.stringMatching(/parent project was deleted/) },
+    });
+  });
+});
+
 describe('describeIgnoredRestoreErrors (#177)', () => {
   it('stays neutral when every ignored error is an already-exists collision', () => {
     const stderr = 'pg_restore: error: could not execute query: ERROR:  schema "auth" already exists\n';
@@ -401,6 +451,27 @@ describe('ProjectBranchService.populateBranch', () => {
     });
   });
 
+  it('bounds pg_dump and pg_restore and names a copy that ran out of time', async () => {
+    process.env.BRANCH_COPY_TIMEOUT_MS = String(2 * 60_000);
+    try {
+      const { svc, prisma } = fakes();
+      execFileMock.mockImplementation((cmd: string, _a: string[], _o: unknown, cb: (e: any, r?: any) => void) =>
+        cmd === 'pg_restore'
+          ? cb(Object.assign(new Error('killed'), { killed: true, signal: 'SIGTERM', code: null, stderr: '' }))
+          : cb(null, { stdout: '', stderr: '' }),
+      );
+      await svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
+      expect(execFileMock.mock.calls.find((c) => c[0] === 'pg_dump')![2].timeout).toBe(120_000);
+      expect(execFileMock.mock.calls.find((c) => c[0] === 'pg_restore')![2].timeout).toBe(120_000);
+      expect(prisma.project.update.mock.calls[0][0].data).toEqual({
+        branchSyncStatus: 'failed',
+        branchSyncError: 'pg_restore did not finish within 2 minutes',
+      });
+    } finally {
+      delete process.env.BRANCH_COPY_TIMEOUT_MS;
+    }
+  });
+
   describe('pg_dump login (row security)', () => {
     const envKeys = ['POSTGRES_HOST', 'POSTGRES_PORT', 'POSTGRES_USER', 'POSTGRES_PASSWORD'] as const;
     const saved: Record<string, string | undefined> = {};
@@ -463,6 +534,27 @@ describe('ProjectBranchService — list, delete, stale sweep', () => {
     expect(out).toEqual([
       expect.objectContaining({ id: 'child', branchName: 'pr-42', dataMode: 'schema', syncStatus: 'ready', createdAt: '2026-10-20T10:00:00.000Z' }),
     ]);
+    // A ready branch reports its setup as done.
+    expect(out[0].setup).toMatchObject({ status: 'ACTIVE', error: null });
+    expect(out[0].setup.steps.every((s) => s.state === 'done')).toBe(true);
+  });
+
+  it('lists a branch whose setup failed with the reason, and one being set up with its steps', async () => {
+    const { svc, prisma } = fakes();
+    const state = {
+      version: 1,
+      startedAt: '2026-12-19T10:00:00.000Z',
+      attempt: 1,
+      steps: { database: { state: 'done' }, authentication: { state: 'running' }, api: { state: 'pending' } },
+    };
+    prisma.project.findMany.mockResolvedValue([
+      { ...branchRow, id: 'a', status: 'PROVISIONING', provisioningState: state, provisioningError: null },
+      { ...branchRow, id: 'b', status: 'FAILED', provisioningState: state, provisioningError: 'Branch setup did not finish within 5 minute(s).' },
+    ]);
+    const [a, b] = await svc.listPreviewBranches('parent', 'u1');
+    expect(a.setup.steps.map((s) => s.state)).toEqual(['done', 'running', 'pending']);
+    expect(a.setup.startedAt).toBe('2026-12-19T10:00:00.000Z');
+    expect(b.setup).toMatchObject({ status: 'FAILED', error: 'Branch setup did not finish within 5 minute(s).' });
   });
 
   it('deletes through the ordinary project trash and frees the branch name', async () => {

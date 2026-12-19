@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { execFile } from 'child_process';
@@ -26,6 +27,7 @@ import { SchemaDiff, diffSchemas, readSchemaSnapshot } from './branch-schema-dif
 import { BRANCH_NAME_PATTERN, CreatePreviewBranchDto } from './dto/create-preview-branch.dto';
 import { BranchDataMode, BranchSyncStatus, previewBranchOf } from './preview-branch';
 import { platformPgChildEnv, platformPgSsl } from '../../../common/pg/pg-ssl';
+import { BRANCH_SETUP_DEADLINE_MS, PublicProvisioning, publicProvisioning } from '../project-provisioning-state';
 
 const execFileAsync = promisify(execFile);
 
@@ -46,6 +48,8 @@ export interface PreviewBranchListItem {
   syncError: string | null;
   createdAt: string;
   createdBy: string | null;
+  /** The setup of the branch's database and realm (#297): steps while PROVISIONING, the reason when FAILED. */
+  setup: PublicProvisioning;
 }
 
 interface DbTarget {
@@ -81,6 +85,11 @@ export class ProjectBranchService {
 
   get maxDbBytesForFullCopy(): number {
     return envInt('BRANCH_MAX_DB_MB', 2048) * 1024 * 1024;
+  }
+
+  /** Time allowed for each of pg_dump and pg_restore; past it the copy is failed with that reason. */
+  get copyTimeoutMs(): number {
+    return envInt('BRANCH_COPY_TIMEOUT_MS', 30 * 60_000);
   }
 
   // ── Create ─────────────────────────────────────────────────────────────────
@@ -152,21 +161,27 @@ export class ProjectBranchService {
     }
 
     const name = `${parent.name} [${branchName}]`.slice(0, 64);
-    const branch = await this.projectsService.create(
-      {
-        name,
-        description: `Preview branch "${branchName}" of ${parent.name}`,
-        teamId: parent.teamId,
-        // A parent with row-level security on new tables gets a branch with the same trigger.
-        // Only ever tightens: without it the branch keeps the defaults for new projects.
-        ...(parent.rlsOnNewTables
-          ? { dataAccess: { ...newProjectDataAccess(), rlsOnNewTables: true } }
-          : {}),
-      },
-      userId,
-      'BRANCH',
-      { branch: { parentProjectId: parentId, branchName, dataMode } },
-    );
+    const createDto = {
+      name,
+      description: `Preview branch "${branchName}" of ${parent.name}`,
+      teamId: parent.teamId,
+      // A parent with row-level security on new tables gets a branch with the same trigger.
+      // Only ever tightens: without it the branch keeps the defaults for new projects.
+      ...(parent.rlsOnNewTables
+        ? { dataAccess: { ...newProjectDataAccess(), rlsOnNewTables: true } }
+        : {}),
+    };
+    const branchOpt = { parentProjectId: parentId, branchName, dataMode };
+    // #178/#297: the request answers once the row exists (status PROVISIONING); the database and
+    // realm are set up in the background with a deadline, then the copy starts. The old path held
+    // the request for the whole setup, so a hung step looked like a dialog that silently gave up.
+    const async = this.projectsService.isAsyncCreateEnabled?.() === true;
+    const branch = async
+      ? await this.projectsService.createBranchAsync(createDto, userId, branchOpt, {
+          deadlineMs: BRANCH_SETUP_DEADLINE_MS,
+          onActive: (id) => this.populateBranchById(parentId, id, dataMode, userId),
+        })
+      : await this.projectsService.create(createDto, userId, 'BRANCH', { branch: branchOpt });
 
     await this.activity.append(parentId, {
       userId,
@@ -179,9 +194,11 @@ export class ProjectBranchService {
       metadata: { branchId: branch.id, branchName, dataMode },
     });
 
-    void this.populateBranch(parent, branch, dataMode, userId).catch((err: any) =>
-      this.logger.error(`Preview branch ${branch.id} population crashed: ${err?.message}`),
-    );
+    if (!async) {
+      void this.populateBranch(parent, branch, dataMode, userId).catch((err: any) =>
+        this.logger.error(`Preview branch ${branch.id} population crashed: ${err?.message}`),
+      );
+    }
 
     return {
       project: {
@@ -197,6 +214,28 @@ export class ProjectBranchService {
         parent: { id: parent.id, name: parent.name, slug: parent.slug },
       }),
     };
+  }
+
+  /**
+   * The copy for a branch whose async setup just finished: both rows are read again, because
+   * the parent may have changed (or gone) while the branch was being set up.
+   */
+  async populateBranchById(parentId: string, branchId: string, dataMode: BranchDataMode, userId: string): Promise<void> {
+    const [parent, branch] = await Promise.all([
+      this.prisma.project.findUnique({ where: { id: parentId } }),
+      this.prisma.project.findUnique({ where: { id: branchId } }),
+    ]);
+    if (!branch || branch.status !== 'ACTIVE') return;
+    if (!parent || parent.status === 'DELETED') {
+      await this.prisma.project
+        .update({
+          where: { id: branchId },
+          data: { branchSyncStatus: 'failed', branchSyncError: 'The parent project was deleted before the copy could start.' },
+        })
+        .catch(() => undefined);
+      return;
+    }
+    await this.populateBranch(parent, branch, dataMode, userId);
   }
 
   /**
@@ -242,8 +281,10 @@ export class ProjectBranchService {
         {
           env: { ...process.env, PGPASSWORD: dumpLogin.password, PGCONNECT_TIMEOUT: '10', ...platformPgChildEnv(dumpLogin.host) },
           maxBuffer: 16 * 1024 * 1024,
+          timeout: this.copyTimeoutMs,
         },
       ).catch((err: any) => {
+        if (err?.killed) throw new Error(`pg_dump did not finish within ${minutes(this.copyTimeoutMs)}`);
         throw new Error(`pg_dump failed: ${dumpFailureReason(err, [dumpLogin.password, parent.dbPassword])}`);
       });
 
@@ -275,9 +316,11 @@ export class ProjectBranchService {
           {
             env: { ...process.env, PGPASSWORD: branch.dbPassword, PGCONNECT_TIMEOUT: '10', ...platformPgChildEnv(branch.dbHost) },
             maxBuffer: 16 * 1024 * 1024,
+            timeout: this.copyTimeoutMs,
           },
         );
       } catch (err: any) {
+        if (err?.killed) throw new Error(`pg_restore did not finish within ${minutes(this.copyTimeoutMs)}`);
         // Exit code 1 means pg_restore finished but ignored some errors — the
         // usual case is an object the RLS bootstrap had already created.
         const stderr = String(err?.stderr ?? '');
@@ -363,6 +406,8 @@ export class ProjectBranchService {
         branchSyncError: true,
         createdAt: true,
         createdBy: true,
+        provisioningState: true,
+        provisioningError: true,
       },
     });
     return rows.map((r) => ({
@@ -376,6 +421,7 @@ export class ProjectBranchService {
       syncError: r.branchSyncError,
       createdAt: r.createdAt.toISOString(),
       createdBy: r.createdBy,
+      setup: publicProvisioning(r),
     }));
   }
 
@@ -488,7 +534,17 @@ export class ProjectBranchService {
     }
 
     await this.deletePreviewBranch(parentId, branchId, userId);
-    const created = await this.createPreviewBranch(parentId, userId, { name: child.branchName, dataMode });
+    let created: Awaited<ReturnType<ProjectBranchService['createPreviewBranch']>>;
+    try {
+      created = await this.createPreviewBranch(parentId, userId, { name: child.branchName, dataMode });
+    } catch (err: any) {
+      // Never a silent half reset: say where the old branch is.
+      const status = typeof err?.getStatus === 'function' ? err.getStatus() : 500;
+      const message =
+        `The new branch could not be started (${err?.message ?? 'unknown error'}). ` +
+        `The previous "${child.branchName}" is in the trash and can be restored for 24 hours.`;
+      throw status < 500 ? new ConflictException(message) : new ServiceUnavailableException(message);
+    }
     await this.activity.append(parentId, {
       userId,
       kind: ProjectActivityKind.PROJECT_BRANCH_CREATED,
@@ -496,6 +552,36 @@ export class ProjectBranchService {
       detail: 'The previous branch is in the trash; the new one is being copied',
       metadata: { previousBranchId: branchId, branchId: created.project.id, dataMode },
     });
+    return { ...created, previousBranchId: branchId };
+  }
+
+  /**
+   * Set a branch whose setup failed up again (#178, #297). The failed row holds nothing (its
+   * setup removed what it created), so it is deleted and the branch is created afresh under the
+   * same name and data mode, with new resource names: a setup that hung past its deadline and
+   * finishes late can then only ever remove its own leftovers. A branch whose copy failed after
+   * its setup worked may hold changes and is recreated with Reset, which asks for confirmation.
+   */
+  async retryPreviewBranch(parentId: string, branchId: string, userId: string) {
+    await this.projectsService.findOne(parentId, userId);
+    const child = await this.prisma.project.findFirst({
+      where: { id: branchId, parentProjectId: parentId, status: { not: 'DELETED' } },
+      select: { id: true, status: true, branchName: true, branchDataMode: true },
+    });
+    if (!child || !child.branchName) throw new NotFoundException('Preview branch not found');
+    if (child.status === 'PROVISIONING') {
+      throw new ConflictException('The branch is still being set up; retry it once it has finished or failed');
+    }
+    if (child.status !== 'FAILED') {
+      throw new ConflictException('Only a branch whose setup failed can be retried; use Reset to recreate a working branch');
+    }
+    // Removes the FAILED row outright (and runs the cleanup once more); the same permission as a delete.
+    await this.projectsService.remove(branchId, userId, {
+      reasonCode: 'preview_branch_retry',
+      reasonLabel: 'Preview branch setup retried',
+    });
+    const dataMode: BranchDataMode = child.branchDataMode === 'full' ? 'full' : 'schema';
+    const created = await this.createPreviewBranch(parentId, userId, { name: child.branchName, dataMode });
     return { ...created, previousBranchId: branchId };
   }
 
@@ -640,6 +726,11 @@ export function describeIgnoredRestoreErrors(stderr: string, count: string | num
   }
   const shown = real.slice(0, 5).map((m) => m.slice(0, 160)).join('; ');
   return `Partial copy: some objects were not copied (${shown}${real.length > 5 ? `; and ${real.length - 5} more` : ''}). Objects that depend on an extension missing in the branch are skipped. Auth users, storage, flows and realtime settings are never copied.`;
+}
+
+function minutes(ms: number): string {
+  const m = Math.round(ms / 60_000);
+  return m === 1 ? '1 minute' : `${m} minutes`;
 }
 
 function lastLines(text: string, n = 5): string {

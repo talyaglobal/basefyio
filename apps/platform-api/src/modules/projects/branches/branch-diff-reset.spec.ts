@@ -159,3 +159,53 @@ describe('ProjectBranchService.resetPreviewBranch', () => {
     expect(res.previousBranchId).toBe('child');
   });
 });
+
+describe('ProjectBranchService.resetPreviewBranch — a create that cannot start (#178)', () => {
+  it('says where the old branch is instead of failing silently', async () => {
+    const { svc } = fakes(child);
+    jest.spyOn(svc, 'deletePreviewBranch').mockResolvedValue({ message: 'ok' });
+    jest.spyOn(svc, 'createPreviewBranch').mockRejectedValue(new Error('Keycloak is unavailable'));
+    await expect(svc.resetPreviewBranch('parent', 'child', 'u1', 'pr-42')).rejects.toThrow(
+      /Keycloak is unavailable.*"pr-42" is in the trash and can be restored for 24 hours/,
+    );
+  });
+});
+
+describe('ProjectBranchService.retryPreviewBranch (#297)', () => {
+  function withRemove(row: Record<string, unknown> | null) {
+    const f = fakes(row);
+    (f.svc as any).projectsService.remove = jest.fn().mockResolvedValue({ message: 'Project deleted' });
+    return f;
+  }
+
+  it('removes the failed row and creates the branch again under the same name and mode', async () => {
+    const { svc } = withRemove({ ...child, status: 'FAILED', branchDataMode: 'full' });
+    const create = jest
+      .spyOn(svc, 'createPreviewBranch')
+      .mockResolvedValue({ project: { id: 'new', status: 'PROVISIONING' }, previewBranch: null } as any);
+    const res = await svc.retryPreviewBranch('parent', 'child', 'u1');
+    const remove = (svc as any).projectsService.remove as jest.Mock;
+    expect(remove).toHaveBeenCalledWith('child', 'u1', expect.objectContaining({ reasonCode: 'preview_branch_retry' }));
+    expect(create).toHaveBeenCalledWith('parent', 'u1', { name: 'pr-42', dataMode: 'full' });
+    expect(remove.mock.invocationCallOrder[0]).toBeLessThan(create.mock.invocationCallOrder[0]);
+    expect(res.previousBranchId).toBe('child');
+  });
+
+  it.each([
+    ['PROVISIONING', /still being set up/],
+    ['ACTIVE', /use Reset/],
+  ])('refuses a branch that is %s and touches nothing', async (status, re) => {
+    const { svc } = withRemove({ ...child, status });
+    const create = jest.spyOn(svc, 'createPreviewBranch');
+    await expect(svc.retryPreviewBranch('parent', 'child', 'u1')).rejects.toThrow(re);
+    expect((svc as any).projectsService.remove).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('only finds branches of this parent (another project id is a 404)', async () => {
+    const { svc, prisma } = withRemove(null);
+    await expect(svc.retryPreviewBranch('parent', 'other', 'u1')).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.project.findFirst.mock.calls[0][0].where).toMatchObject({ id: 'other', parentProjectId: 'parent' });
+    expect((svc as any).projectsService.findOne).toHaveBeenCalledWith('parent', 'u1');
+  });
+});

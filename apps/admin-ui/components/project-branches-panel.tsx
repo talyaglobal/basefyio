@@ -5,10 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { CheckCircle2, ExternalLink, GitBranch, GitCompare, Info, Loader2, Plus, RotateCcw, Trash2, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, GitBranch, GitCompare, Info, Loader2, Plus, RefreshCw, RotateCcw, Trash2, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { PreviewBranchListItem } from '@/lib/types';
-import { branchProgressStep } from '@/lib/branch-progress';
+import { branchRowState, branchSetupLabel, secondsSince } from '@/lib/branch-progress';
 import { useProject } from '@/contexts/project-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,14 +29,29 @@ import { BranchSchemaDiffDialog } from '@/components/branch-schema-diff-dialog';
 const BRANCH_NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
 
 function SyncChip({ item }: { item: PreviewBranchListItem }) {
-  if (item.syncStatus === 'pending') {
+  const state = branchRowState(item);
+  if (state === 'setting-up') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-xs bg-info-subtle px-2 py-0.5 text-xs font-semibold text-info-text">
+        <Loader2 className="h-3 w-3 animate-spin" /> Setting up
+      </span>
+    );
+  }
+  if (state === 'setup-failed') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-xs bg-danger-subtle px-2 py-0.5 text-xs font-semibold text-danger-text">
+        <XCircle className="h-3 w-3" /> Setup failed
+      </span>
+    );
+  }
+  if (state === 'copying') {
     return (
       <span className="inline-flex items-center gap-1 rounded-xs bg-info-subtle px-2 py-0.5 text-xs font-semibold text-info-text">
         <Loader2 className="h-3 w-3 animate-spin" /> Copying
       </span>
     );
   }
-  if (item.syncStatus === 'failed') {
+  if (state === 'copy-failed') {
     return (
       <span
         className="inline-flex items-center gap-1 rounded-xs bg-danger-subtle px-2 py-0.5 text-xs font-semibold text-danger-text"
@@ -46,7 +61,7 @@ function SyncChip({ item }: { item: PreviewBranchListItem }) {
       </span>
     );
   }
-  if (item.syncStatus === 'partial') {
+  if (state === 'partial') {
     return (
       <span
         className="inline-flex items-center gap-1 rounded-xs bg-warning-subtle px-2 py-0.5 text-xs font-semibold text-warning-text"
@@ -81,9 +96,10 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   const [name, setName] = useState('');
   const [dataMode, setDataMode] = useState<'schema' | 'full'>('schema');
   const [creating, setCreating] = useState(false);
-  // Seconds since "Create branch" was pressed; the dialog says what is happening meanwhile (#297).
-  const [createElapsed, setCreateElapsed] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  // Clock for the "Setting up… 42s" rows; ticks only while a branch is being set up (#297).
+  const [now, setNow] = useState(() => Date.now());
   // #178: read-only schema comparison and reset-from-parent.
   const [diffBranch, setDiffBranch] = useState<PreviewBranchListItem | null>(null);
   const [resetBranch, setResetBranch] = useState<PreviewBranchListItem | null>(null);
@@ -114,13 +130,20 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
     void load();
   }, [project, unavailable, load]);
 
-  // A branch is populated in the background; refresh until none is still copying.
-  const anyPending = branches.some((b) => b.syncStatus === 'pending');
+  // A branch is set up and then populated in the background; refresh until none is busy.
+  const anySettingUp = branches.some((b) => branchRowState(b) === 'setting-up');
+  const anyBusy = anySettingUp || branches.some((b) => branchRowState(b) === 'copying');
   useEffect(() => {
-    if (!anyPending) return;
+    if (!anyBusy) return;
     const timer = setInterval(() => void load(), 5000);
     return () => clearInterval(timer);
-  }, [anyPending, load]);
+  }, [anyBusy, load]);
+  useEffect(() => {
+    if (!anySettingUp) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [anySettingUp]);
 
   const nameValid = BRANCH_NAME_PATTERN.test(name);
 
@@ -133,50 +156,50 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   async function createBranch() {
     if (!nameValid) return;
     setCreating(true);
-    setCreateElapsed(0);
-    const started = Date.now();
-    const ticker = setInterval(() => setCreateElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
     const branchName = name;
     try {
-      // The request returns once the branch's database and auth exist (20 to 60 seconds);
-      // only the copy itself runs in the background after that (#297).
+      // The API answers once the branch row exists; its database and auth are set up in the
+      // background and the row in the list shows how far it got (#178, #297).
       await api.projects.createBranch(projectId, { name: branchName, dataMode });
-      toast.success(
-        `Preview branch "${branchName}" created — copying ${dataMode === 'full' ? 'schema and data' : 'schema'} now`,
-      );
+      toast.success(`Creating preview branch "${branchName}". Its progress is shown in the list; you can leave this page.`);
       resetDialog();
       await load();
     } catch (err: any) {
-      // A timeout or a gateway error does not mean the branch failed: the server may still be
-      // creating it. Look for it every 5 s for up to 4 minutes before saying so (as the project
-      // create dialog does).
       const uncertain = !err?.status || err.status >= 500;
       if (!uncertain) {
         toast.error(err?.message || 'Could not create the preview branch');
         return;
       }
-      const loadingId = toast.loading(`Still creating "${branchName}", this can take a few minutes…`);
-      for (let i = 0; i < 48; i++) {
-        try {
-          const list = await api.projects.listBranches(projectId);
-          if (list.some((b) => b.branchName === branchName)) {
-            setBranches(list);
-            toast.success(`Preview branch "${branchName}" created (the server answered slowly)`, { id: loadingId });
-            resetDialog();
-            return;
-          }
-        } catch {
-          /* keep looking */
-        }
-        await new Promise((r) => setTimeout(r, 5000));
+      // No answer: the server may still have created the row. Close the dialog and say what the list shows.
+      resetDialog();
+      let found = false;
+      try {
+        const list = await api.projects.listBranches(projectId);
+        setBranches(list);
+        found = list.some((b) => b.branchName === branchName);
+      } catch {
+        /* the error below covers it */
       }
-      toast.error(
-        `Creating "${branchName}" is taking longer than expected. Refresh the list before trying again; it may still appear.`,
-        { id: loadingId },
-      );
+      if (found) toast.success(`Preview branch "${branchName}" was accepted; its progress is shown in the list.`);
+      else
+        toast.error(
+          `The server did not answer while creating "${branchName}" (${err?.message || 'no response'}). It is not in the list; try again.`,
+        );
     } finally {
-      clearInterval(ticker);
       setCreating(false);
+    }
+  }
+
+  async function retryBranch(item: PreviewBranchListItem) {
+    setRetryingId(item.id);
+    try {
+      await api.projects.retryBranch(projectId, item.id);
+      toast.success(`Setting up "${item.branchName}" again. Its progress is shown in the list.`);
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not retry the preview branch');
+    } finally {
+      setRetryingId(null);
+      await load();
     }
   }
 
@@ -184,7 +207,9 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
     const ok = await confirmDialog({
       title: `Delete preview branch "${item.branchName}"?`,
       description:
-        'The branch project, its database and its auth realm move to the trash and are purged after 24 hours. This project is not affected.',
+        branchRowState(item) === 'setup-failed'
+          ? 'Its setup failed, so it holds no data; it is removed at once. This project is not affected.'
+          : 'The branch project, its database and its auth realm move to the trash and are purged after 24 hours. This project is not affected.',
       confirmText: 'Delete branch',
       destructive: true,
     });
@@ -206,7 +231,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
     setResetting(true);
     try {
       await api.projects.resetBranch(projectId, resetBranch.id, resetTyped.trim());
-      toast.success(`Preview branch "${resetBranch.branchName}" reset — copying from this project now`);
+      toast.success(`Preview branch "${resetBranch.branchName}" reset. The new one is being set up; its progress is shown in the list.`);
       setResetBranch(null);
       setResetTyped('');
       await load();
@@ -285,13 +310,28 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {branches.map((b) => (
+                  {branches.map((b) => {
+                    const state = branchRowState(b);
+                    const setupError = b.setup?.error ?? b.syncError;
+                    return (
                     <tr key={b.id} className="border-t align-top">
                       <td className="py-2 pr-3">
                         <p className="font-medium">{b.branchName}</p>
                         <p className="text-xs text-muted-foreground">{b.name}</p>
-                        {b.syncStatus === 'failed' && b.syncError && (
-                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-danger-text">{b.syncError}</p>
+                        {state === 'setting-up' && (
+                          <p className="mt-1 text-xs text-muted-foreground" data-testid="branch-setup-progress">
+                            {branchSetupLabel(b.setup?.steps, secondsSince(b.setup?.startedAt ?? b.createdAt, now))}
+                          </p>
+                        )}
+                        {state === 'setup-failed' && (
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-danger-text">
+                            {setupError || 'Setup failed.'} Retry sets it up again; Delete removes it.
+                          </p>
+                        )}
+                        {state === 'copy-failed' && b.syncError && (
+                          <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-danger-text">
+                            {b.syncError} Reset copies it again from this project.
+                          </p>
                         )}
                         {b.syncStatus === 'partial' && b.syncError && (
                           <p className="mt-1 min-w-[16rem] max-w-md break-words text-xs text-warning-text">{b.syncError}</p>
@@ -307,10 +347,27 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                       <td className="py-2 pr-3 whitespace-nowrap text-xs">{formatDateTime(b.createdAt)}</td>
                       <td className="py-2">
                         <div className="flex justify-end gap-2">
+                          {state === 'setup-failed' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => void retryBranch(b)}
+                              disabled={retryingId === b.id || deletingId === b.id}
+                              title="Set this branch up again with the same name and copy mode"
+                            >
+                              {retryingId === b.id ? (
+                                <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                              )}
+                              Retry
+                            </Button>
+                          )}
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => router.push(`/dashboard/projects/${b.id}`)}
+                            disabled={state === 'setting-up' || state === 'setup-failed'}
                           >
                             <ExternalLink className="mr-2 h-3.5 w-3.5" />
                             Open
@@ -319,31 +376,40 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                             variant="outline"
                             size="sm"
                             onClick={() => setDiffBranch(b)}
-                            disabled={b.syncStatus === 'pending' || b.status !== 'ACTIVE'}
+                            disabled={state === 'copying' || b.status !== 'ACTIVE'}
                             title="Compare this branch's schema with this project"
                           >
                             <GitCompare className="mr-2 h-3.5 w-3.5" />
                             Diff
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setResetTyped('');
-                              setResetBranch(b);
-                            }}
-                            disabled={b.syncStatus === 'pending' || deletingId === b.id}
-                            title="Recreate this branch from this project's current schema"
-                            aria-label={`Reset ${b.branchName} from this project`}
-                          >
-                            <RotateCcw className="h-3.5 w-3.5" />
-                          </Button>
+                          {state !== 'setup-failed' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setResetTyped('');
+                                setResetBranch(b);
+                              }}
+                              disabled={state === 'setting-up' || state === 'copying' || deletingId === b.id}
+                              title="Recreate this branch from this project's current schema"
+                              aria-label={`Reset ${b.branchName} from this project`}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </Button>
+                          )}
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => void deleteBranch(b)}
-                            disabled={deletingId === b.id}
-                            title="Move this branch to the trash"
+                            disabled={deletingId === b.id || retryingId === b.id || state === 'setting-up'}
+                            title={
+                              state === 'setting-up'
+                                ? 'Can be deleted once its setup has finished or failed'
+                                : state === 'setup-failed'
+                                  ? 'Remove this failed branch'
+                                  : 'Move this branch to the trash'
+                            }
+                            aria-label={`Delete ${b.branchName}`}
                           >
                             {deletingId === b.id ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -354,7 +420,8 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -396,7 +463,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
             />
             {resetting && (
               <p className="text-xs text-muted-foreground" role="status" aria-live="polite">
-                Setting up the new branch takes 20 to 60 seconds; keep this window open.
+                Moving the branch to the trash and starting the new one…
               </p>
             )}
           </div>
@@ -427,10 +494,10 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
           <DialogHeader>
             <DialogTitle>New preview branch</DialogTitle>
             <DialogDescription>
-              Creates a separate project from {project?.name ?? 'this project'}. Setting up its database and
-              authentication takes 20 to 60 seconds and this dialog waits for it; the copy of the
-              {dataMode === 'full' ? ' schema and data' : ' schema'} then runs in the background and the branch shows
-              &quot;Copying&quot; until it is ready.
+              Creates a separate project from {project?.name ?? 'this project'}. The dialog closes at once and the
+              branch appears in the list as &quot;Setting up&quot; (its database and authentication, usually 20 to 60
+              seconds), then &quot;Copying&quot; while the{dataMode === 'full' ? ' schema and data are' : ' schema is'}{' '}
+              copied. A setup that does not finish within 5 minutes is marked failed, and you can retry or delete it.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
@@ -485,22 +552,6 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
               Not copied: auth users, storage files, flows and realtime settings. The branch starts with an empty auth
               realm and empty buckets, and gets its own API keys.
             </p>
-            {creating && (
-              <div
-                className="space-y-1 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground"
-                role="status"
-                aria-live="polite"
-                data-testid="create-branch-progress"
-              >
-                <p className="font-medium text-foreground">
-                  {branchProgressStep(createElapsed)} ({createElapsed}s)
-                </p>
-                <p>
-                  Keep this window open: the branch appears in the list as &quot;Copying&quot; when its database is
-                  ready. Do not press Create again.
-                </p>
-              </div>
-            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={creating}>
