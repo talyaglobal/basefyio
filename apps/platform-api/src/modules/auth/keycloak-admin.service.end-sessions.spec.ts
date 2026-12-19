@@ -29,7 +29,11 @@ function build(opts: {
     ),
   };
   const realms = { deleteSession: jest.fn(async () => undefined) };
-  const values: Record<string, string> = { platformKeycloakClientId: 'basefyio-platform', 'keycloak.adminClientId': 'admin-cli' };
+  const values: Record<string, string> = {
+    platformKeycloakClientId: 'basefyio-platform',
+    'keycloak.adminClientId': 'admin-cli',
+    'keycloak.adminUser': 'admin',
+  };
   const svc = new KeycloakAdminService({ get: (k: string) => values[k] } as any);
   (svc as any).client = { users, clients, realms };
   (svc as any).adminClientValidUntil = Number.MAX_SAFE_INTEGER;
@@ -98,6 +102,26 @@ describe('KeycloakAdminService.endPlatformUserSessions', () => {
       { realm: 'master', session: 'cli-password', isOffline: true },
       { catchNotFound: true },
     );
+  });
+
+  it("never touches the API's own Keycloak account (keycloak.adminUser), by username or e-mail", async () => {
+    for (const account of [{ username: 'Admin' }, { username: 'ops', email: 'ADMIN' }]) {
+      const { svc, users, realms } = build({ online: ['api-pod-1'], offlineByClient: { 'uuid-admin-cli': ['x'] } });
+      users.findOne.mockImplementation(async ({ id }: { id: string }) => ({ id, ...account }));
+      await expect(svc.endPlatformUserSessions('kc-admin')).rejects.toThrow(/API's own Keycloak account/);
+      await expect(svc.endPlatformUserSessions('kc-admin', { keepSessionId: 'api-pod-1' })).rejects.toThrow();
+      expect(users.logout).not.toHaveBeenCalled();
+      expect(users.listSessions).not.toHaveBeenCalled();
+      expect(users.listConsents).not.toHaveBeenCalled();
+      expect(realms.deleteSession).not.toHaveBeenCalled();
+    }
+  });
+
+  it('an ordinary account whose name only contains the admin name is not refused', async () => {
+    const { svc, users } = build({});
+    users.findOne.mockImplementation(async ({ id }: { id: string }) => ({ id, username: 'admin2', email: 'admin@example.test' }));
+    await expect(svc.endPlatformUserSessions('kc-1')).resolves.toEqual({ keptCurrent: false });
+    expect(users.logout).toHaveBeenCalled();
   });
 
   it('a Keycloak error reaches the caller (which retries and reports it)', async () => {

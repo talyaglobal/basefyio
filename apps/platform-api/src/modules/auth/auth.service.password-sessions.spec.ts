@@ -133,6 +133,16 @@ describe('password changes end the sessions (SEC-61)', () => {
     expect(line).not.toContain(STRONG);
   });
 
+  it("a refusal for the API's own account is reported like any failure, the password change stands", async () => {
+    const { svc, keycloak } = build();
+    keycloak.endPlatformUserSessions.mockRejectedValue(new Error("Refusing to end the sessions of the API's own Keycloak account"));
+    await expect(svc.resetManagementUserPasswordByRoot.call(
+      Object.assign(svc, { assertManagementRank: jest.fn().mockResolvedValue(undefined) }),
+      'root-1', 'u-1', STRONG, false,
+    )).resolves.toMatchObject({ sessionsRevoked: false });
+    expect(keycloak.resetPlatformUserPasswordWithPolicy).toHaveBeenCalled();
+  });
+
   it('one failure followed by a success counts as revoked', async () => {
     const { svc, keycloak, logError } = build();
     keycloak.endPlatformUserSessions.mockRejectedValueOnce(new Error('blip'));

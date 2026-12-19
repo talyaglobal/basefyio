@@ -1607,6 +1607,14 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     const realm = 'master';
     const id = await this.resolvePlatformUserId(userId, opts.email);
+    // The API signs in to this realm as `keycloak.adminUser`: ending that account's sessions
+    // would make every pod's admin token stale. It is no dashboard account; refuse.
+    const adminUser = String(this.config.get<string>('keycloak.adminUser') || '').trim().toLowerCase();
+    const account = await this.client.users.findOne({ realm, id });
+    const names = [account?.username, account?.email].map((v) => String(v || '').trim().toLowerCase());
+    if (adminUser && names.includes(adminUser)) {
+      throw new InternalServerErrorException("Refusing to end the sessions of the API's own Keycloak account");
+    }
     const offlineIds = await this.listPlatformOfflineSessionIds(id);
     const keep =
       opts.keepSessionId && !offlineIds.includes(opts.keepSessionId) ? opts.keepSessionId : undefined;
