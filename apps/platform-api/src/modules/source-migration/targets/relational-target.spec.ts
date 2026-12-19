@@ -137,4 +137,34 @@ describe('splitSqlStatements reads SQL as the server does', () => {
     expect(split("SELECT 1;\nSELECT 'never closed; SELECT 2;")).toEqual(['SELECT 1;', "SELECT 'never closed; SELECT 2;"]);
     expect(split('  \n-- only a comment\n')).toEqual([]);
   });
+
+  it('a multi-action rule, as pg_dump writes it, is one statement', () => {
+    const rule = [
+      'CREATE RULE r_split AS',
+      '    ON INSERT TO public.t DO INSTEAD ( INSERT INTO public.a (id)',
+      '  VALUES (new.id);',
+      ' UPDATE public.b SET n = (b.n + 1);',
+      ');',
+    ].join('\n');
+    expect(split(`${rule}\n\nCREATE TABLE public.c (id integer);\n`)).toEqual([rule, 'CREATE TABLE public.c (id integer);']);
+  });
+
+  it('nested parentheses; parentheses inside strings, comments, dollar quotes and quoted identifiers do not count', () => {
+    expect(split('SELECT ((1; 2); (3)); SELECT 2;')).toEqual(['SELECT ((1; 2); (3));', 'SELECT 2;']);
+    expect(split("SELECT '(' ; SELECT ')';")).toEqual(["SELECT '(' ;", "SELECT ')';"]);
+    expect(split('SELECT 1 /* ( */; -- (\nSELECT 2;')).toEqual(['SELECT 1 /* ( */;', 'SELECT 2;']);
+    expect(split('SELECT $$($$; SELECT "a(" FROM t; SELECT E\'\\\'(\';')).toEqual(['SELECT $$($$;', 'SELECT "a(" FROM t;', "SELECT E'\\'(';"]);
+    // A stray closing parenthesis does not push the depth below zero.
+    expect(split('SELECT 1); SELECT (2; 3); SELECT 4;')).toEqual(['SELECT 1);', 'SELECT (2; 3);', 'SELECT 4;']);
+  });
+
+  it('a statement whose parentheses never close does not swallow the rest: from it on, parentheses stop counting', () => {
+    const sql = 'CREATE TABLE a (id int);\nCREATE VIEW v AS SELECT (1;\nCREATE TABLE b (id int);\nCREATE TABLE c (id int);\n';
+    expect(split(sql)).toEqual(['CREATE TABLE a (id int);', 'CREATE VIEW v AS SELECT (1;', 'CREATE TABLE b (id int);', 'CREATE TABLE c (id int);']);
+    // Linear: a long dump of unclosed statements splits at once.
+    const many = 'SELECT (1;\n'.repeat(50_000);
+    const started = Date.now();
+    expect(split(many)).toHaveLength(50_000);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
 });

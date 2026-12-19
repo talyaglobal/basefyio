@@ -91,20 +91,34 @@ export function reconcileTables(
 /** A character that may continue an identifier (PostgreSQL also takes any non-ASCII character). */
 const isIdentChar = (c: string | undefined) => !!c && (/[A-Za-z0-9_$]/.test(c) || c.charCodeAt(0) >= 0x80);
 /** The tag of a dollar quote (`$$`, `$fn$`) starting at `sql[i]`, or null. */
-const DOLLAR_TAG = /\$(?:[A-Za-z_\u0080-￿][A-Za-z0-9_\u0080-￿]*)?\$/y;
+const DOLLAR_TAG = /\$(?:[A-Za-z_\u0080-\uffff][A-Za-z0-9_\u0080-\uffff]*)?\$/y;
 
 /**
  * Split a dump into statements, reading it as the server's lexer does: a ";" ends a statement only outside string
  * literals ('…' with '' doubled, E'…' with backslash escapes too), quoted identifiers ("…"), dollar quotes ($tag$…$tag$,
- * any tag, one inside another passed over whole), line comments (--) and nested block comments. So a value from the
- * source can never become a statement of its own, and each statement is sent to the server alone. Comments and
- * blank space between statements are dropped. (standard_conforming_strings is on, as pg_dump writes it.)
+ * any tag, one inside another passed over whole), line comments (--) and nested block comments, and, as psql reads it,
+ * only outside parentheses (a multi-action rule, `DO INSTEAD ( INSERT …; UPDATE …; );`, is one statement). So a value
+ * from the source can never become a statement of its own, and each statement is sent to the server alone. Comments
+ * and blank space between statements are dropped. (standard_conforming_strings is on, as pg_dump writes it.)
+ *
+ * A stray ")" does not take the depth below zero. A statement whose "(" never closes would swallow the rest of the
+ * dump; instead it ends at its first ";", and from there on parentheses stop counting (the split as it was before
+ * they counted). The fallback reads the rest once, so the split stays linear.
  */
 export function splitSqlStatements(sql: string): string[] {
   const statements: string[] = [];
+  const unbalancedAt = scanStatements(sql, 0, true, statements);
+  if (unbalancedAt !== null) scanStatements(sql, unbalancedAt, false, statements);
+  return statements;
+}
+
+/** Appends the statements of `sql` from `from` to `out`; with `countParens`, stops where an unclosed "(" begins. */
+function scanStatements(sql: string, from: number, countParens: boolean, out: string[]): number | null {
+  const statements = out;
   const n = sql.length;
   let start = -1; // first character of the statement being read
-  let i = 0;
+  let parens = 0;
+  let i = from;
   const push = (end: number) => {
     if (start >= 0) {
       const statement = sql.slice(start, end).trim();
@@ -142,11 +156,13 @@ export function splitSqlStatements(sql: string): string[] {
       continue;
     }
     if (start < 0) start = i;
-    if (c === ';') {
+    if (c === ';' && parens === 0) {
       push(i + 1);
       i++;
       continue;
     }
+    if (countParens && c === '(') parens++;
+    else if (countParens && c === ')' && parens > 0) parens--;
     if (c === "'") {
       // E'…' (not the end of a longer identifier) also takes backslash escapes.
       const escapes = i > 0 && (sql[i - 1] === 'E' || sql[i - 1] === 'e') && !isIdentChar(sql[i - 2]);
@@ -188,8 +204,9 @@ export function splitSqlStatements(sql: string): string[] {
     }
     i++;
   }
+  if (parens > 0 && start >= 0) return start;
   push(n);
-  return statements;
+  return null;
 }
 
 const DEFERRED_HEADS = [
