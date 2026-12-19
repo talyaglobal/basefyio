@@ -57,6 +57,7 @@ import {
   type SourceTableInfo,
   type FirestoreValidateResult,
   type PostgresValidateResult,
+  type MongoValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -122,6 +123,21 @@ import {
   postgresValidationLines,
   type PostgresForm,
 } from '@/lib/postgres-migration';
+import {
+  EMPTY_MONGO_FORM,
+  MAX_MONGO_CA_BYTES,
+  mongoConnectionDisplay,
+  mongoConnectionInput,
+  mongoConnectionProblem,
+  mongoConnectionSecrets,
+  mongoDatabase,
+  mongoImportBody,
+  mongoPlanLines,
+  mongoResultLines,
+  mongoValidationLines,
+  readOnlyUserCommand,
+  type MongoForm,
+} from '@/lib/mongodb-migration';
 
 export interface ReimportTarget {
   projectId: string;
@@ -160,7 +176,8 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'firestore', name: 'Firestore', hint: 'Service account key file: collections and subcollections', kind: 'document', available: true },
   // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
-  { id: 'mongodb', name: 'MongoDB', hint: 'Connection string of a MongoDB deployment', kind: 'document', available: false },
+  // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB); until then it stays in the "soon" line.
+  { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string and credentials of a Couchbase cluster', kind: 'document', available: false },
   { id: 'mysql', name: 'MySQL', hint: 'Host, port and credentials of a MySQL server', kind: 'relational', available: false },
 ];
@@ -479,6 +496,7 @@ export function CreateProjectDialog({
   const [schemaChoice, setSchemaChoice] = useState<SchemaObjectChoice>({ indexes: true, foreignKeys: true });
   const [migrationSource, setMigrationSource] = useState<MigrationSourceId>(DEFAULT_MIGRATION_SOURCE);
   const isPostgres = migrationSource === 'postgresql';
+  const isMongo = migrationSource === 'mongodb';
   // A PostgreSQL source is always a direct connection, so the schema copy (indexes, foreign keys) always applies.
   const passwordGiven = isPostgres || !!databasePassword.trim();
   // A sync copies rows only, so the choice does not apply to it.
@@ -543,6 +561,12 @@ export function CreateProjectDialog({
   const [pgSource, setPgSource] = useState<PostgresValidateResult | null>(null);
   const pgTrustLoggedRef = useRef(false);
   const pgProblem = connectionProblem(pgForm);
+  /** Whether the server offers MongoDB to this team; it is not selectable while this is false. */
+  const [mongoAvailable, setMongoAvailable] = useState(false);
+  /** The MongoDB connection as typed: in memory only, never stored, cleared with the other source credentials. */
+  const [mongoForm, setMongoForm] = useState<MongoForm>(EMPTY_MONGO_FORM);
+  const [mongoSource, setMongoSource] = useState<MongoValidateResult | null>(null);
+  const mongoProblem = mongoConnectionProblem(mongoForm);
   const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
@@ -558,6 +582,7 @@ export function CreateProjectDialog({
     databasePassword,
     ...(keyText ? keyFileSecrets(keyText, keyFile) : []),
     ...connectionSecrets(pgForm),
+    ...mongoConnectionSecrets(mongoForm),
   ];
   const [importPercent, setImportPercent] = useState(0);
   const importStartRef = useRef<number>(0);
@@ -623,6 +648,7 @@ export function CreateProjectDialog({
     setDatabasePassword('');
     setKeyText('');
     setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
+    setMongoForm((f) => ({ ...f, connectionString: '' }));
     if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
   }, []);
@@ -644,6 +670,19 @@ export function CreateProjectDialog({
   function updatePg(patch: Partial<PostgresForm>) {
     setPgForm((prev) => ({ ...prev, ...patch }));
     invalidatePostgres();
+  }
+
+  /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
+  function invalidateMongo() {
+    setMongoSource(null);
+    setSelectedUnits(new Set());
+    setProposalApproved(false);
+  }
+
+  /** Edit the MongoDB connection; whatever was tested no longer applies. */
+  function updateMongo(patch: Partial<MongoForm>) {
+    setMongoForm((prev) => ({ ...prev, ...patch }));
+    invalidateMongo();
   }
 
   /** A new key file (or none): the collections, the pick and the approval belong to the old one. */
@@ -684,11 +723,13 @@ export function CreateProjectDialog({
         if (cancelled) return;
         setFirestoreAvailable(r?.firestore === true);
         setPostgresAvailable(r?.postgres === true);
+        setMongoAvailable(r?.mongodb === true);
       })
       .catch(() => {
         if (cancelled) return;
         setFirestoreAvailable(false);
         setPostgresAvailable(false);
+        setMongoAvailable(false);
       });
     return () => {
       cancelled = true;
@@ -696,15 +737,17 @@ export function CreateProjectDialog({
   }, [open, view, reimportTarget, targetTeamId]);
   const firestoreShown = firestoreAvailable && !reimportTarget;
   const postgresShown = postgresAvailable && !reimportTarget;
+  const mongoShown = mongoAvailable && !reimportTarget;
   useEffect(() => {
     if (view !== 'import') return;
     if (
       (!firestoreShown && migrationSource === 'firestore') ||
-      (!postgresShown && migrationSource === 'postgresql')
+      (!postgresShown && migrationSource === 'postgresql') ||
+      (!mongoShown && migrationSource === 'mongodb')
     ) {
       setMigrationSource('supabase');
     }
-  }, [firestoreShown, postgresShown, migrationSource, view]);
+  }, [firestoreShown, postgresShown, mongoShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -875,9 +918,11 @@ export function CreateProjectDialog({
       log(
         migrationSource === 'firestore'
           ? firestoreResultLines(progress)
-          : isPostgres
-            ? postgresResultLines(progress)
-            : resultLines(progress, { sync: reimportMode === 'sync' }),
+          : isMongo
+            ? mongoResultLines(progress)
+            : isPostgres
+              ? postgresResultLines(progress)
+              : resultLines(progress, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -936,6 +981,8 @@ export function CreateProjectDialog({
     setPgForm(EMPTY_POSTGRES_FORM);
     setPgSource(null);
     pgTrustLoggedRef.current = false;
+    setMongoForm(EMPTY_MONGO_FORM);
+    setMongoSource(null);
     setFirestoreSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1058,6 +1105,35 @@ export function CreateProjectDialog({
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
       log(postgresValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
+  async function handleValidateMongo() {
+    if (mongoProblem) return;
+    const display = mongoConnectionDisplay(mongoForm);
+    setValidating(true);
+    invalidateMongo();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to MongoDB${display ? ` at ${display}` : ''}${mongoForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+      },
+    ]);
+    try {
+      const result = await api.projects.validateMongo(mongoConnectionInput(mongoForm), targetTeamId);
+      setMongoSource(result);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
+      if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
+      log(mongoValidationLines(result));
+      toast.success(`Connected. Found ${result.collectionCount} collection${result.collectionCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
@@ -1240,6 +1316,10 @@ export function CreateProjectDialog({
     }
     if (isPostgres) {
       await handleImportPostgres();
+      return;
+    }
+    if (isMongo) {
+      await handleImportMongo();
       return;
     }
     dismissedDuringImportRef.current = false;
@@ -1576,6 +1656,107 @@ export function CreateProjectDialog({
     }
   }
 
+  /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
+  async function handleImportMongo() {
+    if (!mongoSource || mongoProblem) return;
+    const form = mongoForm;
+    const proposal = approvedProposal(mongoSource.proposal, selectedUnits);
+    const summary = summarizeProposal(mongoSource.proposal, mongoSource.collections, selectedUnits);
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = mongoConnectionSecrets(form);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(
+      mongoPlanLines({
+        display: mongoConnectionDisplay(form),
+        version: mongoSource.version,
+        targetName: importName.trim(),
+        proposal,
+        summary,
+        trusted: form.trustCertificate,
+      }),
+    );
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromMongo(
+        mongoImportBody(form, { teamId: targetTeamId, name: importName.trim(), proposal }),
+      );
+      // The job holds the connection (sealed); this dialog no longer needs its copy.
+      setMongoForm((f) => ({ ...f, connectionString: '' }));
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(mongoResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0 || dataNotMigrated(progress.notMigrated) > 0) {
+            toast.warning('Migration finished; some documents, indexes or fields did not come across. See the console.', {
+              duration: 8000,
+            });
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from MongoDB`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
   async function handleCancelRun() {
     if (
       !(await confirmDialog({
@@ -1759,7 +1940,24 @@ export function CreateProjectDialog({
           : targetName.length < 2
             ? 'Name the target project.'
             : '';
-  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker :
+  const mongoBlocker = mongoProblem
+    ? mongoProblem
+    : validating
+      ? 'Testing the connection…'
+      : !mongoSource
+        ? 'Test the connection first.'
+        : selectedUnits.size === 0
+          ? 'Select at least one collection.'
+          : !proposalApproved
+            ? 'Approve the proposal first.'
+            : targetName.length < 2
+              ? 'Name the target project.'
+              : '';
+  const mongoSummary = useMemo(
+    () => (mongoSource ? summarizeProposal(mongoSource.proposal, mongoSource.collections, selectedUnits) : null),
+    [mongoSource, selectedUnits],
+  );
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMongo ? mongoBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -1786,8 +1984,14 @@ export function CreateProjectDialog({
   const activeSourceIsDocument = MIGRATION_SOURCES.find((src) => src.id === migrationSource)?.kind === 'document';
   // Optional sources the server has not switched on are not offered; PostgreSQL then stays in the "soon" line.
   const shownSources = MIGRATION_SOURCES.filter((src) => src.id !== 'firestore' || firestoreShown).map((src) =>
-    src.id === 'postgresql' ? { ...src, available: postgresShown } : src,
+    src.id === 'postgresql'
+      ? { ...src, available: postgresShown }
+      : src.id === 'mongodb'
+        ? { ...src, available: mongoShown }
+        : src,
   );
+  // The proposal under review, for the document source on screen.
+  const documentSource = migrationSource === 'firestore' ? firestoreSource : isMongo ? mongoSource : null;
   // "N tables, N indexes, N foreign keys": indexes are known from a direct listing, and keys only
   // come across over the direct connection.
   const createdSummary = selectionSummary
@@ -2314,6 +2518,11 @@ export function CreateProjectDialog({
                                 if (src.id === migrationSource) return;
                                 // The tested listing and the pick belong to one source; PostgreSQL has its own.
                                 if (src.id === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
+                                // The document sources share the collection pick and the approval.
+                                if (src.id === 'mongodb' || migrationSource === 'mongodb') {
+                                  invalidateMongo();
+                                  invalidateFirestore();
+                                }
                                 setMigrationSource(src.id);
                               }}
                             />
@@ -2633,6 +2842,203 @@ export function CreateProjectDialog({
                               onChange={setSchemaChoice}
                               passwordGiven
                               disabled={view !== 'import'}
+                            />
+                          )}
+                        </>
+                      ) : isMongo ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Copy a MongoDB database into a new basefyio project. The source is only read.
+                          </p>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="mongo-connection-string">Connection string</Label>
+                            <PasswordInput
+                              id="mongo-connection-string"
+                              value={mongoForm.connectionString}
+                              onChange={(e) => updateMongo({ connectionString: e.target.value })}
+                              placeholder="mongodb+srv://user:password@cluster0.example.net/"
+                              required
+                              maxLength={4096}
+                              // A secret being pasted, never a login for this site: keep password managers out.
+                              name="mongodb-connection-string"
+                              autoComplete="new-password"
+                              spellCheck={false}
+                              autoCapitalize="none"
+                              autoCorrect="off"
+                              data-1p-ignore
+                              data-lpignore="true"
+                              aria-describedby="mongo-connection-hint"
+                            />
+                            <p id="mongo-connection-hint" className="text-xs text-muted-foreground">
+                              A mongodb:// or mongodb+srv:// string. It carries the password, so it is masked, sent once
+                              over TLS and not saved. Percent-encode special characters in the password.
+                            </p>
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="mongo-database">Database</Label>
+                            <Input
+                              id="mongo-database"
+                              value={mongoForm.database}
+                              onChange={(e) => updateMongo({ database: e.target.value })}
+                              placeholder={mongoDatabase({ ...mongoForm, database: '' }) || 'shop'}
+                              maxLength={64}
+                              name="mongodb-database"
+                              autoComplete="off"
+                              spellCheck={false}
+                              autoCapitalize="none"
+                              aria-describedby="mongo-database-hint"
+                            />
+                            <p id="mongo-database-hint" className="text-xs text-muted-foreground">
+                              The database to copy. Leave it empty to use the one in the connection string.
+                            </p>
+                          </div>
+
+                          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs">
+                            <input
+                              type="checkbox"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                              checked={mongoForm.trustCertificate}
+                              onChange={(e) => {
+                                updateMongo({ trustCertificate: e.target.checked });
+                                if (e.target.checked) {
+                                  log([
+                                    {
+                                      level: 'warn',
+                                      text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                    },
+                                  ]);
+                                }
+                              }}
+                            />
+                            <span className="min-w-0">
+                              <span className="font-medium text-foreground">Trust this certificate</span>
+                              <span className="mt-0.5 block text-muted-foreground">
+                                The connection stays encrypted but the server&apos;s certificate is not checked. Use this
+                                only for a self-signed server you control.
+                              </span>
+                            </span>
+                          </label>
+
+                          <details className="text-xs text-muted-foreground">
+                            <summary className="cursor-pointer select-none hover:text-foreground">
+                              Server CA certificate (optional)
+                            </summary>
+                            <div className="mt-2 space-y-1.5">
+                              <Label htmlFor="mongo-ca" className="text-xs">CA certificate (PEM)</Label>
+                              <Textarea
+                                id="mongo-ca"
+                                value={mongoForm.caCertificate}
+                                onChange={(e) => updateMongo({ caCertificate: e.target.value })}
+                                rows={5}
+                                maxLength={MAX_MONGO_CA_BYTES}
+                                placeholder="-----BEGIN CERTIFICATE-----"
+                                name="mongodb-ca-certificate"
+                                spellCheck={false}
+                                autoComplete="off"
+                                className="font-mono text-xs"
+                                aria-describedby="mongo-ca-hint"
+                              />
+                              <p id="mongo-ca-hint">
+                                The certificate authority that signed the server&apos;s certificate. Up to 16 KB.
+                              </p>
+                            </div>
+                          </details>
+
+                          <details className="text-xs text-muted-foreground">
+                            <summary className="cursor-pointer select-none hover:text-foreground">
+                              Use a read-only user
+                            </summary>
+                            <div className="mt-1 space-y-1.5">
+                              <p>basefyio only reads the source. Create a user with only the read role on this database:</p>
+                              <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-foreground">
+                                <code>{readOnlyUserCommand(mongoDatabase(mongoForm))}</code>
+                              </pre>
+                              <p>The server must accept connections from basefyio&apos;s addresses.</p>
+                            </div>
+                          </details>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!mongoProblem || validating}
+                              title={mongoProblem || undefined}
+                              onClick={handleValidateMongo}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : mongoSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · test again
+                                </>
+                              ) : (
+                                'Test connection'
+                              )}
+                            </Button>
+                            {mongoProblem && !validating && <p className="text-xs text-muted-foreground">{mongoProblem}</p>}
+                          </div>
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {mongoSource && (
+                            <div className="space-y-2" aria-live="polite">
+                              <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                                <p className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0 break-words">
+                                    Connection successful. <strong>{mongoSource.version}</strong>
+                                    {mongoSource.sizeBytes != null ? `, ${formatBytes(mongoSource.sizeBytes)}` : ''},{' '}
+                                    <strong>{mongoSource.collectionCount}</strong> collection
+                                    {mongoSource.collectionCount === 1 ? '' : 's'}.
+                                  </span>
+                                </p>
+                              </div>
+                              {mongoSource.writeWarning && <SourceWarning>{mongoSource.writeWarning}</SourceWarning>}
+                              {!mongoSource.tls.verified && (
+                                <SourceWarning>
+                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                </SourceWarning>
+                              )}
+                              {mongoSource.warnings.map((w, i) => (
+                                <SourceWarning key={i}>{w}</SourceWarning>
+                              ))}
+                              {mongoSource.tooLarge && mongoSource.sizeBytes != null && mongoSource.maxSourceBytes != null && (
+                                <SourceWarning>
+                                  The database is {formatBytes(mongoSource.sizeBytes)}, above the limit of{' '}
+                                  {formatBytes(mongoSource.maxSourceBytes)}. Pick fewer collections: Start checks the
+                                  picked ones against the limit.
+                                </SourceWarning>
+                              )}
+                            </div>
+                          )}
+
+                          {mongoSource && (
+                            <MigrationTablePicker
+                              tables={collectionsAsTables(mongoSource.collections)}
+                              selected={selectedUnits}
+                              onChange={(next) => {
+                                setSelectedUnits(next);
+                                // A different pick is a different proposal: approve it again.
+                                setProposalApproved(false);
+                              }}
+                              databaseName={mongoSource.database}
+                              disabled={view !== 'import'}
+                              noun={{ one: 'collection', many: 'collections', title: 'Collections' }}
+                              rowsNoun="documents"
+                              emptyText="This database has no collections the user can read."
                             />
                           )}
                         </>
@@ -2991,7 +3397,9 @@ export function CreateProjectDialog({
                             <dd>
                               {migrationSource === 'firestore'
                                 ? 'Document collections, with realtime on'
-                                : 'Relational (PostgreSQL)'}
+                                : isMongo
+                                  ? 'Document collections'
+                                  : 'Relational (PostgreSQL)'}
                             </dd>
                             <dt className="text-muted-foreground">Region</dt>
                             <dd>Default</dd>
@@ -3002,10 +3410,10 @@ export function CreateProjectDialog({
 
                     {/* Document sources: the mapping proposal, reviewed and approved between validation and start. */}
                     {activeSourceIsDocument &&
-                      (firestoreSource ? (
+                      (documentSource ? (
                         <MigrationProposalPanel
-                          proposal={firestoreSource.proposal}
-                          collections={firestoreSource.collections}
+                          proposal={documentSource.proposal}
+                          collections={documentSource.collections}
                           selected={selectedUnits}
                           approved={proposalApproved}
                           onApprove={() => {
@@ -3055,6 +3463,43 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
+                    {view === 'import' && isMongo && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with document collections
+                          </li>
+                          {mongoSummary ? (
+                            <li>
+                              <span className="font-medium text-foreground">
+                                {mongoSummary.collections} collection{mongoSummary.collections === 1 ? '' : 's'}
+                              </span>
+                              {mongoSummary.documents != null
+                                ? `, about ${mongoSummary.documents.toLocaleString('en-US')} documents`
+                                : ''}
+                              . Each document keeps its <code>_id</code>; an ObjectId becomes its hex text. Single and
+                              compound indexes come across as collection indexes.
+                            </li>
+                          ) : (
+                            <li>Test the connection to see the collections that come across.</li>
+                          )}
+                          {mongoSource && mongoSource.proposal.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {[...new Set(mongoSource.proposal.notMigrated.map((e) => e.kind))].join(', ')}. The console
+                              lists the reasons.
+                            </li>
+                          )}
+                          <li>
+                            Database users and roles are not migrated. Add access policies to the new collections before
+                            your app uses them.
+                          </li>
+                        </ul>
+                      </div>
+                    )}
+
                     {view === 'import' && isPostgres && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                         <p className="text-sm font-medium">What will be created</p>
@@ -3086,7 +3531,7 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
-                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && (
+                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMongo && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -3206,7 +3651,7 @@ export function CreateProjectDialog({
                               <ImportReconciliationTable tables={importResult.tables} compact />
                             </div>
                           )}
-                          {migrationSource === 'firestore' ? (
+                          {migrationSource === 'firestore' || isMongo ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />
