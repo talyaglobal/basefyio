@@ -220,4 +220,53 @@ describe('csvToRows (#442)', () => {
     expect(() => csvToRows('a\n"x"y')).toThrow(/after a closing quote/);
     expect(() => csvToRows('a\nx"y')).toThrow(/quote inside an unquoted field/);
   });
+
+  // A body is bounded by 10 MB, but empty fields under a wide header used to cost tens of bytes of
+  // heap each: 10 MB of commas held hundreds of MB and a second of CPU. Width and values are capped,
+  // and parsing stops as soon as a cap is passed.
+  const header = (n: number) => Array.from({ length: n }, (_, i) => `c${i + 1}`).join(',');
+  const emptyRows = (cols: number, rows: number) => `${','.repeat(cols - 1)}\n`.repeat(rows);
+
+  it('takes a header of up to 1600 columns (the Postgres table limit) and refuses a wider one', () => {
+    expect(csvToRows(`${header(1600)}\n${emptyRows(1600, 1)}`)[0]).toHaveProperty('c1600', '');
+    expect(() => csvToRows(`${header(1601)}\n${emptyRows(1601, 1)}`)).toThrow(
+      new CsvBodyError('CSV header has more than 1600 columns'),
+    );
+  });
+
+  it('refuses a body of more than 500,000 values (rows x columns)', () => {
+    expect(csvToRows(`${header(1000)}\n${emptyRows(1000, 500)}`)).toHaveLength(500);
+    expect(() => csvToRows(`${header(1000)}\n${emptyRows(1000, 501)}`)).toThrow(
+      new CsvBodyError('CSV body has more than 500000 values (rows x columns); split it into smaller inserts'),
+    );
+  });
+
+  it('still refuses more than 100,000 rows', () => {
+    expect(csvToRows(`a\n${'1\n'.repeat(100_000)}`)).toHaveLength(100_000);
+    expect(() => csvToRows(`a\n${'1\n'.repeat(100_001)}`)).toThrow(new CsvBodyError('CSV body has more than 100000 rows'));
+  });
+
+  it('does not let one over-long line grow without bound', () => {
+    expect(() => csvToRows(`a,b\n${','.repeat(1_000_000)}\n`)).toThrow(
+      new CsvBodyError('CSV line 2 has 1000001 fields, the header has 2'),
+    );
+    expect(() => csvToRows(','.repeat(1_000_000))).toThrow(new CsvBodyError('CSV header has more than 1600 columns'));
+  });
+
+  it('keeps the order of faults: a broken quote later in the body still wins over a short line', () => {
+    expect(() => csvToRows('a,b\n1\n"open')).toThrow(/unterminated/);
+    expect(() => csvToRows('a,a\n1\n"x"y')).toThrow(/after a closing quote/);
+    expect(() => csvToRows('a,a\n1\n')).toThrow(new CsvBodyError('CSV header names a column twice'));
+  });
+
+  it.each([1000, 1600])('refuses 10 MB of empty fields under a %i-column header fast and with bounded heap', (cols) => {
+    const body = `${header(cols)}\n${emptyRows(cols, Math.ceil((10 * 1024 * 1024) / cols))}`;
+    const heapBefore = process.memoryUsage().heapUsed;
+    const t0 = Date.now();
+    expect(() => csvToRows(body)).toThrow(/more than 500000 values/);
+    const ms = Date.now() - t0;
+    const grewMb = (process.memoryUsage().heapUsed - heapBefore) / 1024 / 1024;
+    expect(ms).toBeLessThan(500);
+    expect(grewMb).toBeLessThan(128);
+  });
 });

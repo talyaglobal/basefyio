@@ -211,45 +211,77 @@ export class CsvBodyError extends Error {}
 
 /** Most rows a CSV body may carry; a JSON body is bounded by the same 10 MB limit, not a row count. */
 const MAX_CSV_ROWS = 100_000;
+/** Widest CSV header taken: the most columns a Postgres table can have. */
+const MAX_CSV_COLUMNS = 1600;
+/**
+ * Most values (rows x header columns) a CSV body may carry. Each one costs heap as a row property,
+ * so without it 10 MB of empty fields under a wide header held hundreds of MB per request.
+ */
+const MAX_CSV_CELLS = 500_000;
 
 /**
  * A `Content-Type: text/csv` request body as rows (#442), the way PostgREST reads one for a bulk
  * insert: RFC 4180 (quoted fields, `""` inside quotes, CRLF or LF), the first line names the
  * columns, every value is text for Postgres to cast, an empty field is an empty string and the
  * word `NULL` is SQL null. A row with more or fewer fields than the header is refused.
+ *
+ * One pass over the text that builds rows as it goes and stops as soon as a cap (header width,
+ * rows, rows x columns) is passed, so memory stays bounded whatever the body holds. Other faults
+ * keep their old order: a broken quote anywhere wins, then a bad header, then a line with the
+ * wrong number of fields (the first one).
  */
 export function csvToRows(text: string): Record<string, unknown>[] {
-  const records = parseCsvRecords(text.replace(/^﻿/, ''));
-  if (records.length === 0) return [];
-  const header = records[0];
-  if (header.some((h) => h === '')) throw new CsvBodyError('CSV header has an empty column name');
-  if (new Set(header).size !== header.length) throw new CsvBodyError('CSV header names a column twice');
-  if (records.length - 1 > MAX_CSV_ROWS) throw new CsvBodyError(`CSV body has more than ${MAX_CSV_ROWS} rows`);
-  return records.slice(1).map((fields, i) => {
-    if (fields.length !== header.length) {
-      throw new CsvBodyError(`CSV line ${i + 2} has ${fields.length} fields, the header has ${header.length}`);
-    }
-    const row: Record<string, unknown> = {};
-    header.forEach((col, j) => {
-      row[col] = fields[j] === 'NULL' ? null : fields[j];
-    });
-    return row;
-  });
-}
+  let header: string[] | null = null;
+  const rows: Record<string, unknown>[] = [];
+  /** A header or field-count fault, thrown once the whole body has parsed (as before). */
+  let deferred: CsvBodyError | null = null;
+  let headerBad = false;
+  let dataRecords = 0;
 
-/** RFC 4180 records; a trailing line break does not make an empty record. */
-function parseCsvRecords(text: string): string[][] {
-  const records: string[][] = [];
+  // The fields of the record being read; once a record has more fields than can be used (the
+  // header cap, or the header width for a row) the rest are only counted.
   let fields: string[] = [];
+  let fieldCount = 0;
   let field = '';
-  let quoted = false;
-  let i = 0;
-  const endRecord = () => {
-    fields.push(field);
-    records.push(fields);
-    fields = [];
+  const keep = () => (header === null ? MAX_CSV_COLUMNS : headerBad || deferred ? 0 : header.length);
+  const endField = () => {
+    fieldCount++;
+    if (fieldCount <= keep()) fields.push(field);
+    else if (header === null) throw new CsvBodyError(`CSV header has more than ${MAX_CSV_COLUMNS} columns`);
     field = '';
   };
+  const endRecord = () => {
+    endField();
+    if (header === null) {
+      header = fields;
+      if (header.some((h) => h === '')) deferred = new CsvBodyError('CSV header has an empty column name');
+      else if (new Set(header).size !== header.length) deferred = new CsvBodyError('CSV header names a column twice');
+      headerBad = deferred !== null;
+    } else if (!headerBad) {
+      dataRecords++;
+      if (dataRecords > MAX_CSV_ROWS) throw new CsvBodyError(`CSV body has more than ${MAX_CSV_ROWS} rows`);
+      if (dataRecords * header.length > MAX_CSV_CELLS) {
+        throw new CsvBodyError(`CSV body has more than ${MAX_CSV_CELLS} values (rows x columns); split it into smaller inserts`);
+      }
+      if (!deferred) {
+        if (fieldCount !== header.length) {
+          deferred = new CsvBodyError(`CSV line ${dataRecords + 1} has ${fieldCount} fields, the header has ${header.length}`);
+        } else {
+          const row: Record<string, unknown> = {};
+          header.forEach((col, j) => {
+            row[col] = fields[j] === 'NULL' ? null : fields[j];
+          });
+          rows.push(row);
+        }
+      }
+    }
+    fields = [];
+    fieldCount = 0;
+  };
+
+  // RFC 4180 records; a trailing line break does not make an empty record.
+  let quoted = false;
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
   while (i < text.length) {
     const ch = text[i];
     if (quoted) {
@@ -276,8 +308,7 @@ function parseCsvRecords(text: string): string[][] {
       quoted = true;
       i++;
     } else if (ch === ',') {
-      fields.push(field);
-      field = '';
+      endField();
       i++;
     } else if (ch === '\r' || ch === '\n') {
       endRecord();
@@ -288,8 +319,9 @@ function parseCsvRecords(text: string): string[][] {
     }
   }
   if (quoted) throw new CsvBodyError('CSV has an unterminated quoted field');
-  if (field !== '' || fields.length > 0) endRecord();
-  return records;
+  if (field !== '' || fieldCount > 0) endRecord();
+  if (deferred) throw deferred;
+  return rows;
 }
 
 /**
