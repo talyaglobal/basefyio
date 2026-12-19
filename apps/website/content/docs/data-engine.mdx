@@ -73,6 +73,8 @@ User schemas cannot define fields starting with `_`. The system rejects them wit
 
 Base path: `{{API_URL}}/api/v1/projects/:projectId`
 
+Authentication is the project's **service key** (`apikey` header) or a dashboard session. The anon key, with or without a user token, answers `403` on every route except `GET /data-engine/health`: entities have no row-level security, so call them from your backend. For client-side access use [collections](/docs/document-stores). These routes share the platform limit of 300 requests per minute per client address (`429` above it), so write many records with `POST /data/:entity/bulk` instead of one request each.
+
 ### Entity Management
 
 | Method | Path | Description |
@@ -80,6 +82,9 @@ Base path: `{{API_URL}}/api/v1/projects/:projectId`
 | `GET` | `/entities` | List all entity definitions |
 | `POST` | `/entities` | Create an entity definition |
 | `GET` | `/entities/:entity` | Get entity definition with fields and rules |
+| `PATCH` | `/entities/:entity` | Change `displayName` and `description` |
+| `POST` | `/entities/:entity/fields` | Add optional fields (the next schema version) |
+| `DELETE` | `/entities/:entity` | Delete an empty entity |
 
 Every field definition needs `name` and `validationRules` (an array, `[]` for none); a missing one is a `400` that names it, such as `fields[0].validationRules is required`. An entity also needs `logicalName` and `displayName`. A rule is `{ "type": "maxLength", "config": { "value": 5 } }`; the types are `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` and `customExpression`. An unknown type or a missing `value` is a `400` that names the rule. On entities created from 14 December 2026 every write is checked against the rules (`lookupExists` and `customExpression` excepted) and a value that breaks one is a `400` naming the field; rules on older entities are stored but not applied. Deleting an entity answers `409` while it still holds documents; purge them first with `DELETE /data/:entity/:id?purge=true`.
 
@@ -90,11 +95,11 @@ Every field definition needs `name` and `validationRules` (an array, `[]` for no
 | `POST` | `/data/:entity` | Create a document |
 | `GET` | `/data/:entity` | List/query documents (filter, sort, paginate) |
 | `GET` | `/data/:entity/:id` | Get document by ID |
-| `PATCH` | `/data/:entity/:id` | Partial update (merge fields) |
+| `PATCH` | `/data/:entity/:id` | Partial update: merges top-level fields only (a nested object in the body replaces the stored one whole) |
 | `PUT` | `/data/:entity/:id` | Full replacement |
 | `DELETE` | `/data/:entity/:id` | Soft delete; `?purge=true` removes the document and its vector for good (an entity can be deleted once all its documents are purged) |
 
-Filters use Mongo-style operators (`$eq`, `$ne`, `$gt`, `$in`, `$contains`, `$and`, `$or`, `$not`, ...). `sort` accepts the array form or `{"field":-1}`. A malformed filter or sort returns `400`. Writes are validated against the entity fields (required fields and scalar types), the body must be a JSON object up to 1 MB (`413` above that), arrays are limited to 1000 items and nesting to 8 levels.
+Filters use Mongo-style operators: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$contains`, `$containsAny`, `$exists` (boolean), `$regex`, `$iregex`, `$like`, `$ilike`, combined with `$and`, `$or` and `$not`; an unknown operator is a `400` naming it. `sort` accepts the array form or `{"field":-1}` (1, -1, `"asc"` or `"desc"`), at most 5 fields. A list answers `{ data, total, hasMore, nextCursor? }`. A malformed filter or sort returns `400`. Writes are validated against the entity fields (required fields and scalar types), the body must be a JSON object up to 1 MB (`413` above that), arrays are limited to 1000 items and nesting to 8 levels.
 
 ### Query Parameters
 
