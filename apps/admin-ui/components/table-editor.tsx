@@ -140,9 +140,11 @@ function AddColumnDialog({
   const [defaultValue, setDefaultValue] = useState('');
   const [isUnique, setIsUnique] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   function reset() {
     setName('');
+    setNameError(null);
     setType('text');
     setNullable(true);
     setDefaultValue('');
@@ -152,13 +154,14 @@ function AddColumnDialog({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error('Column name is required');
+      setNameError('Column name is required');
       return;
     }
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name.trim())) {
-      toast.error('Column name: letters, digits and underscores only, not starting with a digit');
+      setNameError('Column name: letters, digits and underscores only, not starting with a digit');
       return;
     }
+    setNameError(null);
     setSaving(true);
     try {
       await api.projects.addColumn(projectId, tableName, {
@@ -190,12 +193,24 @@ function AddColumnDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Name</Label>
+            <Label htmlFor="add-column-name">Name</Label>
             <Input
+              id="add-column-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) setNameError(null);
+              }}
               placeholder="column_name"
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? 'add-column-name-error' : undefined}
+              className={nameError ? 'border-destructive' : undefined}
             />
+            {nameError && (
+              <p id="add-column-name-error" role="alert" className="text-xs text-destructive">
+                {nameError}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>Type</Label>
