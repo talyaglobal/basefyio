@@ -246,4 +246,40 @@ d('PostgreSQL migration from one database into another', () => {
     const { trustCertificate: _t, ...strict } = input() as ReturnType<typeof input> & { trustCertificate?: boolean };
     await expect(svc.validate(strict, 'user-1')).rejects.toThrow(/certificate could not be verified/);
   }, 60_000);
+
+  it('serves the shared source contract on the snapshot: introspect, exact count, rows in batches with resume', async () => {
+    const s = new URL(source.url);
+    const creds = {
+      host: s.hostname, port: Number(s.port || 5432), user: decodeURIComponent(s.username),
+      password: decodeURIComponent(s.password), database: s.pathname.slice(1), tls: plain ? {} : { trustCertificate: true },
+    };
+    const session = await PostgresSession.open(creds, new LoopbackDialer(plain));
+    try {
+      const catalog = await session.introspect();
+      expect(catalog.units.map((u) => u.name).sort()).toEqual(['public.customers', 'public.events', 'public.left_behind', 'public.orders']);
+      expect(catalog.units.every((u) => u.namespace === 'public' && u.kind === 'table')).toBe(true);
+      expect(catalog.notMigrated).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'schema', name: 'other' })]));
+
+      expect(await session.count('public.orders')).toEqual({ count: 500, method: 'exact' });
+      // A partitioned table counts its partitions' rows.
+      expect(await session.count('public.events')).toEqual({ count: 100, method: 'exact' });
+      expect(await session.count('public.not_there')).toEqual({ count: null, method: 'unavailable' });
+
+      const all: any[] = [];
+      for await (const batch of session.rows('public.orders')) all.push(batch);
+      expect(all.map((b) => b.records.length)).toEqual([500]);
+      expect(all[0].cursor).toBe(500);
+      // Resume after 450 rows: the last 50.
+      const rest: any[] = [];
+      for await (const batch of session.rows('public.orders', 450)) rest.push(...batch.records);
+      expect(rest).toHaveLength(50);
+      expect(new Set([...all[0].records.slice(450), ...rest].map((r: any) => String(r.id))).size).toBe(50);
+
+      // A reader that stops early leaves the session usable.
+      for await (const _ of session.rows('public.customers')) break;
+      expect(await session.count('public.customers')).toEqual({ count: 200, method: 'exact' });
+    } finally {
+      await session.close();
+    }
+  }, 60_000);
 });

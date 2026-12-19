@@ -463,6 +463,12 @@ export class PostgresSession implements SourceSession {
     }
   }
 
+  /*
+   * count(), rows() and introspect() are the SourceSession contract every source implements (source.ts); the
+   * PostgreSQL run itself does not call them (it copies with COPY and reconciles from COPY's row counts). They stay
+   * so this source can be driven through the shared contract like the other one, read on the same snapshot as the
+   * copy, and postgres-migration.pg.spec.ts exercises each against a real server (exact count, batches, resume).
+   */
   async count(unit: string): Promise<SourceCount> {
     const table = unit.replace(/^public\./, '');
     const info = (await this.tables(), this.tableInfo.get(table));
@@ -486,6 +492,7 @@ export class PostgresSession implements SourceSession {
     if (!info) return;
     const client = await this.workerClient();
     let position = typeof after === 'number' && after > 0 ? Math.floor(after) : 0;
+    let finished = false;
     try {
       await this.beginOnSnapshot(client);
       await client.query(`declare mig_rows no scroll cursor for select * from ${info.kind === 'r' ? 'ONLY ' : ''}public.${quoteIdent(table)}`);
@@ -497,9 +504,10 @@ export class PostgresSession implements SourceSession {
         yield { unit, records: rows, cursor: position, bytes: Buffer.byteLength(JSON.stringify(rows)) };
       }
       await client.query('commit');
-    } catch (err) {
-      this.dropWorker();
-      throw err;
+      finished = true;
+    } finally {
+      // A failure, or a reader that stopped early: the transaction and its cursor are still open on the worker.
+      if (!finished) this.dropWorker();
     }
   }
 
