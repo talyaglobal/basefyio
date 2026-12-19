@@ -22,6 +22,12 @@
  *                          (volume and superuser secret kept, nothing irreversible; the reaper
  *                          leaves it alone). `on`: purge deletes the cluster, its volume and secret.
  *
+ *  - COMPUTE_BUDGET_CPU_MILLIS / COMPUTE_BUDGET_MEMORY_MB / COMPUTE_BUDGET_VOLUMES  what the
+ *                          compute pool may hold (default: the canary quota of plan 2.3, 2000m /
+ *                          4096 MiB / 6 volumes). A size that would not fit is offered as "At
+ *                          capacity" and refused at create. The namespace ResourceQuota stays the
+ *                          hard stop behind it.
+ *
  * Read on every call, so a ConfigMap change applies without a build.
  */
 type Env = NodeJS.ProcessEnv;
@@ -103,6 +109,14 @@ export interface ComputeSettings {
   maxAttempts: number;
   /** COMPUTE_DELETE_VOLUMES: purge really deletes the volume. Off by default. */
   deleteVolumes: boolean;
+  /** The compute pool's budget (one pool for now). */
+  budget: ComputeBudget;
+}
+
+export interface ComputeBudget {
+  cpuMillis: number;
+  memoryMb: number;
+  volumes: number;
 }
 
 export function computeSettings(env: Env = process.env): ComputeSettings {
@@ -119,5 +133,10 @@ export function computeSettings(env: Env = process.env): ComputeSettings {
     maxRunning: intFrom(env, 'COMPUTE_JOBS_MAX_RUNNING', 3),
     maxAttempts: intFrom(env, 'COMPUTE_JOB_MAX_ATTEMPTS', 2),
     deleteVolumes: /^(on|true|1|yes)$/i.test((env.COMPUTE_DELETE_VOLUMES || '').trim()),
+    budget: {
+      cpuMillis: intFrom(env, 'COMPUTE_BUDGET_CPU_MILLIS', 2000),
+      memoryMb: intFrom(env, 'COMPUTE_BUDGET_MEMORY_MB', 4096),
+      volumes: intFrom(env, 'COMPUTE_BUDGET_VOLUMES', 6),
+    },
   };
 }

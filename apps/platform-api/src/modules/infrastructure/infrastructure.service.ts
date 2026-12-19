@@ -18,7 +18,8 @@ import {
 import { randomBytes } from 'crypto';
 import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from './dedicated-db-driver';
 import { ComputeJobsService } from './compute/compute-jobs.service';
-import { computeOpenToTeam, dedicatedDbDriver } from './compute/compute-settings';
+import { computeOpenToTeam, computeSettings, dedicatedDbDriver } from './compute/compute-settings';
+import { ComputeUsage, fullComputeTiers, measureComputeUsage } from './compute/compute-capacity';
 import type { ComputeTierId } from '../projects/project-compute';
 
 /** Where a team may place a dedicated size right now. */
@@ -200,7 +201,28 @@ export class InfrastructureService implements OnModuleInit {
     if (!enabled) return { regionHasCapacity: false, full: [] };
     if (this.driver().name !== 'kubernetes') return { regionHasCapacity: true, full: [] };
     if (!computeOpenToTeam(teamId)) return { regionHasCapacity: false, full: [] };
-    return { regionHasCapacity: true, full: [] };
+    return { regionHasCapacity: true, full: fullComputeTiers(await this.computeUsage(), computeSettings().budget) };
+  }
+
+  /** What the compute pool holds now (compute-capacity.ts), from project_infrastructure and compute_jobs. */
+  async computeUsage(): Promise<ComputeUsage> {
+    const [rows, jobs] = await Promise.all([
+      this.prisma.projectInfrastructure.findMany({
+        // Narrowed in SQL; compute-capacity.ts checks the exact host form.
+        where: { pgContainerHost: { startsWith: 'p-', endsWith: '.svc' } },
+        select: { pgContainerName: true, pgContainerHost: true, pgCpuMillis: true, pgMemoryMb: true, status: true },
+      }),
+      this.prisma.computeJob.findMany({
+        where: {
+          OR: [
+            { kind: 'provision', status: { in: ['queued', 'running'] } },
+            { kind: 'delete', status: 'succeeded' },
+          ],
+        },
+        select: { kind: true, clusterName: true, status: true, payload: true, result: true, createdAt: true },
+      }),
+    ]);
+    return measureComputeUsage(rows, jobs);
   }
 
   // ── Provision Dedicated Postgres ─────────────────────

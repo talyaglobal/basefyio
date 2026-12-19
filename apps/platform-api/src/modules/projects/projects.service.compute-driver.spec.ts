@@ -260,8 +260,44 @@ describe('canary gate (kubernetes driver)', () => {
   const offered = async (team: string) => {
     const t = build({ dedicatedEnabled: true });
     const o = await t.svc.computeOptions(team, 'u1');
-    return o.tiers.filter((x) => x.id !== 'shared').every((x) => x.available);
+    // XL (4 CPU) never fits the default budget (the canary quota, 2 CPU / 4 GiB): see the capacity test below.
+    return o.tiers.filter((x) => x.id !== 'shared' && x.id !== 'xl').every((x) => x.available);
   };
+
+  it('capacity: the default budget has no room for XL; a full pool marks each size at capacity and create refuses it', async () => {
+    process.env.COMPUTE_CANARY_TEAMS = TEAM;
+    const t = build({ dedicatedEnabled: true });
+    const xl = (await t.svc.computeOptions(TEAM, 'u1')).tiers.find((x) => x.id === 'xl')!;
+    expect(xl).toMatchObject({ available: false, reason: 'At capacity, contact us' });
+
+    // Three active Small and one Micro (1750m / 3.5 GiB) leave room for one more Micro only.
+    for (const [hex, cpu, mem] of [
+      ['aaaaaaaaaaaa', 500, 1024],
+      ['bbbbbbbbbbbb', 500, 1024],
+      ['cccccccccccc', 500, 1024],
+      ['dddddddddddd', 250, 512],
+    ] as const) {
+      t.db.infrastructure.push({
+        pgContainerName: `p-${hex}`,
+        pgContainerHost: `p-${hex}-rw.basefyio-compute.svc`,
+        pgCpuMillis: cpu,
+        pgMemoryMb: mem,
+        status: 'ACTIVE',
+      });
+    }
+    const tiers = (await t.svc.computeOptions(TEAM, 'u1')).tiers;
+    expect(tiers.filter((x) => x.id !== 'shared').map((x) => [x.id, x.available])).toEqual([
+      ['micro', true],
+      ['small', false],
+      ['medium', false],
+      ['large', false],
+      ['xl', false],
+    ]);
+    await expect(t.svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'small' } as any, 'u1')).rejects.toThrow(
+      'This compute size is at capacity right now. Choose a smaller size or Shared compute, or contact support.',
+    );
+    expect(t.db.jobs).toHaveLength(0);
+  });
 
   it('with neither COMPUTE_CANARY_TEAMS nor COMPUTE_PUBLIC nobody is offered a size, even with DEDICATED_DB_ENABLED', async () => {
     const t = build({ dedicatedEnabled: true });

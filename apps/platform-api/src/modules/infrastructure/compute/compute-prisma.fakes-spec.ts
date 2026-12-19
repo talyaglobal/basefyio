@@ -11,6 +11,9 @@ function matchValue(v: any, cond: any): boolean {
   if (cond === null) return v === null || v === undefined;
   if (cond instanceof Date) return v instanceof Date && v.getTime() === cond.getTime();
   if (typeof cond === 'object') {
+    if ('startsWith' in cond || 'endsWith' in cond) {
+      return typeof v === 'string' && v.startsWith(cond.startsWith ?? '') && v.endsWith(cond.endsWith ?? '');
+    }
     if ('in' in cond) return cond.in.includes(v);
     if ('notIn' in cond) return !cond.notIn.includes(v);
     if ('lt' in cond) return v instanceof Date && v.getTime() < cond.lt.getTime();
@@ -114,6 +117,8 @@ export class FakeComputePrisma {
   projectInfrastructure = {
     findFirst: async ({ where, select }: { where: Row; select?: Row }) =>
       pick(this.infrastructure.find((p) => matches(p, where)), select),
+    findMany: async ({ where, select }: { where?: Row; select?: Row } = {}) =>
+      this.infrastructure.filter((p) => matches(p, where)).map((p) => pick(p, select)),
     updateMany: async ({ where, data }: { where: Row; data: Row }) => {
       const rows = this.infrastructure.filter((r) => matches(r, where));
       for (const r of rows) apply(r, data);
