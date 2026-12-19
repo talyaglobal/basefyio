@@ -1,6 +1,7 @@
 import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   Optional,
   InternalServerErrorException,
@@ -297,7 +298,10 @@ export class ProjectArchiveImportService {
         warnings,
       };
     } catch (error: any) {
-      if (error instanceof BadRequestException) throw error;
+      // A deliberate HTTP answer (402 plan limit, 403 not a member, 409 ...) keeps its status and message;
+      // only an unexpected failure becomes a 500. Wrapping every non-400 hid the plan-limit 402 of a
+      // restore into a full team behind "Internal server error" (#9).
+      if (error instanceof HttpException) throw error;
       throw new InternalServerErrorException(error?.message || 'ZIP import failed');
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });

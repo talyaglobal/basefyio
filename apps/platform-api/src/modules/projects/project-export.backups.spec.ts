@@ -3,6 +3,7 @@ jest.mock('./project-archive-import.service', () => ({ ProjectArchiveImportServi
 jest.mock('../storage/storage.service', () => ({ StorageService: class {} }));
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Readable } from 'stream';
+import { QuotaExceededException } from '../billing/quota.service';
 import { AUTO_BACKUP_RETENTION_DAYS, ProjectExportService } from './project-export.service';
 
 /** #34: cloud backups can be downloaded, and manual exports deleted by members who may delete projects. */
@@ -95,7 +96,7 @@ describe('ProjectExportService restore (#412)', () => {
     const storage = {
       getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })),
     };
-    const projects = { findOne: jest.fn(async () => ({ id: 'p1' })) };
+    const projects = { findOne: jest.fn(async () => ({ id: 'p1' })), assertCanCreateProjectInTeam: jest.fn(async () => undefined) };
     const svc = new ProjectExportService({} as any, storage as any, projects as any, importer as any, {} as any, {} as any);
     const body = { objectKey: 'p1/auto-1.zip', teamId: 't1', nameMode: 'new' as const, kind: 'auto' as const };
     const first = svc.restoreCloudBackup('p1', 'u1', body);
@@ -107,6 +108,43 @@ describe('ProjectExportService restore (#412)', () => {
     await new Promise((r) => setImmediate(r));
     finish();
     await expect(again).resolves.toBeDefined();
+  });
+});
+
+describe('ProjectExportService restore as a new project into a full team (#9)', () => {
+  it('answers 402 with the plan message before it reads the archive, and never starts the import', async () => {
+    const message = 'You have reached the maximum of 2 projects on the Free plan. Please upgrade to create more projects.';
+    const storage = { getPlatformObject: jest.fn() };
+    const importer = { importArchiveBuffer: jest.fn() };
+    const projects = {
+      findOne: jest.fn(async () => ({ id: 'p1' })),
+      assertCanCreateProjectInTeam: jest.fn(async () => {
+        throw new QuotaExceededException(message, 'projects');
+      }),
+    };
+    const svc = new ProjectExportService({} as any, storage as any, projects as any, importer as any, {} as any, {} as any);
+    const err = await svc
+      .restoreCloudBackup('p1', 'u1', { objectKey: 'p1/export-1.zip', teamId: 'full-team', nameMode: 'new', newProjectName: 'Copy' })
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(QuotaExceededException);
+    expect(err.getStatus()).toBe(402);
+    expect(err.getResponse()).toMatchObject({ message });
+    expect(projects.assertCanCreateProjectInTeam).toHaveBeenCalledWith('full-team', 'u1');
+    expect(storage.getPlatformObject).not.toHaveBeenCalled();
+    expect(importer.importArchiveBuffer).not.toHaveBeenCalled();
+  });
+
+  it('an overwrite of an existing project does not take a plan slot, so no limit check', async () => {
+    const storage = { getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })) };
+    const importer = { importArchiveBuffer: jest.fn(async () => ({ ok: true })) };
+    const projects = {
+      findOne: jest.fn(async () => ({ id: 'p1' })),
+      getProjectForSupabaseImport: jest.fn(async (id: string) => ({ id, teamId: 't1' })),
+      assertCanCreateProjectInTeam: jest.fn(),
+    };
+    const svc = new ProjectExportService({} as any, storage as any, projects as any, importer as any, {} as any, {} as any);
+    await svc.restoreCloudBackup('p1', 'u1', { objectKey: 'p1/x.zip', teamId: 't1', nameMode: 'existing', existingProjectId: 'p1' });
+    expect(projects.assertCanCreateProjectInTeam).not.toHaveBeenCalled();
   });
 });
 
