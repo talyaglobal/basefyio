@@ -39,7 +39,6 @@ export interface FormSelectProps {
   'aria-label'?: string;
   'aria-labelledby'?: string;
   'aria-describedby'?: string;
-  'data-tour'?: string;
   /** `<option value disabled>label</option>` and `<optgroup label>`, exactly as for a native select. */
   children?: React.ReactNode;
 }
@@ -86,7 +85,6 @@ export function FormSelect({
         aria-label={rest['aria-label']}
         aria-labelledby={rest['aria-labelledby']}
         aria-describedby={rest['aria-describedby']}
-        data-tour={rest['data-tour']}
         className={cn('w-auto gap-2', className)}
       >
         <SelectValue />
