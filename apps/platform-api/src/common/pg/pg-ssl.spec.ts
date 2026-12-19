@@ -38,6 +38,17 @@ describe('platformPgSsl', () => {
     expect(platformPgChildEnv('postgres', e)).toEqual({ PGSSLMODE: 'require' });
   });
 
+  it('an entry starting with a dot owns every host under that domain (dedicated compute clusters)', () => {
+    const e = env({ POSTGRES_TLS_MODE: 'require', POSTGRES_TLS_HOSTS: '.basefyio-compute.svc' });
+    expect(platformPgSsl('p-0123456789ab-rw.basefyio-compute.svc', e)).toEqual({ rejectUnauthorized: false });
+    expect(platformPgSsl('P-0123456789AB-RW.basefyio-compute.svc.', e)).toEqual({ rejectUnauthorized: false });
+    expect(platformPgSsl('basefyio-compute.svc', e)).toBeUndefined();
+    expect(platformPgSsl('evil-basefyio-compute.svc', e)).toBeUndefined();
+    expect(platformPgSsl('bf-pg-acme', e)).toBeUndefined();
+    // Without the entry nothing changes for those hosts.
+    expect(platformPgSsl('p-0123456789ab-rw.basefyio-compute.svc', env({ POSTGRES_TLS_MODE: 'require' }))).toBeUndefined();
+  });
+
   it('leaves hosts the platform does not own exactly as before', () => {
     const e = env({ POSTGRES_TLS_MODE: 'require' });
     expect(isPlatformPgHost('db.abcdefgh.supabase.co', e)).toBe(false);
