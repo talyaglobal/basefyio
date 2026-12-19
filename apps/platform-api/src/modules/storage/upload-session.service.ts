@@ -13,6 +13,7 @@ import {
   PayloadTooLargeException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Prisma, StorageUploadSession } from '@prisma/client';
@@ -35,6 +36,17 @@ export const MAX_CHUNK_BYTES = 64 * 1024 * 1024;
 export const CHUNK_CONTENT_TYPE = 'application/offset+octet-stream';
 
 const LOCK_TTL_SECONDS = 60;
+/**
+ * The per-team lock held from the quota check at complete until the assembled object is counted
+ * (#451): parallel completes are serialised, so each one sees the growth of the ones before it.
+ * Generous TTL (assembling a large object can take a while); released in `finally`.
+ */
+const COMPLETE_LOCK_TTL_SECONDS = 300;
+/** How long a complete waits for another complete of the same team before answering 409. */
+export const COMPLETE_LOCK_WAIT_MS = 5_000;
+const COMPLETE_LOCK_POLL_MS = 100;
+/** Deletes the lock only while it still holds our token (never another holder's after a TTL expiry). */
+const RELEASE_LOCK_LUA = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
 const FINISHED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const EXPIRE_BATCH = 200;
 
@@ -357,18 +369,25 @@ export class UploadSessionService {
     }
     // The quota again, as it stands now: the check at open saw none of the sessions completed
     // since, so parallel sessions could otherwise each pass it and together overshoot the plan.
+    // Held under a per-team lock until the growth is recorded, so parallel completes see each other.
     // A refusal leaves the session open; the caller can free space and complete again.
-    await this.quota.assertCanUploadStorage(project.teamId, total);
-    const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
-    await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
+    const release = await this.lockTeamCompletes(project.teamId);
+    let stat: Awaited<ReturnType<StorageService['statObjectIn']>>;
+    try {
+      await this.quota.assertCanUploadStorage(project.teamId, total);
+      const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
+      await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
 
-    const stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
-    if (!stat) throw new InternalServerErrorException('The assembled object could not be read back');
-    if (stat.size !== total) {
-      throw new InternalServerErrorException(`Assembled object is ${stat.size} bytes, expected ${total}`);
+      stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
+      if (!stat) throw new InternalServerErrorException('The assembled object could not be read back');
+      if (stat.size !== total) {
+        throw new InternalServerErrorException(`Assembled object is ${stat.size} bytes, expected ${total}`);
+      }
+
+      await this.storage.recordGrowth(project, stat.size, replaced?.size);
+    } finally {
+      await release();
     }
-
-    await this.storage.recordGrowth(project, stat.size, replaced?.size);
     await this.prisma.storageUploadSession.update({ where: { id: row.id }, data: { status: 'completed' } });
     this.logger.log(`Upload session ${row.id} completed: "${row.objectKey}" (${stat.size} bytes)`);
     // The assembled object reaches the catalog like a single-request upload does.
@@ -388,6 +407,39 @@ export class UploadSessionService {
       etag: stat.etag,
       sessionId: row.id,
     };
+  }
+
+  /**
+   * Takes the team's complete lock, waiting up to COMPLETE_LOCK_WAIT_MS; 409 when another complete
+   * still holds it. With Redis unavailable no lock is taken (uploads are never blocked on it).
+   * Returns the release.
+   */
+  private async lockTeamCompletes(teamId: string): Promise<() => Promise<void>> {
+    const key = `storage:upcomplete:${teamId}`;
+    const token = randomUUID();
+    const deadline = Date.now() + COMPLETE_LOCK_WAIT_MS;
+    for (;;) {
+      let ok: unknown;
+      try {
+        ok = await this.redis.getClient().set(key, token, 'EX', COMPLETE_LOCK_TTL_SECONDS, 'NX');
+      } catch (err: any) {
+        this.logger.warn(`complete lock unavailable, completing without it: ${err?.message ?? err}`);
+        return async () => undefined;
+      }
+      if (ok === 'OK') {
+        return async () => {
+          try {
+            await this.redis.getClient().eval(RELEASE_LOCK_LUA, 1, key, token);
+          } catch {
+            /* the lock expires on its own */
+          }
+        };
+      }
+      if (Date.now() >= deadline) {
+        throw new ConflictException('Another upload of this team is completing; retry shortly');
+      }
+      await new Promise((r) => setTimeout(r, COMPLETE_LOCK_POLL_MS));
+    }
   }
 
   async abort(

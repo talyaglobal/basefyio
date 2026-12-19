@@ -70,7 +70,7 @@ function build(config: Record<string, unknown> = {}) {
       findMany: jest.fn().mockResolvedValue([{ id: 'p1' }, { id: 'p2' }]),
     },
   };
-  const redisClient = { set: jest.fn().mockResolvedValue('OK'), del: jest.fn().mockResolvedValue(1) };
+  const redisClient = { set: jest.fn().mockResolvedValue('OK'), del: jest.fn().mockResolvedValue(1), eval: jest.fn().mockResolvedValue(1) };
   const redis = { getClient: () => redisClient };
   const quota = { assertCanUploadStorage: jest.fn().mockResolvedValue(undefined) };
   const storage = {
@@ -397,6 +397,86 @@ describe('complete / abort', () => {
     prisma.storageUploadSession.findUnique.mockResolvedValue(row({ status: 'completed' }));
     await sessions.abort('p1', alice, undefined, 'docs', 's1');
     expect(storage.abortMultipart).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('parallel completes and the plan quota (#451)', () => {
+  /** A Redis double with real SET NX / compare-and-delete semantics. */
+  function lockingRedis(client: any) {
+    const held = new Map<string, string>();
+    client.set.mockImplementation(async (k: string, v: string, ..._rest: unknown[]) => {
+      if (held.has(k)) return null;
+      held.set(k, v);
+      return 'OK';
+    });
+    client.eval.mockImplementation(async (_lua: string, _n: number, k: string, token: string) => {
+      if (held.get(k) !== token) return 0;
+      held.delete(k);
+      return 1;
+    });
+    return held;
+  }
+  const session = (id: string) =>
+    row({ id, objectKey: `big/${id}.mp4`, uploadedSize: BigInt(20 * MiB), parts: [{ part: 1, etag: 'e1', size: 20 * MiB }] });
+
+  it('two completes that together exceed the quota: exactly one succeeds', async () => {
+    const { prisma, redisClient, quota, storage, sessions } = build();
+    const held = lockingRedis(redisClient);
+    const limit = 30 * MiB;
+    let used = 0;
+    quota.assertCanUploadStorage.mockImplementation(async (_team: string, bytes: number) => {
+      if (used + bytes > limit) throw new Error('Storage limit exceeded');
+    });
+    storage.recordGrowth.mockImplementation(async (_p: unknown, size: number) => {
+      used += size;
+    });
+    const assembled = new Set<string>();
+    storage.finishMultipart.mockImplementation(async (_b: string, key: string) => {
+      await new Promise((r) => setTimeout(r, 20));
+      assembled.add(key);
+    });
+    storage.statObjectIn.mockImplementation(async (_b: string, key: string) =>
+      assembled.has(key) ? { size: 20 * MiB, etag: 'x', lastModified: new Date(0), metaData: {} } : null,
+    );
+    prisma.storageUploadSession.findUnique.mockImplementation(async ({ where }: any) => session(where.id));
+
+    const results = await Promise.allSettled([
+      sessions.complete('p1', alice, undefined, 'docs', 'a'),
+      sessions.complete('p1', alice, undefined, 'docs', 'b'),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const refused = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(String(refused.reason?.message)).toMatch(/Storage limit exceeded/);
+    expect(used).toBe(20 * MiB);
+    expect(storage.finishMultipart).toHaveBeenCalledTimes(1);
+    expect(held.size).toBe(0);
+  });
+
+  it('answers 409 when another complete of the team holds the lock past the wait', async () => {
+    jest.useFakeTimers();
+    try {
+      const { prisma, redisClient, storage, sessions } = build();
+      redisClient.set.mockResolvedValue(null);
+      prisma.storageUploadSession.findUnique.mockResolvedValue(session('a'));
+      const done = sessions.complete('p1', alice, undefined, 'docs', 'a').catch((e) => e);
+      await jest.advanceTimersByTimeAsync(6_000);
+      expect(await done).toBeInstanceOf(ConflictException);
+      expect(storage.finishMultipart).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('completes as before when Redis is down, and releases the lock after a failure', async () => {
+    const { prisma, redisClient, quota, storage, sessions } = build();
+    prisma.storageUploadSession.findUnique.mockResolvedValue(session('a'));
+    storage.statObjectIn.mockResolvedValueOnce(null).mockResolvedValue({ size: 20 * MiB, etag: 'x', lastModified: new Date(0), metaData: {} });
+    redisClient.set.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    await expect(sessions.complete('p1', alice, undefined, 'docs', 'a')).resolves.toMatchObject({ size: 20 * MiB });
+
+    quota.assertCanUploadStorage.mockRejectedValueOnce(new Error('Storage limit exceeded'));
+    await expect(sessions.complete('p1', alice, undefined, 'docs', 'a')).rejects.toThrow(/Storage limit/);
+    expect(redisClient.eval).toHaveBeenCalledWith(expect.any(String), 1, 'storage:upcomplete:t1', expect.any(String));
   });
 });
 
