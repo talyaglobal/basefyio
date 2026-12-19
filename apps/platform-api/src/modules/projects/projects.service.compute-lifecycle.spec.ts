@@ -4,6 +4,7 @@ jest.mock('./compute-lifecycle', () => ({
 }));
 
 import { ServiceUnavailableException } from '@nestjs/common';
+import { EventEmitter } from 'events';
 import { takeFinalDump } from './compute-lifecycle';
 import { ProjectsService } from './projects.service';
 
@@ -17,8 +18,13 @@ const HOST = 'p-0f1e2d3c4b5a-rw.basefyio-compute.svc';
 const dump = takeFinalDump as jest.MockedFunction<typeof takeFinalDump>;
 
 /** Advisory locks of the shared cluster, shared by every "replica" built in one test. */
+/** The lock connections built in the current test, newest last (to make one drop). */
+const lockClients: EventEmitter[] = [];
+
 function fakeLockClient(locks: Set<string>) {
-  return {
+  const ee = new EventEmitter();
+  lockClients.push(ee);
+  return Object.assign(ee, {
     connect: jest.fn(async () => undefined),
     end: jest.fn(async () => undefined),
     query: jest.fn(async (sql: string, params: any[]) => {
@@ -31,7 +37,7 @@ function fakeLockClient(locks: Set<string>) {
       locks.delete(key);
       return { rows: [{}] };
     }),
-  };
+  });
 }
 
 function build(over: Record<string, unknown> = {}, locks: Set<string> = new Set()) {
@@ -54,6 +60,7 @@ function build(over: Record<string, unknown> = {}, locks: Set<string> = new Set(
     ...over,
   };
   const order: string[] = [];
+  const activityRows: any[] = [];
   const prisma: any = {
     project: {
       findUnique: jest.fn(async () => project),
@@ -78,7 +85,14 @@ function build(over: Record<string, unknown> = {}, locks: Set<string> = new Set(
     user: { findUnique: jest.fn(async () => ({ firstName: 'A', lastName: 'B', email: 'a@example.test' })) },
     team: { findUnique: jest.fn(async () => ({ name: 'Team' })) },
     projectDeletionRecord: { create: jest.fn(async () => ({})) },
-    projectActivityLog: { findFirst: jest.fn(async () => null) },
+    projectActivityLog: {
+      findFirst: jest.fn(async () => null),
+      create: jest.fn(async ({ data }: any) => {
+        activityRows.push(data);
+        return data;
+      }),
+      count: jest.fn(async ({ where }: any) => activityRows.filter((r) => r.kind === where.kind && r.projectId === where.projectId).length),
+    },
     projectInfrastructure: { findUnique: jest.fn(async () => ({ pgAdminUser: 'postgres', pgAdminPassword: 'adminpw' })) },
     computeJob: { findFirst: jest.fn(async () => null), findMany: jest.fn(async (): Promise<any[]> => []) },
   };
@@ -143,10 +157,13 @@ function build(over: Record<string, unknown> = {}, locks: Set<string> = new Set(
   jest.spyOn(svc as any, 'assertCanManageDeleted').mockResolvedValue(undefined);
   jest.spyOn(svc as any, 'trashBranchesOf').mockResolvedValue(undefined);
   jest.spyOn(svc as any, 'computeLockClient').mockImplementation(() => fakeLockClient(locks));
-  return { svc, prisma, infra, keycloak, order, spies, project, storage, locks };
+  const alerts = { raise: jest.fn(async () => 'created') };
+  (svc as any).alerts = alerts;
+  return { svc, prisma, infra, keycloak, order, spies, project, storage, locks, alerts, activityRows };
 }
 
 beforeEach(() => {
+  lockClients.length = 0;
   dump.mockReset();
   dump.mockImplementation(async () => {
     return { bucket: 'bf-platform-final-dumps', key: 'k', size: 10, encrypted: false };
@@ -366,5 +383,85 @@ describe('purge and restore never interleave (review items 2, 3, 5)', () => {
     prisma.computeJob.findMany.mockResolvedValueOnce([{ status: 'succeeded', result: { retained: true } }]);
     await svc.restore(ID, 'u1');
     expect(order).toEqual(['wake', 'project.update:ACTIVE']);
+  });
+});
+
+describe('the lock connection drops (review 2, item 1)', () => {
+  const deleted = { status: 'DELETED', deletedAt: new Date(0), name: 'Shop (deleted)', slug: 'shop-deleted' };
+  // Emitted from the event loop, as a socket error is: with no listener it would crash the process.
+  const drop = () =>
+    new Promise<void>((resolve) =>
+      setImmediate(() => {
+        lockClients[lockClients.length - 1].emit('error', new Error('terminating connection due to administrator command'));
+        resolve();
+      }),
+    );
+
+  it('mid-purge: the process does not crash, the purge aborts retryably, nothing is purged or deleted', async () => {
+    const { svc, project, order, prisma, keycloak, infra } = build(deleted);
+    dump.mockImplementationOnce(async () => {
+      await drop();
+      return { bucket: 'b', key: 'k', size: 1, encrypted: false };
+    });
+    await expect((svc as any).performPermanentTeardown(project, 'u1')).rejects.toThrow(/lock .* lost/);
+    expect(infra.purgeCompute).not.toHaveBeenCalled();
+    expect(keycloak.deleteRealm).not.toHaveBeenCalled();
+    expect(prisma.project.deleteMany).not.toHaveBeenCalled();
+    expect(order).toEqual(['wake']);
+  });
+
+  it('after the worker purge, before the row delete: realm and row are left alone', async () => {
+    const { svc, project, prisma, keycloak, infra } = build(deleted);
+    infra.purgeCompute.mockImplementationOnce(async () => {
+      await drop();
+      return { retained: true };
+    });
+    await expect((svc as any).performPermanentTeardown(project, 'u1')).rejects.toThrow(/lock .* lost/);
+    expect(keycloak.deleteRealm).not.toHaveBeenCalled();
+    expect(prisma.project.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('mid-restore: the process does not crash, restore answers a retryable 503 and the project stays in the trash', async () => {
+    const { svc, prisma, infra } = build(deleted);
+    infra.wakeCompute.mockImplementationOnce(async () => {
+      await drop();
+    });
+    await expect(svc.restore(ID, 'u1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(prisma.project.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('a purge that keeps failing raises compute_purge_failing (review 2, item 4)', () => {
+  const deleted = { status: 'DELETED', deletedAt: new Date(0) };
+
+  it('records each failed attempt and raises a warning from the third one, once per project per day', async () => {
+    const { svc, project, alerts, activityRows } = build(deleted);
+    dump.mockRejectedValue(new Error('final dump of kb_shop failed: timeout'));
+    for (let i = 1; i <= 2; i++) await expect((svc as any).performPermanentTeardown(project, 'u1')).rejects.toThrow(/final dump/);
+    expect(activityRows).toHaveLength(2);
+    expect(alerts.raise).not.toHaveBeenCalled();
+    await expect((svc as any).performPermanentTeardown(project, 'u1')).rejects.toThrow(/final dump/);
+    await expect((svc as any).performPermanentTeardown(project, 'u1')).rejects.toThrow(/final dump/);
+    const day = new Date().toISOString().slice(0, 10);
+    expect(alerts.raise).toHaveBeenCalledTimes(2);
+    for (const [a] of alerts.raise.mock.calls as any[]) {
+      expect(a).toMatchObject({ kind: 'compute_purge_failing', severity: 'warning', eventId: `compute_purge_failing:${ID}:${day}` });
+    }
+    expect((alerts.raise.mock.calls[1] as any[])[0].metadata).toMatchObject({ projectId: ID, attempts: 4 });
+  });
+
+  it('only attempts of this trash count, and a busy lock is not a failure', async () => {
+    const { svc, project, prisma, alerts, locks } = build(deleted);
+    dump.mockRejectedValue(new Error('final dump of kb_shop failed: timeout'));
+    await expect((svc as any).performPermanentTeardown(project, 'u1')).rejects.toThrow();
+    expect(prisma.projectActivityLog.count.mock.calls[0][0].where).toMatchObject({
+      projectId: ID,
+      kind: 'compute.purge_failed',
+      createdAt: { gt: new Date(0) },
+    });
+    locks.add(`257257102:${ID}`);
+    await (svc as any).performPermanentTeardown(project, 'u1');
+    expect(prisma.projectActivityLog.create).toHaveBeenCalledTimes(1);
+    expect(alerts.raise).not.toHaveBeenCalled();
   });
 });

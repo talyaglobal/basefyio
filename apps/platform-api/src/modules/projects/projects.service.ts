@@ -37,10 +37,23 @@ import { isGrandfatheredPlan } from '../billing/billing-plan-rules';
 import { buildProjectResources, type ProjectResources } from './project-resources';
 import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
 import { computeClusterOf, takeFinalDump } from './compute-lifecycle';
+import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 import { ComputeAtCapacityError } from '../infrastructure/compute/kubernetes-job-driver';
 
 /** Advisory lock class of compute purges and restores (second key: hashtext(project id)). */
 const COMPUTE_LOCK_CLASS = 257_257_102;
+/** Activity kind of a failed purge attempt of a project on a reserved instance. */
+const COMPUTE_PURGE_FAILED_KIND = 'compute.purge_failed';
+/** Failed attempts of one trash before `compute_purge_failing` is raised. */
+const COMPUTE_PURGE_ALERT_AFTER = 3;
+
+/** The connection holding a compute lock dropped; the step stopped before changing anything. Retryable. */
+class ComputeLockLostError extends Error {
+  constructor(projectId: string) {
+    super(`compute lock of project ${projectId} lost; stopped before changing anything, retried later`);
+    this.name = 'ComputeLockLostError';
+  }
+}
 import { isComputeClusterHost } from '../infrastructure/compute/cnpg-cluster';
 import { InfrastructureService } from '../infrastructure/infrastructure.service';
 import { DataEngineService } from '../data-engine/data-engine.service';
@@ -273,6 +286,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly functionsPlans?: FunctionsPlansService,
     @Optional() private readonly dbCertificates?: DbCertificatesService,
     @Optional() private readonly keyCache?: ApiKeyCacheService,
+    @Optional() private readonly alerts?: PlatformAlertsService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
@@ -3534,10 +3548,10 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (!project) throw new NotFoundException('Project not found');
     if (!computeClusterOf(project)) return this.restoreLoaded(project, userId);
     // A project on a reserved compute instance: under the purge's lock, with the row read again inside it.
-    const run = await this.withComputeLock(id, async () => {
+    const run = await this.withComputeLock(id, async (assertHeld) => {
       const fresh = await this.prisma.project.findUnique({ where: { id } });
       if (!fresh) throw new NotFoundException('Project not found');
-      return this.restoreLoaded(fresh, userId);
+      return this.restoreLoaded(fresh, userId, assertHeld);
     });
     if (!run.locked) {
       throw new ConflictException(
@@ -3547,7 +3561,11 @@ export class ProjectsService implements OnApplicationBootstrap {
     return run.value;
   }
 
-  private async restoreLoaded(project: Awaited<ReturnType<PrismaService['project']['findUnique']>> & {}, userId: string) {
+  private async restoreLoaded(
+    project: Awaited<ReturnType<PrismaService['project']['findUnique']>> & {},
+    userId: string,
+    assertHeld: () => void = () => undefined,
+  ) {
     const id = project.id;
     if (project.status !== 'DELETED') {
       throw new ForbiddenException('Project is not deleted');
@@ -3667,6 +3685,14 @@ export class ProjectsService implements OnApplicationBootstrap {
       restoredSlug !== originalSlug && !project.storagePrefix
         ? await this.uniqueStoragePrefix(originalSlug, id)
         : undefined;
+    // A project on a reserved instance: only while the restore still holds its lock.
+    try {
+      assertHeld();
+    } catch {
+      throw new ServiceUnavailableException(
+        'The restore was interrupted before the project came back; it is still in the trash. Try again in a minute.',
+      );
+    }
     await this.prisma.project.update({
       where: { id },
       data: {
@@ -3816,17 +3842,38 @@ export class ProjectsService implements OnApplicationBootstrap {
     project: { id: string; name: string },
     opts: { actorUserId?: string | null; record: boolean },
   ): Promise<'purged' | 'busy' | 'not-in-trash'> {
-    const run = await this.withComputeLock(project.id, async () => {
+    let run: { locked: true; value: 'purged' | 'not-in-trash' } | { locked: false };
+    try {
+      run = await this.withComputeLock(project.id, (assertHeld) => this.purgeComputeProjectLocked(project, opts, assertHeld));
+    } catch (err) {
+      await this.notePurgeFailure(project, err);
+      throw err;
+    }
+    if (!run.locked) {
+      this.logger.log(`Purge of "${project.name}" skipped: another process holds it`);
+      return 'busy';
+    }
+    return run.value;
+  }
+
+  private async purgeComputeProjectLocked(
+    project: { id: string },
+    opts: { actorUserId?: string | null; record: boolean },
+    assertHeld: () => void,
+  ): Promise<'purged' | 'not-in-trash'> {
+    {
       const fresh = await this.prisma.project.findUnique({ where: { id: project.id } });
       if (!fresh || fresh.status !== 'DELETED') return 'not-in-trash' as const;
       const cluster = computeClusterOf(fresh);
       if (!cluster) return 'not-in-trash' as const;
 
-      await this.purgeComputeInstance(fresh, cluster);
+      await this.purgeComputeInstance(fresh, cluster, assertHeld);
 
+      assertHeld();
       await this.deleteProjectRealm(fresh.keycloakRealm);
       await this.removeFunctionsData(fresh.id);
       const reason = await lastTrashReason(this.prisma, fresh.id);
+      assertHeld();
       // Only while it is still in the trash: never the row of a project that came back.
       const { count } = await this.prisma.project.deleteMany({ where: { id: fresh.id, status: 'DELETED' } });
       if (count === 0) {
@@ -3844,12 +3891,47 @@ export class ProjectsService implements OnApplicationBootstrap {
       this.logger.log(`Project "${fresh.name}" permanently deleted with its compute instance ${cluster}`);
       this.pgbouncer.regenerateConfig().catch((err) => this.logger.warn(`PgBouncer config update failed: ${err}`));
       return 'purged' as const;
-    });
-    if (!run.locked) {
-      this.logger.log(`Purge of "${project.name}" skipped: another process holds it`);
-      return 'busy';
     }
-    return run.value;
+  }
+
+  /**
+   * A failed purge attempt of a project on a reserved instance is recorded on the project; from the
+   * third attempt of the same trash on, a `compute_purge_failing` warning is raised, at most once per
+   * project per day (the event id carries the day). Best effort: never hides the purge's own error.
+   */
+  private async notePurgeFailure(project: { id: string; deletedAt?: Date | null }, err: unknown): Promise<void> {
+    try {
+      const reason = String((err as any)?.message ?? err).slice(0, 300);
+      await this.prisma.projectActivityLog.create({
+        data: {
+          projectId: project.id,
+          kind: COMPUTE_PURGE_FAILED_KIND,
+          title: 'Permanent removal failed; it is retried',
+          detail: reason,
+        },
+      });
+      const attempts = await this.prisma.projectActivityLog.count({
+        where: {
+          projectId: project.id,
+          kind: COMPUTE_PURGE_FAILED_KIND,
+          ...(project.deletedAt ? { createdAt: { gt: project.deletedAt } } : {}),
+        },
+      });
+      if (attempts < COMPUTE_PURGE_ALERT_AFTER) return;
+      const day = new Date().toISOString().slice(0, 10);
+      await this.alerts?.raise({
+        kind: 'compute_purge_failing',
+        severity: 'warning',
+        title: 'The permanent removal of a project on a reserved compute instance keeps failing',
+        detail:
+          `Project ${project.id}: ${attempts} failed attempts. It stays in the trash (and blocks its team's deletion) ` +
+          `until a purge succeeds. Last error: ${reason}`,
+        metadata: { projectId: project.id, attempts },
+        eventId: `compute_purge_failing:${project.id}:${day}`,
+      });
+    } catch (e: any) {
+      this.logger.warn(`Could not record the failed purge of project ${project.id}: ${e?.message ?? e}`);
+    }
   }
 
   /** Steps 2 and 3 of purgeComputeProject. Throws on any failure. */
@@ -3864,6 +3946,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       deletedAt?: Date | null;
     },
     cluster: string,
+    assertHeld: () => void = () => undefined,
   ): Promise<void> {
     // A purge that already went through for this trash (a later step failed): nothing left to dump.
     // Only one newer than this trash: after a restore and a new trash, the dump is taken again.
@@ -3898,6 +3981,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       secrets: project.dbPassword ? [project.dbPassword] : [],
     });
     this.logger.log(`Final dump of "${project.dbName}" stored: ${dump.bucket}/${dump.key} (${dump.size} bytes)`);
+    assertHeld();
     const { retained } = await this.infra.purgeCompute(project.id, cluster);
     this.logger.log(
       retained
@@ -3948,24 +4032,43 @@ export class ProjectsService implements OnApplicationBootstrap {
    * cron lease: that one runs every replica when Redis is down, and it does not cover a permanent
    * delete or a restore. Never waits: `{ locked: false }` when another process holds it.
    */
-  private async withComputeLock<T>(projectId: string, fn: () => Promise<T>): Promise<{ locked: true; value: T } | { locked: false }> {
+  private async withComputeLock<T>(
+    projectId: string,
+    fn: (assertHeld: () => void) => Promise<T>,
+  ): Promise<{ locked: true; value: T } | { locked: false }> {
     const client = this.computeLockClient();
+    // A dropped connection (primary restart or switchover, terminated backend, network) emits
+    // 'error'; without a listener that would kill the process. It also means the lock is gone, so
+    // every irreversible step checks `assertHeld` first and stops with a retryable error.
+    let lost = false;
+    const markLost = () => {
+      if (lost) return;
+      lost = true;
+      this.logger.warn(`Compute lock of project ${projectId} lost: its connection dropped`);
+    };
+    client.on('error', markLost);
+    client.on('end', markLost);
+    const assertHeld = () => {
+      if (lost) throw new ComputeLockLostError(projectId);
+    };
     await client.connect();
     try {
       const res = await client.query('SELECT pg_try_advisory_lock($1::int, hashtext($2)) AS ok', [COMPUTE_LOCK_CLASS, projectId]);
       if (!res.rows?.[0]?.ok) return { locked: false };
       try {
-        return { locked: true, value: await fn() };
+        return { locked: true, value: await fn(assertHeld) };
       } finally {
         await client.query('SELECT pg_advisory_unlock($1::int, hashtext($2))', [COMPUTE_LOCK_CLASS, projectId]).catch(() => undefined);
       }
     } finally {
+      // Our own close is not a loss.
+      client.removeListener('end', markLost);
       await client.end().catch(() => undefined);
     }
   }
 
   /** The connection that holds a compute lock (a seam for tests). */
-  protected computeLockClient(): Pick<Client, 'connect' | 'query' | 'end'> {
+  protected computeLockClient(): Pick<Client, 'connect' | 'query' | 'end' | 'on' | 'removeListener'> {
     const host = this.config.get<string>('database.host');
     return new Client({
       host,
