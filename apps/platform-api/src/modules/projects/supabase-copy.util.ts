@@ -58,6 +58,64 @@ export function sourceSelectList(columns: CopyColumn[]): string {
 }
 
 /**
+ * Above this stored size a value's real (text) length is measured; below it the stored size stands in for it. The
+ * stored size of a compressed value can be a small fraction of what is read, so only large stored values are
+ * measured exactly, which keeps the measuring cheap for ordinary rows.
+ */
+export const MEASURE_STORED_ABOVE = 256 * 1024;
+
+/**
+ * The width of every row of a page as the copy would read it: `ctid` and an estimate in bytes (stored size of each
+ * value, its text length when stored large), in the page's order (`ORDER BY ctid LIMIT $1 OFFSET $2`). Only numbers
+ * leave the server.
+ */
+export function pageWidthSql(table: string, columns: CopyColumn[]): string {
+  const name = table.replace(/[^a-zA-Z0-9_]/g, '');
+  const parts = columns.map((c) => {
+    const col = `"${c.column_name.replace(/[^a-zA-Z0-9_]/g, '')}"`;
+    const read = readsAsText(c.data_type) ? `${col}::text` : col;
+    return `(CASE WHEN pg_column_size(${col}) > ${MEASURE_STORED_ABOVE} THEN coalesce(octet_length((${read})::text), 0) ELSE coalesce(pg_column_size(${col}), 0) END)::bigint`;
+  });
+  return `SELECT ctid::text AS t, (${parts.length ? parts.join(' + ') : '0'}) AS w FROM public."${name}" ORDER BY ctid LIMIT $1 OFFSET $2`;
+}
+
+export interface PageReadPlan {
+  /** Every row is under the cap and so is the page: read it with the usual page query. */
+  whole: boolean;
+  /** Otherwise: the rows to read, by `ctid`, in batches whose widths add up to at most the cap. */
+  batches: string[][];
+  /** Rows above the cap: not read. */
+  skipped: string[];
+}
+
+/** How to read a page of measured rows without holding more than `cap` bytes of it (or one row up to `cap`). */
+export function planPageReads(widths: Array<{ t: string; w: number | string }>, cap: number): PageReadPlan {
+  const rows = widths.map((r) => ({ t: r.t, w: Number(r.w) || 0 }));
+  const total = rows.reduce((n, r) => n + r.w, 0);
+  // A page under the cap in all (so every row is too) is read whole.
+  if (total <= cap) return { whole: true, batches: [], skipped: [] };
+  const skipped: string[] = [];
+  const batches: string[][] = [];
+  let batch: string[] = [];
+  let size = 0;
+  for (const r of rows) {
+    if (r.w > cap) {
+      skipped.push(r.t);
+      continue;
+    }
+    if (batch.length && size + r.w > cap) {
+      batches.push(batch);
+      batch = [];
+      size = 0;
+    }
+    batch.push(r.t);
+    size += r.w;
+  }
+  if (batch.length) batches.push(batch);
+  return { whole: false, batches, skipped };
+}
+
+/**
  * Errors that go away by themselves: the server (or its pooler) is out of
  * connection slots, is starting or shutting down, or dropped the connection.
  * Anything else — a missing table, a permission, a syntax error — is a real

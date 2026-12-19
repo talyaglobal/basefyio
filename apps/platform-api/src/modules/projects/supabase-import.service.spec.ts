@@ -961,9 +961,12 @@ describe('SupabaseImportService.copyTableDataFromDirectPostgres', () => {
 
   it('asks for timestamps as text, so no microseconds are lost to a JavaScript Date', async () => {
     const svc = service();
-    const { sourceClient, sourcePool, destPool } = pools(async () => ({ rows: [] }));
+    // One small row, so the page query runs after the row widths are read.
+    const { sourceClient, sourcePool, destPool } = pools(async (sql: string) =>
+      sql.startsWith('SELECT ctid') ? { rows: [{ t: '(0,1)', w: '10' }] } : { rows: [] },
+    );
     await svc.copyTableDataFromDirectPostgres(sourcePool, destPool, 'drag_runs', COLUMNS);
-    const sql = sourceClient.query.mock.calls[0][0] as string;
+    const sql = sourceClient.query.mock.calls.map((c: any[]) => c[0] as string).find((q: string) => q.startsWith('SELECT "id"'))!;
     expect(sql).toContain('"created_at"::text AS "created_at"');
     expect(sql).toContain('SELECT "id", ');
   });
