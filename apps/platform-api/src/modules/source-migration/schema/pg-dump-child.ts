@@ -175,6 +175,8 @@ function run(bin: string, args: string[], opts: PgDumpOptions, scrub: (t: string
       env: {
         PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
         PGPASSWORD: opts.password,
+        // No password file: HOME is not passed, and libpq would otherwise fall back to the process owner's ~/.pgpass.
+        PGPASSFILE: '/dev/null',
         PGCONNECT_TIMEOUT: '10',
         LANG: 'C',
       },
