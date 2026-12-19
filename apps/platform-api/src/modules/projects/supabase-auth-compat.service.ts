@@ -7,6 +7,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -499,27 +500,33 @@ export class SupabaseAuthCompatService {
     const sub = typeof claims.sub === 'string' ? claims.sub : undefined;
     const sid = sessionIdOf(claims) ?? undefined;
     if (!sub) return;
+    // `claims` come from a verified access token, so its sid/sub are recorded BEFORE Keycloak is
+    // asked: a Keycloak failure must not leave the session's access tokens working (L1, 2026-12-19).
+    if (scope === 'others') {
+      let sessions: Array<{ id?: string }>;
+      try {
+        sessions = await this.keycloak.listUserSessions(realm, sub);
+      } catch (err: any) {
+        // Without the list nothing can be recorded; never answer "signed out" for sessions still live.
+        this.logger.warn(`Logout (others) for ${sub} on ${projectId}: sessions not listed: ${err?.message ?? err}`);
+        throw new ServiceUnavailableException('The other sessions could not be signed out right now; retry in a moment');
+      }
+      const ended = sessions.map((s) => s.id).filter((id): id is string => !!id && id !== sid);
+      await this.recordRevocation((store) => revokeSessions(store, realm, ended));
+      for (const id of ended) await this.keycloak.revokeUserSession(realm, id).catch(() => undefined);
+      return;
+    }
     try {
       if (scope === 'local' && sid) {
-        await this.keycloak.revokeUserSession(realm, sid);
         await this.recordRevocation((store) => revokeSessions(store, realm, [sid]));
-      } else if (scope === 'others') {
-        const sessions = await this.keycloak.listUserSessions(realm, sub);
-        const ended: string[] = [];
-        for (const s of sessions) {
-          if (s.id && s.id !== sid) {
-            await this.keycloak.revokeUserSession(realm, s.id).catch(() => undefined);
-            ended.push(s.id);
-          }
-        }
-        await this.recordRevocation((store) => revokeSessions(store, realm, ended));
+        await this.keycloak.revokeUserSession(realm, sid);
       } else {
-        await this.keycloak.logoutAllUserSessions(realm, sub);
         await this.recordRevocation((store) => revokeUser(store, realm, sub));
+        await this.keycloak.logoutAllUserSessions(realm, sub);
       }
     } catch (err: any) {
-      // The client forgets the session either way; a failure here only leaves a Keycloak
-      // session that expires on its own.
+      // Recorded already: the REST API and realtime refuse the session's access tokens; a Keycloak
+      // failure only leaves a Keycloak session that expires on its own.
       this.logger.warn(`Logout (${scope ?? 'global'}) for ${sub} on ${projectId} failed: ${err?.message ?? err}`);
     }
   }
@@ -551,7 +558,14 @@ export class SupabaseAuthCompatService {
     }
     if (refreshToken) {
       const realm = (await this.getProject(projectId)).keycloakRealm;
-      const ended = await this.sdkAuth.revokeRefreshToken(realm, this.clientOfRefreshToken(realm, refreshToken), refreshToken);
+      // The verified access token's session (local) or user (global) is recorded before Keycloak is
+      // asked, so a Keycloak that is down (503 below) still leaves those access tokens refused (L1).
+      const ownSid = signedIn ? sessionIdOf(claims!) : null;
+      if (scope === 'local' && ownSid) await this.recordRevocation((store) => revokeSessions(store, realm, [ownSid]));
+      if (scope === 'global' && signedIn) await this.recordRevocation((store) => revokeUser(store, realm, claims!.sub as string));
+      const ended = await this.sdkAuth.revokeRefreshToken(realm, this.clientOfRefreshToken(realm, refreshToken), refreshToken, {
+        failIfUnavailable: true,
+      });
       // Keycloak accepted the token, so its session claim is genuine: refuse that session's access
       // tokens too (before #543 only Keycloak forgot it and the REST API still took them).
       const sid = ended ? sessionIdOf(decodeJwtPayload(refreshToken) ?? {}) : null;
