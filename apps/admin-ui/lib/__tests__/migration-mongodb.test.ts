@@ -144,6 +144,7 @@ describe('MongoDB console lines', () => {
     expect(lines).toContain('users → users');
     expect(lines).not.toContain('orders → orders');
     expect(lines.join(' ')).toMatch(/not verified/);
+    expect(lines).toContain('Realtime is switched on for every migrated collection.');
     expect(lines.join(' ')).not.toMatch(/fire(base|store)/i);
   });
 

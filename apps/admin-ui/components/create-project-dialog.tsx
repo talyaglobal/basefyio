@@ -2937,7 +2937,7 @@ export function CreateProjectDialog({
                                 name="mongodb-ca-certificate"
                                 spellCheck={false}
                                 autoComplete="off"
-                                className="font-mono text-xs"
+                                className="text-xs"
                                 aria-describedby="mongo-ca-hint"
                               />
                               <p id="mongo-ca-hint">
@@ -2952,7 +2952,7 @@ export function CreateProjectDialog({
                             </summary>
                             <div className="mt-1 space-y-1.5">
                               <p>basefyio only reads the source. Create a user with only the read role on this database:</p>
-                              <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-foreground">
+                              <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 text-foreground">
                                 <code>{readOnlyUserCommand(mongoDatabase(mongoForm))}</code>
                               </pre>
                               <p>The server must accept connections from basefyio&apos;s addresses.</p>
@@ -3398,7 +3398,7 @@ export function CreateProjectDialog({
                               {migrationSource === 'firestore'
                                 ? 'Document collections, with realtime on'
                                 : isMongo
-                                  ? 'Document collections'
+                                  ? 'Document collections, with realtime on'
                                   : 'Relational (PostgreSQL)'}
                             </dd>
                             <dt className="text-muted-foreground">Region</dt>
@@ -3492,6 +3492,7 @@ export function CreateProjectDialog({
                               lists the reasons.
                             </li>
                           )}
+                          <li>Realtime is switched on for every migrated collection.</li>
                           <li>
                             Database users and roles are not migrated. Add access policies to the new collections before
                             your app uses them.

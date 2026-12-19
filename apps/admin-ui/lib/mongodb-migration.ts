@@ -177,6 +177,7 @@ export function mongoPlanLines(opts: {
   for (const u of opts.proposal.units.filter((x) => !x.skip).slice(0, 30)) {
     out.push({ level: 'info', text: `${u.source} → ${u.target}` });
   }
+  out.push({ level: 'info', text: 'Realtime is switched on for every migrated collection.' });
   if (opts.trusted) out.push({ level: 'warn', text: 'The server certificate is not verified for this connection.' });
   out.push({ level: 'warn', text: 'Database users and roles are not migrated: add access policies to the new collections.' });
   return out;
