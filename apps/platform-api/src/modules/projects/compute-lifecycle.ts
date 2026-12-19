@@ -1,15 +1,9 @@
-import { execFile } from 'child_process';
-import { createReadStream, createWriteStream } from 'fs';
-import { mkdtemp, rm, stat } from 'fs/promises';
-import { tmpdir } from 'os';
-import { join } from 'path';
-import { pipeline } from 'stream/promises';
-import { promisify } from 'util';
+import { Readable, Transform, pipeline } from 'stream';
 import { platformPgChildEnv } from '../../common/pg/pg-ssl';
 import { clusterNameFor, isComputeClusterHost } from '../infrastructure/compute/cnpg-cluster';
-import { buildExportDumpArgs } from './backups/archive-restore-sql';
 import { ENCRYPTED_SUFFIX, createEncryptStream, getBackupKey } from './backups/backup-crypto';
 import { dumpFailureReason } from './backups/dump-login';
+import { RunOptions, runPgTool } from './pitr-cluster/pg-stream';
 
 /**
  * Trash, restore and purge of a project whose database lives on a reserved compute instance
@@ -32,7 +26,8 @@ export function computeClusterOf(project: { id: string; dbHost?: string | null }
 export const FINAL_DUMP_BUCKET = 'bf-platform-final-dumps';
 
 export interface FinalDumpStorage {
-  uploadPlatformFileFromPath(bucket: string, key: string, path: string, contentType?: string): Promise<{ size: number }>;
+  ensurePlatformBucket(bucket: string): Promise<void>;
+  putPlatformObjectStream(bucket: string, key: string, stream: Readable): Promise<void>;
   statObjectIn(bucket: string, key: string): Promise<{ size: number } | null>;
 }
 
@@ -52,46 +47,63 @@ export interface FinalDump {
   encrypted: boolean;
 }
 
-type ExecFile = (file: string, args: string[], opts: { env: NodeJS.ProcessEnv; maxBuffer: number }) => Promise<unknown>;
+type PgTool = (cmd: string, args: string[], o: RunOptions) => Promise<{ stdout: string; stderr: string }>;
 
 /**
- * pg_dump of the project database with the instance's admin login, encrypted with
- * BACKUP_ENC_KEY when one is set, uploaded and read back: the object must exist with the size
- * that was written, or this throws and the purge stops (the project stays in the trash).
+ * pg_dump of the project database (custom format, pg_restore can load it) with the instance's
+ * admin login, streamed through the BACKUP_ENC_KEY encryptor when one is set straight into object
+ * storage: nothing is written to the pod's disk (its writable paths are small emptyDirs, and a
+ * dump can be gigabytes). The bytes are counted on the way; the stored object must be read back
+ * with exactly that size, or this throws and the purge stops (the project stays in the trash).
  */
 export async function takeFinalDump(
   storage: FinalDumpStorage,
   input: FinalDumpInput,
-  run: ExecFile = promisify(execFile) as unknown as ExecFile,
+  run: PgTool = runPgTool,
   now: Date = new Date(),
 ): Promise<FinalDump> {
-  const dir = await mkdtemp(join(tmpdir(), 'bf-final-dump-'));
-  try {
-    const sqlPath = join(dir, 'dump.sql');
-    const env = { ...process.env, PGPASSWORD: input.login.password, PGCONNECT_TIMEOUT: '10', ...platformPgChildEnv(input.login.host) };
-    try {
-      await run('pg_dump', buildExportDumpArgs(input.login, input.dbName, sqlPath), { env, maxBuffer: 1024 * 1024 * 16 });
-    } catch (err: any) {
-      throw new Error(`final dump of ${input.dbName} failed: ${dumpFailureReason(err, [input.login.password, ...(input.secrets ?? [])])}`);
-    }
-    const written = await stat(sqlPath).catch(() => null);
-    if (!written || written.size === 0) throw new Error(`final dump of ${input.dbName} is empty`);
+  const key = getBackupKey();
+  const stamp = now.toISOString().replace(/[:.]/g, '-');
+  const objectKey = `${input.teamId || 'no-team'}/${input.projectId}/${stamp}-${input.dbName}.dump${key ? ENCRYPTED_SUFFIX : ''}`;
+  const args = [
+    '--host', input.login.host,
+    '--port', String(input.login.port),
+    '--username', input.login.user,
+    '--dbname', input.dbName,
+    '--format=custom',
+    // Owners and privileges are kept: a recovery may want them; pg_restore can drop them.
+    '--no-subscriptions',
+    '--no-publications',
+    '--no-password',
+  ];
+  const env = { ...process.env, PGPASSWORD: input.login.password, PGCONNECT_TIMEOUT: '10', ...platformPgChildEnv(input.login.host) };
 
-    const key = getBackupKey();
-    let uploadPath = sqlPath;
-    if (key) {
-      uploadPath = `${sqlPath}${ENCRYPTED_SUFFIX}`;
-      await pipeline(createReadStream(sqlPath), createEncryptStream(key), createWriteStream(uploadPath));
-    }
-    const stamp = now.toISOString().replace(/[:.]/g, '-');
-    const objectKey = `${input.teamId || 'no-team'}/${input.projectId}/${stamp}-${input.dbName}.sql${key ? ENCRYPTED_SUFFIX : ''}`;
-    const uploaded = await storage.uploadPlatformFileFromPath(FINAL_DUMP_BUCKET, objectKey, uploadPath);
-    const stored = await storage.statObjectIn(FINAL_DUMP_BUCKET, objectKey);
-    if (!stored || Number(stored.size) !== uploaded.size || uploaded.size === 0) {
-      throw new Error(`final dump of ${input.dbName} could not be read back from ${FINAL_DUMP_BUCKET}/${objectKey}`);
-    }
-    return { bucket: FINAL_DUMP_BUCKET, key: objectKey, size: uploaded.size, encrypted: !!key };
-  } finally {
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+  await storage.ensurePlatformBucket(FINAL_DUMP_BUCKET);
+  let bytes = 0;
+  try {
+    await run('pg_dump', args, {
+      env,
+      sink: async (stdout) => {
+        const counter = new Transform({
+          transform(chunk: Buffer, _enc, cb) {
+            bytes += chunk.length;
+            cb(null, chunk);
+          },
+        });
+        const stages: Array<NodeJS.ReadWriteStream> = key ? [createEncryptStream(key), counter] : [counter];
+        const body = pipeline(stdout, ...(stages as [NodeJS.ReadWriteStream]), (err) => {
+          if (err) (body as Readable).destroy(err);
+        }) as unknown as Readable;
+        await storage.putPlatformObjectStream(FINAL_DUMP_BUCKET, objectKey, body);
+      },
+    });
+  } catch (err: any) {
+    throw new Error(`final dump of ${input.dbName} failed: ${dumpFailureReason(err, [input.login.password, ...(input.secrets ?? [])])}`);
   }
+  if (bytes === 0) throw new Error(`final dump of ${input.dbName} is empty`);
+  const stored = await storage.statObjectIn(FINAL_DUMP_BUCKET, objectKey);
+  if (!stored || Number(stored.size) !== bytes) {
+    throw new Error(`final dump of ${input.dbName} could not be read back from ${FINAL_DUMP_BUCKET}/${objectKey}`);
+  }
+  return { bucket: FINAL_DUMP_BUCKET, key: objectKey, size: bytes, encrypted: !!key };
 }
