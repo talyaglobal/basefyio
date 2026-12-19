@@ -16,6 +16,7 @@ import { ProjectReadonlyRoleService } from '../../projects/project-readonly-role
 import { ProjectExtraRoleService } from '../../projects/project-extra-role.service';
 import { FirestoreMigrationService } from '../sources/firestore/firestore-migration.service';
 import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
+import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
 import { KeycloakAdminService } from '../../auth/keycloak-admin.service';
 import { StorageService } from '../../storage/storage.service';
 import { StorageCatalogService } from '../../storage/storage-catalog.service';
@@ -77,6 +78,9 @@ import { MigrationWorkerHealthController } from './migration-worker-health.contr
     // PostgreSQL source (job name postgres-import): ProjectsService, PrismaService, ProjectActivityService, the import
     // queue and RedisService (team lock, shared cancel flag), all listed here already. No start-up hook.
     PostgresMigrationService,
+    // MongoDB source (job name mongodb-import): the same providers, plus RealtimeDataService (the bindings stand-in
+    // below) for the realtime binding of each migrated collection. No start-up hook.
+    MongoMigrationService,
     // Destination writers: project database, auth realm, object store, activity log.
     ProjectsService,
     ProjectProvisioningService,

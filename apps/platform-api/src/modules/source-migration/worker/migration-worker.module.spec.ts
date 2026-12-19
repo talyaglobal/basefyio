@@ -20,6 +20,7 @@ import { MigrationWorkerHealthController } from './migration-worker-health.contr
 import { MigrationRealtimeBindings } from './migration-realtime-bindings';
 import { RealtimeDataService } from '../../realtime-data/realtime-data.service';
 import { PostgresMigrationService, POSTGRES_JOB_NAME } from '../sources/postgres/postgres-migration.service';
+import { MongoMigrationService, MONGODB_JOB_NAME } from '../sources/mongodb/mongodb-migration.service';
 
 /**
  * MIGRATION_WORKER=only boots MigrationWorkerModule. Compiled here (no init, so nothing connects) to prove what the
@@ -146,6 +147,33 @@ describe('MigrationWorkerModule (MIGRATION_WORKER=only)', () => {
     expect(processor.importService).toBeDefined();
     expect(processor.firestore).toBeDefined();
     expect(processor.postgres).toBe(moduleRef.get(PostgresMigrationService));
+    expect(processor.mongodb).toBe(moduleRef.get(MongoMigrationService));
+  });
+
+  it('gives the MongoDB source the realtime bindings stand-in', () => {
+    expect((moduleRef.get(MongoMigrationService) as any).realtime).toBe(moduleRef.get(RealtimeDataService));
+  });
+
+  it('dispatches a mongodb-import job to the MongoDB service with the shared cancel flag', async () => {
+    const processor = moduleRef.get(ImportProcessor) as any;
+    const mongodb = moduleRef.get(MongoMigrationService);
+    const stopWatch = jest.fn();
+    const watch = jest.spyOn(processor.importService, 'watchJobCancel').mockReturnValue(stopWatch);
+    const cancelled = jest.spyOn(processor.importService, 'isJobCancelled').mockReturnValue(true);
+    const run = jest.spyOn(mongodb, 'process').mockResolvedValue({ ok: true } as any);
+    try {
+      const job = { id: 45, name: MONGODB_JOB_NAME, data: {} };
+      await expect(processor.process(job)).resolves.toEqual({ ok: true });
+      expect(run).toHaveBeenCalledWith(job, expect.any(Function));
+      expect((run.mock.calls[0][1] as () => boolean)()).toBe(true);
+      expect(cancelled).toHaveBeenCalledWith('45');
+      expect(watch).toHaveBeenCalledWith('45');
+      expect(stopWatch).toHaveBeenCalled();
+    } finally {
+      watch.mockRestore();
+      cancelled.mockRestore();
+      run.mockRestore();
+    }
   });
 
   it('dispatches a postgres-import job to the PostgreSQL service with the shared cancel flag', async () => {
