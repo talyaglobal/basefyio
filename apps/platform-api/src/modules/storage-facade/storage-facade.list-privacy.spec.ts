@@ -26,6 +26,9 @@ function build(opts: { bucketPublic: boolean; mode?: string | null }) {
     resolveMode: jest.fn(async () => opts.mode ?? null),
     assertCanRead: jest.fn(),
     filterListing: jest.fn(async (_c: unknown, _m: unknown, objects: unknown[]) => objects),
+    listVisible: jest.fn(function (this: any, ...args: any[]) {
+      return jest.requireActual('../storage/storage-access.service').StorageAccessService.prototype.listVisible.apply(this, args);
+    }),
   };
   return svc as StorageFacadeService;
 }

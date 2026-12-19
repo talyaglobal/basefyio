@@ -1,3 +1,5 @@
+import { sniffMime } from '../storage-facade/content-sniff';
+
 /**
  * Per-bucket upload limits: the largest file a bucket accepts and the media
  * types it accepts. Pure (no Nest, no database), so parsing, matching and the
@@ -180,6 +182,29 @@ export function checkUpload(
     };
   }
   return null;
+}
+
+/**
+ * The file's own first bytes against the bucket's allowed-type list, so a `Content-Type` header alone
+ * cannot satisfy it: a PNG sent as `text/plain` to a `text/plain` bucket is still a PNG (#424, #8).
+ * Formats {@link sniffMime} does not know are trusted as declared. Every upload route (storage/v1,
+ * the projects/:id/storage upload, resumable sessions) asks this, so they refuse the same files.
+ */
+export function contentViolation(
+  bucket: string,
+  limits: BucketLimits | null | undefined,
+  head: Buffer,
+  declared?: string | null,
+): (BucketLimitViolation & { sniffed: string }) | null {
+  if (!limits?.allowedMimeTypes) return null;
+  const sniffed = sniffMime(head);
+  if (!sniffed || mimeAllowed(sniffed, limits.allowedMimeTypes)) return null;
+  const said = declared ? ` (declared as ${bareMimeType(declared)})` : '';
+  return {
+    status: 415,
+    sniffed,
+    message: `The file's content is ${sniffed}${said}; bucket "${bucket}" accepts: ${limits.allowedMimeTypes.join(', ')}`,
+  };
 }
 
 /** True when a bucket has any limit set. */

@@ -12,6 +12,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
   ServiceUnavailableException,
+  UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import { Readable } from 'stream';
 import {
@@ -53,7 +54,7 @@ function row(overrides: Partial<any> = {}) {
   };
 }
 
-function build(config: Record<string, unknown> = {}) {
+function build(config: Record<string, unknown> = {}, limits?: unknown) {
   const prisma = {
     storageUploadSession: {
       create: jest.fn().mockImplementation(async ({ data }) => row({ ...data, id: 'new' })),
@@ -102,6 +103,8 @@ function build(config: Record<string, unknown> = {}) {
     quota as any,
     storage as any,
     access as any,
+    undefined,
+    limits as any,
   );
   return { prisma, redisClient, quota, storage, access, sessions };
 }
@@ -319,6 +322,25 @@ describe('appendChunk', () => {
     await expect(sessions.appendChunk('p1', alice, undefined, 'other', 's1', 0, Buffer.alloc(8 * MiB))).rejects.toThrow(NotFoundException);
     prisma.storageUploadSession.findUnique.mockResolvedValue(null);
     await expect(sessions.appendChunk('p1', alice, undefined, 'docs', 'nope', 0, Buffer.alloc(8 * MiB))).rejects.toThrow(NotFoundException);
+  });
+
+  // #8: the declared type passed the session open; the first chunk's own bytes are checked too.
+  it('refuses a first chunk whose bytes are a type the bucket does not accept (415), later chunks are not sniffed', async () => {
+    const limits = { get: jest.fn().mockResolvedValue({ fileSizeLimit: null, allowedMimeTypes: ['text/plain'] }) };
+    const { prisma, storage, sessions } = build({}, limits);
+    prisma.storageUploadSession.findUnique.mockResolvedValue(row({ contentType: 'text/plain' }));
+    const png = Buffer.alloc(8 * MiB);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
+    await expect(sessions.appendChunk('p1', alice, undefined, 'docs', 's1', 0, png)).rejects.toThrow(UnsupportedMediaTypeException);
+    expect(storage.putPart).not.toHaveBeenCalled();
+    expect(limits.get).toHaveBeenCalledWith('p1', 'docs');
+
+    // Text bytes in the first chunk pass; a later chunk is never sniffed.
+    await expect(sessions.appendChunk('p1', alice, undefined, 'docs', 's1', 0, Buffer.alloc(8 * MiB, 0x61))).resolves.toBeTruthy();
+    limits.get.mockClear();
+    prisma.storageUploadSession.findUnique.mockResolvedValue(row({ contentType: 'text/plain', uploadedSize: BigInt(8 * MiB), parts: [{ part: 1, etag: 'e1', size: 8 * MiB }] }));
+    await expect(sessions.appendChunk('p1', alice, undefined, 'docs', 's1', 8 * MiB, png)).resolves.toBeTruthy();
+    expect(limits.get).not.toHaveBeenCalled();
   });
 
   it('lets the service key and team members drive any session of the project', async () => {

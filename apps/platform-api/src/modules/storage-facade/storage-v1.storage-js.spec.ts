@@ -402,6 +402,8 @@ beforeAll(async () => {
       void verb;
     }),
     filterListing: realAccess.filterListing.bind(realAccess),
+    // The shared listing rule, run against this double's resolveMode (so the rule rows below apply).
+    listVisible: (...args: any[]) => (StorageAccessService.prototype.listVisible as any).apply(access, args),
     initialMode: realAccess.initialMode.bind(realAccess),
     applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean, requested: unknown) =>
       realAccess.initialMode(isPublic, requested),
