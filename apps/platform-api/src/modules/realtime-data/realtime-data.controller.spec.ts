@@ -108,7 +108,7 @@ describe('RealtimeDataStreamController', () => {
     const req: any = { apiKeyPayload: anon, headers: { 'x-forwarded-for': '198.51.100.7, 10.0.0.1' }, ip: '203.0.113.9' };
     const body = { channel: 'room', event: 'ping', payload: 1 };
     await expect(ctl.broadcast(body, req)).resolves.toEqual({ ok: true, eventId: 'e' });
-    expect(broadcastService.broadcastFromClient).toHaveBeenCalledWith(anon, body, '203.0.113.9');
+    expect(broadcastService.broadcastFromClient).toHaveBeenCalledWith(anon, body, '203.0.113.9', null);
   });
 
   it('broadcast without a guard payload is refused', async () => {
@@ -130,6 +130,7 @@ describe('RealtimeDataStreamController', () => {
       presenceKey: 'user-1',
       presenceMeta: { a: 1, verified_user_id: 'user-1' },
       source: 'api',
+      channelAccess: true,
     });
     const close = req.on.mock.calls.find(([evt]: [string]) => evt === 'close')[1];
     close();
@@ -344,6 +345,6 @@ describe('stream opening under load (#452)', () => {
     jest.advanceTimersByTime(PREFLIGHT_LOOKUP_MS);
     await opening;
     expect(res.flushHeaders).toHaveBeenCalled();
-    expect(realtime.subscribe).toHaveBeenCalledWith('p1', ['table:orders'], res, { role: 'anon', jwtClaims: undefined });
+    expect(realtime.subscribe).toHaveBeenCalledWith('p1', ['table:orders'], res, { role: 'anon', jwtClaims: undefined, channelAccess: true });
   });
 });

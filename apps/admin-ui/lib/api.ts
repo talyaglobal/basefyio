@@ -5,7 +5,7 @@ import { createSseParser } from './sse-parser';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
-import type { RealtimeProjectStatus, RealtimeDatabaseStatus } from './realtime-types';
+import type { RealtimeProjectStatus, RealtimeDatabaseStatus, ChannelAccessSettings, ChannelAccessInput } from './realtime-types';
 import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
 import type { ConsoleAlertFeed } from './console-alert-types';
@@ -1652,6 +1652,16 @@ export const api = {
       return request<RealtimeDatabaseStatus>(`/projects/${projectId}/realtime-bindings/source`, {
         method: 'PUT',
         body: JSON.stringify({ source }),
+      });
+    },
+    /** Channel access rules for broadcast and presence (#437). */
+    realtimeChannelAccess(projectId: string) {
+      return request<ChannelAccessSettings>(`/projects/${projectId}/realtime-bindings/channel-access`);
+    },
+    setRealtimeChannelAccess(projectId: string, data: ChannelAccessInput) {
+      return request<ChannelAccessSettings>(`/projects/${projectId}/realtime-bindings/channel-access`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
       });
     },
     realtimePreviousValues(projectId: string) {

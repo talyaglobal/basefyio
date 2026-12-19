@@ -13,6 +13,7 @@ import type { ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { RedisService } from '../redis/redis.service';
 import { RealtimeFanoutService } from './realtime-fanout.service';
 import type { BroadcastEvent } from './realtime-data.types';
+import { channelActorOf, channelAllows, channelForbidden, type ChannelAccessSettings } from './realtime-channel-access';
 
 /** A broadcast channel name as the client names it (the server prefixes `broadcast:`). */
 export const BROADCAST_CHANNEL_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
@@ -76,6 +77,8 @@ export class RealtimeBroadcastService {
     payload: ApiKeyPayload,
     body: BroadcastInput,
     clientIp: string,
+    /** The project's channel access rules (#437); null or absent = switch off, anyone with a key may send. */
+    channelAccess?: ChannelAccessSettings | null,
   ): Promise<{ ok: true; eventId: string }> {
     const channel = typeof body?.channel === 'string' ? body.channel.trim() : '';
     const eventName = typeof body?.event === 'string' ? body.event.trim() : '';
@@ -107,6 +110,11 @@ export class RealtimeBroadcastService {
     const sub = typeof payload.jwtClaims?.sub === 'string' ? (payload.jwtClaims.sub as string) : undefined;
     if (this.requireJwt && !isService && !sub) {
       throw new ForbiddenException('Broadcasting requires a signed-in user on this deployment');
+    }
+    // Before any rate counter: a refused sender does not spend the project's budget.
+    const actor = channelActorOf(payload);
+    if (!channelAllows(channelAccess, actor, 'send', `broadcast:${channel}`)) {
+      throw channelForbidden(actor, 'send', `broadcast:${channel}`);
     }
 
     // Project-wide bucket first (0 disables broadcast for the deployment),

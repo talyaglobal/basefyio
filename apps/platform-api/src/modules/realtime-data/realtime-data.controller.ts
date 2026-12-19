@@ -49,6 +49,16 @@ import { WAL_LIMITS, WAL_SCHEMA_KIND } from './wal/wal.constants';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { EntitlementKey } from '../entitlement/entitlement-key';
 import { ConfigService } from '@nestjs/config';
+import {
+  CHANNEL_ACCESS_MODULE_KEY,
+  ChannelAccessSettings,
+  channelAccessFromStored,
+  channelAccessView,
+  channelActorOf,
+  channelForbidden,
+  firstDenied,
+  parseChannelAccessInput,
+} from './realtime-channel-access';
 
 const ENTITY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
@@ -220,6 +230,34 @@ export function tokenExpiryOf(payload: ApiKeyPayload, env: NodeJS.ProcessEnv = p
   return Number.isFinite(exp) && exp > 0 ? exp * 1000 : undefined;
 }
 
+/**
+ * The project's channel access rules (#437) as ApiKeyGuard read them off the key's project row
+ * (`req.apiKeyProject.realtimeChannelAccess`); null = switch off, today's behaviour.
+ */
+export function channelAccessOf(req: Request): ChannelAccessSettings | null {
+  return ((req as any).apiKeyProject?.realtimeChannelAccess as ChannelAccessSettings | null | undefined) ?? null;
+}
+
+/**
+ * Refuses (403 CHANNEL_FORBIDDEN) a stream that may not listen to one of its broadcast channels, or
+ * whose presence key may not be a member of one of its channels. Nothing is refused with the switch off.
+ */
+export function assertChannelAccess(
+  settings: ChannelAccessSettings | null,
+  payload: ApiKeyPayload,
+  channels: string[],
+  presence: boolean,
+): void {
+  if (!settings?.enabled) return;
+  const actor = channelActorOf(payload);
+  const join = firstDenied(settings, actor, 'join', channels);
+  if (join) throw channelForbidden(actor, 'join', join);
+  if (presence) {
+    const track = firstDenied(settings, actor, 'presence', channels);
+    if (track) throw channelForbidden(actor, 'presence', track);
+  }
+}
+
 // Express's answer behind the trusted proxies (`trust proxy` in main.ts); the
 // left-most X-Forwarded-For hop is whatever the client chose to send.
 function clientIpOf(req: Request): string {
@@ -302,6 +340,8 @@ export class RealtimeDataStreamController {
     assertDataApiAllowsChannels((req as any).apiKeyProject, channels);
     const filters = parseRowFilters(query.filter);
     const presence = parsePresence(presenceRaw, presenceMetaRaw, payload, channels);
+    // Checked on the role in force after a ticket was redeemed; open streams are checked again by the sweep.
+    assertChannelAccess(channelAccessOf(req), payload, channels, !!presence);
     // Under load these lookups queue for the platform database and Redis; a stream must not wait on them
     // in silence (#452). Past the bound the stream opens without the information: an unknown binding is
     // not reported as inactive (as on a failed lookup), an unknown source is left out of `ready`.
@@ -334,6 +374,7 @@ export class RealtimeDataStreamController {
       ...(filters.length ? { filters } : {}),
       ...(expiresAt ? { expiresAt } : {}),
       ...(source ? { source } : {}),
+      channelAccess: true,
     });
     const ping = setInterval(() => this.realtime.heartbeat(clientId), HEARTBEAT_MS);
 
@@ -371,7 +412,7 @@ export class RealtimeDataStreamController {
   async broadcast(@Body() body: BroadcastInput, @Req() req: Request) {
     const payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
     if (!payload) throw new UnauthorizedException('Invalid API key');
-    return this.broadcastService.broadcastFromClient(payload, body ?? {}, clientIpOf(req));
+    return this.broadcastService.broadcastFromClient(payload, body ?? {}, clientIpOf(req), channelAccessOf(req));
   }
 }
 
@@ -540,6 +581,50 @@ export class RealtimeBindingsController {
       },
       delivery: 'best_effort_with_announced_gaps',
     };
+  }
+
+  /**
+   * Channel access rules for broadcast and presence (#437): who may listen to a broadcast channel,
+   * send on it, and be a presence member, by channel name pattern. `enabled: false` (the default for
+   * existing projects) keeps realtime exactly as before.
+   */
+  @Get('channel-access')
+  @Scopes('realtime:read')
+  async channelAccess(@Param('projectId') projectId: string, @CurrentUser() user: JwtPayload) {
+    await this.assertMember(projectId, user.sub);
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const stored = (project.modules as Record<string, unknown> | null)?.[CHANNEL_ACCESS_MODULE_KEY];
+    return channelAccessView(channelAccessFromStored(stored));
+  }
+
+  /**
+   * Replace the channel access rules. Validated whole (400 on any unknown role, field or pattern);
+   * patterns are prefix/wildcard strings, never regular expressions. Stored in `Project.modules`, so the
+   * API-key cache drops the project on this write and new joins and sends use the rules at once; open
+   * streams are checked again within HELD_SWEEP_MS.
+   */
+  @Put('channel-access')
+  @Scopes('realtime:write')
+  async setChannelAccess(@Param('projectId') projectId: string, @Body() body: unknown, @CurrentUser() user: JwtPayload) {
+    await this.assertMember(projectId, user.sub);
+    const settings = parseChannelAccessInput(body);
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { id: true, modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const modules = { ...((project.modules as Record<string, unknown> | null) ?? {}) };
+    modules[CHANNEL_ACCESS_MODULE_KEY] = {
+      enabled: settings.enabled,
+      ...(settings.default ? { default: settings.default } : {}),
+      rules: settings.rules,
+    };
+    await this.prisma.project.update({ where: { id: project.id }, data: { modules: modules as any } });
+    return channelAccessView(settings);
   }
 
   /** Switch the source of this project's change events. 403: gates or plan closed. 409: stream capacity reached. */

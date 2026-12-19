@@ -28,6 +28,7 @@ import { ApiKeyCacheService, KeyLookup } from './api-key-cache.service';
 import { RedisService } from '../../modules/redis/redis.service';
 import { isRevoked } from '../auth/session-revocation';
 import { postgrestTypesEnabled } from '../../modules/projects/postgrest/value-format';
+import { channelAccessFromModules } from '../../modules/realtime-data/realtime-channel-access';
 import { keycloakJwksFetcher, rememberKeyFetchFailure } from '../auth/keycloak-resilience';
 import {
   EMAIL_VERIFIED_TOKEN_CHECK_ENV,
@@ -163,6 +164,8 @@ export class ApiKeyGuard implements CanActivate {
       dataApiEnabled: project.dataApiEnabled,
       restExposedSchemas: project.restExposedSchemas,
       restPostgrestTypes: postgrestTypesEnabled(project.modules),
+      // Realtime channel access rules (#437), read off the same row: null = switch off.
+      realtimeChannelAccess: channelAccessFromModules(project.modules),
     };
 
     // The service key bypasses RLS, so it must never be accepted from a URL.

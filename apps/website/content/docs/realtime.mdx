@@ -141,9 +141,13 @@ Authorization: Bearer <access token>     (optional)
 { "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }
 ```
 
-Every subscriber of `broadcast:room-1` receives a `broadcast` event `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`; `sender.sub` is the signed-in sender's user id (absent for an anon-key sender). `from` keeps your own connection from receiving it. The channel name matches `^[A-Za-z0-9_.:-]{1,128}$`, the event name `^[A-Za-z0-9_.:-]{1,64}$`, and the payload is at most 64 KB (`413` above). Rate limits: 600 per minute per sender, 6000 per minute per project (`429`). Nothing is stored. Anyone holding the anon key can send to and listen on a broadcast channel: do not put private data on it.
+Every subscriber of `broadcast:room-1` receives a `broadcast` event `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`; `sender.sub` is the signed-in sender's user id (absent for an anon-key sender). `from` keeps your own connection from receiving it. The channel name matches `^[A-Za-z0-9_.:-]{1,128}$`, the event name `^[A-Za-z0-9_.:-]{1,64}$`, and the payload is at most 64 KB (`413` above). Rate limits: 600 per minute per sender, 6000 per minute per project (`429`). Nothing is stored.
 
 With the SDK: `bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`, then `await room.subscribe()` and `room.send({ event: 'cursor', payload })`.
+
+## Channel access rules
+
+On the Realtime page, **Channel access** decides by channel name who may listen to a `broadcast:` channel, send broadcasts to it, and be a presence member of any channel: the service key, a signed-in user, or the anon key alone. Patterns name the whole channel (`broadcast:private-*`, `table:orders`) with up to three `*` wildcards; they are not regular expressions, and the first matching rule decides. It is off by default and realtime works as before: anyone holding the anon key can send to and listen on a broadcast channel, so do not put private data there. Turned on without rules, the safe default applies: anyone may listen, while the anon key alone may neither send broadcasts nor be a presence member. The server checks every join and every broadcast (`403` with code `CHANNEL_FORBIDDEN`) and re-checks open streams every 30 seconds. Table and collection rows stay governed by row-level security. API: `GET` and `PUT /api/projects/<id>/realtime-bindings/channel-access`.
 
 ## Node.js
 

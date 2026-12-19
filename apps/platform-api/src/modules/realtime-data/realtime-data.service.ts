@@ -33,6 +33,7 @@ import { WalSourceService } from './wal/wal-source.service';
 import { WalPublicationService } from './wal/wal-publication.service';
 import { RedisService } from '../redis/redis.service';
 import { isRevoked } from '../../common/auth/session-revocation';
+import { channelAccessFromModules, channelActorOf, firstDenied } from './realtime-channel-access';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -71,6 +72,8 @@ export interface Subscriber {
   filters?: RowFilter[];
   /** Closes the stream when the signed-in user's access token expires (#436). */
   expiryTimer?: ReturnType<typeof setTimeout>;
+  /** Opened on the public stream: the project's channel access rules apply (#437). */
+  channelAccess?: boolean;
 }
 
 export interface SubscribeOptions {
@@ -92,6 +95,11 @@ export interface SubscribeOptions {
   expiresAt?: number;
   /** Where the project's change events come from right now; reported in `ready` (SDK `channel.source`). */
   source?: 'api' | 'database_log';
+  /**
+   * The public stream checked the project's channel access rules at join (#437); the sweep checks the
+   * stream again, so a rule tightened later ends it. The dashboard inspector leaves this unset.
+   */
+  channelAccess?: boolean;
 }
 
 const BINDING_CACHE_TTL_MS = 30_000;
@@ -150,6 +158,7 @@ export class RealtimeDataService {
       presenceKey: opts.presenceKey,
       presenceMeta: opts.presenceMeta,
       ...(opts.filters?.length ? { filters: opts.filters } : {}),
+      ...(opts.channelAccess ? { channelAccess: true } : {}),
     };
     const replayFrom = opts.lastEventId && this.replay?.enabled() ? opts.lastEventId : undefined;
     if (replayFrom) {
@@ -344,6 +353,56 @@ export class RealtimeDataService {
     return closed;
   }
 
+  /**
+   * One pass of the channel access sweep (#437): ends every public stream that its project's channel
+   * access rules no longer admit (a rule tightened, or the switch turned on, after it opened), with a
+   * `closed` frame naming the channel. Only streams on a broadcast channel or with a presence key are
+   * looked at, so projects without them cost no query. A failed lookup closes nothing (the join was
+   * checked); a reconnect is checked again in full.
+   */
+  async sweepChannelAccess(): Promise<number> {
+    const watched = [...this.subscribers.values()].filter(
+      (s) => s.channelAccess && (s.presenceKey || [...s.channels].some((c) => c.startsWith('broadcast:'))),
+    );
+    if (watched.length === 0) return 0;
+    let modules: Map<string, unknown>;
+    try {
+      const rows = await this.prisma.project.findMany({
+        where: { id: { in: [...new Set(watched.map((s) => s.projectId))] } },
+        select: { id: true, modules: true },
+      });
+      modules = new Map(rows.map((r) => [r.id, r.modules]));
+    } catch (err: any) {
+      this.logger.warn(`channel access sweep skipped: ${err?.message ?? err}`);
+      return 0;
+    }
+    let closed = 0;
+    for (const sub of watched) {
+      if (!this.subscribers.has(sub.id) || !modules.has(sub.projectId)) continue;
+      const settings = channelAccessFromModules(modules.get(sub.projectId));
+      if (!settings) continue;
+      const actor = channelActorOf({ dbRole: sub.role });
+      const join = firstDenied(settings, actor, 'join', sub.channels);
+      const track = sub.presenceKey ? firstDenied(settings, actor, 'presence', sub.channels) : undefined;
+      const channel = join ?? track;
+      if (!channel) continue;
+      try {
+        this.write(sub.res, 'closed', {
+          reason: 'channel_forbidden',
+          channel,
+          action: join ? 'join' : 'presence',
+          message: `The project's channel access rules no longer allow this stream on ${channel}.`,
+        });
+        sub.res.end();
+      } catch {
+        /* the socket may already be gone */
+      }
+      this.dropSubscriber(sub.id);
+      closed++;
+    }
+    return closed;
+  }
+
   private heldSweep?: NodeJS.Timeout;
 
   private ensureHeldSweep(): void {
@@ -351,6 +410,7 @@ export class RealtimeDataService {
     this.heldSweep = setInterval(() => {
       void this.sweepHeldProjects();
       void this.sweepRevokedSessions().catch((err) => this.logger.warn(`signed-out sweep failed: ${err?.message ?? err}`));
+      void this.sweepChannelAccess().catch((err) => this.logger.warn(`channel access sweep failed: ${err?.message ?? err}`));
     }, HELD_SWEEP_MS);
     this.heldSweep.unref?.();
   }
