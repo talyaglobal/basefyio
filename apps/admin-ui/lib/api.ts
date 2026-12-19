@@ -2,6 +2,7 @@ import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
 import { createSseParser } from './sse-parser';
+import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
 import type { RealtimeProjectStatus, RealtimeDatabaseStatus } from './realtime-types';
@@ -427,14 +428,7 @@ export interface AiChatContext {
 }
 
 /** A streamed reply as it ended: finished, stopped by the person, cut off, or a model error shown as text. */
-export interface AiChatStreamResult {
-  reply: string;
-  /** False when the plain route answered instead (stream route missing, or the proxy failed first). */
-  streamed: boolean;
-  aborted?: boolean;
-  incomplete?: boolean;
-  error?: string;
-}
+export type { AiChatStreamResult } from './ai-chat-stream';
 
 /** Result of checking assistant SQL without running it (POST /ai/validate-sql). */
 export interface AiSqlValidation {
@@ -3846,56 +3840,7 @@ export const api = {
         return fallback();
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let full = '';
-      try {
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          let cut: number;
-          while ((cut = buffer.indexOf('\n\n')) !== -1) {
-            const frame = buffer.slice(0, cut);
-            buffer = buffer.slice(cut + 2);
-            const data = frame
-              .split('\n')
-              .filter((l) => l.startsWith('data:'))
-              .map((l) => l.slice(5).trimStart())
-              .join('\n');
-            if (!data) continue; // a comment line such as ": stream open"
-            let event: { type?: string; text?: string; message?: string };
-            try {
-              event = JSON.parse(data);
-            } catch {
-              continue;
-            }
-            if (event.type === 'delta' && typeof event.text === 'string') {
-              full += event.text;
-              opts.onDelta?.(full);
-            } else if (event.type === 'done') {
-              return { reply: full, streamed: true };
-            } else if (event.type === 'aborted') {
-              return { reply: full, streamed: true, aborted: true };
-            } else if (event.type === 'error') {
-              // Same as the plain route, which answers a model failure as reply text.
-              const msg = event.message || 'Error: the model did not answer';
-              full = full ? `${full}\n\n${msg}` : msg;
-              opts.onDelta?.(full);
-              return { reply: full, streamed: true, error: msg };
-            }
-          }
-        }
-      } catch (err) {
-        if (isAbort(err)) return { reply: full, streamed: true, aborted: true };
-        return { reply: full, streamed: true, incomplete: true };
-      } finally {
-        // Done with this body either way; cancelling a finished stream is a no-op.
-        reader.cancel().catch(() => {});
-      }
-      // The connection closed without a final event (a deploy or a dropped network).
-      return { reply: full, streamed: true, incomplete: true };
+      return readAiChatStream(res.body, opts);
     },
     /**
      * Check SQL the assistant proposed without running it (EXPLAIN, or a

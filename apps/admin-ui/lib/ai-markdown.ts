@@ -3,8 +3,8 @@
  *
  * It produces a tree of plain data, never HTML: the renderer turns it into
  * React elements, so text from the model (or from a database row echoed back)
- * is always a text node and cannot inject markup. Links keep only http(s) and
- * mailto targets. Supported: headings, paragraphs, bold/italic/strike, inline
+ * is always a text node and cannot inject markup. Links keep only http(s)
+ * targets. Supported: headings, paragraphs, bold/italic/strike, inline
  * code, fenced code (an unclosed fence while streaming counts as code to the
  * end), bullet and numbered lists, block quotes, pipe tables, rules.
  */
@@ -35,11 +35,19 @@ const ORDERED = /^ {0,3}(\d{1,9})[.)]\s+(.*)$/;
 const QUOTE = /^ {0,3}>\s?(.*)$/;
 const TABLE_SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
 
-/** Safe link targets only; anything else (javascript:, data:, relative tricks) renders as plain text. */
+/**
+ * Safe link targets only: absolute http(s) URLs. Anything else (javascript:,
+ * data:, mailto:, relative paths, protocol-relative //host) renders as plain text.
+ */
 export function safeHref(raw: string): string | null {
-  const href = raw.trim();
-  if (/^(https?:\/\/|mailto:)/i.test(href) && !/[\s<>"]/.test(href)) return href;
-  return null;
+  const href = String(raw ?? '').trim();
+  if (!/^https?:\/\//i.test(href) || /[\s<>"'`\\\u0000-\u001f\u007f]/.test(href)) return null;
+  try {
+    const url = new URL(href);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? href : null;
+  } catch {
+    return null;
+  }
 }
 
 function splitRow(line: string): string[] {
@@ -268,9 +276,10 @@ export function parseInline(src: string): Inline[] {
       }
     }
     const auto = /^https?:\/\/[^\s<>()"'`]+[^\s<>()"'`.,;:!?]/.exec(rest);
-    if (auto && !/[\p{L}\p{N}]/u.test(prev)) {
+    const autoHref = auto && !/[\p{L}\p{N}]/u.test(prev) ? safeHref(auto[0]) : null;
+    if (auto && autoHref) {
       flush();
-      out.push({ t: 'link', href: auto[0], c: [{ t: 'text', v: auto[0] }] });
+      out.push({ t: 'link', href: autoHref, c: [{ t: 'text', v: auto[0] }] });
       i += auto[0].length;
       continue;
     }
