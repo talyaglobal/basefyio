@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   appendConsoleLines,
+  CERTIFICATE_HINT,
+  connectFailureHint,
   consoleToText,
   formatConsoleTime,
   progressEventLines,
@@ -178,5 +180,24 @@ describe('schemaPlanLines', () => {
       { level: 'info', text: 'Primary keys and unique constraints are always copied.' },
     ]);
     expect(schemaPlanLines({ indexes: 3, foreignKeys: 'skipped' })[0].text).toBe('Indexes: 3; foreign keys: skipped (by choice)');
+  });
+});
+
+describe('connectFailureHint', () => {
+  const FAILED = 'Could not connect to the server. Check the address, that it accepts connections from basefyio, and its certificate.';
+
+  it('gives the same static certificate line for the single connection failure, however it is prefixed', () => {
+    expect(connectFailureHint(FAILED)).toBe(CERTIFICATE_HINT);
+    expect(connectFailureHint(`Validation failed: ${FAILED}`)).toBe(CERTIFICATE_HINT);
+    expect(CERTIFICATE_HINT).toBe(
+      'If the server uses a private or self-signed certificate, add its CA certificate or tick Trust this certificate.',
+    );
+  });
+
+  it('gives nothing for any other answer', () => {
+    expect(connectFailureHint('Sign-in failed. Check the user name and password.')).toBe('');
+    expect(connectFailureHint('Could not connect')).toBe('');
+    expect(connectFailureHint('')).toBe('');
+    expect(connectFailureHint(undefined)).toBe('');
   });
 });

@@ -73,6 +73,7 @@ import { MigrationSchemaOptions } from '@/components/migration-schema-options';
 import { MigrationProposalPanel } from '@/components/migration-proposal';
 import {
   appendConsoleLines,
+  connectFailureHint,
   progressEventLines,
   queueStateLine,
   redactSecrets,
@@ -570,6 +571,8 @@ export function CreateProjectDialog({
   const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
+  /** The last PostgreSQL or MongoDB connection answer that failed, shown under the form with its static certificate line. */
+  const [sourceFailure, setSourceFailure] = useState('');
   /** The console. Lines are redacted when they are added; nothing here is persisted. */
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
   const consoleIdRef = useRef(0);
@@ -664,6 +667,7 @@ export function CreateProjectDialog({
   function invalidatePostgres() {
     invalidateSource();
     setPgSource(null);
+    setSourceFailure('');
   }
 
   /** Edit the PostgreSQL connection; whatever was tested no longer applies. */
@@ -674,6 +678,7 @@ export function CreateProjectDialog({
 
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateMongo() {
+    setSourceFailure('');
     setMongoSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1109,6 +1114,7 @@ export function CreateProjectDialog({
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
+      setSourceFailure(message);
     } finally {
       setValidating(false);
     }
@@ -1138,6 +1144,7 @@ export function CreateProjectDialog({
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
+      setSourceFailure(message);
     } finally {
       setValidating(false);
     }
@@ -1556,6 +1563,7 @@ export function CreateProjectDialog({
 
   /** Start a PostgreSQL run: the connection and the picked tables go to the shared import queue. */
   async function handleImportPostgres() {
+    setSourceFailure('');
     if (!pgSource || pgProblem || !sourceTables || !selectionSummary) return;
     const form = pgForm;
     const tables = selectionForApi(sourceTables, selectedTables);
@@ -1639,6 +1647,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(`Migration failed: ${message}`);
           clearSourceSecrets();
+          setSourceFailure(message);
           setLastRunFailed(true);
           setView('import');
         },
@@ -1651,6 +1660,7 @@ export function CreateProjectDialog({
       const message = redact(err?.message || 'The request was refused');
       log([{ level: 'error', text: `Could not start: ${message}` }]);
       toast.error(`Migration failed: ${message}`);
+      setSourceFailure(message);
       setLastRunFailed(true);
       setView('import');
     }
@@ -1658,6 +1668,7 @@ export function CreateProjectDialog({
 
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
+    setSourceFailure('');
     if (!mongoSource || mongoProblem) return;
     const form = mongoForm;
     const proposal = approvedProposal(mongoSource.proposal, selectedUnits);
@@ -1740,6 +1751,7 @@ export function CreateProjectDialog({
           logProgress({ step: 'failed', detail: '', error: message });
           toast.error(`Migration failed: ${message}`);
           clearSourceSecrets();
+          setSourceFailure(message);
           setLastRunFailed(true);
           setView('import');
         },
@@ -1752,6 +1764,7 @@ export function CreateProjectDialog({
       const message = redact(err?.message || 'The request was refused');
       log([{ level: 'error', text: `Could not start: ${message}` }]);
       toast.error(`Migration failed: ${message}`);
+      setSourceFailure(message);
       setLastRunFailed(true);
       setView('import');
     }
@@ -2784,6 +2797,16 @@ export function CreateProjectDialog({
                             {pgProblem && !validating && <p className="text-xs text-muted-foreground">{pgProblem}</p>}
                           </div>
 
+                          {connectFailureHint(sourceFailure) && (
+                            <div
+                              className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
+                              data-testid="postgres-connect-failure"
+                            >
+                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                            </div>
+                          )}
+
                           <div
                             role="note"
                             className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
@@ -2984,6 +3007,16 @@ export function CreateProjectDialog({
                             </Button>
                             {mongoProblem && !validating && <p className="text-xs text-muted-foreground">{mongoProblem}</p>}
                           </div>
+
+                          {connectFailureHint(sourceFailure) && (
+                            <div
+                              className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
+                              data-testid="mongodb-connect-failure"
+                            >
+                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                            </div>
+                          )}
 
                           <div
                             role="note"

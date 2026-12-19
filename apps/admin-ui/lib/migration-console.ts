@@ -51,6 +51,21 @@ export function redactSecrets(text: string, secrets: readonly (string | null | u
     .replace(/\b(password|pwd)=([^\s&;]+)/gi, `$1=${REDACTED}`);
 }
 
+/**
+ * The one answer the API gives for every failure before sign-in (address, network, DNS, TLS). It carries no
+ * cause on purpose, so the form adds the same static certificate line under it whatever the cause was.
+ */
+export const SOURCE_CONNECT_FAILED =
+  'Could not connect to the server. Check the address, that it accepts connections from basefyio, and its certificate.';
+
+export const CERTIFICATE_HINT =
+  'If the server uses a private or self-signed certificate, add its CA certificate or tick Trust this certificate.';
+
+/** The certificate line to show under a failure message, or '' when the message is not the connection failure. */
+export function connectFailureHint(message: string | null | undefined): string {
+  return typeof message === 'string' && message.includes(SOURCE_CONNECT_FAILED) ? CERTIFICATE_HINT : '';
+}
+
 /** The host of a source URL, never its path, query or credentials. */
 export function sourceHost(url: string): string {
   try {
