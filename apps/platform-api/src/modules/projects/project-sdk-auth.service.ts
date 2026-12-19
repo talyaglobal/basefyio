@@ -40,7 +40,7 @@ import {
   withFragmentParams,
 } from './oauth-return.util';
 import { revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
-import { REFRESH_REUSE_REVOKE_ENV, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
+import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
   optionalKeycloakLookup,
@@ -483,13 +483,13 @@ export class ProjectSdkAuthService {
     challengeId: string,
     input: { code?: string; recoveryCode?: string },
   ) {
-    return this.mfa.verifyChallenge(projectId, challengeId, input, (stored) =>
-      this.revokeRefreshToken(
+    return this.mfa.verifyChallenge(projectId, challengeId, input, async (stored) => {
+      await this.revokeRefreshToken(
         stored.realm,
         this.getRealmAnonClientId(stored.realm),
         stored.tokens.refreshToken,
-      ),
-    );
+      );
+    });
   }
 
   async disableMfa(
@@ -509,7 +509,7 @@ export class ProjectSdkAuthService {
    * challenge destroyed after too many wrong codes). Best-effort: the tokens
    * are gone from Redis either way.
    */
-  async revokeRefreshToken(realmName: string, clientId: string, refreshToken: string): Promise<void> {
+  async revokeRefreshToken(realmName: string, clientId: string, refreshToken: string): Promise<boolean> {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const logoutUrl = `${keycloakUrl}/realms/${realmName}/protocol/openid-connect/logout`;
     try {
@@ -520,8 +520,11 @@ export class ProjectSdkAuthService {
           { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
         ),
       );
+      // Keycloak checked the token's signature and session before ending it.
+      return true;
     } catch (err: any) {
-      this.logger.warn(`Could not revoke a parked session in realm "${realmName}": ${err?.message ?? err}`);
+      this.logger.warn(`Could not revoke a session by its refresh token in realm "${realmName}": ${err?.message ?? err}`);
+      return false;
     }
   }
 
@@ -1819,8 +1822,8 @@ export class ProjectSdkAuthService {
     };
 
     try {
-      // Single-use refresh tokens: a grace window for concurrent refreshes, and reuse after it
-      // ends the session (#445, see refresh-reuse.ts).
+      // Single-use refresh tokens: concurrent refreshes of one token share one Keycloak call, and
+      // a replay after it ends the session (#445, #543, see refresh-reuse.ts).
       return await refreshWithReuseDetection(realmName, refreshToken, call, {
         store: this.reuseStore(),
         endSession: (sid) => this.endReusedSession(realmName, sid),
@@ -1828,6 +1831,13 @@ export class ProjectSdkAuthService {
         warn: (msg) => this.logger.warn(msg),
       });
     } catch (err) {
+      // A concurrent refresh of this token is still running: transient, never a sign-out.
+      if (err instanceof RefreshInFlightError) {
+        throw new HttpException(
+          { message: 'A refresh of this token is already in progress. Retry in a moment.', code: 'refresh_in_progress' },
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
       // A 5xx is not a verdict on the refresh token either: never end the session on it.
       rethrowIfKeycloakDown(err);
       throw new UnauthorizedException('Invalid or expired refresh token');

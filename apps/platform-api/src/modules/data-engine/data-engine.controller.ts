@@ -18,6 +18,7 @@ import {
   Headers,
   Res,
   NotImplementedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
@@ -231,17 +232,19 @@ export class DataEngineController {
     const documents = parseBulkDocuments(body?.documents);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    documents.forEach((doc, i) => {
+    const clean = documents.map((doc, i) => {
       try {
-        validateDocument(doc, def?.fields, { enforceRules: enforcesRules(def) });
+        return validateDocument(doc, def?.fields, { enforceRules: enforcesRules(def) });
       } catch (err: any) {
-        throw new BadRequestException(`documents[${i}]: ${err?.message ?? 'invalid document'}`);
+        const message = `documents[${i}]: ${err?.message ?? 'invalid document'}`;
+        if (err instanceof UnprocessableEntityException) throw new UnprocessableEntityException(message);
+        throw new BadRequestException(message);
       }
     });
     const inserted: unknown[] = [];
     for (let i = 0; i < documents.length; i++) {
       try {
-        inserted.push(await col.insert(documents[i] as any, { userId: user?.sub }));
+        inserted.push(await col.insert(clean[i] as any, { userId: user?.sub }));
       } catch (err: any) {
         res.status(207);
         return { inserted: inserted.length, failedIndex: i, error: String(err?.message ?? err), data: inserted };
@@ -304,10 +307,10 @@ export class DataEngineController {
     this.assertEngineAvailable();
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
+    const clean = validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
     let doc;
     try {
-      doc = await col.insert(body as any, { userId: user?.sub });
+      doc = await col.insert(clean as any, { userId: user?.sub });
     } catch (err) {
       throw toHttpError(err);
     }
@@ -406,10 +409,10 @@ export class DataEngineController {
     const ifMatch = parseIfMatch(ifMatchRaw);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields, { partial: true, enforceRules: enforcesRules(def) });
+    const clean = validateDocument(body, def?.fields, { partial: true, enforceRules: enforcesRules(def) });
     let doc;
     try {
-      doc = await col.update(id, body as any, { userId: user?.sub, ifMatch });
+      doc = await col.update(id, clean as any, { userId: user?.sub, ifMatch });
     } catch (err) {
       throw toHttpError(err);
     }
@@ -433,10 +436,10 @@ export class DataEngineController {
     const ifMatch = parseIfMatch(ifMatchRaw);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
+    const clean = validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
     let doc;
     try {
-      doc = await col.replace(id, body as any, { userId: user?.sub, ifMatch });
+      doc = await col.replace(id, clean as any, { userId: user?.sub, ifMatch });
     } catch (err) {
       throw toHttpError(err);
     }

@@ -1,6 +1,7 @@
 import { OAuthPrompt, parseOAuthPrompt } from './oauth-return.util';
 import { classifyKeycloakUserError } from './project-signup-validation';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -496,7 +497,7 @@ export class SupabaseAuthCompatService {
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     const sub = typeof claims.sub === 'string' ? claims.sub : undefined;
-    const sid = typeof claims.sid === 'string' ? claims.sid : undefined;
+    const sid = sessionIdOf(claims) ?? undefined;
     if (!sub) return;
     try {
       if (scope === 'local' && sid) {
@@ -525,11 +526,14 @@ export class SupabaseAuthCompatService {
 
   /**
    * `POST /rest/v1/auth/signout`, what basefyio-js signOut() calls (#247).
-   * - a refresh token in the body ends the session it belongs to (no access token needed,
-   *   so an expired access token does not keep the session alive);
-   * - `scope: 'global'` ends every session of the user, `'others'` every other one;
-   *   both need the user's access token;
-   * - `'local'` without a refresh token ends the access token's own session.
+   * - `'local'`: a refresh token in the body ends the session it belongs to (no access token
+   *   needed, so an expired access token does not keep the session alive); without one, or when
+   *   Keycloak no longer accepts it, the access token's own session ends;
+   * - `'global'` ends every session of the user (the refresh token's too);
+   * - `'others'` ends every other session and keeps this one: a refresh token in the body is
+   *   ignored, as it is this session's (#543).
+   * `'global'` and `'others'` need the user's access token. Every session that ends is recorded,
+   * so its access tokens are refused by the REST API and realtime right away (#445, #543).
    */
   async signOutSdk(
     projectId: string,
@@ -538,19 +542,30 @@ export class SupabaseAuthCompatService {
     refreshToken?: string,
   ): Promise<void> {
     const signedIn = typeof claims?.sub === 'string' && !!claims.sub;
+    if (scope === 'others') {
+      if (!signedIn) throw new UnauthorizedException('Signing out other sessions needs the user\'s access token');
+      // Without a session id "this session" cannot be told apart, and every session would end.
+      if (!sessionIdOf(claims!)) throw new BadRequestException('Signing out other sessions needs an access token that names its session');
+      await this.logout(projectId, claims!, 'others');
+      return;
+    }
     if (refreshToken) {
       const realm = (await this.getProject(projectId)).keycloakRealm;
-      await this.sdkAuth.revokeRefreshToken(realm, this.clientOfRefreshToken(realm, refreshToken), refreshToken);
+      const ended = await this.sdkAuth.revokeRefreshToken(realm, this.clientOfRefreshToken(realm, refreshToken), refreshToken);
+      // Keycloak accepted the token, so its session claim is genuine: refuse that session's access
+      // tokens too (before #543 only Keycloak forgot it and the REST API still took them).
+      const sid = ended ? sessionIdOf(decodeJwtPayload(refreshToken) ?? {}) : null;
+      if (sid) await this.recordRevocation((store) => revokeSessions(store, realm, [sid]));
+      if (scope === 'local' && (ended || !signedIn)) return;
     }
-    if (scope === 'global' || scope === 'others') {
+    if (scope === 'global') {
       if (!signedIn) throw new UnauthorizedException('Signing out other sessions needs the user\'s access token');
       await this.logout(projectId, claims!, scope);
       return;
     }
-    if (refreshToken) return;
     if (!signedIn) throw new UnauthorizedException('Send the refresh token, or the user\'s access token, to sign out');
     // Without a session id there is no single session to end; ending all of them would surprise the caller.
-    if (typeof claims!.sid === 'string') await this.logout(projectId, claims!, 'local');
+    if (sessionIdOf(claims!)) await this.logout(projectId, claims!, 'local');
   }
 
   // ── /signup, /recover, /otp, /resend ────────────────────────────────────

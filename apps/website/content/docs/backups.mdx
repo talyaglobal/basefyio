@@ -38,6 +38,8 @@ Restores run in the background, one at a time across the platform, so a restore 
 
 ### Over the API
 
+While exact recovery is paused (see the update note at the top), `POST /api/projects/{id}/pitr/restore` is refused with `503` and the panel says exact recovery is not available right now. The rest of this section describes the route when recovery is on.
+
 `POST /api/projects/{id}/pitr/restore` with `{ "targetTime": "2026-11-20T14:31:00Z" }` answers `202` with a job (`jobId`, `status`, `phase`, `message`). Poll `GET /api/projects/{id}/pitr/restore/{jobId}` until `status` is `succeeded` or `failed`; `GET /api/projects/{id}/pitr/status` returns the newest job. A second restore while one is active answers `409` with the active job id; more than three per hour answers `429`. Tokens need `backups:write` to start a restore and `backups:read` to read its status. While point-in-time recovery is paused (see the update note at the top), `POST /pitr/restore` answers `503` with `Point-in-time recovery is paused by the platform team`; `GET /pitr/status` keeps working. Nothing is lost: nightly backups continue, and a restore from the Backup page lands on the nearest nightly snapshot.
 
 Exact recovery reaches back to the start of the continuous archive. For an earlier time the database is restored to the nearest snapshot instead, and the panel says so. A new project has no base backup until the first nightly run, so recovery becomes available after that.
@@ -54,11 +56,11 @@ Self-hosting: set `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `B
 
 ## Restore verification
 
-A backup nobody has restored is a hope, so the platform restores one for you. Every day at 05:00 UTC it picks the four projects that have gone longest without a check, restores each one's newest nightly archive into a throwaway database, compares the table row counts with the ones recorded when the backup was made, deletes the throwaway database and records the result. It rotates through projects, four per run, so every project with a recent backup is checked within days.
+A backup nobody has restored is a hope, so the platform restores one for you, as long as the restore check is switched on for the platform (see **SKIPPED** below). Every day at 05:00 UTC it picks the four projects that have gone longest without a check, restores each one's newest nightly archive into a throwaway database, compares the table row counts with the ones recorded when the backup was made, deletes the throwaway database and records the result. It rotates through projects, four per run, so every project with a recent backup is checked within days.
 
 - **PASSED** — no restore errors and every table and count matches.
 - **FAILED** — something did not match; the details list the missing tables, mismatched counts and the first errors, and the operator is alerted.
-- **SKIPPED** — no archive yet, the archive is above the size cap, or there was not enough disk space.
+- **SKIPPED** — the check did not run: the platform has no restricted replay role configured (`BACKUP_VERIFY_REPLAY_USER` and `BACKUP_VERIFY_REPLAY_PASSWORD`; without it no restore drill runs at all), there is no archive yet, the archive is above the size cap, or there was not enough disk space. `Verify now` then answers `202` with `{ "status": "SKIPPED", "message": "restore drill needs a restricted replay role (BACKUP_VERIFY_REPLAY_USER)" }`, and the panel keeps saying *not yet verified for this project*. A skipped check is not a failure of your backup, and it does not prove the backup restorable either. Self-hosted installations set the two variables on the API (see [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md)).
 
 The **Backup** page shows the latest result and the history. Choose **Verify now** to run the check for that project immediately (the API route is `POST /api/projects/{id}/backups/verify`, answered with `202`).
 

@@ -2,23 +2,34 @@ import { createHash } from 'crypto';
 import { decodeJwtPayload } from './gotrue-shapes';
 
 /**
- * Refresh-token reuse on projects with single-use refresh tokens (#445).
+ * Refresh-token reuse on projects with single-use refresh tokens (#445, #543).
  *
- * Keycloak refuses a refresh token that was already rotated ("Stale token", "Maximum allowed
- * refresh token reuse exceeded") but leaves its session alive, so a stolen token that loses the
- * race to the owner is merely refused, and two tabs refreshing the same token at once lose one
- * of them. Here, as GoTrue does:
+ * Keycloak itself punishes a second use of a refresh token: it answers "Stale token" or
+ * "Maximum allowed refresh token reuse exceeded" AND detaches the client session, so the
+ * token the first use returned stops working too. A replay that reached Keycloak therefore
+ * always killed the legitimate chain; before #543 the grace window below still asked Keycloak
+ * and then handed out the (now dead) pair, so a replay a few seconds later answered 201 while
+ * the owner's new token was refused.
  *
- * - **Grace window.** The pair a token was rotated into is kept for {@link REFRESH_REUSE_GRACE_SECONDS};
- *   the same token presented again inside the window gets that same pair (no new tokens).
- * - **Reuse after the window ends the session.** The rotated token is the session's (a "family"):
- *   the Keycloak session is ended and its access tokens are refused (session revocation, #445 A).
+ * - **Concurrent refreshes only.** The first request for a token claims it in Redis
+ *   (`pending`) and is the only one that asks Keycloak. A request for the same token that
+ *   arrives while that call runs, or within {@link REFRESH_REUSE_GRACE_MS} after it answered,
+ *   never reaches Keycloak: it gets the very same pair (idempotent, no second new token). This
+ *   is for two tabs refreshing at the same moment, not for retries seconds later.
+ * - **A replay after that is refused and ends the session (the whole family).** Keycloak
+ *   refuses the token and detaches the client session; here the user session is ended as well
+ *   and its access tokens are refused by the REST API and realtime (session revocation). Both
+ *   the replayed token and every token rotated from it stop working, deliberately: the server
+ *   cannot tell the thief from the owner, so the owner signs in again.
  *
- * Only realms with single-use refresh tokens produce these errors; with reusable tokens nothing
- * here runs. A Redis failure falls back to the plain refusal. `AUTH_REFRESH_REUSE_REVOKE=off` keeps
- * the grace window but only refuses a reused token, without ending the session.
+ * Only realms with single-use refresh tokens produce reuse errors; with reusable tokens only the
+ * de-duplication runs. A Redis failure falls back to calling Keycloak directly (its own refusal
+ * still applies). `AUTH_REFRESH_REUSE_REVOKE=off` only refuses a replay, without ending the
+ * session on our side (Keycloak's own detach still happens).
  */
-export const REFRESH_REUSE_GRACE_SECONDS = 10;
+export const REFRESH_REUSE_GRACE_MS = 2000;
+/** How long a claim may stay `pending` while its Keycloak call runs. */
+export const REFRESH_IN_FLIGHT_MS = 15000;
 export const REFRESH_REUSE_REVOKE_ENV = 'AUTH_REFRESH_REUSE_REVOKE';
 
 export interface RefreshPair {
@@ -30,8 +41,9 @@ export interface RefreshPair {
 
 /** The Redis calls this needs (ioredis-shaped). */
 export interface ReuseStore {
-  set(key: string, value: string, ex: 'EX', ttl: number, nx?: 'NX'): Promise<unknown>;
+  set(key: string, value: string, px: 'PX', ttlMs: number, nx?: 'NX'): Promise<unknown>;
   get(key: string): Promise<string | null>;
+  del(key: string): Promise<unknown>;
 }
 
 export interface ReuseDeps {
@@ -40,8 +52,20 @@ export interface ReuseDeps {
   endSession: (sid: string) => Promise<void>;
   revokeOnReuse: boolean;
   warn: (msg: string) => void;
-  /** Waits between looks for the pair a concurrent refresh is producing (tests pass 0). */
+  /** Waits between looks for the pair a concurrent refresh is producing (tests pass small values). */
   pollMs?: number;
+  /** How many looks before giving up with {@link RefreshInFlightError}. */
+  pollRounds?: number;
+}
+
+/**
+ * A concurrent refresh of the same token is still running after the wait. Transient: the caller
+ * answers 503 so the client keeps its session and retries (it then gets the cached pair).
+ */
+export class RefreshInFlightError extends Error {
+  constructor() {
+    super('A refresh of this token is still in progress');
+  }
 }
 
 const PENDING = 'pending';
@@ -68,8 +92,39 @@ function parsePair(raw: string | null): RefreshPair | null {
 }
 
 /**
- * Runs `call` (the Keycloak refresh) with reuse detection. Resolves to the new pair, or to the pair
- * cached by a refresh of the same token inside the grace window; otherwise rethrows `call`'s error.
+ * Claims the token, or returns the pair a concurrent refresh of it produced. `true`: this request
+ * asks Keycloak; `null`: Redis is unavailable, ask Keycloak without the protection.
+ */
+async function claimOrJoin(key: string, store: ReuseStore, deps: ReuseDeps): Promise<true | null | RefreshPair> {
+  const pollMs = deps.pollMs ?? 250;
+  const rounds = deps.pollRounds ?? 12;
+  for (let i = 0; ; i++) {
+    let claimed: boolean;
+    try {
+      claimed = (await store.set(key, PENDING, 'PX', REFRESH_IN_FLIGHT_MS, 'NX')) === 'OK';
+    } catch (err: any) {
+      deps.warn(`Refresh reuse check skipped: ${err?.message ?? err}`);
+      return null;
+    }
+    if (claimed) return true;
+    let raw: string | null;
+    try {
+      raw = await store.get(key);
+    } catch (err: any) {
+      deps.warn(`Refresh reuse check skipped: ${err?.message ?? err}`);
+      return null;
+    }
+    const cached = parsePair(raw);
+    if (cached) return cached;
+    // `null`: the other call failed and let go of the claim; try to claim it again.
+    if (i >= rounds) throw new RefreshInFlightError();
+    if (raw !== null && pollMs > 0) await new Promise((r) => setTimeout(r, pollMs));
+  }
+}
+
+/**
+ * Runs `call` (the Keycloak refresh) at most once per token: resolves to the new pair, or to the
+ * pair a concurrent refresh of the same token produced; otherwise rethrows `call`'s error.
  */
 export async function refreshWithReuseDetection(
   realm: string,
@@ -79,33 +134,18 @@ export async function refreshWithReuseDetection(
 ): Promise<RefreshPair> {
   const key = rotationKey(realm, refreshToken);
   const store = deps.store;
-  // First to present this token inside the window? (null: unknown, Redis unavailable)
-  let first: boolean | null = null;
-  if (store) {
-    try {
-      first = (await store.set(key, PENDING, 'EX', REFRESH_REUSE_GRACE_SECONDS, 'NX')) === 'OK';
-    } catch (err: any) {
-      deps.warn(`Refresh reuse check skipped: ${err?.message ?? err}`);
-    }
-  }
+  const claim = store ? await claimOrJoin(key, store, deps) : null;
+  if (claim !== true && claim !== null) return claim;
 
   let pair: RefreshPair;
   try {
     pair = await call();
   } catch (err) {
-    if (!store || first === null || !isRefreshReuseError(err)) throw err;
-    if (!first) {
-      // Another request rotated (or is rotating) this token inside the window: hand out its pair.
-      const pollMs = deps.pollMs ?? 250;
-      for (let i = 0; i < 12; i++) {
-        const cached = parsePair(await store.get(key).catch(() => null));
-        if (cached) return cached;
-        if (pollMs <= 0) break;
-        await new Promise((r) => setTimeout(r, pollMs));
-      }
-      throw err;
-    }
-    // Rotated before the window: a replay of an old token. End the session it belongs to.
+    if (!store || claim === null) throw err;
+    // Let go of the claim so a concurrent request is not left waiting for a pair that never comes.
+    await store.del(key).catch(() => undefined);
+    if (!isRefreshReuseError(err)) throw err;
+    // Rotated before: a replay of a used token. End the session (the whole token family).
     const claims = decodeJwtPayload(refreshToken);
     const sid = claims && typeof (claims.sid ?? claims.session_state) === 'string' ? String(claims.sid ?? claims.session_state) : null;
     if (sid && deps.revokeOnReuse) {
@@ -117,8 +157,8 @@ export async function refreshWithReuseDetection(
     throw err;
   }
 
-  if (store && first !== null) {
-    await store.set(key, JSON.stringify(pair), 'EX', REFRESH_REUSE_GRACE_SECONDS).catch(() => undefined);
+  if (store && claim === true) {
+    await store.set(key, JSON.stringify(pair), 'PX', REFRESH_REUSE_GRACE_MS).catch(() => undefined);
   }
   return pair;
 }

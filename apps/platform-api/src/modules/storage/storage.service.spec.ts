@@ -247,6 +247,59 @@ describe('listBuckets', () => {
   });
 });
 
+describe('listPublicBuckets (#546)', () => {
+  it('lists only the public buckets, with their limits and without object counts or sizes', async () => {
+    const { svc, client } = build();
+    const created = new Date('2026-01-01T00:00:00Z');
+    client.listBuckets.mockResolvedValue([
+      { name: 'bf-acme-assets', creationDate: created },
+      { name: 'bf-acme-kyc-documents', creationDate: created },
+    ]);
+    client.getBucketPolicy.mockImplementation(async (b: string) => (b === 'bf-acme-assets' ? publicPolicy(b) : ''));
+    const out = await svc.listPublicBuckets('p1');
+    expect(out).toEqual([
+      { id: 'bf-acme-assets', name: 'assets', public: true, createdAt: '2026-01-01T00:00:00.000Z', fileSizeLimit: null, allowedMimeTypes: null },
+    ]);
+    // Nothing is walked: an end user learns no counts or sizes, and the listing stays cheap.
+    expect(client.listObjectsV2).not.toHaveBeenCalled();
+  });
+});
+
+describe('object paths the store refuses answer 400, not 500 (#552)', () => {
+  const longPath = `${'a/'.repeat(550)}x.txt`;
+
+  it('uploads refuse backslashes, backslash traversal and keys over 1024 bytes before the store is touched', async () => {
+    const { svc, client } = build();
+    for (const path of ['..\\qa-pub\\x.txt', 'a\\b.txt', longPath, `${'é'.repeat(513)}`]) {
+      await expect(svc.uploadObject('p1', undefined, 'docs', path, Buffer.from('x'), 'text/plain')).rejects.toThrow(BadRequestException);
+      await expect(
+        svc.uploadObjectStream('p1', undefined, 'docs', path, Readable.from([Buffer.from('x')]), 1, 'text/plain'),
+      ).rejects.toThrow(/backslash/);
+    }
+    expect(client.putObject).not.toHaveBeenCalled();
+    expect(client.statObject).not.toHaveBeenCalled();
+  });
+
+  it('reads, signed URLs, deletes, moves and copies refuse backslash traversal and over-long keys', async () => {
+    const { svc, client } = build();
+    for (const path of ['..\\qa-pub\\x.txt', 'a/ .. /b', longPath]) {
+      await expect(svc.getObject('p1', undefined, 'docs', path)).rejects.toThrow(BadRequestException);
+      await expect(svc.getPresignedUrl('p1', undefined, 'docs', path)).rejects.toThrow(BadRequestException);
+      await expect(svc.deleteObjects('p1', undefined, 'docs', [path])).rejects.toThrow(BadRequestException);
+      await expect(svc.moveObjects('p1', undefined, 'docs', [path], '')).rejects.toThrow(BadRequestException);
+      await expect(svc.moveObject('p1', undefined, 'docs', path, 'b.txt')).rejects.toThrow(BadRequestException);
+      await expect(svc.copyObject('p1', undefined, 'docs', 'a.txt', path)).rejects.toThrow(BadRequestException);
+    }
+    // A new key never takes a backslash, even without traversal; an existing one stays reachable.
+    await expect(svc.copyObject('p1', undefined, 'docs', 'a.txt', 'c\\d.txt')).rejects.toThrow(BadRequestException);
+    await expect(svc.createFolder('p1', undefined, 'docs', 'a\\b')).rejects.toThrow(BadRequestException);
+    await expect(svc.deleteObjects('p1', undefined, 'docs', ['old\\name.txt'])).resolves.toEqual({ message: 'Deleted 1 object(s)' });
+    expect(client.removeObjects).toHaveBeenCalledWith(BUCKET, ['old\\name.txt']);
+    expect(client.putObject).not.toHaveBeenCalled();
+    expect(client.copyObject).not.toHaveBeenCalled();
+  });
+});
+
 describe('createBucket', () => {
   it('refuses names that are too short, too long, or start/end with a hyphen or hold other characters', async () => {
     const { svc, client } = build();

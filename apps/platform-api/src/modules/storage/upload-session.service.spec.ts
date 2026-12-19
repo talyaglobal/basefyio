@@ -174,6 +174,10 @@ describe('createUploadSession', () => {
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: '../x', size: 10 })).rejects.toThrow(/Invalid path/);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a/./x', size: 10 })).rejects.toThrow(/Invalid path/);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a\0b', size: 10 })).rejects.toThrow(/Invalid path/);
+    // #552: what the store refuses is a 400 here too, not a 500 at the first chunk.
+    await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: '..\\qa\\x', size: 10 })).rejects.toThrow(/Invalid path/);
+    await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a\\b.bin', size: 10 })).rejects.toThrow(/Invalid path/);
+    await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a'.repeat(1025), size: 10 })).rejects.toThrow(/1024 bytes/);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a', size: 0 })).rejects.toThrow(/positive integer/);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a', size: 1.5 })).rejects.toThrow(BadRequestException);
     await expect(

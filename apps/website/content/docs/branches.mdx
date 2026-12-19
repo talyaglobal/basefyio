@@ -25,6 +25,9 @@ Open your project and choose **Branches**.
 
 - **New branch** — enter a name such as `pr-42` or `staging` and choose *Schema only* or *Schema and data*. The branch appears in the list while it is being populated and shows `pending`, `ready`, `partial` or `failed`. The extensions of the parent (for example `vector`) are installed in the branch before the copy. `partial` means the branch exists but some objects were not copied; the message names them. A failure shows its reason.
 - Open a branch like any other project, with its own tables, keys and connection details.
+- **Diff** — compares the branch's schema with the parent's, read-only. It lists, per category (tables, columns, constraints, indexes, views, functions, triggers, policies, enums, extensions), what exists only in the branch, what exists only in the parent and what is defined differently, with the definition of each so you can carry a change over by hand. Nothing is applied. Each list shows at most 200 entries and says when more were left out. It needs the branch to be active and its copy to be finished.
+- **Reset from parent** — throws the branch's changes away and copies the parent again, under the same name and copy mode. Type the branch name to confirm. The old branch goes to the trash and can be restored for 24 hours, and the new branch has its own id, address and API keys. The parent is only read. A branch that is still being created cannot be reset.
+- **Retry** — shown on a branch whose setup failed; sets it up again under the same name.
 - **Delete** — moves the branch to the trash, like any project. It is purged after 24 hours, and its name is free again immediately.
 
 ## Rules and limits
@@ -44,6 +47,9 @@ Routes are under `{{API_URL}}/api/projects/:projectId/branches`, where `:project
 | --- | --- | --- |
 | GET | `/` | List branches (name, status, data mode, sync status and error, created) |
 | POST | `/` | Create `{ name, dataMode? }` — `dataMode` is `"schema"` (default) or `"full"` |
+| GET | `/:branchId/schema-diff` | Compare the branch's schema with the parent's: `{ identical, summary: { added, removed, changed }, categories, comparedAt }` (`projects:read`) |
+| POST | `/:branchId/reset` | Reset from the parent: `{ confirm }` must repeat the branch name (`projects:write`); the answer is the new branch plus `previousBranchId` |
+| POST | `/:branchId/retry` | Set up a branch whose setup failed again (`projects:write`) |
 | DELETE | `/:branchId` | Move the branch to the trash |
 
 ### Example

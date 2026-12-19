@@ -79,6 +79,7 @@
             "functions-oauth-exchange",
             "functions-image-processing",
             "functions-scheduled-jobs",
+            "functions-triggers",
             "functions-account-deletion",
             "functions-in-app-purchases",
             "functions-send-mail"
@@ -87,6 +88,8 @@
         {
           "title": "Platform",
           "pages": [
+            "projects",
+            "teams",
             "integrations",
             "api-tokens",
             "pricing-and-limits"
@@ -153,7 +156,7 @@
         "quickstart"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "quickstart": {
       "title": "Quickstart",
@@ -205,7 +208,7 @@
         "environment"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "backups": {
       "title": "Backups & PITR",
@@ -328,7 +331,7 @@
         "assets"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "realtime": {
       "title": "Realtime",
@@ -372,7 +375,7 @@
         "namespace"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "flows": {
       "title": "Flows",
@@ -416,7 +419,7 @@
         "rollback"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "functions-quickstart": {
       "title": "Functions quickstart",
@@ -490,7 +493,7 @@
         "status"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "functions-limits": {
       "title": "Functions: limits",
@@ -678,6 +681,29 @@
       "appliesTo": "Hosted",
       "updated": "2026-12-17"
     },
+    "functions-triggers": {
+      "title": "Functions: event triggers",
+      "heading": "Function triggers",
+      "description": "Run a basefyio Function when a table row changes, a file is stored or deleted, or a user signs up, signs in or is deleted: the event list, the payload, the signature, retries and limits.",
+      "nav": "Triggers",
+      "icon": "radio",
+      "keywords": [
+        "functions",
+        "triggers",
+        "events",
+        "database trigger",
+        "storage events",
+        "auth events",
+        "user.created",
+        "object.created",
+        "retries",
+        "dead letter",
+        "x-bf-event-id",
+        "webhook"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-19"
+    },
     "functions-account-deletion": {
       "title": "Functions: account deletion",
       "heading": "Account deletion",
@@ -733,6 +759,53 @@
       ],
       "appliesTo": "Hosted",
       "updated": "2026-12-17"
+    },
+    "projects": {
+      "title": "Projects: folders, tags, deactivation and the trash",
+      "heading": "Projects: folders, tags, deactivation and the trash",
+      "description": "Organize basefyio projects with folders and tags, pause one without deleting anything (deactivate, answers 423), restore a deleted project from the trash, and turn a spreadsheet into tables with Sheet to App.",
+      "nav": "Projects",
+      "icon": "book",
+      "keywords": [
+        "projects",
+        "folders",
+        "tags",
+        "trash",
+        "restore",
+        "deactivate",
+        "activate",
+        "423",
+        "project_deactivated",
+        "sheet to app",
+        "blueprint",
+        "excel",
+        "csv"
+      ],
+      "appliesTo": "Hosted and self-hosted",
+      "updated": "2026-12-19"
+    },
+    "teams": {
+      "title": "Team members and roles",
+      "heading": "Team members and roles",
+      "description": "Invite people to your basefyio organization, cancel or resend invites, and choose what Owners, Admins and Members may do with the role permissions table.",
+      "nav": "Team and roles",
+      "icon": "key",
+      "keywords": [
+        "team",
+        "members",
+        "invite",
+        "invitation",
+        "roles",
+        "owner",
+        "admin",
+        "member",
+        "permissions",
+        "organization",
+        "remove member",
+        "transfer ownership"
+      ],
+      "appliesTo": "Hosted and self-hosted",
+      "updated": "2026-12-19"
     },
     "integrations": {
       "title": "Integrations",
@@ -803,7 +876,7 @@
         "quota"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "security": {
       "title": "Security & Row-Level Security",
@@ -839,6 +912,8 @@
         "429",
         "500",
         "503",
+        "too_many_attempts",
+        "weak_password",
         "missing apikey",
         "invalid api key",
         "permission denied",
@@ -849,7 +924,7 @@
         "troubleshooting"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "api": {
       "title": "API Reference",
@@ -920,7 +995,7 @@
         "login"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "mcp": {
       "title": "MCP Server",
@@ -955,7 +1030,7 @@
         "on premise"
       ],
       "appliesTo": "Self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     }
   }
 }

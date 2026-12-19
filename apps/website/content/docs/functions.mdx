@@ -79,11 +79,48 @@ A function sees the project's secrets plus these variables, which a secret canno
 | `BASEFYIO_PROJECT_ID` | the project id |
 | `BASEFYIO_FUNCTION_NAME` | the function's name |
 
-Set your own secrets with `basefyio functions secrets set NAME=value`, with `secrets import --env-file <path>` or in the dashboard. Values are stored encrypted and are never shown again. A change reaches the function on its next call. Names are 1 to 64 characters of `A-Z`, `0-9` and `_`; names starting with `BASEFYIO_`, `BF_`, `SUPABASE_` or `DENO_` are reserved. A project holds at most 100 secrets of up to 32 KB each.
+Set your own secrets with `basefyio functions secrets set NAME=value`, with `secrets import --env-file <path>` or in the dashboard. Values are stored encrypted and are never shown again. A change reaches the function on its next call. Names are 1 to 64 characters of `A-Z`, `0-9` and `_`; names starting with `BASEFYIO_`, `BF_`, `SUPABASE_`, `DENO_`, `NODE_`, `NPM_`, `LD_`, `DYLD_`, `RUST_`, `MALLOC_`, `GLIBC_` or `SSL_CERT_`, and names such as `PATH`, `HOME`, `TMPDIR` and `HTTP_PROXY`, are reserved. A project holds at most 100 secrets of up to 32 KB each.
+
+### Secrets API
+
+```
+GET    /api/projects/:projectId/function-secrets
+PUT    /api/projects/:projectId/function-secrets
+DELETE /api/projects/:projectId/function-secrets/:name
+```
+
+Reading needs the API token scope `secrets:read`, writing and deleting `secrets:write` (a dashboard session works too). `PUT` takes a map or a list and creates or replaces every secret in one transaction:
+
+```bash
+curl -X PUT https://api.basefyio.com/api/projects/$PROJECT_ID/function-secrets \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
+# or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
+```
+
+The answer lists `{ name, digest, createdAt, updatedAt }` for every secret of the project. A value is written once and never read back; `digest` is a keyed digest you can compare, not the value. A request is refused with `400` for a name that is not 1 to 64 characters of `A-Z`, `0-9` and `_` (not starting with a digit), a reserved name or prefix, a name sent twice, a value that is not a string or is over 32 KB (32,768 bytes), and a project that would hold more than 100 secrets. `DELETE` answers `{ "deleted": true }`, or `404` for an unknown name.
 
 ## Outbound calls and the egress allow-list
 
-A function reaches the internet through the platform's egress proxy, on ports 80 and 443 only. Private, loopback and link-local addresses are never reachable. By default any public host is allowed; you can narrow the list to the hosts your functions need (a host name or `*.domain`, up to 50 entries) on the Functions page of the dashboard, or with the egress route of the API. A call to a host outside the list fails; see [Troubleshooting](/docs/functions-troubleshooting#egress-host-not-allowed).
+A function reaches the internet through the platform's egress proxy, on ports 80 and 443 only. Private, loopback and link-local addresses are never reachable. By default any public host is allowed; you can narrow the list to the hosts your functions need (a host name or `*.domain`, up to 50 entries) on the Functions page of the dashboard, or with the egress route of the API (below). A call to a host outside the list fails; see [Troubleshooting](/docs/functions-troubleshooting#egress-host-not-allowed).
+
+### Egress allow-list API
+
+```
+GET /api/projects/:projectId/functions/egress
+PUT /api/projects/:projectId/functions/egress
+```
+
+`GET` needs the scope `functions:read` and answers `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }`; the default list is `["*"]`, any public host. `PUT` needs `functions:write` and `secrets:write` and replaces the whole list:
+
+```bash
+curl -X PUT https://api.basefyio.com/api/projects/$PROJECT_ID/functions/egress \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"hosts":["api.example.com","*.example.org"]}'
+# { "hosts": ["api.example.com", "*.example.org"] }
+```
+
+The body must be `{ "hosts": [...] }` with at most 50 entries, each a host name or a `*.domain` pattern, lower-cased; `["*"]` opens the list again. A body without `hosts`, an invalid entry or more than 50 entries answers `400`. Where the server offers TCP to other ports, an entry may also be an exact `host:port` (at most 20 of them, no wildcard, never a mail port or ports 80 and 443): `tcp.available` says whether it does and `tcp.ports` lists the ports. A change reaches every function on its next call.
 
 ## Versions and rollback
 
@@ -103,6 +140,10 @@ Every call is recorded for 14 days and its log lines for 7 days. The dashboard s
 ## Schedules
 
 A schedule calls a function on a cron timetable, in a time zone you choose, with optional retries and a Run now button. A scheduled run is a normal call that carries the header `x-bf-trigger: cron`, so it is easy to tell from a caller. See [Scheduled jobs](/docs/functions-scheduled-jobs).
+
+## Event triggers
+
+A trigger runs a function when something happens in the project: a row is inserted, updated or deleted, a file is stored or removed, or a user signs up, signs in or is deleted. Delivery is queued and retried. See [Function triggers](/docs/functions-triggers) for the event list, the payload and the retry rules, and `basefyio functions triggers` in the [CLI](/docs/cli#functions).
 
 ## Where to go next
 

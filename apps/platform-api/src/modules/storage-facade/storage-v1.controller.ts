@@ -25,7 +25,7 @@ import { ContentLengthGuard, Semaphore, resolveMaxConcurrentUploads, resolveMaxU
 import { MAX_FILE_SIZE } from '../storage/storage.controller';
 import { StorageFacadeService } from './storage-facade.service';
 import { StorageFacadeError, SupabaseStorageExceptionFilter } from './storage-facade.errors';
-import { normaliseBucketName, normaliseKey, transformOptionsFromQuery, wildcardKey } from './storage-facade.util';
+import { newObjectKey, normaliseBucketName, normaliseKey, transformOptionsFromQuery, wildcardKey } from './storage-facade.util';
 import { uploadInputFrom } from './storage-upload';
 import { SpooledUpload, StorageMultipartInterceptor } from './storage-multipart.interceptor';
 
@@ -125,7 +125,7 @@ export class StorageV1Controller {
       project,
       this.facade.callerOf(req),
       normaliseBucketName(bucket),
-      wildcardKey(req),
+      newObjectKey(wildcardKey(req)),
       String(upsert).toLowerCase() === 'true',
     );
     return { url };
@@ -246,7 +246,7 @@ export class StorageV1Controller {
     }
     try {
       const project = await this.facade.projectOfKey(req);
-      return await this.facade.upload(project, this.facade.callerOf(req), normaliseBucketName(bucket), wildcardKey(req), input, { upsert });
+      return await this.facade.upload(project, this.facade.callerOf(req), normaliseBucketName(bucket), newObjectKey(wildcardKey(req)), input, { upsert });
     } finally {
       release();
       await cleanup();
@@ -256,7 +256,7 @@ export class StorageV1Controller {
   private moveArgs(body: Record<string, unknown>) {
     const bucket = normaliseBucketName(body?.bucketId);
     const source = normaliseKey(body?.sourceKey);
-    const destination = normaliseKey(body?.destinationKey);
+    const destination = newObjectKey(normaliseKey(body?.destinationKey));
     const destinationBucket =
       body?.destinationBucket === undefined || body.destinationBucket === null || body.destinationBucket === ''
         ? bucket

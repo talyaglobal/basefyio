@@ -96,7 +96,13 @@ authenticator app get an own session only after a dashboard sign-in with Google 
 - **Account → Sessions → Sign out of all devices** (`POST /api/auth/logout-all`, dashboard session
   required): every session of the account ends, the current tab too.
 
-An access token already issued stays valid until it expires (up to 30 minutes).
+Access tokens of an ended session stop working at once: the API refuses them (401) on every
+route that takes a dashboard or CLI session, and the CLI then finds its refresh refused and asks you
+to log in. What still runs until it ends by itself: an event stream (realtime, job progress) opened
+before the session ended, which is not checked again while it stays open. Platform API tokens
+(`bf_pat_…`) are not sessions; revoke them on the API tokens page. If the check is switched off
+(`PLATFORM_SESSION_REVOCATION_CHECK=off`) or Redis cannot be reached, an issued access token works
+until it expires (up to 30 minutes).
 
 `basefyio logout` deletes the saved tokens and profile. With its own session it first ends that
 session on the server (`POST /api/auth/logout`); your dashboard stays signed in. A shared session

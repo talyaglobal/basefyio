@@ -27,6 +27,7 @@ import { StorageCaller, isPrivileged, ownerMeta, ownerTag } from './storage-call
 import { StorageCatalogService } from './storage-catalog.service';
 import { BucketLimitsService } from './bucket-limits.service';
 import { downloadOnlyHeaders } from './storage-public-safety';
+import { assertWritableObjectPath } from './object-path';
 
 /** S3 and compatible stores require every part but the last to be at least this large. */
 export const MIN_CHUNK_BYTES = 5 * 1024 * 1024;
@@ -181,10 +182,8 @@ export class UploadSessionService {
   ): Promise<UploadSessionView> {
     const path = String(input?.path ?? '').replace(/^\/+/, '');
     if (!path || path.endsWith('/')) throw new BadRequestException('path must name a file');
-    // Same rule as the other write paths (StorageService): no `.`/`..` segment, no NUL.
-    if (path.includes('\0') || path.split('/').some((seg) => seg === '..' || seg === '.')) {
-      throw new BadRequestException('Invalid path');
-    }
+    // Same rule as the other write paths (StorageService): no `.`/`..` segment, NUL or backslash, at most 1024 bytes.
+    assertWritableObjectPath(path, 'path');
 
     const size = Number(input?.size);
     if (!Number.isInteger(size) || size <= 0) {

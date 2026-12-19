@@ -51,6 +51,7 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { BucketLimitInputError, BucketLimitsPatch, formatBytes, hasLimits, parseBucketBody } from './bucket-limits';
 import { BucketLimitsService } from './bucket-limits.service';
+import { OBJECT_PATH_RULE, assertObjectPath, assertWritableObjectPath, isSafeObjectPath, isWritableObjectPath } from './object-path';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -167,12 +168,7 @@ export function describeLimits(l: { fileSizeLimit: number | null; allowedMimeTyp
   return parts.length ? parts.join('; ') : 'no limits';
 }
 
-/** An object path a caller may name: not empty, no NUL, no ".." segment. */
-export function isSafeObjectPath(p: unknown): boolean {
-  if (typeof p !== 'string') return false;
-  const clean = p.replace(/^\/+/, '');
-  return clean.trim() !== '' && !clean.includes('\0') && !clean.split('/').some((s) => s === '..');
-}
+export { isSafeObjectPath } from './object-path';
 
 /** A non-empty list of non-empty strings. */
 const isPathList = (v: unknown): v is string[] =>
@@ -229,6 +225,11 @@ export class StorageController {
 
   // ── Buckets ────────────────────────────────────────────
 
+  /**
+   * The service key and dashboard members get every bucket with its counts and sizes. A signed-in end user gets the
+   * public buckets only, without counts or sizes (#546): private bucket names, sizes and file counts are the project's
+   * business, and an end user (anonymous sign-in included) must not enumerate them.
+   */
   @Get('buckets')
   @AuthenticatedKeyOnly()
   async listBuckets(
@@ -236,7 +237,9 @@ export class StorageController {
     @CurrentUser() user?: JwtPayload,
     @Req() req?: Request,
   ) {
-    await this.access.assertPresetAuthz(storageCaller(req), projectId);
+    const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
+    if (!isPrivileged(caller)) return this.storage.listPublicBuckets(projectId);
     return this.storage.listBuckets(projectId, user?.sub);
   }
 
@@ -392,6 +395,8 @@ export class StorageController {
     if (!isPathList(body?.sources) || (body.destFolder !== undefined && typeof body.destFolder !== 'string')) {
       throw new BadRequestException('Send {"sources": [paths], "destFolder": "folder/"}; sources is a non-empty list of paths');
     }
+    for (const source of body.sources) assertObjectPath(source, 'source path');
+    if (body.destFolder) assertWritableObjectPath(body.destFolder, 'destination folder');
     await this.access.assertPresetAuthz(storageCaller(req), projectId);
     await this.access.assertCanModifyAll(
       storageCaller(req),
@@ -474,6 +479,8 @@ export class StorageController {
     if (!isPathList([body?.source, body?.destination]) || body.source.endsWith('/') || body.destination.endsWith('/')) {
       throw new BadRequestException('Send {"source": "a/b.txt", "destination": "c/d.txt"}: two object keys, not folders');
     }
+    assertObjectPath(body.source, 'source path');
+    assertWritableObjectPath(body.destination, 'destination path');
     const source = body.source.replace(/^\/+/, '');
     const destination = body.destination.replace(/^\/+/, '');
     const caller = storageCaller(req);
@@ -546,9 +553,9 @@ export class StorageController {
     @CurrentUser() user?: JwtPayload,
   ) {
     const objectPath = filePath || file.originalname;
-    if (!isSafeObjectPath(objectPath)) {
+    if (!isWritableObjectPath(objectPath)) {
       await removeSpooled(file.path);
-      throw new BadRequestException('Invalid object path: it must not be empty or contain ".." segments');
+      throw new BadRequestException(`Invalid object path. ${OBJECT_PATH_RULE}.`);
     }
     const caller = storageCaller(req);
     try {
@@ -845,11 +852,12 @@ export class StorageController {
         `Expiry must be between ${MIN_EXPIRY} and ${MAX_EXPIRY} seconds`,
       );
     }
+    if (!objectPath) throw new BadRequestException('path is required');
+    assertObjectPath(objectPath);
     // A signed URL bypasses every later check, so the rule is applied when it is minted.
     const caller = storageCaller(req);
     await this.access.assertPresetAuthz(caller, projectId);
     const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
-    if (!objectPath) throw new BadRequestException('path is required');
     // A URL for a missing object would only fail later, on the first use.
     const stat = await this.statFn(projectId, user?.sub, bucketName)(objectPath);
     if (!stat) throw new NotFoundException(`Object "${objectPath}" not found`);
@@ -875,7 +883,7 @@ export class StorageController {
   ) {
     const paths = body?.paths;
     if (!Array.isArray(paths) || paths.length === 0 || !paths.every((p) => typeof p === 'string' && isSafeObjectPath(p))) {
-      throw new BadRequestException('Send {"paths": [...]}: a non-empty list of object paths without ".." segments');
+      throw new BadRequestException(`Send {"paths": [...]}: a non-empty list of object paths. ${OBJECT_PATH_RULE}.`);
     }
     await this.access.assertPresetAuthz(storageCaller(req), projectId);
     await this.access.assertCanModifyAll(

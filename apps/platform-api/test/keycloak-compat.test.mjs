@@ -10,7 +10,7 @@
  * Node 22 or newer: the Keycloak admin client is an ES module the compiled
  * service requires.
  *
- * It creates one throwaway project realm and two platform users and removes
+ * It creates one throwaway project realm and three platform users and removes
  * them at the end; nothing else on the server is changed except the master
  * realm settings the API itself applies at boot.
  */
@@ -580,4 +580,52 @@ test('SEC-61: the API\'s own Keycloak account is never signed out', async () => 
   // The service's own admin session, with its cached admin token, still works.
   await kc.assertHealthy();
   assert.ok(!(await kc.findPlatformUserByEmail(SESSIONS_EMAIL)), 'an admin read through the cached token answers');
+});
+
+test('SEC-61: the recorded ids are the sid claims of real tokens, so their access tokens are refused', async () => {
+  const { isPlatformTokenRevoked } = require('../dist/common/auth/platform-session-revocation.js');
+  const data = new Map();
+  const memory = {
+    get: async (k) => data.get(k) ?? null,
+    set: async (k, v) => {
+      data.set(k, v);
+    },
+  };
+  // The booted service (its admin client is made in onModuleInit), with an in-memory store in
+  // place of Redis for this test only; the constructor's optional `redis` is a plain property.
+  const recording = kc;
+  assert.ok(!('redis' in kc) || kc.redis === undefined, 'the shared service runs without Redis here');
+  kc.redis = { durable: () => memory };
+  const email = `revoked-${RUN}@example.test`;
+  let id;
+  try {
+    id = await kc.createPlatformUser({ email, password: 'Revoked-pass-1!', firstName: 'Revoked', lastName: 'Compat' });
+    const signIn = async (offline) => {
+      const res = await formPost(tokenUrl('master'), {
+        grant_type: 'password',
+        client_id: SIGN_IN_CLIENT,
+        username: email,
+        password: 'Revoked-pass-1!',
+        scope: offline ? 'openid email profile offline_access' : 'openid',
+      });
+      assert.equal(res.status, 200);
+      return res.json();
+    };
+    const kept = await signIn(false);
+    const other = await signIn(false);
+    const cli = await signIn(true);
+    await recording.endPlatformUserSessions(id, { keepSessionId: sidOf(kept.access_token) });
+    assert.equal(await isPlatformTokenRevoked(memory, claims(other.access_token)), true, 'the other session\'s access token');
+    assert.equal(await isPlatformTokenRevoked(memory, claims(cli.access_token)), true, 'the CLI offline access token');
+    assert.equal(await isPlatformTokenRevoked(memory, claims(kept.access_token)), false, 'the kept session\'s access token');
+
+    await recording.endPlatformUserSessions(id);
+    const fresh = await signIn(false);
+    assert.equal(await isPlatformTokenRevoked(memory, claims(kept.access_token)), true, 'every earlier session after end-all');
+    assert.equal(await isPlatformTokenRevoked(memory, claims(fresh.access_token)), false, 'the sign-in made right after');
+    assert.ok(data.size >= 3, 'markers were written through the service');
+  } finally {
+    kc.redis = undefined;
+    if (id) await kc.deletePlatformUser(id);
+  }
 });

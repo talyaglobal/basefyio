@@ -471,8 +471,16 @@ export interface LogFilters {
 }
 
 /** Validate the query of the logs route. */
+/** Most log lines one request returns. */
+export const LOG_LIMIT_MAX = 1000;
+
 export function parseLogFilters(q: { limit?: unknown; since?: unknown; invocationId?: unknown; level?: unknown; q?: unknown; after?: unknown }, now = Date.now()): LogFilters {
-  const limit = Math.min(1000, Math.max(1, Number(q.limit) || 200));
+  // Documented as 1 to 1,000 (default 200): anything else is refused, never clamped.
+  let limit = 200;
+  if (q.limit !== undefined && q.limit !== null && q.limit !== '') {
+    limit = typeof q.limit === 'string' && /^\d{1,7}$/.test(q.limit) ? Number(q.limit) : NaN;
+    if (!(limit >= 1 && limit <= LOG_LIMIT_MAX)) throw new BadRequestException(`limit must be a whole number from 1 to ${LOG_LIMIT_MAX}`);
+  }
   const since = q.since ? new Date(String(q.since)) : new Date(now - 3_600_000);
   if (Number.isNaN(since.getTime())) throw new BadRequestException('since must be an ISO date');
   const inv = typeof q.invocationId === 'string' && q.invocationId ? q.invocationId : null;

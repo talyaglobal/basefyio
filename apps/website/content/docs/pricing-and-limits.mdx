@@ -87,6 +87,17 @@ the invoice is paid.
 | API requests and egress | Every request that names a project (its API key or `x-project-id`) through the API, on every path the SDKs use (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`); egress is the response bytes only (uploads and other request bodies are not counted). Counted continuously, written to the database every few hours; reset on the first of each month (UTC). |
 | Monthly active users | Distinct end users of the organization's projects who signed in, refreshed a session or called the API with their user token during the calendar month (UTC); anonymous sign-ins count too. Updated every hour; reset on the first of each month. |
 
+## The Usage page \{#usage-page\}
+
+**Usage** in the dashboard menu shows the current use of your plan's limits for the organization you have selected, as one meter per limit: Projects, Team Members, Storage, Database Size, API Requests (this month), Bandwidth (this month) and Monthly active users. A meter shows the current figure against the plan's limit, a bar, and an **Upgrade** link with the share used when you are near the limit or at it. Figures are for the whole organization, not for one project, and use binary units (1 GB = 1,024 MB). The footer says when the figures were last measured; how often each one is measured is in the table above.
+
+Under the meters, one line per limit says what happens at the limit today, following the [rollout mode](#api-requests-egress-monthly-active-users-and-database-size) of that limit:
+
+- *counted and shown against the limit; not refused at present*: the limit is in `warn` (or `off`) mode. Usage is shown, and nothing is refused when you pass it.
+- *enforced. Owners are mailed at 80% and 100%; past the limit plus a 10% grace, …*: the limit is in `enforce` mode, followed by what is refused (API requests and egress: `429` until the counter resets on the 1st, UTC; new sign-ups of your end users: `402`; writes that add data: `402`, while reading and deleting keep working).
+
+A meter for a limit with no cap says *Unlimited*, and no line is written for it. A **Functions** card below the meters shows the calls made this month per project that has Functions on, against the plan. **Upgrade** opens Billing. The figures come from `GET /api/billing/usage?teamId=` and the rollout mode of each limit from `GET /api/billing/limits?teamId=`, both with a dashboard session.
+
 ## Over the API
 
 `GET /api/projects/{id}/resources` (dashboard session only) returns what the Overview card shows: `region`, `compute` (`mode`: `shared` or `dedicated`, with `vcpu` and `memoryGb` for a dedicated container), `plan`, `uncapped`, and `database` and `storage`, each with `projectBytes`, `organizationBytes`, `limitBytes` (`null` = no cap) and `measuredAt`.

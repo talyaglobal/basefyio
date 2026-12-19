@@ -395,7 +395,9 @@ setInterval(async () => {
   try {
     for (const fn of allFns()) {
       if (!fn.proc || fn.stopping) continue;
-      if (fn.calls.size === 0 && Date.now() - fn.lastUsed > IDLE_MS) {
+      // A process still starting is never idle (#560): its call is registered only once it listens, so the old
+      // `lastUsed` of the stopped process made a cold start look idle and it was stopped under the call (502 "idle").
+      if (fn.calls.size === 0 && !fn.starting && Date.now() - fn.lastUsed > IDLE_MS) {
         void stop(fn, "idle");
         continue;
       }
@@ -788,6 +790,8 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   };
 
   let cold = false;
+  // The call counts as use from its arrival, before a cold start (#560), not only once the process answers.
+  fn.lastUsed = Date.now();
   try {
     if (!fn.proc || fn.stopping) {
       cold = true;

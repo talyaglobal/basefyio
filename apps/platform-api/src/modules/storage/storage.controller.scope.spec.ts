@@ -225,6 +225,7 @@ describe('StorageController — handler behaviour', () => {
   function deps() {
     const storage = {
       listBuckets: jest.fn().mockResolvedValue([]),
+      listPublicBuckets: jest.fn().mockResolvedValue([]),
       createBucket: jest.fn().mockResolvedValue({ id: 'bf-acme-docs', name: 'docs' }),
       deleteBucket: jest.fn().mockResolvedValue({ message: 'deleted' }),
       toggleBucketPublic: jest.fn().mockImplementation(async (_p, _u, _b, pub: boolean) => ({ public: pub })),
@@ -257,12 +258,21 @@ describe('StorageController — handler behaviour', () => {
 
   it('listBuckets passes the dashboard user, and nobody for a key caller', async () => {
     const { storage, controller } = deps();
-    await controller.listBuckets('p1', user);
-    await controller.listBuckets('p1', undefined);
+    await controller.listBuckets('p1', user, { user } as any);
+    await controller.listBuckets('p1', undefined, serviceReq);
     expect(storage.listBuckets.mock.calls).toEqual([
       ['p1', 'u1'],
       ['p1', undefined],
     ]);
+  });
+
+  it('an end-user token lists the public buckets only, without counts or sizes (#546)', async () => {
+    const { storage, controller } = deps();
+    storage.listPublicBuckets.mockResolvedValue([{ id: 'bf-p-assets', name: 'assets', public: true }]);
+    const aliceReq = { apiKeyPayload: { projectId: 'p1', role: 'anon', dbRole: 'authenticated', jwtClaims: { sub: 'alice' } } } as any;
+    expect(await controller.listBuckets('p1', undefined, aliceReq)).toEqual([{ id: 'bf-p-assets', name: 'assets', public: true }]);
+    expect(storage.listPublicBuckets).toHaveBeenCalledWith('p1');
+    expect(storage.listBuckets).not.toHaveBeenCalled();
   });
 
   it('createBucket forwards name and visibility and records which it was', async () => {

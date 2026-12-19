@@ -229,6 +229,27 @@ test('server-sent events stream through the proxy and the router without bufferi
   assert.ok(times[times.length - 1] - times[0] >= 400, 'chunks arrived over time, not at once');
 });
 
+test('identical calls run in parallel up to the concurrency cap; the rest are refused with 429 (QA #533, #544)', { skip: !hasDeno }, async () => {
+  const v = await deploy('qa-sleep', `export default { async fetch() { await new Promise((r) => setTimeout(r, 1500)); return new Response("slept"); } };`, { concurrency: 4, wallClockMs: 10_000 });
+  // Warm the process so the cold start does not blur the timing.
+  assert.equal(await (await call('qa-sleep', v)).text(), 'slept');
+  const t0 = Date.now();
+  const done = await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      const r = await call('qa-sleep', v);
+      const body = await r.text();
+      return { status: r.status, body, at: Date.now() - t0 };
+    }),
+  );
+  const ok = done.filter((d) => d.status === 200);
+  const refused = done.filter((d) => d.status === 429);
+  assert.equal(ok.length, 4, JSON.stringify(done));
+  assert.equal(refused.length, 2, JSON.stringify(done));
+  // One after another, four calls would end at about 1.5, 3, 4.5 and 6 s; in parallel all end near 1.5 s.
+  for (const d of ok) assert.ok(d.at < 2_900, `a call ended at ${d.at} ms: the calls were serialised (${JSON.stringify(done)})`);
+  for (const d of refused) assert.ok(d.at < 1_000, `a refused call waited ${d.at} ms instead of being refused at once`);
+});
+
 test('the router answers 503 runtime_unavailable when no runtime is reachable', { skip: !hasDeno }, async () => {
   const dead = createRouter({ key: ROUTER_KEY, runtimeUrls: ['http://127.0.0.1:9'], runtimeToken: RUNTIME_TOKEN, log: () => undefined });
   await new Promise<void>((r) => dead.listen(0, '127.0.0.1', r));

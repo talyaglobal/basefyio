@@ -25,6 +25,7 @@ import {
 } from './common/middleware/supabase-paths.middleware';
 import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
+import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
 import { processBootMode, type ProcessBootMode } from './boot-mode';
 import { heldOffSourceWarnings } from './modules/source-migration/features';
 
@@ -108,30 +109,7 @@ async function bootstrap() {
       'tracestate',
       'baggage',
     ],
-    exposedHeaders: [
-      'Content-Range',
-      'X-Total-Count',
-      'X-Max-Rows',
-      'Link',
-      'Preference-Applied',
-      'Location',
-      'X-Supabase-Api-Version',
-      // which REST dialect answered (#327)
-      'X-Basefyio-Dialect',
-      'Upload-Offset',
-      'Upload-Length',
-      'Tus-Resumable',
-      // storage-js downloads: size, cache validation, file name, partial content
-      'Content-Length',
-      'ETag',
-      'Content-Disposition',
-      'Accept-Ranges',
-      // Functions: relay errors are told apart from a function's own answer by these
-      'x-relay-error',
-      'x-bf-relay-error',
-      'sb-error-code',
-      'x-bf-invocation-id',
-    ],
+    exposedHeaders: [...CORS_EXPOSED_HEADERS],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   };
   // Functions (Stage 15): a browser call may carry any header the function reads, so the default preflight answer
