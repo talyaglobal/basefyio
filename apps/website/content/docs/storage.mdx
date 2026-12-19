@@ -82,6 +82,62 @@ const { data, error } = await bucket.upload(
 
 The TUS protocol endpoint (`/storage/v1/upload/resumable`) and the S3 path under `/storage/v1/s3` are not offered: use `uploadResumable()` for resumable uploads, or an [S3 access key](#s3-access-keys) against the storage host, which accepts S3 multipart uploads.
 
+## Resumable uploads \{#resumable-uploads\}
+
+`uploadResumable()` opens an upload session, sends the file in chunks and finishes the object. A chunk that fails is retried after the server is asked how many bytes it already holds, so a dropped connection costs one chunk, not the file. The calls need a signed-in user or the service key.
+
+```ts
+const bucket = bf.storage.from('videos')
+
+const { data, error } = await bucket.uploadResumable('clips/intro.mp4', file, {
+  contentType: 'video/mp4',
+  chunkSize: 8 * 1024 * 1024,   // bytes; the server keeps it between 5 and 64 MiB
+  maxRetries: 3,                // failed chunks in a row before giving up (default 3)
+  signal: controller.signal,    // aborting ends the session on the server
+  onProgress: ({ uploaded, total, percent }) => setProgress(percent),
+})
+// data: the stored object (name, size, lastModified, etag) plus sessionId
+```
+
+To continue later, for example after a page reload, keep the session id and pass the same file again. The file must have exactly the size the session was created with; the SDK refuses a different one with status 400.
+
+```ts
+// Open a session yourself
+const { data: session } = await bucket.createUploadSession('clips/intro.mp4', file.size, { contentType: 'video/mp4' })
+// session: { id, bucket, path, offset, size, chunkSize, contentType, status, expiresAt }
+
+await bucket.getUploadSession(session.id)            // where the server is now (offset)
+await bucket.resumeUpload(session.id, file)          // send what is missing, then complete
+await bucket.abortUpload(session.id)                 // drop the session: { id, status }
+```
+
+The bucket's [upload limits](#upload-limits) are checked when the session is created, with the size and type you announce. The HTTP routes are listed in the storage reference, under Resumable uploads.
+
+## Access rules for private buckets \{#access-rules\}
+
+A private bucket can carry an access rule that narrows who may read, delete or overwrite its files with an API key. `setBucketPolicy()` and `removeBucketPolicy()` need the **service key**, so call them from your server. The bucket must be private: a public bucket is readable at its storage address whatever the rule says, and the call answers 400.
+
+```ts
+// The whole bucket: only the user who uploaded a file may read, delete or overwrite it
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+
+// One folder inside it: any signed-in user may read
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+
+// All rules of the bucket, then remove one
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+await bf.storage.removeBucketPolicy('documents')              // the whole-bucket rule
+```
+
+| `mode` | Effect |
+| --- | --- |
+| `public-read` | Any valid project key may read. This is what a bucket does with no rule; use it to open one folder inside a stricter bucket. |
+| `authenticated-read` | Reads need a signed-in end user; the anon key alone is refused. |
+| `owner-only` | Reads, deletes and overwrites are limited to the user who uploaded the object. |
+
+The longest matching `pathPrefix` wins; an empty prefix is the whole bucket. The service key and dashboard team members are never restricted. A new private bucket starts with the `owner-only` rule; existing buckets keep the rules they have.
+
 ## Listing files & folders
 
 ```ts

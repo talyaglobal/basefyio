@@ -131,6 +131,28 @@ Add `presence=<key>` to the stream (or `presence=auto` with a signed-in user, wh
 
 The key is chosen by the client, so it proves nothing. For a signed-in member the server adds `verified_user_id` to its `meta` (and removes one a client sent itself): identify users by that field, never by the key.
 
+### Presence with the SDK \{#presence-sdk\}
+
+A channel object joins presence and keeps the member list for you. `presenceKey` and `presenceMeta` are set when the channel is created; `'auto'` uses the signed-in user's id.
+
+```ts
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => render(room.presenceState()))
+  .on('presence', { event: 'join' }, (e) => console.log('joined', e.key, e.meta))
+  .on('presence', { event: 'leave' }, (e) => console.log('left', e.key))
+await room.subscribe()
+
+room.presenceState()   // [{ key, meta?, lastSeen }]: the members on the channel right now
+
+// Join (or change the meta) after the channel is open, and leave again while staying subscribed
+await room.track({ status: 'typing' })
+await room.untrack()
+```
+
+`track(meta?)` joins presence with the channel's key (or `'auto'`) and reconnects the stream if it is already open; `untrack()` leaves presence but keeps the channel subscribed. `presenceState()` is kept up to date from the `sync`, `join` and `leave` events. The key, meta size and member rules are the ones above.
+
+A table or a collection can also be followed on the same channel, so one connection serves a screen: `room.on('data_change', { table: 'orders', event: 'INSERT' }, cb)`. To follow the rows of one entity from the client without naming a channel, use `bf.tables.orders.on(filter, handler)` or `bf.db.users.on(filter, handler)` (see [Collections vs Entities](/docs/document-stores)).
+
 ## Broadcast
 
 ```http
@@ -144,6 +166,12 @@ Authorization: Bearer <access token>     (optional)
 Every subscriber of `broadcast:room-1` receives a `broadcast` event `{ eventId, channel, event, payload, sender: { role, sub? }, sentAt }`; `sender.sub` is the signed-in sender's user id (absent for an anon-key sender). `from` keeps your own connection from receiving it. The channel name matches `^[A-Za-z0-9_.:-]{1,128}$`, the event name `^[A-Za-z0-9_.:-]{1,64}$`, and the payload is at most 64 KB (`413` above). Rate limits: 600 per minute per sender, 6000 per minute per project (`429`). Nothing is stored.
 
 With the SDK: `bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`, then `await room.subscribe()` and `room.send({ event: 'cursor', payload })`.
+
+## Live events in the dashboard \{#inspector\}
+
+The **Realtime** page of a project has a **Live events** panel that shows what your project broadcasts, as it happens: INSERT, UPDATE and DELETE events of the enabled tables and collections, plus broadcast and presence events. Open a row to see its payload. **Pause** holds new events back (the panel says how many are waiting) and **Resume** shows them; **Clear** empties the list. It keeps the last 100 events while the page is open, and reconnects by itself when the server restarts.
+
+The panel reads the stream as the service role, so it shows every row regardless of row-level security. Your app's subscribers still receive only what their policies allow, so use the panel to check that events are produced, not to check what a user will see.
 
 ## Channel access rules
 

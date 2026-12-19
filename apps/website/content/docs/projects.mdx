@@ -1,0 +1,60 @@
+---
+title: "Projects: folders, tags, deactivation and the trash"
+heading: "Projects: folders, tags, deactivation and the trash"
+description: "Organize basefyio projects with folders and tags, pause one without deleting anything (deactivate, answers 423), restore a deleted project from the trash, and turn a spreadsheet into tables with Sheet to App."
+nav: "Projects"
+icon: "book"
+keywords: ["projects","folders","tags","trash","restore","deactivate","activate","423","project_deactivated","sheet to app","blueprint","excel","csv"]
+appliesTo: "Hosted and self-hosted"
+---
+
+The **Projects** page lists the projects of your organization. This page covers how to organize them, how to pause or delete one, and how to start a project from a spreadsheet. Who may do what is set by the [role permissions](/docs/teams#role-permissions).
+
+## Folders and tags \{#folders-tags\}
+
+- **Folders** group projects. A project is in one folder or in none. Pick a folder in the list on the left to show only its projects.
+- **Tags** label projects. A project can have several tags, and you can filter the list by one or more of them.
+
+Both have a name (up to 100 characters) and a colour, and belong to the organization: everyone in it sees the same folders and tags. A folder name is unique, and so is a tag name. Deleting a folder or a tag removes it from the projects that used it; the projects stay.
+
+With a platform API token (`settings:read` and `settings:write`, see [API Tokens](/docs/api-tokens)):
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/api/project-folders?teamId=` | List folders |
+| POST | `/api/project-folders` | Create `{ teamId, name, color? }` |
+| PATCH / DELETE | `/api/project-folders/:id` | Rename or recolour, or delete |
+| GET, POST | `/api/project-tags` | The same for tags |
+| PATCH / DELETE | `/api/project-tags/:id` | The same for tags |
+| PATCH | `/api/projects/:id` | Put a project in a folder or set its tags: `{ folderId, tags }` (`tags` is a list of tag ids; `folderId: null` takes it out of its folder). Needs `projects:write` |
+
+## Deactivate a project \{#deactivate\}
+
+Deactivating pauses a project without deleting anything: **Deactivate** in the project's menu, or select several projects in the list. A deactivated project:
+
+- answers every request that carries its keys with `423` and `code: "project_deactivated"` (REST, RPC, auth, storage, realtime), and requests do not wake it. See [Errors](/docs/errors). The dashboard keeps working;
+- keeps all its data, and is **never purged**;
+- gives its plan slot back, so it does not count against the project limit.
+
+Find them under **Deactivated** in the Projects list and press **Activate** to bring one back. Activating checks the plan's project limit again and is refused with `402` when the organization is full. The same actions over the API are `POST /api/projects/:id/deactivate` and `POST /api/projects/:id/reactivate`, with the `projects:write` permission. Only the organization's Owner, the project's creator, or a role that may delete projects can deactivate a project.
+
+## The trash \{#trash\}
+
+**Delete** in a project's menu moves it to the **Trash**: you choose a reason and type the project's name to confirm. A project stays in the trash for **24 hours** and is then removed for good, with its database, users and data. Until then:
+
+- **Restore** brings it back as an active project under its original name. It takes a plan slot again, so it is refused with a quota error when the limit is reached. A name that another project has taken since is refused.
+- **Delete forever** removes it at once.
+- The project's [preview branches](/docs/branches) go to the trash with it.
+
+Over the API: `GET /api/projects/deleted?teamId=` lists the trash, `POST /api/projects/:id/restore` restores and `DELETE /api/projects/:id/permanent` deletes for good (all with a dashboard session or an API token with the matching `projects:` permission). Deleting needs the Owner, the project's creator, or a role that may delete projects; restoring needs a role that may restore them.
+
+## Sheet to App (blueprints) \{#sheet-to-app\}
+
+**Sheet to App** in the dashboard menu turns an Excel or CSV file (`.xlsx`, `.xls`, `.csv`) into real tables in a project.
+
+1. Press **New from Excel**, choose the file (or start from the **Starter template**), name the blueprint and press **Analyze**. basefyio reads the header row and the data and proposes a data model: tables, columns and types.
+2. Open the blueprint. Rename tables and columns, change types, and press **Approve** when the model is right.
+3. Choose the **target project** and press **Generate tables**. Tick **Import the rows too** (and choose the file again if asked) to load the data as well. Tables with the same name that already exist are left as they are.
+4. When the sheet changes, press **Sync from Excel** to update the model, then **Plan changes** under *Schema migrations*. The plan lists what would change in the generated tables; destructive changes (dropped tables or columns, type changes) ask for confirmation before you apply.
+
+Deleting a blueprint does not remove the tables it generated. The same steps are available to a platform API token with `blueprints:read` and `blueprints:write`: `POST /api/blueprints/analyze`, `PATCH /api/blueprints/:id/approve`, `POST /api/blueprints/:id/generate`, `POST /api/blueprints/:id/resync`, and for migrations `POST /api/blueprints/:id/migrations/plan` and `POST /api/migrations/:runId/apply`.

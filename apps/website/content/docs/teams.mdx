@@ -1,0 +1,71 @@
+---
+title: "Team members and roles"
+heading: "Team members and roles"
+description: "Invite people to your basefyio organization, cancel or resend invites, and choose what Owners, Admins and Members may do with the role permissions table."
+nav: "Team and roles"
+icon: "key"
+keywords: ["team","members","invite","invitation","roles","owner","admin","member","permissions","organization","remove member","transfer ownership"]
+appliesTo: "Hosted and self-hosted"
+---
+
+Projects belong to an **organization** (shown as a team in some places of the dashboard). People join it with an invite and hold one of three roles. This page is about the people who build with basefyio; your app's own end users are covered under [Authentication](/docs/auth).
+
+## Roles
+
+| Role | Who | What it can do |
+| --- | --- | --- |
+| **Owner** | The person who created the organization | Everything. Only an Owner changes roles and the permissions table, and an Owner cannot be removed (ownership is transferred instead). |
+| **Admin** | Anyone the Owner promoted | What the permissions table below allows; also removes Members and reveals a project's database credentials. |
+| **Member** | The default for an invited person | What the permissions table below allows. |
+
+## Invite someone
+
+Open **Members & roles** in the dashboard and press **Invite**. Enter an email address.
+
+- If the address has a basefyio account, the invite shows up in that person's dashboard under **Pending Invites**, and an email is sent. They **Accept** or **Decline**.
+- If it has none, they get an email and see the invite after they sign up with that address.
+
+An invite is valid for 7 days. Until then it shows in the member list as pending, with **Re-invite** (sends it again and starts a new 7 days) and **Cancel invite**. An expired invite says so and can be sent again. An address cannot be invited twice while an invite is pending, and a person who already belongs cannot be invited. Inviting is refused when the organization has reached its plan's member limit (see [Pricing & Limits](/docs/pricing-and-limits#what-happens-at-a-limit)); the page then shows the count of members against the limit.
+
+A new Member lands with the permissions in the table below. The Owner changes someone's role from the member's menu (**Admin** or **Member**); nobody can change their own role.
+
+To remove a person, use **Remove** next to them. An Admin cannot remove an Owner or another Admin. A Member can **Leave** the organization on their own; they lose access to its projects until someone invites them again. The Owner can hand the organization to another member with **Transfer ownership**, which makes the former Owner a Member.
+
+## Role permissions
+
+The Owner sees a **Role Permissions** table under the member list and switches each permission on or off per role. The Owner always has all of them. The values below are what a new organization starts with.
+
+| Permission | Admin | Member |
+| --- | --- | --- |
+| Rename the organization | yes | no |
+| Invite and re-invite members, cancel invites | yes | no |
+| Remove members | yes | no |
+| Manage integrations | yes | no |
+| Create projects | yes | yes |
+| Delete projects | yes | no |
+| Restore deleted projects | yes | no |
+| Move projects between organizations | yes | no |
+| Reset a project's database password | no | no |
+| View billing and invoices | yes | no |
+| Manage plans and payments | yes | no |
+
+Notes:
+
+- Rename, invite, remove and integrations are always checked against the table.
+- The project and billing rows are applied according to the server's `ORG_PERMISSIONS_ENFORCED` setting: `enforce` grants and denies by the table; `log` (the default when the setting is not set) grants what the table promises and only writes a log line where it would deny; `off` keeps the older rule that only the Owner and the project's creator can do these. The person who created a project can still deactivate or delete it.
+- Revealing a project's database password, service key and connection strings is open to Owners and Admins; a Member needs the *Reset database password* permission.
+
+## API
+
+The same actions are available with a platform API token that has the `team:read` and `team:write` permissions (see [API Tokens](/docs/api-tokens)), under `/api/teams`:
+
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/:id/members` | Members and their roles |
+| GET | `/:id/invites` | Invites waiting for an answer |
+| POST | `/:id/invites` | Invite `{ usernameOrEmail }` |
+| POST | `/:id/invites/:inviteId/reinvite` | Send an invite again |
+| DELETE | `/:id/invites/:inviteId` | Cancel an invite |
+| PATCH | `/:id/members/:userId/role` | Set a member's role (`ADMIN` or `MEMBER`; Owner only) |
+| DELETE | `/:id/members/:userId` | Remove a member |
+| GET | `/:id/role-permissions` | The permissions table |

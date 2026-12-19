@@ -165,6 +165,40 @@ Search is **exact**: it compares the query with every candidate (the entity's li
 
 The document store, records and vectors included, is backed up every night and each backup is kept 14 days. Recovery is operator-assisted on request; there is no self-service restore and no point-in-time recovery, so a restore brings back the state of one nightly backup. Platform-mode vectors can also be recomputed with `reembed`.
 
+### Vectors in the SDK
+
+Every vector route has a basefyio-js method. Like all SDK calls they return `{ data, error }`, and they need the service key. Use them on your server only.
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+`getVector` answers `404` when the record has no vector. To send up to 100 vectors at once use the HTTP route `POST /data/:entity/vectors`; the SDK has no method for it.
+
 ### Bulk insert and bulk delete
 
 `POST /api/v1/projects/:projectId/data/:entity/bulk` takes `{ "documents": [ ... ] }` (1 to 500 objects) in one request. Every document is validated first: a bad one, named by its index, rejects the whole batch with `400` and nothing is written. If a write fails midway the answer is `207` with `inserted`, `failedIndex` and `error`.
@@ -228,6 +262,9 @@ await bf.data.collection('patients').update(patient._id, {
 // Only if nobody changed it since you read it (409 otherwise, nothing written)
 await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
 
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
 // Soft delete, list deleted documents, restore one
 await bf.data.collection('patients').delete(patient._id)
 const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
@@ -240,6 +277,8 @@ const { data: entities } = await bf.data.listEntities()
 const { data: health } = await bf.data.health()
 // => { available: true, reachable: true }
 ```
+
+`replace()` is the SDK call for `PUT /data/:entity/:id`. The same operation on a NoSQL collection is `bf.collection('posts').replaceById(id, doc)`, next to `updateById` and `deleteById` (see [Collections vs Entities](/docs/document-stores)).
 
 ## Entity Schema System
 
