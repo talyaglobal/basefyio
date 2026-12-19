@@ -489,7 +489,15 @@ export class ProjectsController {
   @Patch(':id')
   async update(
     @Param('id') id: string,
-    @Body() body: { folderId?: string | null; tags?: string[]; name?: string; description?: string },
+    @Body()
+    body: {
+      folderId?: string | null;
+      tags?: string[];
+      name?: string;
+      description?: string;
+      /** The form's loaded values; a sent field that changed since is refused with 409 (#73). */
+      base?: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null };
+    },
     @CurrentUser() user: JwtPayload,
   ) {
     return this.projectsService.update(id, user.sub, body);
