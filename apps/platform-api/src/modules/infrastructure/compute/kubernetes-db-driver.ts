@@ -10,6 +10,8 @@ import {
   LABEL_PROJECT,
   LABEL_RETAINED,
   buildClusterManifest,
+  clusterQuotaRefusal,
+  quotaShortfall,
   buildSuperuserSecret,
   clusterHost,
   clusterNameFor,
@@ -39,6 +41,14 @@ export interface ProvisionedCluster {
   volumeName: string;
   cpuMillis: number;
   memoryMb: number;
+}
+
+/** The namespace quota has no room for the size: nothing is (or stays) created. */
+export class ComputeQuotaError extends Error {
+  constructor(detail: string) {
+    super(`compute quota exceeded: ${detail}`);
+    this.name = 'ComputeQuotaError';
+  }
 }
 
 export class ComputeTimeoutError extends Error {
@@ -79,6 +89,11 @@ export class KubernetesDbDriver {
       throw new Error(`cluster ${name} belongs to another project`);
     }
 
+    if (!existing) {
+      // The ResourceQuota is the hard stop: a size it cannot hold is refused before anything is made.
+      const short = quotaShortfall(await this.kube.list('resourcequotas', s.namespace), tier);
+      if (short) throw new ComputeQuotaError(short);
+    }
     const adminPassword = await this.ensureSuperuserSecret(name, s.namespace, projectId);
     if (!existing) {
       try {
@@ -91,7 +106,11 @@ export class KubernetesDbDriver {
       this.logger.log(`Cluster ${name} already exists for project ${projectId}; waiting for it`);
     }
 
-    await this.waitFor(name, isClusterHealthy, s.readyTimeoutMs, `cluster ${name} becoming healthy`);
+    await this.waitFor(name, isClusterHealthy, s.readyTimeoutMs, `cluster ${name} becoming healthy`, undefined, (c) => {
+      // A quota refusal the pre-check could not see (another create raced it): fail now, not at the timeout.
+      const refused = clusterQuotaRefusal(c);
+      if (refused) throw new ComputeQuotaError(refused);
+    });
     return {
       host: clusterHost(name, s.namespace),
       port: 5432,
@@ -207,12 +226,14 @@ export class KubernetesDbDriver {
     timeoutMs: number,
     what: string,
     andAlso?: () => Promise<boolean>,
+    check?: (c: any) => void,
   ): Promise<void> {
     const ns = this.settings().namespace;
     const deadline = Date.now() + timeoutMs;
     for (;;) {
       const c = await this.kube.get('clusters', ns, cluster);
       if (!c) throw new Error(`cluster ${cluster} disappeared while waiting for ${what}`);
+      check?.(c);
       if (done(c) && (!andAlso || (await andAlso()))) return;
       if (Date.now() + this.pollMs > deadline) throw new ComputeTimeoutError(what, timeoutMs);
       await sleep(this.pollMs);

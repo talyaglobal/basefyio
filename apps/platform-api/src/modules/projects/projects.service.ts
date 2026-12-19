@@ -37,6 +37,7 @@ import { isGrandfatheredPlan } from '../billing/billing-plan-rules';
 import { buildProjectResources, type ProjectResources } from './project-resources';
 import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
 import { computeClusterOf, takeFinalDump } from './compute-lifecycle';
+import { ComputeAtCapacityError } from '../infrastructure/compute/kubernetes-job-driver';
 
 /** Advisory lock class of compute purges and restores (second key: hashtext(project id)). */
 const COMPUTE_LOCK_CLASS = 257_257_102;
@@ -48,6 +49,7 @@ import {
   computeOptionsFor,
   computeTierRefusal,
   dedicatedSizeFor,
+  DEDICATED_AT_CAPACITY_MESSAGE,
   DEDICATED_PROVISION_FAILED_CODE,
   DEDICATED_PROVISION_FAILED_MESSAGE,
   DEFAULT_REGION,
@@ -566,6 +568,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (dedicatedPg) {
       await this.infra.discardPostgresContainer(dedicatedPg.containerName, dedicatedPg.volumeName);
     }
+    // The namespace quota refused the size (a create raced the capacity check): nothing was made.
+    if (err instanceof ComputeAtCapacityError) throw new BadRequestException(DEDICATED_AT_CAPACITY_MESSAGE);
     throw new ServiceUnavailableException({
       code: DEDICATED_PROVISION_FAILED_CODE,
       message: DEDICATED_PROVISION_FAILED_MESSAGE,

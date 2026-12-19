@@ -1,7 +1,15 @@
 import { Logger } from '@nestjs/common';
 import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from '../dedicated-db-driver';
 import { clusterNameFor, isDedicatedTier } from './cnpg-cluster';
-import { ComputeJobTimeoutError, ComputeJobsService } from './compute-jobs.service';
+import { ComputeJobFailedError, ComputeJobTimeoutError, ComputeJobsService } from './compute-jobs.service';
+
+/** A provision the namespace ResourceQuota refused; create answers the capacity message. */
+export class ComputeAtCapacityError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = 'ComputeAtCapacityError';
+  }
+}
 import { ComputeSettings, computeSettings } from './compute-settings';
 
 /**
@@ -55,6 +63,10 @@ export class KubernetesJobDriver implements DedicatedDbDriver {
       // A job still running (or finished without a usable answer) may hold a cluster: remove it.
       if (!(err instanceof ComputeJobTimeoutError) || err.claimed) {
         await this.discardPostgres(clusterName, undefined, opts.projectId);
+      }
+      // The namespace quota had no room (two creates raced the budget check): say so plainly.
+      if (err instanceof ComputeJobFailedError && /compute quota exceeded/.test(err.message)) {
+        throw new ComputeAtCapacityError(err.message);
       }
       throw err;
     }

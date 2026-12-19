@@ -185,6 +185,45 @@ export function isClusterHibernated(cluster: any): boolean {
   return cond?.status === 'True' && Number(cluster?.status?.readyInstances ?? 0) === 0;
 }
 
+/**
+ * The namespace ResourceQuota is the hard stop behind the software budget (compute-capacity.ts):
+ * two creates can both pass the budget check, and only the quota refuses the second. Before a
+ * cluster is made, the worker reads the quotas and refuses a size that does not fit what they
+ * still allow, so nothing is created; the reason is null when it fits (or nothing is readable).
+ */
+export function quotaShortfall(quotas: any[], tier: DedicatedTier): string | null {
+  const size = COMPUTE_SIZES[tier];
+  const need: Record<string, [number, (q: unknown) => number]> = {
+    'requests.cpu': [size.cpuMillis, cpuMillis],
+    'limits.cpu': [size.cpuMillis, cpuMillis],
+    'requests.memory': [size.memoryMb, memoryMb],
+    'limits.memory': [size.memoryMb, memoryMb],
+    'requests.storage': [memoryMb(size.storage), memoryMb],
+    persistentvolumeclaims: [1, (q) => Number(q)],
+    pods: [1, (q) => Number(q)],
+  };
+  for (const q of quotas) {
+    const hard = q?.status?.hard ?? {};
+    const used = q?.status?.used ?? {};
+    for (const [key, [amount, parse]] of Object.entries(need)) {
+      if (hard[key] === undefined) continue;
+      const h = parse(hard[key]);
+      const u = used[key] === undefined ? 0 : parse(used[key]);
+      if (!Number.isFinite(h) || !Number.isFinite(u)) continue;
+      if (u + amount > h) return `${key} (${q?.metadata?.name ?? 'quota'}: ${used[key] ?? 0} used of ${hard[key]})`;
+    }
+  }
+  return null;
+}
+
+/** The operator reporting that the namespace quota refused part of the cluster (a race the pre-check missed). */
+export function clusterQuotaRefusal(cluster: any): string | null {
+  const st = cluster?.status ?? {};
+  const texts = [st.phase, st.phaseReason, ...(Array.isArray(st.conditions) ? st.conditions.map((c: any) => c?.message) : [])];
+  const hit = texts.find((t) => typeof t === 'string' && /exceeded quota/i.test(t));
+  return hit ? String(hit).slice(0, 300) : null;
+}
+
 /** CPU in millicores from a Kubernetes quantity (`250m`, `1`, `0.5`); NaN when unreadable. */
 export function cpuMillis(q: unknown): number {
   const s = String(q ?? '').trim();

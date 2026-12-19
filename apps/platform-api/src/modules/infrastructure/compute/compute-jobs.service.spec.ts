@@ -171,6 +171,28 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
     expect([...kube.objects.keys()]).toEqual([]);
   });
 
+  it('a quota refusal the operator reports fails the provision at once (not after the ready timeout) and removes the cluster', async () => {
+    const { jobs, prisma, kube, worker } = setup({ COMPUTE_READY_TIMEOUT_MS: '60000' });
+    kube.neverReady = true;
+    const realCreate = kube.create.bind(kube);
+    kube.create = async (kind: any, ns: string, body: any) => {
+      const out = await realCreate(kind, ns, body);
+      if (kind === 'clusters') {
+        kube.cluster(body.metadata.name).status = {
+          phase: 'Setting up primary',
+          phaseReason: 'persistentvolumeclaims "p-0f1e2d3c4b5a-1" is forbidden: exceeded quota: compute-quota',
+        };
+      }
+      return out;
+    };
+    const started = Date.now();
+    await provision(jobs);
+    await pumpUntilIdle(worker);
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(prisma.jobs[0]).toMatchObject({ status: 'failed', error: expect.stringMatching(/^compute quota exceeded/) });
+    expect([...kube.objects.keys()]).toEqual([]);
+  });
+
   it('a provision retried after its worker died adopts the cluster: one cluster, one secret', async () => {
     const { jobs, prisma, kube, worker } = setup();
     await provision(jobs);

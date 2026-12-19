@@ -201,6 +201,9 @@ export class InfrastructureService implements OnModuleInit {
     if (!enabled) return { regionHasCapacity: false, full: [] };
     if (this.driver().name !== 'kubernetes') return { regionHasCapacity: true, full: [] };
     if (!computeOpenToTeam(teamId)) return { regionHasCapacity: false, full: [] };
+    // A soft check: two creates can both pass it. The namespace ResourceQuota is the hard stop; the
+    // worker refuses a size the quota cannot hold before making anything, and create then answers the
+    // capacity message through its fail-closed path (KubernetesJobDriver, refuseDedicatedCreate).
     return { regionHasCapacity: true, full: fullComputeTiers(await this.computeUsage(), computeSettings().budget) };
   }
 

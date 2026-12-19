@@ -402,6 +402,26 @@ describe('create with DEDICATED_DB_DRIVER=kubernetes (fake Kubernetes)', () => {
     expect(t.kube.objects.size).toBe(0);
   });
 
+  it('two creates racing the capacity check: the namespace quota refuses the second, which fails closed with the capacity message', async () => {
+    const t = build({ dedicatedEnabled: true, workerEnv: { COMPUTE_READY_TIMEOUT_MS: '60000' } });
+    // The quota already holds what the other create took: no room for a Micro.
+    t.kube.objects.set('resourcequotas/basefyio-compute/compute-quota', {
+      metadata: { name: 'compute-quota' },
+      status: {
+        hard: { 'requests.cpu': '2', 'requests.memory': '4Gi', persistentvolumeclaims: '6' },
+        used: { 'requests.cpu': '1900m', 'requests.memory': '3Gi', persistentvolumeclaims: '5' },
+      },
+    });
+    const stop = runWorker(t.worker);
+    await expect(t.svc.create({ teamId: TEAM, name: 'commitcamp', computeTier: 'micro' } as any, 'u1').finally(stop)).rejects.toThrow(
+      'This compute size is at capacity right now. Choose a smaller size or Shared compute, or contact support.',
+    );
+    expect(t.created).toHaveLength(0);
+    expect(t.db.jobs[0]).toMatchObject({ kind: 'provision', status: 'failed', error: expect.stringMatching(/compute quota exceeded: requests\.cpu/) });
+    // Nothing was made in the namespace but the quota itself.
+    expect([...t.kube.objects.keys()]).toEqual(['resourcequotas/basefyio-compute/compute-quota']);
+  });
+
   it('fails closed when no compute worker takes the job: 503, job cancelled, nothing created', async () => {
     process.env.COMPUTE_JOB_CLAIM_TIMEOUT_MS = '20';
     const t = build({ dedicatedEnabled: true });
