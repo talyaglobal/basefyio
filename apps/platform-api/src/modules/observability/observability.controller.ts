@@ -9,6 +9,7 @@ import {
   Req,
   UseGuards,
   NotFoundException,
+  BadRequestException,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { ManagementPermissionGuard } from '../../common/guards/management-permission.guard';
@@ -28,6 +29,15 @@ class ResolveRootAlertDto {
   note?: string;
 }
 
+/** A paging parameter: absent, or a number (out-of-range values are clamped later). Anything else is a 400. */
+function pagingNumber(name: string, raw: string | undefined): number | undefined {
+  const v = raw?.trim();
+  if (!v) return undefined;
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new BadRequestException(`Query parameter "${name}" must be a number`);
+  return Math.floor(n);
+}
+
 @Controller('observability')
 @UseGuards(JwtAuthGuard, ManagementPermissionGuard)
 export class ObservabilityController {
@@ -39,8 +49,7 @@ export class ObservabilityController {
   @Get('root-alerts')
   @RequireManagementPermission('canViewRootAlerts')
   async listRootAlerts(@Query('limit') limit?: string, @Query('status') status?: string) {
-    const n = limit ? Math.floor(Number(limit)) : 100;
-    const take = Number.isFinite(n) ? n : 100;
+    const take = pagingNumber('limit', limit) ?? 100;
     const filter = parseRootAlertStatus(status);
     // No `status`: the plain array an older dashboard expects during a rollout (open alerts).
     if (status === undefined) return this.observability.listRootAlerts(take, filter);
@@ -94,10 +103,12 @@ export class ObservabilityController {
     @Query('dateTo') dateTo?: string,
     @Query('asOf') asOf?: string,
   ) {
+    const pageNo = pagingNumber('page', page);
+    const pageSize = pagingNumber('limit', limit);
     return this.observability.listAuditLogs({
       asOf: asOf?.trim() || undefined,
-      page: page ? Math.floor(Number(page)) : undefined,
-      limit: limit ? Math.floor(Number(limit)) : undefined,
+      page: pageNo,
+      limit: pageSize,
       search: search?.trim() || undefined,
       severity: severity?.trim() || undefined,
       success: success?.trim() || undefined,

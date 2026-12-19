@@ -40,6 +40,17 @@ function inviteValidSince(now = Date.now()): Date {
   return new Date(now - INVITE_TTL_MS);
 }
 
+/**
+ * Two simultaneous invites to the same address both find none and both create one; the second
+ * hits the unique index. That is the same "already pending" as a sequential repeat: 409, not 500.
+ */
+function inviteRaceToConflict(message: string) {
+  return (err: unknown): never => {
+    if ((err as { code?: unknown } | null)?.code === 'P2002') throw new ConflictException(message);
+    throw err;
+  };
+}
+
 @Injectable()
 export class TeamsService {
   private readonly logger = new Logger(TeamsService.name);
@@ -288,9 +299,9 @@ export class TeamsService {
           data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
         });
       } else {
-        await this.prisma.teamInvite.create({
-          data: { teamId, invitedUserId: targetUser.id, invitedById: ownerUserId },
-        });
+        await this.prisma.teamInvite
+          .create({ data: { teamId, invitedUserId: targetUser.id, invitedById: ownerUserId } })
+          .catch(inviteRaceToConflict('Invite already pending'));
       }
 
       if (targetUser.email && team && inviter) {
@@ -342,9 +353,9 @@ export class TeamsService {
         data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
       });
     } else {
-      await this.prisma.teamInvite.create({
-        data: { teamId, invitedEmail: email, invitedById: ownerUserId },
-      });
+      await this.prisma.teamInvite
+        .create({ data: { teamId, invitedEmail: email, invitedById: ownerUserId } })
+        .catch(inviteRaceToConflict('Invite already pending for this email'));
     }
 
     if (team && inviter) {
