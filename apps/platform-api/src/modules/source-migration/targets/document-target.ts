@@ -20,6 +20,16 @@ import { collectionNameClash } from '../../projects/name-clash';
  * what an earlier run wrote instead of duplicating it.
  */
 
+/** MIGRATION_INDEX_STATEMENT_TIMEOUT_MS: how long one index build may run (ms); unset or not a positive integer: 10 min. */
+export const DEFAULT_INDEX_STATEMENT_TIMEOUT_MS = 10 * 60 * 1000;
+export function indexStatementTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(String(env.MIGRATION_INDEX_STATEMENT_TIMEOUT_MS ?? '').trim());
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_INDEX_STATEMENT_TIMEOUT_MS;
+}
+
+/** What `ensureIndex` did: made it, refused the paths, or stopped it at the statement timeout. */
+export type EnsuredIndex = CollectionFieldIndex | { ok: false; reason: 'timeout'; name: string };
+
 export interface Queryable {
   query(text: string, values?: unknown[]): Promise<{ rows: any[]; rowCount?: number | null }>;
 }
@@ -238,15 +248,21 @@ export class DocumentTarget {
    * A field index on one path, or on several (a compound index), made exactly as the collection API makes one
    * (collection-ddl.ts), so the dashboard lists it. A path the API could not index is returned, not created.
    */
-  async ensureIndex(collection: string, paths: readonly string[]): Promise<CollectionFieldIndex> {
+  async ensureIndex(collection: string, paths: readonly string[], opts: { timeoutMs?: number } = {}): Promise<EnsuredIndex> {
     if (!isValidCollectionName(collection)) throw new Error(`Invalid collection name: "${collection}"`);
     const index = collectionFieldIndex(collection, paths);
     if (!index.ok) return index;
+    const timeoutMs = Math.max(1, Math.floor(opts.timeoutMs ?? indexStatementTimeoutMs()));
     const client = await this.pool.connect();
     try {
-      // Building an index on a large collection can take longer than the run's statement limit.
-      await client.query('SET statement_timeout = 0');
-      await client.query(index.sql);
+      // Its own limit, longer than the run's 120 s, never none: the project database is shared.
+      await client.query(`SET statement_timeout = ${timeoutMs}`);
+      try {
+        await client.query(index.sql);
+      } catch (err: any) {
+        if (err?.code === '57014') return { ok: false, reason: 'timeout', name: index.name };
+        throw err;
+      }
     } finally {
       await client.query('RESET statement_timeout').catch(() => undefined);
       client.release();

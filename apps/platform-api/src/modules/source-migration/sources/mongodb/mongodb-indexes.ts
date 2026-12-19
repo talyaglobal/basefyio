@@ -48,6 +48,10 @@ export const INDEX_REASONS = {
 
 const GEO = new Set(['2d', '2dsphere', 'geoHaystack']);
 
+/** Indexes read from one collection at most: MongoDB's own limit. */
+export const MAX_INDEXES_PER_COLLECTION = 64;
+export const TOO_MANY_COLLECTION_INDEXES = `Only the first ${MAX_INDEXES_PER_COLLECTION} indexes of a collection are read; these were not migrated.`;
+
 /** Add an entry, merging it with one of the same kind, name and reason (as recordNotMigrated does). */
 export function mergeNotMigrated(list: NotMigratedEntry[], entry: NotMigratedEntry): void {
   const same = list.find((e) => e.kind === entry.kind && e.name === entry.name && e.reason === entry.reason);
@@ -77,7 +81,10 @@ export function planIndexes(target: string, specs: readonly MongoIndexSpec[]): I
   const create: PlannedIndex[] = [];
   const notMigrated: NotMigratedEntry[] = [];
   const seen = new Set<string>();
-  for (const spec of specs.slice(0, 200)) {
+  if (specs.length > MAX_INDEXES_PER_COLLECTION) {
+    notMigrated.push({ kind: 'index', name: target, count: specs.length - MAX_INDEXES_PER_COLLECTION, reason: TOO_MANY_COLLECTION_INDEXES });
+  }
+  for (const spec of specs.slice(0, MAX_INDEXES_PER_COLLECTION)) {
     const keys = spec.key && typeof spec.key === 'object' ? Object.entries(spec.key) : [];
     if (!keys.length) continue;
     if (keys.length === 1 && keys[0][0] === '_id') continue;

@@ -32,7 +32,13 @@ import { SafeDialer } from '../../net/safe-dial';
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
-import { DocumentTarget, isDatabaseUnavailable, type DocumentRecord, type PoolLike } from '../../targets/document-target';
+import {
+  DocumentTarget,
+  indexStatementTimeoutMs,
+  isDatabaseUnavailable,
+  type DocumentRecord,
+  type PoolLike,
+} from '../../targets/document-target';
 import {
   parseApprovedDocumentProposal,
   ProposalError,
@@ -186,6 +192,8 @@ export class MongoMigrationService {
   static readonly LOCK_LOST =
     'The migration lost its team lock (another start took it), so it stopped before copying anything. Start it again.';
   static readonly STRATEGY = 'MongoDB find by _id';
+  /** Indexes one migration creates at most, over all its collections; the rest are reported. */
+  static MAX_INDEXES_PER_RUN = 1000;
 
   constructor(
     private readonly projectsService: ProjectsService,
@@ -744,6 +752,8 @@ export class MongoMigrationService {
       // What JSON reads can be larger than the collections on disk; twice the limit is the backstop for the run.
       const streamCap = d.maxSourceBytes !== null ? d.maxSourceBytes * 2 : null;
       let streamed = 0;
+      let indexesTried = 0;
+      const indexTimeoutMs = indexStatementTimeoutMs();
 
       for (const [i, unit] of units.entries()) {
         checkCancelled();
@@ -866,16 +876,40 @@ export class MongoMigrationService {
 
         // Indexes after the documents (a faster load), as field indexes of the collection API.
         const plan = await session.indexPlan(unit.source, unit.target).catch(() => ({ create: [], notMigrated: [] }));
+        let overBudget = 0;
         for (const ix of plan.create) {
           checkCancelled();
+          if (indexesTried >= MongoMigrationService.MAX_INDEXES_PER_RUN) {
+            overBudget++;
+            continue;
+          }
+          indexesTried++;
           try {
-            const made = await target.ensureIndex(unit.target, ix.paths);
-            if (!made.ok) recordNotMigrated(progress, { kind: 'index', name: unit.target, count: 1, reason: 'The index could not be created in basefyio.', ids: [ix.source] });
+            const made = await target.ensureIndex(unit.target, ix.paths, { timeoutMs: indexTimeoutMs });
+            if (!made.ok && made.reason === 'timeout') {
+              recordNotMigrated(progress, {
+                kind: 'index',
+                name: unit.target,
+                count: 1,
+                reason: `Creating the index took longer than ${Math.round(indexTimeoutMs / 60_000) || 1} minute(s), so it was stopped. Create it again later, when the collection is less busy.`,
+                ids: [ix.source],
+              });
+            } else if (!made.ok) {
+              recordNotMigrated(progress, { kind: 'index', name: unit.target, count: 1, reason: 'The index could not be created in basefyio.', ids: [ix.source] });
+            }
           } catch (err: any) {
             if (isDatabaseUnavailable(err)) throw err;
             this.logger.warn(`[Job ${String(job.id)}] index ${ix.source} on ${unit.target} not created: ${redactSecrets(String(err?.message), secrets)}`);
             progress.warnings.push(`${unit.target}: the index ${ix.source} could not be created.`);
           }
+        }
+        if (overBudget) {
+          recordNotMigrated(progress, {
+            kind: 'index',
+            name: unit.target,
+            count: overBudget,
+            reason: `A migration creates at most ${MongoMigrationService.MAX_INDEXES_PER_RUN} indexes; these were not created.`,
+          });
         }
         for (const e of plan.notMigrated) recordNotMigrated(progress, { ...e });
         progress.database.tables++;

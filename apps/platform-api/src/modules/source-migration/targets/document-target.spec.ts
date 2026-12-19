@@ -1,4 +1,12 @@
-import { DocumentTarget, documentWriteProblem, isDatabaseUnavailable, isValidCollectionName, type DocumentRecord } from './document-target';
+import {
+  DEFAULT_INDEX_STATEMENT_TIMEOUT_MS,
+  DocumentTarget,
+  documentWriteProblem,
+  indexStatementTimeoutMs,
+  isDatabaseUnavailable,
+  isValidCollectionName,
+  type DocumentRecord,
+} from './document-target';
 import { documentLimitViolation, validateDocument, MAX_ARRAY_ITEMS } from '../../data-engine/document-validation';
 import { STRICT_KEYS_MARKER } from '../../projects/collection-key-policy';
 import { collectionGinIndexName, collectionTableStatements } from '../../projects/collection-ddl';
@@ -200,6 +208,48 @@ describe('collection index names', () => {
     expect(collectionGinIndexName(a)).not.toBe(collectionGinIndexName(b));
     for (const n of [a, b, 'x'.repeat(63)]) expect(collectionGinIndexName(n).length).toBeLessThanOrEqual(63);
     expect(collectionTableStatements(a).join('\n')).toContain(`"${collectionGinIndexName(a)}"`);
+  });
+});
+
+describe('DocumentTarget.ensureIndex', () => {
+  it('builds the index under its own statement timeout, never without one', async () => {
+    const f = fakePool();
+    const made = await new DocumentTarget(f.pool as any).ensureIndex('users', ['company'], { timeoutMs: 1234 });
+    expect(made.ok).toBe(true);
+    const texts = f.sql.map((q) => q.text);
+    expect(texts).toContain('SET statement_timeout = 1234');
+    expect(texts.some((t) => /statement_timeout = 0/.test(t))).toBe(false);
+    expect(texts.indexOf('SET statement_timeout = 1234')).toBeLessThan(texts.findIndex((t) => /CREATE INDEX/.test(t)));
+    expect(texts[texts.length - 1]).toBe('RESET statement_timeout');
+  });
+
+  it('a build stopped by the timeout is answered as such, not thrown', async () => {
+    const f = fakePool();
+    const query = f.pool.query;
+    const pool = {
+      ...f.pool,
+      connect: async () => ({
+        query: async (text: string, values?: unknown[]) => {
+          if (/CREATE INDEX/.test(text)) throw Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
+          return query(text, values);
+        },
+        release: () => undefined,
+      }),
+    };
+    expect(await new DocumentTarget(pool as any).ensureIndex('users', ['company'], { timeoutMs: 5 })).toEqual({
+      ok: false,
+      reason: 'timeout',
+      name: 'idx_users_company',
+    });
+  });
+
+  it('MIGRATION_INDEX_STATEMENT_TIMEOUT_MS: a positive integer, else 10 minutes', () => {
+    expect(indexStatementTimeoutMs({})).toBe(DEFAULT_INDEX_STATEMENT_TIMEOUT_MS);
+    expect(DEFAULT_INDEX_STATEMENT_TIMEOUT_MS).toBe(600_000);
+    expect(indexStatementTimeoutMs({ MIGRATION_INDEX_STATEMENT_TIMEOUT_MS: '30000' })).toBe(30_000);
+    for (const bad of ['0', '-5', 'off', '1.5', '']) {
+      expect(indexStatementTimeoutMs({ MIGRATION_INDEX_STATEMENT_TIMEOUT_MS: bad })).toBe(DEFAULT_INDEX_STATEMENT_TIMEOUT_MS);
+    }
   });
 });
 

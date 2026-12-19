@@ -12,7 +12,7 @@ import {
   uuidV5,
   type MongoMappingIssue,
 } from './mongodb-values';
-import { INDEX_REASONS, planIndexes } from './mongodb-indexes';
+import { INDEX_REASONS, MAX_INDEXES_PER_COLLECTION, planIndexes, TOO_MANY_COLLECTION_INDEXES } from './mongodb-indexes';
 import { isMongoCollectionName, mongoCollectionNames } from './mongodb-naming';
 
 const map = (doc: Record<string, unknown>) => {
@@ -222,5 +222,14 @@ describe('collection names', () => {
     const targets = [...m.values()];
     expect(new Set(targets).size).toBe(4);
     expect([...m.entries()]).toEqual([["Users", "Users"], ["a.b", "a_b"], ["order-items", "order_items"], ["users", "users_2"]]);
+  });
+});
+
+describe('planIndexes caps', () => {
+  it('reads 64 indexes of a collection at most and reports the rest with a count', () => {
+    const specs = Array.from({ length: MAX_INDEXES_PER_COLLECTION + 6 }, (_, i) => ({ name: `f${i}_1`, key: { [`f${i}`]: 1 } }));
+    const plan = planIndexes('users', specs);
+    expect(plan.create).toHaveLength(MAX_INDEXES_PER_COLLECTION);
+    expect(plan.notMigrated).toContainEqual({ kind: 'index', name: 'users', count: 6, reason: TOO_MANY_COLLECTION_INDEXES });
   });
 });

@@ -355,6 +355,34 @@ describe('MongoMigrationService', () => {
       expect(JSON.stringify([out, (b.svc as any).logger.warn.mock.calls])).not.toContain(PASSWORD);
     });
 
+    it('creates at most MAX_INDEXES_PER_RUN indexes in one migration and reports the rest', async () => {
+      const saved = MongoMigrationService.MAX_INDEXES_PER_RUN;
+      MongoMigrationService.MAX_INDEXES_PER_RUN = 2;
+      try {
+        const b = build();
+        const { job } = await startedJob(b);
+        const out = await b.svc.process(job, () => false);
+        expect(b.pool.statements.filter((q) => /CREATE INDEX IF NOT EXISTS/.test(q))).toHaveLength(2);
+        expect(out.notMigrated?.find((e) => /at most 2 indexes/.test(e.reason))).toMatchObject({ kind: 'index', name: 'users', count: 1 });
+      } finally {
+        MongoMigrationService.MAX_INDEXES_PER_RUN = saved;
+      }
+    });
+
+    it('an index build stopped by its statement timeout is reported and the migration completes', async () => {
+      const b = build();
+      const query = b.pool.query;
+      b.pool.query = async (text, values) => {
+        if (/CREATE INDEX IF NOT EXISTS "idx_users_company"/.test(text)) throw Object.assign(new Error('canceling statement due to statement timeout'), { code: '57014' });
+        return query(text, values);
+      };
+      const { job, progress } = await startedJob(b);
+      const out = await b.svc.process(job, () => false);
+      expect(out.notMigrated?.find((e) => /took longer than 10 minute/.test(e.reason))).toMatchObject({ kind: 'index', name: 'users', ids: ['company_1'] });
+      expect(b.pool.statements.some((q) => /statement_timeout = 600000/.test(q))).toBe(true);
+      expect(progress[progress.length - 1]).toMatchObject({ step: 'completed' });
+    });
+
     it('a collection that clashes with a table gets no realtime binding', async () => {
       const b = build();
       b.pool.publicTables.add('users');
