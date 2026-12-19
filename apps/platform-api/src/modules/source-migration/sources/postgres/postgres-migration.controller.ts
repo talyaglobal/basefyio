@@ -13,13 +13,13 @@ import { PostgresEnabledGuard } from './postgres-enabled.guard';
  * shared import-job routes (`/projects/import-supabase/jobs/:jobId/...`): the job runs on the same queue.
  */
 @Controller('projects/migrate')
-@UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+// The switch first: while the source is off its routes answer 404 to everyone, signed in or not.
+@UseGuards(PostgresEnabledGuard, JwtOrPlatformTokenGuard, ScopesGuard)
 export class PostgresMigrationController {
   constructor(private readonly postgres: PostgresMigrationService) {}
 
   /** Connect, read the catalogue, and report what will and will not be migrated. Reads only. */
   @Scopes('projects:write')
-  @UseGuards(PostgresEnabledGuard)
   @Post('postgres/validate')
   async validate(@Body() body: ValidatePostgresDto, @CurrentUser() user: JwtPayload) {
     return this.postgres.validate(body, user.sub);
@@ -27,7 +27,6 @@ export class PostgresMigrationController {
 
   /** Create the project and queue the copy. */
   @Scopes('projects:write')
-  @UseGuards(PostgresEnabledGuard)
   @Post('postgres')
   async start(@Body() body: StartPostgresDto, @CurrentUser() user: JwtPayload) {
     return this.postgres.start(body, user.sub);

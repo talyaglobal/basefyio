@@ -13,13 +13,13 @@ import { MongoEnabledGuard } from './mongodb-enabled.guard';
  * events and cancel of a started job are the shared import-job routes (`/projects/import-supabase/jobs/:jobId/...`).
  */
 @Controller('projects/migrate')
-@UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
+// The switch first: while the source is off its routes answer 404 to everyone, signed in or not.
+@UseGuards(MongoEnabledGuard, JwtOrPlatformTokenGuard, ScopesGuard)
 export class MongoMigrationController {
   constructor(private readonly mongodb: MongoMigrationService) {}
 
   /** Connect, list the collections and return the proposal to approve. Reads only. */
   @Scopes('projects:write')
-  @UseGuards(MongoEnabledGuard)
   @Post('mongodb/validate')
   async validate(@Body() body: ValidateMongoDto, @CurrentUser() user: JwtPayload) {
     return this.mongodb.validate(body, user.sub);
@@ -27,7 +27,6 @@ export class MongoMigrationController {
 
   /** Create the project and queue the copy of an approved proposal. */
   @Scopes('projects:write')
-  @UseGuards(MongoEnabledGuard)
   @Post('mongodb')
   async start(@Body() body: StartMongoDto, @CurrentUser() user: JwtPayload) {
     return this.mongodb.start(body, user.sub);
