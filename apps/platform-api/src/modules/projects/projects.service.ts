@@ -120,6 +120,7 @@ import {
 } from './project-provisioning-state';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE';
 
@@ -186,8 +187,9 @@ export class ProvisioningDeadlineError extends Error {
   }
 }
 
-/** A dedicated Postgres container, held until the project row exists. */
+/** A dedicated Postgres (Docker container or Kubernetes cluster), held until the project row exists. */
 interface DedicatedPgHandle {
+  host: string;
   containerName: string;
   volumeName: string;
   adminUser: string;
@@ -268,6 +270,8 @@ export class ProjectsService implements OnApplicationBootstrap {
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
   onApplicationBootstrap(): void {
+    // A platform repair: the api does it, the migration worker does not.
+    if (isMigrationWorkerProcess()) return;
     void this.repairMissingReadonlyRoles();
   }
 
@@ -592,11 +596,13 @@ export class ProjectsService implements OnApplicationBootstrap {
             projectSlug: plan.slug,
             memoryMb,
             cpuMillis,
+            tier: plan.computeTier,
           }),
         );
         actualDbHost = pgResult.host;
         actualDbPort = pgResult.port;
         dedicatedPg = {
+          host: pgResult.host,
           containerName: pgResult.containerName,
           volumeName: pgResult.volumeName,
           adminUser: pgResult.adminUser,

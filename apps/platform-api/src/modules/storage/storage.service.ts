@@ -32,6 +32,7 @@ import {
   physicalPrefix,
   platformPrefix,
 } from './bucket-names';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 export interface StorageObject {
   name: string;
@@ -165,6 +166,8 @@ export class StorageService {
    */
   async onModuleInit(): Promise<void> {
     this.logger.log(`Storage driver: ${this.caps.describe()}`);
+    // The listing closure, the store probe and the storage measurement pass are api boot work.
+    if (isMigrationWorkerProcess()) return;
     this.scheduleListingClosure();
     if (this.caps.driver === 's3') {
       // Not fatal: a wrong credential or region shows up here instead of on

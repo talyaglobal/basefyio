@@ -95,10 +95,13 @@ import {
 } from '../source-migration/progress';
 import {
   cleanStaleActiveJobs as sweepStaleJobs,
+  jobLockHeld,
   mayReadJob as mayReadMigrationJob,
   readJobStatus,
   stopJob,
 } from '../source-migration/job/import-jobs';
+import { JobCancelFlags } from '../source-migration/job/cancel-flags';
+import { migrationWorkerMode } from '../source-migration/worker/migration-worker-mode';
 import {
   applyDeferredSchema as applyDeferredTargetSchema,
   applySchemaDump,
@@ -252,7 +255,14 @@ export async function readSourceMajorVersion(pool: {
 @Injectable()
 export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SupabaseImportService.name);
-  private readonly cancelledJobs = new Set<string>();
+  /**
+   * Cancel flags: in memory for the processor's checks, and in Redis (durable instance) so a cancel answered on one
+   * pod reaches the job on another (the migration worker, or a sibling api replica). When Redis cannot be read,
+   * only the in-memory flag counts and the job keeps running.
+   */
+  private readonly cancelFlags = new JobCancelFlags(() => this.redis?.getDurableClient(), this.logger);
+  /** When the "nobody is consuming" warning was last logged (MIGRATION_WORKER=off). */
+  private lastNoWorkerWarnAt = 0;
   private lastQueueHealthCheckAt = 0;
   private healthMonitorInterval: ReturnType<typeof setInterval> | null = null;
   /**
@@ -387,83 +397,130 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       staleAfterMs: Number.parseInt(process.env.IMPORT_STALE_AFTER_MS ?? '', 10) || 30 * 60_000,
       notify: (job, reason) => this.notifyAutoCancelledJob(job, reason),
       claim: async () => (await this.bootTasks?.claim('import-stale-jobs')) ?? true,
+      // A long job is not an orphan while its consumer still holds the lock: a pod booting must not fail what the
+      // migration worker or a sibling replica is running. Once the lock has lapsed (the consumer died) it is swept.
+      isLocked: (job: { id?: string | number }) => jobLockHeld(this.importQueue as any, job.id),
     });
   }
 
   private startQueueHealthMonitor() {
-    this.healthMonitorInterval = setInterval(async () => {
-      try {
-        await this.ensureImportQueueRunning(true);
+    this.healthMonitorInterval = setInterval(() => void this.checkQueueHealth(), 60_000);
+  }
 
-        const [activeJobs, waitingCount] = await Promise.all([
-          this.importQueue.getActive(),
-          this.importQueue.getWaitingCount(),
-        ]);
+  /**
+   * One pass of the queue health monitor. Progress lives on the job in Redis, so the pass judges a job the same
+   * way whichever process runs it (api pod or migration worker): a job is failed only after it stopped advancing
+   * for NO_PROGRESS_THRESHOLD_MS as seen by this process, or ran past the ceiling.
+   */
+  private async checkQueueHealth(): Promise<void> {
+    try {
+      await this.ensureImportQueueRunning(true);
 
-        if (waitingCount > 0 || activeJobs.length > 0) {
-          this.logger.log(
-            `Import queue health: active=${activeJobs.length}, waiting=${waitingCount}`,
-          );
-        }
+      const [activeJobs, waitingCount] = await Promise.all([
+        this.importQueue.getActive(),
+        this.importQueue.getWaitingCount(),
+      ]);
 
-        const now = Date.now();
-        const liveIds = new Set(activeJobs.map((j) => String(j.id)));
-        for (const id of this.jobProgressSeen.keys()) {
-          if (!liveIds.has(id)) this.jobProgressSeen.delete(id);
-        }
-
-        for (const job of activeJobs) {
-          const id = String(job.id);
-          const processedOn = job.processedOn || job.timestamp || 0;
-
-          // Progress is an object; stringify it so any advance — a new table, a
-          // new batch of objects — counts as movement.
-          const signature = JSON.stringify(job.progress ?? null);
-          const seen = this.jobProgressSeen.get(id);
-          if (!seen || seen.signature !== signature) {
-            this.jobProgressSeen.set(id, { signature, at: now });
-          }
-          const stalledFor = now - (this.jobProgressSeen.get(id)?.at ?? now);
-          const ranFor = processedOn ? now - processedOn : 0;
-
-          const stalled = stalledFor > SupabaseImportService.NO_PROGRESS_THRESHOLD_MS;
-          const overran = ranFor > SupabaseImportService.STALE_JOB_THRESHOLD_MS;
-          if (!stalled && !overran) continue;
-
-          const why = stalled
-            ? `no progress for ${Math.round(stalledFor / 60_000)} min`
-            : `exceeded the ${Math.round(SupabaseImportService.STALE_JOB_THRESHOLD_MS / 3_600_000)}h ceiling`;
-          try {
-            await job.moveToFailed(
-              new Error(`Import job stopped making progress (${why})`),
-              job.token || '0',
-              true,
-            );
-            await this.notifyAutoCancelledJob(
-              job,
-              `Import was auto-cancelled because it ${why}. Anything already copied is kept; re-running the import resumes from a clean slate.`,
-            );
-            this.logger.warn(
-              `Force-failed import job ${id}: ${why} (active for ${Math.round(ranFor / 60_000)} min)`,
-            );
-            this.jobProgressSeen.delete(id);
-          } catch {
-            // Job may have already completed or been handled
-          }
-        }
-      } catch (err: any) {
-        this.logger.warn(`Import queue health monitor error: ${err.message}`);
+      if (waitingCount > 0 || activeJobs.length > 0) {
+        this.logger.log(
+          `Import queue health: active=${activeJobs.length}, waiting=${waitingCount}`,
+        );
       }
-    }, 60_000);
+      // Never holds up the stale checks below.
+      if (waitingCount > 0) await this.warnWhenNoWorkerConsumes().catch(() => undefined);
+
+      const now = Date.now();
+      const liveIds = new Set(activeJobs.map((j) => String(j.id)));
+      for (const id of this.jobProgressSeen.keys()) {
+        if (!liveIds.has(id)) this.jobProgressSeen.delete(id);
+      }
+
+      for (const job of activeJobs) {
+        const id = String(job.id);
+        const processedOn = job.processedOn || job.timestamp || 0;
+
+        // Progress is an object; stringify it so any advance — a new table, a
+        // new batch of objects — counts as movement.
+        const signature = JSON.stringify(job.progress ?? null);
+        const seen = this.jobProgressSeen.get(id);
+        if (!seen || seen.signature !== signature) {
+          this.jobProgressSeen.set(id, { signature, at: now });
+        }
+        const stalledFor = now - (this.jobProgressSeen.get(id)?.at ?? now);
+        const ranFor = processedOn ? now - processedOn : 0;
+
+        const stalled = stalledFor > SupabaseImportService.NO_PROGRESS_THRESHOLD_MS;
+        const overran = ranFor > SupabaseImportService.STALE_JOB_THRESHOLD_MS;
+        if (!stalled && !overran) continue;
+
+        const why = stalled
+          ? `no progress for ${Math.round(stalledFor / 60_000)} min`
+          : `exceeded the ${Math.round(SupabaseImportService.STALE_JOB_THRESHOLD_MS / 3_600_000)}h ceiling`;
+        try {
+          await job.moveToFailed(
+            new Error(`Import job stopped making progress (${why})`),
+            job.token || '0',
+            true,
+          );
+          await this.notifyAutoCancelledJob(
+            job,
+            `Import was auto-cancelled because it ${why}. Anything already copied is kept; re-running the import resumes from a clean slate.`,
+          );
+          this.logger.warn(
+            `Force-failed import job ${id}: ${why} (active for ${Math.round(ranFor / 60_000)} min)`,
+          );
+          this.jobProgressSeen.delete(id);
+        } catch {
+          // Job may have already completed or been handled
+        }
+      }
+    } catch (err: any) {
+      this.logger.warn(`Import queue health monitor error: ${err.message}`);
+    }
+  }
+
+  /**
+   * MIGRATION_WORKER=off: this process does not run imports, so a job left waiting means no worker took it. Says so
+   * in the log (at most every 10 min) once the oldest waiting job has waited IMPORT_WORKER_WAIT_WARN_MS (10 min), so
+   * a missing worker never leaves imports queued silently. The dashboard already shows such a job as "Queued,
+   * waiting for a worker".
+   */
+  private async warnWhenNoWorkerConsumes(now = Date.now()): Promise<void> {
+    if (migrationWorkerMode() !== 'off') return;
+    const waitMs = Number.parseInt(process.env.IMPORT_WORKER_WAIT_WARN_MS ?? '', 10) || 10 * 60_000;
+    if (now - this.lastNoWorkerWarnAt < 10 * 60_000) return;
+    const [oldest] = await this.importQueue.getWaiting(0, 0);
+    const waitedMs = oldest ? now - (oldest.timestamp ?? now) : 0;
+    if (waitedMs < waitMs) return;
+    let workers: number | null = null;
+    try {
+      workers = await this.importQueue.getWorkersCount();
+    } catch {
+      workers = null; // CLIENT LIST may be refused by a managed Redis
+    }
+    if (workers !== null && workers > 0) return; // consumed, just busy
+    this.lastNoWorkerWarnAt = now;
+    this.logger.warn(
+      `Import queue: a job has waited ${Math.round(waitedMs / 60_000)} min and ` +
+        (workers === 0 ? 'no worker is consuming the queue' : 'the queue\'s consumers cannot be listed') +
+        '. This process has MIGRATION_WORKER=off; check the migration-worker Deployment.',
+    );
   }
 
   isJobCancelled(jobId: string): boolean {
-    return this.cancelledJobs.has(jobId);
+    return this.cancelFlags.isCancelled(jobId);
   }
 
-  private markJobCancelled(jobId: string) {
-    this.cancelledJobs.add(jobId);
-    setTimeout(() => this.cancelledJobs.delete(jobId), 5 * 60 * 1000);
+  /**
+   * While a job runs here, copy a cancel answered on another pod into the in-memory flag the processor polls.
+   * Returns the stop function.
+   */
+  watchJobCancel(jobId: string): () => void {
+    return this.cancelFlags.watch(jobId);
+  }
+
+  private async markJobCancelled(jobId: string): Promise<void> {
+    await this.cancelFlags.mark(jobId);
   }
 
   private async ensureImportQueueRunning(force = false) {
@@ -813,7 +870,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // not confirm the id exists.
     await this.projectsService.findOne(projectId, userId);
 
-    this.markJobCancelled(String(jobId));
+    await this.markJobCancelled(String(jobId));
     this.logger.log(`Marked job ${jobId} as cancelled, waiting for processor to stop...`);
     const firestoreJob = job.name === FIRESTORE_JOB_NAME;
     if (firestoreJob) {
@@ -1286,7 +1343,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       };
 
       for (const name of tables) {
-        if (this.cancelledJobs.has(jobId)) return;
+        if (this.isJobCancelled(jobId)) return;
         examined++;
 
         if (onProgress) {
@@ -1311,7 +1368,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       // tables once more. The insert ignores rows already here, so this costs
       // nothing when the first pass was right after all.
       for (const name of refused) {
-        if (this.cancelledJobs.has(jobId)) return;
+        if (this.isJobCancelled(jobId)) return;
         try {
           await level(name);
         } catch (err: any) {
@@ -1536,7 +1593,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     const sourceCatalog = await this.loadSourceStorageCatalog(baseUrl, headers, project);
 
     for (let b = 0; b < buckets.length; b++) {
-      if (this.cancelledJobs.has(jobId)) return;
+      if (this.isJobCancelled(jobId)) return;
 
       const bucket = buckets[b];
       const logicalBucketName = (bucket.name || bucket.id || '').trim();
@@ -1571,7 +1628,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
 
       for (const obj of missing) {
-        if (this.cancelledJobs.has(jobId)) return;
+        if (this.isJobCancelled(jobId)) return;
         try {
           const { stream, size, contentType } = await this.openSupabaseObjectStream(
             baseUrl, headers, supabaseBucketId, obj.name,
@@ -1590,7 +1647,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    if (!this.cancelledJobs.has(jobId)) {
+    if (!this.isJobCancelled(jobId)) {
       await this.applySourceStorageCatalog(project, sourceCatalog, progress);
     }
   }
@@ -4584,14 +4641,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           { length: Math.min(SupabaseImportService.STORAGE_CONCURRENCY, queue.length) },
           async () => {
             for (let next = queue.shift(); next; next = queue.shift()) {
-              if (this.cancelledJobs.has(jobId)) return;
+              if (this.isJobCancelled(jobId)) return;
               await copyOne(next);
             }
           },
         );
         await Promise.all(workers);
 
-        if (copiedHere < objects.length && !this.cancelledJobs.has(jobId)) {
+        if (copiedHere < objects.length && !this.isJobCancelled(jobId)) {
           progress.warnings.push(
             `Bucket "${logicalBucketName}": ${copiedHere} of ${objects.length} objects copied — ` +
               `${objects.length - copiedHere} missing. Re-run the import to retry them.`,
@@ -4607,7 +4664,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    if (!this.cancelledJobs.has(jobId)) {
+    if (!this.isJobCancelled(jobId)) {
       await this.applySourceStorageCatalog(project, sourceCatalog, progress);
     }
 

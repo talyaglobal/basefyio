@@ -38,6 +38,7 @@ import {
   AAL2_MINT_MAPPER,
   aal2HardeningMode,
 } from '../../common/auth/project-token-client';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 export interface ProjectClients {
   anonKey: string;
@@ -467,7 +468,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         requestOptions: keycloakAdminRequestOptions(),
       }),
     );
-    this.bootstrap = this.bootstrapInBackground();
+    // The migration worker signs in on first use (ensureAuth) and runs none of the platform start-up steps
+    // (master realm, platform client, identity providers, realm SMTP): those belong to the api.
+    this.bootstrap = isMigrationWorkerProcess() ? Promise.resolve() : this.bootstrapInBackground();
   }
 
   onModuleDestroy() {

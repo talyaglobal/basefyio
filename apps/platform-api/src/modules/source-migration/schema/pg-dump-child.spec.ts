@@ -1,8 +1,12 @@
 import { EventEmitter } from 'events';
 import { PassThrough } from 'stream';
+import { existsSync, mkdtempSync, readdirSync, rmdirSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import {
   dumpSchemaWithChild,
   excludeTableArgs,
+  migrationTmpDir,
   pgDumpChildEnabled,
   pgDumpConnInfo,
   type PgDumpTarget,
@@ -153,6 +157,35 @@ describe('MIGRATION_PGDUMP_CHILD', () => {
   it('is on unless set to off', () => {
     expect(pgDumpChildEnabled({})).toBe(true);
     expect(pgDumpChildEnabled({ MIGRATION_PGDUMP_CHILD: 'off' })).toBe(false);
+  });
+});
+
+describe('MIGRATION_TMPDIR', () => {
+  const ORIGINAL = process.env.MIGRATION_TMPDIR;
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.MIGRATION_TMPDIR;
+    else process.env.MIGRATION_TMPDIR = ORIGINAL;
+  });
+
+  it('defaults to the system temp directory, as before', () => {
+    expect(migrationTmpDir({})).toBe(tmpdir());
+    expect(migrationTmpDir({ MIGRATION_TMPDIR: '  ' })).toBe(tmpdir());
+    expect(migrationTmpDir({ MIGRATION_TMPDIR: '/scratch' })).toBe('/scratch');
+  });
+
+  it('puts the CA bundle under MIGRATION_TMPDIR and removes it after the run', async () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'mig-tmp-spec-'));
+    process.env.MIGRATION_TMPDIR = scratch;
+    try {
+      const spawn = fakeSpawn({ stdout: 'CREATE TABLE t ();' });
+      const res = await run(spawn);
+      expect(res.sql).toContain('CREATE TABLE');
+      const dbname = spawn.calls[0].args.find((a) => a.startsWith('--dbname='))!;
+      expect(dbname).toContain(`sslrootcert='${scratch}/pgdump-`);
+      expect(readdirSync(scratch)).toEqual([]);
+    } finally {
+      if (existsSync(scratch)) rmdirSync(scratch);
+    }
   });
 });
 

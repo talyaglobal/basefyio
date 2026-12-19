@@ -177,3 +177,76 @@ describe('InfrastructureService against a fake Engine API', () => {
     expect(d.volume.remove).toHaveBeenCalled();
   });
 });
+
+describe('InfrastructureService driver selection (DEDICATED_DB_DRIVER)', () => {
+  const prev = process.env.DEDICATED_DB_DRIVER;
+  afterEach(() => {
+    if (prev === undefined) delete process.env.DEDICATED_DB_DRIVER;
+    else process.env.DEDICATED_DB_DRIVER = prev;
+  });
+
+  it('docker by default: provisioning and discarding go to the Engine API, never to the compute queue', async () => {
+    delete process.env.DEDICATED_DB_DRIVER;
+    const d = fakeDocker();
+    const { svc } = makeService(d.client, {}, { 'docker.dedicatedDbEnabled': true });
+    const jobs = { enqueue: jest.fn() };
+    (svc as any).computeJobs = jobs;
+    await svc.onModuleInit();
+    expect(svc.driver().name).toBe('docker');
+    expect(svc.isDedicatedDbEnabled()).toBe(true);
+    await svc.provisionPostgres({ projectId: 'p1', projectSlug: 'demo', memoryMb: 256, cpuMillis: 500, tier: 'micro' });
+    await svc.discardPostgresContainer('bf-pg-demo', 'bf-pg-demo-data');
+    expect(d.client.createContainer).toHaveBeenCalledTimes(1);
+    expect(d.volume.remove).toHaveBeenCalled();
+    expect(jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it('kubernetes: capacity is DEDICATED_DB_ENABLED alone, and provisioning queues a job instead of calling Docker', async () => {
+    process.env.DEDICATED_DB_DRIVER = 'kubernetes';
+    const d = fakeDocker();
+    const { svc } = makeService(d.client, {}, { 'docker.dedicatedDbEnabled': true });
+    const jobs = {
+      enqueue: jest.fn(async () => ({ id: 'j1' })),
+      waitFor: jest.fn(async () => ({ id: 'j1', status: 'succeeded', result: { host: 'p-0f1e2d3c4b5a-rw.basefyio-compute.svc', port: 5432, adminUser: 'postgres', containerName: 'p-0f1e2d3c4b5a', volumeName: 'p-0f1e2d3c4b5a-1' } })),
+      takeSecret: jest.fn(async () => 'pw'),
+    };
+    (svc as any).computeJobs = jobs;
+    expect(svc.isDedicatedDbEnabled()).toBe(true);
+    const out = await svc.provisionPostgres({ projectId: '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b', projectSlug: 'demo', memoryMb: 512, cpuMillis: 250, tier: 'micro' });
+    expect(out).toEqual({
+      host: 'p-0f1e2d3c4b5a-rw.basefyio-compute.svc',
+      port: 5432,
+      adminUser: 'postgres',
+      adminPassword: 'pw',
+      containerName: 'p-0f1e2d3c4b5a',
+      volumeName: 'p-0f1e2d3c4b5a-1',
+    });
+    expect(jobs.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'provision', clusterName: 'p-0f1e2d3c4b5a', payload: { tier: 'micro' } }),
+    );
+    expect(d.client.createContainer).not.toHaveBeenCalled();
+  });
+
+  it('kubernetes: boot reconciliation never reads a cluster as a missing container', async () => {
+    process.env.DEDICATED_DB_DRIVER = 'kubernetes';
+    const d = fakeDocker();
+    d.container('p-0f1e2d3c4b5a').inspect.mockRejectedValue(httpError(404));
+    const projectInfrastructure = {
+      findMany: jest.fn(async () => [{ id: 'k', pgContainerName: 'p-0f1e2d3c4b5a' }]),
+      update: jest.fn(async () => ({})),
+    };
+    const { svc } = makeService(d.client, { projectInfrastructure });
+    await svc.onModuleInit();
+    expect(projectInfrastructure.update).not.toHaveBeenCalled();
+  });
+
+  it('records the host the driver answered, the container name when there is none', async () => {
+    const upsert = jest.fn(async () => ({}));
+    const { svc } = makeService(fakeDocker().client, { projectInfrastructure: { findMany: jest.fn(async () => []), upsert } });
+    const base = { projectId: 'p1', containerName: 'c', volumeName: 'v', adminUser: 'postgres', adminPassword: 'x', memoryMb: 512, cpuMillis: 250 };
+    await svc.recordPostgresInfrastructure(base);
+    await svc.recordPostgresInfrastructure({ ...base, host: 'c-rw.ns.svc' });
+    expect((upsert.mock.calls as any[])[0][0].create.pgContainerHost).toBe('c');
+    expect((upsert.mock.calls as any[])[1][0].create.pgContainerHost).toBe('c-rw.ns.svc');
+  });
+});

@@ -38,13 +38,14 @@ import {
   type TableReconciliation,
 } from './supabase-import.service';
 import { SupabaseImportKeysService } from './supabase-import-keys.service';
+import { JobCancelFlags } from '../source-migration/job/cancel-flags';
 
 /** A service with no live dependencies: the parts under test are self-contained. */
 function service() {
   const svc: any = Object.create(SupabaseImportService.prototype);
   svc.logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
   svc.keys = new SupabaseImportKeysService();
-  svc.cancelledJobs = new Set<string>();
+  svc.cancelFlags = new JobCancelFlags(() => undefined, svc.logger);
   return svc;
 }
 

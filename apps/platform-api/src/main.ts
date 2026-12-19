@@ -26,6 +26,7 @@ import {
 import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
 import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
+import { processBootMode, type ProcessBootMode } from './boot-mode';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -215,4 +216,29 @@ function trustedProxyHops(): number {
   return Number.isFinite(n) && n >= 0 ? n : 1;
 }
 
-bootstrap();
+// One image, several roles (boot-mode.ts decides). The workers load none of the API. A role that cannot be
+// decided (an invalid MIGRATION_WORKER value, or two workers asked for in one process) stops the process here.
+let role: ProcessBootMode;
+try {
+  role = processBootMode();
+} catch (err) {
+  console.error(`Refusing to start: ${(err as Error).message}`);
+  process.exit(1);
+}
+if (role === 'compute-worker') {
+  import('./compute-worker.main')
+    .then((m) => m.bootstrapComputeWorker())
+    .catch((err) => {
+      console.error('Compute worker failed to start', err);
+      process.exit(1);
+    });
+} else if (role === 'migration-worker') {
+  import('./modules/source-migration/worker/worker-bootstrap')
+    .then((m) => m.bootstrapMigrationWorker())
+    .catch((err) => {
+      console.error('Migration worker failed to start', err);
+      process.exit(1);
+    });
+} else {
+  bootstrap();
+}

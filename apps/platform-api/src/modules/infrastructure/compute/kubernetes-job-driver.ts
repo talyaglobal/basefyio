@@ -1,0 +1,80 @@
+import { Logger } from '@nestjs/common';
+import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from '../dedicated-db-driver';
+import { clusterNameFor, isDedicatedTier } from './cnpg-cluster';
+import { ComputeJobTimeoutError, ComputeJobsService } from './compute-jobs.service';
+import { ComputeSettings, computeSettings } from './compute-settings';
+
+/**
+ * The `kubernetes` driver as the API sees it: no Kubernetes client, no token. A provision is a
+ * compute job the API queues and waits for; the compute worker runs it (kubernetes-db-driver.ts).
+ *
+ * Fail closed: a failed job has already been cleaned up by the worker; a job the API stopped
+ * waiting for gets a delete queued behind it, and the reaper removes whatever is still left
+ * after 15 minutes.
+ */
+export class KubernetesJobDriver implements DedicatedDbDriver {
+  readonly name = 'kubernetes' as const;
+  private readonly logger = new Logger(KubernetesJobDriver.name);
+
+  constructor(
+    private readonly jobs: ComputeJobsService,
+    private readonly settings: () => ComputeSettings = () => computeSettings(),
+  ) {}
+
+  isAvailable(): boolean {
+    return true;
+  }
+
+  async provisionPostgres(opts: ProvisionPgOptions): Promise<ProvisionedPostgres> {
+    if (!isDedicatedTier(opts.tier)) throw new Error(`no dedicated size "${opts.tier}" to provision`);
+    const s = this.settings();
+    const clusterName = clusterNameFor(opts.projectId);
+    const job = await this.jobs.enqueue({
+      kind: 'provision',
+      projectId: opts.projectId,
+      clusterName,
+      payload: { tier: opts.tier },
+      idempotencyKey: `provision:${opts.projectId}`,
+    });
+    try {
+      const done = await this.jobs.waitFor(job.id, { waitMs: s.jobWaitMs, claimTimeoutMs: s.claimTimeoutMs });
+      const adminPassword = await this.jobs.takeSecret(job.id);
+      const r = (done.result ?? {}) as Record<string, any>;
+      if (!adminPassword || !r.host || !r.port || !r.adminUser) {
+        throw new Error(`provision job ${job.id} finished without a complete result`);
+      }
+      return {
+        host: String(r.host),
+        port: Number(r.port),
+        adminUser: String(r.adminUser),
+        adminPassword,
+        containerName: String(r.containerName ?? clusterName),
+        volumeName: String(r.volumeName ?? ''),
+      };
+    } catch (err) {
+      // A job still running (or finished without a usable answer) may hold a cluster: remove it.
+      if (!(err instanceof ComputeJobTimeoutError) || err.claimed) {
+        await this.discardPostgres(clusterName, undefined, opts.projectId);
+      }
+      throw err;
+    }
+  }
+
+  /** Queue the removal; the worker runs it after any job of that cluster still in flight. */
+  async discardPostgres(containerName: string, _volumeName?: string, projectId?: string): Promise<void> {
+    try {
+      const owner = projectId ?? (await this.projectOfCluster(containerName));
+      await this.jobs.enqueue({ kind: 'delete', projectId: owner, clusterName: containerName, payload: { reason: 'create refused' } });
+    } catch (err: any) {
+      // The reaper removes it within 15 minutes when this cannot be queued.
+      this.logger.warn(`Could not queue removal of ${containerName}: ${err?.message ?? err}`);
+    }
+  }
+
+  /** The project a cluster was provisioned for, from its provision job. */
+  private async projectOfCluster(clusterName: string): Promise<string> {
+    const job = await this.jobs.latestProvision(clusterName);
+    if (!job) throw new Error(`no provision job for ${clusterName}`);
+    return job.projectId;
+  }
+}

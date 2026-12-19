@@ -25,6 +25,30 @@ export interface StaleSweepOptions {
   notify: (job: Job, reason: string) => Promise<void>;
   /** Claims the once-per-boot sweep across replicas; resolves false when another replica has it. */
   claim?: () => Promise<boolean>;
+  /**
+   * Whether a live consumer still holds the job's lock (BullMQ renews it while the job runs). A held lock means
+   * another process (the migration worker, or an api pod) is running the job, whatever its age, so it is skipped.
+   * Absent: age alone decides, as before.
+   */
+  isLocked?: (job: Job) => Promise<boolean>;
+}
+
+/**
+ * Whether a consumer currently holds the job's lock. BullMQ keeps `<prefix>:<queue>:<id>:lock` while a worker runs
+ * the job and renews it every half lock duration, so it vanishes within one lock duration of the process dying.
+ * An unanswered check counts as held: a job is never failed on a guess.
+ */
+export async function jobLockHeld(
+  queue: { client: Promise<{ exists(key: string): Promise<number> }>; toKey(type: string): string },
+  jobId: string | number | undefined,
+): Promise<boolean> {
+  if (jobId === undefined || jobId === null) return false;
+  try {
+    const client = await queue.client;
+    return (await client.exists(`${queue.toKey(String(jobId))}:lock`)) > 0;
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -46,6 +70,7 @@ export async function cleanStaleActiveJobs(queue: Pick<Queue, 'getActive'>, opts
     for (const job of active) {
       const startedAt = job.processedOn ?? job.timestamp ?? 0;
       if (Date.now() - startedAt < opts.staleAfterMs) continue; // a sibling is probably still on it
+      if (opts.isLocked && (await opts.isLocked(job))) continue; // a live consumer elsewhere is running it
       try {
         await job.moveToFailed(new Error('Stale import job recovered after server restart'), job.token || '0', true);
         cleaned++;

@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException,
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 /** Vector setup of an entity in client mode: the caller sends its own vectors. */
 export interface ClientVectorConfig {
@@ -246,6 +247,8 @@ export class DataEngineService implements OnModuleInit {
   private readonly RETRY_INTERVAL_MS = 15_000;
 
   async onModuleInit() {
+    // Nothing on the migration worker's path uses the data engine; it is not started there.
+    if (isMigrationWorkerProcess()) return;
     await this.tryInit();
   }
 

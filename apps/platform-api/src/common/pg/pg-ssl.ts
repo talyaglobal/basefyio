@@ -15,7 +15,9 @@
  *   POSTGRES_TLS_CA_FILE  PEM bundle; required by verify-ca and verify-full
  *   POSTGRES_TLS_HOSTS    extra platform-owned host names, comma separated (for example a
  *                         dedicated project database that serves TLS). POSTGRES_HOST is always
- *                         owned.
+ *                         owned. An entry starting with a dot is a domain suffix:
+ *                         `.basefyio-compute.svc` owns every dedicated compute cluster's
+ *                         `p-<id>-rw.basefyio-compute.svc`, whose pg_hba accepts TLS only.
  *
  * Hosts the platform does not own (Supabase imports, a customer's foreign database, a PITR
  * recovery cluster) never get TLS from here: the helpers return `undefined` for them and the
@@ -81,7 +83,10 @@ export function platformPgTlsSettings(env: NodeJS.ProcessEnv = process.env): Pla
 /** True when `host` is a PostgreSQL server the platform runs (POSTGRES_HOST or POSTGRES_TLS_HOSTS). */
 export function isPlatformPgHost(host: string | null | undefined, env: NodeJS.ProcessEnv = process.env): boolean {
   if (!host) return false;
-  return platformPgTlsSettings(env).hosts.includes(normaliseHost(host));
+  const h = normaliseHost(host);
+  return platformPgTlsSettings(env).hosts.some((owned) =>
+    owned.length > 1 && owned.startsWith('.') ? h.endsWith(owned) : owned === h,
+  );
 }
 
 function readCa(file: string): Buffer {
