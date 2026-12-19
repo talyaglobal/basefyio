@@ -44,7 +44,7 @@ interface AdvisorRecommendation {
 
 type Lean = 'relational' | 'document';
 
-interface Option {
+export interface Option {
   label: string;
   /** Weight toward each provisionable model. */
   lean: Partial<Record<Lean, number>>;
@@ -54,13 +54,13 @@ interface Option {
   template?: string;
 }
 
-interface Question {
+export interface Question {
   id: string;
   prompt: string;
   options: Option[];
 }
 
-const QUESTIONS: Question[] = [
+export const QUESTIONS: Question[] = [
   {
     id: 'building',
     prompt: 'What are you building?',
@@ -177,7 +177,22 @@ const TEMPLATES: Record<string, { name: string; relational: string[]; document: 
   },
 };
 
-function buildRecommendation(answers: Record<string, Option>): AdvisorRecommendation {
+/** Labels of the answers that actually leaned toward the document model, in question order. */
+function documentLeaning(answers: Record<string, Option>): string[] {
+  return QUESTIONS.map((q) => answers[q.id])
+    .filter((o): o is Option => !!o && (o.lean.document ?? 0) > 0)
+    .map((o) => o.label);
+}
+
+/** `You chose "A"` / `Your answers "A" and "B"` / `Your answers "A", "B" and "C"`, quoting only what was picked. */
+function quoteList(labels: string[]): string {
+  const q = labels.map((l) => `"${l}"`);
+  if (q.length === 0) return 'Your answers';
+  if (q.length === 1) return `Your answer ${q[0]}`;
+  return `Your answers ${q.slice(0, -1).join(', ')} and ${q[q.length - 1]}`;
+}
+
+export function buildRecommendation(answers: Record<string, Option>): AdvisorRecommendation {
   let relational = 0;
   let document = 0;
   const signals = new Set<string>();
@@ -210,7 +225,7 @@ function buildRecommendation(answers: Record<string, Option>): AdvisorRecommenda
     reasoning.push(
       answers.structure?.lean.document
         ? `You described your data as "${picked('structure')}", so the fields will change over time.`
-        : 'Your answers point to records that can vary and fields that will change over time.',
+        : `${quoteList(documentLeaning(answers))} point to records that can vary in shape, which suit documents.`,
     );
     reasoning.push('A flexible document model lets you evolve the shape without migrations.');
   }
