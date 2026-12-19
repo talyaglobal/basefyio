@@ -1458,7 +1458,14 @@ export const api = {
     },
     update(
       id: string,
-      data: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null },
+      data: {
+        folderId?: string | null;
+        tags?: string[];
+        name?: string;
+        description?: string | null;
+        /** The values the form loaded for the fields it sends; the server answers 409 when one changed since. */
+        base?: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null };
+      },
     ) {
       return request<ProjectListItem>(`/projects/${id}`, {
         method: 'PATCH',

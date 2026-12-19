@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { baseFor, changedSettings, tagIdsFromProject } from '@/lib/project-settings-changes';
 import type { AiProjectConfig, AiUsageSummary, DatabaseTlsStatus, NetworkRestriction, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
@@ -44,26 +45,6 @@ const settingsFormSchema = z.object({
 
 const NONE_FOLDER = '__none__';
 
-function tagIdsFromProject(project: Project): string[] {
-  return (project.tags ?? []).map((a) => a.tag.id);
-}
-
-/** The fields whose form value differs from the project as this tab loaded it. */
-function changedSettings(
-  project: Project,
-  next: { name: string; description: string | null; folderId: string | null; tagIds: string[] },
-) {
-  const changes: { name?: string; description?: string | null; folderId?: string | null; tags?: string[] } = {};
-  if (next.name !== project.name) changes.name = next.name;
-  if (next.description !== (project.description ?? null)) changes.description = next.description;
-  if (next.folderId !== (project.folderId ?? null)) changes.folderId = next.folderId;
-  const before = tagIdsFromProject(project);
-  if (next.tagIds.length !== before.length || next.tagIds.some((id) => !before.includes(id))) {
-    changes.tags = next.tagIds;
-  }
-  return changes;
-}
-
 export function ProjectSettingsView() {
   const router = useRouter();
   const { project, loading, refreshProject } = useProject();
@@ -76,9 +57,12 @@ export function ProjectSettingsView() {
   const [allTags, setAllTags] = useState<ProjectTag[]>([]);
   const [loadMeta, setLoadMeta] = useState(true);
   const [saving, setSaving] = useState(false);
+  /** Set when the server refused a save because another tab or member changed a field first. */
+  const [conflict, setConflict] = useState<string | null>(null);
 
   useEffect(() => {
     if (!project) return;
+    setConflict(null);
     setName(project.name);
     setDescription(project.description ?? '');
     setFolderId(project.folderId ?? null);
@@ -146,11 +130,15 @@ export function ProjectSettingsView() {
         toast.success('Nothing to save');
         return;
       }
-      await api.projects.update(project.id, changes);
+      await api.projects.update(project.id, { ...changes, base: baseFor(project, changes) });
+      setConflict(null);
       toast.success('Settings saved');
       await refreshProject?.();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to save';
+      if ((err as { status?: number }).status === 409 && (err as { code?: string }).code === 'PROJECT_EDIT_CONFLICT') {
+        setConflict(msg);
+      }
       toast.error(msg);
     } finally {
       setSaving(false);
@@ -177,6 +165,27 @@ export function ProjectSettingsView() {
       />
 
       <form onSubmit={handleSave} className="space-y-8">
+        {conflict && (
+          <div
+            role="alert"
+            data-testid="settings-conflict"
+            className="flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text"
+          >
+            <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+            <p className="min-w-0 flex-1">{conflict}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                setConflict(null);
+                await refreshProject?.();
+              }}
+            >
+              Load latest values
+            </Button>
+          </div>
+        )}
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-general">
           <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Settings2} tone="brand" size="sm" />General</h2>
           <div className="space-y-2">
