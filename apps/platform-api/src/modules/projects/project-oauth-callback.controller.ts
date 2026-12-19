@@ -80,6 +80,16 @@ export class ProjectOAuthCallbackController {
             error_description: description,
             provider,
             state: result.appState,
+            // #561: the account has a second factor. No tokens: the app finishes with POST
+            // /mfa/challenge (or enrolls first, when `mfa_enrollment_required` is true).
+            ...(result.mfa
+              ? {
+                  mfa_challenge_id: result.mfa.challengeId,
+                  mfa_methods: result.mfa.methods.join(','),
+                  mfa_expires_in: String(result.mfa.expiresIn),
+                  mfa_enrollment_required: String(result.mfa.enrollmentRequired),
+                }
+              : {}),
           });
       res.redirect(isFollowableRedirect(location) ? location : '/');
       return;

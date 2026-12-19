@@ -34,7 +34,8 @@ link and therefore accept the anon key as `?apikey=`.
 | POST | `/api/rest/v1/auth/reset-password` | anon | set a new password with the code |
 | POST | `/api/rest/v1/auth/magic-link` | anon | mail a one-time sign-in link |
 | POST | `/api/rest/v1/auth/magic-link/verify` | anon | redeem the code from the link |
-| GET | `/api/rest/v1/auth/magic-link-callback` | anon (`?apikey=`) | the link target; same result as `magic-link/verify` |
+| GET | `/api/rest/v1/auth/magic-link/confirm` | none (`?token=`) | the link target: a single-use 256-bit token, no API key; answers a page that names no user |
+| GET | `/api/rest/v1/auth/magic-link-callback` | anon (`?apikey=`) | links mailed before links carried a token (they expire within ten minutes); answers `{ message, emailVerified }` |
 | POST | `/api/rest/v1/auth/change-email` | anon + user | start changing the address; mails a code to the new one. A user with MFA also sends `mfaCode` (or `recoveryCode`) unless the session is `aal2` |
 | POST | `/api/rest/v1/auth/change-email/verify` | anon + user | confirm the code; the same user who asked for the change, five wrong codes end it |
 | GET | `/api/rest/v1/auth/change-email-callback` | anon (`?apikey=`) | the mailed link target (`?token=`); ends the user's other sessions |
@@ -136,8 +137,16 @@ checked — and the verification response carries the tokens.
 `POST verify-email` `{ otp, email? }` → `{ message: "Email verified successfully" }`.
 `POST forgot-password` `{ email }` and `POST magic-link` `{ email }` always answer
 `{ message: "If an account exists, …" }`; `POST reset-password` `{ otp, newPassword, email? }`;
-`POST magic-link/verify` `{ otp, email? }` → `{ message, userId, email, emailVerified: true }` (the
-link flow confirms the address and then the app signs the user in).
+`POST magic-link/verify` `{ otp, email? }` → `{ message, userId, email, emailVerified: true }` with
+`email`, `{ message, emailVerified: true }` without it (the link flow confirms the address and then
+the app signs the user in). Wrong codes for verify-email, reset-password and magic-link are counted
+per client IP (10 per 15 minutes) as well as per address and per project; refusals are `429`
+`too_many_attempts` with `Retry-After`.
+A social or passkey sign-in of a user with an authenticator returns no tokens: the redirect
+fragment carries `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in` and
+`mfa_enrollment_required`; finish with `POST mfa/challenge`. `POST mfa/verify-enrollment` ends the
+user's other sessions unless the body has `signOutOtherSessions: false` (answer field
+`otherSessionsEnded`).
 `GET me` → `{ id, email, emailVerified, username, firstName, lastName, isAnonymous, provider, providers }`.
 `providers` lists the social providers linked to the account (`["github"]`); `provider` is the
 first of them, else `password` (`anonymous` for an anonymous user).

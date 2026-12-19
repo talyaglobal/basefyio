@@ -27,7 +27,8 @@ describe('ProjectSdkAuthController forgot/reset validation (#413)', () => {
   it('accepts otp or code and passes them through', async () => {
     await controller.resetPassword(req, { otp: '123456', newPassword: 'pw' });
     await controller.resetPassword(req, { code: '654321', newPassword: 'pw', email: 'a@b.co' });
-    expect(resetPassword).toHaveBeenNthCalledWith(1, 'p1', '123456', 'pw', undefined);
-    expect(resetPassword).toHaveBeenNthCalledWith(2, 'p1', '654321', 'pw', 'a@b.co');
+    // The client IP goes along for the per-IP limit on wrong codes (#564).
+    expect(resetPassword).toHaveBeenNthCalledWith(1, 'p1', '123456', 'pw', undefined, '1.2.3.4');
+    expect(resetPassword).toHaveBeenNthCalledWith(2, 'p1', '654321', 'pw', 'a@b.co', '1.2.3.4');
   });
 });

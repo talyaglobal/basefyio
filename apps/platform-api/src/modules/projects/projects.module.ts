@@ -23,6 +23,7 @@ import { ProjectCaptchaService } from './project-captcha.service';
 import { ProjectPasskeyService } from './project-passkey.service';
 import { ProjectSdkAuthController } from './project-sdk-auth.controller';
 import { ProjectOAuthCallbackController } from './project-oauth-callback.controller';
+import { ProjectMagicLinkController } from './project-magic-link.controller';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { SupabaseAuthCompatController } from './supabase-auth-compat.controller';
 import { SupabaseAuthOpenController } from './supabase-auth-open.controller';
@@ -93,6 +94,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectApiKeysController,
     ProjectSdkAuthController,
     ProjectOAuthCallbackController,
+    ProjectMagicLinkController,
     SupabaseAuthCompatController,
     SupabaseAuthOpenController,
     PublicApiController,

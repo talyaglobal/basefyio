@@ -57,12 +57,16 @@ export const OAUTH_RETURN_ERRORS = {
     'An account with this e-mail address already exists and its address is not confirmed. Confirm it (or reset the password) first, then sign in with this provider.',
   temporarily_unavailable: 'The sign-in service is temporarily unavailable. Try again.',
   oauth_failed: 'The sign-in could not be completed. Try again.',
+  /** Ours only (never mapped from upstream): the account has a second factor, see the mfa_* fields. */
+  mfa_required: 'This account uses multi-factor authentication. Finish the sign-in with a code from the authenticator app.',
 } as const;
 export type OAuthReturnError = keyof typeof OAUTH_RETURN_ERRORS;
 
 /** Keycloak's / the provider's error code, reduced to one of ours. */
 export function mapOAuthError(raw: unknown): OAuthReturnError {
   const code = typeof raw === 'string' ? raw.trim() : '';
+  // An upstream `mfa_required` carries no challenge of ours, so it is not passed on as one.
+  if (code === 'mfa_required') return 'oauth_failed';
   if (code in OAUTH_RETURN_ERRORS) return code as OAuthReturnError;
   if (code === 'account_selection_required') return 'interaction_required';
   return 'oauth_failed';
