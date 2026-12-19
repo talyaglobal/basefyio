@@ -79,6 +79,7 @@
             "functions-oauth-exchange",
             "functions-image-processing",
             "functions-scheduled-jobs",
+            "functions-triggers",
             "functions-account-deletion",
             "functions-in-app-purchases",
             "functions-send-mail"
@@ -418,7 +419,7 @@
         "rollback"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "functions-quickstart": {
       "title": "Functions quickstart",
@@ -492,7 +493,7 @@
         "status"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "functions-limits": {
       "title": "Functions: limits",
@@ -679,6 +680,29 @@
       ],
       "appliesTo": "Hosted",
       "updated": "2026-12-17"
+    },
+    "functions-triggers": {
+      "title": "Functions: event triggers",
+      "heading": "Function triggers",
+      "description": "Run a basefyio Function when a table row changes, a file is stored or deleted, or a user signs up, signs in or is deleted: the event list, the payload, the signature, retries and limits.",
+      "nav": "Triggers",
+      "icon": "radio",
+      "keywords": [
+        "functions",
+        "triggers",
+        "events",
+        "database trigger",
+        "storage events",
+        "auth events",
+        "user.created",
+        "object.created",
+        "retries",
+        "dead letter",
+        "x-bf-event-id",
+        "webhook"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-19"
     },
     "functions-account-deletion": {
       "title": "Functions: account deletion",
@@ -971,7 +995,7 @@
         "login"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "mcp": {
       "title": "MCP Server",
@@ -1006,7 +1030,7 @@
         "on premise"
       ],
       "appliesTo": "Self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     }
   }
 }

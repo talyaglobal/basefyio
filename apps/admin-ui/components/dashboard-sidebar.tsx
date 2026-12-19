@@ -31,6 +31,7 @@ import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { api } from '@/lib/api';
 import { useFeedbackUpdateCount } from '@/lib/feedback-updates';
+import { feedbackBadgeTitle } from '@/lib/feedback-format';
 import type { Team } from '@/lib/types';
 import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
 import { useTourActive } from '@/components/tour/tour-provider';
@@ -184,6 +185,7 @@ function renderNavLink(
             collapsed ? 'absolute right-1 top-0.5' : 'ml-auto',
           )}
           aria-label={`${updates} update${updates === 1 ? '' : 's'}`}
+          title={href === '/dashboard/feedbacks' ? feedbackBadgeTitle(updates) : undefined}
         >
           {updates > 9 ? '9+' : updates}
         </span>

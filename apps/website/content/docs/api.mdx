@@ -119,7 +119,7 @@ Body: { "product_id": 42, "qty": 2 }   # the function's argument names
 200 → the function's rows, as an array
 ```
 
-`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` calls a read-only function with its arguments in the query string; it runs in a read-only transaction, and a function that writes answers 405. A missing function or a missing required argument answers 400; a `SECURITY DEFINER` function called with only the anon key answers 403.
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` calls a read-only function with its arguments in the query string; it runs in a read-only transaction, and a function that writes answers 405. An unknown function answers 404 with code `PGRST202`; a missing required argument answers 400; a `SECURITY DEFINER` function called with only the anon key answers 403.
 
 ### Native mode and PostgREST-compatible mode
 
@@ -382,6 +382,28 @@ The SQL guard checks the whole script before anything runs, and answers `400` wi
 With only the anon key, a statement that names a `SECURITY DEFINER` function answers `403`, as the same call through `/rest/v1/rpc` does: such a function runs as its owner, outside row-level security. Call it with a signed-in user's token or the service key, or open that one function to `anon` (`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;` over the direct database connection).
 
 A script runs as one transaction: if any statement fails, none of it is kept. Send `"separateStatements": true` (the SQL editor's *Run statements separately* switch) to run each statement on its own; a failing statement is reported and the next one still runs. A statement is stopped after 30 seconds. Full list: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Platform health
+
+`GET /api/health` is public, takes no key and is not rate limited. It answers `200` whether the platform is healthy or not, so read `status`:
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "beta", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status` is `ok` or `degraded` (a failing check, or mail that cannot be delivered). `release` names the release stage and the platform version. Each check is one word: `ok`, `failing` or `skipped` (not configured), and `email` can also be `unchecked` or `not-configured`. A response during shutdown adds `draining: true`. Error texts, latencies and which replica answered are not in the public answer. `GET /api/health/ready` answers `200 {"ready":true}`, or `503` while the platform database does not answer or the process is draining. See [self-hosting](/docs/self-hosting#monitoring) and the [health guide](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md).
 
 ## Errors to handle
 

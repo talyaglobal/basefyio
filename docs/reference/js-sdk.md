@@ -164,7 +164,7 @@ ignores policies; use it only on a server. Projects that turned off "Grant API a
 tables automatically" grant each table themselves.
 
 **Writes need a filter.** `update()` and `delete()` without at least one filter (`eq`, `in`, `or`, …)
-throw before anything is sent, so a missing `.eq()` can never change or remove a whole table. To
+answer `{ data: null, error }` and send nothing (only `toSQL()` and `toQuery()` throw), so a missing `.eq()` can never change or remove a whole table. To
 change every row on purpose, write the statement yourself with `bf.sql()`.
 
 **`single()` and `maybeSingle()`** return one object instead of an array. `single()` expects exactly

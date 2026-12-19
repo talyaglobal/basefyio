@@ -1,0 +1,113 @@
+---
+title: "Functions: event triggers"
+heading: "Function triggers"
+description: "Run a basefyio Function when a table row changes, a file is stored or deleted, or a user signs up, signs in or is deleted: the event list, the payload, the signature, retries and limits."
+nav: "Triggers"
+icon: "radio"
+keywords: ["functions","triggers","events","database trigger","storage events","auth events","user.created","object.created","retries","dead letter","x-bf-event-id","webhook"]
+appliesTo: "Hosted"
+---
+
+A trigger runs a function when something happens in your project, without your app having to call it. Each event is put in a queue and delivered to the function as a `POST`, so a slow or failing function never slows the write, upload or sign-in that caused it. Delivery is at least once.
+
+There are three sources:
+
+| Source | You choose | Events | Event type your function sees |
+| --- | --- | --- | --- |
+| `database` | one table (`public` unless you name a schema) | `insert`, `update`, `delete` | `db.insert`, `db.update`, `db.delete` |
+| `storage` | one bucket, or every bucket | `object.created`, `object.deleted` | `storage.object.created`, `storage.object.deleted` |
+| `auth` | nothing | `user.created`, `user.signed_in`, `user.deleted` | `auth.user.created`, `auth.user.signed_in`, `auth.user.deleted` |
+
+A trigger with no `events` listens to every event of its source. A function has at most one trigger per table, bucket (or all buckets) and for auth: change its events instead of adding a second one (`409 TRIGGER_EXISTS`).
+
+## Add a trigger
+
+In the dashboard, open the function and use its Triggers tab. From the terminal:
+
+```bash
+basefyio functions triggers add notify database orders --events insert
+basefyio functions triggers add thumbnails storage avatars --events created
+basefyio functions triggers add welcome auth --events created
+basefyio functions triggers list notify
+```
+
+Or with the API (scopes `functions:write` and `secrets:write`, because the function runs with the service key):
+
+```bash
+curl -X POST https://api.basefyio.com/api/projects/$PROJECT_ID/functions/notify/triggers \
+  -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
+```
+
+The body is `{ source, events?, schema?, table?, bucket?, maxAttempts?, enabled? }`. `table` is required for `database`, `bucket` is optional for `storage`, `maxAttempts` is 1 to 10 (default 5) and `enabled: false` creates the trigger switched off. A trigger reads back with its `id`, `state` (`active`, `paused`, `pending` or `error`, with a `stateReason`), `keyColumns` and `circuit`. `PATCH .../triggers/:id` changes `events`, `enabled` and `maxAttempts`; `DELETE .../triggers/:id` removes it.
+
+## Database events
+
+Creating a database trigger installs a small row trigger on that table, in a schema called `bf_hooks` of your project database. It records the kind of change and the row's primary key in the same transaction as the write, so a rolled-back write sends nothing and a write is never blocked by delivery. Rules:
+
+- The table needs a **primary key** (`400 PRIMARY_KEY_REQUIRED`). The event carries the key, not the row: read the row with the service key if the function needs it.
+- Views, and tables in platform schemas such as `auth`, `storage` and `bf_hooks`, cannot have triggers.
+- While a trigger is switched off, changes are not captured.
+- An event whose data is over 16 KB is dropped.
+
+## Storage and auth events
+
+Storage events fire for uploads and deletes made through the storage routes (dashboard, SDK and storage API). Moves, and uploads or deletes made directly over the S3 protocol with an S3 access key, send nothing. Auth events fire for users created by sign-up, the admin API or anonymous sign-in, for each sign-in with a password or a social provider, and for a deleted user.
+
+## What your function receives
+
+A `POST` with a JSON body, called as the service role like a [scheduled run](/docs/functions-scheduled-jobs):
+
+```json
+{
+  "id": "0b3c...",
+  "type": "db.insert",
+  "project": "<project id>",
+  "trigger": "<trigger id>",
+  "attempt": 1,
+  "createdAt": "2026-12-17T10:00:00.000Z",
+  "data": { "schema": "public", "table": "orders", "op": "insert", "key": { "id": 42 } }
+}
+```
+
+`data` depends on the source:
+
+| Source | `data` |
+| --- | --- |
+| `database` | `{ schema, table, op, key }`, where `key` holds the primary-key columns |
+| `storage` | `{ bucket, name, size?, contentType? }` (`size` and `contentType` for a created object) |
+| `auth` | `{ userId }` |
+
+Headers: `x-bf-trigger: event`, `x-bf-event-id`, `x-bf-event-type`, `x-bf-event-attempt`, `x-bf-event-project`, `x-bf-event-table` (database events, as `schema.table`) and `x-bf-event-signature: t=<unix seconds>,v1=<hex>`. `v1` is the HMAC-SHA256 of `"<t>.<raw body>"` keyed with the project's service key. Every `x-bf-*` header a caller sends to a function is removed, but check the signature when the function also takes calls from elsewhere. A function in `key` or `user` mode accepts the call, because it carries the service key. A full verification example is in the [Functions API reference](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/functions-api.md#delivery).
+
+## Retries and dead events
+
+- A status below 400 delivers the event.
+- A `5xx`, `408` or `429` answer, a timeout, a crash or an unreachable runtime is retried after 10 seconds, then 20, 40 and so on (at most 1 hour, with about 20% jitter), until `maxAttempts` deliveries have been made. Then the event is `dead`.
+- Any other `4xx` answer, or a function that cannot run (switched off, no active version, no plan or quota), makes the event `dead` at once.
+- A function that fails 10 times in a row is paused for 60 seconds, then longer (doubling, up to 30 minutes); its events wait meanwhile and the trigger shows `circuit.open`.
+- Events have no guaranteed order and can arrive twice: use `x-bf-event-id` to drop a repeat.
+- Delivered events are kept 3 days, dead ones 14 days. Run them again once the function is fixed:
+
+```bash
+basefyio functions triggers events notify --status dead
+basefyio functions triggers retry notify --dead         # up to 500 at a time
+basefyio functions triggers retry notify <eventId>      # one delivered or dead event
+```
+
+The API has `GET .../functions/:slug/events` (`status`, `trigger`, `limit` 1 to 200, `before`), `GET .../events/:id`, `POST .../events/:id/retry` and `POST .../events/retry-dead`. Reading needs `functions:read`; running events again needs `functions:write` and `secrets:write`. Every delivery is a call of the function with the trigger `event` in its [invocations](/docs/functions-observability) and counts toward the monthly calls.
+
+## Limits
+
+| Limit | Free | Paid plans |
+| --- | --- | --- |
+| Triggers per project | 5 | 50 |
+| Triggers per function | 10 | 10 |
+| Events accepted per minute | 300 | 3,000 |
+| Events waiting for delivery | 10,000 | 100,000 |
+
+Storage and auth events past these limits are dropped. Database changes wait in the project's outbox instead; if more than 100,000 rows wait there, the project's database triggers pause until the backlog is below 50,000.
+
+## Asynchronous calls
+
+`basefyio functions invoke hello --async` (or a call with the header `Prefer: respond-async`) queues a call in the same way: the answer is `202` with an invocation id, and the call is retried like an event. `basefyio functions invocation <id>` shows how it ended. See the [CLI](/docs/cli#functions).

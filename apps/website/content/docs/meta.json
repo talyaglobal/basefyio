@@ -23,6 +23,7 @@
             "functions-oauth-exchange",
             "functions-image-processing",
             "functions-scheduled-jobs",
+            "functions-triggers",
             "functions-account-deletion",
             "functions-in-app-purchases",
             "functions-send-mail"

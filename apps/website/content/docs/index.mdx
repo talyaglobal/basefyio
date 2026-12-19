@@ -133,9 +133,9 @@ Configure providers, token lifetimes, email templates, and password policies fro
 
 S3-compatible file storage powered by object storage. Each project can have multiple storage buckets:
 
-- **Private buckets** — Files accessible only via signed URLs (time-limited) or the service key
+- **Private buckets** — Files accessible via a time-limited signed URL, a signed-in user's access token (narrowed by the bucket's access rule) or the service key
 - **Public buckets** — Files accessible via permanent public URLs
-- Upload files up to 10 MB via the API, larger files via direct object storage access
+- A single upload request accepts files up to 500 MB by default (a self-hosted install can change it); larger files go through resumable uploads
 - Organize files into folders within buckets
 
 ### Row-Level Security (RLS)
