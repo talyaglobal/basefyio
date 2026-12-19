@@ -208,7 +208,8 @@ export class ProjectAuthController {
 
   private async recordRevocation(write: (store: RevocationStore) => Promise<void>): Promise<void> {
     if (!this.redis) return;
-    await write(this.redis.durable()).catch(() => undefined);
+    // Never fails the request; logged as an error, since the REST API keeps taking those access tokens.
+    await write(this.redis.durable()).catch((err) => logger.error(`Could not record a revoked session: ${err?.message ?? err}`));
   }
 
   private usersTable(): ProjectAuthUsersService {

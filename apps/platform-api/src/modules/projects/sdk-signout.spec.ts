@@ -7,7 +7,7 @@ const jwt = (claims: Record<string, unknown>) => `${b64url({ alg: 'HS256' })}.${
 
 function build() {
   const svc: any = Object.create(SupabaseAuthCompatService.prototype);
-  svc.logger = { warn: jest.fn(), log: jest.fn() };
+  svc.logger = { warn: jest.fn(), log: jest.fn(), error: jest.fn() };
   svc.getProject = jest.fn(async () => ({ id: 'p1', keycloakRealm: 'proj-r' }));
   svc.sdkAuth = { revokeRefreshToken: jest.fn(async () => undefined) };
   svc.keycloak = {

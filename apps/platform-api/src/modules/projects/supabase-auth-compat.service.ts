@@ -41,6 +41,7 @@ import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
 import { GoTrueError } from './supabase-auth-compat.filter';
 import { RevocationStore, isRevoked, revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
+import { KeycloakUnavailableError, rethrowIfKeycloakDown } from '../../common/auth/keycloak-resilience';
 import {
   GoTrueFactor,
   GoTrueLinkType,
@@ -166,7 +167,9 @@ export class SupabaseAuthCompatService {
     try {
       await write(this.redis.durable());
     } catch (err: any) {
-      this.logger.warn(`Could not record a signed-out session: ${err?.message ?? err}`);
+      // Logged as an error: the sign-out goes on, but the REST API and realtime keep taking the
+      // session's access tokens until they expire.
+      this.logger.error(`Could not record a signed-out session: ${err?.message ?? err}`);
     }
   }
 
@@ -516,8 +519,9 @@ export class SupabaseAuthCompatService {
       for (const id of ended) await this.keycloak.revokeUserSession(realm, id).catch(() => undefined);
       return;
     }
+    const local = scope === 'local' && !!sid;
     try {
-      if (scope === 'local' && sid) {
+      if (local) {
         await this.recordRevocation((store) => revokeSessions(store, realm, [sid]));
         await this.keycloak.revokeUserSession(realm, sid);
       } else {
@@ -528,6 +532,12 @@ export class SupabaseAuthCompatService {
       // Recorded already: the REST API and realtime refuse the session's access tokens; a Keycloak
       // failure only leaves a Keycloak session that expires on its own.
       this.logger.warn(`Logout (${scope ?? 'global'}) for ${sub} on ${projectId} failed: ${err?.message ?? err}`);
+      // A global sign-out that Keycloak could not carry out (down, 5xx, no answer) is a 503, as on
+      // the refresh-token path: the user's refresh tokens may still work there, so never a 204.
+      if (!local) {
+        rethrowIfKeycloakDown(err, 'admin');
+        if (typeof err?.response?.status !== 'number') throw new KeycloakUnavailableError('keycloak-admin', 'unreachable', 5, realm);
+      }
     }
   }
 
