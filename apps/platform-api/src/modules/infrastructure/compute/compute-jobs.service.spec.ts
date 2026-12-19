@@ -321,8 +321,25 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
 
   describe('reaper', () => {
     const OLD = 16 * 60_000;
-    it('removes a cluster no project claimed within 15 minutes, and only that one', async () => {
+    it('COMPUTE_DELETE_VOLUMES off (default): an unclaimed cluster is retained (labelled, hibernated), never deleted, and recorded', async () => {
       const { prisma, kube, worker } = setup();
+      // E.g. a trashed project whose row went with its team: no project row, no infrastructure row, no label.
+      kube.seedCluster('p-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', OLD);
+      expect(await worker.reapUnclaimedClusters()).toEqual(['p-aaaaaaaaaaaa']);
+      const c = kube.cluster('p-aaaaaaaaaaaa');
+      expect(c).toBeDefined();
+      expect(c.metadata.labels['basefyio.com/retained']).toBe('reaped');
+      expect(c.metadata.annotations['cnpg.io/hibernation']).toBe('on');
+      expect(kube.calls.filter((x) => x.op === 'delete')).toEqual([]);
+      expect(prisma.jobs).toEqual([
+        expect.objectContaining({ kind: 'delete', clusterName: 'p-aaaaaaaaaaaa', status: 'succeeded', payload: { reaped: true }, result: { retained: true } }),
+      ]);
+      // Retained once: the next round leaves it alone.
+      expect(await worker.reapUnclaimedClusters()).toEqual([]);
+    });
+
+    it('removes a cluster no project claimed within 15 minutes, and only that one (COMPUTE_DELETE_VOLUMES=on)', async () => {
+      const { prisma, kube, worker } = setup({ COMPUTE_DELETE_VOLUMES: 'on' });
       kube.seedCluster('p-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', OLD); // orphan: reaped
       kube.seedCluster('p-bbbbbbbbbbbb', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', OLD); // project exists
       kube.seedCluster('p-cccccccccccc', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 5 * 60_000); // too young
@@ -340,7 +357,7 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
     });
 
     it('removes at most five per round', async () => {
-      const { kube, worker } = setup();
+      const { kube, worker } = setup({ COMPUTE_DELETE_VOLUMES: 'on' });
       for (let i = 0; i < 7; i++) kube.seedCluster(`p-00000000000${i}`, `0000000${i}-0000-0000-0000-000000000000`, OLD);
       expect(await worker.reapUnclaimedClusters()).toHaveLength(5);
     });

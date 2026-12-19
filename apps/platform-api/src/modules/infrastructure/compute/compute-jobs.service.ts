@@ -237,6 +237,34 @@ export class ComputeJobsService {
     return { requeued, failed };
   }
 
+  /**
+   * Record something the worker did on its own (no API request) as a finished job row, so capacity
+   * accounting sees a retained cluster like a retained purge.
+   */
+  async recordDone(input: {
+    kind: ComputeJobKind;
+    projectId: string;
+    clusterName: string;
+    payload: Record<string, unknown>;
+    result: Record<string, unknown>;
+    workerId?: string;
+  }): Promise<void> {
+    const now = new Date();
+    await this.prisma.computeJob.create({
+      data: {
+        kind: input.kind,
+        projectId: input.projectId,
+        clusterName: input.clusterName,
+        payload: input.payload as any,
+        result: input.result as any,
+        status: 'succeeded',
+        workerId: input.workerId ?? null,
+        startedAt: now,
+        finishedAt: now,
+      },
+    });
+  }
+
   /** Clear provision passwords the API never collected. */
   async scrubSecrets(now = Date.now()): Promise<number> {
     const r = await this.prisma.computeJob.updateMany({

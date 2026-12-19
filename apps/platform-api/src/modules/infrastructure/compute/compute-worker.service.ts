@@ -179,8 +179,12 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
   }
 
   /**
-   * Remove clusters that no project row claimed within COMPUTE_REAP_AFTER_MS (15 minutes): a
-   * create that failed after the worker had built the cluster, or a waiting API that died.
+   * Clusters that no project row claimed within COMPUTE_REAP_AFTER_MS (15 minutes): a create that
+   * failed after the worker had built the cluster, a waiting API that died, or an instance whose
+   * project row disappeared some other way (a team removed while it was in the trash). The worker
+   * cannot tell these apart, so while COMPUTE_DELETE_VOLUMES is off (default) such a cluster is
+   * only retained (hibernated, labelled `basefyio.com/retained=reaped`, recorded as a finished
+   * job), never removed. With it on, it is removed as before.
    * Conservative: a cluster with a project row, an infrastructure row naming it, or a queued or
    * running job is kept; at most a few per round.
    */
@@ -201,6 +205,20 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
       if (infra) continue;
       if (await this.jobs.hasActiveJob(c.name)) continue;
       try {
+        if (!s.deleteVolumes) {
+          await this.driver.retain(c.name, { reason: 'reaped', wait: false });
+          await this.jobs.recordDone({
+            kind: 'delete',
+            projectId: c.projectId ?? 'unknown',
+            clusterName: c.name,
+            payload: { reaped: true },
+            result: { retained: true },
+            workerId: this.workerId,
+          });
+          reaped.push(c.name);
+          this.logger.warn(`Retained cluster ${c.name} hibernated: no project claimed it (COMPUTE_DELETE_VOLUMES is off)`);
+          continue;
+        }
         await this.driver.delete(c.name);
         reaped.push(c.name);
         this.logger.warn(`Reaped cluster ${c.name}: no project claimed it within ${Math.round(s.reapAfterMs / 60_000)} min`);

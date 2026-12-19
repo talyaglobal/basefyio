@@ -762,6 +762,19 @@ export class TeamsService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      // A trashed project on a reserved compute instance is never dropped with the team: only its
+      // own purge (final dump first) may remove the instance. It is purged within the trash retention,
+      // or at once with a permanent delete from the trash; the team can be deleted after that.
+      const onCompute = await tx.project.count({
+        where: { teamId, status: 'DELETED', dbHost: { startsWith: 'p-', endsWith: '.svc' } },
+      });
+      if (onCompute > 0) {
+        throw new ConflictException(
+          'This team has a project in the trash whose database runs on a compute size reserved for it. ' +
+            'Delete that project permanently from the trash (or wait until the trash empties itself) and try again.',
+        );
+      }
+
       // Team deletion is blocked by projects.team_id FK even for soft-deleted projects.
       // Purge already soft-deleted project rows first.
       const purged = await tx.project.deleteMany({

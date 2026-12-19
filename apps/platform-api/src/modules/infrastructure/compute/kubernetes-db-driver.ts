@@ -132,11 +132,12 @@ export class KubernetesDbDriver {
    * A purged project's instance while COMPUTE_DELETE_VOLUMES is off: hibernated and labelled
    * retained, so nothing irreversible happens and the reaper leaves it. Gone already: nothing to do.
    */
-  async retain(cluster: string): Promise<void> {
+  async retain(cluster: string, opts: { reason?: 'purged' | 'reaped'; wait?: boolean } = {}): Promise<void> {
     const s = this.settings();
     const found = await this.kube.get('clusters', s.namespace, cluster);
     if (!found) return;
-    await this.kube.patch('clusters', s.namespace, cluster, retainPatch(new Date()));
+    await this.kube.patch('clusters', s.namespace, cluster, retainPatch(new Date(), opts.reason ?? 'purged'));
+    if (opts.wait === false) return;
     await this.waitFor(cluster, isClusterHibernated, s.hibernateTimeoutMs, `cluster ${cluster} hibernation (retained)`);
     this.logger.log(`Cluster ${cluster} retained hibernated with its volume (COMPUTE_DELETE_VOLUMES is off)`);
   }

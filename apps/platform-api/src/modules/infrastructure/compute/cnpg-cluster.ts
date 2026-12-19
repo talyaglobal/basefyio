@@ -149,11 +149,14 @@ export function hibernationPatch(on: boolean) {
   return { metadata: { annotations: { [HIBERNATION_ANNOTATION]: on ? 'on' : 'off' } } };
 }
 
-/** Purge with COMPUTE_DELETE_VOLUMES off: hibernated, labelled retained, stamped. */
-export function retainPatch(now: Date) {
+/**
+ * Kept instead of deleted while COMPUTE_DELETE_VOLUMES is off: hibernated, labelled retained, stamped.
+ * `purged`: the purge of a project in the trash; `reaped`: a cluster no project row claims.
+ */
+export function retainPatch(now: Date, reason: 'purged' | 'reaped' = 'purged') {
   return {
     metadata: {
-      labels: { [LABEL_RETAINED]: 'purged' },
+      labels: { [LABEL_RETAINED]: reason },
       annotations: { [HIBERNATION_ANNOTATION]: 'on', [ANNOTATION_PURGED_AT]: now.toISOString() },
     },
   };
