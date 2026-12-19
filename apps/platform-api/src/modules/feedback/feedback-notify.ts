@@ -28,13 +28,16 @@ export function mergeChange(a: FeedbackChange | undefined, b: FeedbackChange): F
   };
 }
 
-const label = (s: string) => s.replace('_', ' ').toLowerCase();
+const label = (s: string) => s.replaceAll('_', ' ').toLowerCase();
 
 export function describeChange(c: FeedbackChange): string[] {
   const lines: string[] = [];
   if (c.note) lines.push(c.note);
   if (c.comments?.length) lines.push(`${c.actorName} commented.`);
   if (c.status && c.status.from !== c.status.to) lines.push(`Status changed from ${label(c.status.from)} to ${label(c.status.to)}.`);
+  if (c.status && c.status.from !== c.status.to && c.status.to === FeedbackStatus.AWAITING_REPLY) {
+    lines.push('We need your reply to go on.');
+  }
   if (c.edited) lines.push(`${c.actorName} edited the title or description.`);
   return lines;
 }

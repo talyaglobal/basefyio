@@ -792,6 +792,8 @@ export type FeedbackListItem = {
   }[];
   /** Present on paged answers (#378). */
   commentCount?: number;
+  /** Id of the account that wrote the newest comment, null without comments (paged answers). */
+  lastCommentByUserId?: string | null;
   user?: { email: string; firstName?: string | null; lastName?: string | null } | null;
   type: string;
   status: string;

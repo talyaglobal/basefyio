@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackBadgeTitle, typeCountsNote } from './feedback-format';
+import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, typeCountsNote } from './feedback-format';
 
 describe('feedbackBadgeTitle', () => {
   it('says the badge counts changes, not Open items', () => {
@@ -21,5 +21,52 @@ describe('typeCountsNote', () => {
 
   it('says every status when none is selected', () => {
     expect(typeCountsNote(null)).toBe('Issues and Ideas count feedbacks of every status.');
+  });
+});
+
+describe('feedbackBadgeTitle with awaiting replies', () => {
+  it('explains both counts', () => {
+    expect(feedbackBadgeTitle(2, 1)).toBe(
+      '1 of your feedbacks is awaiting your reply; 2 of your feedbacks have a new status or reply since you last looked. This is not the number of Open feedbacks.',
+    );
+  });
+
+  it('explains only the awaiting count when nothing changed', () => {
+    expect(feedbackBadgeTitle(0, 3)).toBe(
+      '3 of your feedbacks are awaiting your reply. This is not the number of Open feedbacks.',
+    );
+  });
+});
+
+describe('feedbackBadgeCounts', () => {
+  const row = (id: string, status: string, extra: Record<string, unknown> = {}) => ({ id, userId: 'me', status, ...extra });
+
+  it('counts an awaiting item whose last comment is not mine, and not one I answered', () => {
+    const rows = [
+      row('a', 'AWAITING_REPLY', { lastCommentByUserId: 'root' }),
+      row('b', 'AWAITING_REPLY', { lastCommentByUserId: 'me' }),
+      row('c', 'AWAITING_REPLY', { lastCommentByUserId: null }),
+      row('d', 'OPEN'),
+    ];
+    expect(feedbackBadgeCounts(rows, 'me', () => false)).toEqual({ total: 2, changed: 0, awaiting: 2 });
+  });
+
+  it('does not count one item twice when it changed and awaits a reply', () => {
+    const rows = [row('a', 'AWAITING_REPLY', { lastCommentByUserId: 'root' }), row('b', 'DONE')];
+    expect(feedbackBadgeCounts(rows, 'me', () => true)).toEqual({ total: 2, changed: 2, awaiting: 1 });
+  });
+
+  it('ignores other people items and deleted ones', () => {
+    const rows = [
+      { id: 'x', userId: 'other', status: 'AWAITING_REPLY', lastCommentByUserId: 'root' },
+      row('y', 'AWAITING_REPLY', { deletedAt: '2026-12-01' }),
+    ];
+    expect(feedbackBadgeCounts(rows, 'me', () => true)).toEqual({ total: 0, changed: 0, awaiting: 0 });
+  });
+});
+
+describe('activityDetailLabel', () => {
+  it('names the new status', () => {
+    expect(activityDetailLabel('IN_PROGRESS -> AWAITING_REPLY')).toBe('In progress -> Awaiting reply');
   });
 });

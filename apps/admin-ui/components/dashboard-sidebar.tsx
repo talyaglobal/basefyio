@@ -150,6 +150,7 @@ function renderNavLink(
   host: string,
   router: { prefetch: (href: string) => void },
   updates = 0,
+  badgeTitle?: string,
 ) {
   const active = isActive(pathname);
   const target = hrefForHost(href, host);
@@ -185,7 +186,7 @@ function renderNavLink(
             collapsed ? 'absolute right-1 top-0.5' : 'ml-auto',
           )}
           aria-label={`${updates} update${updates === 1 ? '' : 's'}`}
-          title={href === '/dashboard/feedbacks' ? feedbackBadgeTitle(updates) : undefined}
+          title={badgeTitle}
         >
           {updates > 9 ? '9+' : updates}
         </span>
@@ -332,7 +333,7 @@ export function DashboardSidebar({
     >
 
       <nav aria-label="Dashboard sections" data-tour="shell-sidebar" className="flex flex-1 flex-col gap-0.5 p-2 overflow-y-auto">
-        {items.map((item) => renderNavLink(item, pathname, collapsed, host, router, item.href === '/dashboard/feedbacks' ? feedbackUpdates : 0))}
+        {items.map((item) => renderNavLink(item, pathname, collapsed, host, router, item.href === '/dashboard/feedbacks' ? feedbackUpdates.total : 0, item.href === '/dashboard/feedbacks' ? feedbackBadgeTitle(feedbackUpdates.changed, feedbackUpdates.awaiting) : undefined))}
 
         <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
           {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}

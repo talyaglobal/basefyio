@@ -58,13 +58,14 @@ const PAGE_SIZE = 25;
 /** The server caps one page at 100 rows; a silent refresh reloads at most that many. */
 const MAX_PAGE = 100;
 const COLLAPSE_AFTER_CHARS = 700;
-const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'DONE', 'CLOSED'] as const;
+const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'AWAITING_REPLY', 'DONE', 'CLOSED'] as const;
 const FEEDBACK_STATUS_FILTER_KEY = 'basefyio_feedbacks_status_filter';
 const FEEDBACK_TYPE_FILTER_KEY = 'basefyio_feedbacks_type_filter';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   OPEN: { label: 'Open', color: 'bg-info-subtle text-info-text border-info-border', icon: <Circle className="h-3 w-3" /> },
   IN_PROGRESS: { label: 'In Progress', color: 'bg-warning-subtle text-warning-text border-warning-border', icon: <Clock className="h-3 w-3" /> },
+  AWAITING_REPLY: { label: 'Awaiting reply', color: 'bg-brand-subtle text-brand-text border-brand-border', icon: <MessageSquare className="h-3 w-3" /> },
   DONE: { label: 'Done', color: 'bg-success-subtle text-success-text border-success-border', icon: <CheckCircle2 className="h-3 w-3" /> },
   CLOSED: { label: 'Closed', color: 'bg-muted text-muted-foreground border-border', icon: <XCircle className="h-3 w-3" /> },
 };
@@ -799,9 +800,11 @@ export default function FeedbacksPage() {
                           ? 'Waiting for review'
                           : fb.status === 'IN_PROGRESS'
                             ? 'Developer is working on it'
-                            : fb.status === 'DONE'
-                              ? 'Marked as completed'
-                              : 'Closed by developer'}
+                            : fb.status === 'AWAITING_REPLY'
+                              ? 'Waiting for your reply'
+                              : fb.status === 'DONE'
+                                ? 'Marked as completed'
+                                : 'Closed by developer'}
                     </button>
 
                     {comments.length > 0 && (
