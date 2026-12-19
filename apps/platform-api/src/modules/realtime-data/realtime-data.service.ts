@@ -414,7 +414,7 @@ export class RealtimeDataService {
   private ensureHeldSweep(): void {
     if (this.heldSweep) return;
     this.heldSweep = setInterval(() => {
-      void this.sweepHeldProjects();
+      void this.sweepHeldProjects().catch((err) => this.logger.warn(`held-project sweep failed: ${err?.message ?? err}`));
       void this.sweepRevokedSessions().catch((err) => this.logger.warn(`signed-out sweep failed: ${err?.message ?? err}`));
       void this.sweepChannelAccess().catch((err) => this.logger.warn(`channel access sweep failed: ${err?.message ?? err}`));
     }, HELD_SWEEP_MS);

@@ -361,6 +361,15 @@ describe('broadcast send is checked on every message', () => {
 });
 
 describe('open streams are checked again, per project', () => {
+  // Every stream opened here is closed again: an open one keeps the service's 30 s sweep
+  // timer alive, and it would then fire inside whichever spec this worker runs next.
+  const built: RealtimeDataService[] = [];
+  afterEach(() => {
+    for (const s of built.splice(0)) {
+      s.closeAllForDrain();
+      expect((s as any).heldSweep).toBeUndefined();
+    }
+  });
   function build() {
     const prisma = { realtimeBinding: { findMany: jest.fn().mockResolvedValue([]) }, project: { findMany: jest.fn() } } as any;
     let deliverer: any;
@@ -374,6 +383,7 @@ describe('open streams are checked again, per project', () => {
     } as any;
     const presence = { join: jest.fn().mockResolvedValue(undefined), heartbeat: jest.fn(), leave: jest.fn().mockResolvedValue(undefined) } as any;
     const svc = new RealtimeDataService(prisma, fanout, {} as any, presence);
+    built.push(svc);
     const res = () => ({ write: jest.fn(), end: jest.fn() }) as any;
     const frames = (r: any) => r.write.mock.calls.map(([s]: [string]) => s);
     return { svc, prisma, res, frames, deliver: (m: any) => deliverer({ ...m, v: 1, origin: 'x' }) };
