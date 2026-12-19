@@ -550,6 +550,40 @@ describe('isBucketPublic', () => {
 });
 
 describe('getPublicUrl', () => {
+  describe('with a CDN host (STORAGE_CDN_URL)', () => {
+    const withCdn = () => {
+      const b = build({ ...DEFAULT_CFG, 'storage.cdnUrl': 'https://cdn.example.com/' });
+      b.prisma.project.findFirst.mockResolvedValue({ ...PROJECT, anonKey: 'bf_anon_k/1' });
+      b.client.getBucketPolicy.mockResolvedValue(publicPolicy(BUCKET));
+      return b;
+    };
+
+    it('returns the cacheable API download link for a file', async () => {
+      const { svc } = withCdn();
+      await expect(svc.getPublicUrl('p1', undefined, 'docs', 'img/a b.png')).resolves.toEqual({
+        public: true,
+        url: 'https://cdn.example.com/api/projects/p1/storage/buckets/docs/objects/download?path=img%2Fa%20b.png&apikey=bf_anon_k%2F1',
+      });
+    });
+
+    it('keeps the direct link for a bucket root or a folder prefix, which a download link cannot serve', async () => {
+      const { svc } = withCdn();
+      await expect(svc.getPublicUrl('p1', undefined, 'docs', '')).resolves.toEqual({
+        public: true,
+        url: `https://files.example.com/${BUCKET}/`,
+      });
+      await expect(svc.getPublicUrl('p1', undefined, 'docs', 'img/')).resolves.toMatchObject({
+        url: `https://files.example.com/${BUCKET}/img/`,
+      });
+    });
+
+    it('never builds a CDN link for a private bucket', async () => {
+      const b = withCdn();
+      b.client.getBucketPolicy.mockResolvedValue('');
+      await expect(b.svc.getPublicUrl('p1', undefined, 'docs', 'a.png')).resolves.toEqual({ public: false, url: null });
+    });
+  });
+
   it('answers no URL for a private bucket, since the link would 403', async () => {
     const { svc } = build();
     await expect(svc.getPublicUrl('p1', undefined, 'docs', 'a.png')).resolves.toEqual({ public: false, url: null });
