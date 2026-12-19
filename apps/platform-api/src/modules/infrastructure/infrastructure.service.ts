@@ -20,6 +20,7 @@ import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from 
 import { ComputeJobsService } from './compute/compute-jobs.service';
 import { dedicatedDbDriver } from './compute/compute-settings';
 import { KubernetesJobDriver } from './compute/kubernetes-job-driver';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 interface ProvisionMinioOptions {
   teamId: string;
@@ -97,6 +98,8 @@ export class InfrastructureService implements OnModuleInit {
 
     const conn = dockerConnectionFromConfig(this.config);
     this.docker = this.createClient(conn);
+    // The migration worker has no Docker and reconciles nothing: dedicated infrastructure stays disabled there.
+    if (isMigrationWorkerProcess()) return;
     await this.connect(conn, 1);
   }
 

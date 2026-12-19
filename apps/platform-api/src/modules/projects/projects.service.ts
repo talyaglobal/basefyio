@@ -120,6 +120,7 @@ import {
 } from './project-provisioning-state';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE';
 
@@ -269,6 +270,8 @@ export class ProjectsService implements OnApplicationBootstrap {
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
   onApplicationBootstrap(): void {
+    // A platform repair: the api does it, the migration worker does not.
+    if (isMigrationWorkerProcess()) return;
     void this.repairMissingReadonlyRoles();
   }
 

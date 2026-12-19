@@ -7,6 +7,7 @@ import {
   isEncryptionEnabled,
 } from '../common/crypto/field-crypto';
 import { confineToTokenTeam } from '../common/request-context/token-context';
+import { isMigrationWorkerProcess } from '../modules/source-migration/worker/migration-worker-mode';
 
 const WRITE_ACTIONS = new Set([
   'create',
@@ -28,6 +29,8 @@ export class PrismaService
     // A team-restricted platform API token only ever sees its own team (no-op otherwise).
     this.$use(confineToTokenTeam);
     await this.$connect();
+    // The migration worker runs none of the api's boot sweeps.
+    if (isMigrationWorkerProcess()) return;
     // Encrypt any existing plaintext project passwords (no-op without a key).
     this.backfillProjectCredentials().catch((e) =>
       this.logger.warn(`Project credential backfill skipped: ${e?.message ?? e}`),
