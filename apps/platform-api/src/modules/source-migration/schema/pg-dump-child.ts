@@ -113,6 +113,16 @@ export function localPgDumpMajor(bin = 'pg_dump'): Promise<number | null> {
   return cachedClientMajor;
 }
 
+/**
+ * Where the child path writes its scratch files (the CA bundle for verify-full): MIGRATION_TMPDIR when set,
+ * otherwise the system temp directory as before. The migration worker runs with a read-only root filesystem and a
+ * writable volume mounted for this.
+ */
+export function migrationTmpDir(env: NodeJS.ProcessEnv = process.env): string {
+  const dir = String(env.MIGRATION_TMPDIR ?? '').trim();
+  return dir || tmpdir();
+}
+
 /** MIGRATION_PGDUMP_CHILD: on unless set to off. */
 export function pgDumpChildEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return String(env.MIGRATION_PGDUMP_CHILD ?? '').trim().toLowerCase() !== 'off';
@@ -134,7 +144,7 @@ export async function dumpSchemaWithChild(target: PgDumpTarget, opts: PgDumpOpti
     let sslrootcert: string | undefined;
     const trust = opts.tls?.trustCertificate === true;
     if (!trust) {
-      dir = await mkdtemp(join(tmpdir(), 'pgdump-'));
+      dir = await mkdtemp(join(migrationTmpDir(), 'pgdump-'));
       sslrootcert = join(dir, 'roots.pem');
       await writeFile(sslrootcert, [...rootCertificates, ...(opts.tls?.ca ?? [])].join('\n'), { mode: 0o600 });
     }
