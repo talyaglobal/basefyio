@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Readable } from 'stream';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -31,6 +32,8 @@ import {
   createDecryptStream,
   getBackupKey,
 } from './backups/backup-crypto';
+import { RedisService } from '../redis/redis.service';
+import { acquireRestoreLease, restoreLeaseKey } from './restore-lease';
 
 const EXPORT_BUCKET = 'bf-platform-exports';
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -42,7 +45,10 @@ export const AUTO_BACKUP_RETENTION_DAYS = 14;
 @Injectable()
 export class ProjectExportService {
   private readonly logger = new Logger(ProjectExportService.name);
-  /** Backups being restored by this instance: a second click must not start a second copy (#412). */
+  /**
+   * Restores running in this instance (#412), by {@link restoreLeaseKey}. The Redis lease taken
+   * next to it covers the other replicas (#529).
+   */
   private readonly restoresRunning = new Set<string>();
 
   constructor(
@@ -52,6 +58,7 @@ export class ProjectExportService {
     private readonly projectArchiveImport: ProjectArchiveImportService,
     @InjectQueue(EXPORT_QUEUE) private readonly exportQueue: Queue,
     private readonly activity: ProjectActivityService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   async startExport(
@@ -291,15 +298,25 @@ export class ProjectExportService {
       throw new ForbiddenException('Backup does not belong to this project');
     }
     const bucket = body.kind === 'auto' ? AUTO_BACKUP_BUCKET : EXPORT_BUCKET;
-    const runKey = `${bucket}/${objectKey}`;
-    if (this.restoresRunning.has(runKey)) {
-      throw new ConflictException(
-        'This backup is already being restored. Wait for it to finish: a restore as a new project appears under Projects when it is done.',
+    const runKey = restoreLeaseKey(bucket, objectKey, body.existingProjectId);
+    const busy = () =>
+      new ConflictException(
+        body.existingProjectId?.trim()
+          ? 'A restore into this project is already running. Wait for it to finish before starting another one.'
+          : 'This backup is already being restored. Wait for it to finish: a restore as a new project appears under Projects when it is done.',
       );
-    }
+    if (this.restoresRunning.has(runKey)) throw busy();
     this.restoresRunning.add(runKey);
     try {
-      return await this.restoreCloudObject(userId, bucket, objectKey, body);
+      const lease = await acquireRestoreLease(this.redis?.getDurableClient() as any, runKey, (err: any) =>
+        this.logger.warn(`Restore lease not available (${err?.message ?? err}); running on the local guard only`),
+      );
+      if (!lease) throw busy();
+      try {
+        return await this.restoreCloudObject(userId, bucket, objectKey, body);
+      } finally {
+        await lease.release();
+      }
     } finally {
       this.restoresRunning.delete(runKey);
     }
