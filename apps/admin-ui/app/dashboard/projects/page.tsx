@@ -10,7 +10,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import {
+  buildProjectListQuery,
+  parseProjectListQuery,
+  validateProjectListSelection,
+} from '@/lib/project-list-query';
 import { cn, projectStatusLabel } from '@/lib/utils';
 import { toast } from 'sonner';
 import { promptDialog } from '@/components/ui/confirm-dialog';
@@ -166,6 +171,7 @@ function formatSize(bytes?: number | null) {
 
 export default function ProjectsPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { activeTeamId, viewTeamId } = useActiveTeam();
 
@@ -184,15 +190,14 @@ export default function ProjectsPage() {
   // Filters are never persisted; drop any state saved by older versions.
   useEffect(() => { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }, []);
 
-  const [selectedFolder, setSelectedFolder] = useState<string | 'all'>('all');
-  const [selectedTags, setSelectedTags]     = useState<string[]>([]);
+  // Folder, tag and sort selection live in the query string (?folder=&tag=&sort=), read on load.
+  const [initialSelection] = useState(() => parseProjectListQuery(searchParams));
+  const [selectedFolder, setSelectedFolder] = useState<string | 'all'>(initialSelection.folder);
+  const [selectedTags, setSelectedTags]     = useState<string[]>(initialSelection.tags);
   const [searchQuery, setSearchQuery]       = useState('');
   const [statusFilter, setStatusFilter]     = useState<string | null>(urlStatus ?? null);
   const [thisMonthOnly, setThisMonthOnly]   = useState(urlFilter === 'this-month' ? true : false);
-  const [sortBy, setSortBy]                 = useState<SortValue>(() => {
-    const raw = 'newest';
-    return SORT_OPTIONS.some((o) => o.value === raw) ? raw : 'newest';
-  });
+  const [sortBy, setSortBy]                 = useState<SortValue>(initialSelection.sort);
   const [sortOpen, setSortOpen]             = useState(false);
   const [createdByMe, setCreatedByMe]       = useState(false);
   const currentUserId = useMemo(() => parseJwt(getAccessToken() ?? '')?.sub ?? null, []);
@@ -336,6 +341,32 @@ export default function ProjectsPage() {
   loadAllRef.current = loadAll;
 
   useEffect(() => { loadAll(); setShowTrash(urlView === 'trash'); setDeletedProjects([]); setIsOwner(false); }, [loadAll]);
+
+  // Write the selection to the URL on change (replace: no history entry per click) ...
+  useEffect(() => {
+    const current = window.location.search.replace(/^\?/, '');
+    const next = buildProjectListQuery(current, { folder: selectedFolder, tags: selectedTags, sort: sortBy });
+    if (next !== current) router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+  }, [selectedFolder, selectedTags, sortBy, pathname, router]);
+
+  // ... and follow the URL when it changes from outside (back / forward, a pasted link).
+  useEffect(() => {
+    const fromUrl = parseProjectListQuery(searchParams);
+    setSelectedFolder((f) => (f === fromUrl.folder ? f : fromUrl.folder));
+    setSelectedTags((t) => (t.join(',') === fromUrl.tags.join(',') ? t : fromUrl.tags));
+    setSortBy((o) => (o === fromUrl.sort ? o : fromUrl.sort));
+  }, [searchParams]);
+
+  // An id the loaded data does not know (deleted folder, link from another team) falls back to "all" without a message.
+  useEffect(() => {
+    if (loading || !activeTeamId) return;
+    const checked = validateProjectListSelection(
+      { folder: selectedFolder, tags: selectedTags, sort: sortBy },
+      { folderIds: folders.map((f) => f.id), tagIds: tags.map((t) => t.id) },
+    );
+    if (checked.folder !== selectedFolder) setSelectedFolder(checked.folder);
+    if (checked.tags.length !== selectedTags.length) setSelectedTags(checked.tags);
+  }, [loading, activeTeamId, folders, tags, selectedFolder, selectedTags, sortBy]);
 
   useEffect(() => {
     if (!activeTeamId) return;
