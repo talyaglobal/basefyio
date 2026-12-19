@@ -2,8 +2,8 @@ import { SupabaseImportService } from './supabase-import.service';
 import { importCancelKey } from '../source-migration/job/cancel-flags';
 
 /**
- * The import job service when the queue may be consumed by another process (MIGRATION_WORKER set), and proof that
- * with the switch unset it behaves as before.
+ * The import job service when the queue is consumed by more than one process: the migration worker beside api pods,
+ * or today's two api replicas (switch unset). Cancel and the stale sweep work across processes in every mode.
  */
 const ORIGINAL = process.env.MIGRATION_WORKER;
 afterEach(() => {
@@ -40,6 +40,7 @@ function build(queue: Record<string, unknown> = {}, redis = redisWith()) {
   );
   const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
   (svc as any).logger = logger;
+  (svc as any).cancelFlags.logger = logger; // built with the service's own logger before this one was swapped in
   return { svc, logger, redis };
 }
 
@@ -68,27 +69,60 @@ describe('cancel across pods', () => {
     expect(job.moveToFailed).toHaveBeenCalled();
   }, 10_000);
 
-  it('MIGRATION_WORKER unset: the running job reads no shared flag (the in-memory path as before)', async () => {
+  it('two api replicas (switch unset): a cancel answered on replica A stops the job running on replica B', async () => {
     delete process.env.MIGRATION_WORKER;
-    const { svc, redis } = build();
-    const stop = svc.watchJobCancel('12');
-    await new Promise((r) => setTimeout(r, 50));
+    const shared = redisWith();
+    const replicaB = build({}, shared).svc;
+    const job = { id: '21', name: 'supabase-import', data: { projectId: 'p1', preserveProjectOnCancel: true }, getState: jest.fn(async () => 'active'), moveToFailed: jest.fn(async () => undefined) };
+    const replicaA = build({ getJob: jest.fn(async () => job) }, shared).svc;
+
+    const stop = replicaB.watchJobCancel('21');
+    await replicaA.cancelImport('21', 'u1');
+    await until(() => replicaB.isJobCancelled('21'));
     stop();
-    expect(redis.client.exists).not.toHaveBeenCalled();
+    expect(replicaB.isJobCancelled('21')).toBe(true);
+  }, 10_000);
+
+  it('Redis unreadable: the job keeps running on the in-memory flag alone, exactly as before', async () => {
+    delete process.env.MIGRATION_WORKER;
+    const down = {
+      set: jest.fn(async () => Promise.reject(new Error('connect ECONNREFUSED'))),
+      exists: jest.fn(async () => Promise.reject(new Error('connect ECONNREFUSED'))),
+    };
+    const redis = { keys: new Map(), client: down, service: { getDurableClient: () => down, getClient: () => down } };
+    const job = { id: '22', name: 'supabase-import', data: { projectId: 'p1', preserveProjectOnCancel: true }, getState: jest.fn(async () => 'waiting'), remove: jest.fn(async () => undefined) };
+    const { svc, logger } = build({ getJob: jest.fn(async () => job) }, redis as any);
+    const stop = svc.watchJobCancel('22');
+    await until(() => down.exists.mock.calls.length >= 1);
+    expect(svc.isJobCancelled('22')).toBe(false); // a failed read never cancels and never throws into the job
+    await svc.cancelImport('22', 'u1'); // answered in this process: the in-memory flag still stops it
+    expect(svc.isJobCancelled('22')).toBe(true);
+    stop();
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('Cannot read the cancel flag'));
   });
 });
 
 describe('boot sweep wiring', () => {
   const longJob = () => ({ id: '5', processedOn: Date.now() - 3 * 60 * 60_000, data: {}, moveToFailed: jest.fn(async () => undefined) });
 
-  it('unset: age alone decides, as before (no lock read)', async () => {
+  it('two api replicas (switch unset): replica A booting does not sweep the long job replica B is running', async () => {
     delete process.env.MIGRATION_WORKER;
     const j = longJob();
-    const client = { exists: jest.fn(async () => 1) };
+    const client = { exists: jest.fn(async (k: string) => (k === 'bull:import:5:lock' ? 1 : 0)) };
     const { svc } = build({ getActive: async () => [j], client: Promise.resolve(client), toKey: (t: string) => `bull:import:${t}` });
     await (svc as any).cleanStaleActiveJobs();
-    expect(client.exists).not.toHaveBeenCalled();
-    expect(j.moveToFailed).toHaveBeenCalled();
+    expect(client.exists).toHaveBeenCalledWith('bull:import:5:lock');
+    expect(j.moveToFailed).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 'off', 'only'])('MIGRATION_WORKER=%s: a long job whose consumer died (lock lapsed) is swept as before', async (mode) => {
+    if (mode === undefined) delete process.env.MIGRATION_WORKER;
+    else process.env.MIGRATION_WORKER = mode;
+    const j = longJob();
+    const client = { exists: jest.fn(async () => 0) };
+    const { svc } = build({ getActive: async () => [j], client: Promise.resolve(client), toKey: (t: string) => `bull:import:${t}` });
+    await (svc as any).cleanStaleActiveJobs();
+    expect(j.moveToFailed).toHaveBeenCalledWith(expect.any(Error), '0', true);
   });
 
   it.each(['off', 'only'])('MIGRATION_WORKER=%s: a long job whose consumer holds the lock is left running', async (mode) => {

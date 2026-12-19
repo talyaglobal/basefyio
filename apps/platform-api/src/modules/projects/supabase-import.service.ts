@@ -101,10 +101,7 @@ import {
   stopJob,
 } from '../source-migration/job/import-jobs';
 import { JobCancelFlags } from '../source-migration/job/cancel-flags';
-import {
-  migrationWorkerMode,
-  migrationWorkerSeparated,
-} from '../source-migration/worker/migration-worker-mode';
+import { migrationWorkerMode } from '../source-migration/worker/migration-worker-mode';
 import {
   applyDeferredSchema as applyDeferredTargetSchema,
   applySchemaDump,
@@ -260,13 +257,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SupabaseImportService.name);
   /**
    * Cancel flags: in memory for the processor's checks, and in Redis (durable instance) so a cancel answered on one
-   * pod reaches the job on another. Running jobs read the shared flag only while MIGRATION_WORKER is set.
+   * pod reaches the job on another (the migration worker, or a sibling api replica). When Redis cannot be read,
+   * only the in-memory flag counts and the job keeps running.
    */
-  private readonly cancelFlags = new JobCancelFlags(
-    () => this.redis?.getDurableClient(),
-    this.logger,
-    { readShared: () => migrationWorkerSeparated() },
-  );
+  private readonly cancelFlags = new JobCancelFlags(() => this.redis?.getDurableClient(), this.logger);
   /** When the "nobody is consuming" warning was last logged (MIGRATION_WORKER=off). */
   private lastNoWorkerWarnAt = 0;
   private lastQueueHealthCheckAt = 0;
@@ -403,11 +397,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       staleAfterMs: Number.parseInt(process.env.IMPORT_STALE_AFTER_MS ?? '', 10) || 30 * 60_000,
       notify: (job, reason) => this.notifyAutoCancelledJob(job, reason),
       claim: async () => (await this.bootTasks?.claim('import-stale-jobs')) ?? true,
-      // With the queue consumed by another process (MIGRATION_WORKER set), a long job is not an orphan while its
-      // consumer still holds the lock: an api pod booting must not fail what the worker is running, nor the reverse.
-      ...(migrationWorkerSeparated()
-        ? { isLocked: (job: { id?: string | number }) => jobLockHeld(this.importQueue as any, job.id) }
-        : {}),
+      // A long job is not an orphan while its consumer still holds the lock: a pod booting must not fail what the
+      // migration worker or a sibling replica is running. Once the lock has lapsed (the consumer died) it is swept.
+      isLocked: (job: { id?: string | number }) => jobLockHeld(this.importQueue as any, job.id),
     });
   }
 
@@ -521,7 +513,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * While a job runs here, copy a cancel answered on another pod into the in-memory flag the processor polls.
-   * Returns the stop function. A no-op unless MIGRATION_WORKER is set.
+   * Returns the stop function.
    */
   watchJobCancel(jobId: string): () => void {
     return this.cancelFlags.watch(jobId);

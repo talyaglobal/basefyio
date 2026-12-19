@@ -54,7 +54,7 @@ import { MigrationWorkerHealthController } from './migration-worker-health.contr
  * StorageService (listing closure, store probe, usage pass), VectorStoreService (store DDL), ProjectsService
  * (read-only role repair) and DashboardFanoutService (subscriber; it still publishes).
  *
- * What stays on: SupabaseImportService's boot sweep of orphaned jobs (lock-aware here) and its queue health monitor,
+ * What stays on: SupabaseImportService's lock-aware boot sweep of orphaned jobs and its queue health monitor,
  * ProjectRlsRunner's idle-pool sweep, and the consumer itself.
  */
 @Module({

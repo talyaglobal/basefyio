@@ -46,14 +46,6 @@ export function consumesMigrationQueues(env: Env = process.env): boolean {
   return migrationWorkerMode(env) !== 'off';
 }
 
-/**
- * The switch is set on this process, so the queue may be consumed by another process (a worker, or api pods while
- * a worker runs). Cross-process cancel reads and the lock-aware stale sweep apply then; unset keeps today's paths.
- */
-export function migrationWorkerSeparated(env: Env = process.env): boolean {
-  return migrationWorkerMode(env) !== 'default';
-}
-
 /** Providers listed only where the migration queues are consumed: `[...]` in `default`/`only`, `[]` in `off`. */
 export function migrationConsumers<T>(providers: T[], env: Env = process.env): T[] {
   return consumesMigrationQueues(env) ? providers : [];

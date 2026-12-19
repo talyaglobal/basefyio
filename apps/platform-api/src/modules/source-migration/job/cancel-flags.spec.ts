@@ -82,15 +82,6 @@ describe('JobCancelFlags', () => {
     expect(await flags.refresh('2')).toBe(false);
   });
 
-  it('does not read Redis while shared reads are off (MIGRATION_WORKER unset)', async () => {
-    const { store } = fakeStore();
-    const flags = new JobCancelFlags(() => store, logger(), { readShared: () => false, pollMs: 5 });
-    const stop = flags.watch('4');
-    await new Promise((r) => setTimeout(r, 40));
-    stop();
-    expect(store.exists).not.toHaveBeenCalled();
-  });
-
   it('stops reading when the job ends', async () => {
     const { store } = fakeStore();
     const flags = new JobCancelFlags(() => store, logger(), { pollMs: 5 });

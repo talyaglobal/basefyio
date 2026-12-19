@@ -35,8 +35,6 @@ export interface CancelLogger {
 }
 
 export interface CancelFlagOptions {
-  /** Whether running jobs read the shared flag (the watcher); the write on cancel always happens. */
-  readShared?: () => boolean;
   pollMs?: number;
   localTtlMs?: number;
 }
@@ -86,10 +84,8 @@ export class JobCancelFlags {
 
   /**
    * Copies the shared flag into memory while the job runs. Returns the stop function (call it in `finally`).
-   * A no-op when shared reads are off.
    */
   watch(jobId: string): () => void {
-    if (this.opts.readShared && !this.opts.readShared()) return () => undefined;
     let inflight = false;
     let failing = false;
     let stopped = false;
