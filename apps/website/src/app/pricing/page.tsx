@@ -221,7 +221,7 @@ export default async function PricingPage() {
               </p>
               <div className="flex flex-wrap gap-3">
                 <Button href={signupUrl("free")} variant="primary" size="lg">
-                  Start free
+                  Start a project
                 </Button>
                 <Button
                   href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}

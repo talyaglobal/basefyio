@@ -76,7 +76,7 @@ export function PlanCards({ plans }: { plans: PublicPlan[] }) {
               size="lg"
               className="mt-6 w-full"
             >
-              {free ? "Start free" : `Choose ${p.displayName}`}
+              {free ? "Start a project" : `Choose ${p.displayName}`}
             </Button>
           </li>
         );

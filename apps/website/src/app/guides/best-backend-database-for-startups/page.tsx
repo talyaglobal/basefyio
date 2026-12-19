@@ -252,7 +252,7 @@ export default async function StartupBackendGuide() {
           title="Try basefyio on the free plan"
           text="Create a project and get a database, auth, storage and a REST API."
           href={signupUrl}
-          label="Get started"
+          label="Start a project"
         />
       </Container>
     </SiteShell>

@@ -189,7 +189,7 @@ export default async function GuidePage(props: Params) {
           title="Try basefyio on the free plan"
           text="Create a project and get a database, auth, storage and a REST API."
           href={getAppSignupUrl()}
-          label="Get started"
+          label="Start a project"
         />
       </Container>
     </SiteShell>

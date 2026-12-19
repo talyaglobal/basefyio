@@ -79,7 +79,7 @@ export function HomePricing({ reading }: { reading: PlansReading | null }) {
                       ))}
                     </dl>
                     <Button href={signupUrl(plan.name)} variant="secondary" size="lg" className="mt-6 w-full">
-                      {plan.priceMonthly === 0 ? "Start free" : `Choose ${plan.displayName}`}
+                      {plan.priceMonthly === 0 ? "Start a project" : `Choose ${plan.displayName}`}
                     </Button>
                   </li>
                 );
@@ -105,7 +105,7 @@ export function HomePricing({ reading }: { reading: PlansReading | null }) {
               Plans are not available right now. See <Link href="/pricing">/pricing</Link>.
             </p>
             <Button href={signupUrl("free")} variant="primary" size="lg">
-              Start free
+              Start a project
             </Button>
           </div>
         )}
