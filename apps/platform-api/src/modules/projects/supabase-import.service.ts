@@ -2552,46 +2552,6 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Copy the identities the foreign keys point at.
-   *
-   * Rows all over the schema reference `auth.users`. Without those rows the keys
-   * restored after the load would refuse to attach, and the application would
-   * read orphaned references where the source had none.
-   */
-  private async copyAuthUsers(sourcePool: Pool, pool: Pool): Promise<number> {
-    const { rows } = await sourcePool.query<Record<string, unknown>>(
-      `select id, email, phone, created_at, updated_at, last_sign_in_at,
-              email_confirmed_at, raw_user_meta_data, raw_app_meta_data
-         from auth.users`,
-    );
-    if (rows.length === 0) return 0;
-
-    const cols = [
-      'id', 'email', 'phone', 'created_at', 'updated_at', 'last_sign_in_at',
-      'email_confirmed_at', 'raw_user_meta_data', 'raw_app_meta_data',
-    ];
-
-    const client = await pool.connect();
-    try {
-      for (let i = 0; i < rows.length; i += 500) {
-        const batch = rows.slice(i, i + 500);
-        const values = batch
-          .map((_, n) => `(${cols.map((__, c) => `$${n * cols.length + c + 1}`).join(', ')})`)
-          .join(', ');
-        const params = batch.flatMap((r) => cols.map((c) => r[c] ?? null));
-        await client.query(
-          `insert into auth.users (${cols.join(', ')}) values ${values}
-           on conflict (id) do nothing`,
-          params,
-        );
-      }
-    } finally {
-      client.release();
-    }
-    return rows.length;
-  }
-
-  /**
    * Apply a dumped schema to the destination, one statement at a time.
    *
    * Statement by statement rather than as one script because a dump from a
