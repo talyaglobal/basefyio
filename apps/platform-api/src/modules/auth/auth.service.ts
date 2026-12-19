@@ -2446,21 +2446,34 @@ return 0
       securityStates.map((s) => [s.email, s.lockedUntil]),
     );
 
-    // A Keycloak outage must not empty the list: rows without a snapshot show the defaults.
-    const snapshots = await this.keycloak.getPlatformUserManagementSnapshots(users).catch(() => []);
-    const enriched = users.map((u, i) => ({
-      ...u,
-      lockedUntil: lockUntilByEmail.get(u.email) ?? null,
-      ...(snapshots[i] ?? {
-        isActive: true,
-        authProvider: 'local' as const,
-        signOnMethod: 'local' as const,
-        linkedProviders: [] as Array<'google' | 'github'>,
-        hasPasswordAuth: true,
-      }),
-    }));
+    // A slow or failing Keycloak must not empty the list (#383): rows it gave no answer for keep
+    // the defaults, are marked, and the answer says how many there are so the page can say so.
+    const { snapshots } = await this.keycloak
+      .getPlatformUserManagementSnapshots(users)
+      .catch((err: any) => {
+        this.logger.warn(`User list without sign-in state: ${err?.message ?? err}`);
+        return { snapshots: [] as Array<null>, unavailable: users.length };
+      });
+    const enriched = users.map((u, i) => {
+      const snap = snapshots[i] ?? null;
+      return {
+        ...u,
+        lockedUntil: lockUntilByEmail.get(u.email) ?? null,
+        ...(snap ?? {
+          isActive: true,
+          authProvider: 'local' as const,
+          signOnMethod: 'local' as const,
+          linkedProviders: [] as Array<'google' | 'github'>,
+        }),
+        signInStateUnavailable: snap === null,
+      };
+    });
 
-    return { users: enriched, total };
+    return {
+      users: enriched,
+      total,
+      signInStateUnavailable: enriched.filter((u) => u.signInStateUnavailable).length,
+    };
   }
 
   /**

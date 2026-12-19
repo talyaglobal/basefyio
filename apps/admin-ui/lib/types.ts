@@ -564,6 +564,8 @@ export interface ManagementUser {
   signOnMethod?: 'local' | 'google' | 'github';
   linkedProviders?: Array<'google' | 'github'>;
   hasPasswordAuth?: boolean;
+  /** Keycloak gave no answer for this row in time: status and sign-in method are not known. */
+  signInStateUnavailable?: boolean;
   /** Failed-login lockout expiry; account is locked while this is in the future. */
   lockedUntil?: string | null;
   createdAt: string;
@@ -573,6 +575,8 @@ export interface ManagementUser {
 export interface ManagementUsersPageResponse {
   users: ManagementUser[];
   total: number;
+  /** Rows on this page whose sign-in state could not be read (#383). */
+  signInStateUnavailable?: number;
 }
 
 export interface RolePermissionMatrix {

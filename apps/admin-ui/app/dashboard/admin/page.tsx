@@ -51,6 +51,8 @@ import type {
   RolePermissionMatrix,
 } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { signInStateNotice } from '@/lib/management-users';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
@@ -175,6 +177,11 @@ export default function ManagementPage() {
   const plansHydratedRef = useRef(false);
   const [users, setUsers] = useState<ManagementUser[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
+  /** Rows of the current page whose sign-in state Keycloak did not return in time (#383). */
+  const [usersSignInUnavailable, setUsersSignInUnavailable] = useState(0);
+  /** Only the latest users request may write the table (fast paging or typing). */
+  const usersRequestRef = useRef(0);
+  const [usersLoadFailed, setUsersLoadFailed] = useState(false);
   const [usersSearchInput, setUsersSearchInput] = useState('');
   const [exportingUsers, setExportingUsers] = useState(false);
   async function exportAuthUsers() {
@@ -473,6 +480,7 @@ export default function ManagementPage() {
     async (force = false) => {
       if (!managementPermissions?.canManageUsers && !isRoot) return;
       if (force) plansHydratedRef.current = false;
+      const requestId = ++usersRequestRef.current;
       setTabLoading(true);
       try {
         const res = await api.auth.managementUsers({
@@ -480,8 +488,11 @@ export default function ManagementPage() {
           pageSize: USERS_PAGE_SIZE,
           q: usersSearchQ || undefined,
         });
+        if (requestId !== usersRequestRef.current) return;
         setUsers(res.users);
         setUsersTotal(res.total);
+        setUsersSignInUnavailable(res.signInStateUnavailable ?? 0);
+        setUsersLoadFailed(false);
 
         const pageUserIds = res.users.map((u) => u.id);
         const shouldFetchPlans =
@@ -520,9 +531,11 @@ export default function ManagementPage() {
 
         setLoadedTabs((prev) => new Set(prev).add('users'));
       } catch (err: any) {
+        if (requestId !== usersRequestRef.current) return;
+        setUsersLoadFailed(true);
         toast.error(err.message || 'Failed to load management data');
       } finally {
-        setTabLoading(false);
+        if (requestId === usersRequestRef.current) setTabLoading(false);
       }
     },
     [
@@ -692,7 +705,8 @@ export default function ManagementPage() {
 
   return (
     <div className="relative mx-auto max-w-6xl space-y-6" style={{ minHeight: '50vh' }}>
-      {tabLoading && !loadedTabs.has(activeTab) && (
+      {/* The users tab shows placeholder rows in its own table instead (#383). */}
+      {tabLoading && !loadedTabs.has(activeTab) && activeTab !== 'users' && (
         <div className="fixed inset-0 top-14 z-30 flex items-center justify-center bg-background/80 backdrop-blur-md">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -2105,8 +2119,14 @@ export default function ManagementPage() {
             </div>
           </div>
         </div>
+        {signInStateNotice(usersSignInUnavailable) && !tabLoading && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {signInStateNotice(usersSignInUnavailable)}
+          </p>
+        )}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-sm">
+          <table className="w-full min-w-[980px] text-left text-sm" aria-busy={tabLoading}>
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
                 <th className="px-2 py-2">Name</th>
@@ -2120,14 +2140,30 @@ export default function ManagementPage() {
                 <th className="px-2 py-2">Password</th>
               </tr>
             </thead>
-            <tbody>
-              {users.length === 0 && !tabLoading && (
+            <tbody className={tabLoading && users.length > 0 ? 'opacity-60' : undefined}>
+              {users.length === 0 && !tabLoading && (loadedTabs.has('users') || usersLoadFailed) && (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
-                    {usersSearchQ ? `No users match “${usersSearchQ}”.` : 'No users.'}
+                    {usersLoadFailed
+                      ? 'Users could not be loaded. Reload the page to try again.'
+                      : usersSearchQ
+                        ? `No users match “${usersSearchQ}”.`
+                        : 'No users.'}
                   </td>
                 </tr>
               )}
+              {users.length === 0 &&
+                !usersLoadFailed &&
+                (tabLoading || !loadedTabs.has('users')) &&
+                Array.from({ length: 8 }, (_, i) => (
+                  <tr key={`skeleton-${i}`} className="h-11 border-b last:border-0" aria-hidden="true">
+                    {Array.from({ length: 9 }, (_, c) => (
+                      <td key={c} className="px-2 py-2">
+                        <Skeleton className="h-3" style={{ width: c < 2 ? `${70 + ((i * 37 + c * 23) % 60)}px` : `${40 + ((i * 13 + c * 29) % 32)}px` }} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
               {users.map((u) => (
                 <tr key={u.id} className="border-b last:border-0">
                   <td className="px-2 py-2 font-medium">
@@ -2137,6 +2173,11 @@ export default function ManagementPage() {
                   </td>
                   <td className="px-2 py-2 text-muted-foreground">{u.email}</td>
                   <td className="px-2 py-2">
+                    {u.signInStateUnavailable ? (
+                      <span className="text-xs text-muted-foreground" title="Keycloak did not answer in time for this user.">
+                        Unknown
+                      </span>
+                    ) : (
                     <div className="flex items-center gap-2">
                       {u.signOnMethod === 'google' ? (
                         <GoogleIcon className="h-4 w-4" />
@@ -2149,6 +2190,7 @@ export default function ManagementPage() {
                         {u.signOnMethod === 'google' ? 'Google' : u.signOnMethod === 'github' ? 'GitHub' : 'Password'}
                       </span>
                     </div>
+                    )}
                   </td>
                   <td className="px-2 py-2">{u._count.teamMembers}</td>
                   <td className="px-2 py-2">
@@ -2245,13 +2287,16 @@ export default function ManagementPage() {
                     <div className="flex items-center gap-2">
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs ${
-                          u.isActive === false
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-emerald-100 text-emerald-700'
+                          u.signInStateUnavailable
+                            ? 'bg-muted text-muted-foreground'
+                            : u.isActive === false
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-emerald-100 text-emerald-700'
                         }`}
                       >
-                        {u.isActive === false ? 'Inactive' : 'Active'}
+                        {u.signInStateUnavailable ? 'Unknown' : u.isActive === false ? 'Inactive' : 'Active'}
                       </span>
+                      {!u.signInStateUnavailable && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -2288,6 +2333,7 @@ export default function ManagementPage() {
                       >
                         {u.isActive === false ? 'Activate' : 'Deactivate'}
                       </Button>
+                      )}
                       {u.lockedUntil && new Date(u.lockedUntil) > new Date() && (
                         <>
                           <span
