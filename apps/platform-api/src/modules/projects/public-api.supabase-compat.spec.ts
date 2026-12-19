@@ -542,6 +542,11 @@ describe('postgrest-js — CSV request bodies (#442)', () => {
     const wide = await post(`${head},c1601\n${','.repeat(cols)}\n`);
     expect(wide.status).toBe(400);
     expect(await wide.json()).toMatchObject({ code: 'PGRST102', message: 'CSV header has more than 1600 columns' });
+
+    const long = await post(`title\n"${'x'.repeat(2 * 1024 * 1024)}"\n`);
+    expect(long.status).toBe(400);
+    expect(await long.json()).toMatchObject({ code: 'PGRST102', message: expect.stringMatching(/value longer than 1048576 characters/) });
+    expect(db.calls).toHaveLength(0);
   });
 });
 
