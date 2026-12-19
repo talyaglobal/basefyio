@@ -461,6 +461,11 @@ export class ObservabilityService {
   private static readonly AUDIT_COUNT_TIMEOUT_MS = 3_000;
   /** Time budget of one page of rows (index on created_at: normally milliseconds). */
   private static readonly AUDIT_ROWS_TIMEOUT_MS = 10_000;
+  /**
+   * A text search with no start date looks at this many days back. `action` and `resource_type` have no trigram
+   * index, so an open-ended search scanned the whole table and ended in 503 after the statement timeout (#6).
+   */
+  static readonly AUDIT_SEARCH_DEFAULT_DAYS = 7;
 
   /**
    * Run `fn` in a transaction with a local statement_timeout, so a slow audit query
@@ -544,6 +549,17 @@ export class ObservabilityService {
     if (from) andConditions.push({ createdAt: { gte: from } });
     const to = parseAuditBound(opts.dateTo, true);
     if (to) andConditions.push({ createdAt: { lte: to } });
+
+    // A text search with no start date reads the last AUDIT_SEARCH_DEFAULT_DAYS days only, counted back from the
+    // end of the range (the snapshot time when there is no end), so every page of one search sees the same window.
+    // The answer names the window so the page can say so.
+    let defaultWindow: { from: string; days: number } | null = null;
+    if (opts.search?.trim() && !from) {
+      const days = ObservabilityService.AUDIT_SEARCH_DEFAULT_DAYS;
+      const start = new Date((to ?? asOf).getTime() - days * 86_400_000);
+      andConditions.push({ createdAt: { gte: start } });
+      defaultWindow = { from: start.toISOString(), days };
+    }
 
     // Search (action, traceId, actorUserId, resourceType, resourceId)
     if (opts.search?.trim()) {
@@ -646,6 +662,8 @@ export class ObservabilityService {
       limit: take,
       totalPages,
       asOf: asOf.toISOString(),
+      /** Set when a text search had no start date: the window that was applied. Null otherwise. */
+      defaultWindow,
     };
   }
 

@@ -76,6 +76,31 @@ describe('ObservabilityService.listAuditLogs search and dates (#189)', () => {
     expect(and).toHaveLength(2);
   });
 
+  it('limits a text search with no start date to the last 7 days and says so (#6)', async () => {
+    const { svc, findMany } = build(0);
+    const asOf = '2026-12-19T12:00:00.000Z';
+    const res = await svc.listAuditLogs({ search: 'info@mappsoft', asOf });
+    const and = findMany.mock.calls[0][0].where.AND;
+    expect(and).toContainEqual({ createdAt: { gte: new Date('2026-12-12T12:00:00.000Z') } });
+    expect(res.defaultWindow).toEqual({ from: '2026-12-12T12:00:00.000Z', days: 7 });
+  });
+
+  it('counts the default window back from the end date when only that is given', async () => {
+    const { svc, findMany } = build(0);
+    const res = await svc.listAuditLogs({ search: 'invit', dateTo: '2026-12-10' });
+    expect(findMany.mock.calls[0][0].where.AND).toContainEqual({ createdAt: { gte: new Date('2026-12-03T23:59:59.999Z') } });
+    expect(res.defaultWindow?.days).toBe(7);
+  });
+
+  it('leaves a search alone when the user gave a start date, and a list with no search', async () => {
+    const dated = build(0);
+    const a = await dated.svc.listAuditLogs({ search: 'invit', dateFrom: '2026-01-01' });
+    expect(a.defaultWindow).toBeNull();
+    expect(dated.findMany.mock.calls[0][0].where.AND).toContainEqual({ createdAt: { gte: new Date('2026-01-01T00:00:00.000Z') } });
+    const plain = build(0);
+    expect((await plain.svc.listAuditLogs({})).defaultWindow).toBeNull();
+  });
+
   it('a day-only range covers the whole of both days (#382)', async () => {
     const { svc, findMany } = build(0);
     await svc.listAuditLogs({ dateFrom: '2026-12-08', dateTo: '2026-12-08', severity: 'HIGH' });

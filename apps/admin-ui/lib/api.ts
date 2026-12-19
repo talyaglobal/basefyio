@@ -4418,6 +4418,8 @@ export const api = {
         limit: number;
         totalPages: number;
         asOf: string;
+        /** Set when a text search had no start date: the server read only the last `days` days (#6). */
+        defaultWindow?: { from: string; days: number } | null;
       }>(`/observability/audit-logs${qs ? `?${qs}` : ''}`);
     },
     getAuditLog(id: string) {
