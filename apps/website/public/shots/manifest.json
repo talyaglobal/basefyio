@@ -59,9 +59,9 @@
       "file": "storage-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 57646,
-      "capturedAt": "2026-12-16T09:16:50.344Z",
-      "platformVersion": "5.7.35"
+      "bytes": 58100,
+      "capturedAt": "2026-12-19T19:55:26.267Z",
+      "platformVersion": "5.12.58"
     },
     {
       "name": "realtime",
@@ -159,9 +159,9 @@
       "file": "storage-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 54652,
-      "capturedAt": "2026-12-16T09:18:36.081Z",
-      "platformVersion": "5.7.35"
+      "bytes": 54290,
+      "capturedAt": "2026-12-19T19:57:14.903Z",
+      "platformVersion": "5.12.58"
     },
     {
       "name": "realtime",
