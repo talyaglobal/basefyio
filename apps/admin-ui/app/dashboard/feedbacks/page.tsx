@@ -36,7 +36,7 @@ import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefy
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { MarkdownView } from '@/components/markdown-view';
-import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor } from '@/lib/feedback-format';
+import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor, typeCountsNote } from '@/lib/feedback-format';
 import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
 
 type FeedbackItem = Awaited<ReturnType<typeof api.feedback.listPage>>['items'][number];
@@ -397,7 +397,7 @@ export default function FeedbacksPage() {
       </div>
 
       {isRoot && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setFilterType(null)}
             aria-pressed={!filterType}
@@ -438,6 +438,7 @@ export default function FeedbacksPage() {
               {showDeleted ? 'Hide' : 'Show'} deleted ({deletedCount})
             </button>
           )}
+          <span className="text-xs text-muted-foreground">{typeCountsNote(filterStatus)}</span>
         </div>
       )}
 
