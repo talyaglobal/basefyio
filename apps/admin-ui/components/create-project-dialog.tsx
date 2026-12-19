@@ -2519,7 +2519,7 @@ export function CreateProjectDialog({
                                 name="postgres-ca-certificate"
                                 spellCheck={false}
                                 autoComplete="off"
-                                className="font-mono text-xs"
+                                className="text-xs"
                                 aria-describedby="pg-ca-hint"
                               />
                               <p id="pg-ca-hint">
@@ -2538,7 +2538,7 @@ export function CreateProjectDialog({
                                 basefyio only reads the source. On PostgreSQL 14 or newer, create a user that can do
                                 nothing else:
                               </p>
-                              <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-foreground">
+                              <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 text-foreground">
                                 <code>{"CREATE ROLE basefyio_reader LOGIN PASSWORD '…';\nGRANT pg_read_all_data TO basefyio_reader;"}</code>
                               </pre>
                               <p>
