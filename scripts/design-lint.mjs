@@ -18,7 +18,7 @@ export const RULES = [
   'gradient', 'clip-text', 'blur', 'shadow', 'radius', 'rounded-full', 'transition-all',
   'hover-transform', 'attention-animation', 'scroll-reveal', 'uppercase-tracking',
   'arbitrary-text-size', 'small-text', 'heavy-weight', 'mono-outside-code', 'raw-palette',
-  'raw-hex', 'emoji', 'raw-element', 'banned-copy', 'disable-reason',
+  'raw-hex', 'emoji', 'raw-element', 'native-select', 'banned-copy', 'disable-reason',
 ];
 
 const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
@@ -382,7 +382,7 @@ export function scanText(file, source, config = defaultConfig) {
 
   // Raw elements.
   if (isMarkup && !inPrimitives) {
-    for (const m of text.matchAll(RE.rawElement)) add('raw-element', m.index, m[0]);
+    for (const m of text.matchAll(RE.rawElement)) add(m[1] === 'select' ? 'native-select' : 'raw-element', m.index, m[0]);
   }
 
   // Banned copy (website only).
@@ -467,6 +467,12 @@ export function scanTree({ root = REPO, config = defaultConfig, pathGlob = null 
 
 // ---------- ratchet ----------
 
+/** Strict-path violations, plus the zero-tolerance rules (a native <select>) anywhere in the repository. */
+function isStrictViolation(v, config) {
+  if ((config.ZERO_TOLERANCE_RULES ?? []).includes(v.rule)) return true;
+  return isStrict(v.file, config) && !config.RATCHET_ONLY_RULES.includes(v.rule);
+}
+
 /** Counts per app and rule for everything that counts against a baseline. */
 export function countViolations(violations, config = defaultConfig) {
   const counts = {};
@@ -474,7 +480,7 @@ export function countViolations(violations, config = defaultConfig) {
     counts[app] = Object.fromEntries(RULES.map((r) => [r, 0]));
   }
   for (const v of violations) {
-    if (isStrict(v.file, config) && !config.RATCHET_ONLY_RULES.includes(v.rule)) continue;
+    if (isStrictViolation(v, config)) continue;
     const app = appOf(v.file, config);
     if (app) counts[app][v.rule] += 1;
   }
@@ -482,7 +488,7 @@ export function countViolations(violations, config = defaultConfig) {
 }
 
 export function strictViolations(violations, config = defaultConfig) {
-  return violations.filter((v) => isStrict(v.file, config) && !config.RATCHET_ONLY_RULES.includes(v.rule));
+  return violations.filter((v) => isStrictViolation(v, config));
 }
 
 /** Compares counts with a baseline. Missing baseline entries count as 0. */

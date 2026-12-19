@@ -74,6 +74,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { FieldTypeSelector } from '@/components/field-type-selector';
 import { DEFAULT_SUGGESTIONS } from '@/lib/pg-field-types';
+import { FormSelect } from '@/components/ui/form-select';
 
 interface TableEditorProps {
   projectId: string;
@@ -666,46 +667,46 @@ function AddForeignKeyDialog({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label>Column</Label>
-            <select aria-label="Column"
+            <FormSelect aria-label="Column"
               value={columnName}
               onChange={(e) => setColumnName(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-9 w-full"
               required
-            >
+>
               <option value="">Select column</option>
               {columns.map((c) => (
                 <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
               ))}
-            </select>
+            </FormSelect>
           </div>
           <div className="space-y-1.5">
             <Label>References table</Label>
-            <select aria-label="References table"
+            <FormSelect aria-label="References table"
               value={foreignTableName}
               onChange={(e) => setForeignTableName(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-9 w-full"
               required
-            >
+>
               <option value="">Select table</option>
               {otherTables.map((t) => (
                 <option key={t.name} value={t.name}>{t.name}</option>
               ))}
-            </select>
+            </FormSelect>
           </div>
           <div className="space-y-1.5">
             <Label>References column</Label>
-            <select aria-label="References column"
+            <FormSelect aria-label="References column"
               value={foreignColumnName}
               onChange={(e) => setForeignColumnName(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-9 w-full"
               required
               disabled={!foreignTableName}
-            >
+>
               <option value="">Select column</option>
               {foreignColumns.map((c) => (
                 <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
               ))}
-            </select>
+            </FormSelect>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

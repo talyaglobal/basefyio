@@ -35,6 +35,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { formatDate } from '@/lib/format';
+import { FormSelect } from '@/components/ui/form-select';
 
 const MAX_SAMPLE_ROWS = 200;
 const COLUMN_TYPES = ['text', 'integer', 'bigint', 'numeric', 'boolean', 'date', 'timestamptz', 'uuid', 'jsonb'];
@@ -589,18 +590,18 @@ export function BlueprintDetailView({
                       className="h-8 w-48"
                       onChange={(e) => editColumn(ti, ci, { name: e.target.value })}
                     />
-                    <select
+                    <FormSelect
                       aria-label="Column type"
                       value={c.type}
-                      className="h-8 rounded-md border bg-background px-2 text-sm"
+                      className="h-8"
                       onChange={(e) => editColumn(ti, ci, { type: e.target.value as InferredColumn['type'] })}
-                    >
+>
                       {COLUMN_TYPES.map((ty) => (
                         <option key={ty} value={ty}>
                           {ty}
                         </option>
                       ))}
-                    </select>
+                    </FormSelect>
                     <label className="flex items-center gap-1 text-xs text-muted-foreground">
                       <input
                         type="checkbox"

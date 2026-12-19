@@ -10,6 +10,9 @@ export interface DateInputProps {
   /** Visible when no date is picked. */
   placeholder?: string;
   'aria-label'?: string;
+  id?: string;
+  /** Earliest pickable date, `YYYY-MM-DD`. */
+  min?: string;
   className?: string;
 }
 
@@ -34,6 +37,8 @@ export function DateInput({ value, onChange, placeholder = 'Select date', classN
         type="date"
         lang="en-US"
         value={value}
+        id={rest.id}
+        min={rest.min}
         aria-label={rest['aria-label']}
         onChange={(e) => onChange(e.target.value)}
         onClick={() => {

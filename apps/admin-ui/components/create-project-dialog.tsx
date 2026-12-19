@@ -139,6 +139,7 @@ import {
   readOnlyUserCommand,
   type MongoForm,
 } from '@/lib/mongodb-migration';
+import { FormSelect } from '@/components/ui/form-select';
 
 export interface ReimportTarget {
   projectId: string;
@@ -361,16 +362,16 @@ export function CreateProjectDialog({
   const teamPicker = !reimportTarget && teams.length > 1 ? (
     <div className="space-y-2">
       <Label htmlFor="project-team">Team</Label>
-      <select
+      <FormSelect
         id="project-team"
         value={targetTeamId}
         onChange={(e) => { setTargetTeamId(e.target.value); setZipExistingProjectId(''); setZipConfirmName(''); }}
-        className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-      >
+        className="h-9 w-full"
+>
         {teams.map((t) => (
           <option key={t.id} value={t.id}>{t.name}</option>
         ))}
-      </select>
+      </FormSelect>
       <p className="text-xs text-muted-foreground">The project is created in this team and its members get access.</p>
     </div>
   ) : null;
@@ -3819,13 +3820,13 @@ export function CreateProjectDialog({
                   Override an existing project
                 </label>
                 {zipImportMode === 'override' && (
-                  <select
+                  <FormSelect
                     value={zipExistingProjectId}
                     onChange={(e) => setZipExistingProjectId(e.target.value)}
-                    className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                    className="h-9 w-full"
                     required
                     aria-label="Project to override"
-                  >
+>
                     {teamProjects.length === 0 ? (
                       <option value="">No projects found in this team</option>
                     ) : (
@@ -3838,7 +3839,7 @@ export function CreateProjectDialog({
                         </option>
                       ))
                     )}
-                  </select>
+                  </FormSelect>
                 )}
               </div>
               )}

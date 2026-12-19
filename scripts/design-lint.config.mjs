@@ -74,6 +74,13 @@ export const CODE_COMPONENT_WORDS = [
  */
 export const RATCHET_ONLY_RULES = ['rounded-full', 'mono-outside-code'];
 
+/**
+ * Rules with zero tolerance in every scanned file, not only in strict paths and without a baseline:
+ * `native-select` is a literal <select> outside the primitive folders. Use FormSelect
+ * (apps/admin-ui/components/ui/form-select.tsx) or the Radix Select instead.
+ */
+export const ZERO_TOLERANCE_RULES = ['native-select'];
+
 /** Phrases that must not appear in apps/website text (case-insensitive). */
 export const BANNED_COPY = [
   'next-gen',

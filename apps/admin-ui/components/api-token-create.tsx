@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import type { ApiTokenScopeGroup, CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -341,12 +342,11 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
           {/* Expiry */}
           <div className="space-y-1.5" data-tour="api-token-form-expiry">
             <Label htmlFor="token-exp">Expiry (optional)</Label>
-            <Input
+            <DateInput
               id="token-exp"
-              type="date"
               min={tomorrow()}
               value={expiresAt}
-              onChange={(e) => setExpiresAt(e.target.value)}
+              onChange={setExpiresAt}
               className="max-w-[220px]"
             />
             <p className="text-xs text-muted-foreground">

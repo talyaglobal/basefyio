@@ -25,6 +25,7 @@ import { DatabaseRolesPanel } from '@/components/database-roles-panel';
 import { ReadOnlyListing } from '@/components/database-read-only-listing';
 import { filterDbRows } from '@/lib/db-listing';
 import { friendlyError } from '@/lib/network-error';
+import { FormSelect } from '@/components/ui/form-select';
 
 type Tab = 'schemas' | 'columns' | 'enums' | 'indexes' | 'triggers' | 'functions' | 'extensions' | 'policies' | 'roles';
 
@@ -391,10 +392,10 @@ function DatabasePageInner() {
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label>Table</Label>
-                <select aria-label="Index table" value={ixTable} onChange={(e) => setIxTable(e.target.value)} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+                <FormSelect aria-label="Index table" value={ixTable} onChange={(e) => setIxTable(e.target.value)} className="h-9 w-full">
                   <option value="">Select table…</option>
                   {tables.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                </FormSelect>
               </div>
               <div className="space-y-1.5">
                 <Label>Name (optional)</Label>
@@ -408,9 +409,9 @@ function DatabasePageInner() {
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={ixUnique} onChange={(e) => setIxUnique(e.target.checked)} /> Unique
                 </label>
-                <select aria-label="Index method" value={ixMethod} onChange={(e) => setIxMethod(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm">
+                <FormSelect aria-label="Index method" value={ixMethod} onChange={(e) => setIxMethod(e.target.value)} className="h-9">
                   {['btree', 'hash', 'gin', 'gist', 'brin'].map((m) => <option key={m} value={m}>{m}</option>)}
-                </select>
+                </FormSelect>
               </div>
             </div>
           )}
@@ -424,21 +425,21 @@ function DatabasePageInner() {
                 </div>
                 <div className="space-y-1.5">
                   <Label>Table</Label>
-                  <select aria-label="Trigger table" value={trTable} onChange={(e) => setTrTable(e.target.value)} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+                  <FormSelect aria-label="Trigger table" value={trTable} onChange={(e) => setTrTable(e.target.value)} className="h-9 w-full">
                     <option value="">Select…</option>
                     {tables.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
+                  </FormSelect>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4">
-                <select aria-label="Trigger timing" value={trTiming} onChange={(e) => setTrTiming(e.target.value as 'BEFORE' | 'AFTER')} className="h-9 rounded-md border bg-background px-3 text-sm">
+                <FormSelect aria-label="Trigger timing" value={trTiming} onChange={(e) => setTrTiming(e.target.value as 'BEFORE' | 'AFTER')} className="h-9">
                   <option value="BEFORE">BEFORE</option>
                   <option value="AFTER">AFTER</option>
-                </select>
-                <select aria-label="Trigger fires for each" value={trForEach} onChange={(e) => setTrForEach(e.target.value as 'ROW' | 'STATEMENT')} className="h-9 rounded-md border bg-background px-3 text-sm">
+                </FormSelect>
+                <FormSelect aria-label="Trigger fires for each" value={trForEach} onChange={(e) => setTrForEach(e.target.value as 'ROW' | 'STATEMENT')} className="h-9">
                   <option value="ROW">FOR EACH ROW</option>
                   <option value="STATEMENT">FOR EACH STATEMENT</option>
-                </select>
+                </FormSelect>
                 {['INSERT', 'UPDATE', 'DELETE'].map((ev) => (
                   <label key={ev} className="flex items-center gap-1.5 text-sm">
                     <input type="checkbox" checked={trEvents.includes(ev)}
@@ -450,10 +451,10 @@ function DatabasePageInner() {
               <div className="space-y-1.5">
                 <Label>Function to execute (must return trigger)</Label>
                 {triggerFns.length > 0 ? (
-                  <select aria-label="Trigger function" value={trFn} onChange={(e) => setTrFn(e.target.value)} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+                  <FormSelect aria-label="Trigger function" value={trFn} onChange={(e) => setTrFn(e.target.value)} className="h-9 w-full">
                     <option value="">Select function…</option>
                     {triggerFns.map((f) => <option key={f} value={f}>{f}</option>)}
-                  </select>
+                  </FormSelect>
                 ) : (
                   <>
                     <Input value={trFn} onChange={(e) => setTrFn(e.target.value)} placeholder="my_trigger_fn" />

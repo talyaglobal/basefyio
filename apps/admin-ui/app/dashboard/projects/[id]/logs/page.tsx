@@ -20,6 +20,8 @@ import { ProjectActivityTimeline } from '@/components/project-activity-timeline'
 import { ScrollText } from 'lucide-react';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
+import { FormSelect } from '@/components/ui/form-select';
+import { DateInput } from '@/components/ui/date-input';
 
 const PAGE_SIZE = 50;
 
@@ -255,28 +257,28 @@ export default function ProjectLogsPage() {
             aria-label="Search all events"
             className="max-w-sm"
           />
-          <select
+          <FormSelect
             value={kind}
             onChange={(e) => {
               setKind(e.target.value);
               setPage(1);
             }}
             aria-label="Event type"
-            className="h-9 rounded-md border bg-background px-2 text-sm"
-          >
+            className="h-9"
+>
             {KIND_FILTERS.map((k) => (
               <option key={k.value} value={k.value}>
                 {k.label}
               </option>
             ))}
-          </select>
+          </FormSelect>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
             From
-            <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="h-9 w-36" />
+            <DateInput aria-label="From date" value={from} onChange={(v) => { setFrom(v); setPage(1); }} />
           </label>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
             To
-            <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="h-9 w-36" />
+            <DateInput aria-label="To date" value={to} onChange={(v) => { setTo(v); setPage(1); }} />
           </label>
           <Button type="button" variant="outline" size="sm" onClick={() => setReloadTick((t) => t + 1)}>
             Refresh

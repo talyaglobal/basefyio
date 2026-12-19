@@ -49,6 +49,7 @@ import {
   parseMimeList,
   sizeToBytes,
 } from '@/lib/storage-limits';
+import { FormSelect } from '@/components/ui/form-select';
 
 // ── helpers ──────────────────────────────────────────────
 
@@ -258,17 +259,17 @@ function BucketList({
             Public
           </label>
           {!newPublic && (
-            <select
+            <FormSelect
               aria-label="Access rule for the new bucket"
               value={newRule}
               onChange={(e) => setNewRule(e.target.value as PolicyChoice)}
-              className="rounded-md border bg-background px-2 py-2 text-sm"
+
               title={POLICY_HELP[newRule]}
-            >
+>
               <option value="owner-only">Owner only (recommended)</option>
               <option value="authenticated-read">Signed-in users only</option>
               <option value="default">Default — any signed-in user can list and write</option>
-            </select>
+            </FormSelect>
           )}
           <Button size="sm" onClick={handleCreate} disabled={bucketName.length < 3}>
             Create
@@ -634,16 +635,16 @@ function BucketSettings({
                 <p className="text-sm font-medium">Access rule for API keys</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{POLICY_HELP[policyMode]}</p>
               </div>
-              <select aria-label="Access rule for API keys"
+              <FormSelect aria-label="Access rule for API keys"
                 value={policyMode}
                 disabled={policySaving || bucketInfo.public}
                 onChange={(e) => handlePolicyChange(e.target.value as PolicyChoice)}
-                className="h-8 shrink-0 rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
-              >
+                className="h-8 shrink-0"
+>
                 <option value="default">{POLICY_LABEL.default}</option>
                 <option value="authenticated-read">{POLICY_LABEL['authenticated-read']}</option>
                 <option value="owner-only">{POLICY_LABEL['owner-only']}</option>
-              </select>
+              </FormSelect>
             </div>
             {bucketInfo.public && (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -733,16 +734,16 @@ function SizeLimitInput({
         aria-describedby={error ? `${id}-error` : undefined}
         className={`w-28 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
       />
-      <select
+      <FormSelect
         aria-label="Size unit"
         value={unit}
         onChange={(e) => onUnit(e.target.value as SizeUnit)}
-        className="h-9 rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-      >
+        className="h-9"
+>
         {SIZE_UNITS.map((u) => (
           <option key={u} value={u}>{u}</option>
         ))}
-      </select>
+      </FormSelect>
     </div>
     {error && (
       <p id={`${id}-error`} role="alert" className="max-w-[16rem] text-xs text-destructive">{error}</p>
@@ -1450,16 +1451,16 @@ function ObjectBrowser({
           aria-label="Search in this folder"
           className="h-8 min-w-[12rem] flex-1 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
-        <select
+        <FormSelect
           aria-label="Sort files by"
           value={sort.key}
           onChange={(e) => setSort((s) => ({ ...s, key: e.target.value as 'name' | 'size' | 'modified' }))}
-          className="h-8 rounded border bg-background px-2 text-sm"
-        >
+          className="h-8"
+>
           <option value="name">Name</option>
           <option value="size">Size</option>
           <option value="modified">Last modified</option>
-        </select>
+        </FormSelect>
         <Button
           type="button"
           variant="outline"

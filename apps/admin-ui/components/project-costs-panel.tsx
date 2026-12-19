@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import type { CustomerProjectCost, TeamCostReport } from '@/lib/types';
 import { reconciliationRows } from '@/lib/usage-reconciliation';
+import { FormSelect } from '@/components/ui/form-select';
 
 /** Dollars with two decimals; tiny non-zero amounts read "< $0.01" instead of "$0.00". */
 export function formatUsd(n: number): string {
@@ -232,16 +233,16 @@ export function ProjectCostsPanel({
             <div className="overflow-x-auto">
               <div className="mb-3 flex items-center justify-end gap-2 text-xs text-muted-foreground">
                 <label htmlFor="project-costs-sort">Sort by</label>
-                <select
+                <FormSelect
                   id="project-costs-sort"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortKey)}
-                  className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
-                >
+                  className="h-8 text-xs"
+>
                   <option value="cost">Highest cost so far</option>
                   <option value="projected">Highest projected</option>
                   <option value="name">Name</option>
-                </select>
+                </FormSelect>
               </div>
               <table className="w-full text-sm">
                 <thead>

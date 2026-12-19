@@ -163,7 +163,7 @@ test('emoji: pictographs are reported, plain symbols are not', () => {
 test('raw-element: literal button, table and select outside the primitive folders', () => {
   has(ADMIN, 'export const X = () => <button>x</button>;', 'raw-element');
   has(ADMIN, 'export const X = () => <table><tbody /></table>;', 'raw-element');
-  has(SITE, 'export const X = () => <select value="a" />;', 'raw-element');
+  lacks(SITE, 'export const X = () => <select value="a" />;', 'raw-element');
   lacks(ADMIN, 'export const X = () => <Button>x</Button>;', 'raw-element');
   lacks(ADMIN, 'export const X = () => <Select />;', 'raw-element');
   lacks(ADMIN, 'export const X = () => <selectable />;', 'raw-element');
@@ -228,8 +228,21 @@ ${line('')}`), ['raw-palette']);
 });
 
 test('every rule id has a fixture above', () => {
-  const covered = new Set([...CASES.map((c) => c[0]), 'gradient', 'blur', 'shadow', 'transition-all', 'heavy-weight', 'small-text', 'scroll-reveal', 'uppercase-tracking', 'raw-hex', 'emoji', 'raw-element', 'banned-copy', 'disable-reason']);
+  const covered = new Set([...CASES.map((c) => c[0]), 'gradient', 'blur', 'shadow', 'transition-all', 'heavy-weight', 'small-text', 'scroll-reveal', 'uppercase-tracking', 'raw-hex', 'emoji', 'raw-element', 'native-select', 'banned-copy', 'disable-reason']);
   for (const r of RULES) assert.ok(covered.has(r), `no fixture for ${r}`);
+});
+
+test('native-select: zero tolerance outside the primitive folders, in every app', () => {
+  has(ADMIN, 'export const X = () => <select value="a"><option>a</option></select>;', 'native-select');
+  has(SITE, 'export const X = () => <select value="a" />;', 'native-select');
+  lacks(ADMIN, 'export const X = () => <FormSelect value="a" />;', 'native-select');
+  lacks(ADMIN, 'export const X = () => <Select />;', 'native-select');
+  lacks('apps/admin-ui/components/ui/select.tsx', 'export const X = () => <select />;', 'native-select');
+  // Not strict by path, but still a hard failure, and never part of the baseline.
+  const found = scanText(ADMIN, 'export const X = () => <select />;');
+  assert.ok(!isStrict(ADMIN));
+  assert.deepEqual(strictViolations(found).map((v) => v.rule), ['native-select']);
+  assert.equal(countViolations(found)['admin-ui']['native-select'], 0);
 });
 
 // ---------- strict and ratchet ----------

@@ -39,6 +39,7 @@ import { formatBytes, formatDateTime } from '@/lib/format';
 import { MarkdownView } from '@/components/markdown-view';
 import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor, typeCountsNote } from '@/lib/feedback-format';
 import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
+import { FormSelect } from '@/components/ui/form-select';
 
 type FeedbackItem = Awaited<ReturnType<typeof api.feedback.listPage>>['items'][number];
 type FeedbackCounts = Awaited<ReturnType<typeof api.feedback.listPage>>['counts'];
@@ -1004,18 +1005,18 @@ export default function FeedbacksPage() {
                   <div className="flex-shrink-0">
                     <div className="flex flex-col gap-2">
                       {isRoot ? (
-                        <select aria-label={`Status: ${fb.title}`}
+                        <FormSelect aria-label={`Status: ${fb.title}`}
                           value={fb.status}
                           onChange={(e) => handleStatusChange(fb.id, e.target.value)}
                           disabled={updatingId === fb.id || isDeleted}
-                          className="rounded-md border bg-background px-2 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
-                        >
+                          className="text-xs font-medium"
+>
                           {STATUS_OPTIONS.map((s) => (
                             <option key={s} value={s}>
                               {STATUS_CONFIG[s].label}
                             </option>
                           ))}
-                        </select>
+                        </FormSelect>
                       ) : (
                         <Button
                           size="sm"

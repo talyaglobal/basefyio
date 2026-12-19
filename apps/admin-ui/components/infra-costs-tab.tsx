@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatUsd } from '@/components/project-costs-panel';
 import { formatBytes, formatNumber } from '@/lib/format';
+import { FormSelect } from '@/components/ui/form-select';
 
 function fmtSigned(n: number): string {
   const abs = formatUsd(Math.abs(n));
@@ -259,17 +260,17 @@ function RatesEditor({
               </label>
               <label className="block min-w-0 text-xs">
                 <span className="text-muted-foreground">Tier</span>
-                <select
+                <FormSelect
                   value={r.tier}
                   onChange={(e) => set('sharedTierByDbSize', draft.sharedTierByDbSize.map((x, j) => (j === i ? { ...x, tier: e.target.value } : x)))}
-                  className="mt-1 h-8 w-full rounded-md border bg-background px-2 text-sm"
-                >
+                  className="mt-1 h-8 w-full"
+>
                   {draft.computeTiers.map((t) => (
                     <option key={t.name} value={t.name}>
                       {t.name}
                     </option>
                   ))}
-                </select>
+                </FormSelect>
               </label>
               <Button type="button" variant="ghost" size="sm" onClick={() => set('sharedTierByDbSize', draft.sharedTierByDbSize.filter((_, j) => j !== i))}>
                 Remove
@@ -481,19 +482,19 @@ export function InfraCostsTab() {
               onChange={(e) => setQuery(e.target.value)}
               className="h-8 w-64 text-sm"
             />
-            <select
+            <FormSelect
               value={planFilter}
               aria-label="Filter by plan"
               onChange={(e) => setPlanFilter(e.target.value)}
-              className="h-8 rounded-md border bg-background px-2 text-sm"
-            >
+              className="h-8"
+>
               <option value="all">All plans</option>
               {planNames.map((n) => (
                 <option key={n} value={n}>
                   {n === 'none' ? 'No plan' : n.charAt(0).toUpperCase() + n.slice(1)}
                 </option>
               ))}
-            </select>
+            </FormSelect>
             <span className="text-xs text-muted-foreground">
               {visibleTeams.length} of {report.teams.length} teams
             </span>

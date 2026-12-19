@@ -61,6 +61,7 @@ import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
 import { InfraCostsTab } from '@/components/infra-costs-tab';
 import { formatDate, formatDateTime, humanizeCode } from '@/lib/format';
+import { FormSelect } from '@/components/ui/form-select';
 
 const ROLE_OPTIONS = ['USER', 'ADMIN', 'ROOT'] as const;
 const BYTE_UNITS = ['MB', 'GB'] as const;
@@ -2215,7 +2216,7 @@ export default function ManagementPage() {
                       const p = userPackages.find((x) => x.userId === u.id);
                       if (!p) return 'N/A';
                       return (
-                        <select aria-label={`Package for ${u.email}`}
+                        <FormSelect aria-label={`Package for ${u.email}`}
                           value={p.planName || ''}
                           disabled={savingPackageUserId === u.id || !p.teamId}
                           onChange={async (e) => {
@@ -2249,8 +2250,8 @@ export default function ManagementPage() {
                               setSavingPackageUserId(null);
                             }
                           }}
-                          className="rounded-md border bg-background px-2 py-1 text-xs font-medium"
-                        >
+                          className="text-xs font-medium"
+>
                           <option value="" disabled>
                             Select package
                           </option>
@@ -2259,7 +2260,7 @@ export default function ManagementPage() {
                               {plan.displayName}
                             </option>
                           ))}
-                        </select>
+                        </FormSelect>
                       );
                     })()}
                   </td>
@@ -2267,7 +2268,7 @@ export default function ManagementPage() {
                     {formatDate(u.createdAt)}
                   </td>
                   <td className="px-2 py-2">
-                    <select aria-label={`Role for ${u.email}`}
+                    <FormSelect aria-label={`Role for ${u.email}`}
                       value={u.role}
                       disabled={savingRoleUserId === u.id}
                       onChange={async (e) => {
@@ -2291,14 +2292,14 @@ export default function ManagementPage() {
                           setSavingRoleUserId(null);
                         }
                       }}
-                      className="rounded-md border bg-background px-2 py-1 text-xs font-medium"
-                    >
+                      className="text-xs font-medium"
+>
                       {ROLE_OPTIONS.map((r) => (
                         <option key={r} value={r}>
                           {r}
                         </option>
                       ))}
-                    </select>
+                    </FormSelect>
                   </td>
                   <td className="px-2 py-2">
                     <div className="flex items-center gap-2">
@@ -2524,16 +2525,16 @@ export default function ManagementPage() {
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxStorageValue: e.target.value } }))
                         }
                       />
-                      <select
+                      <FormSelect
                         value={d.maxStorageUnit}
                       aria-label={`${p.displayName}: Storage unit`}
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxStorageUnit: e.target.value as ByteUnit } }))
                         }
-                      >
+>
                         {BYTE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                      </select>
+                      </FormSelect>
                     </div>
                   </td>
                   <td className="px-2 py-2">
@@ -2548,16 +2549,16 @@ export default function ManagementPage() {
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxDbValue: e.target.value } }))
                         }
                       />
-                      <select
+                      <FormSelect
                         value={d.maxDbUnit}
                       aria-label={`${p.displayName}: DB size unit`}
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxDbUnit: e.target.value as ByteUnit } }))
                         }
-                      >
+>
                         {BYTE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                      </select>
+                      </FormSelect>
                     </div>
                   </td>
                   <td className="px-2 py-2">
@@ -2598,16 +2599,16 @@ export default function ManagementPage() {
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxBandwidthValue: e.target.value } }))
                         }
                       />
-                      <select
+                      <FormSelect
                         value={d.maxBandwidthUnit}
                       aria-label={`${p.displayName}: Bandwidth unit`}
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxBandwidthUnit: e.target.value as ByteUnit } }))
                         }
-                      >
+>
                         {BYTE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                      </select>
+                      </FormSelect>
                     </div>
                   </td>
                   <td className="px-2 py-2">
@@ -2684,30 +2685,30 @@ export default function ManagementPage() {
             </div>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               Sort
-              <select
+              <FormSelect
                 value={teamSort}
                 onChange={(e) => setTeamSort(e.target.value as typeof teamSort)}
-                className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
-              >
+                className="h-8 text-xs"
+>
                 <option value="newest">Newest</option>
                 <option value="name">Name</option>
                 <option value="projects">Most projects</option>
                 <option value="members">Most members</option>
-              </select>
+              </FormSelect>
             </label>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               Kind
-              <select
+              <FormSelect
                 value={teamKindFilter}
                 onChange={(e) => setTeamKindFilter(e.target.value)}
-                className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
-              >
+                className="h-8 text-xs"
+>
                 <option value="all">All</option>
                 <option value="PERSONAL">Personal</option>
                 {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
                   <option key={k.value} value={k.value}>{k.label}</option>
                 ))}
-              </select>
+              </FormSelect>
             </label>
             {isRoot && (
               <label
@@ -2990,32 +2991,32 @@ export default function ManagementPage() {
               To
               <DateInput aria-label="To date" value={auditDateTo} onChange={setAuditDateTo} className="h-9" />
             </label>
-            <select aria-label="Severity filter"
+            <FormSelect aria-label="Severity filter"
               value={auditSeverityFilter}
               onChange={(e) =>
                 setAuditSeverityFilter(
                   e.target.value as 'ALL' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL',
                 )
               }
-              className="h-9 rounded-md border bg-background px-3 text-sm"
-            >
+              className="h-9"
+>
               <option value="ALL">Severity: All</option>
               <option value="LOW">Severity: Low</option>
               <option value="MEDIUM">Severity: Medium</option>
               <option value="HIGH">Severity: High</option>
               <option value="CRITICAL">Severity: Critical</option>
-            </select>
-            <select aria-label="Result filter"
+            </FormSelect>
+            <FormSelect aria-label="Result filter"
               value={auditResultFilter}
               onChange={(e) =>
                 setAuditResultFilter(e.target.value as 'ALL' | 'SUCCESS' | 'FAILED')
               }
-              className="h-9 rounded-md border bg-background px-3 text-sm"
-            >
+              className="h-9"
+>
               <option value="ALL">Result: All</option>
               <option value="SUCCESS">Result: Success</option>
               <option value="FAILED">Result: Failed</option>
-            </select>
+            </FormSelect>
             <Button
               variant="outline"
               size="sm"

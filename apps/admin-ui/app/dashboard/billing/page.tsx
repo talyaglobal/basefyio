@@ -31,6 +31,8 @@ import type { TeamCostReport } from '@/lib/types';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
 import { ENTERPRISE_CONTACT_HREF, blockedSentence, enforcementSentence } from '@/lib/plan-resources';
+import { FormSelect } from '@/components/ui/form-select';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 let stripeLoading: ReturnType<typeof loadStripe> | null = null;
 function getStripePromise() {
@@ -905,7 +907,7 @@ function OrganizationBillingPage() {
 
   const handleRemoveCard = async (id: string) => {
     if (!activeTeamId) return;
-    if (!window.confirm('Remove this card?')) return;
+    if (!(await confirmDialog({ title: 'Remove card', description: 'Remove this card from your account?', confirmText: 'Remove', destructive: true }))) return;
     setCardBusy(id);
     try {
       await api.billing.removePaymentMethod(activeTeamId, id);
@@ -1342,12 +1344,12 @@ function OrganizationBillingPage() {
               </div>
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Country</label>
-                <select aria-label="Country" value={accountForm.country} onChange={(e) => setAccountForm({ ...accountForm, country: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary">
+                <FormSelect aria-label="Country" value={accountForm.country} onChange={(e) => setAccountForm({ ...accountForm, country: e.target.value })} className="w-full">
                   <option value="">Select a country</option>
                   {countryOptions(accountForm.country).map(([code, name]) => (
                     <option key={code} value={code}>{name}</option>
                   ))}
-                </select>
+                </FormSelect>
               </div>
             </div>
             <div className="flex gap-3">

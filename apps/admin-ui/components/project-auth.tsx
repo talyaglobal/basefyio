@@ -53,6 +53,7 @@ import {
 } from 'lucide-react';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { hostedLoginInfo, type HostedLoginInfo } from '@/lib/hosted-login';
+import { FormSelect } from '@/components/ui/form-select';
 
 function fmtTs(ts?: number | null) {
   return ts ? formatDateTime(ts) : '—';
@@ -1706,14 +1707,14 @@ function BotProtectionCard({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="captcha-provider">Provider</Label>
-          <select id="captcha-provider"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          <FormSelect id="captcha-provider"
+            className="h-9 w-full"
             value={provider}
             onChange={(e) => setProvider(e.target.value as 'turnstile' | 'hcaptcha')}
-          >
+>
             <option value="turnstile">Cloudflare Turnstile</option>
             <option value="hcaptcha">hCaptcha</option>
-          </select>
+          </FormSelect>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="captcha-site-key">Site key (public)</Label>
@@ -2120,11 +2121,11 @@ function EmailTab({
 
         <div className="space-y-1.5">
           <Label>Provider</Label>
-          <select aria-label="Provider"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          <FormSelect aria-label="Provider"
+            className="h-9 w-full"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-          >
+>
             <option value="">Platform Default (basefyio)</option>
             <option value="smtp">Custom SMTP</option>
             <option value="tsmartsend">Email API</option>
@@ -2132,7 +2133,7 @@ function EmailTab({
             <option value="sendgrid">SendGrid</option>
             <option value="ses">Amazon SES</option>
             <option value="none">None — my app sends the e-mails</option>
-          </select>
+          </FormSelect>
         </div>
 
         {provider === 'none' && (
@@ -2229,11 +2230,11 @@ function EmailTab({
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Region</Label>
-              <select aria-label="Region"
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              <FormSelect aria-label="Region"
+                className="h-9 w-full"
                 value={sesRegion}
                 onChange={(e) => setSesRegion(e.target.value)}
-              >
+>
                 <option value="us-east-1">US East (N. Virginia)</option>
                 <option value="us-east-2">US East (Ohio)</option>
                 <option value="us-west-2">US West (Oregon)</option>
@@ -2243,7 +2244,7 @@ function EmailTab({
                 <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
                 <option value="ap-southeast-2">Asia Pacific (Sydney)</option>
                 <option value="ap-northeast-1">Asia Pacific (Tokyo)</option>
-              </select>
+              </FormSelect>
             </div>
           </div>
         )}

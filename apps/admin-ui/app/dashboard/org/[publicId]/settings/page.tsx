@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { FormSelect } from '@/components/ui/form-select';
 
 export default function OrganizationSettingsPage() {
   const router = useRouter();
@@ -135,19 +136,19 @@ export default function OrganizationSettingsPage() {
               company or a team.
             </p>
           ) : (
-            <select
+            <FormSelect
               id="org-kind"
               value={kind}
               onChange={(e) => setKind(e.target.value as OrganizationKind)}
               disabled={!canEdit}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
-            >
+              className="h-9 w-full disabled:opacity-60"
+>
               {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
                   {k.label}
                 </option>
               ))}
-            </select>
+            </FormSelect>
           )}
         </div>
 

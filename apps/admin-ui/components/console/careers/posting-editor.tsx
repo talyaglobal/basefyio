@@ -18,6 +18,7 @@ import {
 } from '@/lib/careers-utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -456,7 +457,7 @@ export function PostingEditor({
                 <Input id="posting-compensation" value={form.compensation} maxLength={200} onChange={(e) => set('compensation', e.target.value)} />
               </Field>
               <Field id="posting-closesAt" label="Closes on (optional)" error={errors.closesAt} hint="Hidden from the public page after this date.">
-                <Input id="posting-closesAt" type="date" value={form.closesAt} onChange={(e) => set('closesAt', e.target.value)} />
+                <DateInput id="posting-closesAt" value={form.closesAt} onChange={(v) => set('closesAt', v)} />
               </Field>
             </div>
 

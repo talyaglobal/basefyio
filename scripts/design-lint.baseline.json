@@ -21,6 +21,7 @@
       "raw-hex": 12,
       "emoji": 0,
       "raw-element": 0,
+      "native-select": 0,
       "banned-copy": 0,
       "disable-reason": 0
     },
@@ -43,7 +44,8 @@
       "raw-palette": 293,
       "raw-hex": 92,
       "emoji": 3,
-      "raw-element": 434,
+      "raw-element": 390,
+      "native-select": 0,
       "banned-copy": 0,
       "disable-reason": 0
     },
@@ -67,6 +69,7 @@
       "raw-hex": 0,
       "emoji": 0,
       "raw-element": 0,
+      "native-select": 0,
       "banned-copy": 0,
       "disable-reason": 0
     }
