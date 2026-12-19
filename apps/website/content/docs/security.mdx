@@ -114,6 +114,38 @@ SET LOCAL ROLE service_role;
 INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
 ```
 
+## Data access settings \{#data-access\}
+
+**Settings → Data access** has three switches that decide how the project keys reach your tables. Each saves on its own and applies to tables created **from then on**; tables that already exist keep the grants and the row-level security setting they have.
+
+| Switch | What it does |
+| --- | --- |
+| **Enable the Data API** | The tables of the `public` schema are served over REST with the project keys. Off: the REST endpoints answer `403`; the dashboard, SQL editor, auth and storage keep working. |
+| **Grant API access to new tables automatically** | A new table in `public` is granted to `anon` (read only) and to `authenticated` (read and write), and its sequences to `authenticated`, so the keys can reach it. Row-level security still decides which rows. |
+| **Enable row level security on new tables** | Every new table in `public` starts with row-level security on, so no row is readable through the keys until you add a policy. |
+
+A project that existed before these switches has the Data API and the automatic grant on and row-level security on new tables off. The **New project** dialog shows the values a new project starts with on your server; basefyio recommends turning the automatic grant off and managing grants yourself. **Tighten table grants**, below the switches, takes the privileges that row-level security does not govern (emptying a table, references, triggers) away from `anon` and `authenticated` on existing and new tables; reading and writing rows keeps working.
+
+<Callout tone="warning" label="Views and the automatic grant">
+
+The automatic grant is a default privilege on new *tables and views* of `public`, but the row-level security switch applies to tables only. A view runs with the rights of its owner, so unless it has `security_invoker = true` it reads the tables under it without their policies. With the automatic grant on, a new view without that option can therefore be read by `anon` with the anon key and return rows your policies would hide. Create views with the option, or take them away from the API roles:
+
+```sql
+CREATE VIEW public.open_orders WITH (security_invoker = true) AS
+  SELECT * FROM public.orders WHERE status = 'open';
+
+-- an existing view
+ALTER VIEW public.open_orders SET (security_invoker = true);
+-- or
+REVOKE ALL ON public.open_orders FROM anon, authenticated;
+```
+
+`security_invoker` needs PostgreSQL 15 or newer. The [Advisors](/docs/advisors) page lists this check (`security_definer_view`) and the fix for older servers.
+
+</Callout>
+
+Over the API, `PATCH /api/projects/:id/data-access` takes `{ dataApi?, autoGrantNewTables?, rlsOnNewTables? }` and `POST /api/projects/:id/data-access/tighten` tightens the grants (a dashboard session or a token with `settings:write`).
+
 ## Checklist: importing a schema from Supabase \{#importing-schemas\}
 
 - **`auth.uid()` returns uuid** in projects created since December 2026, so `DEFAULT auth.uid()` and `user_id = auth.uid()` on uuid columns work unchanged. An older project returns text: `user_id = auth.uid()` on a uuid column then fails with `operator does not exist: uuid = text`. While nothing uses it yet, open Database → Policies and choose *Switch to uuid*; otherwise compare with `user_id::text = auth.uid()`. Check with `select pg_typeof(auth.uid())`. Projects imported from Supabase already have the uuid version. A text column compares with `owner_id = auth.uid()::text` in either case.

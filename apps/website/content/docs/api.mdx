@@ -333,7 +333,7 @@ Requires JWT or API key.
 
 ### Importing a CSV, Excel or JSON file
 
-In the dashboard, **Table editor → Import data** creates a table from a file or adds rows to an existing one. The upload endpoints are `POST /projects/:id/data-imports/inspect` (preview and inferred columns) and `POST /projects/:id/data-imports/jobs` (start the import); they need a user token or a personal access token with the `data:write` scope.
+In the dashboard, **Table editor → Import data** creates a table from a file or adds rows to an existing one. The upload endpoints are `POST /api/projects/:id/data-imports/inspect` (preview and inferred columns; answers `400 Missing file` without a file) and `POST /api/projects/:id/data-imports/jobs` (start the import); they need a user token or a personal access token with the `data:write` scope.
 
 Column names are ASCII. Every header is turned into a plain identifier: letters with diacritics are folded to their ASCII base (`şehir` becomes `sehir`, `açıklama` becomes `aciklama`), the name is lowercased, any other character becomes `_`, a leading digit gets a `_` prefix and the name is cut at 63 bytes. Unicode column names are not supported on purpose, so the same name works unquoted in SQL, REST filters and every SDK. A target column name outside `a-z`, `0-9` and `_` in an import plan is answered with `400` ("not a valid column name"). If the file has an `id` column it becomes the primary key, otherwise an auto-numbered `id` is added. A column is marked nullable when the sampled rows hold an empty cell; the *Nullable* checkbox of each column in the preview overrides it.
 
