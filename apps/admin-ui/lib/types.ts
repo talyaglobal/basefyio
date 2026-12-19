@@ -1765,6 +1765,8 @@ export interface MigrationSourcesAvailability {
   firestore: boolean;
   /** Absent from servers that predate the PostgreSQL source. */
   postgres?: boolean;
+  /** Present (true) only while the MongoDB source is on. */
+  mongodb?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1878,6 +1880,51 @@ export interface FirestoreImportRequest {
   teamId: string;
   name: string;
   existingProjectId?: string;
+  proposal: MigrationProposal;
+}
+
+/* ─────────────────── MongoDB migration ─────────────────── */
+
+/** How the source is reached: the connection string (it holds the password) and the database to copy. */
+export interface MongoConnectionInput {
+  /** mongodb:// or mongodb+srv:// */
+  connectionString: string;
+  /** Default: the database in the string's path. */
+  database?: string;
+  /** Explicit opt-in: encrypted, but the server's certificate is not verified (self-signed servers). */
+  trustCertificate?: boolean;
+  /** PEM of the server's CA, up to 16 KB. */
+  caCertificate?: string;
+}
+
+export interface MongoValidateResult {
+  valid: true;
+  /** The hosts, or the cluster name with " (SRV)". */
+  host: string;
+  database: string;
+  user: string;
+  /** "host:port" of the member read from. */
+  member: string;
+  kind: 'replica set member' | 'sharded cluster router' | 'standalone server';
+  /** For example "MongoDB 7.0.14". */
+  version: string;
+  sizeBytes: number | null;
+  maxSourceBytes: number | null;
+  tooLarge: boolean;
+  collectionCount: number;
+  estimatedDocuments: number | null;
+  /** The collections in the shape the other document source lists them (kind is always "collection"). */
+  collections: FirestoreCollectionInfo[];
+  proposal: MigrationProposal;
+  canWrite: boolean;
+  writeWarning?: string;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
+export interface MongoImportRequest extends MongoConnectionInput {
+  teamId: string;
+  name: string;
   proposal: MigrationProposal;
 }
 

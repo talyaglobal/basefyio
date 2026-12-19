@@ -99,6 +99,9 @@ import type {
   PostgresValidateRequest,
   PostgresValidateResult,
   PostgresImportRequest,
+  MongoConnectionInput,
+  MongoValidateResult,
+  MongoImportRequest,
   SupabaseValidateResult,
   RepairImportKeysRequest,
   PrimaryKeyRepairSummary,
@@ -1772,6 +1775,20 @@ export const api = {
     /** Start a PostgreSQL copy; status, events and cancel are the import-job routes. */
     importFromPostgres(data: PostgresImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/postgres', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a MongoDB connection (held in memory only) and get the collections and the proposal. */
+    validateMongo(input: MongoConnectionInput, teamId: string) {
+      return request<MongoValidateResult>('/projects/migrate/mongodb/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start the copy of an approved MongoDB proposal; status, events and cancel are the import-job routes. */
+    importFromMongo(data: MongoImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/mongodb', {
         method: 'POST',
         body: JSON.stringify(data),
       });
