@@ -1,5 +1,6 @@
 'use client';
 
+import { setTabOrgName } from '@/lib/tab-title';
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -57,6 +58,12 @@ export default function OrganizationLayout({ children }: { children: React.React
   useEffect(() => {
     void load();
   }, [load, refreshKey]);
+
+  // The organization's name goes into the browser tab title (feedback #87).
+  useEffect(() => {
+    setTabOrgName(organization?.name ?? null);
+    return () => setTabOrgName(null);
+  }, [organization?.name]);
 
   // Off means these pages do not exist yet; the team pages carry on.
   useEffect(() => {
