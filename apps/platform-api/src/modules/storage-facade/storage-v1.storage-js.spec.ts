@@ -1069,7 +1069,14 @@ describe('buckets', () => {
     expect((created.error as StorageApiError).statusCode).toBe('403');
     expect(store.buckets.has('x-y-z')).toBe(false);
     expect(((await anon().listBuckets()).error as StorageApiError).statusCode).toBe('403');
-    expect((await user('alice').listBuckets()).data?.map((b) => b.name)).toEqual(['docs', 'public-docs']);
+  });
+
+  it('an end user sees the public buckets only; a private one answers like a missing one (#546)', async () => {
+    expect((await user('alice').listBuckets()).data?.map((b) => b.name)).toEqual(['public-docs']);
+    expect((await user('alice').getBucket('public-docs')).data?.id).toBe('public-docs');
+    expect(((await user('alice').getBucket('docs')).error as StorageApiError).statusCode).toBe('404');
+    expect(((await user('alice').getBucket('no-such-bucket')).error as StorageApiError).statusCode).toBe('404');
+    expect((await service().listBuckets()).data?.map((b) => b.name)).toEqual(['docs', 'public-docs']);
   });
 });
 

@@ -18,12 +18,22 @@ export const RESERVED_BUCKET_SEGMENTS = new Set(['public', 'sign', 'upload', 'au
 export function normaliseKey(raw: unknown): string {
   const key = String(raw ?? '').replace(/^\/+/, '').replace(/\/+/g, '/');
   if (!key || key.endsWith('/')) throw StorageFacadeError.invalid('Invalid object key');
-  if (key.split('/').some((seg) => seg === '..' || seg === '.') || key.includes('\0')) {
+  // The store also reads a backslash as a separator and ignores spaces around a segment (`..\x`, #552).
+  if (key.split(/[/\\]/).some((seg) => seg.trim() === '..' || seg.trim() === '.') || key.includes('\0')) {
     throw StorageFacadeError.invalid('Invalid object key');
   }
   if (Buffer.byteLength(key, 'utf8') > MAX_KEY_BYTES) {
     throw StorageFacadeError.invalid(`Object key longer than ${MAX_KEY_BYTES} bytes`);
   }
+  return key;
+}
+
+/**
+ * A key a new object is written to: {@link normaliseKey}, and no backslash (#552). A key that already holds one stays
+ * readable through normaliseKey; the store refuses new ones with an error that would surface as a 500.
+ */
+export function newObjectKey(key: string): string {
+  if (key.includes('\\')) throw StorageFacadeError.invalid('Invalid object key: a new object key must not contain backslashes');
   return key;
 }
 

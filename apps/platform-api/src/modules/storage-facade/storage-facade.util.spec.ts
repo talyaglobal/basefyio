@@ -4,6 +4,7 @@ import {
   contentDisposition,
   decodeUserMetadata,
   metadataFromStat,
+  newObjectKey,
   normaliseKey,
   objectInfo,
   parseRange,
@@ -20,6 +21,17 @@ describe('normaliseKey', () => {
     for (const bad of ['', '/', 'a/../b', '../x', 'a/./b', 'a\0b', 'folder/']) {
       expect(() => normaliseKey(bad)).toThrow(StorageFacadeError);
     }
+  });
+  it('refuses traversal with a backslash or spaces as the store reads it (#552)', () => {
+    for (const bad of ['..\\x.txt', 'a\\..\\b', 'a/ .. /b', 'a\\.\\b']) {
+      expect(() => normaliseKey(bad)).toThrow(StorageFacadeError);
+    }
+    expect(normaliseKey('a\\b.txt')).toBe('a\\b.txt');
+    expect(normaliseKey('a..b/c.txt')).toBe('a..b/c.txt');
+  });
+  it('newObjectKey refuses any backslash in a key a new object is written to (#552)', () => {
+    expect(() => newObjectKey('a\\b.txt')).toThrow(StorageFacadeError);
+    expect(newObjectKey('a/b.txt')).toBe('a/b.txt');
   });
   it('caps the length at 1024 bytes', () => {
     expect(() => normaliseKey('x'.repeat(1025))).toThrow(/1024/);

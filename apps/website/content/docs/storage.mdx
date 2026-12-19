@@ -34,9 +34,10 @@ await bf.storage.createBucket('avatars')
 // Create a PUBLIC bucket
 await bf.storage.createBucket('assets', { public: true })
 
-// List all buckets
+// List all buckets (service key or dashboard session)
 const { data: buckets } = await bf.storage.listBuckets()
 // [{ name, public, objectCount, totalSize, createdAt, fileSizeLimit, allowedMimeTypes }]
+// With a signed-in end user's token: the public buckets only, without objectCount and totalSize
 
 // Change visibility (public ↔ private)
 await bf.storage.updateBucket('avatars', { public: true })
@@ -242,7 +243,7 @@ All routes are under `{{API_URL}}/api/projects/:projectId/storage` and require y
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/buckets` | List buckets |
+| GET | `/buckets` | List buckets. The service key and dashboard members get every bucket with `objectCount` and `totalSize`; an end-user token gets the public buckets only, without counts or sizes |
 | POST | `/buckets` | Create bucket `{ name, public, accessRule, fileSizeLimit, allowedMimeTypes }`. A private bucket starts with the `owner-only` access rule unless `accessRule` names another (`authenticated-read`, `public-read`, or `default` for no rule) |
 | PATCH | `/buckets/:bucket` | Visibility and upload limits `{ public, fileSizeLimit, allowedMimeTypes }`; send at least one, unknown fields answer 400 |
 | DELETE | `/buckets/:bucket` | Delete bucket |
@@ -257,6 +258,8 @@ All routes are under `{{API_URL}}/api/projects/:projectId/storage` and require y
 | POST | `/buckets/:bucket/objects/copy` | Copy one object `{ source, destination }` (404 missing source, 409 existing destination) |
 | POST | `/buckets/:bucket/objects/rename` | Rename one object `{ source, destination }` |
 | DELETE | `/buckets/:bucket/objects` | Delete `{ paths }`; the count is of objects that existed |
+
+An object path must not be empty, contain NUL characters or `.`/`..` segments (a backslash counts as a separator), or be longer than 1024 bytes; the path of a new object must not contain backslashes. Every route above answers `400` with this rule for a path that breaks it.
 
 ## S3 access keys
 

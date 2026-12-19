@@ -691,6 +691,52 @@ describe("move, copy, rename and the signed URL: input and existence", () => {
   });
 });
 
+describe('object paths the store refuses answer 400 with the path rule (#552)', () => {
+  const longPath = 'a'.repeat(1100);
+  const file = { path: '/spool/abc.part', size: 4, mimetype: 'text/plain', originalname: 'x.txt' } as any;
+
+  it('upload refuses backslashes and over-long paths, removes the spool file and never asks the store', async () => {
+    for (const path of ['..\\qa-pub\\x.txt', 'a\\b.txt', longPath]) {
+      const { storage, controller } = deps();
+      removeSpooled.mockClear();
+      const err = await controller.uploadObject('p1', 'docs', path, file, dashboardReq, user).catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.message).toMatch(/1024 bytes/);
+      expect(storage.statObjectIn).not.toHaveBeenCalled();
+      expect(storage.uploadObjectStream).not.toHaveBeenCalled();
+      expect(removeSpooled).toHaveBeenCalledWith('/spool/abc.part');
+    }
+  });
+
+  it('signed URL, delete, move, copy and rename refuse them before any access or store call', async () => {
+    const { storage, access, controller } = deps();
+    for (const path of ['..\\qa-pub\\x.txt', longPath]) {
+      await expect(controller.getPresignedUrl('p1', 'b', path, '600', serviceReq, undefined)).rejects.toThrow(BadRequestException);
+      await expect(controller.deleteObjects('p1', 'b', { paths: [path] }, serviceReq, undefined)).rejects.toThrow(BadRequestException);
+      await expect(controller.moveObjects('p1', 'b', { sources: [path], destFolder: '' }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(controller.moveObjects('p1', 'b', { sources: ['a.txt'], destFolder: path }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(controller.copyObject('p1', 'b', { source: path, destination: 'b.txt' }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(controller.renameObject('p1', 'b', { source: 'a.txt', destination: path }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+    }
+    await expect(controller.copyObject('p1', 'b', { source: 'a.txt', destination: 'c\\d.txt' }, serviceReq, undefined)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(storage.statObjectIn).not.toHaveBeenCalled();
+    expect(access.assertCanModifyAll).not.toHaveBeenCalled();
+    for (const fn of ['getPresignedUrl', 'deleteObjects', 'moveObjects', 'copyObject', 'moveObject'] as const) {
+      expect(storage[fn]).not.toHaveBeenCalled();
+    }
+  });
+});
+
 describe('withoutFolderName (#168)', () => {
   it('drops the empty name of a folder entry and leaves files alone', () => {
     expect(withoutFolderName({ name: '', prefix: 'avatars/', size: 0 })).toEqual({ prefix: 'avatars/', size: 0 });
