@@ -40,6 +40,8 @@ export interface ComputePlacementContext {
   planDisplayName: string;
   /** The region has a host declared to have room for dedicated databases. */
   regionHasCapacity: boolean;
+  /** Sizes that do not fit the compute budget right now; empty or absent: all fit. */
+  fullTiers?: readonly ComputeTierId[];
 }
 
 /**
@@ -56,8 +58,13 @@ export function computeTierRefusal(tier: ComputeTierId, ctx: ComputePlacementCon
   if (!ctx.planDedicated) {
     return `Dedicated compute is not available on the ${ctx.planDisplayName} plan`;
   }
+  if (ctx.fullTiers?.includes(tier)) return DEDICATED_AT_CAPACITY_MESSAGE;
   return null;
 }
+
+/** The 400 for a size that is offered but has no room right now. */
+export const DEDICATED_AT_CAPACITY_MESSAGE =
+  'This compute size is at capacity right now. Choose a smaller size or Shared compute, or contact support.';
 
 /** The 400 for a dedicated size while no host can run one. */
 export const DEDICATED_NOT_AVAILABLE_MESSAGE =
@@ -104,7 +111,9 @@ export function computeOptionsFor(ctx: ComputePlacementContext): ComputeOptions 
       ? 'Coming soon'
       : !ctx.planDedicated
         ? 'Pro and above'
-        : null;
+        : ctx.fullTiers?.includes(id)
+          ? 'At capacity, contact us'
+          : null;
     tiers.push({ id, label: row.name, vcpu: row.vcpu, memoryGb: row.memoryGb, available: reason === null, reason });
   }
   return {

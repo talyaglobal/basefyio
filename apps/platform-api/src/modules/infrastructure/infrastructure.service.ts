@@ -18,7 +18,16 @@ import {
 import { randomBytes } from 'crypto';
 import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from './dedicated-db-driver';
 import { ComputeJobsService } from './compute/compute-jobs.service';
-import { dedicatedDbDriver } from './compute/compute-settings';
+import { computeOpenToTeam, dedicatedDbDriver } from './compute/compute-settings';
+import type { ComputeTierId } from '../projects/project-compute';
+
+/** Where a team may place a dedicated size right now. */
+export interface DedicatedPlacement {
+  /** Dedicated sizes are offered to this team at all (host or cluster, switches, canary list). */
+  regionHasCapacity: boolean;
+  /** Sizes that do not fit the compute budget now (kubernetes driver only). */
+  full: ComputeTierId[];
+}
 import { KubernetesJobDriver } from './compute/kubernetes-job-driver';
 
 interface ProvisionMinioOptions {
@@ -155,6 +164,19 @@ export class InfrastructureService implements OnModuleInit {
       this.config.get<boolean>('docker.dedicatedDbEnabled') === true &&
       this.driver().isAvailable()
     );
+  }
+
+  /**
+   * What `compute-options` and create offer this team. Docker driver: exactly the old rule.
+   * Kubernetes driver: additionally the team must be on COMPUTE_CANARY_TEAMS or COMPUTE_PUBLIC
+   * must be on; with both unset nobody is offered a dedicated size.
+   */
+  async dedicatedPlacement(teamId: string): Promise<DedicatedPlacement> {
+    const enabled = this.isDedicatedDbEnabled();
+    if (!enabled) return { regionHasCapacity: false, full: [] };
+    if (this.driver().name !== 'kubernetes') return { regionHasCapacity: true, full: [] };
+    if (!computeOpenToTeam(teamId)) return { regionHasCapacity: false, full: [] };
+    return { regionHasCapacity: true, full: [] };
   }
 
   // ── Provision Dedicated Postgres ─────────────────────

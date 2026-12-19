@@ -480,10 +480,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     const computeTier: ComputeTierId = branch ? 'shared' : (dto.computeTier ?? 'shared');
     if (computeTier !== 'shared') {
       const dedicatedPlan = await this.quota.getTeamPlan(dto.teamId);
+      // The team's own placement, decided here: the client's choice is never trusted.
+      const placement = await this.infra.dedicatedPlacement(dto.teamId);
       const refusal = computeTierRefusal(computeTier, {
         planDedicated: dedicatedPlan?.dedicatedDb === true,
         planDisplayName: dedicatedPlan?.displayName ?? 'Free',
-        regionHasCapacity: this.infra.isDedicatedDbEnabled(),
+        regionHasCapacity: placement.regionHasCapacity,
+        fullTiers: placement.full,
       });
       if (refusal) throw new BadRequestException(refusal);
     }
@@ -2664,10 +2667,12 @@ export class ProjectsService implements OnApplicationBootstrap {
   async computeOptions(teamId: string, userId: string): Promise<ComputeOptions> {
     await this.assertTeamMember(teamId, userId);
     const plan = await this.quota.getTeamPlan(teamId);
+    const placement = await this.infra.dedicatedPlacement(teamId);
     return computeOptionsFor({
       planDedicated: plan?.dedicatedDb === true,
       planDisplayName: plan?.displayName ?? 'Free',
-      regionHasCapacity: this.infra.isDedicatedDbEnabled(),
+      regionHasCapacity: placement.regionHasCapacity,
+      fullTiers: placement.full,
     });
   }
 

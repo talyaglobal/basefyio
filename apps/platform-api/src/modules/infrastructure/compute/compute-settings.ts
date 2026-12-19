@@ -13,6 +13,10 @@
  *                          `inline`: the API process also runs the worker. Tests only, and only
  *                          together with DEDICATED_DB_DRIVER=kubernetes.
  *  - DEDICATED_DB_ENABLED  unchanged: whether a dedicated size may be chosen at all.
+ *  - COMPUTE_CANARY_TEAMS  kubernetes driver only: team ids (comma separated) offered dedicated
+ *                          sizes while COMPUTE_PUBLIC is off. Empty (default): nobody.
+ *  - COMPUTE_PUBLIC        kubernetes driver only: `on` offers them to every team whose plan
+ *                          includes one. Off by default.
  *
  * Read on every call, so a ConfigMap change applies without a build.
  */
@@ -35,6 +39,25 @@ export function computeWorkerMode(env: Env = process.env): ComputeWorkerMode {
 /** Whether this API process runs compute jobs itself (tests only: both switches must say so). */
 export function inlineComputeWorker(env: Env = process.env): boolean {
   return computeWorkerMode(env) === 'inline' && dedicatedDbDriver(env) === 'kubernetes';
+}
+
+/** The canary list: team ids from COMPUTE_CANARY_TEAMS, comma separated. */
+export function computeCanaryTeams(env: Env = process.env): Set<string> {
+  return new Set(
+    (env.COMPUTE_CANARY_TEAMS || '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean),
+  );
+}
+
+export function computePublic(env: Env = process.env): boolean {
+  return /^(on|true|1|yes)$/i.test((env.COMPUTE_PUBLIC || '').trim());
+}
+
+/** Whether the kubernetes driver may offer dedicated sizes to this team (public, or on the canary list). */
+export function computeOpenToTeam(teamId: string, env: Env = process.env): boolean {
+  return computePublic(env) || (!!teamId && computeCanaryTeams(env).has(teamId));
 }
 
 const intFrom = (env: Env, name: string, fallback: number) => {
