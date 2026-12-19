@@ -1,4 +1,4 @@
-import { completeChat, verifyKey, DEFAULT_MODELS, AiProviderError, redactSecrets } from './ai-provider';
+import { completeChat, verifyKey, DEFAULT_MODELS, AiProviderError, redactSecrets, sseData, streamChat, StreamPiece } from './ai-provider';
 
 const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
 
@@ -93,5 +93,136 @@ describe('redactSecrets', () => {
     expect(redactSecrets('bad key sk-ant-api03-abcDEF123 and AIzaSyA1b2C3d4E5')).not.toMatch(/abcDEF123|A1b2C3d4E5/);
     expect(redactSecrets('Incorrect API key provided: sk-proj-abc***xyz')).not.toContain('abc***xyz');
     expect(redactSecrets('the token my-custom-key-9999 failed', 'my-custom-key-9999')).toBe('the token [key] failed');
+  });
+});
+
+/** A streamed response body that hands out the given chunks one by one. */
+function body(chunks: string[]): ReadableStream<Uint8Array> {
+  const enc = new TextEncoder();
+  let i = 0;
+  return new ReadableStream({
+    pull(c) {
+      if (i < chunks.length) c.enqueue(enc.encode(chunks[i++]));
+      else c.close();
+    },
+  });
+}
+const sse = (chunks: string[], status = 200) =>
+  Promise.resolve(new Response(body(chunks), { status, headers: { 'content-type': 'text/event-stream' } }));
+async function all<T>(gen: AsyncGenerator<T>): Promise<T[]> {
+  const out: T[] = [];
+  for await (const x of gen) out.push(x);
+  return out;
+}
+const INPUT = {
+  apiKey: 'sk-ant-1234567',
+  messages: [
+    { role: 'system' as const, content: 'be brief' },
+    { role: 'user' as const, content: 'hello' },
+  ],
+  maxTokens: 100,
+  temperature: 0.3,
+};
+
+describe('sseData', () => {
+  it('joins data lines per event and handles \\r\\n, \\r and splits across chunks', async () => {
+    const out = await all(sseData(body(['data: a\r', '\n\r\n: ping\n\nev', 'ent: x\ndata: b\ndata:c\r\r', 'data: tail'])));
+    expect(out).toEqual(['a', 'b\nc', 'tail']);
+  });
+
+  it('cancels the body when the reader stops early', async () => {
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(c) {
+        c.enqueue(new TextEncoder().encode('data: 1\n\n'));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    for await (const d of sseData(stream)) {
+      expect(d).toBe('1');
+      break;
+    }
+    expect(cancelled).toBe(true);
+  });
+});
+
+describe('streamChat', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('streams Claude text deltas and reports the token counts from message_start and message_delta', async () => {
+    const f = jest.spyOn(global, 'fetch').mockImplementation(() =>
+      sse([
+        'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":21,"output_tokens":1}}}\n\n',
+        'event: content_block_delta\ndata: {"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}\n\nevent: content_block_delta\ndata: {"type":"content_bl',
+        'ock_delta","delta":{"type":"text_delta","text":"lo"}}\n\n',
+        'event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":6}}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n',
+      ]),
+    );
+    const out = await all(streamChat({ ...INPUT, provider: 'claude' }));
+    expect(out).toEqual<StreamPiece[]>([
+      { type: 'text', text: 'Hel' },
+      { type: 'text', text: 'lo' },
+      { type: 'usage', inputTokens: 21, outputTokens: 6 },
+    ]);
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.anthropic.com/v1/messages');
+    const sent = JSON.parse(init.body as string);
+    expect(sent).toMatchObject({ model: DEFAULT_MODELS.claude, stream: true, system: 'be brief', max_tokens: 100 });
+    expect(sent.temperature).toBeUndefined();
+  });
+
+  it('streams Gemini from streamGenerateContent with the key in a header, skipping thought parts', async () => {
+    const f = jest.spyOn(global, 'fetch').mockImplementation(() =>
+      sse([
+        'data: {"candidates":[{"content":{"parts":[{"text":"hmm","thought":true},{"text":"A"}]}}],"usageMetadata":{"promptTokenCount":8,"candidatesTokenCount":1}}\r\n\r\n',
+        'data: {"candidates":[{"content":{"parts":[{"text":"B"}]}}],"usageMetadata":{"promptTokenCount":8,"candidatesTokenCount":2,"thoughtsTokenCount":3}}\r\n\r\n',
+      ]),
+    );
+    const out = await all(streamChat({ ...INPUT, apiKey: 'AIza1234567', provider: 'gemini', model: 'gemini-x' }));
+    expect(out).toEqual([{ type: 'text', text: 'A' }, { type: 'text', text: 'B' }, { type: 'usage', inputTokens: 8, outputTokens: 5 }]);
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-x:streamGenerateContent?alt=sse');
+    expect(url).not.toContain('AIza');
+    expect(init.headers).toMatchObject({ 'x-goog-api-key': 'AIza1234567' });
+  });
+
+  it('turns an HTTP error, an in-stream error and a refusal into AiProviderError, without the key', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(() =>
+      Promise.resolve(new Response(JSON.stringify({ error: { message: 'invalid x-api-key sk-ant-1234567' } }), { status: 401 })),
+    );
+    const e1 = await all(streamChat({ ...INPUT, provider: 'claude' })).catch((e) => e);
+    expect(e1).toBeInstanceOf(AiProviderError);
+    expect(e1).toMatchObject({ kind: 'invalid_key', status: 401 });
+    expect(e1.message).not.toContain('sk-ant-1234567');
+
+    jest.spyOn(global, 'fetch').mockImplementation(() => sse(['data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}\n\n']));
+    await expect(all(streamChat({ ...INPUT, provider: 'claude' }))).rejects.toThrow(/Overloaded/);
+
+    jest.spyOn(global, 'fetch').mockImplementation(() => sse(['data: {"type":"message_delta","delta":{"stop_reason":"refusal"}}\n\n']));
+    await expect(all(streamChat({ ...INPUT, provider: 'claude' }))).rejects.toMatchObject({ kind: 'refused' });
+  });
+
+  it('passes the caller abort to fetch and rethrows it as an abort, not a provider error', async () => {
+    const ac = new AbortController();
+    let seen: AbortSignal | undefined;
+    jest.spyOn(global, 'fetch').mockImplementation((_u, init) => {
+      seen = (init as RequestInit).signal as AbortSignal;
+      const stream = new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(new TextEncoder().encode('data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"x"}}\n\n'));
+          seen!.addEventListener('abort', () => c.error(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+        },
+      });
+      return Promise.resolve(new Response(stream, { status: 200 }));
+    });
+    const gen = streamChat({ ...INPUT, provider: 'claude', signal: ac.signal });
+    expect((await gen.next()).value).toEqual({ type: 'text', text: 'x' });
+    ac.abort();
+    expect(seen!.aborted).toBe(true);
+    const err = await gen.next().catch((e) => e);
+    expect(err).not.toBeInstanceOf(AiProviderError);
+    expect(err.name).toBe('AbortError');
   });
 });

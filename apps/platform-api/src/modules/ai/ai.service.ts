@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
-import { completeChat, completeChatDetailed, redactSecrets } from './ai-provider';
+import { completeChat, completeChatDetailed, redactSecrets, streamChat } from './ai-provider';
 import { AiUsageService } from './ai-usage.service';
 import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -428,12 +428,11 @@ export class AiService {
   /**
    * Stream a prepared prompt from the model as text deltas. `signal` is the
    * browser's connection: when it closes (Stop, tab closed, route change) the
-   * upstream request is aborted, so no tokens are generated for nobody.
+   * upstream request is aborted, so the model stops generating tokens.
    *
-   * The platform key and a project's own OpenAI key stream through the
-   * OpenAI SDK. A project's Gemini or Claude key does not stream here: it gets
-   * one plain completion (completeChat, same signal), sent as a single delta
-   * and then done, so the v2 panel works the same with every provider.
+   * The platform OpenAI key and a project's own OpenAI key stream through the
+   * OpenAI SDK; Claude (platform or project key) and a project's Gemini key
+   * stream through streamChat. Same provider, model and limits as POST /ai/chat.
    *
    * Never throws: a model failure becomes one `error` event; an abort ends the
    * stream quietly with `aborted`.
@@ -453,43 +452,40 @@ export class AiService {
     }
     const { own, platformClaude } = prepared;
     try {
-      if (platformClaude) {
-        // Claude on the platform key: one plain completion sent as a single delta, like a project's own Claude key.
-        const res = await completeChatDetailed({
-          provider: 'claude',
-          apiKey: platformClaude.apiKey,
-          model: platformClaude.model,
+      // Claude (platform key or the project's own) and Gemini stream over their own SSE endpoints.
+      const viaFetch = platformClaude
+        ? { provider: 'claude' as const, apiKey: platformClaude.apiKey, model: platformClaude.model }
+        : own && own.provider !== 'openai'
+          ? { provider: own.provider, apiKey: own.apiKey, model: own.model }
+          : null;
+      if (viaFetch) {
+        let usage: { inputTokens: number; outputTokens: number } | null = null;
+        for await (const piece of streamChat({
+          ...viaFetch,
           messages: prepared.messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
           maxTokens: MODEL_PARAMS.max_tokens,
           temperature: MODEL_PARAMS.temperature,
           signal,
-        });
-        await this.meterPlatformCall(prepared, res);
+        })) {
+          if (signal.aborted) break;
+          if (piece.type === 'usage') usage = piece;
+          else if (piece.text) yield { type: 'delta', text: piece.text };
+        }
+        // As with OpenAI below: only a stream that ran to its end carries the provider's token counts.
+        if (platformClaude && usage && !signal.aborted) {
+          await this.meterPlatformCall(prepared, { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens });
+        }
         if (signal.aborted) {
           yield { type: 'aborted' };
           return;
         }
-        if (res.text) yield { type: 'delta', text: res.text };
         yield { type: 'done' };
         return;
       }
       const client = this.openAiClientFor(own);
       if (!client) {
-        const reply = await completeChat({
-          provider: own!.provider,
-          apiKey: own!.apiKey,
-          model: own!.model,
-          messages: prepared.messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
-          maxTokens: MODEL_PARAMS.max_tokens,
-          temperature: MODEL_PARAMS.temperature,
-          signal,
-        });
-        if (signal.aborted) {
-          yield { type: 'aborted' };
-          return;
-        }
-        if (reply) yield { type: 'delta', text: reply };
-        yield { type: 'done' };
+        // No model to call (no platform key and no project key); prepareChat normally answers this itself.
+        yield { type: 'error', message: 'Error: the AI assistant is not configured on this platform' };
         return;
       }
       const stream = await client.chat.completions.create(
