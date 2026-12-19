@@ -50,7 +50,10 @@ link and therefore accept the anon key as `?apikey=`.
 
 Refresh tokens are single-use (rotation with reuse detection: a used token is refused) on projects
 created from release 5.4.6 on; older projects keep reusable tokens until Authentication → Policies →
-single-use refresh tokens is turned on. New projects also start with brute-force protection on and a
+single-use refresh tokens is turned on. With single-use tokens, a token presented again within 10
+seconds of its rotation gets the same new pair (two tabs refreshing at once both stay signed in);
+presented later, it is treated as a stolen token: the refresh is refused and the whole session ends,
+including its other refresh and access tokens, so the user signs in again. New projects also start with brute-force protection on and a
 `minPasswordLength` of 8.
 
 ## Tokens
@@ -297,7 +300,7 @@ password) before joining them.
 
 `POST signout` ends the session's tokens on the server. When the request carries the user's access
 token (`scope: "local"` without a refresh token, `others` or `global`), the access tokens of the
-sessions it ends are refused at once on the REST API and for new realtime streams (401
+sessions it ends are refused at once on the REST API, by the auth endpoints that take a user token next to the secret key, and for new realtime streams (401
 `Invalid or expired access token`) instead of working until they expire; after `global`, every access
 token the user held before the sign-out is refused, and tokens from a new sign-in work. Revoking a
 session or signing a user out from the dashboard does the same. A sign-out with only a refresh token

@@ -73,6 +73,7 @@ project's id shows up at once. Usage is always counted against the key's project
 
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
+| GET | `/api/rest/v1/` | secret key | the OpenAPI (Swagger 2.0) description of the tables and views, as PostgREST serves it |
 | GET | `/api/rest/v1/:table` | anon | select rows |
 | POST | `/api/rest/v1/:table` | anon | insert one row or an array of rows |
 | PATCH | `/api/rest/v1/:table` | anon | update the rows matched by the filters |
@@ -120,10 +121,29 @@ asked for); the status is 206 when the page is a strict subset of the total, 200
 `HEAD` runs the count only. `Accept: application/vnd.pgrst.object+json` (`.single()`) returns
 one object, or 406 `PGRST116` when the query matched zero or several rows. A `Range: 0-9`
 header pages like `offset`/`limit`. `Accept-Profile` / `Content-Profile` choose the schema (see
-[Exposed schemas](#exposed-schemas)); `text/csv`, GeoJSON and `vnd.pgrst.plan` are not served (406 `PGRST107`). In this
+[Exposed schemas](#exposed-schemas)); GeoJSON and `vnd.pgrst.plan` are not served (406 `PGRST107`), and `text/csv`
+only on reads (see [CSV](#csv)). In this
 dialect `order=col` without `nullsfirst`/`nullslast` follows Postgres (ASC NULLS LAST / DESC
 NULLS FIRST), which is what `.order()` expects; the platform dialect keeps its original
 default (ASC NULLS FIRST / DESC NULLS LAST).
+
+### CSV
+
+A table read with `Accept: text/csv` (postgrest-js `.csv()`) answers `text/csv; charset=utf-8` in
+both dialects: a header line with the column names, then one line per row (RFC 4180 quoting). NULL
+is an empty field, `true`/`false` are written as such, timestamps as ISO 8601 and JSON or array
+columns as their JSON text. No rows, empty body. When `Accept` lists several types, the first one
+served wins (`application/json, text/csv` is JSON). Writes and `rpc` answer JSON only; `Accept:
+text/csv` there is 406 `PGRST107` in the PostgREST dialect.
+
+### OpenAPI description
+
+`GET /api/rest/v1/` with the **secret key** answers `application/openapi+json`: a Swagger 2.0
+document with one definition per table or view the key's role can use (columns with their Postgres
+type in `format`, `required` for NOT NULL columns without a default, primary keys marked `<pk/>`) and
+the read, insert, update and delete operations of each, as PostgREST serves it. `Accept-Profile`
+chooses an exposed schema. Functions (`/rpc/…`) are not described yet. The anon key gets 403: the
+document lists every table name, which a public key should not reveal.
 
 ### Exposed schemas
 
@@ -220,7 +240,8 @@ DELETE /api/rest/v1/todos?id=eq.7
   `ON CONFLICT (<on_conflict columns, else the primary key>) DO UPDATE SET …` (or `DO NOTHING`);
   a table with no primary key needs `on_conflict=` (400 otherwise). It runs under the caller's
   role, so row-level security applies.
-- A read whose `Accept` header excludes JSON (for example `text/csv`) is 406; only JSON is served.
+- A read whose `Accept` header excludes JSON and CSV (for example `application/geo+json`) is 406;
+  `text/csv` is served on reads (see [CSV](#csv)).
 - A `bigint` column is a JSON number while it is a safe integer, as it already is inside an
   embedded row, and a string beyond 2^53 where a number would lose digits.
 - A JSON-path column is named after its last key: `select=meta->>color` returns `{ "color": … }`.

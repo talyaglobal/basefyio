@@ -29,12 +29,15 @@ import {
   parseRangeHeader,
   rangeStatus,
   requestedProfile,
+  rowsToCsv,
+  wantsCsv,
   wantsObject,
 } from './postgrest/compat';
 import { PostgrestCompatFilter } from './postgrest/compat.filter';
 import { PostgrestHttpError, notAcceptableObject, postgrestBody } from './postgrest/errors';
 import { MAX_REST_ROWS } from './postgrest/parser';
 import { chooseProfile, exposedProfiles } from './postgrest/exposed-schemas';
+import { buildOpenApi } from './postgrest/openapi';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 
 /** Query keys of a GET rpc that are never function arguments. */
@@ -56,6 +59,33 @@ const RPC_QUERY_RESERVED = new Set(['select', 'order', 'limit', 'offset', 'apike
 export class PublicApiController {
   constructor(private readonly publicApi: PublicApiService) {}
 
+  /**
+   * `GET /rest/v1/`: the OpenAPI (Swagger 2.0) description of the tables and views, as PostgREST
+   * serves it (#442). Secret key only: it lists every table, so a public (anon) key does not get it.
+   */
+  @Get()
+  async openApi(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const payload = this.getPayload(req);
+    if (payload.role !== 'service') {
+      const message = 'The OpenAPI description of the REST API is served to the secret (service) key only.';
+      if (this.compat(req)) throw new PostgrestHttpError(403, postgrestBody('42501', message, null, 'Send the secret key as apikey.'));
+      throw new ForbiddenException(message);
+    }
+    const choice = this.profile(req);
+    if (!choice.ok) {
+      throw new PostgrestHttpError(406, postgrestBody('PGRST106', choice.message, null, null));
+    }
+    const ctx = this.buildCtx(payload, false, req);
+    if (choice.schema !== 'public') ctx.schema = choice.schema;
+    const columns = await this.publicApi.openApiColumns(payload.projectId, ctx);
+    const forwardedHost = String(req.headers['x-forwarded-host'] ?? '').split(',')[0].trim();
+    const host = forwardedHost || String(req.headers.host ?? '');
+    const proto = String(req.headers['x-forwarded-proto'] ?? req.protocol ?? 'https').split(',')[0].trim();
+    const basePath = (req.originalUrl || req.url || '/').split('?')[0].replace(/\/+$/, '') || '/';
+    res.type('application/openapi+json; charset=utf-8');
+    return buildOpenApi(columns, { host: host || undefined, basePath, schemes: [proto === 'http' ? 'http' : 'https'] });
+  }
+
   @Get(':table')
   async select(
     @Param('table') table: string,
@@ -67,21 +97,26 @@ export class PublicApiController {
     const payload = this.getPayload(req);
     // Said on every read so a client that asked for more learns the ceiling.
     res.setHeader('X-Max-Rows', String(MAX_REST_ROWS));
+    // `Accept: text/csv` reads the rows as CSV in both dialects (#442).
+    const csv = wantsCsv(accept) && req.method !== 'HEAD';
     if (!this.compat(req)) {
-      // Only JSON is served; CSV and the rest are refused, not answered in JSON.
-      if (!acceptSupported(accept)) {
+      // JSON or CSV; the rest is refused, not answered in JSON.
+      if (!acceptSupported(accept, { csv: true })) {
         throw new NotAcceptableException(
-          `None of these media types are available: ${accept}. Only application/json is served.`,
+          `None of these media types are available: ${accept}. Only application/json and text/csv are served.`,
         );
       }
       // `Prefer: count=none` skips the total, which on a large table costs more than the page (#186).
-      const skipCount = /(^|[\s,;])count=none\b/i.test(prefer ?? '');
-      return this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, false, req), skipCount);
+      const skipCount = /(^|[\s,;])count=none\b/i.test(prefer ?? '') || csv;
+      const out = await this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, false, req), skipCount);
+      if (!csv) return out;
+      res.type('text/csv; charset=utf-8');
+      return rowsToCsv(out.data);
     }
 
-    this.assertCompatHeaders(req, accept);
+    this.assertCompatHeaders(req, accept, { csv: true });
     const p = parsePrefer(prefer);
-    const single = wantsObject(accept);
+    const single = !csv && wantsObject(accept);
     const head = req.method === 'HEAD';
     const r = await this.publicApi.select(
       payload.projectId,
@@ -95,6 +130,10 @@ export class PublicApiController {
     const n = head ? this.headPageSize(req, r.total, r.offset) : r.rows.length;
     res.setHeader('Content-Range', contentRange(r.offset, n, r.total));
     res.status(single ? 200 : rangeStatus(r.offset, n, r.total));
+    if (csv) {
+      res.type('text/csv; charset=utf-8');
+      return rowsToCsv(r.rows);
+    }
     return single ? r.rows[0] : r.rows;
   }
 
@@ -342,7 +381,7 @@ export class PublicApiController {
    * comes out. A client asking for another profile or for CSV / GeoJSON / a plan
    * is told so with PostgREST's codes instead of getting JSON it will not parse.
    */
-  private assertCompatHeaders(req: Request, accept?: string): void {
+  private assertCompatHeaders(req: Request, accept?: string, opts: { csv?: boolean } = {}): void {
     const choice = this.profile(req);
     if (!choice.ok) {
       throw new PostgrestHttpError(
@@ -355,14 +394,16 @@ export class PublicApiController {
         ),
       );
     }
-    if (!acceptSupported(accept)) {
+    if (!acceptSupported(accept, opts)) {
       throw new PostgrestHttpError(
         406,
         postgrestBody(
           'PGRST107',
           `None of these media types are available: ${accept}`,
           null,
-          'Only application/json, application/vnd.pgrst.object+json and application/vnd.pgrst.array+json are served.',
+          opts.csv
+            ? 'Only application/json, application/vnd.pgrst.object+json, application/vnd.pgrst.array+json and text/csv are served.'
+            : 'Only application/json, application/vnd.pgrst.object+json and application/vnd.pgrst.array+json are served; text/csv on table reads only.',
         ),
       );
     }

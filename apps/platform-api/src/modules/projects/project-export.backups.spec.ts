@@ -109,3 +109,84 @@ describe('ProjectExportService restore (#412)', () => {
     await expect(again).resolves.toBeDefined();
   });
 });
+
+/** A tiny in-memory stand-in for the durable Redis both replicas share. */
+function sharedRedis() {
+  const keys = new Map<string, string>();
+  const client = {
+    keys,
+    set: jest.fn(async (key: string, value: string, _px: string, _ttl: number, _nx: string) => {
+      if (keys.has(key)) return null;
+      keys.set(key, value);
+      return 'OK';
+    }),
+    eval: jest.fn(async (script: string, _n: number, key: string, token: string) => {
+      if (keys.get(key) !== token) return 0;
+      if (script.includes('DEL')) keys.delete(key);
+      return 1;
+    }),
+  };
+  return { client, service: { getDurableClient: () => client } };
+}
+
+describe('ProjectExportService restore across replicas (#529)', () => {
+  function replica(redis: unknown) {
+    const gate: { finish?: () => void } = {};
+    const importer = {
+      importArchiveBuffer: jest.fn(
+        () => new Promise((resolve) => (gate.finish = () => resolve({ project: { id: 'p1', name: 'p' } }))),
+      ),
+    };
+    const storage = {
+      getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })),
+    };
+    const projects = { findOne: jest.fn(async () => ({ id: 'p1' })) };
+    const svc = new ProjectExportService({} as any, storage as any, projects as any, importer as any, {} as any, {} as any, redis as any);
+    return { svc, importer, gate };
+  }
+  const overwrite = (objectKey: string) => ({ objectKey, teamId: 't1', nameMode: 'existing' as const, existingProjectId: 'p1' });
+
+  it('a second restore into the same project on another replica is refused while the first runs', async () => {
+    const redis = sharedRedis();
+    const a = replica(redis.service);
+    const b = replica(redis.service);
+    const first = a.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-1511.zip'));
+    await new Promise((r) => setImmediate(r));
+    await expect(b.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-1511.zip'))).rejects.toBeInstanceOf(ConflictException);
+    // Another backup into the same project waits its turn too: one restore writes into a project at a time.
+    await expect(b.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-9.zip'))).rejects.toBeInstanceOf(ConflictException);
+    expect(b.importer.importArchiveBuffer).not.toHaveBeenCalled();
+    a.gate.finish!();
+    await first;
+    expect(redis.client.keys.size).toBe(0);
+    const again = b.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-1511.zip'));
+    await new Promise((r) => setImmediate(r));
+    b.gate.finish!();
+    await expect(again).resolves.toBeDefined();
+  });
+
+  it('frees the lease when the restore fails', async () => {
+    const redis = sharedRedis();
+    const a = replica(redis.service);
+    a.importer.importArchiveBuffer.mockImplementationOnce(() => Promise.reject(new Error('boom')));
+    await expect(a.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/x.zip'))).rejects.toThrow('boom');
+    expect(redis.client.keys.size).toBe(0);
+  });
+
+  it('restores on the local guard alone when Redis is down', async () => {
+    const down = {
+      getDurableClient: () => ({
+        set: jest.fn(async () => {
+          throw new Error('ECONNREFUSED');
+        }),
+        eval: jest.fn(),
+      }),
+    };
+    const a = replica(down);
+    const run = a.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/x.zip'));
+    await new Promise((r) => setImmediate(r));
+    await new Promise((r) => setImmediate(r));
+    a.gate.finish!();
+    await expect(run).resolves.toBeDefined();
+  });
+});

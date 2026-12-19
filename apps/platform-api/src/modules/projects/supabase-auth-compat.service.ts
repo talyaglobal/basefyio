@@ -38,7 +38,7 @@ import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
 import { GoTrueError } from './supabase-auth-compat.filter';
-import { RevocationStore, revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
+import { RevocationStore, isRevoked, revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
 import {
   GoTrueFactor,
   GoTrueLinkType,
@@ -151,6 +151,15 @@ export class SupabaseAuthCompatService {
   ) {}
 
   /** Records what a sign-out ended, so the REST API refuses its tokens too (#445). Never fails the sign-out. */
+  private async signedOut(realm: string, claims: Record<string, unknown>): Promise<boolean> {
+    try {
+      return await isRevoked(this.redis.durable(), realm, claims);
+    } catch (err: any) {
+      this.logger.warn(`Session revocation check skipped: ${err?.message ?? err}`);
+      return false;
+    }
+  }
+
   private async recordRevocation(write: (store: RevocationStore) => Promise<void>): Promise<void> {
     try {
       await write(this.redis.durable());
@@ -1375,6 +1384,9 @@ export class SupabaseAuthCompatService {
     if (!token || token.split('.').length !== 3) return null;
     const project = await this.getProject(projectId);
     const claims = await this.verifier.verify(token, project.keycloakRealm);
+    // #445: a token of a signed-out session is refused here too, as the API-key guard does for
+    // anon-key calls. A Redis failure admits it (signature and expiry still checked).
+    if (claims && (await this.signedOut(project.keycloakRealm, claims))) return null;
     // SEC-1218-7, as in the API-key guard: a server asking "who is this?" must not be told an
     // address the holder never confirmed when the project requires confirmation.
     if (claims && claimsCarryUnverifiedEmail(claims)) {

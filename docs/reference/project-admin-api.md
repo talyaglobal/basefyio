@@ -929,7 +929,8 @@ The object key must belong to the project in the path (403 otherwise). An encryp
 decrypted on the way in when the server holds the backup key. The answer is the archive-import
 answer above. The request stays open until the restore is done, which for a large backup can take
 minutes; keep the client waiting (the dashboard waits up to 20 minutes, then watches for the new project).
-A second restore of the same backup while one is running answers `409`.
+While a restore runs, a second restore into the same project (any backup, `existingProjectId`) or of the same backup as a
+new project answers `409`, whichever API instance receives it.
 
 **Point in time.** `GET …/pitr/window` answers `{ earliest, latest, continuousFrom, baseBackupCount,
 walSegmentCount, retentionDays, mode, exactRecovery, archivingHealthy }`. `mode` is `docker`

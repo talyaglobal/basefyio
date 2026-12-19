@@ -118,7 +118,10 @@ beforeAll(async () => {
           const { UnauthorizedException } = require('@nestjs/common');
           throw new UnauthorizedException('Missing apikey');
         }
-        req.apiKeyPayload = { projectId: PROJECT, role: 'anon', dbRole: 'anon', jwtClaims: undefined };
+        const service = (req.headers.apikey ?? req.query?.apikey) === 'service-key';
+        req.apiKeyPayload = service
+          ? { projectId: PROJECT, role: 'service', dbRole: 'service_role', jwtClaims: undefined }
+          : { projectId: PROJECT, role: 'anon', dbRole: 'anon', jwtClaims: undefined };
         req.supabaseCompat = isSupabaseCompat(req.headers);
         return true;
       },
@@ -259,10 +262,14 @@ describe('postgrest-js — reads', () => {
     expect(res.error?.code).toBe('PGRST106');
   });
 
-  it('refuses csv with 406 PGRST107', async () => {
+  it('reads csv (#442), and refuses it on a write with 406 PGRST107', async () => {
+    db.rows = [{ id: 1 }, { id: 2 }];
     const res = await postgrest().from('posts').select('id').csv();
-    expect(res.status).toBe(406);
-    expect(res.error?.code).toBe('PGRST107');
+    expect(res.status).toBe(200);
+    expect(res.data).toBe('id\n1\n2');
+    const write = await postgrest().from('posts').insert({ title: 'a' }).select('id').csv();
+    expect(write.status).toBe(406);
+    expect(write.error?.code).toBe('PGRST107');
   });
 
   it('reports a malformed filter as 400 PGRST100 rather than a 500', async () => {
@@ -666,8 +673,16 @@ describe('a caller without the client’s headers keeps the platform contract', 
   it('serves a Range header and refuses an Accept it cannot honour', async () => {
     await raw('/posts', { headers: { 'range-unit': 'items', range: '5-9' } });
     expect(db.statements()[0].params).toEqual([5, 5]);
-    const csv = await raw('/posts', { headers: { accept: 'text/csv' } });
-    expect(csv.status).toBe(406);
+    const geo = await raw('/posts', { headers: { accept: 'application/geo+json' } });
+    expect(geo.status).toBe(406);
+  });
+
+  it('reads rows as CSV for Accept: text/csv (#442)', async () => {
+    db.rows = [{ id: 1, title: 'a, b' }, { id: 2, title: null }];
+    const csv = await raw('/posts?select=id,title', { headers: { accept: 'text/csv' } });
+    expect(csv.status).toBe(200);
+    expect(csv.headers.get('content-type')).toMatch(/^text\/csv/);
+    expect(await csv.text()).toBe('id,title\n1,"a, b"\n2,');
   });
 });
 
@@ -795,6 +810,33 @@ describe('exposed schemas and profile headers (#264)', () => {
       body: JSON.stringify({ title: 'a' }),
     });
     expect(res.status).toBe(406);
+    expect(db.calls).toHaveLength(0);
+  });
+});
+
+describe('OpenAPI description at the root (#442)', () => {
+  const columns = [
+    { table: 'posts', tableType: 'BASE TABLE', column: 'id', dataType: 'bigint', udtName: 'int8', nullable: false, hasDefault: true, primaryKey: true },
+    { table: 'posts', tableType: 'BASE TABLE', column: 'title', dataType: 'text', udtName: 'text', nullable: false, hasDefault: false, primaryKey: false },
+  ];
+
+  it('is served to the secret key, from the schema as that role sees it', async () => {
+    db.rows = columns;
+    const res = await fetch(`${base}/rest/v1/`, { headers: { apikey: 'service-key', 'x-forwarded-host': 'api.example.test' } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/^application\/openapi\+json/);
+    const doc = await res.json();
+    expect(doc).toMatchObject({ swagger: '2.0', host: 'api.example.test', basePath: '/api/rest/v1' });
+    expect(doc.definitions.posts).toMatchObject({ required: ['title'], properties: { id: { type: 'integer', format: 'bigint' } } });
+    expect(Object.keys(doc.paths)).toEqual(['/', '/posts']);
+    expect(db.calls[0].params).toEqual(['public']);
+  });
+
+  it('refuses the public key, in both dialects', async () => {
+    const plain = await fetch(`${base}/rest/v1/`, { headers: { apikey: KEY } });
+    expect(plain.status).toBe(403);
+    const pg = await fetch(`${base}/rest/v1/`, { headers: { apikey: KEY, 'x-client-info': 'postgrest-js/1.0.0' } });
+    expect(pg.status).toBe(403);
     expect(db.calls).toHaveLength(0);
   });
 });

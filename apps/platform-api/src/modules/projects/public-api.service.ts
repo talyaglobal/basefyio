@@ -33,6 +33,7 @@ import {
   postgrestBody,
 } from './postgrest/errors';
 import { postgrestTypeParsers } from './postgrest/value-format';
+import { OPENAPI_COLUMNS_SQL, OpenApiColumn } from './postgrest/openapi';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
@@ -223,6 +224,17 @@ export class PublicApiService {
         this.poolCache.delete(id);
       }
     }
+  }
+
+  /**
+   * The columns of every table and view of the request's schema that `ctx.role` has privileges
+   * on, for the OpenAPI description at the root of the REST API (#442).
+   */
+  async openApiColumns(projectId: string, ctx: RlsContext): Promise<OpenApiColumn[]> {
+    return this.withRls(projectId, ctx, async (client) => {
+      const res = await client.query(OPENAPI_COLUMNS_SQL, [ctx.schema ?? 'public']);
+      return res.rows as OpenApiColumn[];
+    });
   }
 
   async select(
