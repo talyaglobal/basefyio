@@ -136,6 +136,12 @@ columns as their JSON text. No rows, empty body. When `Accept` lists several typ
 served wins (`application/json, text/csv` is JSON). Writes and `rpc` answer JSON only; `Accept:
 text/csv` there is 406 `PGRST107` in the PostgREST dialect.
 
+CSV values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-`
+or `@` is not escaped or prefixed, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it
+as a formula when the file is opened. When the table holds text that end users can write, sanitise
+such values before opening the export in a spreadsheet (for example prefix them with a single quote
+`'`), or import the file as text instead of opening it directly.
+
 ### OpenAPI description
 
 `GET /api/rest/v1/` with the **secret key** answers `application/openapi+json`: a Swagger 2.0

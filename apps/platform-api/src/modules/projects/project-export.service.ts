@@ -298,6 +298,12 @@ export class ProjectExportService {
       throw new ForbiddenException('Backup does not belong to this project');
     }
     const bucket = body.kind === 'auto' ? AUTO_BACKUP_BUCKET : EXPORT_BUCKET;
+    // The target project is authorised (the same check the import runs) before its restore lock is
+    // computed or taken, so the lock of a project the caller cannot reach is never touched.
+    const existingProjectId = body.existingProjectId?.trim();
+    if (existingProjectId) {
+      await this.projectsService.getProjectForSupabaseImport(existingProjectId, userId);
+    }
     const runKey = restoreLeaseKey(bucket, objectKey, body.existingProjectId);
     const busy = () =>
       new ConflictException(

@@ -140,9 +140,12 @@ describe('ProjectExportService restore across replicas (#529)', () => {
     const storage = {
       getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })),
     };
-    const projects = { findOne: jest.fn(async () => ({ id: 'p1' })) };
+    const projects = {
+      findOne: jest.fn(async () => ({ id: 'p1' })),
+      getProjectForSupabaseImport: jest.fn(async (id: string) => ({ id, teamId: 't1' })),
+    };
     const svc = new ProjectExportService({} as any, storage as any, projects as any, importer as any, {} as any, {} as any, redis as any);
-    return { svc, importer, gate };
+    return { svc, importer, gate, projects };
   }
   const overwrite = (objectKey: string) => ({ objectKey, teamId: 't1', nameMode: 'existing' as const, existingProjectId: 'p1' });
 
@@ -163,6 +166,36 @@ describe('ProjectExportService restore across replicas (#529)', () => {
     await new Promise((r) => setImmediate(r));
     b.gate.finish!();
     await expect(again).resolves.toBeDefined();
+  });
+
+  it('authorises the target project before its restore lock is taken (SEC-57)', async () => {
+    const redis = sharedRedis();
+    const a = replica(redis.service);
+    a.projects.getProjectForSupabaseImport.mockImplementationOnce(async () => {
+      throw new ForbiddenException('Not a member of this team');
+    });
+    await expect(
+      a.svc.restoreCloudBackup('p1', 'u1', { ...overwrite('p1/x.zip'), existingProjectId: 'p-other' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    a.projects.getProjectForSupabaseImport.mockImplementationOnce(async () => {
+      throw new NotFoundException('Project not found');
+    });
+    await expect(
+      a.svc.restoreCloudBackup('p1', 'u1', { ...overwrite('p1/x.zip'), existingProjectId: 'p-gone' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(redis.client.set).not.toHaveBeenCalled();
+    expect(redis.client.keys.size).toBe(0);
+    expect(a.importer.importArchiveBuffer).not.toHaveBeenCalled();
+
+    // The owner of that project is not locked out by the refused attempts.
+    const b = replica(redis.service);
+    const run = b.svc.restoreCloudBackup('p1', 'u2', { ...overwrite('p1/x.zip'), existingProjectId: 'p-other' });
+    await new Promise((r) => setImmediate(r));
+    expect(b.projects.getProjectForSupabaseImport).toHaveBeenCalledWith('p-other', 'u2');
+    expect([...redis.client.keys.keys()]).toEqual(['bf:restore-lock:project:p-other']);
+    b.gate.finish!();
+    await expect(run).resolves.toBeDefined();
+    expect(redis.client.keys.size).toBe(0);
   });
 
   it('frees the lease when the restore fails', async () => {

@@ -1823,10 +1823,7 @@ export class ProjectSdkAuthService {
       // ends the session (#445, see refresh-reuse.ts).
       return await refreshWithReuseDetection(realmName, refreshToken, call, {
         store: this.reuseStore(),
-        endSession: async (sid) => {
-          await this.keycloak.revokeUserSession(realmName, sid);
-          await revokeSessions(this.redis.durable(), realmName, [sid]);
-        },
+        endSession: (sid) => this.endReusedSession(realmName, sid),
         revokeOnReuse: !this.switchedOff(REFRESH_REUSE_REVOKE_ENV),
         warn: (msg) => this.logger.warn(msg),
       });
@@ -1835,6 +1832,22 @@ export class ProjectSdkAuthService {
       rethrowIfKeycloakDown(err);
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
+  }
+
+  /**
+   * Ends a session whose refresh token was reused. The revocation record is written first, so a
+   * failing Keycloak delete still leaves the session's access tokens refused; a failing record
+   * write still ends the Keycloak session, and either error reaches the caller as before.
+   */
+  private async endReusedSession(realmName: string, sid: string): Promise<void> {
+    let recordError: unknown = null;
+    try {
+      await revokeSessions(this.redis.durable(), realmName, [sid]);
+    } catch (e) {
+      recordError = e;
+    }
+    await this.keycloak.revokeUserSession(realmName, sid);
+    if (recordError) throw recordError;
   }
 
   /** The cache Redis for refresh-token rotation records, or null when there is none (tests). */
