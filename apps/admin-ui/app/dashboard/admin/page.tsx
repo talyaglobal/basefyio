@@ -138,6 +138,13 @@ function planToDraft(p: ManagementPlan): PlanDraft {
   };
 }
 
+/** True when the draft differs from the plan as loaded; unedited rows are neither highlighted nor sent. */
+function isPlanDraftDirty(p: ManagementPlan, draft: PlanDraft | undefined): boolean {
+  if (!draft) return false;
+  const base = planToDraft(p);
+  return (Object.keys(base) as (keyof PlanDraft)[]).some((k) => base[k] !== draft[k]);
+}
+
 const ADMIN_TABS = [
   'users',
   'plans',
@@ -623,6 +630,8 @@ export default function ManagementPage() {
     if (usersPage > usersTotalPages) setUsersPage(usersTotalPages);
   }, [usersPage, usersTotalPages]);
 
+  const plansDirty = plans.some((p) => isPlanDraftDirty(p, planDrafts[p.id]));
+
   async function handleSavePlanChanges() {
     setSavingAllPlans(true);
     try {
@@ -632,7 +641,7 @@ export default function ManagementPage() {
       }, {});
       for (const draft of Object.values(planDrafts)) {
         const original = originalById[draft.id];
-        if (!original) continue;
+        if (!original || !isPlanDraftDirty(original, draft)) continue;
         const payload = {
           displayName: draft.displayName.trim(),
           priceMonthly: Math.round((Number(draft.priceMonthlyDollars || '0') || 0) * 100),
@@ -2411,8 +2420,8 @@ export default function ManagementPage() {
               Edit the rows, then press Save Changes. A limit left empty means unlimited.
             </p>
           </div>
-          <Button onClick={handleSavePlanChanges} disabled={savingAllPlans || !!savingPlanName}>
-            {savingAllPlans ? 'Saving...' : 'Save Changes'}
+          <Button onClick={handleSavePlanChanges} disabled={savingAllPlans || !!savingPlanName || !plansDirty}>
+            {savingAllPlans ? 'Saving...' : plansDirty ? 'Save Changes' : 'No changes'}
           </Button>
         </div>
         <div className="grid gap-2 rounded-lg border p-3 md:grid-cols-4">
@@ -2454,7 +2463,10 @@ export default function ManagementPage() {
             </thead>
             <tbody>
               {plans.map((p) => (
-                <tr key={p.id} className="border-b last:border-0">
+                <tr
+                  key={p.id}
+                  className={`border-b last:border-0 ${isPlanDraftDirty(p, planDrafts[p.id]) ? 'bg-amber-500/10' : ''}`}
+                >
                   {(() => {
                     const d = planDrafts[p.id] ?? planToDraft(p);
                     return (

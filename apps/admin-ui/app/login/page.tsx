@@ -15,6 +15,8 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com').replace(/\/+$/, '');
+
 function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24">
@@ -491,6 +493,15 @@ function LoginForm() {
           <Link href="/signup" className="font-medium text-link hover:underline">
             Sign up
           </Link>
+        </p>
+
+        <p className="text-center text-xs text-muted-foreground">
+          By signing in you agree to the{' '}
+          <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>,
+          {' '}the{' '}
+          <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
+          and the{' '}
+          <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.
         </p>
     </AuthShell>
   );
