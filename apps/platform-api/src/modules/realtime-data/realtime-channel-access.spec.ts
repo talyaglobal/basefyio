@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import {
   CHANNEL_ACCESS_MODULE_KEY,
   CONSERVATIVE_DEFAULT,
@@ -406,9 +406,11 @@ describe('dashboard API for the rules', () => {
         update: jest.fn().mockResolvedValue({}),
       },
       teamMember: { findUnique: jest.fn().mockResolvedValue({ role: 'DEVELOPER' }) },
+      $executeRawUnsafe: jest.fn().mockResolvedValue(1),
     } as any;
-    const ctl = new RealtimeBindingsController({} as any, prisma);
-    return { ctl, prisma };
+    const keyCache = { invalidateProject: jest.fn() };
+    const ctl = new (RealtimeBindingsController as any)({} as any, prisma, ...Array(10).fill(undefined), keyCache) as RealtimeBindingsController;
+    return { ctl, prisma, keyCache };
   }
   const me = { sub: 'u1' } as any;
 
@@ -423,14 +425,23 @@ describe('dashboard API for the rules', () => {
     });
   });
 
-  it('stores validated rules beside the other switches', async () => {
-    const { ctl, prisma } = build({ realtime_wal: true });
+  it('writes only its own key of modules (jsonb_set) and drops the project from the API-key cache', async () => {
+    const { ctl, prisma, keyCache } = build({ realtime_wal: true });
     const body = { enabled: true, rules: [{ pattern: 'broadcast:private-*', join: ['authenticated'], send: ['authenticated'], presence: ['authenticated'] }] };
     await ctl.setChannelAccess('p1', body, me);
-    expect(prisma.project.update).toHaveBeenCalledWith({
-      where: { id: 'p1' },
-      data: { modules: { realtime_wal: true, [CHANNEL_ACCESS_MODULE_KEY]: { enabled: true, rules: body.rules } } },
-    });
+    const [sql, key, value, id] = prisma.$executeRawUnsafe.mock.calls[0];
+    expect(sql).toMatch(/jsonb_set\(/);
+    expect(sql).toMatch(/"status" <> 'DELETED'/);
+    expect([key, JSON.parse(value), id]).toEqual([CHANNEL_ACCESS_MODULE_KEY, { enabled: true, rules: body.rules }, 'p1']);
+    expect(prisma.project.update).not.toHaveBeenCalled();
+    expect(keyCache.invalidateProject).toHaveBeenCalledWith('p1');
+  });
+
+  it('a deleted project is a 404 and nothing is invalidated', async () => {
+    const { ctl, prisma, keyCache } = build();
+    prisma.$executeRawUnsafe.mockResolvedValueOnce(0);
+    await expect(ctl.setChannelAccess('p1', { enabled: false }, me)).rejects.toBeInstanceOf(NotFoundException);
+    expect(keyCache.invalidateProject).not.toHaveBeenCalled();
   });
 
   it('refuses a non-member and invalid input without writing', async () => {
@@ -438,7 +449,7 @@ describe('dashboard API for the rules', () => {
     prisma.teamMember.findUnique.mockResolvedValueOnce(null);
     await expect(ctl.setChannelAccess('p1', { enabled: true }, me)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(ctl.setChannelAccess('p1', { enabled: true, rules: [{ pattern: '.*' }] }, me)).rejects.toBeInstanceOf(BadRequestException);
-    expect(prisma.project.update).not.toHaveBeenCalled();
+    expect(prisma.$executeRawUnsafe).not.toHaveBeenCalled();
   });
 
   it('carries the same guards and scopes as the other realtime settings routes', () => {

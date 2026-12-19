@@ -49,6 +49,7 @@ import { WAL_LIMITS, WAL_SCHEMA_KIND } from './wal/wal.constants';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { EntitlementKey } from '../entitlement/entitlement-key';
 import { ConfigService } from '@nestjs/config';
+import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
 import {
   CHANNEL_ACCESS_MODULE_KEY,
   ChannelAccessSettings,
@@ -443,6 +444,7 @@ export class RealtimeBindingsController {
     @Optional() private readonly walSource?: WalSourceService,
     @Optional() private readonly entitlement?: EntitlementService,
     @Optional() private readonly config?: ConfigService,
+    @Optional() private readonly keyCache?: ApiKeyCacheService,
   ) {}
 
   private async assertMember(projectId: string, userId: string) {
@@ -603,27 +605,30 @@ export class RealtimeBindingsController {
 
   /**
    * Replace the channel access rules. Validated whole (400 on any unknown role, field or pattern);
-   * patterns are prefix/wildcard strings, never regular expressions. Stored in `Project.modules`, so the
-   * API-key cache drops the project on this write and new joins and sends use the rules at once; open
-   * streams are checked again within HELD_SWEEP_MS.
+   * patterns are prefix/wildcard strings, never regular expressions. Only the `realtime_channel_access`
+   * key of `Project.modules` is written (jsonb_set), so a concurrent change to another switch is never
+   * undone. The API-key cache drops the project (on every replica), so new joins and sends use the rules
+   * at once; open streams are checked again within HELD_SWEEP_MS.
    */
   @Put('channel-access')
   @Scopes('realtime:write')
   async setChannelAccess(@Param('projectId') projectId: string, @Body() body: unknown, @CurrentUser() user: JwtPayload) {
     await this.assertMember(projectId, user.sub);
     const settings = parseChannelAccessInput(body);
-    const project = await this.prisma.project.findFirst({
-      where: { id: projectId, status: { not: 'DELETED' } },
-      select: { id: true, modules: true },
-    });
-    if (!project) throw new NotFoundException('Project not found');
-    const modules = { ...((project.modules as Record<string, unknown> | null) ?? {}) };
-    modules[CHANNEL_ACCESS_MODULE_KEY] = {
+    const stored = {
       enabled: settings.enabled,
       ...(settings.default ? { default: settings.default } : {}),
       rules: settings.rules,
     };
-    await this.prisma.project.update({ where: { id: project.id }, data: { modules: modules as any } });
+    const n = await this.prisma.$executeRawUnsafe(
+      `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], $2::jsonb, true) WHERE "id" = $3 AND "status" <> 'DELETED'`,
+      CHANNEL_ACCESS_MODULE_KEY,
+      JSON.stringify(stored),
+      projectId,
+    );
+    if (n !== 1) throw new NotFoundException('Project not found');
+    // A raw write passes the cache's Prisma hook by: drop the project's keys here.
+    this.keyCache?.invalidateProject(projectId);
     return channelAccessView(settings);
   }
 
