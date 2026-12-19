@@ -1734,7 +1734,7 @@ function BotProtectionCard({
             captchaSiteKey: siteKey.trim() || null,
             ...(secret.trim() ? { captchaSecretKey: secret.trim() } : {}),
           }, 'Bot protection saved')}>
-          {saving ? 'Saving...' : 'Save bot protection'}
+          {saving ? 'Saving...' : 'Save bot protection only'}
         </Button>
         {secretSet && (
           <Button size="sm" variant="outline" disabled={saving}
@@ -1743,6 +1743,9 @@ function BotProtectionCard({
           </Button>
         )}
       </div>
+      <p className="text-xs text-muted-foreground">
+        This button saves the bot protection settings only. The other switches on this page (sign-up, anonymous sign-in and so on) are saved with Save Settings.
+      </p>
     </div>
   );
 }

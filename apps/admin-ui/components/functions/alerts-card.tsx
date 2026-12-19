@@ -123,7 +123,9 @@ export function AlertsCard({ projectId }: { projectId: string }) {
     setTesting(true);
     setTestResult(null);
     try {
-      setTestResult(await api.functions.alerts.test(projectId));
+      const result = await api.functions.alerts.test(projectId);
+      setTestResult(result);
+      toast.success(result.emails === 1 ? 'Test alert sent: 1 email' : `Test alert sent: ${result.emails} emails`);
     } catch (err: any) {
       toast.error(alertErrorMessage(err, 'Could not send the test alert.'));
     } finally {
