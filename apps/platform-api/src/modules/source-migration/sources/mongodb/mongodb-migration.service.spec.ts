@@ -23,6 +23,7 @@ import { EXTEND_IF_OWNER, RELEASE_IF_OWNER, REPLACE_IF_EQUAL } from './mongodb-r
 import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MongoEnabledGuard } from './mongodb-enabled.guard';
+import { overLimitError, SOURCE_SENT_TOO_MUCH } from './mongodb-child-protocol';
 import { INDEX_REASONS } from './mongodb-indexes';
 import { ProjectActivityKind } from '../../../projects/project-activity.service';
 
@@ -403,6 +404,26 @@ describe('MongoMigrationService', () => {
       const resumed = b.readers[2].finds[0];
       // Pages 1 and 2 were written; the third read failed, so the new session starts after the last _id of page 2.
       expect(resumed.filter).toEqual({ _id: { $gt: new Int32(999) } });
+    });
+
+    it('a session whose child the watchdog stopped fails at once with the plain notice, without reconnecting', async () => {
+      const docs = Array.from({ length: 600 }, (_, i) => ({ _id: i, v: i }));
+      const b = build({ big: { docs } });
+      MongoMigrationService.RETRY_BASE_MS = 1;
+      const { job } = await startedJob(b, [{ source: 'big', target: 'big' }]);
+      const open = b.open.getMockImplementation()!;
+      b.open.mockImplementation(async () => {
+        const session: any = await open();
+        const find = session.reader.find.bind(session.reader);
+        let calls = 0;
+        session.reader.find = async (...args: any[]) => {
+          if (++calls === 2) throw overLimitError();
+          return find(...args);
+        };
+        return session;
+      });
+      await expect(b.svc.process(job, () => false)).rejects.toThrow(SOURCE_SENT_TOO_MUCH);
+      expect(b.open).toHaveBeenCalledTimes(2); // start, run: no reconnect
     });
 
     it('gives up after the retries with a fixed message', async () => {

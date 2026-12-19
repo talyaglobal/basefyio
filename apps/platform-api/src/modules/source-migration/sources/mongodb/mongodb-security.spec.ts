@@ -288,6 +288,8 @@ describe('against a live wire server (loopback fake)', () => {
         { getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }) } as any,
       );
       (svc as any).sourceOptions = { dns: noDns(), serverSelectionTimeoutMs: 400, connectTimeoutMs: 300 };
+      // Each case brings its own dialer, so the driver runs in this process (mongodb-child.spec covers the child).
+      (svc as any).sourceInProcess = true;
       const ask = async (dialer: SafeDialer, connectionString: string) => {
         (svc as any).dialer = dialer;
         const t = Date.now();

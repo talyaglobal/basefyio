@@ -2,7 +2,8 @@
  * A MongoDB migration end to end, from a real MongoDB into a real PostgreSQL, read back the way the SDK reads it
  * (`db.users.findOne({ name: 'Batuhan' })`, `db.users.findMany({ company: 'technoplatz' })` → the REST collection
  * query), and with realtime on for each migrated collection (`bf.db.users.on(...)` receives the next change).
- * The source connection goes through the real dialer (loopback allowed, TLS off for the test server only).
+ * The source connection goes through the driver's child process (mongodb-child.ts) with the real dialer (loopback
+ * allowed, TLS off for the test server only), as production runs it.
  * Runs only with both MIGRATION_PG_TEST_URL and MONGO_TEST_URL (throwaway servers), e.g.
  *   MIGRATION_PG_TEST_URL=postgresql://postgres@127.0.0.1:55441/postgres MONGO_TEST_URL=mongodb://127.0.0.1:27017 \
  *     npx jest mongodb-migration.pg
@@ -16,12 +17,12 @@ import * as os from 'os';
 import { Decimal128, MongoClient, ObjectId, type Db } from 'mongodb';
 import { EnvMigrationFeatureGate, setMigrationFeatureGate } from '../../features';
 import { collectionsOn, freshDatabase } from '../../targets/pg-test-db.testing-spec';
-import { LoopbackDialer } from '../postgres/loopback-dialer.testing-spec';
+import { LOOPBACK_CHILD } from './mongodb-child-loopback.testing-spec';
 import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
 import { RealtimeFanoutService } from '../../../realtime-data/realtime-fanout.service';
 import { CollectionService } from '../../../projects/collection.service';
 import { MONGODB_JOB_NAME, MongoMigrationService, type MongoJobData } from './mongodb-migration.service';
-import { loopbackMongoString, noDns } from './fake-mongo.testing-spec';
+import { loopbackMongoString } from './fake-mongo.testing-spec';
 
 const pgUrl = process.env.MIGRATION_PG_TEST_URL;
 const mongoUrl = process.env.MONGO_TEST_URL;
@@ -105,8 +106,8 @@ d('MongoDB migration into PostgreSQL, read back through the SDK query', () => {
         getDurableClient: () => ({ exists: async () => 0 }),
       } as any,
     );
-    (svc as any).dialer = new LoopbackDialer(true);
-    (svc as any).sourceOptions = { plainForTests: true, dns: noDns };
+    (svc as any).childEntry = LOOPBACK_CHILD;
+    (svc as any).sourceOptions = { plainForTests: true };
     // The test server trusts local connections; the job's own password is not needed to reach it.
     (svc as any).targetPool = () => ({ query: db.pool.query.bind(db.pool), connect: db.pool.connect.bind(db.pool), end: async () => undefined });
 
@@ -178,5 +179,141 @@ d('MongoDB migration into PostgreSQL, read back through the SDK query', () => {
     await svc.process(again, () => false);
     expect((await collections.findDocuments('p1', 'users', {})).total).toBe(3);
     expect(job.data.source).toBe('');
+  }, 120_000);
+
+  /** A service reading through the loopback child, writing into `p<n>`. */
+  function childService(projectId: string, opts: { maxDbSizeBytes?: bigint | null } = {}) {
+    const u = new URL(db.url);
+    const project = { id: projectId, name: 'app', slug: 'app', teamId: 't1', dbHost: u.hostname, dbPort: Number(u.port), dbUser: decodeURIComponent(u.username), dbPassword: decodeURIComponent(u.password) || 'x', dbName: u.pathname.slice(1) };
+    const queue = { add: jest.fn(async () => ({ id: '9' })), getJob: jest.fn(async () => null) };
+    const svc = new MongoMigrationService(
+      { create: jest.fn(async () => project) } as any,
+      {
+        teamMember: { findUnique: async () => ({}) },
+        subscription: { findUnique: async () => (opts.maxDbSizeBytes === undefined ? null : { plan: { maxDbSizeBytes: opts.maxDbSizeBytes } }) },
+        plan: { findUnique: async () => ({ maxDbSizeBytes: null }) },
+        project: { update: async () => undefined },
+      } as any,
+      { append: async () => undefined } as any,
+      { setBinding: async () => undefined } as any,
+      queue as any,
+      {
+        getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }),
+        getDurableClient: () => ({ exists: async () => 0 }),
+      } as any,
+    );
+    (svc as any).childEntry = LOOPBACK_CHILD;
+    (svc as any).sourceOptions = { plainForTests: true };
+    (svc as any).targetPool = () => ({ query: db.pool.query.bind(db.pool), connect: db.pool.connect.bind(db.pool), end: async () => undefined });
+    (svc as any).logger = { log: () => undefined, warn: () => undefined, error: () => undefined };
+    const progress: any[] = [];
+    const jobFor = (data: MongoJobData): any => {
+      const job: any = { id: '9', name: MONGODB_JOB_NAME, data, updateProgress: async (p: any) => progress.push(p), updateData: async (x: any) => (job.data = x) };
+      return job;
+    };
+    return { svc, queue, jobFor, progress };
+  }
+
+  /** Sessions the service opened, so a spec can reach the child of the one in use. */
+  function trackSessions(svc: MongoMigrationService) {
+    const sessions: any[] = [];
+    const open = (svc as any).openSession.bind(svc);
+    (svc as any).openSession = async (creds: unknown) => {
+      const s = await open(creds);
+      sessions.push(s);
+      return s;
+    };
+    return sessions;
+  }
+
+  async function bulkSource(name: string, n: number) {
+    const docs = Array.from({ length: n }, (_, i) => ({ _id: i + 1, label: `row ${i + 1}`, pad: 'x'.repeat(200) }));
+    await source.collection<any>(name).insertMany(docs);
+  }
+
+  it('through the child: a read that fails mid-copy (the child process dies) resumes from the last _id on a new child', async () => {
+    await bulkSource('bulk_resume', 1600);
+    const { svc, queue, jobFor } = childService('p-resume');
+    const saved = MongoMigrationService.RETRY_BASE_MS;
+    MongoMigrationService.RETRY_BASE_MS = 10;
+    try {
+      const connectionString = loopbackMongoString(mongoUrl!, SOURCE_DB);
+      const checked: any = await svc.validate({ teamId: 't1', connectionString }, 'user-r');
+      const proposal = { ...checked.proposal, units: checked.proposal.units.filter((u: any) => u.source === 'bulk_resume') };
+      await svc.start({ teamId: 't1', connectionString, name: 'app', proposal }, 'user-r');
+      const job = jobFor((queue.add.mock.calls[0] as unknown as [string, MongoJobData])[1]);
+      const sessions = trackSessions(svc);
+      // Kill the first child as soon as the first page has been read: the next read fails, a new child resumes.
+      const pids: number[] = [];
+      let killed = false;
+      job.updateProgress = async (p: any) => {
+        const reader = sessions[sessions.length - 1]?.reader;
+        if (reader?.pid && !pids.includes(reader.pid)) pids.push(reader.pid);
+        if (!killed && /bulk_resume: [1-9]/.test(String(p?.detail))) {
+          killed = true;
+          process.kill(reader.pid, 'SIGKILL');
+        }
+      };
+      const result = await svc.process(job, () => false);
+      expect(killed).toBe(true);
+      expect(sessions.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(pids).size).toBeGreaterThanOrEqual(2);
+      expect(result.tables!.find((t) => t.table === 'bulk_resume')).toMatchObject({ destinationRows: 1600 });
+      // Every child is gone once the run ends.
+      for (const s of sessions) expect(s.reader.child.exitCode !== null || s.reader.child.signalCode !== null).toBe(true);
+    } finally {
+      MongoMigrationService.RETRY_BASE_MS = saved;
+    }
+  }, 120_000);
+
+  it('through the child: a cancel stops the run and its child', async () => {
+    await bulkSource('bulk_cancel', 1200);
+    const { svc, queue, jobFor } = childService('p-cancel');
+    const connectionString = loopbackMongoString(mongoUrl!, SOURCE_DB);
+    const checked: any = await svc.validate({ teamId: 't1', connectionString }, 'user-c');
+    const proposal = { ...checked.proposal, units: checked.proposal.units.filter((u: any) => u.source === 'bulk_cancel') };
+    await svc.start({ teamId: 't1', connectionString, name: 'app', proposal }, 'user-c');
+    const job = jobFor((queue.add.mock.calls[0] as unknown as [string, MongoJobData])[1]);
+    const sessions = trackSessions(svc);
+    let cancel = false;
+    job.updateProgress = async (p: any) => {
+      if (/bulk_cancel: [1-9]/.test(String(p?.detail))) cancel = true;
+    };
+    const err: any = await svc.process(job, () => cancel).catch((e) => e);
+    expect(err?.message).toBe('Migration cancelled by user');
+    expect(sessions).toHaveLength(1);
+    const child = sessions[0].reader.child;
+    for (let i = 0; i < 50 && child.exitCode === null && child.signalCode === null; i++) await new Promise((r) => setTimeout(r, 20));
+    expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
+  }, 120_000);
+
+  it('through the child: the size cap stops a copy that reads more than the team may migrate', async () => {
+    await bulkSource('bulk_cap', 1500);
+    const { svc, queue, jobFor } = childService('p-cap');
+    const connectionString = loopbackMongoString(mongoUrl!, SOURCE_DB);
+    const checked: any = await svc.validate({ teamId: 't1', connectionString }, 'user-s');
+    const proposal = { ...checked.proposal, units: checked.proposal.units.filter((u: any) => u.source === 'bulk_cap') };
+    await svc.start({ teamId: 't1', connectionString, name: 'app', proposal }, 'user-s');
+    const data = { ...(queue.add.mock.calls[0] as unknown as [string, MongoJobData])[1], maxSourceBytes: 1000 };
+    const job = jobFor(data);
+    const sessions = trackSessions(svc);
+    // The server's size estimate says nothing (0 bytes), so only what the child actually streams can stop the copy.
+    const open = (svc as any).openSession;
+    (svc as any).openSession = async (creds: unknown) => {
+      const session = await open(creds);
+      const introspect = session.introspect.bind(session);
+      session.introspect = async () => {
+        const catalog = await introspect();
+        return { ...catalog, units: catalog.units.map((u: any) => ({ ...u, estimatedBytes: 0 })) };
+      };
+      return session;
+    };
+    const err: any = await svc.process(job, () => false).catch((e) => e);
+    expect(String(err?.message)).toMatch(/^The copy passed the size this team can migrate \(1000 bytes\) and was stopped\./);
+    for (const s of sessions) {
+      const child = s.reader.child;
+      for (let i = 0; i < 50 && child.exitCode === null && child.signalCode === null; i++) await new Promise((r) => setTimeout(r, 20));
+      expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
+    }
   }, 120_000);
 });

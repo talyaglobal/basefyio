@@ -79,6 +79,8 @@ import {
   type MongoPage,
   type MongoSession,
 } from './mongodb-source';
+import { openMongoInChild, type ChildEntry } from './mongodb-child-session';
+import { isOverLimit, SOURCE_SENT_TOO_MUCH } from './mongodb-child-protocol';
 import { createdAtOf, displayId, mongoDocumentToJson, rowIdFor, type MongoMappingIssue } from './mongodb-values';
 
 export { MONGODB_JOB_NAME };
@@ -165,6 +167,10 @@ export class MongoMigrationService {
   private dialer?: SafeDialer;
   /** Test seam: options for the source sessions (a spec's DNS answers or a plain local server). */
   protected sourceOptions: MongoOpenOptions = {};
+  /** Test seam: the driver in this process with `dialer` (specs of the dialer itself). Production never sets it. */
+  protected sourceInProcess = false;
+  /** Test seam: the child entry (a spec's loopback child); unset, the compiled child beside this file. */
+  protected childEntry?: ChildEntry;
 
   /** Validate calls: per user per minute (plan, section 3). */
   static readonly VALIDATE_WINDOW_S = 60;
@@ -349,7 +355,11 @@ export class MongoMigrationService {
   }
 
   private async openSession(creds: MongoCredentials): Promise<MongoSession> {
-    return new MongoSource(this.sourceOptions).open(creds, this.sourceDialer);
+    if (this.sourceInProcess) return new MongoSource(this.sourceOptions).open(creds, this.sourceDialer);
+    // The driver runs in a child process the parent watches (mongodb-child-protocol.ts): a server that sends more
+    // than MIGRATION_MONGODB_CHILD_MAX_RSS_MB gets the child killed, never this process.
+    const { dns: _dns, ...source } = this.sourceOptions;
+    return openMongoInChild(creds, { entry: this.childEntry, source, log: (m) => this.logger.warn(m) });
   }
 
   // ── Validate ─────────────────────────────────────────────
@@ -934,6 +944,8 @@ export class MongoMigrationService {
           if (!readError) break;
           checkCancelled();
           this.logFailure(`[Job ${String(job.id)}] MongoDB read of ${unit.source}`, readError, secrets);
+          // The watchdog stopped the child: reading again would only ask the same server for the same reply.
+          if (isOverLimit(readError)) throw new Error(SOURCE_SENT_TOO_MUCH);
           if (++retries > MongoMigrationService.READ_RETRIES) {
             throw new Error(`Reading the collection ${unit.source} failed ${MongoMigrationService.READ_RETRIES + 1} times, so the migration stopped. ${MONGO_ERROR_MESSAGES.unreachable}`);
           }
