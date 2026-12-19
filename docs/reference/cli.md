@@ -96,7 +96,7 @@ authenticator app get an own session only after a dashboard sign-in with Google 
 - **Account → Sessions → Sign out of all devices** (`POST /api/auth/logout-all`, dashboard session
   required): every session of the account ends, the current tab too.
 
-An access token already issued stays valid until it expires (a few minutes).
+An access token already issued stays valid until it expires (up to 30 minutes).
 
 `basefyio logout` deletes the saved tokens and profile. With its own session it first ends that
 session on the server (`POST /api/auth/logout`); your dashboard stays signed in. A shared session
