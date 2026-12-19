@@ -258,6 +258,11 @@ Patterns are not regular expressions. They start with `broadcast:`, `table:` or
 `collection:` (or are `*` alone), use letters, digits and `_ . : -`, and may
 hold up to 3 `*` wildcards (any run of characters, also none), matched
 case-sensitively. At most 50 rules, 140 characters per pattern.
+On `table:` and `collection:` channels a rule decides presence only (rows
+follow row level security), and the name is written as a stream names it,
+without a schema: `table:public.orders` is stored as `table:orders`
+(`collection:nosql.posts` as `collection:posts`); another schema, or a
+character a table name cannot hold, is a `400`.
 
 Refused requests answer `403` with code `CHANNEL_FORBIDDEN`, before any stream
 header is written:

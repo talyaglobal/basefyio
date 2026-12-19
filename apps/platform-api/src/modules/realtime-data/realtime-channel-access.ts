@@ -108,7 +108,24 @@ export function channelPatternProblem(pattern: unknown): string | null {
   if (!PATTERN_KINDS.includes(kind) || pattern.length === i + 1) {
     return `${JSON.stringify(pattern)}: start with broadcast:, table: or collection: and a name (e.g. broadcast:room-*), or use * alone`;
   }
+  // A stream names a table or collection without its schema, so `table:public.orders` would never match:
+  // such a pattern is normalised first (normalizeChannelPattern); any other schema, or a character a
+  // table name cannot hold, is refused. On these channels a rule decides presence only; rows follow
+  // row level security.
+  if (kind !== 'broadcast' && !TABLE_PATTERN_NAME_RE.test(pattern.slice(i + 1))) {
+    return `${JSON.stringify(pattern)}: ${kind} names are letters, digits and _ without a schema (e.g. ${kind}:orders or ${kind}:audit_*); on these channels a rule decides presence only, rows follow row level security`;
+  }
   return null;
+}
+
+const TABLE_PATTERN_NAME_RE = /^[A-Za-z0-9_*]+$/;
+
+/** `table:public.x` → `table:x`, `collection:nosql.x` → `collection:x`, as the stream names them. */
+export function normalizeChannelPattern(pattern: unknown): unknown {
+  if (typeof pattern !== 'string') return pattern;
+  if (pattern.startsWith('table:public.')) return `table:${pattern.slice('table:public.'.length)}`;
+  if (pattern.startsWith('collection:nosql.')) return `collection:${pattern.slice('collection:nosql.'.length)}`;
+  return pattern;
 }
 
 function actorList(raw: unknown, where: string): ChannelActor[] {
@@ -159,7 +176,7 @@ export function parseChannelAccessInput(body: unknown): ChannelAccessSettings {
     if (b.rules.length > MAX_CHANNEL_RULES) throw new BadRequestException(`At most ${MAX_CHANNEL_RULES} rules`);
     const seen = new Set<string>();
     b.rules.forEach((raw, i) => {
-      const pattern = (raw as { pattern?: unknown } | null)?.pattern;
+      const pattern = normalizeChannelPattern((raw as { pattern?: unknown } | null)?.pattern);
       const problem = channelPatternProblem(pattern);
       if (problem) throw new BadRequestException(`rules[${i}]: ${problem}`);
       if (seen.has(pattern as string)) throw new BadRequestException(`rules[${i}]: pattern ${JSON.stringify(pattern)} is listed twice`);
@@ -187,7 +204,7 @@ export function channelAccessFromStored(raw: unknown): ChannelAccessSettings {
   if (def) out.default = def;
   if (Array.isArray(r.rules)) {
     for (const x of r.rules.slice(0, MAX_CHANNEL_RULES)) {
-      const pattern = (x as { pattern?: unknown } | null)?.pattern;
+      const pattern = normalizeChannelPattern((x as { pattern?: unknown } | null)?.pattern);
       if (channelPatternProblem(pattern)) continue;
       const access = lenient(x);
       if (access) out.rules.push({ pattern: pattern as string, ...access });

@@ -82,6 +82,37 @@ describe('channel pattern matching', () => {
   it.each(['*', 'broadcast:*', 'broadcast:private-*', 'table:orders', 'collection:posts', 'broadcast:a:b'])('accepts %s', (p) => {
     expect(channelPatternProblem(p)).toBeNull();
   });
+
+  it.each([
+    ['table:auth.users', /without a schema/],
+    ['table:public.orders', /without a schema/],
+    ['collection:my-posts', /without a schema/],
+    ['table:a:b', /without a schema/],
+  ])('refuses the table/collection pattern %j that a stream could never name', (pattern, why) => {
+    expect(channelPatternProblem(pattern)).toMatch(why);
+  });
+
+  it('normalises the public and nosql schemas on input, so the rule matches what a stream subscribes to', () => {
+    const s = parseChannelAccessInput({
+      enabled: true,
+      rules: [
+        { pattern: 'table:public.orders', join: [], send: [], presence: ['authenticated'] },
+        { pattern: 'collection:nosql.posts', join: [], send: [], presence: [] },
+      ],
+    });
+    expect(s.rules.map((r) => r.pattern)).toEqual(['table:orders', 'collection:posts']);
+    expect(channelAllows(s, 'anon', 'presence', 'table:orders')).toBe(false);
+    expect(channelAllows(s, 'authenticated', 'presence', 'table:orders')).toBe(true);
+    expect(() =>
+      parseChannelAccessInput({
+        enabled: true,
+        rules: [
+          { pattern: 'table:public.orders', join: [], send: [], presence: [] },
+          { pattern: 'table:orders', join: [], send: [], presence: [] },
+        ],
+      }),
+    ).toThrow(/listed twice/);
+  });
 });
 
 describe('switch off equals today', () => {

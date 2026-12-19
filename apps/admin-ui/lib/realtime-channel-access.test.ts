@@ -18,6 +18,13 @@ describe('channel access helpers (#437)', () => {
     expect(channelPatternProblem(`broadcast:${'x'.repeat(140)}`)).toMatch(/140/);
   });
 
+  it('takes table:public.x as table:x and refuses other schemas', () => {
+    expect(channelPatternProblem('table:public.orders')).toBeNull();
+    expect(channelPatternProblem('collection:nosql.posts')).toBeNull();
+    expect(channelPatternProblem('table:auth.users')).toMatch(/without a schema/);
+    expect(channelPatternProblem('collection:my-posts')).toMatch(/without a schema/);
+  });
+
   it('toggles one actor of one action and keeps the order', () => {
     const r = newChannelRule();
     expect(r.send).not.toContain('anon');

@@ -15,8 +15,16 @@ export const ACTION_LABEL: Record<ChannelAction, string> = {
   presence: 'Presence member',
 };
 
+/** `table:public.x` → `table:x`, `collection:nosql.x` → `collection:x` (the server does the same). */
+export function normalizeChannelPattern(pattern: string): string {
+  if (pattern.startsWith('table:public.')) return `table:${pattern.slice('table:public.'.length)}`;
+  if (pattern.startsWith('collection:nosql.')) return `collection:${pattern.slice('collection:nosql.'.length)}`;
+  return pattern;
+}
+
 /** Why a pattern would be refused (null = fine); the server checks again. */
-export function channelPatternProblem(pattern: string, maxLength = 140, maxWildcards = 3): string | null {
+export function channelPatternProblem(raw: string, maxLength = 140, maxWildcards = 3): string | null {
+  const pattern = normalizeChannelPattern(raw);
   if (!pattern) return 'Enter a channel pattern.';
   if (pattern.length > maxLength) return `At most ${maxLength} characters.`;
   if (!/^[A-Za-z0-9_.:*-]+$/.test(pattern)) return 'Use letters, digits, _ . : - and * only.';
@@ -27,6 +35,9 @@ export function channelPatternProblem(pattern: string, maxLength = 140, maxWildc
   const kind = i > 0 ? pattern.slice(0, i) : '';
   if (!['broadcast', 'table', 'collection'].includes(kind) || pattern.length === i + 1) {
     return 'Start with broadcast:, table: or collection: and a name, or use * alone.';
+  }
+  if (kind !== 'broadcast' && !/^[A-Za-z0-9_*]+$/.test(pattern.slice(i + 1))) {
+    return `Use the ${kind} name without a schema (letters, digits and _). On ${kind} channels a rule decides presence only; rows follow row level security.`;
   }
   return null;
 }
