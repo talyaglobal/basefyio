@@ -499,7 +499,7 @@ export class StorageFacadeService {
       await this.assertBucketAccepts(project, destinationBucket, src);
     }
     if (this.rls(project)) {
-      if (destinationBucket !== bucket) await this.catalog.upsertBucket(project.id, { name: destinationBucket, public: false });
+      if (destinationBucket !== bucket) await this.catalog.ensureBucket(project.id, destinationBucket);
       // The row moves under the caller's policies and the store follows inside
       // the same short transaction: a refused copy rolls the rename back.
       await this.runRls(project, who, async (c) => {
@@ -989,7 +989,8 @@ export class StorageFacadeService {
     key: string,
     input: { owner?: string; upsert: boolean; size: number; mimetype: string; cacheControl?: string; userMetadata?: Record<string, unknown> },
   ): Promise<void> {
-    await this.catalog.upsertBucket(project.id, { name: bucket, public: false }).catch(() => undefined);
+    // The row is only ensured, never rewritten: upserting here reset `public` to false on every upload (#30).
+    await this.catalog.ensureBucket(project.id, bucket).catch(() => undefined);
     await this.runRls(
       project,
       who,

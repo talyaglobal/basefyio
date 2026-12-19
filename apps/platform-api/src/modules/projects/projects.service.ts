@@ -447,6 +447,22 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /**
+   * The checks a create runs first (membership, the "create projects" permission, the plan's project
+   * limit), without creating anything. A restore as a new project calls it before it downloads and
+   * unpacks the archive, so a full team is refused at once with the 402 and its plan message (#9).
+   */
+  async assertCanCreateProjectInTeam(teamId: string, userId: string): Promise<void> {
+    const role = await this.assertTeamMember(teamId, userId);
+    await requireRolePermission(this.prisma, this.logger, {
+      teamId,
+      userId,
+      role,
+      key: 'canCreateProjects',
+    });
+    await this.quota.assertCanCreateProject(teamId);
+  }
+
+  /**
    * Everything cheap that decides whether a create may start: the name, membership and
    * permission, the plan quota, the compute size, the chosen password, the generated names,
    * and Keycloak's health. Nothing is created here.

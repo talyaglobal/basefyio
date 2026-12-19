@@ -1,4 +1,5 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException } from '@nestjs/common';
+import { QuotaExceededException } from '../billing/quota.service';
 import AdmZip = require('adm-zip');
 import { ProjectArchiveImportService } from './project-archive-import.service';
 
@@ -186,6 +187,34 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
     });
     expect(res.warnings.join(' ')).toMatch(/Flows/);
     expect(existsSync).toBeDefined();
+  });
+
+  it('restore as new into a team at its project limit answers 402 with the plan message, not 500 (#9)', async () => {
+    const message = 'You have reached the maximum of 2 projects on the Free plan. Please upgrade to create more projects.';
+    projects.create.mockRejectedValueOnce(new QuotaExceededException(message, 'projects') as never);
+    const err = await svc
+      .importArchiveBuffer(archive({ databaseAcl: true }, { name: 'qa', dbUser: 'kb_src' }), 'u1', {
+        teamId: 'full-team', nameMode: 'new', newProjectName: 'Copy',
+      })
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(QuotaExceededException);
+    expect(err.getStatus()).toBe(402);
+    expect(err.getResponse()).toMatchObject({ message, resource: 'projects' });
+  });
+
+  it('keeps the status of any deliberate HTTP error and only turns unexpected ones into 500', async () => {
+    projects.create.mockRejectedValueOnce(new ForbiddenException('You are not a member of this team') as never);
+    const forbidden = await svc
+      .importArchiveBuffer(archive({}, { name: 'qa' }), 'u1', { teamId: 't9', nameMode: 'new', newProjectName: 'Copy' })
+      .catch((e) => e);
+    expect(forbidden).toBeInstanceOf(HttpException);
+    expect(forbidden.getStatus()).toBe(403);
+
+    projects.create.mockRejectedValueOnce(new Error('connection reset') as never);
+    const broken = await svc
+      .importArchiveBuffer(archive({}, { name: 'qa' }), 'u1', { teamId: 't1', nameMode: 'new', newProjectName: 'Copy' })
+      .catch((e) => e);
+    expect(broken.getStatus()).toBe(500);
   });
 
   it('an archive without privileges keeps the old behaviour and says so', async () => {

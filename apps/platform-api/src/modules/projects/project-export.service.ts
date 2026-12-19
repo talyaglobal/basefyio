@@ -304,6 +304,13 @@ export class ProjectExportService {
     if (existingProjectId) {
       await this.projectsService.getProjectForSupabaseImport(existingProjectId, userId);
     }
+    // A restore as a new project takes a plan slot in the target team: refuse a full team (402) or a
+    // team the caller may not create in (403) before the archive is read, not after minutes of work.
+    if (!existingProjectId) {
+      const teamId = body.teamId?.trim();
+      if (!teamId) throw new BadRequestException('teamId is required');
+      await this.projectsService.assertCanCreateProjectInTeam(teamId, userId);
+    }
     const runKey = restoreLeaseKey(bucket, objectKey, body.existingProjectId);
     const busy = () =>
       new ConflictException(

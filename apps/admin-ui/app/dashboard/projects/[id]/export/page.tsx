@@ -9,8 +9,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { api, REQUEST_TIMED_OUT_MESSAGE } from '@/lib/api';
 import { useProject } from '@/contexts/project-context';
 import { useLiveProjectRefresh, useLiveArea } from '@/lib/use-live-refresh';
-import type { BackupHealth, CloudBackupItem, ExportJobProgressEvent, ExportJobResult } from '@/lib/types';
+import type { BackupHealth, CloudBackupItem, ExportJobProgressEvent, ExportJobResult, Team } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useExportProgress } from '@/lib/export-progress-context';
 import { ProjectPitrPanel } from '@/components/project-pitr-panel';
@@ -51,6 +52,9 @@ export default function ProjectExportPage() {
   const [restoreTarget, setRestoreTarget] = useState<CloudBackupItem | null>(null);
   const [restoreMode, setRestoreMode] = useState<'existing' | 'new'>('new');
   const [newRestoreName, setNewRestoreName] = useState('');
+  // Where a restore as a new project goes (#9): the teams the person belongs to, the active one first.
+  const [restoreTeams, setRestoreTeams] = useState<Team[]>([]);
+  const [restoreTeamId, setRestoreTeamId] = useState('');
   const [confirmName, setConfirmName] = useState('');
   // Overwriting is destructive: the user must type the project's exact name.
   const overwriteConfirmed = !!project?.name && confirmName.trim() === project.name;
@@ -193,6 +197,7 @@ export default function ProjectExportPage() {
     mode: 'existing' | 'new',
     newProjectName?: string,
     kind?: 'manual' | 'auto',
+    targetTeamId?: string,
   ) {
     setRestoringKey(objectKey);
     // A restore takes from seconds to minutes: say so the whole time (#299, #318).
@@ -204,7 +209,7 @@ export default function ProjectExportPage() {
     let teamId: string | null = null;
     let knownIds: Set<string> | null = null;
     try {
-      ({ teamId } = await api.teams.getActive());
+      teamId = (mode === 'new' && targetTeamId) || (await api.teams.getActive()).teamId;
       const baselineImportId = mode === 'existing' ? await latestRestoreLogId() : null;
       if (mode === 'new') {
         // The projects that exist now, so a restore that outlives the request can still be found (#412).
@@ -366,7 +371,21 @@ export default function ProjectExportPage() {
     setRestoreMode('new');
     setNewRestoreName('');
     setConfirmName('');
+    setRestoreTeamId('');
     setRestoreDialogOpen(true);
+    void loadRestoreTeams();
+  }
+
+  async function loadRestoreTeams() {
+    try {
+      const [teams, active] = await Promise.all([api.teams.list(), api.teams.getActive().catch(() => null)]);
+      const ordered = [...teams].sort((a, b) => Number(b.id === active?.teamId) - Number(a.id === active?.teamId));
+      setRestoreTeams(ordered);
+      setRestoreTeamId((current) => current || active?.teamId || ordered[0]?.id || '');
+    } catch {
+      // Without the list the restore goes to the active team, as before.
+      setRestoreTeams([]);
+    }
   }
 
   async function submitRestore() {
@@ -385,6 +404,7 @@ export default function ProjectExportPage() {
       restoreMode,
       restoreMode === 'new' ? newRestoreName.trim() : undefined,
       restoreTarget.kind,
+      restoreMode === 'new' && restoreTeamId ? restoreTeamId : undefined,
     );
   }
 
@@ -801,6 +821,29 @@ export default function ProjectExportPage() {
                     value={newRestoreName}
                     onChange={(e) => setNewRestoreName(e.target.value)}
                   />
+                )}
+                {restoreMode === 'new' && restoreTeams.length > 0 && (
+                  <div className="mt-2">
+                    <label htmlFor="restore-team" className="text-xs font-medium">
+                      Team
+                    </label>
+                    <Select value={restoreTeamId} onValueChange={setRestoreTeamId}>
+                      <SelectTrigger id="restore-team" className="mt-1">
+                        <SelectValue placeholder="Select a team" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {restoreTeams.map((t) => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.name}
+                            {t.plan?.displayName ? ` (${t.plan.displayName})` : ''}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      The new project counts against this team&apos;s plan project limit.
+                    </p>
+                  </div>
                 )}
               </div>
             </label>
