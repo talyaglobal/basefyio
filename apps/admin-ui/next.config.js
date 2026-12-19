@@ -26,6 +26,8 @@ const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 6
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Do not announce the framework in an x-powered-by response header.
+  poweredByHeader: false,
   output: 'standalone',
   ...(uiIsLinked ? { turbopack: { root: path.join(__dirname, '../..') } } : {}),
   generateBuildId: async () => BUILD_ID,
