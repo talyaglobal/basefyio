@@ -64,12 +64,16 @@ export function sourceSelectList(columns: CopyColumn[]): string {
  */
 export function pageWidthSql(table: string, columns: CopyColumn[]): string {
   const name = table.replace(/[^a-zA-Z0-9_]/g, '');
-  const parts = columns.map((c) => {
+  const reads = columns.map((c) => {
     const col = `"${c.column_name.replace(/[^a-zA-Z0-9_]/g, '')}"`;
-    const read = readsAsText(c.data_type) ? `${col}::text` : col;
-    return `coalesce(octet_length((${read})::text), 0)::bigint`;
+    return readsAsText(c.data_type) ? `${col}::text` : col;
   });
-  return `SELECT ctid::text AS t, (${parts.length ? parts.join(' + ') : '0'}) AS w FROM public."${name}" ORDER BY ctid LIMIT $1 OFFSET $2`;
+  return `SELECT ctid::text AS t, (${rowWidthSql(reads)}) AS w FROM public."${name}" ORDER BY ctid LIMIT $1 OFFSET $2`;
+}
+
+/** The sum of the text lengths of the given (already quoted) expressions: a row's width as it is read. */
+export function rowWidthSql(expressions: string[]): string {
+  return expressions.length ? expressions.map((e) => `coalesce(octet_length((${e})::text), 0)::bigint`).join(' + ') : '0';
 }
 
 export interface PageReadPlan {

@@ -198,10 +198,11 @@ const url = process.env.MIGRATION_PG_TEST_URL;
     const counted = {
       connect: async () => {
         const client = await pool.connect();
-        const query = client.query.bind(client) as (sql: any, params?: any) => any;
-        (client as any).query = (sql: any, params?: any) => {
-          if (typeof sql === 'string' && sql.includes('ctid = ANY')) batches.push(params[0].length);
-          return query(sql, params);
+        const query = client.query.bind(client) as (...args: any[]) => any;
+        // All arguments pass through: the pool's own query() hands this client a callback.
+        (client as any).query = (...args: any[]) => {
+          if (typeof args[0] === 'string' && args[0].includes('ctid = ANY')) batches.push(args[1][0].length);
+          return query(...args);
         };
         return client;
       },
@@ -214,6 +215,54 @@ const url = process.env.MIGRATION_PG_TEST_URL;
     // 6 MB rows under a 16 MB cap: two per read.
     expect(batches).toEqual([2, 2]);
     expect(warnings).toEqual(['Table "sec65_wide": 1 row(s) larger than 16 MB were not copied.']);
+  }, 120_000);
+
+  it('a sync measures the new rows before reading them: batches under the cap, the oversized row left out', async () => {
+    // The destination is a second database on the same server, holding an older row so the sync reads by timestamp.
+    const cols = Array.from({ length: 12 }, (_, i) => `c${i + 1}`);
+    const ddl = `create table if not exists public.sec65_sync (id int primary key, updated_at timestamptz, ${cols.map((c) => `${c} text`).join(', ')})`;
+    const exists = await pool.query(`select 1 from pg_database where datname = 'sec65_dest'`);
+    if (!exists.rowCount) await pool.query(`create database sec65_dest`);
+    const destUrl = new URL(url!);
+    destUrl.pathname = '/sec65_dest';
+    const destPool = new Pool({ connectionString: destUrl.toString(), max: 2 });
+    try {
+      for (const p of [pool, destPool]) {
+        await p.query(ddl);
+        await p.query(`delete from public.sec65_sync`);
+      }
+      await destPool.query(`insert into public.sec65_sync (id, updated_at) values (0, '2000-01-01')`);
+      await pool.query(`insert into public.sec65_sync (id, updated_at) values (0, '2000-01-01')`);
+      await pool.query(
+        `insert into public.sec65_sync select g, now(), ${cols
+          .map(() => `repeat('x', (case when g = 5 then 4 * 1024 * 1024 else 512 * 1024 end))`)
+          .join(', ')} from generate_series(1, 5) g`,
+      );
+      process.env.MIGRATION_SOURCE_MAX_ROW_BYTES = String(16 * MiB);
+      const { svc } = service();
+      const batches: number[] = [];
+      const counted = {
+        query: pool.query.bind(pool),
+        connect: async () => {
+          const client = await pool.connect();
+          const query = client.query.bind(client) as (...args: any[]) => any;
+          // All arguments pass through: the pool's own query() hands this client a callback.
+          (client as any).query = (...args: any[]) => {
+            if (typeof args[0] === 'string' && args[0].includes('ctid = ANY')) batches.push(args[1][0].length);
+            return query(...args);
+          };
+          return client;
+        },
+      };
+      const res = await svc.syncTable(counted, destPool, 'sec65_sync');
+      expect(res).toEqual({ copied: 4, sourceRows: 6, destinationRows: 1, skippedRows: 1 });
+      expect(batches).toEqual([2, 2]);
+      const { rows } = await destPool.query(`select id, length(c12) as n from public.sec65_sync order by id`);
+      expect(rows.map((r) => r.id)).toEqual([0, 1, 2, 3, 4]);
+      expect(rows[1].n).toBe(512 * 1024);
+    } finally {
+      await destPool.end();
+    }
   }, 120_000);
 
   it('measures the uncompressed size on the server and leaves the large row there', async () => {

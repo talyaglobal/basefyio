@@ -98,7 +98,7 @@ import {
   runStatementGroup,
   sanitizeSchemaDump,
 } from './supabase-schema-dump.util';
-import { pageWidthSql, planPageReads, sourceSelectList, withTransientRetry } from './supabase-copy.util';
+import { pageWidthSql, planPageReads, rowWidthSql, sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
@@ -1347,7 +1347,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       };
 
       const level = async (name: string): Promise<void> => {
-        const { copied, sourceRows, destinationRows } = await this.syncTable(sourcePool, pool, name);
+        const { copied, sourceRows, destinationRows, skippedRows } = await this.syncTable(sourcePool, pool, name);
+        if (skippedRows) {
+          progress.warnings.push(
+            `Table "${name}": ${skippedRows} row(s) larger than ${formatLimit(sourceMaxRowBytes())} were not copied.`,
+          );
+        }
         if (copied > 0) {
           changed++;
           progress.database.rows += copied;
@@ -1494,7 +1499,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     sourcePool: Pool,
     pool: Pool,
     table: string,
-  ): Promise<{ copied: number; sourceRows: number; destinationRows: number }> {
+  ): Promise<{ copied: number; sourceRows: number; destinationRows: number; skippedRows?: number }> {
     const ident = `"public"."${table.replace(/"/g, '""')}"`;
 
     const [{ rows: srcCount }, { rows: dstCount }] = await Promise.all([
@@ -1551,16 +1556,30 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const conflict = keys.join(', ');
     let copied = 0;
+    let skippedRows = 0;
     const pageSize = 1000;
     let offset = 0;
 
     while (true) {
-      const { rows } = await sourcePool.query(
-        `select ${columns.join(', ')} from ${ident} ${where}
-          order by ${conflict} limit ${pageSize} offset ${offset}`,
+      // Measured before it is read (SEC-65): a row above the cap stays at the source, a large page is read in batches.
+      const page = await this.readMeasuredPage(sourcePool, {
+        from: ident,
+        select: columns.join(', '),
+        width: rowWidthSql(columns),
+        where,
         params,
-      );
-      if (rows.length === 0) break;
+        orderBy: conflict,
+        limit: pageSize,
+        offset,
+      });
+      skippedRows += page.skipped + page.missing;
+      const rows = page.rows;
+      if (page.measured === 0) break;
+      if (rows.length === 0) {
+        if (page.measured < pageSize) break;
+        offset += pageSize;
+        continue;
+      }
 
       const values = rows
         .map(
@@ -1577,11 +1596,58 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       );
       copied += result.rowCount ?? 0;
 
-      if (rows.length < pageSize) break;
+      if (page.measured < pageSize) break;
       offset += pageSize;
     }
 
-    return { copied, sourceRows: source, destinationRows: destination };
+    return { copied, sourceRows: source, destinationRows: destination, ...(skippedRows ? { skippedRows } : {}) };
+  }
+
+  /**
+   * One page of a source table, measured before it is read: every row's width as read (the text length of each
+   * value) is asked for first; rows above MIGRATION_SOURCE_MAX_ROW_BYTES stay at the source, and a page whose rows
+   * together pass it is read by row in batches under it. Measuring and reading share one read-only snapshot on one
+   * connection. `measured` is the page's row count, `skipped` the rows above the cap, `missing` measured rows a
+   * batched read did not return.
+   */
+  private async readMeasuredPage(
+    sourcePool: Pool,
+    q: { from: string; select: string; width: string; where?: string; params?: unknown[]; orderBy: string; limit: number; offset: number },
+  ): Promise<{ rows: any[]; measured: number; skipped: number; missing: number }> {
+    const where = q.where ?? '';
+    const params = q.params ?? [];
+    const window = `ORDER BY ${q.orderBy} LIMIT ${Math.floor(q.limit)} OFFSET ${Math.floor(q.offset)}`;
+    const client = await sourcePool.connect();
+    let open = false;
+    try {
+      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      open = true;
+      const { rows: widths } = await client.query<{ t: string; w: string }>(
+        `SELECT ctid::text AS t, (${q.width}) AS w FROM ${q.from} ${where} ${window}`,
+        params,
+      );
+      const plan = planPageReads(widths, sourceMaxRowBytes());
+      let rows: any[] = [];
+      let missing = 0;
+      if (plan.whole) {
+        rows = (await client.query(`SELECT ${q.select} FROM ${q.from} ${where} ${window}`, params)).rows;
+      } else {
+        for (const batch of plan.batches) {
+          const res = await client.query(
+            `SELECT ${q.select} FROM ${q.from} WHERE ctid = ANY($1::tid[]) ORDER BY ${q.orderBy}`,
+            [batch],
+          );
+          missing += Math.max(0, batch.length - res.rows.length);
+          rows.push(...res.rows);
+        }
+      }
+      await client.query('COMMIT');
+      open = false;
+      return { rows, measured: Math.max(widths.length, rows.length), skipped: plan.skipped.length, missing };
+    } finally {
+      if (open) await client.query('ROLLBACK').catch(() => undefined);
+      client.release();
+    }
   }
 
   /**

@@ -430,6 +430,16 @@ describe('SupabaseImportService.runSyncImport', () => {
     ]);
   });
 
+  it('lists the rows a sync left at the source for their size in the import warnings', async () => {
+    const { svc } = syncing({
+      tables: ['items'],
+      perTable: { items: { copied: 3, sourceRows: 5, destinationRows: 0, skippedRows: 2 } as any },
+    });
+    const progress = progressOf();
+    await svc.runSyncImport('https://x.supabase.co', headers, project, progress, 'job');
+    expect(progress.warnings).toContain('Table "items": 2 row(s) larger than 256 MB were not copied.');
+  });
+
   it('repairs keys first when asked, and marks the repaired table', async () => {
     const { svc, destination } = syncing({
       tables: ['bare'],
