@@ -852,7 +852,8 @@ describe('Firestore migration API and run', () => {
   describe('the import processor', () => {
     it('hands Firestore jobs to the Firestore service with the shared cancel flag', async () => {
       const firestore = { process: jest.fn(async () => ({ ok: true })) };
-      const importService = { isJobCancelled: jest.fn(() => true) };
+      const stopWatch = jest.fn();
+      const importService = { isJobCancelled: jest.fn(() => true), watchJobCancel: jest.fn(() => stopWatch) };
       const processor = new ImportProcessor(importService as any, {} as any, {} as any, firestore as any);
       const job: any = { id: 7, name: FIRESTORE_JOB_NAME, data: {} };
       await processor.process(job);
@@ -860,6 +861,9 @@ describe('Firestore migration API and run', () => {
       const isCancelled = (firestore.process.mock.calls[0] as any[])[1];
       expect(isCancelled()).toBe(true);
       expect(importService.isJobCancelled).toHaveBeenCalledWith('7');
+      // A cancel answered on another pod is copied in while the job runs, and the copying stops with the job.
+      expect(importService.watchJobCancel).toHaveBeenCalledWith('7');
+      expect(stopWatch).toHaveBeenCalled();
     });
   });
 });

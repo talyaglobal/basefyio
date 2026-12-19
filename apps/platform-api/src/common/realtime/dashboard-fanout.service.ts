@@ -6,6 +6,7 @@ import type Redis from 'ioredis';
 import { RedisService } from '../../modules/redis/redis.service';
 import { RealtimeEventEnvelope } from './realtime-events.types';
 import { RealtimeStreamService } from './realtime-stream.service';
+import { isMigrationWorkerProcess } from '../../modules/source-migration/worker/migration-worker-mode';
 
 /** One channel for every dashboard event; each replica subscribes once. */
 export const DASHBOARD_FANOUT_CHANNEL = 'rt-dash';
@@ -48,7 +49,9 @@ export class DashboardFanoutService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     RealtimeStreamService.setFanout(this);
-    if (this.enabled) this.ensureSubscriber();
+    // The migration worker only publishes (its activity events reach the dashboards on the api pods); it serves no
+    // stream, so it does not subscribe.
+    if (this.enabled && !isMigrationWorkerProcess()) this.ensureSubscriber();
   }
 
   onModuleDestroy(): void {

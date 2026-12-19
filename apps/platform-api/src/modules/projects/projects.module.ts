@@ -36,6 +36,7 @@ import { PublicApiService } from './public-api.service';
 import { SupabaseImportService } from './supabase-import.service';
 import { SupabaseImportKeysService } from './supabase-import-keys.service';
 import { ImportProcessor } from '../queue/import.processor';
+import { migrationConsumers } from '../source-migration/worker/migration-worker-mode';
 import { FirestoreMigrationController } from '../source-migration/sources/firestore/firestore-migration.controller';
 import { FirestoreMigrationService } from '../source-migration/sources/firestore/firestore-migration.service';
 import { EmailProcessor } from '../queue/email.processor';
@@ -135,7 +136,8 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectSleepService,
     ProjectTrashNoticeService,
     ProjectArchiveImportService,
-    ImportProcessor,
+    // The import queue's consumer; left out with MIGRATION_WORKER=off, where the migration worker runs the jobs.
+    ...migrationConsumers([ImportProcessor]),
     FirestoreMigrationService,
     ExportProcessor,
     EmailProcessor,

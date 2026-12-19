@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  Optional,
   OnModuleDestroy,
   OnModuleInit,
   InternalServerErrorException,
@@ -15,6 +16,11 @@ import { v4 as uuid } from 'uuid';
 import { randomBytes } from 'crypto';
 import axios from 'axios';
 import { realmSmtpServer } from '../email/smtp-options';
+import { RedisService } from '../redis/redis.service';
+import {
+  platformRevocationTtlSeconds,
+  recordEndedPlatformSessions,
+} from '../../common/auth/platform-session-revocation';
 import { emitAuthUserEvent } from '../../common/events/function-event-hooks';
 import {
   guardKeycloakAdminClient,
@@ -32,6 +38,7 @@ import {
   AAL2_MINT_MAPPER,
   aal2HardeningMode,
 } from '../../common/auth/project-token-client';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 export interface ProjectClients {
   anonKey: string;
@@ -371,7 +378,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(KeycloakAdminService.name);
   private client!: KcAdminClient;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    // Records ended dashboard sessions so their access tokens stop at once (SEC-61); optional so
+    // the service can be built by hand without Redis (tests, scripts).
+    @Optional() private readonly redis?: RedisService,
+  ) {
     // Every axios call to Keycloak (this service's and HttpService's default instance) gets a
     // timeout and the circuit breaker.
     installKeycloakGuard(axios, config);
@@ -456,7 +468,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         requestOptions: keycloakAdminRequestOptions(),
       }),
     );
-    this.bootstrap = this.bootstrapInBackground();
+    // The migration worker signs in on first use (ensureAuth) and runs none of the platform start-up steps
+    // (master realm, platform client, identity providers, realm SMTP): those belong to the api.
+    this.bootstrap = isMigrationWorkerProcess() ? Promise.resolve() : this.bootstrapInBackground();
   }
 
   onModuleDestroy() {
@@ -1599,6 +1613,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * (CLI authorised with prompt=none); Keycloak ends the two together, so then nothing is kept and
    * `keptCurrent` is false. When nothing is kept, `users.logout` also sets the user's not-before,
    * so tokens issued earlier are refused on refresh. A session that is already gone is skipped.
+   *
+   * Every session ended here, also on a partial failure, is recorded in Redis so the API refuses
+   * its access tokens at once (JwtStrategy). Failing to record is logged and changes nothing else.
    */
   async endPlatformUserSessions(
     userId: string,
@@ -1615,32 +1632,73 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     if (adminUser && names.includes(adminUser)) {
       throw new InternalServerErrorException("Refusing to end the sessions of the API's own Keycloak account");
     }
-    const offlineIds = await this.listPlatformOfflineSessionIds(id);
+    const { ids: offlineIds, lifespans } = await this.listPlatformOfflineSessions(id);
     const keep =
       opts.keepSessionId && !offlineIds.includes(opts.keepSessionId) ? opts.keepSessionId : undefined;
+    // Listed before anything ends: the ids of what is ended are recorded below.
+    const online = ((await this.client.users.listSessions({ realm, id })) ?? [])
+      .map((s) => s?.id)
+      .filter((sid): sid is string => !!sid);
+    const ended: string[] = [];
+    let endedAll = false;
 
-    if (keep) {
-      const online = await this.client.users.listSessions({ realm, id });
-      for (const s of online ?? []) {
-        if (s?.id && s.id !== keep) {
-          await this.client.realms.deleteSession({ realm, session: s.id, isOffline: false }, { catchNotFound: true });
+    try {
+      if (keep) {
+        for (const sid of online) {
+          if (sid === keep) continue;
+          await this.client.realms.deleteSession({ realm, session: sid, isOffline: false }, { catchNotFound: true });
+          ended.push(sid);
         }
+      } else {
+        await this.client.users.logout({ realm, id });
+        ended.push(...online);
+        endedAll = true;
       }
-    } else {
-      await this.client.users.logout({ realm, id });
-    }
-    for (const sessionId of offlineIds) {
-      await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
+      for (const sessionId of offlineIds) {
+        await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
+        ended.push(sessionId);
+      }
+    } finally {
+      await this.recordEndedPlatformSessions(id, ended, endedAll, lifespans);
     }
     return { keptCurrent: !!keep };
+  }
+
+  /** Never throws: the sessions are ended whether or not this record is written. */
+  private async recordEndedPlatformSessions(
+    keycloakUserId: string,
+    sids: string[],
+    allOfUser: boolean,
+    clientLifespans: number[],
+  ): Promise<void> {
+    if (!this.redis || (!sids.length && !allOfUser)) return;
+    try {
+      let realmLifespan: number | undefined;
+      try {
+        realmLifespan = (await this.client.realms.findOne({ realm: 'master' }))?.accessTokenLifespan;
+      } catch {
+        realmLifespan = undefined; // the fallback TTL applies
+      }
+      const ttl = realmLifespan ? platformRevocationTtlSeconds([realmLifespan, ...clientLifespans]) : platformRevocationTtlSeconds([]);
+      await recordEndedPlatformSessions(
+        this.redis.durable(),
+        sids,
+        ttl,
+        allOfUser ? { sub: keycloakUserId, nowSeconds: Math.floor(Date.now() / 1000) } : undefined,
+      );
+    } catch (err: any) {
+      this.logger.error(
+        `Could not record the ended sessions of platform user ${keycloakUserId}; their access tokens stay valid until they expire (${err?.name ?? 'error'})`,
+      );
+    }
   }
 
   /**
    * Ids of the user's offline sessions in the master realm: those of the two clients the CLI
    * asks for offline tokens (platform client, sign-in client) and of any other client the user
-   * holds an offline token or consent for.
+   * holds an offline token or consent for. Also each client's own access-token lifespan, if set.
    */
-  private async listPlatformOfflineSessionIds(keycloakUserId: string): Promise<string[]> {
+  private async listPlatformOfflineSessions(keycloakUserId: string): Promise<{ ids: string[]; lifespans: number[] }> {
     const realm = 'master';
     const clientIds = new Set<string>([
       this.getPlatformOAuthClientId(),
@@ -1651,15 +1709,18 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       if (c?.clientId) clientIds.add(c.clientId);
     }
     const ids = new Set<string>();
+    const lifespans: number[] = [];
     for (const clientId of clientIds) {
       const [client] = await this.client.clients.find({ realm, clientId });
       if (!client?.id) continue;
+      const own = Number(client.attributes?.['access.token.lifespan']);
+      if (Number.isFinite(own) && own > 0) lifespans.push(own);
       const sessions = await this.client.users.listOfflineSessions({ realm, id: keycloakUserId, clientId: client.id });
       for (const s of sessions ?? []) {
         if (s?.id) ids.add(s.id);
       }
     }
-    return [...ids];
+    return { ids: [...ids], lifespans };
   }
 
   /** OAuth/identity providers the user has linked (e.g. google, github). */

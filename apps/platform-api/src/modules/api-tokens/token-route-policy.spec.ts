@@ -111,6 +111,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/health/health.controller.ts': ['no-session', 'public probe'],
   'modules/infrastructure/compute/compute-worker-health.controller.ts': ['no-session', 'compute worker probe; served only by the COMPUTE_WORKER=only process, which has no Service or Ingress'],
   'modules/health/metrics.controller.ts': ['no-session', 'metrics scrape'],
+  'modules/source-migration/worker/migration-worker-health.controller.ts': ['no-session', 'migration worker probe; only route of the worker process, never in the api'],
   'modules/integrations/tsmart/tsmart-integration.controller.ts': ['no-session', 'partner credential'],
   'modules/mcp/mcp.controller.ts': ['no-session', 'MCP: takes tokens only and checks scope + team per tool itself'],
   'modules/projects/project-oauth-callback.controller.ts': ['no-session', 'OAuth callback'],

@@ -17,6 +17,7 @@ import { buildGateTls } from '../network-restrictions/gate/gate-tls';
 import { DenyList } from '../network-restrictions/gate/gate-direct';
 import { readDbTlsSettings } from '../db-certificates/db-tls-settings';
 import { COMPUTE_SIZES, clusterNameFor, isComputeClusterHost, isDedicatedTier } from '../infrastructure/compute/cnpg-cluster';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 const execFileAsync = promisify(execFile);
 
@@ -108,6 +109,8 @@ export class PgBouncerService implements OnModuleInit {
   }
 
   async onModuleInit() {
+    // The pooler config writer and its reconcile loop are api work; the migration worker never writes it.
+    if (isMigrationWorkerProcess()) return;
     try {
       await this.regenerateConfig();
       this.logger.log('PgBouncer config generated on startup');

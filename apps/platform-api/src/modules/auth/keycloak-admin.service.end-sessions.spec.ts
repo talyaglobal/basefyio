@@ -8,6 +8,9 @@ function build(opts: {
   online?: string[];
   offlineByClient?: Record<string, string[]>;
   consents?: Array<{ clientId: string }>;
+  realmLifespan?: number;
+  clientLifespan?: Record<string, string>;
+  withRedis?: boolean;
 }) {
   const clientUuid: Record<string, string> = {
     'basefyio-platform': 'uuid-platform',
@@ -25,19 +28,38 @@ function build(opts: {
   };
   const clients = {
     find: jest.fn(async ({ clientId }: { clientId: string }) =>
-      clientUuid[clientId] ? [{ id: clientUuid[clientId], clientId }] : [],
+      clientUuid[clientId]
+        ? [
+            {
+              id: clientUuid[clientId],
+              clientId,
+              attributes: opts.clientLifespan?.[clientId] ? { 'access.token.lifespan': opts.clientLifespan[clientId] } : {},
+            },
+          ]
+        : [],
     ),
   };
-  const realms = { deleteSession: jest.fn(async () => undefined) };
+  const realms = {
+    deleteSession: jest.fn(async (_p: any, _o?: any): Promise<void> => undefined),
+    findOne: jest.fn(async () => ({ realm: 'master', accessTokenLifespan: opts.realmLifespan ?? 1800 })),
+  };
+  const written = new Map<string, { value: string; ttl: number }>();
+  const durable = {
+    set: jest.fn(async (key: string, value: string, ttl: number) => {
+      written.set(key, { value, ttl });
+    }),
+  };
+  const redis = opts.withRedis ? ({ durable: () => durable } as any) : undefined;
   const values: Record<string, string> = {
     platformKeycloakClientId: 'basefyio-platform',
     'keycloak.adminClientId': 'admin-cli',
     'keycloak.adminUser': 'admin',
   };
-  const svc = new KeycloakAdminService({ get: (k: string) => values[k] } as any);
+  const svc = new KeycloakAdminService({ get: (k: string) => values[k] } as any, redis);
   (svc as any).client = { users, clients, realms };
   (svc as any).adminClientValidUntil = Number.MAX_SAFE_INTEGER;
-  return { svc, users, realms, clients };
+  const logError = jest.spyOn((svc as any).logger, 'error').mockImplementation(() => undefined);
+  return { svc, users, realms, clients, durable, written, logError };
 }
 
 describe('KeycloakAdminService.endPlatformUserSessions', () => {
@@ -74,7 +96,8 @@ describe('KeycloakAdminService.endPlatformUserSessions', () => {
     await expect(svc.endPlatformUserSessions('kc-1', { keepSessionId: 'current' })).resolves.toEqual({ keptCurrent: false });
 
     expect(users.logout).toHaveBeenCalledWith({ realm: 'master', id: 'kc-1' });
-    expect(users.listSessions).not.toHaveBeenCalled();
+    // users.logout ends the online sessions; none is deleted one by one.
+    expect(realms.deleteSession).not.toHaveBeenCalledWith(expect.objectContaining({ isOffline: false }), expect.anything());
     expect(realms.deleteSession).toHaveBeenCalledWith(
       { realm: 'master', session: 'current', isOffline: true },
       { catchNotFound: true },
@@ -128,5 +151,75 @@ describe('KeycloakAdminService.endPlatformUserSessions', () => {
     const { svc, users } = build({});
     users.logout.mockRejectedValueOnce(Object.assign(new Error('boom'), { response: { status: 500 } }));
     await expect(svc.endPlatformUserSessions('kc-1')).rejects.toThrow('boom');
+  });
+});
+
+describe('endPlatformUserSessions records what it ended (SEC-61 access tokens)', () => {
+  const sidKey = (sid: string) => `bf:revoked:platform:sid:${sid}`;
+
+  it('keep mode: the other online and every offline session are recorded, the kept one is not, nothing per user', async () => {
+    const { svc, written } = build({
+      withRedis: true,
+      online: ['current', 'other'],
+      offlineByClient: { 'uuid-admin-cli': ['cli'] },
+    });
+    await svc.endPlatformUserSessions('kc-1', { keepSessionId: 'current' });
+    expect([...written.keys()].sort()).toEqual([sidKey('cli'), sidKey('other')]);
+    // TTL: the realm's access-token lifespan plus the 5-minute margin.
+    expect(written.get(sidKey('other'))).toEqual({ value: '1', ttl: 1800 + 300 });
+  });
+
+  it('end-all mode: online sessions listed before users.logout, offline ones, and a per-user record', async () => {
+    const { svc, users, written } = build({
+      withRedis: true,
+      online: ['a', 'b'],
+      offlineByClient: { 'uuid-platform': ['a'] },
+    });
+    await svc.endPlatformUserSessions('kc-1');
+    expect(users.listSessions.mock.invocationCallOrder[0]).toBeLessThan(users.logout.mock.invocationCallOrder[0]);
+    expect(written.has(sidKey('a'))).toBe(true);
+    expect(written.has(sidKey('b'))).toBe(true);
+    const perUser = written.get('bf:revoked:platform:sub:kc-1');
+    expect(Number(perUser?.value)).toBeGreaterThan(0);
+  });
+
+  it('the longest lifespan wins: a client override longer than the realm', async () => {
+    const { svc, written } = build({ withRedis: true, online: ['x'], clientLifespan: { 'admin-cli': '7200' } });
+    await svc.endPlatformUserSessions('kc-1');
+    expect(written.get(sidKey('x'))?.ttl).toBe(7200 + 300);
+  });
+
+  it('an unreadable lifespan falls back to a day', async () => {
+    const { svc, realms, written } = build({ withRedis: true, online: ['x'] });
+    realms.findOne.mockRejectedValueOnce(new Error('kc'));
+    await svc.endPlatformUserSessions('kc-1');
+    expect(written.get(sidKey('x'))?.ttl).toBe(24 * 60 * 60);
+  });
+
+  it('a partial failure still records what was ended, and the error reaches the caller', async () => {
+    const { svc, realms, written } = build({
+      withRedis: true,
+      online: ['current', 'ended-first'],
+      offlineByClient: { 'uuid-admin-cli': ['cli'] },
+    });
+    realms.deleteSession.mockImplementation(async (p: any) => {
+      if (p.isOffline) throw Object.assign(new Error('boom'), { response: { status: 500 } });
+    });
+    await expect(svc.endPlatformUserSessions('kc-1', { keepSessionId: 'current' })).rejects.toThrow('boom');
+    expect([...written.keys()]).toEqual([sidKey('ended-first')]);
+  });
+
+  it('a failing record write changes nothing for the caller and logs no session id', async () => {
+    const { svc, durable, logError } = build({ withRedis: true, online: ['secret-sid'] });
+    durable.set.mockRejectedValue(new Error('redis down secret-sid'));
+    await expect(svc.endPlatformUserSessions('kc-1')).resolves.toEqual({ keptCurrent: false });
+    expect(logError).toHaveBeenCalledTimes(1);
+    expect(String(logError.mock.calls[0][0])).not.toContain('secret-sid');
+  });
+
+  it('without Redis nothing is recorded and nothing fails', async () => {
+    const { svc, realms } = build({ online: ['x'] });
+    await expect(svc.endPlatformUserSessions('kc-1')).resolves.toEqual({ keptCurrent: false });
+    expect(realms.findOne).not.toHaveBeenCalled();
   });
 });

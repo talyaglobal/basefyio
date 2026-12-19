@@ -11,6 +11,7 @@ function setup(run: () => Promise<unknown>) {
   const processor: any = Object.create(ImportProcessor.prototype);
   processor.logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
   processor.activity = { append: jest.fn(async () => undefined) };
+  processor.importService = { watchJobCancel: () => () => undefined };
   processor.runImport = jest.fn(run);
   const job: any = {
     id: '7',
@@ -68,6 +69,7 @@ describe('the new project\'s database password in the job (SEC-49)', () => {
     let seen: any;
     processor.importService = {
       isJobCancelled: () => false,
+      watchJobCancel: () => () => undefined,
       runSyncImport: jest.fn(async (_b: string, _h: unknown, project: any) => {
         seen = project;
         throw new Error(`password authentication failed for ${project.dbPassword}`);
