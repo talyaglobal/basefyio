@@ -115,6 +115,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/integrations/tsmart/tsmart-integration.controller.ts': ['no-session', 'partner credential'],
   'modules/mcp/mcp.controller.ts': ['no-session', 'MCP: takes tokens only and checks scope + team per tool itself'],
   'modules/projects/project-oauth-callback.controller.ts': ['no-session', 'OAuth callback'],
+  'modules/projects/project-magic-link.controller.ts': ['no-session', 'magic-link e-mail link (single-use token)'],
   'modules/projects/project-sdk-auth.controller.ts': ['no-session', 'project key (end-user auth)'],
   'modules/projects/public-api.controller.ts': ['no-session', 'project key (REST data plane)'],
   'modules/projects/public-collection-api.controller.ts': ['no-session', 'project key (collections data plane)'],
