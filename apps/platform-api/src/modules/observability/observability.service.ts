@@ -92,30 +92,54 @@ export class ObservabilityService {
     );
   }
 
+  /**
+   * Whether a failed audit row counts towards REPEATED_FAILED_PRIVILEGED_ACTIONS. Denials (401,
+   * 403), rate limits (429) and server errors (>= 500) do; plain client errors (400, 404, 409,
+   * 413, 415, 422 ...) are a caller's mistake, not probing, and do not. A row without an HTTP
+   * status (a failed root action, an MCP tool call) counts.
+   */
+  static countsAsPrivilegeFailure(metadataJson: unknown): boolean {
+    const raw = (metadataJson as { statusCode?: unknown } | null | undefined)?.statusCode;
+    const code = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+    if (!Number.isFinite(code)) return true;
+    return code === 401 || code === 403 || code === 429 || code >= 500;
+  }
+
+  private static readonly FAILED_ACTIONS_WINDOW_MS = 10 * 60 * 1000;
+  private static readonly FAILED_ACTIONS_THRESHOLD = 3;
+
   private async evaluateAlertRules(params: CaptureRootActionParams, auditLogId: string) {
     if (!params.success) {
-      const since = new Date(Date.now() - 10 * 60 * 1000);
-      const failedCount = await this.prisma.auditLog.count({
-        where: {
-          actorUserId: params.actorUserId,
-          success: false,
-          createdAt: { gte: since },
-        },
+      const kind = 'REPEATED_FAILED_PRIVILEGED_ACTIONS';
+      const since = new Date(Date.now() - ObservabilityService.FAILED_ACTIONS_WINDOW_MS);
+      // One actor's failures in ten minutes are few, and (actor_user_id, created_at) is indexed.
+      const failed = await this.prisma.auditLog.findMany({
+        where: { actorUserId: params.actorUserId, success: false, createdAt: { gte: since } },
+        select: { metadataJson: true },
+        take: 1000,
       });
-      if (failedCount >= 3) {
-        const actor = await this.prisma.user.findUnique({
-          where: { id: params.actorUserId },
-          select: { id: true, email: true, firstName: true, lastName: true },
-        });
-        const actorLabel = formatUserLabel(actor);
-        await this.createRootAlert(
-          'REPEATED_FAILED_PRIVILEGED_ACTIONS',
-          'HIGH',
-          'Repeated failed privileged actions',
-          `${actorLabel} (${params.actorUserId}) produced ${failedCount} failed privileged actions in the last 10 minutes.`,
-          auditLogId,
-        );
+      const failedCount = failed.filter((r) => ObservabilityService.countsAsPrivilegeFailure(r.metadataJson)).length;
+      if (failedCount < ObservabilityService.FAILED_ACTIONS_THRESHOLD) return;
+
+      const actor = await this.prisma.user.findUnique({
+        where: { id: params.actorUserId },
+        select: { id: true, email: true, firstName: true, lastName: true },
+      });
+      const message =
+        `${formatUserLabel(actor)} (${params.actorUserId}) produced ${failedCount} failed privileged actions in the last 10 minutes ` +
+        `(denied 401/403, rate-limited 429, server errors 5xx and failed root actions; plain client errors are not counted).`;
+      // One open alert per actor and kind per window: a burst updates its count instead of
+      // raising (and mailing) a new alert for every failing row.
+      const open = await this.prisma.rootAlert.findFirst({
+        where: { kind, isRead: false, createdAt: { gte: since }, message: { contains: `(${params.actorUserId})` } },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+      if (open) {
+        await this.prisma.rootAlert.update({ where: { id: open.id }, data: { message } });
+        return;
       }
+      await this.createRootAlert(kind, 'HIGH', 'Repeated failed privileged actions', message, auditLogId);
       return;
     }
 
