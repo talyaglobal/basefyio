@@ -198,7 +198,7 @@ export class AiService {
    * Records a platform-key stream that was stopped or broke after the provider
    * started answering, so a stopped reply is not free. Uses the provider's own
    * counts where the stream delivered them; otherwise the prompt and the text
-   * received are estimated (estimateTokens). Same record and price as a finished
+   * received are estimated (estimateTokens, 4 characters per token). Same record and price as a finished
    * call; the table has no field to mark it partial, so it is logged.
    */
   private async meterPartial(

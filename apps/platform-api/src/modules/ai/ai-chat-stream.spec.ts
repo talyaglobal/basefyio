@@ -360,9 +360,9 @@ describe('AiService.streamPrepared', () => {
         expect(out).toEqual([{ type: 'delta', text: 'x'.repeat(300) }, { type: 'aborted' }]);
         expect(finalSent).toBe(false);
         expect(usage.record).toHaveBeenCalledTimes(1);
-        // 330 characters received (shown or not) -> 110 tokens at the 3-characters-per-token estimate.
+        // 330 characters received (shown or not) -> 83 tokens at 4 characters per token.
         expect(usage.record).toHaveBeenCalledWith(
-          expect.objectContaining({ teamId: 't1', provider: 'claude', model: 'claude-x', inputTokens: 1200, outputTokens: 110 }),
+          expect.objectContaining({ teamId: 't1', provider: 'claude', model: 'claude-x', inputTokens: 1200, outputTokens: 83 }),
         );
       });
 
@@ -392,7 +392,7 @@ describe('AiService.streamPrepared', () => {
         expect(out[out.length - 1]).toEqual({ type: 'error', message: 'Error: connection reset' });
         // No counts from the provider: the prompt (90 chars) and the text (6 chars) are estimated.
         expect(usage.record).toHaveBeenCalledTimes(1);
-        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 30, outputTokens: 2 }));
+        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 23, outputTokens: 2 }));
 
         usage.record.mockClear();
         mockedStream.mockImplementation(async function* () {
@@ -416,7 +416,7 @@ describe('AiService.streamPrepared', () => {
         const out = await collect(svc.streamPrepared(msg, ac.signal));
         expect(out).toEqual([{ type: 'delta', text: 'abcdefghi' }, { type: 'aborted' }]);
         expect(usage.record).toHaveBeenCalledTimes(1);
-        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ provider: 'openai', inputTokens: 20, outputTokens: 3 }));
+        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ provider: 'openai', inputTokens: 15, outputTokens: 3 }));
       });
 
       it('records a stream stopped by the route (it stops reading) through the generator cleanup', async () => {
@@ -431,7 +431,7 @@ describe('AiService.streamPrepared', () => {
         expect((await gen.next()).value).toEqual({ type: 'delta', text: 'abc' });
         await gen.return(undefined);
         expect(usage.record).toHaveBeenCalledTimes(1);
-        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 10, outputTokens: 1 }));
+        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 8, outputTokens: 1 }));
       });
 
       it('streams platform Claude and meters it once with the counts Claude reported', async () => {
