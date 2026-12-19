@@ -3,6 +3,7 @@ import { Transform } from 'stream';
 import { pipeline } from 'stream/promises';
 import { from as copyFrom, to as copyTo } from 'pg-copy-streams';
 import { SafeDialError, type SafeDialer } from '../../net/safe-dial';
+import { connectFailure, SOURCE_CONNECT_FAILED } from '../../net/connect-failure';
 import { dumpSchemaWithChild, type PgDumpResult } from '../../schema/pg-dump-child';
 import type { PgDumpBinary } from '../../schema/pg-dump-binaries';
 import type { NotMigratedEntry } from '../../progress';
@@ -48,31 +49,26 @@ import {
 
 /** Fixed texts the user sees for each failure; never server text (plan, section 3, Credentials). */
 export const POSTGRES_ERROR_MESSAGES: Record<SourceErrorCode, string> = {
-  unreachable:
-    'Could not connect to the server. Check the host and port, that the server accepts TLS connections, and that it allows connections from basefyio.',
-  tls_failed:
-    "The server's certificate could not be verified. Add the server's CA certificate, or tick \"Trust this certificate\" if the server uses a self-signed one.",
+  // Every failure before sign-in has one text and one code (net/connect-failure.ts).
+  unreachable: SOURCE_CONNECT_FAILED,
+  tls_failed: SOURCE_CONNECT_FAILED,
   auth_failed: 'The server refused the user name, password or database name.',
   not_supported: 'This server version cannot be migrated.',
-  timeout:
-    'Could not connect to the server. Check the host and port, that the server accepts TLS connections, and that it allows connections from basefyio.',
-  not_allowed: 'The source address is not allowed. Use a public host name or address.',
+  timeout: SOURCE_CONNECT_FAILED,
+  not_allowed: SOURCE_CONNECT_FAILED,
 };
 
 const TLS_CODE = /^(?:ERR_TLS|ERR_SSL|CERT_|DEPTH_ZERO|SELF_SIGNED|UNABLE_TO_|HOSTNAME_MISMATCH)/;
 const NET_CODES = new Set(['ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'ECONNRESET', 'EPIPE', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT']);
 
 /**
- * A driver or dialer error as a fixed code. Refused, reset and timed out all read "unreachable", so the answers
- * cannot be used to map which ports of a host are open (plan, section 3, Abuse cases).
+ * A driver or dialer error as a fixed code. Everything before sign-in (an address we refuse, a name that does not
+ * resolve, refused, reset or timed out, any TLS failure) is the one connect failure, so the answers cannot be used
+ * to map which hosts and ports exist (plan, section 3, Abuse cases); the reason is kept for our log.
  */
 export function classifyPostgresError(err: unknown): SourceError {
   if (err instanceof SourceError) return err;
-  if (err instanceof SafeDialError) {
-    return err.code === 'unresolvable'
-      ? new SourceError('unreachable', POSTGRES_ERROR_MESSAGES.unreachable)
-      : new SourceError('not_allowed', err.code === 'bad_port' ? 'This port is not allowed for a source.' : POSTGRES_ERROR_MESSAGES.not_allowed);
-  }
+  if (err instanceof SafeDialError) return connectFailure(`dial:${err.code}`, err);
   const e = err as { code?: unknown; message?: unknown } | null;
   const code = typeof e?.code === 'string' ? e.code : '';
   const message = String(e?.message ?? '');
@@ -80,12 +76,12 @@ export function classifyPostgresError(err: unknown): SourceError {
     return new SourceError('auth_failed', POSTGRES_ERROR_MESSAGES.auth_failed);
   }
   if (TLS_CODE.test(code) || /does not support SSL|certificate|self[- ]signed|Hostname\/IP does not match|SSL/i.test(message)) {
-    return new SourceError('tls_failed', POSTGRES_ERROR_MESSAGES.tls_failed);
+    return connectFailure('tls', err);
   }
   if (NET_CODES.has(code) || /timeout|timed out|terminated|ended unexpectedly/i.test(message)) {
-    return new SourceError('unreachable', POSTGRES_ERROR_MESSAGES.unreachable);
+    return connectFailure(`network:${code || 'timeout'}`, err);
   }
-  return new SourceError('unreachable', POSTGRES_ERROR_MESSAGES.unreachable);
+  return connectFailure('network', err);
 }
 
 export interface PostgresOpenOptions {

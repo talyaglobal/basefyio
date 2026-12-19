@@ -78,6 +78,7 @@ d('PostgreSQL migration from one database into another', () => {
   let plain = false;
 
   beforeAll(async () => {
+    PostgresMigrationService.CONNECT_FAILURE_MS = 50;
     setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_POSTGRES: 'on' }));
     source = await freshDatabase(url!, 'mig_pg_source_test');
     target = await freshDatabase(url!, 'mig_pg_target_test');
@@ -239,7 +240,7 @@ d('PostgreSQL migration from one database into another', () => {
       expect((await session.tables()).length).toBeGreaterThan(0);
       const dest = await target.pool.connect();
       try {
-        await expect(session.copyTable('left_behind', dest)).rejects.toMatchObject({ code: 'not_allowed' });
+        await expect(session.copyTable('left_behind', dest)).rejects.toMatchObject({ code: 'unreachable' });
       } finally {
         dest.release();
       }
@@ -256,7 +257,8 @@ d('PostgreSQL migration from one database into another', () => {
     // with a self-signed certificate, is refused with the fixed TLS message.
     (svc as any).dialer = new LoopbackDialer(false);
     const { trustCertificate: _t, ...strict } = input() as ReturnType<typeof input> & { trustCertificate?: boolean };
-    await expect(svc.validate(strict, 'user-1')).rejects.toThrow(/certificate could not be verified/);
+    // A certificate that does not verify reads like every other failure before sign-in.
+    await expect(svc.validate(strict, 'user-1')).rejects.toThrow(/^Could not connect to the server\. Check the address/);
   }, 60_000);
 
   it('picks the pg_dump by the source version, refuses a source newer than every client, and names refused statements', async () => {

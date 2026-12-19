@@ -14,7 +14,8 @@ import { Logger } from '@nestjs/common';
 import { Socket } from 'net';
 import { MongoClient } from 'mongodb';
 import { EnvMigrationFeatureGate, setMigrationFeatureGate } from '../../features';
-import { SafeDialer } from '../../net/safe-dial';
+import { SafeDialError, SafeDialer } from '../../net/safe-dial';
+import { connectFailureReason, SOURCE_CONNECT_FAILED } from '../../net/connect-failure';
 import { SourceError } from '../../source';
 import { encryptRequired } from '../../../../common/crypto/field-crypto';
 import { LoopbackDialer } from '../postgres/loopback-dialer.testing-spec';
@@ -83,7 +84,7 @@ describe('seeds are checked before any socket opens', () => {
     const { dialer, calls } = dialerAnswering({ 'db.example.com': [address] });
     const err = await new MongoSource({ dns: noDns() }).open(creds(`mongodb://u:${PASSWORD}@db.example.com/`), dialer).catch((e) => e);
     expect(err).toBeInstanceOf(SourceError);
-    expect(err.code).toBe('not_allowed');
+    expect(err.code).toBe('unreachable');
     expect(err.message).toBe(MONGO_ERROR_MESSAGES.not_allowed);
     expect(calls).toEqual(['db.example.com']);
     expect(connectSpy).not.toHaveBeenCalled();
@@ -94,7 +95,7 @@ describe('seeds are checked before any socket opens', () => {
     async (host) => {
       const { dialer, calls } = dialerAnswering({});
       const err = await new MongoSource({ dns: noDns() }).open(creds(`mongodb://${host}:27017/`), dialer).catch((e) => e);
-      expect(err.code).toBe('not_allowed');
+      expect(err.code).toBe('unreachable');
       expect(calls).toEqual([]);
       expect(connectSpy).not.toHaveBeenCalled();
     },
@@ -103,7 +104,8 @@ describe('seeds are checked before any socket opens', () => {
   it('one refused seed in the list refuses the source, even when the first is public', async () => {
     const { dialer } = dialerAnswering({ 'a.example.com': ['93.184.216.34'], 'b.example.com': ['10.0.0.1'] });
     await expect(new MongoSource({ dns: noDns() }).open(creds('mongodb://a.example.com,b.example.com/'), dialer)).rejects.toMatchObject({
-      code: 'not_allowed',
+      code: 'unreachable',
+      message: SOURCE_CONNECT_FAILED,
     });
     expect(connectSpy).not.toHaveBeenCalled();
   });
@@ -112,7 +114,8 @@ describe('seeds are checked before any socket opens', () => {
     const { dialer } = dialerAnswering({ 'db.example.com': ['93.184.216.34'] });
     for (const port of [2375, 2379, 6443, 10250, 22, 80]) {
       await expect(new MongoSource({ dns: noDns() }).open(creds(`mongodb://db.example.com:${port}/`), dialer)).rejects.toMatchObject({
-        code: 'not_allowed',
+        code: 'unreachable',
+        message: SOURCE_CONNECT_FAILED,
       });
     }
     expect(connectSpy).not.toHaveBeenCalled();
@@ -122,7 +125,8 @@ describe('seeds are checked before any socket opens', () => {
     const { dialer } = dialerAnswering({ 'shard-00.ab1cd.example.net': ['10.0.0.7'] });
     const dns = srvDns([{ name: 'shard-00.ab1cd.example.net', port: 27017 }]);
     await expect(new MongoSource({ dns }).open(creds('mongodb+srv://cluster0.ab1cd.example.net/'), dialer)).rejects.toMatchObject({
-      code: 'not_allowed',
+      code: 'unreachable',
+      message: SOURCE_CONNECT_FAILED,
     });
     expect(connectSpy).not.toHaveBeenCalled();
   });
@@ -136,7 +140,7 @@ describe('seeds are checked before any socket opens', () => {
     const { dialer, calls } = dialerAnswering({ [target]: ['93.184.216.34'] });
     const dns = srvDns([{ name: target, port: 27017 }]);
     const err = await new MongoSource({ dns }).open(creds('mongodb+srv://cluster0.ab1cd.example.net/'), dialer).catch((e) => e);
-    expect(err.code).toBe('not_allowed');
+    expect(err.code).toBe('unreachable');
     expect(calls).toEqual([]);
     expect(connectSpy).not.toHaveBeenCalled();
   });
@@ -145,7 +149,8 @@ describe('seeds are checked before any socket opens', () => {
     const { dialer } = dialerAnswering({ 'shard-00.ab1cd.example.net': ['93.184.216.34'] });
     const dns = srvDns([{ name: 'shard-00.ab1cd.example.net', port: 2379 }]);
     await expect(new MongoSource({ dns }).open(creds('mongodb+srv://cluster0.ab1cd.example.net/'), dialer)).rejects.toMatchObject({
-      code: 'not_allowed',
+      code: 'unreachable',
+      message: SOURCE_CONNECT_FAILED,
     });
     expect(connectSpy).not.toHaveBeenCalled();
   });
@@ -263,9 +268,53 @@ describe('against a live wire server (loopback fake)', () => {
       .open(creds(`mongodb://rebind.example.com:${primary.port}/`), dialer)
       .catch((e) => e);
     expect(err).toBeInstanceOf(SourceError);
-    expect(err.code).toBe('not_allowed');
+    expect(err.code).toBe('unreachable');
     expect(asked.length).toBeGreaterThanOrEqual(2);
     expect(primary.connections).toBe(0);
+  });
+
+  it('validate: a refused address, a cluster name, and a port that does not speak TLS answer the same text after the same time', async () => {
+    setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_MONGODB: 'on' }));
+    const saved = MongoMigrationService.CONNECT_FAILURE_MS;
+    MongoMigrationService.CONNECT_FAILURE_MS = 600;
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    try {
+      const svc = new MongoMigrationService(
+        {} as any,
+        { teamMember: { findUnique: async () => ({}) } } as any,
+        { append: async () => undefined } as any,
+        { setBinding: async () => undefined } as any,
+        {} as any,
+        { getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }) } as any,
+      );
+      (svc as any).sourceOptions = { dns: noDns(), serverSelectionTimeoutMs: 400, connectTimeoutMs: 300 };
+      const ask = async (dialer: SafeDialer, connectionString: string) => {
+        (svc as any).dialer = dialer;
+        const t = Date.now();
+        const err = await svc.validate({ teamId: 't1', connectionString, database: 'app' }, `user-${Math.random()}`).catch((e) => e);
+        return { ms: Date.now() - t, status: err.getStatus?.(), message: err.message };
+      };
+      const refused = await ask(dialerAnswering({ 'db.example.com': ['10.0.0.5'] }).dialer, 'mongodb://db.example.com/');
+      const cluster = await ask(
+        new SafeDialer({ publicDns: { resolve: async () => [], resolveSrv: async () => [], resolveTxt: async () => [] }, denyCidrs: '' }),
+        'mongodb+srv://mongo.basefyio-data.svc/',
+      );
+      const plain = await ask(new LoopbackDialer(false), `mongodb://127.0.0.1:${primary.port}/`);
+      for (const r of [refused, cluster, plain]) {
+        expect(r).toMatchObject({ status: 400, message: SOURCE_CONNECT_FAILED });
+        expect(r.ms).toBeGreaterThanOrEqual(590);
+        expect(r.ms).toBeLessThan(1200);
+      }
+      expect(primary.commands).toEqual([]);
+      // The reasons differ in our log only.
+      const logged = warn.mock.calls.map((c) => String(c[0])).join('\n');
+      expect(logged).toMatch(/unreachable \(dial:not_allowed\)/);
+      expect(logged).toMatch(/unreachable \(srv:name-refused\)/);
+    } finally {
+      MongoMigrationService.CONNECT_FAILURE_MS = saved;
+      warn.mockRestore();
+      setMigrationFeatureGate(new EnvMigrationFeatureGate({}));
+    }
   });
 
   it('TLS is not optional: a server that does not speak it is never sent a command', async () => {
@@ -284,8 +333,8 @@ describe('fixed messages, never server text', () => {
     [{ code: 13, codeName: 'Unauthorized', message: 'not authorized on secret_db to execute command' }, 'auth_failed'],
     [{ code: 'ECONNREFUSED', message: 'connect ECONNREFUSED 93.184.216.34:27017' }, 'unreachable'],
     [{ code: 'ETIMEDOUT', message: 'connect ETIMEDOUT' }, 'unreachable'],
-    [{ code: 'DEPTH_ZERO_SELF_SIGNED_CERT', message: 'self-signed certificate' }, 'tls_failed'],
-    [{ code: 'ERR_TLS_CERT_ALTNAME_INVALID', message: "Hostname/IP does not match certificate's altnames" }, 'tls_failed'],
+    [{ code: 'DEPTH_ZERO_SELF_SIGNED_CERT', message: 'self-signed certificate' }, 'unreachable'],
+    [{ code: 'ERR_TLS_CERT_ALTNAME_INVALID', message: "Hostname/IP does not match certificate's altnames" }, 'unreachable'],
     [{ code: 8000, message: `bad auth : ${PASSWORD} secret_db` }, 'unreachable'],
   ])('%p reads as %s', (raw, code) => {
     const e = classifyMongoError(Object.assign(new Error(raw.message), raw));
@@ -300,7 +349,34 @@ describe('fixed messages, never server text', () => {
     const outer = Object.assign(new Error('Server selection timed out'), {
       reason: { servers: new Map([['h:1', { error: Object.assign(new Error('x'), { cause: inner }) }]]) },
     });
-    expect(classifyMongoError(outer).code).toBe('tls_failed');
+    const e = classifyMongoError(outer);
+    expect(e.code).toBe('unreachable');
+    expect(e.message).toBe(SOURCE_CONNECT_FAILED);
+    expect(connectFailureReason(e)).toBe('tls');
+  });
+
+  it('one text and one code for every failure before sign-in; the reason only for our log', () => {
+    const answers = [
+      new SafeDialError('not_allowed', 'refused'),
+      new SafeDialError('unresolvable', 'no name'),
+      new SafeDialError('bad_port', 'port'),
+      Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }),
+      Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }),
+      Object.assign(new Error('connect ETIMEDOUT'), { code: 'ETIMEDOUT' }),
+      Object.assign(new Error('self-signed certificate'), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' }),
+      Object.assign(new Error('wrong version number'), { code: 'ERR_SSL_WRONG_VERSION_NUMBER' }),
+    ].map((e) => classifyMongoError(e));
+    expect(new Set(answers.map((a) => `${a.code}|${a.message}`))).toEqual(new Set([`unreachable|${SOURCE_CONNECT_FAILED}`]));
+    expect(answers.map((a) => connectFailureReason(a))).toEqual([
+      'dial:not_allowed',
+      'dial:unresolvable',
+      'dial:bad_port',
+      'network',
+      'network',
+      'network',
+      'tls',
+      'tls',
+    ]);
   });
 });
 

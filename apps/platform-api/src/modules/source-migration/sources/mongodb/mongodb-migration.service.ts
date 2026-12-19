@@ -28,7 +28,8 @@ import { RealtimeDataService } from '../../../realtime-data/realtime-data.servic
 import { migrationFeatureGate } from '../../features';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
-import { SafeDialer } from '../../net/safe-dial';
+import { publicDns, SafeDialer } from '../../net/safe-dial';
+import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from '../../net/connect-failure';
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
@@ -173,6 +174,8 @@ export class MongoMigrationService {
   static readonly START_LIMITED = 'Too many migrations started. Try again in 10 minutes.';
   /** Validations and starts open at once in this process; more answer 503 instead of queueing. */
   static MAX_CONCURRENT_SESSIONS = 4;
+  /** Every pre-sign-in failure of a validate or start answers after this long (net/connect-failure.ts). */
+  static CONNECT_FAILURE_MS = CONNECT_FAILURE_MS;
   private static sessionsInFlight = 0;
   private static validatingUsers = new Set<string>();
   static readonly VALIDATE_BUSY = 'A connection check is already running for you. Wait for it to finish, then try again.';
@@ -205,7 +208,8 @@ export class MongoMigrationService {
   ) {}
 
   protected get sourceDialer(): SafeDialer {
-    this.dialer ??= new SafeDialer({ warn: (m) => this.logger.warn(m) });
+    // Public DNS servers only, cluster names refused before any lookup (net/safe-dial.ts).
+    this.dialer ??= new SafeDialer({ warn: (m) => this.logger.warn(m), publicDns: publicDns() });
     return this.dialer;
   }
 
@@ -301,8 +305,20 @@ export class MongoMigrationService {
   /** Our log only: the code of a source failure and the driver's text, scrubbed of the password. */
   private logFailure(what: string, err: unknown, secrets: string[]): void {
     const code = err instanceof SourceError ? err.code : 'error';
+    const reason = connectFailureReason(err);
     const raw = (err as { cause?: unknown })?.cause ?? err;
-    this.logger.warn(`${what}: ${code}: ${redactSecrets(String((raw as Error)?.message ?? raw), secrets)}`);
+    this.logger.warn(`${what}: ${code}${reason ? ` (${reason})` : ''}: ${redactSecrets(String((raw as Error)?.message ?? raw), secrets)}`);
+  }
+
+  /**
+   * A session for a request a user waits on (validate, start): every failure before sign-in reads the same and
+   * answers after the same time, so the answers cannot map hosts and ports (net/connect-failure.ts).
+   */
+  private openForUser(creds: MongoCredentials): Promise<MongoSession> {
+    return openWithUniformFailure(() => this.openSession(creds), {
+      totalMs: MongoMigrationService.CONNECT_FAILURE_MS,
+      close: (s) => s.close().catch(() => undefined),
+    });
   }
 
   private async openSession(creds: MongoCredentials): Promise<MongoSession> {
@@ -343,7 +359,7 @@ export class MongoMigrationService {
       }, MongoMigrationService.VALIDATE_DEADLINE_MS);
     });
     const work = (async () => {
-      session = await this.openSession(creds);
+      session = await this.openForUser(creds);
       if (timedOut) return null;
       const s: MongoSession = session;
       const summary = await s.summary();
@@ -492,7 +508,7 @@ export class MongoMigrationService {
     const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
     let session: MongoSession | null = null;
     try {
-      session = await this.openSession(creds);
+      session = await this.openForUser(creds);
       const catalog = await session.introspect();
       const byName = new Map(catalog.units.map((u) => [u.name, u]));
       const missing = proposal.units.filter((u) => !byName.has(u.source));

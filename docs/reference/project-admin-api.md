@@ -906,8 +906,11 @@ fails), an encoding other than UTF-8, a server that cannot share a snapshot, tab
 row-level security hides from the login, a trusted certificate, and a source newer than the
 platform's own PostgreSQL (objects that use a feature added after that version may not copy; each one
 that does not is listed by name in the report). Errors are fixed messages, never
-the server's text: the server could not be reached (refused and timed out read the same), its
-certificate could not be verified, it refused the login, or its version is not supported.
+the server's text. Every failure before sign-in (an address that is not allowed, a name that does not
+resolve, a refused or silent port, any TLS failure) has one message, "Could not connect to the server.
+Check the address, that it accepts connections from basefyio, and its certificate.", and answers after
+the same time (20 s); otherwise the server refused the login, or its version is not supported. Host
+names are resolved through public DNS servers only (`MIGRATION_DNS_SERVERS`).
 
 ```json
 POST /api/projects/migrate/postgres
@@ -1014,8 +1017,11 @@ wildcard, partial and collation indexes. Single-field and compound indexes are c
 field indexes; a unique index becomes a plain index (collections do not enforce unique values), and
 the report says so. Documents the sample shows will be skipped (larger than 1024 KB, nested deeper
 than 8 levels, arrays longer than 1000, or field names with `.` or a leading `$`) are counted. Errors
-are fixed messages, never the server's text: the server could not be reached (refused and timed out
-read the same), its certificate could not be verified, or it refused the login.
+are fixed messages, never the server's text. Every failure before sign-in (an address that is not
+allowed, a name that does not resolve, a refused or silent port, any TLS failure) has one message,
+"Could not connect to the server. Check the address, that it accepts connections from basefyio, and its
+certificate.", and answers after the same time (20 s); otherwise the server refused the login. Host names,
+SRV and TXT records are resolved through public DNS servers only (`MIGRATION_DNS_SERVERS`).
 
 ```json
 POST /api/projects/migrate/mongodb

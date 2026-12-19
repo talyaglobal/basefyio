@@ -1,7 +1,8 @@
 import { promises as dnsPromises } from 'dns';
 import * as os from 'os';
 import { BSON, MongoClient, type Db, type Document, type MongoClientOptions } from 'mongodb';
-import { SafeDialError, type SafeDialer } from '../../net/safe-dial';
+import { SafeDialError, type RecordDns, type SafeDialer } from '../../net/safe-dial';
+import { connectFailure, SOURCE_CONNECT_FAILED } from '../../net/connect-failure';
 import type { NotMigratedEntry } from '../../progress';
 import {
   SourceError,
@@ -59,17 +60,17 @@ import {
  * secondary. Only read commands are sent (MongoReader.command refuses anything else).
  */
 
-/** Fixed texts the user sees for each failure; never server text (plan, section 3, Credentials). */
+/**
+ * Fixed texts the user sees for each failure; never server text (plan, section 3, Credentials). Every failure
+ * before sign-in has one text and one code (net/connect-failure.ts).
+ */
 export const MONGO_ERROR_MESSAGES: Record<SourceErrorCode, string> = {
-  unreachable:
-    'Could not connect to the server. Check the connection string, that the server accepts TLS connections, and that it allows connections from basefyio.',
-  tls_failed:
-    "The server's certificate could not be verified. Add the server's CA certificate, or tick \"Trust this certificate\" if the server uses a self-signed one.",
+  unreachable: SOURCE_CONNECT_FAILED,
+  tls_failed: SOURCE_CONNECT_FAILED,
   auth_failed: 'The server refused the user name or password, or the user may not read this database.',
   not_supported: 'This server or connection string is not supported.',
-  timeout:
-    'Could not connect to the server. Check the connection string, that the server accepts TLS connections, and that it allows connections from basefyio.',
-  not_allowed: 'The source address is not allowed. Use a public host name or address.',
+  timeout: SOURCE_CONNECT_FAILED,
+  not_allowed: SOURCE_CONNECT_FAILED,
 };
 
 /** What a session reads at most per page while copying. */
@@ -208,17 +209,15 @@ function causes(err: unknown, depth = 0, out: unknown[] = []): unknown[] {
 }
 
 /**
- * A driver or dialer error as a fixed code. Refused, reset and timed out all read "unreachable", so the answers
- * cannot be used to map which ports of a host are open (plan, section 3, Abuse cases).
+ * A driver or dialer error as a fixed code. Everything before sign-in (an address we refuse, a name that does not
+ * resolve, refused, reset or timed out, any TLS failure) is the one connect failure, so the answers cannot be used
+ * to map which hosts and ports exist (plan, section 3, Abuse cases); the reason is kept for our log.
  */
 export function classifyMongoError(err: unknown): SourceError {
   const all = causes(err);
   for (const e of all) if (e instanceof SourceError) return e;
   const dial = all.find((e): e is SafeDialError => e instanceof SafeDialError);
-  if (dial) {
-    if (dial.code === 'unresolvable') return new SourceError('unreachable', MONGO_ERROR_MESSAGES.unreachable);
-    return new SourceError('not_allowed', dial.code === 'bad_port' ? 'This port is not allowed for a source.' : MONGO_ERROR_MESSAGES.not_allowed);
-  }
+  if (dial) return connectFailure(`dial:${dial.code}`, dial);
   for (const e of all) {
     const x = e as { code?: unknown; codeName?: unknown; message?: unknown };
     const code = typeof x?.code === 'string' ? x.code : '';
@@ -228,18 +227,15 @@ export function classifyMongoError(err: unknown): SourceError {
       return new SourceError('auth_failed', MONGO_ERROR_MESSAGES.auth_failed);
     }
     if (TLS_CODE.test(code) || /certificate|self[- ]signed|Hostname\/IP does not match|SSL routines/i.test(message)) {
-      return new SourceError('tls_failed', MONGO_ERROR_MESSAGES.tls_failed);
+      return connectFailure('tls', err);
     }
   }
-  return new SourceError('unreachable', MONGO_ERROR_MESSAGES.unreachable);
+  return connectFailure('network', err);
 }
 
 // ── Seeds (SRV and TXT resolved by us) ─────────────────────────────────────────
 
-export interface MongoDns {
-  resolveSrv(name: string): Promise<Array<{ name: string; port: number; priority?: number; weight?: number }>>;
-  resolveTxt(name: string): Promise<string[][]>;
-}
+export type MongoDns = RecordDns;
 
 const systemDns: MongoDns = {
   resolveSrv: (name) => dnsPromises.resolveSrv(name),
@@ -260,38 +256,46 @@ const DNS_NOT_FOUND = new Set(['ENOTFOUND', 'ENODATA', 'NXDOMAIN', 'ESERVFAIL', 
  * "ab1cd.mongodb.net"), the TXT record may only set authSource and replicaSet, and every seed is checked by the
  * dialer before anything connects. One refused seed refuses the source.
  */
-export async function resolveMongoSeeds(creds: MongoCredentials, dial: SafeDialer, dns: MongoDns = systemDns): Promise<MongoSeeds> {
+export async function resolveMongoSeeds(creds: MongoCredentials, dial: SafeDialer, dns?: MongoDns): Promise<MongoSeeds> {
+  // The dialer's public servers when it has them (never the cluster's), else the system resolver.
+  const records = dns ?? dial.recordDns() ?? systemDns;
   let hosts = creds.hosts;
   let txtAuthSource: string | undefined;
   if (creds.srv) {
     const name = creds.hosts[0].host;
     const labels = name.split('.');
-    if (labels.length < 2) throw new SourceError('not_allowed', MONGO_ERROR_MESSAGES.not_allowed);
+    if (labels.length < 2) throw connectFailure('srv:single-label');
+    // A cluster-only name (or one we never dial) is refused before the SRV and TXT queries are sent.
+    try {
+      dial.assertLookupName(name);
+    } catch (err) {
+      throw connectFailure('srv:name-refused', err);
+    }
     // Three labels or more: targets end with the parent domain; fewer: they end with the name itself.
     const suffix = labels.length >= 3 ? `.${labels.slice(1).join('.')}` : `.${name}`;
-    let records: Awaited<ReturnType<MongoDns['resolveSrv']>>;
+    let srv: Awaited<ReturnType<MongoDns['resolveSrv']>>;
     try {
-      records = await dns.resolveSrv(`_mongodb._tcp.${name}`);
+      srv = await records.resolveSrv(`_mongodb._tcp.${name}`);
     } catch (err) {
       const code = String((err as { code?: unknown })?.code ?? '');
-      throw new SourceError('unreachable', DNS_NOT_FOUND.has(code) ? 'The cluster address could not be resolved. Check the host name in the connection string.' : MONGO_ERROR_MESSAGES.unreachable);
+      throw connectFailure(DNS_NOT_FOUND.has(code) ? `srv:${code}` : 'srv:error', err);
     }
-    if (!records.length) throw new SourceError('unreachable', 'The cluster address could not be resolved. Check the host name in the connection string.');
-    const sorted = [...records].sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0) || (b.weight ?? 0) - (a.weight ?? 0));
+    if (!srv.length) throw connectFailure('srv:empty');
+    const sorted = [...srv].sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0) || (b.weight ?? 0) - (a.weight ?? 0));
     hosts = [];
     for (const r of sorted.slice(0, MAX_MONGO_SEEDS)) {
       const target = String(r.name ?? '').toLowerCase().replace(/\.$/, '');
       if (!target.endsWith(suffix) || target === name || !Number.isInteger(r.port)) {
-        throw new SourceError('not_allowed', 'The cluster\'s DNS record points outside its own domain, so it is not used.');
+        throw connectFailure('srv:outside-domain');
       }
       hosts.push({ host: target, port: r.port });
     }
     let txt: string[][] = [];
     try {
-      txt = await dns.resolveTxt(name);
+      txt = await records.resolveTxt(name);
     } catch (err) {
       const code = String((err as { code?: unknown })?.code ?? '');
-      if (code !== 'ENODATA' && code !== 'ENOTFOUND') throw new SourceError('unreachable', MONGO_ERROR_MESSAGES.unreachable);
+      if (code !== 'ENODATA' && code !== 'ENOTFOUND') throw connectFailure('txt:error', err);
     }
     if (txt.length > 1) throw new SourceError('not_supported', 'The cluster has more than one TXT record, which a connection cannot use.');
     if (txt.length === 1) {
@@ -832,12 +836,12 @@ export class MongoSource implements MigrationSource<MongoCredentials> {
       } catch (err) {
         await client?.close(true).catch(() => undefined);
         const code = classifyMongoError(err);
-        (code as { cause?: unknown }).cause = err;
+        if ((code as { cause?: unknown }).cause === undefined) (code as { cause?: unknown }).cause = err;
         // Wrong password, a certificate that does not verify, or a refused address are the same on every seed.
         if (code.code !== 'unreachable') throw code;
         last = code;
       }
     }
-    throw last ?? new SourceError('unreachable', MONGO_ERROR_MESSAGES.unreachable);
+    throw last ?? connectFailure('no-seed');
   }
 }

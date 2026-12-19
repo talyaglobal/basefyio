@@ -36,7 +36,8 @@ import {
   type SchemaObjectOptions,
 } from '../../../projects/migration-table-selection.util';
 import { migrationFeatureGate } from '../../features';
-import { SafeDialer } from '../../net/safe-dial';
+import { publicDns, SafeDialer } from '../../net/safe-dial';
+import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from '../../net/connect-failure';
 import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
 import { importCancelKey } from '../../job/cancel-flags';
 import { installedPgDumps, MIN_SOURCE_MAJOR, pickPgDump, type PgDumpBinary } from '../../schema/pg-dump-binaries';
@@ -280,6 +281,8 @@ export class PostgresMigrationService {
   static readonly START_LIMITED = 'Too many migrations started. Try again in 10 minutes.';
   /** Validations and starts open at once in this process; more answer 503 instead of queueing. */
   static MAX_CONCURRENT_SESSIONS = 4;
+  /** Every pre-sign-in failure of a validate or start answers after this long (net/connect-failure.ts). */
+  static CONNECT_FAILURE_MS = CONNECT_FAILURE_MS;
   private static sessionsInFlight = 0;
   private static validatingUsers = new Set<string>();
   static readonly VALIDATE_BUSY = 'A connection check is already running for you. Wait for it to finish, then try again.';
@@ -301,7 +304,8 @@ export class PostgresMigrationService {
   ) {}
 
   protected get sourceDialer(): SafeDialer {
-    this.dialer ??= new SafeDialer({ warn: (m) => this.logger.warn(m) });
+    // Public DNS servers only, cluster names refused before any lookup (net/safe-dial.ts).
+    this.dialer ??= new SafeDialer({ warn: (m) => this.logger.warn(m), publicDns: publicDns() });
     return this.dialer;
   }
 
@@ -396,8 +400,20 @@ export class PostgresMigrationService {
   /** Our log only: the code of a source failure, scrubbed of the password. */
   private logFailure(what: string, err: unknown, secrets: string[]): void {
     const code = err instanceof SourceError ? err.code : 'error';
+    const reason = connectFailureReason(err);
     const raw = (err as { cause?: unknown })?.cause ?? err;
-    this.logger.warn(`${what}: ${code}: ${redactSecrets(String((raw as Error)?.message ?? raw), secrets)}`);
+    this.logger.warn(`${what}: ${code}${reason ? ` (${reason})` : ''}: ${redactSecrets(String((raw as Error)?.message ?? raw), secrets)}`);
+  }
+
+  /**
+   * A session for a request a user waits on (validate, start): every failure before sign-in reads the same and
+   * answers after the same time, so the answers cannot map hosts and ports (net/connect-failure.ts).
+   */
+  private openForUser(creds: PostgresCredentials): Promise<PostgresSession> {
+    return openWithUniformFailure(() => this.openSession(creds), {
+      totalMs: PostgresMigrationService.CONNECT_FAILURE_MS,
+      close: (s) => s.close().catch(() => undefined),
+    });
   }
 
   private async openSession(creds: PostgresCredentials): Promise<PostgresSession> {
@@ -464,7 +480,7 @@ export class PostgresMigrationService {
   private async validateInSlot(teamId: string, creds: PostgresCredentials) {
     let session: PostgresSession | null = null;
     try {
-      session = await this.openSession(creds);
+      session = await this.openForUser(creds);
       const summary = await session.summary();
       await this.assertVersion(summary.major, summary.versionNum);
       const tables = await session.tables();
@@ -610,7 +626,7 @@ export class PostgresMigrationService {
     const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
     let session: PostgresSession | null = null;
     try {
-      session = await this.openSession(creds);
+      session = await this.openForUser(creds);
       const summary = await session.summary();
       await this.assertVersion(summary.major, summary.versionNum);
       const tables = await session.tables();
