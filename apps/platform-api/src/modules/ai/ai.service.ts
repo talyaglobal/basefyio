@@ -49,6 +49,8 @@ interface StreamConsumption {
   usage: { inputTokens: number; outputTokens: number; complete: boolean } | null;
   /** Characters of reply text received, shown or not. */
   outputChars: number;
+  /** The provider sent text or token counts (not just accepted the request). */
+  providerSent: boolean;
 }
 
 /** One server-sent event of POST /ai/chat/stream. */
@@ -195,18 +197,21 @@ export class AiService {
   }
 
   /**
-   * Records a platform-key stream that was stopped or broke after the provider
-   * started answering, so a stopped reply is not free. Uses the provider's own
+   * Records a platform-key stream that did not end with the provider's final
+   * counts: stopped by the user, broken, or cut off. Uses the provider's own
    * counts where the stream delivered them; otherwise the prompt and the text
-   * received are estimated (estimateTokens, 4 characters per token). Same record and price as a finished
-   * call; the table has no field to mark it partial, so it is logged.
+   * received are estimated (estimateTokens, 4 characters per token). Same record
+   * and price as a finished call; the table has no field to mark it partial, so
+   * it is logged. A provider-side failure before the provider sent anything
+   * (an overload error, a timeout before message_start) records nothing.
    */
   private async meterPartial(
     prepared: Extract<PreparedChat, { kind: 'model' }>,
     consumed: StreamConsumption,
-    reason: 'stopped' | 'failed',
+    reason: 'stopped' | 'failed' | 'cut off',
   ): Promise<void> {
     if (!prepared.meter || !this.usage) return;
+    if (reason !== 'stopped' && !consumed.providerSent) return;
     const promptChars = prepared.messages.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : 0), 0);
     const reported = consumed.usage;
     const inputTokens = reported?.inputTokens || estimateTokens(promptChars);
@@ -491,7 +496,7 @@ export class AiService {
     // What this call consumed, for platform-key metering: a stream that ends records the provider's
     // final counts (as before); one stopped or broken after the provider started answering records
     // what was consumed up to then (see meterPartial). Exactly one record either way.
-    const consumed: StreamConsumption = { started: false, settled: false, usage: null, outputChars: 0 };
+    const consumed: StreamConsumption = { started: false, settled: false, usage: null, outputChars: 0, providerSent: false };
     try {
       // Claude (platform key or the project's own) and Gemini stream over their own SSE endpoints.
       const viaFetch = platformClaude
@@ -508,8 +513,13 @@ export class AiService {
           signal,
         })) {
           consumed.started = true;
-          if (piece.type === 'usage') consumed.usage = piece;
-          else consumed.outputChars += piece.text.length;
+          if (piece.type === 'usage') {
+            consumed.usage = piece;
+            if (piece.inputTokens > 0 || piece.outputTokens > 0) consumed.providerSent = true;
+          } else if (piece.text) {
+            consumed.outputChars += piece.text.length;
+            consumed.providerSent = true;
+          }
           if (signal.aborted) break;
           if (piece.type === 'text' && piece.text) yield { type: 'delta', text: piece.text };
         }
@@ -518,8 +528,11 @@ export class AiService {
           return;
         }
         consumed.settled = true;
-        if (platformClaude && consumed.usage) {
+        if (platformClaude && consumed.usage?.complete) {
           await this.meterPlatformCall(prepared, { inputTokens: consumed.usage.inputTokens, outputTokens: consumed.usage.outputTokens });
+        } else if (platformClaude) {
+          // Ended without the final counts (cut off): what arrived is estimated.
+          await this.meterPartial(prepared, consumed, 'cut off');
         }
         yield { type: 'done' };
         return;
@@ -546,9 +559,13 @@ export class AiService {
       for await (const chunk of stream) {
         if (chunk.usage) {
           consumed.usage = { inputTokens: chunk.usage.prompt_tokens ?? 0, outputTokens: chunk.usage.completion_tokens ?? 0, complete: true };
+          consumed.providerSent = true;
         }
         const text = chunk.choices?.[0]?.delta?.content;
-        if (text) consumed.outputChars += text.length;
+        if (text) {
+          consumed.outputChars += text.length;
+          consumed.providerSent = true;
+        }
         if (signal.aborted) break;
         if (text) yield { type: 'delta', text };
       }

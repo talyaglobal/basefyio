@@ -304,15 +304,23 @@ export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator
   }
 }
 
+/** Longest a streamed answer may take in total, however often the provider sends keep-alive pings. */
+const STREAM_MAX_MS = 5 * 60_000;
+
+export interface StreamInput extends CompleteInput {
+  /** Overrides for tests: idle limit (default 60 s) and total limit (default 5 min). */
+  limits?: { idleMs?: number; totalMs?: number };
+}
+
 /**
  * The same completion as completeChatDetailed, streamed: Claude and Gemini over
  * their SSE endpoints with plain `fetch`, same key, model and limits. `signal`
- * aborts the provider request (Stop in the panel). The 60 s limit is an idle
- * limit here: it restarts with every chunk, so a long answer is not cut off.
- * The OpenAI provider is streamed by the caller through its SDK; here it is
- * one plain completion.
+ * aborts the provider request (Stop in the panel). Two limits: an idle one
+ * (60 s without content; Claude's keep-alive pings do not count) and a total
+ * one (5 min). The OpenAI provider is streamed by the caller through its SDK;
+ * here it is one plain completion.
  */
-export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPiece> {
+export async function* streamChat(input: StreamInput): AsyncGenerator<StreamPiece> {
   if (input.provider === 'openai') {
     const res = await completeChatDetailed(input);
     if (res.text) yield { type: 'text', text: res.text };
@@ -324,17 +332,19 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
   const system = input.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
   const turns = input.messages.filter((m) => m.role !== 'system');
 
-  const idle = new AbortController();
+  const idleMs = input.limits?.idleMs ?? TIMEOUT_MS;
+  const limit = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   const bump = () => {
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => idle.abort(), TIMEOUT_MS);
+    timer = setTimeout(() => limit.abort(), idleMs);
   };
-  const signal = input.signal ? AbortSignal.any([input.signal, idle.signal]) : idle.signal;
+  const deadline = setTimeout(() => limit.abort(), input.limits?.totalMs ?? STREAM_MAX_MS);
+  const signal = input.signal ? AbortSignal.any([input.signal, limit.signal]) : limit.signal;
   const fail = (err: any): never => {
-    if (input.signal?.aborted || (err?.name === 'AbortError' && !idle.signal.aborted)) throw err;
+    if (input.signal?.aborted || (err?.name === 'AbortError' && !limit.signal.aborted)) throw err;
     if (err instanceof AiProviderError) throw err;
-    throw providerError(provider, undefined, idle.signal.aborted ? 'the request timed out' : (err?.message ?? 'network error'), input.apiKey);
+    throw providerError(provider, undefined, limit.signal.aborted ? 'the request timed out' : (err?.message ?? 'network error'), input.apiKey);
   };
 
   const request: { url: string; headers: Record<string, string>; body: unknown } =
@@ -385,17 +395,20 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
 
     let inputTokens = 0;
     let outputTokens = 0;
+    // Whether the counts cover the whole reply: Claude's come with message_delta at the end, Gemini's with every chunk.
+    let countsFinal = false;
     // The provider accepted the request: the prompt counts as consumed from here, counts still unknown.
     yield { type: 'usage', inputTokens, outputTokens, complete: false };
     try {
       for await (const raw of sseData(res.body)) {
-        bump();
         let ev: any;
         try {
           ev = JSON.parse(raw);
         } catch {
           continue;
         }
+        // A keep-alive ping is not progress: it must not hold a stalled stream open.
+        if (ev?.type !== 'ping') bump();
         if (provider === 'claude') {
           if (ev?.type === 'error') {
             throw providerError('claude', undefined, readError(ev, 'stream error'), input.apiKey);
@@ -407,9 +420,12 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
             yield { type: 'usage', inputTokens, outputTokens, complete: false };
           } else if (ev?.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
             yield { type: 'text', text: String(ev.delta.text) };
+          } else if (ev?.type === 'message_stop') {
+            countsFinal = true;
           } else if (ev?.type === 'message_delta') {
             if (ev.usage?.output_tokens !== undefined) {
               outputTokens = count(ev.usage.output_tokens);
+              countsFinal = true;
               yield { type: 'usage', inputTokens, outputTokens, complete: true };
             }
             if (ev.delta?.stop_reason === 'refusal') {
@@ -430,6 +446,7 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
           if (ev?.usageMetadata) {
             inputTokens = count(ev.usageMetadata.promptTokenCount);
             outputTokens = count(ev.usageMetadata.candidatesTokenCount) + count(ev.usageMetadata.thoughtsTokenCount);
+            countsFinal = true;
             yield { type: 'usage', inputTokens, outputTokens, complete: true };
           }
         }
@@ -437,9 +454,11 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
     } catch (err) {
       fail(err);
     }
-    yield { type: 'usage', inputTokens, outputTokens, complete: true };
+    // A stream that ended without its final counts (cut off) is not complete: the caller estimates the rest.
+    yield { type: 'usage', inputTokens, outputTokens, complete: countsFinal };
   } finally {
     if (timer) clearTimeout(timer);
+    clearTimeout(deadline);
   }
 }
 
