@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge } from '@/components/ui/badge';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
@@ -867,7 +868,9 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
   }
 
   if (!rule) return null;
-  const unverified = enabled && list().length > 0 && !rule.clientAddressesVerified;
+  // The address list only blocks anyone once the platform sees each client's real address; until then it is
+  // stored and validated but changes nothing. The switch stays usable so a saved setting can still be turned off.
+  const addressListNotEnforced = !rule.enforced || !rule.clientAddressesVerified;
 
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-network">
@@ -880,7 +883,10 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         </p>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="net-enabled">Only allow listed addresses</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="net-enabled">Only allow listed addresses</Label>
+          {addressListNotEnforced && <Badge variant="warning">Not enforced yet</Badge>}
+        </div>
         <Switch id="net-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={saving} aria-label="Only allow listed addresses" />
       </div>
       <div className="space-y-1.5">
@@ -929,9 +935,10 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
             : 'These settings are saved, but the database pooler is not applying them yet on this installation.'}
         </p>
       )}
-      {rule.enforced && unverified && (
-        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          The pooler does not yet see the real address of each client, so an address list cannot tell clients apart.
+      {rule.enforced && addressListNotEnforced && (
+        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="net-list-not-enforced">
+          The address list is not enforced yet: the pooler does not see the real address of each client, so it cannot
+          tell clients apart and blocks no one. You can save a list, but it has no effect until this is switched on.
           {rule.tlsEnforcedByPlatform || tlsRequired ? ' The TLS requirement is enforced.' : ''}
         </p>
       )}
