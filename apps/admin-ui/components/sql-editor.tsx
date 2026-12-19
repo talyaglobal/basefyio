@@ -1,5 +1,6 @@
 'use client';
 
+import { browserStores, stripStoredQueryResults } from '@/lib/query-storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useRunShortcutLabel } from '@/lib/run-shortcut';
@@ -141,6 +142,11 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // #71: older versions stored result rows; remove them from every project's saved tabs.
+  useEffect(() => {
+    stripStoredQueryResults(browserStores());
+  }, []);
 
   useEffect(() => {
     try {

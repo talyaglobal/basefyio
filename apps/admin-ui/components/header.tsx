@@ -1,5 +1,6 @@
 'use client';
 
+import { browserStores, clearStoredQueryTabs } from '@/lib/query-storage';
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
@@ -336,6 +337,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
 
     // Clear local tokens and cookies before any async work so the UI
     // reflects the signed-out state immediately.
+    clearStoredQueryTabs(browserStores());
     clearTokens();
     Cookies.remove('basefyio_active_team');
 

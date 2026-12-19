@@ -1,5 +1,6 @@
 'use client';
 
+import { browserStores, clearStoredQueryTabs } from '@/lib/query-storage';
 import type { ElementType, ReactNode } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
 import { useEffect, useMemo, useState } from 'react';
@@ -170,6 +171,7 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
   function signOut() {
     const refreshToken = getRefreshToken();
     const idToken = getIdToken();
+    clearStoredQueryTabs(browserStores());
     clearTokens();
     // The proxy adds the HttpOnly cookie's refresh token and clears the cookie.
     api.auth.logout(refreshToken, undefined, idToken).catch(() => {});

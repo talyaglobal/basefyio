@@ -1,5 +1,6 @@
 'use client';
 
+import { browserStores, clearStoredQueryTabs } from '@/lib/query-storage';
 import Cookies from 'js-cookie';
 import { api } from '@/lib/api';
 import { clearTokens, getIdToken, getRefreshToken, stopProactiveRefresh } from '@/lib/auth';
@@ -14,6 +15,7 @@ export function signOutThisTab(notice?: string) {
   stopProactiveRefresh();
   const refreshToken = getRefreshToken();
   const idToken = getIdToken();
+  clearStoredQueryTabs(browserStores());
   clearTokens();
   Cookies.remove('basefyio_active_team');
   api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
