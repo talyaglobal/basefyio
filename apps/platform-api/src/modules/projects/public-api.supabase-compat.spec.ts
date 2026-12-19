@@ -21,6 +21,7 @@ import { PublicApiController } from './public-api.controller';
 import { PublicApiService } from './public-api.service';
 import { isSupabaseCompat } from './postgrest/compat';
 import { fixtureSchema } from './postgrest/test-fixtures';
+import { isCsvRestInsert } from '../../common/middleware/supabase-paths.middleware';
 
 /**
  * The real supabase-js / postgrest-js clients against the real controller.
@@ -140,6 +141,8 @@ beforeAll(async () => {
     .compile();
 
   app = moduleRef.createNestApplication({ logger: false });
+  // As main.ts: a CSV insert body is read as text (#442).
+  (app as any).useBodyParser('text', { limit: '10mb', type: isCsvRestInsert });
   app.setGlobalPrefix('api');
   await app.listen(0);
   const address = app.getHttpServer().address();
@@ -475,6 +478,55 @@ describe('postgrest-js — rpc', () => {
     expect(res.error?.code).toBe('PGRST202');
     expect(res.error?.message).toBe('Could not find the function public.nope(x) in the schema cache');
   });
+
+  it('answers Accept: text/csv (#442): rows of a SETOF, a bare value under the function name', async () => {
+    db.fns = [{ signature: 'list()', definer: false, argnames: [], argmodes: [], proretset: true, typtype: 'c', typname: 'posts', typrelid: 6 }];
+    db.rows = [{ id: 1, title: 'a, b' }, { id: 2, title: null }];
+    const many = await postgrest().rpc('list').csv();
+    expect(many.status).toBe(200);
+    expect(many.data).toBe('id,title\n1,"a, b"\n2,');
+
+    db.reset();
+    db.fns = [scalar];
+    db.rows = [{ v: 3 }];
+    const one = await postgrest().rpc('add', { a: 1, b: 2 }, { get: true }).csv();
+    expect(one.data).toBe('add\n3');
+  });
+
+  it('keeps the SECURITY DEFINER guard for the anon key when CSV is asked for', async () => {
+    db.fns = [{ signature: 'secret()', definer: true, argnames: [], argmodes: [], typtype: 'b', typname: 'int4' }];
+    const res = await postgrest().rpc('secret').csv();
+    expect(res.status).toBe(403);
+    expect(res.error?.code).toBe('42501');
+    expect(db.statements()).toHaveLength(0);
+  });
+});
+
+describe('postgrest-js — CSV request bodies (#442)', () => {
+  const post = (body: string, headers: Record<string, string> = {}) =>
+    fetch(`${base}/rest/v1/posts`, {
+      method: 'POST',
+      headers: { apikey: KEY, 'x-client-info': 'postgrest-js/1.0.0', 'content-type': 'text/csv', ...headers },
+      body,
+    });
+
+  it('inserts the rows of a CSV body, NULL as null, values bound as parameters', async () => {
+    db.rows = [{ id: 1 }, { id: 2 }];
+    const res = await post('id,title\n1,"a, b"\n2,NULL\n', { prefer: 'return=representation' });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual([{ id: 1 }, { id: 2 }]);
+    const insert = db.statements().find((s) => s.sql.startsWith('INSERT'))!;
+    expect(insert.sql).toMatch(/^INSERT INTO "posts" \("id", "title"\) VALUES \(\$1, \$2\), \(\$3, \$4\)/);
+    expect(insert.params).toEqual(['1', 'a, b', '2', null]);
+    expect(realtime.publishChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses malformed CSV with 400 PGRST102 and runs nothing', async () => {
+    const res = await post('id,title\n1\n');
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'PGRST102', message: 'CSV line 2 has 1 fields, the header has 2' });
+    expect(db.calls).toHaveLength(0);
+  });
 });
 
 describe('supabase-js — the whole client, unchanged', () => {
@@ -684,6 +736,26 @@ describe('a caller without the client’s headers keeps the platform contract', 
     expect(csv.headers.get('content-type')).toMatch(/^text\/csv/);
     expect(await csv.text()).toBe('id,title\n1,"a, b"\n2,');
   });
+
+  it('answers an rpc with Accept: text/csv as CSV (#442)', async () => {
+    db.fns = [{ signature: 'add(a integer, b integer)', definer: false, argnames: ['a', 'b'], argmodes: [] }];
+    db.rows = [{ add: 3 }];
+    const res = await raw('/rpc/add', { method: 'POST', headers: { accept: 'text/csv' }, body: JSON.stringify({ a: 1, b: 2 }) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/^text\/csv/);
+    expect(await res.text()).toBe('add\n3');
+  });
+
+  it('inserts the rows of a Content-Type: text/csv body and answers {count} (#442)', async () => {
+    db.rows = [{ id: 1 }, { id: 2 }];
+    const res = await raw('/posts', { method: 'POST', headers: { 'content-type': 'text/csv; charset=utf-8' }, body: 'title\na\nNULL\n' });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ count: 2 });
+    expect(db.statements()[0]).toEqual({ sql: 'INSERT INTO "posts" ("title") VALUES ($1), ($2) RETURNING *', params: ['a', null] });
+    const bad = await raw('/posts', { method: 'POST', headers: { 'content-type': 'text/csv' }, body: 'a,a\n1,2' });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ statusCode: 400, message: 'CSV header names a column twice' });
+  });
 });
 
 describe('exposed schemas and profile headers (#264)', () => {
@@ -830,6 +902,23 @@ describe('OpenAPI description at the root (#442)', () => {
     expect(doc.definitions.posts).toMatchObject({ required: ['title'], properties: { id: { type: 'integer', format: 'bigint' } } });
     expect(Object.keys(doc.paths)).toEqual(['/', '/posts']);
     expect(db.calls[0].params).toEqual(['public']);
+  });
+
+  it('lists the functions the secret key may execute under /rpc (#442)', async () => {
+    db.rows = columns;
+    db.fns = [
+      { name: 'add', definer: false, volatility: 'i', argnames: ['a', 'b'], argmodes: [], argtypes: ['integer', 'integer'], pronargdefaults: 0 },
+      { name: 'wipe', definer: true, volatility: 'v', argnames: [], argmodes: [], argtypes: [], pronargdefaults: 0 },
+    ];
+    const res = await fetch(`${base}/rest/v1/`, { headers: { apikey: 'service-key' } });
+    expect(res.status).toBe(200);
+    const doc = await res.json();
+    expect(Object.keys(doc.paths)).toEqual(['/', '/posts', '/rpc/add', '/rpc/wipe']);
+    expect(doc.paths['/rpc/add'].post.parameters[0].schema.required).toEqual(['a', 'b']);
+    expect(doc.paths['/rpc/wipe'].post.description).toMatch(/SECURITY DEFINER/);
+    const fnQuery = db.calls.find((c) => /FROM pg_proc/.test(c.sql))!;
+    expect(fnQuery.sql).toMatch(/has_function_privilege\(p\.oid, 'EXECUTE'\)/);
+    expect(fnQuery.params).toEqual(['public']);
   });
 
   it('refuses the public key, in both dialects', async () => {

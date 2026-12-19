@@ -55,7 +55,7 @@ GET /api/rest/v1/todos?select=*&compat=postgrest
 
 Every response carries `X-Basefyio-Dialect: postgrest` or `platform` so you can see which format answered. A column named `compat` still filters as usual (`?compat=eq.1`).
 
-**CSV.** A table read with `Accept: text/csv` (postgrest-js `.csv()`) answers CSV: a header line with the column names, then one line per row. Values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-` or `@` is not escaped, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it as a formula when the file is opened. When the table holds text that end users can write, sanitise such values before opening the export in a spreadsheet (for example prefix them with a single quote `'`), or import the file as text instead of opening it directly.
+**CSV.** A table read or an rpc call with `Accept: text/csv` (postgrest-js `.csv()`) answers CSV: a header line with the column names, then one line per row (a function that returns a single value gives one column named after the function). An insert can send its rows as CSV with `Content-Type: text/csv`: the first line names the columns, an empty field is an empty string and `NULL` is SQL null, as in PostgREST. Values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-` or `@` is not escaped, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it as a formula when the file is opened. When the table holds text that end users can write, sanitise such values before opening the export in a spreadsheet (for example prefix them with a single quote `'`), or import the file as text instead of opening it directly.
 
 ### Insert rows
 
@@ -119,7 +119,7 @@ Body: { "product_id": 42, "qty": 2 }   # the function's argument names
 200 → the function's rows, as an array
 ```
 
-`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` calls a read-only function with its arguments in the query string; it runs in a read-only transaction, and a function that writes answers 405. An unknown function answers 404 with code `PGRST202`; a missing required argument answers 400; a `SECURITY DEFINER` function called with only the anon key answers 403.
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` calls a read-only function with its arguments in the query string; it runs in a read-only transaction, and a function that writes answers 405. An unknown function answers 404 with code `PGRST202`; a missing required argument answers 400; a `SECURITY DEFINER` function called with only the anon key answers 403. With the secret key, `GET /api/rest/v1/` returns the OpenAPI (Swagger 2.0) description of the tables, views and the functions that key may call (`/rpc/<name>`); the anon key gets 403.
 
 ### Native mode and PostgREST-compatible mode
 

@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { decryptField, encryptField, isEncryptionEnabled } from '../../common/crypto/field-crypto';
 import { decodeJwtPayload } from './gotrue-shapes';
 
 /**
@@ -84,7 +85,7 @@ export function isRefreshReuseError(err: unknown): boolean {
 function parsePair(raw: string | null): RefreshPair | null {
   if (!raw || raw === PENDING) return null;
   try {
-    const v = JSON.parse(raw);
+    const v = JSON.parse(decryptField(raw) as string);
     return v && typeof v.accessToken === 'string' && typeof v.refreshToken === 'string' ? (v as RefreshPair) : null;
   } catch {
     return null;
@@ -158,7 +159,11 @@ export async function refreshWithReuseDetection(
   }
 
   if (store && claim === true) {
-    await store.set(key, JSON.stringify(pair), 'PX', REFRESH_REUSE_GRACE_MS).catch(() => undefined);
+    // Live credentials: sealed at rest like every other secret parked in Redis (MFA challenges),
+    // whenever DB_CRED_ENC_KEY is configured (security tick 2026-12-19, L2).
+    const json = JSON.stringify(pair);
+    const sealed = isEncryptionEnabled() ? (encryptField(json) as string) : json;
+    await store.set(key, sealed, 'PX', REFRESH_REUSE_GRACE_MS).catch(() => undefined);
   }
   return pair;
 }
