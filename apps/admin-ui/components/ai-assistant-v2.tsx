@@ -929,6 +929,7 @@ export function AiAssistantV2() {
     const controller = new AbortController();
     abortRef.current = controller;
     const replyId = genId();
+    let deltaFrame = 0;
     const notify = () => {
       if (!openRef.current) {
         dispatchbasefyioNotification({
@@ -955,11 +956,24 @@ export function AiAssistantV2() {
       } else {
         // One bubble that fills in as the reply streams; it is saved once it settles.
         setMessages((p) => [...p, { id: replyId, role: 'assistant', content: '', mode, streaming: true }]);
+        // At most one render per frame while text streams in: each render re-parses the whole reply.
+        let pending: string | null = null;
+        const flushDelta = () => {
+          deltaFrame = 0;
+          if (pending === null) return;
+          const full = pending;
+          pending = null;
+          setMessages((p) => p.map((m) => (m.id === replyId ? { ...m, content: full } : m)));
+        };
         const result = await api.ai.chatStream(trimmed, history, { ...ctx, mode }, {
           signal: controller.signal,
-          onDelta: (full) =>
-            setMessages((p) => p.map((m) => (m.id === replyId ? { ...m, content: full } : m))),
+          onDelta: (full) => {
+            pending = full;
+            if (!deltaFrame) deltaFrame = requestAnimationFrame(flushDelta);
+          },
         });
+        cancelAnimationFrame(deltaFrame);
+        deltaFrame = 0;
         let content = result.reply;
         if (result.aborted) content = content ? `${content}\n\n_Stopped._` : '';
         else if (result.incomplete) content = `${content}\n\n_The reply was cut off. Send the message again to retry._`.trim();
@@ -972,6 +986,7 @@ export function AiAssistantV2() {
         if (!result.aborted) notify();
       }
     } catch (err: any) {
+      if (deltaFrame) cancelAnimationFrame(deltaFrame);
       // Whatever went wrong, a half-written bubble does not stay "streaming".
       setMessages((p) =>
         p

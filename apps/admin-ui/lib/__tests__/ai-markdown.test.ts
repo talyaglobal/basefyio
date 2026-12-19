@@ -101,4 +101,70 @@ describe('AI panel markdown (#161 stage 2)', () => {
   it('does not italicise snake_case names', () => {
     expect(parseInline('user_id and owner_id')).toEqual([{ t: 'text', v: 'user_id and owner_id' }]);
   });
+
+  it('parses a 200 KB adversarial reply in well under 100 ms', () => {
+    const n = 200_000;
+    const cases = [
+      '**a '.repeat(n / 4), // unclosed strong, every opener valid
+      '`'.repeat(1) + 'a `'.repeat(n / 3), // backtick runs of mixed length
+      '~~x '.repeat(n / 4),
+      '[a'.repeat(n / 2), // links that never close, one long line
+      '[a](b'.repeat(n / 5) + ' )', // link targets cut by a space far away
+      'ahttp://x'.repeat(n / 9),
+      '# ' + ' '.repeat(n) + 'x',
+      '```' + ' '.repeat(n) + 'x',
+      '|' + ' '.repeat(n) + 'x\n|' + ' '.repeat(n) + 'x',
+      '- ' + '- '.repeat(n / 2) + 'x',
+      '*a '.repeat(n / 3),
+      '__a '.repeat(n / 4),
+      'x\n```\n' + 'code   \n'.repeat(n / 8),
+    ];
+    for (const src of cases) {
+      const t0 = performance.now();
+      parseMarkdown(src);
+      const ms = performance.now() - t0;
+      expect(ms, src.slice(0, 20)).toBeLessThan(100);
+    }
+  });
+
+  it('keeps inline behaviour for the common cases', () => {
+    expect(parseInline('a **b** and __c__ ~~d~~ `e` *f* _g_')).toEqual([
+      { t: 'text', v: 'a ' },
+      { t: 'strong', c: [{ t: 'text', v: 'b' }] },
+      { t: 'text', v: ' and ' },
+      { t: 'strong', c: [{ t: 'text', v: 'c' }] },
+      { t: 'text', v: ' ' },
+      { t: 'del', c: [{ t: 'text', v: 'd' }] },
+      { t: 'text', v: ' ' },
+      { t: 'code', v: 'e' },
+      { t: 'text', v: ' ' },
+      { t: 'em', c: [{ t: 'text', v: 'f' }] },
+      { t: 'text', v: ' ' },
+      { t: 'em', c: [{ t: 'text', v: 'g' }] },
+    ]);
+    // A failed search for one marker does not stop a later, closed pair of another kind.
+    expect(parseInline('**open `code` and ~~gone~~')).toEqual([
+      { t: 'text', v: '**open ' },
+      { t: 'code', v: 'code' },
+      { t: 'text', v: ' and ' },
+      { t: 'del', c: [{ t: 'text', v: 'gone' }] },
+    ]);
+    expect(parseInline('[a](https://x.example/a) [b](https://y.example) [no](x y)')).toEqual([
+      { t: 'link', href: 'https://x.example/a', c: [{ t: 'text', v: 'a' }] },
+      { t: 'text', v: ' ' },
+      { t: 'link', href: 'https://y.example', c: [{ t: 'text', v: 'b' }] },
+      { t: 'text', v: ' [no](x y)' },
+    ]);
+    expect(parseInline('`` a ` b ``')).toEqual([{ t: 'code', v: 'a ` b' }]);
+  });
+
+  it('reads headings, rules and fences without regex backtracking', () => {
+    expect(parseMarkdown('## Title ##')).toEqual([{ t: 'heading', level: 2, c: [{ t: 'text', v: 'Title' }] }]);
+    expect(parseMarkdown('# C#')).toEqual([{ t: 'heading', level: 1, c: [{ t: 'text', v: 'C#' }] }]);
+    expect(parseMarkdown('- - -')).toEqual([{ t: 'hr' }]);
+    expect(parseMarkdown('***')).toEqual([{ t: 'hr' }]);
+    expect(parseMarkdown('~~~ SQL \nselect 1\n~~~')).toEqual([{ t: 'code', lang: 'sql', v: 'select 1', closed: true }]);
+    expect(parseMarkdown('```not a lang```').map((b) => b.t)).toEqual(['paragraph']);
+    expect(parseMarkdown('| a | b |\n|:--|--:|\n| 1 | 2 |')[0]).toMatchObject({ t: 'table', align: ['left', 'right'] });
+  });
 });
