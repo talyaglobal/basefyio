@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Patch,
@@ -17,7 +18,15 @@ import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.de
 import { RequestWithTraceId } from '../../common/middleware/trace-id.middleware';
 import { AuditSinkService } from '../../common/audit/audit-sink.service';
 import { toAuditEvent } from '../../common/audit/audit-event';
-import { ObservabilityService } from './observability.service';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { ObservabilityService, parseRootAlertStatus, ROOT_ALERT_NOTE_MAX } from './observability.service';
+
+class ResolveRootAlertDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(ROOT_ALERT_NOTE_MAX)
+  note?: string;
+}
 
 @Controller('observability')
 @UseGuards(JwtAuthGuard, ManagementPermissionGuard)
@@ -29,14 +38,47 @@ export class ObservabilityController {
 
   @Get('root-alerts')
   @RequireManagementPermission('canViewRootAlerts')
-  async listRootAlerts(@Query('limit') limit?: string) {
-    return this.observability.listRootAlerts(limit ? Number(limit) : 100);
+  async listRootAlerts(@Query('limit') limit?: string, @Query('status') status?: string) {
+    const take = limit ? Number(limit) : 100;
+    const filter = parseRootAlertStatus(status);
+    // No `status`: the plain array an older dashboard expects during a rollout (open alerts).
+    if (status === undefined) return this.observability.listRootAlerts(take, filter);
+    const [items, counts] = await Promise.all([
+      this.observability.listRootAlerts(take, filter),
+      this.observability.rootAlertCounts(),
+    ]);
+    return { items, counts };
   }
 
   @Patch('root-alerts/:id/read')
   @RequireManagementPermission('canViewRootAlerts')
   async markRootAlertRead(@Param('id') id: string) {
     return this.observability.markRootAlertRead(id);
+  }
+
+  /** Marks the alert done (resolved) and read; an optional short note says what was done. */
+  @Patch('root-alerts/:id/resolve')
+  @RequireManagementPermission('canViewRootAlerts')
+  async resolveRootAlert(
+    @Param('id') id: string,
+    @CurrentUser() user: JwtPayload,
+    @Body() body: ResolveRootAlertDto = {},
+  ) {
+    return this.observability.resolveRootAlert(id, user.sub, body?.note);
+  }
+
+  /** Opens a done alert again. */
+  @Patch('root-alerts/:id/reopen')
+  @RequireManagementPermission('canViewRootAlerts')
+  async reopenRootAlert(@Param('id') id: string) {
+    return this.observability.reopenRootAlert(id);
+  }
+
+  /** Marks every read, still open alert done. */
+  @Post('root-alerts/resolve-read')
+  @RequireManagementPermission('canViewRootAlerts')
+  async resolveReadRootAlerts(@CurrentUser() user: JwtPayload) {
+    return this.observability.resolveReadRootAlerts(user.sub);
   }
 
   @Get('audit-logs')

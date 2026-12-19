@@ -1344,6 +1344,20 @@ counted within 3 seconds; past that `totalExact` is `false` and `total` is the t
 full). A page that cannot be read within 10 seconds answers `503` with a message to narrow the date
 range or the search; the console shows it with a Retry button.
 
+## ROOT alerts (root console)
+
+| Method | Path | Tier | Purpose |
+|---|---|---|---|
+| GET | `/api/observability/root-alerts` | root, or the management permission `canViewRootAlerts` | `?status=open\|resolved\|all` (default `open`) `&limit=` (at most 200) → `{ items, counts: { unread, open, resolved, openBySeverity } }`. Without `status` the answer is the older plain array of open alerts. |
+| PATCH | `/api/observability/root-alerts/:id/read` | the same | mark one alert read |
+| PATCH | `/api/observability/root-alerts/:id/resolve` | the same | mark one alert done; body `{ "note"?: string }` (at most 500 characters). Done also marks it read and records who and when (`resolvedAt`, `resolvedById`). |
+| PATCH | `/api/observability/root-alerts/:id/reopen` | the same | open a done alert again; it stays read |
+| POST | `/api/observability/root-alerts/resolve-read` | the same | mark every read, still open alert done → `{ count }` |
+
+An unknown alert id answers 404. Each item carries `isRead`, `isResolved`, `resolvedAt`,
+`resolutionNote` and `resolvedByDisplay` (the name of who marked it done). The dashboard header
+shows ROOT users the number of open alerts on every page, coloured by the most serious one.
+
 ## Errors
 
 | Status | When |

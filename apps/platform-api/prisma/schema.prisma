@@ -1294,10 +1294,16 @@ model RootAlert {
   message           String
   relatedAuditLogId String?  @map("related_audit_log_id")
   isRead            Boolean  @default(false) @map("is_read")
+  /// "Done": the cause was dealt with. Resolving also marks the alert read; reopening clears the four fields below.
+  isResolved        Boolean   @default(false) @map("is_resolved")
+  resolvedAt        DateTime? @map("resolved_at")
+  resolvedById      String?   @map("resolved_by_id")
+  resolutionNote    String?   @map("resolution_note") @db.VarChar(500)
   createdAt         DateTime @default(now()) @map("created_at")
 
   @@index([isRead, createdAt(sort: Desc)])
   @@index([kind, createdAt(sort: Desc)])
+  @@index([isResolved, createdAt(sort: Desc)])
   @@map("root_alerts")
 }
 

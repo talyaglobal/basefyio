@@ -1,4 +1,11 @@
-import { Injectable, Logger, Optional, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { escapeLike } from '../../common/utils/escape-like';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
@@ -29,6 +36,33 @@ interface CaptureRootActionParams {
   beforeJson?: Prisma.InputJsonValue | null;
   afterJson?: Prisma.InputJsonValue | null;
   metadataJson?: Prisma.InputJsonValue | null;
+}
+
+/** Which ROOT alerts a list shows: open (not done yet), resolved (done) or all. */
+export type RootAlertStatus = 'open' | 'resolved' | 'all';
+
+export const ROOT_ALERT_NOTE_MAX = 500;
+
+export interface RootAlertCounts {
+  unread: number;
+  open: number;
+  resolved: number;
+  /** Open alerts per severity, e.g. { CRITICAL: 1, HIGH: 3 }. */
+  openBySeverity: Record<string, number>;
+}
+
+/** Anything unknown or missing is `open`, the default view; `done` is accepted for `resolved`. */
+export function parseRootAlertStatus(v: string | undefined | null): RootAlertStatus {
+  const s = String(v ?? '').trim().toLowerCase();
+  if (s === 'resolved' || s === 'done') return 'resolved';
+  if (s === 'all') return 'all';
+  return 'open';
+}
+
+function rootAlertStatusWhere(status: RootAlertStatus): Prisma.RootAlertWhereInput {
+  if (status === 'open') return { isResolved: false };
+  if (status === 'resolved') return { isResolved: true };
+  return {};
 }
 
 /** Accepts `YYYY-MM-DD` or a full ISO datetime; anything else is ignored instead of a 500. */
@@ -296,11 +330,22 @@ export class ObservabilityService {
     }));
   }
 
-  async listRootAlerts(limit = 100) {
+  async listRootAlerts(limit = 100, status: RootAlertStatus = 'open') {
     const alerts = await this.prisma.rootAlert.findMany({
+      where: rootAlertStatusWhere(status),
       orderBy: { createdAt: 'desc' },
-      take: Math.min(Math.max(limit, 1), 200),
+      take: Math.min(Math.max(Number.isFinite(limit) ? limit : 100, 1), 200),
     });
+    const resolverIds = [...new Set(alerts.map((a) => a.resolvedById).filter((id): id is string => !!id))];
+    const resolvers = resolverIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: resolverIds } },
+          select: { id: true, email: true, firstName: true, lastName: true },
+        })
+      : [];
+    const resolverName = new Map(
+      resolvers.map((u) => [u.id, [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.email] as const),
+    );
     const auditIds = alerts.map((a) => a.relatedAuditLogId).filter((id): id is string => !!id);
     const audits = auditIds.length
       ? await this.prisma.auditLog.findMany({ where: { id: { in: auditIds } } })
@@ -313,6 +358,7 @@ export class ObservabilityService {
         ...alert,
         relatedActorDisplay: audit && labels ? labels.actor(audit.actorUserId) : null,
         relatedTargetDisplay: audit && labels ? labels.resource(audit.resourceType, audit.resourceId) : null,
+        resolvedByDisplay: alert.resolvedById ? (resolverName.get(alert.resolvedById) ?? 'Deleted user') : null,
       };
     });
   }
@@ -322,6 +368,66 @@ export class ObservabilityService {
       where: { id: alertId },
       data: { isRead: true },
     });
+  }
+
+  /** Counts for the tabs and the shell badge: unread, open (not done), done, and open ones per severity. */
+  async rootAlertCounts(): Promise<RootAlertCounts> {
+    const [unread, resolved, bySeverity] = await Promise.all([
+      this.prisma.rootAlert.count({ where: { isRead: false } }),
+      this.prisma.rootAlert.count({ where: { isResolved: true } }),
+      this.prisma.rootAlert.groupBy({ by: ['severity'], where: { isResolved: false }, _count: { _all: true } }),
+    ]);
+    const openBySeverity: Record<string, number> = {};
+    let open = 0;
+    for (const g of bySeverity) {
+      const n = g._count?._all ?? 0;
+      openBySeverity[g.severity] = n;
+      open += n;
+    }
+    return { unread, open, resolved, openBySeverity };
+  }
+
+  /** Marks an alert done (and read); `note` is an optional short remark of what was done. */
+  async resolveRootAlert(alertId: string, actorUserId: string, note?: string | null) {
+    const trimmed = typeof note === 'string' ? note.trim() : '';
+    if (trimmed.length > ROOT_ALERT_NOTE_MAX) {
+      throw new BadRequestException(`The note can be at most ${ROOT_ALERT_NOTE_MAX} characters.`);
+    }
+    return this.updateRootAlert(alertId, {
+      isResolved: true,
+      isRead: true,
+      resolvedAt: new Date(),
+      resolvedById: actorUserId,
+      resolutionNote: trimmed || null,
+    });
+  }
+
+  /** Opens a done alert again; it stays read. */
+  async reopenRootAlert(alertId: string) {
+    return this.updateRootAlert(alertId, {
+      isResolved: false,
+      resolvedAt: null,
+      resolvedById: null,
+      resolutionNote: null,
+    });
+  }
+
+  /** Marks every read alert that is still open as done. */
+  async resolveReadRootAlerts(actorUserId: string) {
+    const out = await this.prisma.rootAlert.updateMany({
+      where: { isRead: true, isResolved: false },
+      data: { isResolved: true, resolvedAt: new Date(), resolvedById: actorUserId },
+    });
+    return { count: out.count };
+  }
+
+  private async updateRootAlert(alertId: string, data: Prisma.RootAlertUpdateInput) {
+    try {
+      return await this.prisma.rootAlert.update({ where: { id: alertId }, data });
+    } catch (err: any) {
+      if (err?.code === 'P2025') throw new NotFoundException('Alert not found');
+      throw err;
+    }
   }
 
   private static readonly AUDIT_PAGE_MAX = 100;
