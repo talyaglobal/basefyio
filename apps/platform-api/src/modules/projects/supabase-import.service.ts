@@ -2853,7 +2853,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           let strategyUsed: string;
           if (sourcePool) {
             rowCount = await this.copyTableDataFromDirectPostgres(
-              sourcePool, pool, table.table_name, columns, (m) => progress.warnings.push(m),
+              sourcePool, pool, table.table_name, columns,
             );
             strategyUsed = 'Direct SQL';
             // Fallback to PostgREST if Direct SQL returned 0 rows —
@@ -3405,16 +3405,25 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       headers['Authorization']?.replace(/^Bearer\s+/i, '').trim() ||
       headers['apikey']?.trim() ||
       '';
+    const bounded = createPinnedFetch(undefined, {
+      maxResponseBytes: sourceMaxResponseBytes(),
+      timeoutMs: DEFAULT_SOURCE_IDLE_MS,
+      wallMs: sourceRequestMaxMs(),
+    });
+    // An answer above the cap is final; marked as an abort, the client does not download it again on its own
+    // (the caller reads a smaller page instead).
+    const fetchOnce: typeof fetch = async (input, init) => {
+      try {
+        return await bounded(input as any, init);
+      } catch (err: any) {
+        if (isResponseTooLarge(err) && err && typeof err === 'object') err.code = 'ABORT_ERR';
+        throw err;
+      }
+    };
     return createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       db: { schema: 'public' },
-      global: {
-        fetch: createPinnedFetch(undefined, {
-          maxResponseBytes: sourceMaxResponseBytes(),
-          timeoutMs: DEFAULT_SOURCE_IDLE_MS,
-          wallMs: sourceRequestMaxMs(),
-        }),
-      },
+      global: { fetch: fetchOnce },
     });
   }
 
@@ -4000,8 +4009,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     const knownCols = new Set(columnNames);
     let totalRows = 0;
     let offset = 0;
-    // Smaller once a page passes the answer cap (wide rows), and stays so for the rest of the table.
-    let pageSize = 1000;
+    // Smaller once a page passes the answer cap (wide rows); full size again past the stretch that needed it.
+    const FULL_PAGE = 1000;
+    let pageSize = FULL_PAGE;
+    let smallUntil = 0;
     let firstPageLogged = false;
     let preferredStrategy = 0;
     let oversizedRows = 0;
@@ -4015,6 +4026,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       if (strategy >= 0) preferredStrategy = strategy;
       if (tooLarge) {
         if (pageSize > 1) {
+          // The rows of the page that first passed the cap are read smaller; after them the full size is tried again.
+          if (offset >= smallUntil) smallUntil = offset + pageSize;
           pageSize = Math.max(1, Math.floor(pageSize / 4));
           this.logger.warn(`"${tableName}" page at offset ${offset} is above the answer cap; reading ${pageSize} row(s) at a time`);
           continue;
@@ -4023,6 +4036,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         oversizedRows++;
         this.logger.warn(`"${tableName}" row at offset ${offset} is larger than ${formatLimit(sourceMaxResponseBytes())} and was skipped`);
         offset += 1;
+        // Past the row that needed it, pages are full size again.
+        pageSize = FULL_PAGE;
+        smallUntil = 0;
         continue;
       }
       // Every strategy but the CSV one (the last) returns parsed JSON.
@@ -4097,6 +4113,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
         if (rows.length < pageSize) { client.release(); break; }
         offset += pageSize;
+        if (pageSize < FULL_PAGE && offset >= smallUntil) pageSize = FULL_PAGE;
         client.release();
         continue;
       } finally {
@@ -4107,6 +4124,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
       if (rows.length < pageSize) break;
       offset += pageSize;
+      if (pageSize < FULL_PAGE && offset >= smallUntil) pageSize = FULL_PAGE;
     }
 
     const strategyLabel = preferredStrategy >= 0 && preferredStrategy < this.STRATEGY_LABELS.length

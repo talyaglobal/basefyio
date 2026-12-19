@@ -156,7 +156,9 @@ describe('answers read into memory (SEC-63)', () => {
   it('the REST client (supabase-js) has the same cap', async () => {
     process.env.MIGRATION_SOURCE_MAX_RESPONSE_BYTES = String(1 * MiB);
     const bomb = gzipSync(Buffer.from(`[${'{"a":1},'.repeat(4 * MiB)}{"a":1}]`));
+    let requests = 0;
     route = (_req, res) => {
+      requests++;
       res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Content-Length': bomb.length });
       res.end(bomb);
     };
@@ -164,6 +166,8 @@ describe('answers read into memory (SEC-63)', () => {
     const { data, error } = await svc.restClient(base, HEADERS).from('items').select('*');
     expect(data).toBeNull();
     expect(String(error?.message)).toMatch(/maxContentLength/);
+    // Not fetched again by the client's own retries.
+    expect(requests).toBe(1);
   }, 30_000);
 
   it('a source that keeps sending slowly is stopped by the wall-clock limit', async () => {
@@ -174,6 +178,33 @@ describe('answers read into memory (SEC-63)', () => {
     await expect(svc.fetchOpenApiSpec(base, HEADERS)).rejects.toThrow();
     expect(Date.now() - started).toBeLessThan(5000);
   }, 15_000);
+
+  it('after one row above the cap the full page size comes back', async () => {
+    process.env.MIGRATION_SOURCE_MAX_RESPONSE_BYTES = String(1 * MiB);
+    const rows = Array.from({ length: 2500 }, (_, i) => ({ id: i + 1, body: i === 5 ? 'z'.repeat(2 * MiB) : 'y' }));
+    const pages: Array<[number, number]> = [];
+    route = (_req, res, url) => {
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const limit = Number(url.searchParams.get('limit') ?? 1000);
+      pages.push([offset, limit]);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(rows.slice(offset, offset + limit)));
+    };
+    const { svc } = build();
+    const inserted: number[] = [];
+    svc.insertSingleRow = jest.fn(async (_c: unknown, _t: string, _k: string[], row: { id: number }) => inserted.push(row.id));
+    const pool = { connect: async () => ({ query: async () => ({ rows: [] }), release: () => undefined }) };
+    const res = await svc.copyTableDataFromRest(base, HEADERS, pool, 'items', [
+      { column_name: 'id', data_type: 'integer' },
+      { column_name: 'body', data_type: 'text' },
+    ]);
+    expect(res.rowCount).toBe(2499);
+    expect(inserted).not.toContain(6);
+    // Past the row, pages are full size again rather than one row at a time for the rest of the table.
+    const after = pages.filter(([offset]) => offset > 5);
+    expect(after[0]).toEqual([6, 1000]);
+    expect(pages.length).toBeLessThan(20);
+  }, 60_000);
 
   it('a well-behaved table whose pages pass the cap is read in smaller pages, every row kept', async () => {
     process.env.MIGRATION_SOURCE_MAX_RESPONSE_BYTES = String(1 * MiB);
