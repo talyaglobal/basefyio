@@ -19,7 +19,7 @@ const INSTALL_COMMAND = "npm install basefyio-js";
 /**
  * The closing call to action of every SiteShell page, right above the footer: the page's one
  * stage, with "Start with one project", the live Free plan line (one plain sentence when the plans
- * endpoint does not answer), Start a project (or Open dashboard when signed in), Read the docs and
+ * endpoint does not answer), Start a project (or Dashboard when signed in), Read the docs and
  * the install command. SiteShell renders it unless a page passes `closing={false}`.
  */
 export async function ClosingBand({ onApex = true, className }: ClosingBandProps) {
