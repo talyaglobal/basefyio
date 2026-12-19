@@ -7,12 +7,14 @@ import * as Popover from '@radix-ui/react-popover';
 import { Check, CheckCheck, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import type { RootAlertList } from '@/lib/types';
+import type { RootAlert, RootAlertList } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { formatDateTime, humanizeMessage } from '@/lib/format';
+import { formatDateTime } from '@/lib/format';
+import { RootAlertDetailsDialog } from '@/components/root-alert-details-dialog';
 import {
   ROOT_ALERTS_CHANGED_EVENT,
+  alertMessage,
   badgeCount,
   highestSeverity,
   notifyRootAlertsChanged,
@@ -36,6 +38,9 @@ export function RootAlertsIndicator() {
   const [data, setData] = useState<RootAlertList | null>(null);
   const [open, setOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // The alert whose details are open; the popover stays open under the dialog so focus can return to its row.
+  const [detail, setDetail] = useState<RootAlert | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const lastFetchedAt = useRef<number | null>(null);
   const inFlight = useRef(false);
 
@@ -96,6 +101,8 @@ export function RootAlertsIndicator() {
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
+        // Clicks and focus inside the details dialog are "outside" the popover: keep it open then.
+        if (!next && detailOpen) return;
         setOpen(next);
         if (next) void load();
       }}
@@ -144,18 +151,29 @@ export function RootAlertsIndicator() {
           ) : (
             <ul className="max-h-[360px] divide-y overflow-y-auto">
               {data.items.map((a) => (
-                <li key={a.id} className="space-y-1.5 px-3 py-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className={cn('min-w-0 text-sm', a.isRead ? 'text-muted-foreground' : 'font-medium')}>
-                      {!a.isRead && <span className="sr-only">Unread: </span>}
-                      {a.title}
-                    </p>
-                    <span className={cn('shrink-0 rounded-xs px-1.5 py-0.5 text-xs', severityBadgeClass(a.severity))}>
-                      {a.severity}
+                <li key={a.id} className="px-1 py-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="h-auto w-full flex-col items-stretch justify-start gap-0 whitespace-normal px-2 py-1.5 text-left font-normal"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      setDetail(a);
+                      setDetailOpen(true);
+                    }}
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className={cn('min-w-0 text-sm', a.isRead ? 'text-muted-foreground' : 'font-medium')}>
+                        {!a.isRead && <span className="sr-only">Unread: </span>}
+                        {a.title}
+                      </span>
+                      <span className={cn('shrink-0 rounded-xs px-1.5 py-0.5 text-xs', severityBadgeClass(a.severity))}>
+                        {a.severity}
+                      </span>
                     </span>
-                  </div>
-                  <p className="line-clamp-2 text-xs text-muted-foreground">{humanizeMessage(a.message)}</p>
-                  <div className="flex items-center justify-between gap-2">
+                    <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">{alertMessage(a.message)}</span>
+                  </Button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-1">
                     <span className="text-xs text-muted-foreground">{formatDateTime(a.createdAt)}</span>
                     <div className="flex items-center gap-1">
                       {!a.isRead && (
@@ -164,7 +182,10 @@ export function RootAlertsIndicator() {
                           size="xs"
                           variant="ghost"
                           disabled={busyId === a.id}
-                          onClick={() => void act(a.id, 'read')}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void act(a.id, 'read');
+                          }}
                         >
                           Mark read
                         </Button>
@@ -174,7 +195,10 @@ export function RootAlertsIndicator() {
                         size="xs"
                         variant="outline"
                         disabled={busyId === a.id}
-                        onClick={() => void act(a.id, 'done')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void act(a.id, 'done');
+                        }}
                       >
                         <Check className="mr-1" aria-hidden />
                         Mark done
@@ -208,6 +232,14 @@ export function RootAlertsIndicator() {
           </div>
         </Popover.Content>
       </Popover.Portal>
+      <RootAlertDetailsDialog
+        alert={detail}
+        open={detailOpen}
+        onOpenChange={(next) => {
+          setDetailOpen(next);
+          if (!next) setDetail(null);
+        }}
+      />
     </Popover.Root>
   );
 }

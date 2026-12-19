@@ -76,8 +76,10 @@ export function humanizeMessage(text: string | null | undefined): string {
   if (!text) return '';
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   return text
-    .replace(new RegExp(`\s*\(${uuid}\)`, 'gi'), '')
-    .replace(new RegExp(`\b(\w+):\s*${uuid}`, 'gi'), '$1')
+    // String.raw: in a plain template literal `\s`, `\(` and `\b` lose their backslash, and the
+    // pattern removed only the id inside "( )" and ate a preceding "s".
+    .replace(new RegExp(String.raw`\s*\(${uuid}\)`, 'gi'), '')
+    .replace(new RegExp(String.raw`\b(\w+):\s*${uuid}`, 'gi'), '$1')
     .replace(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g, (m) => humanizeCode(m).toLowerCase());
 }
 

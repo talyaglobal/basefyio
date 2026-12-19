@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { badgeCount, highestSeverity, severityBadgeClass, shouldPoll, ROOT_ALERTS_POLL_MS } from './root-alerts';
+import { alertMessage, badgeCount, highestSeverity, severityBadgeClass, shouldPoll, ROOT_ALERTS_POLL_MS } from './root-alerts';
+import { humanizeMessage } from './format';
 
 describe('highestSeverity', () => {
   it('picks the most serious severity that has open alerts', () => {
@@ -61,5 +62,51 @@ describe('shouldPoll', () => {
   it('honours a custom interval', () => {
     expect(shouldPoll({ visibility: 'visible', lastFetchedAt: now - 10, now, intervalMs: 10 })).toBe(true);
     expect(shouldPoll({ visibility: 'visible', lastFetchedAt: now - 9, now, intervalMs: 10 })).toBe(false);
+  });
+});
+
+const U1 = '5b0c8a3e-1111-4000-8000-000000000001';
+const U2 = '9f8e7d6c-2222-4000-8000-000000000002';
+
+describe('alertMessage', () => {
+  it('drops the empty parentheses an older renderer left behind', () => {
+    expect(alertMessage('auth user deactivated — by X (mail) () on Y (mail) ()')).toBe(
+      'auth user deactivated — by X (mail) on Y (mail)',
+    );
+  });
+
+  it('drops a dangling "on <type>:" with no id after it', () => {
+    expect(alertMessage('auth role updated to root on user:')).toBe('auth role updated to root');
+    expect(alertMessage('AUTH_ROLE_UPDATED_TO_ROOT on user:-')).toBe('auth role updated to root');
+    expect(alertMessage('BILLING_PLAN_DELETED on plan: , by X')).toBe('billing plan deleted, by X');
+  });
+
+  it('removes the id after a named actor or target', () => {
+    expect(alertMessage(`AUTH_USER_DEACTIVATED — by X (mail) (${U1}) on user Y (mail) (${U2})`)).toBe(
+      'auth user deactivated — by X (mail) on user Y (mail)',
+    );
+  });
+
+  it('falls back to a short id when there is no name', () => {
+    expect(alertMessage(`AUTH_ROLE_UPDATED_TO_ROOT on user:${U2}`)).toBe('auth role updated to root on user 9f8e7d6c');
+    expect(alertMessage(`AUTH_ROLE_UPDATED_TO_ROOT — by Unknown user (${U1}) on user:${U2}`)).toBe(
+      'auth role updated to root — by user 5b0c8a3e on user 9f8e7d6c',
+    );
+  });
+
+  it('leaves ordinary text and parentheses with content alone', () => {
+    expect(alertMessage('Backup of project Shop (eu-1) failed: disk full')).toBe('Backup of project Shop (eu-1) failed: disk full');
+    expect(alertMessage('')).toBe('');
+    expect(alertMessage(null)).toBe('');
+  });
+});
+
+describe('humanizeMessage', () => {
+  it('removes a parenthesised id whole, not only the id inside the brackets', () => {
+    expect(humanizeMessage(`by X (mail) (${U1}) acted`)).toBe('by X (mail) acted');
+  });
+
+  it('keeps the letter s before an id (the old pattern ate it)', () => {
+    expect(humanizeMessage(`3 tries (${U1})`)).toBe('3 tries');
   });
 });

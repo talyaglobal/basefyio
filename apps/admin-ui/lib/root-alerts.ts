@@ -1,5 +1,7 @@
 /** Helpers shared by the ROOT alert indicator in the dashboard shell and the alerts panel. */
 
+import { humanizeMessage } from './format';
+
 /** How often the shell indicator asks for new alerts while the tab is visible. */
 export const ROOT_ALERTS_POLL_MS = 60_000;
 
@@ -56,4 +58,29 @@ export function shouldPoll(input: {
   if (input.visibility === 'hidden') return false;
   if (input.lastFetchedAt == null) return true;
   return input.now - input.lastFetchedAt >= (input.intervalMs ?? ROOT_ALERTS_POLL_MS);
+}
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+/**
+ * An alert message as people read it: codes as words, ids after a name dropped, an id with no
+ * name shortened to its first 8 characters ("on user 9f8e7d6c"), and the leftovers of a missing
+ * actor or target removed: empty "()" and a dangling "on user:" with nothing after it.
+ */
+export function alertMessage(text: string | null | undefined): string {
+  if (!text) return '';
+  const short = (id: string) => id.slice(0, 8).toLowerCase();
+  const out = humanizeMessage(
+    text
+      // No name for the actor: "Unknown user (<id>)" says only that; the id says which.
+      .replace(new RegExp(String.raw`\bUnknown user\s*\((${UUID})\)`, 'gi'), (_m, id: string) => `user ${short(id)}`)
+      // "user:<id>" (a target without a name): keep the type and a short id.
+      .replace(new RegExp(String.raw`\b([a-z][\w-]*):\s*(${UUID})`, 'gi'), (_m, type: string, id: string) => `${type} ${short(id)}`),
+  );
+  return out
+    .replace(/\s*\(\s*\)/g, '')
+    .replace(/\s+on\s+[a-z][\w-]*:\s*-?(?=\s*(?:$|[,.;]))/gi, '')
+    .replace(/\s+([,.;])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
