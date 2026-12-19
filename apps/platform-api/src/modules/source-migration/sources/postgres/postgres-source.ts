@@ -3,6 +3,7 @@ import { Transform } from 'stream';
 import { pipeline } from 'stream/promises';
 import { from as copyFrom, to as copyTo } from 'pg-copy-streams';
 import { SafeDialError, type SafeDialer } from '../../net/safe-dial';
+import type { PgWireLimits } from '../../net/pg-wire-meter';
 import { connectFailure, SOURCE_CONNECT_FAILED } from '../../net/connect-failure';
 import { dumpSchemaWithChild, type PgDumpResult } from '../../schema/pg-dump-child';
 import type { PgDumpBinary } from '../../schema/pg-dump-binaries';
@@ -24,7 +25,9 @@ import type { PostgresCredentials } from './postgres-credentials';
 import {
   COPY_COLUMNS_SQL,
   EXTENSIONS_SQL,
+  MAX_SOURCE_TABLES,
   MIN_SOURCE_VERSION_NUM,
+  NOT_MIGRATED_NAMED,
   NOT_MIGRATED_SQL,
   SEQUENCES_SQL,
   SUMMARY_SQL,
@@ -95,6 +98,43 @@ export interface PostgresOpenOptions {
   dumpSchema?: typeof dumpSchemaWithChild;
   /** Extensions a project may have (default: the platform's allowlist). */
   allowedExtensions?: ReadonlySet<string>;
+  /** Largest single protocol message the source may send (default MIGRATION_PG_MAX_MESSAGE_BYTES, 8 MiB). */
+  maxMessageBytes?: number;
+  /** Largest answer to one query, COPY aside (default MIGRATION_PG_MAX_RESPONSE_BYTES, 32 MiB). */
+  maxResponseBytes?: number;
+  /** Our own timer on every query but a COPY (default MIGRATION_PG_QUERY_TIMEOUT_MS, 130 s). */
+  queryTimeoutMs?: number;
+}
+
+/** After sign-in, a source that sends more than a migration reads in one answer (net/pg-wire-meter.ts). */
+export const SOURCE_SENT_TOO_MUCH = 'The source sent more data than allowed.';
+
+const MIB = 1024 * 1024;
+export const DEFAULT_PG_MAX_MESSAGE_BYTES = 8 * MIB;
+export const DEFAULT_PG_MAX_RESPONSE_BYTES = 32 * MIB;
+export const DEFAULT_PG_QUERY_TIMEOUT_MS = 130_000;
+
+function envInt(raw: string | undefined, fallback: number, min: number, max: number): number {
+  const n = Number(String(raw ?? '').trim());
+  return String(raw ?? '').trim() && Number.isInteger(n) && n >= min && n <= max ? n : fallback;
+}
+
+/**
+ * What a source connection may receive (net/pg-wire-meter.ts). A limit hit before sign-in is the single connect
+ * failure; after it, too much data reads as SOURCE_SENT_TOO_MUCH and a query with no answer as the connect failure.
+ */
+export function pgWireLimits(opts: PostgresOpenOptions = {}, env: NodeJS.ProcessEnv = process.env): PgWireLimits {
+  return {
+    maxMessageBytes: opts.maxMessageBytes ?? envInt(env.MIGRATION_PG_MAX_MESSAGE_BYTES, DEFAULT_PG_MAX_MESSAGE_BYTES, 64 * 1024, 256 * MIB),
+    maxResponseBytes: opts.maxResponseBytes ?? envInt(env.MIGRATION_PG_MAX_RESPONSE_BYTES, DEFAULT_PG_MAX_RESPONSE_BYTES, MIB, 1024 * MIB),
+    queryTimeoutMs: opts.queryTimeoutMs ?? envInt(env.MIGRATION_PG_QUERY_TIMEOUT_MS, DEFAULT_PG_QUERY_TIMEOUT_MS, 1000, 30 * 60_000),
+    error: (kind, signedIn) => {
+      if (!signedIn || kind === 'timeout' || kind === 'protocol') return connectFailure(`wire:${kind}${signedIn ? '' : ':before-sign-in'}`);
+      const err = new SourceError('unreachable', SOURCE_SENT_TOO_MUCH);
+      (err as { reason?: string }).reason = `wire:${kind}`;
+      return err;
+    },
+  };
 }
 
 export interface PostgresTableInfo extends SourceTableInfo {
@@ -143,10 +183,21 @@ export function quoteIdent(name: string): string {
   return `"${String(name).replace(/"/g, '""')}"`;
 }
 
+/** A name a server can really have: not empty, no NUL, at most 63 bytes (NAMEDATALEN - 1). */
+function plausibleName(v: unknown): v is string {
+  return typeof v === 'string' && v.length > 0 && !v.includes('\u0000') && Buffer.byteLength(v) <= 63;
+}
+
+/** Most references kept per table in the listing (the pick and the warnings need no more). */
+const MAX_REFERENCES = 200;
+
+export const TOO_MANY_TABLES = `The source has more than ${MAX_SOURCE_TABLES} tables in its public schema; a migration can copy up to ${MAX_SOURCE_TABLES}.`;
+
+/** A count or size from the source; a negative one (which could offset another table's) reads as unknown. */
 function num(v: unknown): number | null {
   if (v === null || v === undefined) return null;
   const n = Number(v);
-  return Number.isFinite(n) ? n : null;
+  return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
 export class PostgresSession implements SourceSession {
@@ -179,8 +230,16 @@ export class PostgresSession implements SourceSession {
       application_name: 'basefyio-migration',
       keepAlive: true,
     };
-    const holderPool = new Pool(dial.pgPoolConfig({ ...base, statement_timeout: opts.statementTimeoutMs ?? 120_000 } as PoolConfig & { host: string; port: number }, creds.tls));
-    const workerPool = new Pool(dial.pgPoolConfig({ ...base, statement_timeout: 0 } as PoolConfig & { host: string; port: number }, creds.tls));
+    // Both pools meter what the source sends and time every query but a COPY on our side: a hostile server ignores
+    // statement_timeout and can announce messages of 2 GiB (net/pg-wire-meter.ts).
+    const statementTimeoutMs = opts.statementTimeoutMs ?? 120_000;
+    // Our timer defaults to MIGRATION_PG_QUERY_TIMEOUT_MS (130 s: the 120 s statement_timeout and some slack); a
+    // caller that sets its own statement timeout gets 10 s more than that.
+    const wire = pgWireLimits(
+      opts.statementTimeoutMs !== undefined && opts.queryTimeoutMs === undefined ? { ...opts, queryTimeoutMs: statementTimeoutMs + 10_000 } : opts,
+    );
+    const holderPool = new Pool(dial.pgPoolConfig({ ...base, statement_timeout: statementTimeoutMs } as PoolConfig & { host: string; port: number }, creds.tls, wire));
+    const workerPool = new Pool(dial.pgPoolConfig({ ...base, statement_timeout: 0 } as PoolConfig & { host: string; port: number }, creds.tls, wire));
     // A pool reports a dropped idle client on its own; without a listener that would crash the process.
     holderPool.on('error', () => undefined);
     workerPool.on('error', () => undefined);
@@ -255,7 +314,10 @@ export class PostgresSession implements SourceSession {
   async tables(): Promise<PostgresTableInfo[]> {
     if (this.tableInfo.size === 0) {
       const { rows } = await this.holder.query(TABLES_SQL);
+      // TABLES_SQL reads one row past the cap, so a source over it is told apart without reading all of it.
+      if (rows.length > MAX_SOURCE_TABLES) throw new SourceError('not_supported', TOO_MANY_TABLES);
       for (const r of rows) {
+        if (!plausibleName(r.name)) continue;
         this.tableInfo.set(String(r.name), {
           schema: 'public',
           name: String(r.name),
@@ -265,7 +327,7 @@ export class PostgresSession implements SourceSession {
           indexes: Number(r.indexes ?? 0),
           primaryKey: !!r.primary_key,
           uniques: Number(r.uniques ?? 0),
-          references: Array.isArray(r.references) ? r.references.map(String) : [],
+          references: Array.isArray(r.references) ? r.references.slice(0, MAX_REFERENCES).map(String) : [],
           partitions: Array.isArray(r.partitions) ? r.partitions.map(String) : [],
           rlsFiltered: r.rls_filtered === true,
         });
@@ -295,30 +357,65 @@ export class PostgresSession implements SourceSession {
     };
     const allowed = this.opts.allowedExtensions ?? ALLOWED_EXTENSIONS;
 
+    // Names over all kinds stop at NOT_MIGRATED_NAMED; each list's rest is one counted entry (each query reads at
+    // most that many rows and the full count in `total`).
+    let named = 0;
+    const listed = <T,>(
+      kind: string,
+      rows: T[],
+      entry: (row: T) => NotMigratedEntry,
+      rest: string,
+      extra = 0,
+    ) => {
+      let unnamed = extra;
+      for (const row of rows) {
+        if (named < NOT_MIGRATED_NAMED) {
+          named++;
+          out.push(entry(row));
+        } else {
+          unnamed++;
+        }
+      }
+      const total = Number((rows[0] as { total?: unknown } | undefined)?.total);
+      if (Number.isFinite(total) && total > rows.length) unnamed += Math.floor(total - rows.length);
+      if (unnamed > 0) out.push({ kind, count: unnamed, reason: `${rest} (beyond the first ${NOT_MIGRATED_NAMED} objects, which are listed by name)` });
+    };
+
     const [roles] = await read<{ n: number }>(NOT_MIGRATED_SQL.roles);
     if (roles?.n) out.push({ kind: 'role', count: Number(roles.n), reason: 'Roles and their grants are not migrated; the project has its own roles.' });
-    for (const s of await read<{ name: string; tables: number }>(NOT_MIGRATED_SQL.schemas)) {
-      out.push({ kind: 'schema', name: s.name, count: Number(s.tables), reason: 'Only the public schema is migrated.' });
-    }
-    for (const e of await this.extensions().catch(() => [])) {
-      if (!allowed.has(e.name)) out.push({ kind: 'extension', name: e.name, count: 1, reason: 'Not available in a basefyio project.' });
-    }
+    listed(
+      'schema',
+      await read<{ name: string; tables: number; total: number }>(NOT_MIGRATED_SQL.schemas),
+      (s) => ({ kind: 'schema', name: String(s.name), count: Number(s.tables), reason: 'Only the public schema is migrated.' }),
+      'Only the public schema is migrated',
+    );
+    const foreignExts = (await this.extensions().catch(() => [] as Array<{ name: string; schema: string }>)).filter((e) => !allowed.has(e.name));
+    listed('extension', foreignExts, (e) => ({ kind: 'extension', name: e.name, count: 1, reason: 'Not available in a basefyio project.' }), 'Not available in a basefyio project');
     const [lo] = await read<{ n: number }>(NOT_MIGRATED_SQL.largeObjects);
     if (lo?.n) out.push({ kind: 'large_object', count: Number(lo.n), reason: 'Large objects are not migrated.' });
-    for (const f of await read<{ name: string }>(NOT_MIGRATED_SQL.foreignTables)) {
-      out.push({ kind: 'foreign table', name: f.name, count: 1, reason: 'Foreign tables point at another server and are not migrated.' });
-    }
-    for (const f of await read<{ name: string; language: string }>(NOT_MIGRATED_SQL.functions)) {
-      out.push({
+    listed(
+      'foreign table',
+      await read<{ name: string; total: number }>(NOT_MIGRATED_SQL.foreignTables),
+      (f) => ({ kind: 'foreign table', name: String(f.name), count: 1, reason: 'Foreign tables point at another server and are not migrated.' }),
+      'Foreign tables point at another server and are not migrated',
+    );
+    listed(
+      'function',
+      await read<{ name: string; language: string; total: number }>(NOT_MIGRATED_SQL.functions),
+      (f) => ({
         kind: 'function',
-        name: f.name,
+        name: String(f.name),
         count: 1,
         reason: `Written in ${String(f.language).slice(0, 30)}, which a project database does not run.`,
-      });
-    }
-    for (const p of await read<{ name: string }>(NOT_MIGRATED_SQL.policies)) {
-      out.push({ kind: 'policy', name: p.name, count: 1, reason: 'It names roles that exist only at the source.' });
-    }
+      }),
+      'Written in a language a project database does not run',
+    );
+    listed(
+      'policy',
+      await read<{ name: string; total: number }>(NOT_MIGRATED_SQL.policies),
+      (p) => ({ kind: 'policy', name: String(p.name), count: 1, reason: 'It names roles that exist only at the source.' }),
+      'It names roles that exist only at the source',
+    );
     const [et] = await read<{ n: number }>(NOT_MIGRATED_SQL.eventTriggers);
     if (et?.n) out.push({ kind: 'event trigger', count: Number(et.n), reason: 'Event triggers need a superuser and are not migrated.' });
     const [pub] = await read<{ n: number }>(NOT_MIGRATED_SQL.publications);
@@ -407,9 +504,15 @@ export class PostgresSession implements SourceSession {
     if (this.snapshot) await client.query(`set transaction snapshot '${this.snapshot}'`);
   }
 
+  /**
+   * The columns a COPY carries, quoted here: the source sends names only (COPY_COLUMNS_SQL), never SQL that is
+   * pasted into a statement. Null when there are none, or when the answer is not a list of names a server can have.
+   */
   async copyColumns(table: string): Promise<string | null> {
-    const { rows } = await this.holder.query<{ columns: string | null }>(COPY_COLUMNS_SQL, [table]);
-    return rows[0]?.columns ?? null;
+    const { rows } = await this.holder.query<{ columns: unknown }>(COPY_COLUMNS_SQL, [table]);
+    const names = rows[0]?.columns;
+    if (!Array.isArray(names) || names.length === 0 || names.length > 1600 || !names.every(plausibleName)) return null;
+    return names.map(quoteIdent).join(', ');
   }
 
   /**
@@ -434,6 +537,8 @@ export class PostgresSession implements SourceSession {
     try {
       await this.beginOnSnapshot(client);
       const src = client.query(copyTo(`COPY (SELECT ${columns} FROM ${fromClause}) TO STDOUT`));
+      // Until the pipeline owns it, an error on the source stream (the worker dropped below) must not go unheard.
+      src.on('error', () => undefined);
       const dst = target.query(copyFrom(`COPY ${ident} (${columns}) FROM STDIN`) as any) as unknown as ReturnType<typeof copyFrom>;
       const meter = new Transform({
         transform(chunk: Buffer, _enc, cb) {

@@ -4,6 +4,7 @@ import { checkServerIdentity, connect as tlsConnect, rootCertificates, type Conn
 import { Client, type PoolConfig } from 'pg';
 import { isPlausiblePublicHostname, isPublicAddress, parseIPv6 } from '../../../common/net/public-address';
 import { createPinnedFetch } from '../../flows/pinned-fetch';
+import { meterPgClient, type PgWireLimits } from './pg-wire-meter';
 
 /**
  * The only way a migration reaches a source (plan: migration-sources, section 3).
@@ -308,11 +309,13 @@ export class SafeDialer {
 
   /**
    * node-postgres pool options for a source: every new connection resolves and checks the name again, connects
-   * to the checked address, and negotiates verified TLS with the name as server name. Never plain.
+   * to the checked address, and negotiates verified TLS with the name as server name. Never plain. With `wire`, what
+   * the server sends is metered and each query is timed on our side (net/pg-wire-meter.ts).
    */
   pgPoolConfig(
     params: Omit<PoolConfig, 'ssl' | 'host' | 'port' | 'Client' | 'connectionString' | 'stream'> & { host: string; port: number },
     tls: SourceTls = {},
+    wire?: PgWireLimits,
   ): PoolConfig {
     const dialer = this;
     const name = bareHost(params.host);
@@ -320,6 +323,11 @@ export class SafeDialer {
     const ssl = this.tlsOptions(name, tls);
     // Built per call (and not at import) so a test that replaces 'pg' only builds it when it asks for it.
     const CheckedClient = class extends (Client as any) {
+      constructor(config?: unknown) {
+        super(config);
+        if (wire) meterPgClient(this, wire);
+      }
+
       connect(callback?: (err: Error | null) => void): any {
         const run = dialer.check(name, port).then((target) => {
           (this as any).host = target.address;

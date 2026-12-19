@@ -308,6 +308,33 @@ d('PostgreSQL migration from one database into another', () => {
     }
   }, 120_000);
 
+  it('meters what the source sends but not the COPY: a table larger than the answer limit still copies whole', async () => {
+    await source.pool.query(`create table wide_rows as select g as id, repeat(md5(g::text), 40) as v from generate_series(1, 3000) g`);
+    const dest = await target.pool.connect();
+    const s = new URL(source.url);
+    const creds = {
+      host: s.hostname, port: Number(s.port || 5432), user: decodeURIComponent(s.username),
+      password: decodeURIComponent(s.password), database: s.pathname.slice(1), tls: plain ? {} : { trustCertificate: true },
+    };
+    // About 4 MB of rows through a session whose answers may not pass 1 MB and whose messages may not pass 64 KB.
+    const session = await PostgresSession.open(creds, new LoopbackDialer(plain), { maxResponseBytes: 1024 * 1024, maxMessageBytes: 64 * 1024 });
+    try {
+      await dest.query('create table if not exists public.wide_rows (id int, v text)');
+      const res = await session.copyTable('wide_rows', dest);
+      expect(res.rows).toBe(3000);
+      expect(res.bytes).toBeGreaterThan(3 * 1024 * 1024);
+      // The session stays usable after the COPY hands the socket back.
+      expect(await session.count('public.wide_rows')).toEqual({ count: 3000, method: 'exact' });
+      // A plain query whose answer passes the limit is refused.
+      await expect(session.rows('public.wide_rows')[Symbol.asyncIterator]().next()).rejects.toThrow('The source sent more data than allowed.');
+    } finally {
+      await session.close();
+      await dest.query('DROP TABLE IF EXISTS public.wide_rows').catch(() => undefined);
+      dest.release();
+      await source.pool.query('DROP TABLE IF EXISTS wide_rows');
+    }
+  }, 60_000);
+
   it('serves the shared source contract on the snapshot: introspect, exact count, rows in batches with resume', async () => {
     const s = new URL(source.url);
     const creds = {

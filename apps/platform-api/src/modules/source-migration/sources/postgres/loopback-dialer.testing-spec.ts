@@ -10,6 +10,7 @@ import type { ChildProcess, SpawnOptions } from 'child_process';
 import { spawn } from 'child_process';
 import type { PoolConfig } from 'pg';
 import { SafeDialer, type Resolver, type SourceTls } from '../../net/safe-dial';
+import type { PgWireLimits } from '../../net/pg-wire-meter';
 import { dumpSchemaWithChild } from '../../schema/pg-dump-child';
 
 export class LoopbackDialer extends SafeDialer {
@@ -29,8 +30,12 @@ export class LoopbackDialer extends SafeDialer {
     return super.check(host, port);
   }
 
-  pgPoolConfig(params: Omit<PoolConfig, 'ssl' | 'host' | 'port' | 'Client' | 'connectionString' | 'stream'> & { host: string; port: number }, tls: SourceTls = {}): PoolConfig {
-    const cfg = super.pgPoolConfig(params, tls);
+  pgPoolConfig(
+    params: Omit<PoolConfig, 'ssl' | 'host' | 'port' | 'Client' | 'connectionString' | 'stream'> & { host: string; port: number },
+    tls: SourceTls = {},
+    wire?: PgWireLimits,
+  ): PoolConfig {
+    const cfg = super.pgPoolConfig(params, tls, wire);
     return this.plain ? { ...cfg, ssl: false } : cfg;
   }
 }
