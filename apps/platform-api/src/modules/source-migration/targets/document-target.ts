@@ -1,6 +1,12 @@
 import { documentLimitViolation, type DocumentLimit } from '../../data-engine/document-validation';
 import { collectionEnforcesKeys, findUnsafeKey } from '../../projects/collection-key-policy';
-import { COLLECTION_TABLE_SCHEMA, collectionTableStatements, qualifiedCollection } from '../../projects/collection-ddl';
+import {
+  COLLECTION_TABLE_SCHEMA,
+  collectionFieldIndex,
+  collectionTableStatements,
+  qualifiedCollection,
+  type CollectionFieldIndex,
+} from '../../projects/collection-ddl';
 import { collectionNameClash } from '../../projects/name-clash';
 
 /**
@@ -13,6 +19,16 @@ import { collectionNameClash } from '../../projects/name-clash';
  * is skipped and reported, never truncated (owner decision 6). Writes are upserts by id, so a re-run updates
  * what an earlier run wrote instead of duplicating it.
  */
+
+/** MIGRATION_INDEX_STATEMENT_TIMEOUT_MS: how long one index build may run (ms); unset or not a positive integer: 10 min. */
+export const DEFAULT_INDEX_STATEMENT_TIMEOUT_MS = 10 * 60 * 1000;
+export function indexStatementTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(String(env.MIGRATION_INDEX_STATEMENT_TIMEOUT_MS ?? '').trim());
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_INDEX_STATEMENT_TIMEOUT_MS;
+}
+
+/** What `ensureIndex` did: made it, refused the paths, or stopped it at the statement timeout. */
+export type EnsuredIndex = CollectionFieldIndex | { ok: false; reason: 'timeout' | 'missing'; name: string };
 
 export interface Queryable {
   query(text: string, values?: unknown[]): Promise<{ rows: any[]; rowCount?: number | null }>;
@@ -226,6 +242,39 @@ export class DocumentTarget {
       params,
     );
     return res.rowCount ?? rows.length;
+  }
+
+  /**
+   * A field index on one path, or on several (a compound index), made exactly as the collection API makes one
+   * (collection-ddl.ts), so the dashboard lists it. A path the API could not index is returned, not created.
+   */
+  async ensureIndex(collection: string, paths: readonly string[], opts: { timeoutMs?: number } = {}): Promise<EnsuredIndex> {
+    if (!isValidCollectionName(collection)) throw new Error(`Invalid collection name: "${collection}"`);
+    const index = collectionFieldIndex(collection, paths);
+    if (!index.ok) return index;
+    const timeoutMs = Math.max(1, Math.floor(opts.timeoutMs ?? indexStatementTimeoutMs()));
+    const client = await this.pool.connect();
+    try {
+      // Its own limit, longer than the run's 120 s, never none: the project database is shared.
+      await client.query(`SET statement_timeout = ${timeoutMs}`);
+      try {
+        await client.query(index.sql);
+      } catch (err: any) {
+        if (err?.code === '57014') return { ok: false, reason: 'timeout', name: index.name };
+        throw err;
+      }
+      // IF NOT EXISTS answers success when the name is taken by any index of the schema: the index counts as made
+      // only when one of this name exists on this collection.
+      const there = await client.query(
+        'SELECT 1 FROM pg_indexes WHERE schemaname = $1 AND tablename = $2 AND indexname = $3',
+        [COLLECTION_TABLE_SCHEMA, collection, index.name],
+      );
+      if (!there.rows.length) return { ok: false, reason: 'missing', name: index.name };
+    } finally {
+      await client.query('RESET statement_timeout').catch(() => undefined);
+      client.release();
+    }
+    return index;
   }
 
   /** Documents in the collection that carry `field` (what a migration wrote, not what the project added). */

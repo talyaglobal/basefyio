@@ -7,7 +7,7 @@ import './common/pg/install-pg-idle-error-guard';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
-import { ValidationPipe, RequestMethod } from '@nestjs/common';
+import { Logger, ValidationPipe, RequestMethod } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -27,6 +27,7 @@ import { drainBudgetMs } from './modules/edge-functions/functions-gateway.servic
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
 import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
 import { processBootMode, type ProcessBootMode } from './boot-mode';
+import { heldOffSourceWarnings } from './modules/source-migration/features';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -183,6 +184,9 @@ async function bootstrap() {
     });
   }
   app.enableShutdownHooks();
+
+  // A migration source switched on in production without the migration worker stays off (features.ts): say so once.
+  for (const warning of heldOffSourceWarnings()) new Logger('MigrationSources').warn(warning);
 
   await app.listen(port);
 

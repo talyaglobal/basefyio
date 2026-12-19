@@ -1,6 +1,6 @@
 {
   "name": "@basefyio/platform-api",
-  "version": "5.12.46",
+  "version": "5.12.47",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -87,6 +87,7 @@
     "passport-jwt": "^4.0.0",
     "pdfkit": "^0.15.2",
     "pg": "^8.12.0",
+    "pg-copy-streams": "^7.0.0",
     "pgvector": "^0.2.1",
     "qrcode": "1.5.4",
     "reflect-metadata": "^0.2.0",
@@ -115,6 +116,7 @@
     "@types/passport-jwt": "^4.0.0",
     "@types/pdfkit": "^0.13.9",
     "@types/pg": "^8.0.0",
+    "@types/pg-copy-streams": "^1.2.5",
     "@types/qrcode": "1.5.5",
     "@types/supertest": "^6.0.3",
     "@types/uuid": "^9.0.0",

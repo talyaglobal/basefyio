@@ -62,9 +62,26 @@ describe('MIGRATION_WORKER=off: api pods do not consume, routes stay', () => {
     expect(list).not.toContain('ImportProcessor');
     expect(list).toContain('SupabaseImportService');
     expect(list).toContain('FirestoreMigrationService');
+    // PostgreSQL migrations: start and validate stay on the api pod, but no provider here consumes the import queue,
+    // so a postgres-import job waits for the migration worker.
+    expect(list).toContain('PostgresMigrationService');
+    const importConsumers = providers.filter(
+      (p: any) => typeof p === 'function' && Reflect.getMetadata('bullmq:processor_metadata', p)?.name === 'import',
+    );
+    expect(importConsumers).toEqual([]);
     // Other consumers on api pods are untouched.
     expect(list).toContain('ExportProcessor');
     expect(list).toContain('EmailProcessor');
-    expect(names(controllers)).toEqual(expect.arrayContaining(['ProjectsController', 'FirestoreMigrationController']));
+    expect(names(controllers)).toEqual(expect.arrayContaining(['ProjectsController', 'FirestoreMigrationController', 'PostgresMigrationController']));
+  }, 60_000);
+  it('the api queues source probes and never consumes them', () => {
+    for (const mode of [undefined, 'off']) {
+      const { providers } = loadProjectsModule(mode);
+      expect(names(providers)).toContain('SourceProbeClient');
+      const probeConsumers = providers.filter(
+        (p: any) => typeof p === 'function' && Reflect.getMetadata('bullmq:processor_metadata', p)?.name === 'migration-probe',
+      );
+      expect(probeConsumers).toEqual([]);
+    }
   }, 60_000);
 });

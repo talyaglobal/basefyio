@@ -1,9 +1,10 @@
-import { lookup as dnsLookup } from 'dns/promises';
+import { lookup as dnsLookup, Resolver as DnsResolver } from 'dns/promises';
 import { BlockList, isIP, connect as netConnect, type Socket } from 'net';
 import { checkServerIdentity, connect as tlsConnect, rootCertificates, type ConnectionOptions, type TLSSocket } from 'tls';
 import { Client, type PoolConfig } from 'pg';
 import { isPlausiblePublicHostname, isPublicAddress, parseIPv6 } from '../../../common/net/public-address';
 import { createPinnedFetch } from '../../flows/pinned-fetch';
+import { meterPgClient, type PgWireLimits } from './pg-wire-meter';
 
 /**
  * The only way a migration reaches a source (plan: migration-sources, section 3).
@@ -73,9 +74,79 @@ export interface SourceTls {
   trustCertificate?: boolean;
 }
 
+/** SRV and TXT lookups (a `mongodb+srv://` seed list). */
+export interface RecordDns {
+  resolveSrv(name: string): Promise<Array<{ name: string; port: number; priority?: number; weight?: number }>>;
+  resolveTxt(name: string): Promise<string[][]>;
+}
+
+/** A resolver that asks public DNS servers only, never the cluster's: A/AAAA for the dialer, SRV and TXT for seeds. */
+export interface PublicDns extends RecordDns {
+  resolve: Resolver;
+}
+
+/** MIGRATION_DNS_SERVERS: comma-separated resolver addresses; unset means Cloudflare and Google. */
+export const DEFAULT_DNS_SERVERS = ['1.1.1.1', '8.8.8.8'];
+
+export function dnsServersFrom(env: NodeJS.ProcessEnv = process.env): string[] {
+  const list = String(env.MIGRATION_DNS_SERVERS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return list.length ? list : DEFAULT_DNS_SERVERS;
+}
+
+/**
+ * The public resolver. A name that only the cluster's DNS knows (a service, a pod) does not resolve here, so it
+ * reads like any name that does not exist. A list that is not valid (MIGRATION_DNS_SERVERS) resolves nothing
+ * (fail closed).
+ */
+export function publicDns(env: NodeJS.ProcessEnv = process.env): PublicDns {
+  const resolver = new DnsResolver({ timeout: 3000, tries: 2 });
+  let broken: SafeDialError | null = null;
+  try {
+    resolver.setServers(dnsServersFrom(env));
+  } catch {
+    broken = new SafeDialError('misconfigured', 'MIGRATION_DNS_SERVERS has an entry that is not an address.');
+  }
+  const guard = () => {
+    if (broken) throw broken;
+  };
+  return {
+    async resolve(host) {
+      guard();
+      const [v4, v6] = await Promise.allSettled([resolver.resolve4(host), resolver.resolve6(host)]);
+      const out: ResolvedAddress[] = [
+        ...(v4.status === 'fulfilled' ? v4.value.map((address) => ({ address, family: 4 })) : []),
+        ...(v6.status === 'fulfilled' ? v6.value.map((address) => ({ address, family: 6 })) : []),
+      ];
+      if (!out.length) throw v4.status === 'rejected' ? v4.reason : new Error('no address');
+      return out;
+    },
+    async resolveSrv(name) {
+      guard();
+      return resolver.resolveSrv(name);
+    },
+    async resolveTxt(name) {
+      guard();
+      return resolver.resolveTxt(name);
+    },
+  };
+}
+
+/** Names only a cluster's DNS answers: a single label, `*.svc` and `*.cluster.local` (refused before any lookup). */
+export function isClusterInternalName(host: string): boolean {
+  const h = String(host ?? '').trim().toLowerCase().replace(/\.$/, '');
+  if (isIP(h.replace(/^\[|\]$/g, ''))) return false;
+  return !h.includes('.') || h.endsWith('.svc') || h.endsWith('.cluster.local') || h.includes('.svc.');
+}
+
 export interface SafeDialerOptions {
   /** Defaults to the system resolver (all answers, in the order the system gives them). */
   resolve?: Resolver;
+  /**
+   * Resolve through public DNS servers only (A/AAAA here, SRV and TXT through `recordDns()`), and refuse cluster
+   * names before any lookup. Takes precedence over `resolve`. The MongoDB and PostgreSQL sources use it; the
+   * other callers keep the system resolver.
+   */
+  publicDns?: PublicDns;
   /** Comma-separated CIDRs; defaults to the MIGRATION_DENY_CIDRS environment variable. */
   denyCidrs?: string;
   /** Where a "certificate not verified" connection is reported. */
@@ -131,12 +202,14 @@ const REFUSED = 'The source address is not allowed. Use a public host name or ad
 
 export class SafeDialer {
   private readonly resolver: Resolver;
+  private readonly records: RecordDns | null;
   private readonly deny: BlockList | SafeDialError;
   private readonly warn: (message: string) => void;
   private readonly connectTimeoutMs: number;
 
   constructor(opts: SafeDialerOptions = {}) {
-    this.resolver = opts.resolve ?? systemResolve;
+    this.resolver = opts.publicDns?.resolve ?? opts.resolve ?? systemResolve;
+    this.records = opts.publicDns ?? null;
     this.warn = opts.warn ?? ((m) => console.warn(m));
     this.connectTimeoutMs = opts.connectTimeoutMs ?? 10_000;
     // A broken deny list refuses every dial (fail closed) instead of silently protecting nothing.
@@ -173,11 +246,23 @@ export class SafeDialer {
     return { ...(await this.resolveChecked(host)), port };
   }
 
+  /** SRV and TXT lookups through the same public servers, when this dialer has them. */
+  recordDns(): RecordDns | null {
+    return this.records;
+  }
+
+  /** Refuses, before any lookup, a name this dialer never resolves (also the name of an SRV or TXT query). */
+  assertLookupName(host: string): void {
+    const name = bareHost(host);
+    if (!isPlausiblePublicHostname(name)) throw new SafeDialError('not_allowed', REFUSED);
+    if (this.records && isClusterInternalName(name)) throw new SafeDialError('not_allowed', REFUSED);
+  }
+
   /** The name resolved and every answer checked (no port rule): for driver lookups that carry no port. */
   async resolveChecked(host: string): Promise<Omit<CheckedAddress, 'port'>> {
     if (this.deny instanceof SafeDialError) throw this.deny;
     const name = bareHost(host);
-    if (!isPlausiblePublicHostname(name)) throw new SafeDialError('not_allowed', REFUSED);
+    this.assertLookupName(name);
 
     let answers: ResolvedAddress[];
     if (isIP(name)) {
@@ -224,11 +309,13 @@ export class SafeDialer {
 
   /**
    * node-postgres pool options for a source: every new connection resolves and checks the name again, connects
-   * to the checked address, and negotiates verified TLS with the name as server name. Never plain.
+   * to the checked address, and negotiates verified TLS with the name as server name. Never plain. With `wire`, what
+   * the server sends is metered and each query is timed on our side (net/pg-wire-meter.ts).
    */
   pgPoolConfig(
     params: Omit<PoolConfig, 'ssl' | 'host' | 'port' | 'Client' | 'connectionString' | 'stream'> & { host: string; port: number },
     tls: SourceTls = {},
+    wire?: PgWireLimits,
   ): PoolConfig {
     const dialer = this;
     const name = bareHost(params.host);
@@ -236,6 +323,11 @@ export class SafeDialer {
     const ssl = this.tlsOptions(name, tls);
     // Built per call (and not at import) so a test that replaces 'pg' only builds it when it asks for it.
     const CheckedClient = class extends (Client as any) {
+      constructor(config?: unknown) {
+        super(config);
+        if (wire) meterPgClient(this, wire);
+      }
+
       connect(callback?: (err: Error | null) => void): any {
         const run = dialer.check(name, port).then((target) => {
           (this as any).host = target.address;

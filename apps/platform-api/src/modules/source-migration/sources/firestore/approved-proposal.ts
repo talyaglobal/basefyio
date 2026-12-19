@@ -16,15 +16,31 @@ export interface ApprovedUnit {
   target: string;
 }
 
-export interface ApprovedProposal {
+/** An approved document proposal of any document source (the run follows it, not a recomputed one). */
+export interface ApprovedDocumentProposal<S extends string> {
   version: 1;
-  source: 'firestore';
+  source: S;
   units: ApprovedUnit[];
   /** Units the user unticked (reported as not migrated). */
   skipped: string[];
   /** What discovery could not reach (collections past the limit, too deep, under unsampled documents). */
   gaps: NotMigratedEntry[];
   createdAt: string | null;
+}
+
+export type ApprovedProposal = ApprovedDocumentProposal<'firestore'>;
+
+/** What differs between document sources when a proposal comes back: its kind, its unit names, its naming rule. */
+export interface DocumentProposalRules<S extends string> {
+  source: S;
+  /** The source's name in messages ("The proposal is not a … proposal"). */
+  label: string;
+  maxUnits: number;
+  isUnit(v: unknown): v is string;
+  /** The naming rule over every unit of the proposal, as validate applied it. */
+  names(units: string[]): Map<string, string>;
+  /** Discovery gaps the source lets the client carry back (codes only); none by default. */
+  parseGaps?(raw: unknown): NotMigratedEntry[];
 }
 
 const GAP_KINDS: Record<DiscoveryGapCode, string> = {
@@ -57,13 +73,27 @@ function parseGaps(raw: unknown): NotMigratedEntry[] {
 
 export class ProposalError extends Error {}
 
+const FIRESTORE_RULES: DocumentProposalRules<'firestore'> = {
+  source: 'firestore',
+  label: 'Firestore',
+  maxUnits: MAX_UNITS,
+  isUnit: isUnitPattern,
+  names: collectionNames,
+  parseGaps,
+};
+
 export function parseApprovedProposal(raw: unknown): ApprovedProposal {
+  return parseApprovedDocumentProposal(raw, FIRESTORE_RULES);
+}
+
+/** The approved proposal of a document source, checked against that source's rules (see the comment above). */
+export function parseApprovedDocumentProposal<S extends string>(raw: unknown, rules: DocumentProposalRules<S>): ApprovedDocumentProposal<S> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new ProposalError('The proposal is missing.');
   const p = raw as Record<string, unknown>;
-  if (p.version !== 1 || p.source !== 'firestore' || p.target !== 'NOSQL') {
-    throw new ProposalError('The proposal is not a Firestore proposal. Validate the source again.');
+  if (p.version !== 1 || p.source !== rules.source || p.target !== 'NOSQL') {
+    throw new ProposalError(`The proposal is not a ${rules.label} proposal. Validate the source again.`);
   }
-  if (!Array.isArray(p.units) || p.units.length === 0 || p.units.length > MAX_UNITS) {
+  if (!Array.isArray(p.units) || p.units.length === 0 || p.units.length > rules.maxUnits) {
     throw new ProposalError('The proposal lists no collections.');
   }
   const units: ApprovedUnit[] = [];
@@ -71,12 +101,10 @@ export function parseApprovedProposal(raw: unknown): ApprovedProposal {
   const sources = new Set<string>();
   const targets = new Set<string>();
   // The rule's names for every unit of the proposal, as validate made them.
-  const ruleNames = collectionNames(
-    (p.units as unknown[]).map((u) => (u as Record<string, unknown>)?.source).filter(isUnitPattern),
-  );
+  const ruleNames = rules.names((p.units as unknown[]).map((u) => (u as Record<string, unknown>)?.source).filter(rules.isUnit));
   for (const u of p.units as unknown[]) {
     const unit = (u ?? {}) as Record<string, unknown>;
-    if (!isUnitPattern(unit.source)) throw new ProposalError('The proposal names a collection path that is not valid.');
+    if (!rules.isUnit(unit.source)) throw new ProposalError('The proposal names a collection path that is not valid.');
     if (sources.has(unit.source)) throw new ProposalError('The proposal names a collection twice.');
     sources.add(unit.source);
     if (unit.skip === true) {
@@ -84,7 +112,7 @@ export function parseApprovedProposal(raw: unknown): ApprovedProposal {
       continue;
     }
     if (unit.as !== undefined && unit.as !== 'collection') {
-      throw new ProposalError('Only "collection" targets are supported for Firestore.');
+      throw new ProposalError(`Only "collection" targets are supported for ${rules.label}.`);
     }
     if (!isValidCollectionName(unit.target)) {
       throw new ProposalError(
@@ -101,5 +129,5 @@ export function parseApprovedProposal(raw: unknown): ApprovedProposal {
   }
   if (!units.length) throw new ProposalError('Select at least one collection to migrate.');
   const createdAt = typeof p.createdAt === 'string' && !Number.isNaN(Date.parse(p.createdAt)) ? p.createdAt : null;
-  return { version: 1, source: 'firestore', units, skipped, gaps: parseGaps(p.notMigrated), createdAt };
+  return { version: 1, source: rules.source, units, skipped, gaps: rules.parseGaps ? rules.parseGaps(p.notMigrated) : [], createdAt };
 }

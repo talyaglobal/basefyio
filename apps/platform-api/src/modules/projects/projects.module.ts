@@ -40,6 +40,11 @@ import { ImportProcessor } from '../queue/import.processor';
 import { migrationConsumers } from '../source-migration/worker/migration-worker-mode';
 import { FirestoreMigrationController } from '../source-migration/sources/firestore/firestore-migration.controller';
 import { FirestoreMigrationService } from '../source-migration/sources/firestore/firestore-migration.service';
+import { PostgresMigrationController } from '../source-migration/sources/postgres/postgres-migration.controller';
+import { PostgresMigrationService } from '../source-migration/sources/postgres/postgres-migration.service';
+import { MongoMigrationController } from '../source-migration/sources/mongodb/mongodb-migration.controller';
+import { MongoMigrationService } from '../source-migration/sources/mongodb/mongodb-migration.service';
+import { SourceProbeClient } from '../source-migration/job/remote-probe';
 import { EmailProcessor } from '../queue/email.processor';
 import { ExportProcessor } from '../queue/export.processor';
 import { AuthModule } from '../auth/auth.module';
@@ -86,6 +91,8 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
   ],
   controllers: [
     FirestoreMigrationController,
+    PostgresMigrationController,
+    MongoMigrationController,
     ProjectsController,
     ProjectDataController,
     ProjectDatabaseController,
@@ -141,6 +148,10 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     // The import queue's consumer; left out with MIGRATION_WORKER=off, where the migration worker runs the jobs.
     ...migrationConsumers([ImportProcessor]),
     FirestoreMigrationService,
+    PostgresMigrationService,
+    MongoMigrationService,
+    // Hands source checks to the migration worker when this api runs with MIGRATION_WORKER=off.
+    SourceProbeClient,
     ExportProcessor,
     EmailProcessor,
     FoldersTagsService,

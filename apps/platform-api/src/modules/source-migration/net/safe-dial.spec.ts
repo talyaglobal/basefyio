@@ -5,7 +5,10 @@ import { Client } from 'pg';
 import {
   SafeDialer,
   SafeDialError,
+  dnsServersFrom,
   isAllowedSourcePort,
+  isClusterInternalName,
+  publicDns,
   parseDenyCidrs,
   safeDialEnabled,
   type ResolvedAddress,
@@ -389,5 +392,55 @@ describe('MIGRATION_SAFE_DIAL', () => {
     expect(safeDialEnabled({})).toBe(true);
     expect(safeDialEnabled({ MIGRATION_SAFE_DIAL: 'on' })).toBe(true);
     expect(safeDialEnabled({ MIGRATION_SAFE_DIAL: 'OFF' })).toBe(false);
+  });
+});
+
+describe('public resolver for the MongoDB and PostgreSQL sources (MIGRATION_DNS_SERVERS)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const dnsPromises = require('dns/promises');
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('asks the configured servers, default Cloudflare and Google, never the system lookup', async () => {
+    expect(dnsServersFrom({})).toEqual(['1.1.1.1', '8.8.8.8']);
+    expect(dnsServersFrom({ MIGRATION_DNS_SERVERS: ' 9.9.9.9 , 149.112.112.112 ' })).toEqual(['9.9.9.9', '149.112.112.112']);
+    const setServers = jest.spyOn(dnsPromises.Resolver.prototype, 'setServers');
+    const v4 = jest.spyOn(dnsPromises.Resolver.prototype, 'resolve4').mockResolvedValue(['93.184.216.34'] as never);
+    jest.spyOn(dnsPromises.Resolver.prototype, 'resolve6').mockRejectedValue(Object.assign(new Error('no'), { code: 'ENODATA' }) as never);
+    const lookup = jest.spyOn(dnsPromises, 'lookup');
+    const dialer = new SafeDialer({ publicDns: publicDns({ MIGRATION_DNS_SERVERS: '9.9.9.9' }), denyCidrs: '' });
+    expect(setServers).toHaveBeenCalledWith(['9.9.9.9']);
+    await expect(dialer.check('db.example.com', 27017)).resolves.toMatchObject({ address: '93.184.216.34' });
+    expect(v4).toHaveBeenCalledWith('db.example.com');
+    expect(lookup).not.toHaveBeenCalled();
+    expect(dialer.recordDns()).not.toBeNull();
+  });
+
+  it('a server list that is not valid resolves nothing', async () => {
+    const dns = publicDns({ MIGRATION_DNS_SERVERS: 'not an address' });
+    await expect(dns.resolve('db.example.com')).rejects.toMatchObject({ code: 'misconfigured' });
+    await expect(dns.resolveSrv('_mongodb._tcp.db.example.com')).rejects.toMatchObject({ code: 'misconfigured' });
+  });
+
+  it.each([['mongo'], ['api.basefyio-app.svc'], ['pg-rw.basefyio-data.svc.cluster.local'], ['redis.svc.example'], ['x.cluster.local']])(
+    'refuses the cluster name %s before any lookup',
+    async (host) => {
+      const resolve = jest.fn(async () => [{ address: '93.184.216.34', family: 4 }]);
+      const dialer = new SafeDialer({ publicDns: { resolve, resolveSrv: jest.fn(), resolveTxt: jest.fn() }, denyCidrs: '' });
+      await expect(dialer.check(host, 27017)).rejects.toMatchObject({ code: 'not_allowed' });
+      expect(() => dialer.assertLookupName(host)).toThrow(SafeDialError);
+      expect(resolve).not.toHaveBeenCalled();
+      expect(isClusterInternalName(host)).toBe(true);
+    },
+  );
+
+  it('the other callers keep the system resolver and the old name rule', async () => {
+    const resolve = jest.fn(async () => [{ address: '93.184.216.34', family: 4 }]);
+    const dialer = new SafeDialer({ resolve, denyCidrs: '' });
+    expect(dialer.recordDns()).toBeNull();
+    await expect(dialer.check('redis.svc.example', 27017)).resolves.toMatchObject({ address: '93.184.216.34' });
+    expect(resolve).toHaveBeenCalledWith('redis.svc.example');
+    expect(isClusterInternalName('db.example.com')).toBe(false);
+    expect(isClusterInternalName('93.184.216.34')).toBe(false);
   });
 });

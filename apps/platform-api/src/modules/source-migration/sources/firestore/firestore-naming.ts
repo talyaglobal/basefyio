@@ -80,25 +80,41 @@ function sanitizeSegment(id: string): string {
   return s.length ? s : '_';
 }
 
-/** The basefyio collection name for one unit, before collisions are resolved. */
-export function baseCollectionName(unit: string): string {
-  const ids = unitCollections(unit) ?? [unit];
-  let name = ids.map(sanitizeSegment).join('_');
+/**
+ * A basefyio collection name from source name parts, joined with "_": characters other than letters, digits and
+ * "_" become "_", a leading digit gets a "_" before it, and a name over 63 characters is cut to 54 plus "_" and 8
+ * hex digits of a hash of `whole`. Shared by the document sources.
+ */
+export function sanitizedCollectionName(parts: readonly string[], whole: string): string {
+  let name = parts.map(sanitizeSegment).join('_');
   if (/^[0-9]/.test(name)) name = `_${name}`;
   if (name.length > MAX_COLLECTION_NAME) {
-    const hash = createHash('sha1').update(unit).digest('hex').slice(0, 8);
+    const hash = createHash('sha1').update(whole).digest('hex').slice(0, 8);
     name = `${name.slice(0, MAX_COLLECTION_NAME - 9)}_${hash}`;
   }
   return name;
 }
 
+/** The basefyio collection name for one unit, before collisions are resolved. */
+export function baseCollectionName(unit: string): string {
+  return sanitizedCollectionName(unitCollections(unit) ?? [unit], unit);
+}
+
 /** Names for every unit (sorted, root collections first), with collisions resolved as documented above. */
 export function collectionNames(units: readonly string[]): Map<string, string> {
   const sorted = [...new Set(units)].sort((a, b) => a.split('/').length - b.split('/').length || (a < b ? -1 : a > b ? 1 : 0));
+  return resolveCollectionNames(sorted, baseCollectionName);
+}
+
+/**
+ * Names for units in the given order: each gets its base name, and a name already taken (compared without case)
+ * gets "_2", "_3", ... Shared by the document sources.
+ */
+export function resolveCollectionNames(ordered: readonly string[], baseName: (unit: string) => string): Map<string, string> {
   const taken = new Set<string>();
   const out = new Map<string, string>();
-  for (const unit of sorted) {
-    const base = baseCollectionName(unit);
+  for (const unit of ordered) {
+    const base = baseName(unit);
     let name = base;
     for (let n = 2; taken.has(name.toLowerCase()); n++) {
       const suffix = `_${n}`;

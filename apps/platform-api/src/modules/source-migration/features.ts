@@ -1,4 +1,5 @@
 import type { MigrationSourceKind } from './source';
+import { migrationWorkerMode } from './worker/migration-worker-mode';
 
 /**
  * Switches for the migration sources. Every new source is off until its switch is on
@@ -27,6 +28,33 @@ export interface MigrationFeatureGate {
 
 const ON = new Set(['on', 'true', '1', 'yes']);
 
+/**
+ * Sources that dial user-supplied servers with a driver that buffers whatever a server announces. In production
+ * they run only where no internet-facing api does their source I/O: in the migration worker (MIGRATION_WORKER=only)
+ * or behind it (MIGRATION_WORKER=off, checks through the probe queue). With MIGRATION_WORKER unset in production
+ * (NODE_ENV=production) they stay off whatever their switch says (security review 2026-12-19).
+ */
+const NEEDS_WORKER_IN_PRODUCTION: readonly MigrationSourceKind[] = ['mongodb', 'postgres'];
+
+function heldOffInProduction(source: MigrationSourceKind, env: NodeJS.ProcessEnv): boolean {
+  return (
+    NEEDS_WORKER_IN_PRODUCTION.includes(source) &&
+    String(env.NODE_ENV ?? '').trim() === 'production' &&
+    migrationWorkerMode(env) === 'default'
+  );
+}
+
+/** One boot warning per source whose switch is on but which stays off (see NEEDS_WORKER_IN_PRODUCTION). */
+export function heldOffSourceWarnings(env: NodeJS.ProcessEnv = process.env): string[] {
+  return NEEDS_WORKER_IN_PRODUCTION.filter(
+    (source) => ON.has(String(env[envKey(source)] ?? '').trim().toLowerCase()) && heldOffInProduction(source, env),
+  ).map(
+    (source) =>
+      `${envKey(source)} is on, but MIGRATION_WORKER is unset in production, so the source stays off: its source I/O ` +
+      'must not run in the api. Deploy the migration worker and set MIGRATION_WORKER=off on the api.',
+  );
+}
+
 function envKey(source: MigrationSourceKind): string {
   return `MIGRATION_SOURCE_${source.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
 }
@@ -39,6 +67,7 @@ export class EnvMigrationFeatureGate implements MigrationFeatureGate {
     if (feature.kind === 'source') {
       // The Supabase import predates the switches and stays on.
       if (feature.source === 'supabase') return true;
+      if (heldOffInProduction(feature.source, this.env)) return false;
       return ON.has(String(this.env[envKey(feature.source)] ?? '').trim().toLowerCase());
     }
     return ON.has(String(this.env.MIGRATION_DOCUMENT_SOURCES ?? '').trim().toLowerCase());

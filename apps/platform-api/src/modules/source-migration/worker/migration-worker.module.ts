@@ -15,6 +15,8 @@ import { ProjectProvisioningService } from '../../projects/project-provisioning.
 import { ProjectReadonlyRoleService } from '../../projects/project-readonly-role.service';
 import { ProjectExtraRoleService } from '../../projects/project-extra-role.service';
 import { FirestoreMigrationService } from '../sources/firestore/firestore-migration.service';
+import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
+import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
 import { KeycloakAdminService } from '../../auth/keycloak-admin.service';
 import { StorageService } from '../../storage/storage.service';
 import { StorageCatalogService } from '../../storage/storage-catalog.service';
@@ -40,6 +42,7 @@ import { EntitlementService } from '../../entitlement/entitlement.service';
 import { BootTaskService } from '../../cluster/boot-task.service';
 import { MigrationRealtimeBindings } from './migration-realtime-bindings';
 import { MigrationWorkerHealthController } from './migration-worker-health.controller';
+import { SourceProbeProcessor } from '../job/source-probe.processor';
 
 /**
  * The migration worker's whole application (MIGRATION_WORKER=only): the import queue's consumer and exactly what
@@ -67,12 +70,21 @@ import { MigrationWorkerHealthController } from './migration-worker-health.contr
   ],
   controllers: [MigrationWorkerHealthController],
   providers: [
-    // The consumer and the job code.
+    // The consumers and the job code.
     ImportProcessor,
+    // Source checks the api hands over (MIGRATION_WORKER=off on the api): MongoDB and PostgreSQL validate, the
+    // MongoDB start check. Keeps the heartbeat the api reads before it queues one.
+    SourceProbeProcessor,
     SupabaseImportService,
     SupabaseImportKeysService,
     ImportedPasswordService,
     FirestoreMigrationService,
+    // PostgreSQL source (job name postgres-import): ProjectsService, PrismaService, ProjectActivityService, the import
+    // queue and RedisService (team lock, shared cancel flag), all listed here already. No start-up hook.
+    PostgresMigrationService,
+    // MongoDB source (job name mongodb-import): the same providers, plus RealtimeDataService (the bindings stand-in
+    // below) for the realtime binding of each migrated collection. No start-up hook.
+    MongoMigrationService,
     // Destination writers: project database, auth realm, object store, activity log.
     ProjectsService,
     ProjectProvisioningService,

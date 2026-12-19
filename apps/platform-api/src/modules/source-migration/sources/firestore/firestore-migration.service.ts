@@ -27,6 +27,7 @@ import { ProjectsService } from '../../../projects/projects.service';
 import { ProjectActivityKind, ProjectActivityService } from '../../../projects/project-activity.service';
 import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
 import { migrationFeatureGate } from '../../features';
+import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
 import { SafeDialer } from '../../net/safe-dial';
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
@@ -239,7 +240,7 @@ export class FirestoreMigrationService {
    * within a cancel poll plus the stop grace). If the queue cannot be read the answer is 503, never a takeover.
    */
   private async acquireTeamLock(teamId: string): Promise<string> {
-    const busy = () => new ConflictException('A Firestore migration is already running for this team. Wait for it to finish.');
+    const busy = () => new ConflictException(MIGRATION_TEAM_BUSY);
     const client = this.redisClient();
     const key = firestoreTeamLockKey(teamId);
     const token = randomUUID();

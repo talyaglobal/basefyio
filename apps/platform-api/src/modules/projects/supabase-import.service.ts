@@ -17,8 +17,16 @@ import {
   firestoreCancelKey,
   firestoreJobNeverRan,
   releaseFirestoreTeamLock,
+  RELEASE_IF_OWNER,
   type RedisLike,
 } from '../source-migration/sources/firestore/firestore-run-keys';
+import {
+  POSTGRES_JOB_NAME,
+  postgresJobNeverRan,
+  releasePostgresTeamLock,
+} from '../source-migration/sources/postgres/postgres-run-keys';
+import { MONGODB_JOB_NAME, mongodbJobNeverRan } from '../source-migration/sources/mongodb/mongodb-run-keys';
+import { migrationTeamLockKey } from '../source-migration/job/team-lock';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { ConfigService } from '@nestjs/config';
@@ -133,6 +141,7 @@ import {
   pgDumpChildEnabled,
   pgDumpConnInfo,
 } from '../source-migration/schema/pg-dump-child';
+import { newerPgDumpFor } from '../source-migration/schema/pg-dump-binaries';
 import { SUPABASE_ROOT_CA_2021, isSupabaseProjectRef } from '../source-migration/sources/supabase/supabase-source';
 import {
   filterSchemaObjects,
@@ -376,10 +385,34 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const d = job.data as { teamId?: string; lockToken?: string } | undefined;
       await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d?.teamId, d?.lockToken);
     }
+    // PostgreSQL migrations share the queue the same way.
+    const postgres = (job as { name?: string }).name === POSTGRES_JOB_NAME;
+    if (postgres && postgresJobNeverRan(job as { processedOn?: number })) {
+      const d = job.data as { teamId?: string; lockToken?: string } | undefined;
+      await releasePostgresTeamLock(this.redis?.getClient() as unknown as RedisLike, d?.teamId, d?.lockToken);
+    }
+    // MongoDB migrations too: they hold the team lock common to every source.
+    const mongodb = (job as { name?: string }).name === MONGODB_JOB_NAME;
+    if (mongodb && mongodbJobNeverRan(job as { processedOn?: number })) {
+      const d = job.data as { teamId?: string; lockToken?: string } | undefined;
+      await this.releaseSourceTeamLock(d?.teamId, d?.lockToken);
+    }
     await this.activity.append(projectId, {
       userId: job.data?.userId ?? null,
-      kind: firestore ? ProjectActivityKind.FIRESTORE_MIGRATION_CANCELLED : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
-      title: firestore ? 'Firestore migration auto-cancelled' : 'Supabase import auto-cancelled',
+      kind: firestore
+        ? ProjectActivityKind.FIRESTORE_MIGRATION_CANCELLED
+        : postgres
+          ? ProjectActivityKind.POSTGRES_MIGRATION_CANCELLED
+          : mongodb
+            ? ProjectActivityKind.MONGODB_MIGRATION_CANCELLED
+            : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
+      title: firestore
+        ? 'Firestore migration auto-cancelled'
+        : postgres
+          ? 'PostgreSQL migration auto-cancelled'
+          : mongodb
+            ? 'MongoDB migration auto-cancelled'
+            : 'Supabase import auto-cancelled',
       detail: reason,
       metadata: {
         reason,
@@ -871,6 +904,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return readJobStatus(this.importQueue, jobId, userId, (data, uid) => this.mayReadJob(data as ImportJobData, uid));
   }
 
+  /** Frees the team lock common to every source (job/team-lock.ts) when the caller still owns it. Best effort: the
+   * TTL frees it anyway. */
+  private async releaseSourceTeamLock(teamId: string | undefined, token: string | undefined): Promise<void> {
+    const client = this.redis?.getClient() as unknown as RedisLike | undefined;
+    if (!client || !teamId || !token) return;
+    await client.eval(RELEASE_IF_OWNER, 1, migrationTeamLockKey(teamId), token).catch(() => undefined);
+  }
+
   private async mayReadJob(data: ImportJobData | undefined, userId: string): Promise<boolean> {
     return mayReadMigrationJob(this.prisma, data, userId);
   }
@@ -899,6 +940,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         .set(firestoreCancelKey(String(jobId)), '1', 'EX', FIRESTORE_CANCEL_TTL_S)
         .catch(() => undefined);
     }
+    // A PostgreSQL or MongoDB run reads only the shared flag set above (job/cancel-flags.ts), wherever it runs.
+    const postgresJob = job.name === POSTGRES_JOB_NAME;
+    const mongodbJob = job.name === MONGODB_JOB_NAME;
 
     // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
     const stopped = await stopJob(job, 3000);
@@ -907,6 +951,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       // stopping after it is failed; it releases its own lock once it has.
       const d = job.data as { teamId?: string; lockToken?: string };
       await releaseFirestoreTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
+    }
+    if (postgresJob && stopped === 'removed') {
+      const d = job.data as { teamId?: string; lockToken?: string };
+      await releasePostgresTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
+    }
+    if (mongodbJob && stopped === 'removed') {
+      const d = job.data as { teamId?: string; lockToken?: string };
+      await this.releaseSourceTeamLock(d.teamId, d.lockToken);
     }
 
     const data = job.data as ImportJobData;
@@ -2346,6 +2398,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     } catch (err: any) {
       return { sql: null, reason: `the source address was refused: ${err.message}` };
     }
+    // A source newer than the default pg_dump is read with the installed client of its version (the image has 16
+    // and 17); any other source runs the default exactly as before.
+    const newer = await newerPgDumpFor(majorVersion);
     return dumpSchemaWithChild(
       { ...target, user: conn.user, database: 'postgres' },
       {
@@ -2354,6 +2409,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         excludeTables,
         // With the kill switch on, the dump follows the earlier route's TLS: encrypted, not verified.
         tls: safeDialEnabled() ? SupabaseImportService.SOURCE_TLS : { trustCertificate: true },
+        ...(newer ? { bin: newer.bin, clientMajor: async () => newer.major } : {}),
       },
     );
   }

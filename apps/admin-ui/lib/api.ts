@@ -95,6 +95,13 @@ import type {
   MigrationSourcesAvailability,
   FirestoreValidateResult,
   FirestoreImportRequest,
+  PostgresConnectionInput,
+  PostgresValidateRequest,
+  PostgresValidateResult,
+  PostgresImportRequest,
+  MongoConnectionInput,
+  MongoValidateResult,
+  MongoImportRequest,
   SupabaseValidateResult,
   RepairImportKeysRequest,
   PrimaryKeyRepairSummary,
@@ -1753,6 +1760,35 @@ export const api = {
     /** Start the copy of an approved proposal; status, events and cancel are the import-job routes. */
     importFromFirestore(data: FirestoreImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/firestore', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a PostgreSQL connection (held in memory only) and list its tables. */
+    validatePostgres(input: PostgresConnectionInput, teamId: string) {
+      const body: PostgresValidateRequest = { ...input, teamId };
+      return request<PostgresValidateResult>('/projects/migrate/postgres/validate', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    },
+    /** Start a PostgreSQL copy; status, events and cancel are the import-job routes. */
+    importFromPostgres(data: PostgresImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/postgres', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a MongoDB connection (held in memory only) and get the collections and the proposal. */
+    validateMongo(input: MongoConnectionInput, teamId: string) {
+      return request<MongoValidateResult>('/projects/migrate/mongodb/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start the copy of an approved MongoDB proposal; status, events and cancel are the import-job routes. */
+    importFromMongo(data: MongoImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/mongodb', {
         method: 'POST',
         body: JSON.stringify(data),
       });

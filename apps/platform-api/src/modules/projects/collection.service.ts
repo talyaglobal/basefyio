@@ -14,7 +14,7 @@ import {
 } from './nosql-filter.util';
 import { collectionNameClash, tableNameClash } from './name-clash';
 import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy';
-import { collectionGinIndexName, collectionTableStatements } from './collection-ddl';
+import { collectionFieldIndex, collectionGinIndexName, collectionTableStatements } from './collection-ddl';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 export interface CollectionInfo {
@@ -32,10 +32,6 @@ export interface DocumentResult {
 const NOSQL_SCHEMA = 'nosql';
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const VALID_COLLECTION_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
-/** Segments a nested index path may have (`a.b.c`). */
-const MAX_INDEX_PATH_DEPTH = 8;
-/** Postgres cuts identifiers longer than this, which would let two indexes share a name. */
-const MAX_IDENTIFIER_LENGTH = 63;
 
 export interface CollectionIndex {
   name: string;
@@ -774,29 +770,20 @@ export class CollectionService {
           'Check for an existing document before you insert, or use a table with a UNIQUE constraint.',
       );
     }
-    const segments = typeof fieldPath === 'string' ? fieldPath.split('.') : [];
-    if (
-      segments.length === 0 ||
-      segments.length > MAX_INDEX_PATH_DEPTH ||
-      !segments.every((s) => VALID_COLLECTION_RE.test(s))
-    ) {
-      throw new BadRequestException(`Invalid field path: "${fieldPath}"`);
+    // "$" cannot occur in a field name, so "a.b" and "a_b" never share an index name; the same expressions the
+    // filter uses, so the planner can use the index (collection-ddl.ts, shared with migrations).
+    const index = collectionFieldIndex(collectionName, [fieldPath]);
+    if (!index.ok) {
+      throw new BadRequestException(
+        index.reason === 'too-long' ? `Field path "${fieldPath}" is too long to index` : `Invalid field path: "${fieldPath}"`,
+      );
     }
-    // "$" cannot occur in a field name, so "a.b" and "a_b" never share an index name.
-    const indexName = `idx_${collectionName}_${segments.join('$')}`;
-    if (segments.length > 1 && indexName.length > MAX_IDENTIFIER_LENGTH) {
-      throw new BadRequestException(`Field path "${fieldPath}" is too long to index`);
-    }
-    // The same expressions the filter uses, so the planner can use the index.
-    const expression = segments.length === 1 ? `data->>'${segments[0]}'` : `data #>> '{${segments.join(',')}}'`;
 
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
 
     try {
-      const qualified = this.qualifiedName(collectionName);
-
-      await client.query(`CREATE INDEX IF NOT EXISTS "${indexName}" ON ${qualified} ((${expression}))`);
+      await client.query(index.sql);
 
       return { message: `Index created on "${collectionName}.${fieldPath}"` };
     } catch (err: any) {

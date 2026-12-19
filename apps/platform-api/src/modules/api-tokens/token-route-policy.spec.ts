@@ -24,6 +24,8 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   // ── Token-enabled management API ──────────────────────────────────────────
   'modules/projects/projects.controller.ts': ['token', 'project lifecycle, compute options and data access settings; the project resources card (GET :id/resources), move-to-team, the cluster base backup, the exposed REST schemas (#264) and the credentials reveal (#14) are @JwtOnly'],
   'modules/source-migration/sources/firestore/firestore-migration.controller.ts': ['token', 'migration sources: Firestore validate and start (projects:write), the sources list (projects:read); same guards as the Supabase import routes'],
+  'modules/source-migration/sources/postgres/postgres-migration.controller.ts': ['token', 'migration sources: PostgreSQL validate and start (projects:write), 404 while MIGRATION_SOURCE_POSTGRES is off; same guards as the other migration routes'],
+  'modules/source-migration/sources/mongodb/mongodb-migration.controller.ts': ['token', 'migration sources: MongoDB validate and start (projects:write); same guards as the other migration routes'],
   'modules/projects/project-database.controller.ts': ['token', 'indexes, triggers, functions, extensions (schema:*)'],
   'modules/projects/project-policies.controller.ts': ['token', 'RLS policies (schema:*)'],
   'modules/advisors/advisors.controller.ts': ['token', 'security and performance advisors, read-only catalog scan (schema:read)'],
