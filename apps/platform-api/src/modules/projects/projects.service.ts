@@ -186,8 +186,9 @@ export class ProvisioningDeadlineError extends Error {
   }
 }
 
-/** A dedicated Postgres container, held until the project row exists. */
+/** A dedicated Postgres (Docker container or Kubernetes cluster), held until the project row exists. */
 interface DedicatedPgHandle {
+  host: string;
   containerName: string;
   volumeName: string;
   adminUser: string;
@@ -592,11 +593,13 @@ export class ProjectsService implements OnApplicationBootstrap {
             projectSlug: plan.slug,
             memoryMb,
             cpuMillis,
+            tier: plan.computeTier,
           }),
         );
         actualDbHost = pgResult.host;
         actualDbPort = pgResult.port;
         dedicatedPg = {
+          host: pgResult.host,
           containerName: pgResult.containerName,
           volumeName: pgResult.volumeName,
           adminUser: pgResult.adminUser,

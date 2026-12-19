@@ -16,13 +16,10 @@ import {
   dockerodeOptions,
 } from '../../common/docker/docker-connection';
 import { randomBytes } from 'crypto';
-
-interface ProvisionPgOptions {
-  projectId: string;
-  projectSlug: string;
-  memoryMb: number;
-  cpuMillis: number;
-}
+import type { DedicatedDbDriver, ProvisionPgOptions, ProvisionedPostgres } from './dedicated-db-driver';
+import { ComputeJobsService } from './compute/compute-jobs.service';
+import { dedicatedDbDriver } from './compute/compute-settings';
+import { KubernetesJobDriver } from './compute/kubernetes-job-driver';
 
 interface ProvisionMinioOptions {
   teamId: string;
@@ -49,7 +46,35 @@ export class InfrastructureService implements OnModuleInit {
     private readonly prisma: PrismaService,
     // Optional so a hand-built instance in a test needs no cluster module.
     @Optional() private readonly bootTasks?: BootTaskService,
+    // The queue of the kubernetes driver; only used with DEDICATED_DB_DRIVER=kubernetes.
+    @Optional() private readonly computeJobs?: ComputeJobsService,
   ) {}
+
+  /** Today's path: a container on the compose network. The default, and what self-hosting uses. */
+  private readonly dockerDriver: DedicatedDbDriver = {
+    name: 'docker',
+    isAvailable: () => this.enabled,
+    provisionPostgres: (opts) => this.provisionPostgresOnDocker(opts),
+    discardPostgres: (containerName, volumeName) => this.discardDockerContainer(containerName, volumeName),
+  };
+
+  private kubernetesDriver?: KubernetesJobDriver;
+
+  /** The driver DEDICATED_DB_DRIVER selects (read on every call); docker unless it says kubernetes. */
+  driver(): DedicatedDbDriver {
+    if (dedicatedDbDriver() !== 'kubernetes') return this.dockerDriver;
+    if (!this.computeJobs) {
+      return {
+        name: 'kubernetes',
+        isAvailable: () => false,
+        provisionPostgres: async () => {
+          throw new InternalServerErrorException('The compute job queue is not available');
+        },
+        discardPostgres: async () => undefined,
+      };
+    }
+    return (this.kubernetesDriver ??= new KubernetesJobDriver(this.computeJobs));
+  }
 
   /** Metadata labels attached to managed Docker resources (prefix is configurable). */
   private resourceLabels(type: string, owner: string): Record<string, string> {
@@ -125,22 +150,21 @@ export class InfrastructureService implements OnModuleInit {
 
   /** Whether this host is declared to have capacity for dedicated databases. */
   isDedicatedDbEnabled(): boolean {
+    // Docker driver: exactly the old rule (Engine API answered and DEDICATED_DB_ENABLED).
     return (
-      this.enabled &&
-      this.config.get<boolean>('docker.dedicatedDbEnabled') === true
+      this.config.get<boolean>('docker.dedicatedDbEnabled') === true &&
+      this.driver().isAvailable()
     );
   }
 
   // ── Provision Dedicated Postgres ─────────────────────
 
-  async provisionPostgres(opts: ProvisionPgOptions): Promise<{
-    host: string;
-    port: number;
-    adminUser: string;
-    adminPassword: string;
-    containerName: string;
-    volumeName: string;
-  }> {
+  /** Provision through the selected driver; on failure nothing is left behind. */
+  provisionPostgres(opts: ProvisionPgOptions): Promise<ProvisionedPostgres> {
+    return this.driver().provisionPostgres(opts);
+  }
+
+  private async provisionPostgresOnDocker(opts: ProvisionPgOptions): Promise<ProvisionedPostgres> {
     if (!this.enabled) {
       throw new InternalServerErrorException(
         'Docker is not available for dedicated infrastructure',
@@ -224,6 +248,8 @@ export class InfrastructureService implements OnModuleInit {
    */
   async recordPostgresInfrastructure(opts: {
     projectId: string;
+    /** Where the database answers; the container name when not given (Docker). */
+    host?: string;
     containerName: string;
     volumeName: string;
     adminUser: string;
@@ -233,7 +259,7 @@ export class InfrastructureService implements OnModuleInit {
   }): Promise<void> {
     const record = {
       pgContainerName: opts.containerName,
-      pgContainerHost: opts.containerName,
+      pgContainerHost: opts.host ?? opts.containerName,
       pgContainerPort: 5432,
       pgAdminUser: opts.adminUser,
       pgAdminPassword: opts.adminPassword,
@@ -256,7 +282,11 @@ export class InfrastructureService implements OnModuleInit {
    * deprovisionPostgres cannot serve this case because it looks the container
    * up through the very row that does not exist yet.
    */
-  async discardPostgresContainer(
+  discardPostgresContainer(containerName: string, volumeName?: string): Promise<void> {
+    return this.driver().discardPostgres(containerName, volumeName);
+  }
+
+  private async discardDockerContainer(
     containerName: string,
     volumeName?: string,
   ): Promise<void> {
@@ -486,7 +516,9 @@ export class InfrastructureService implements OnModuleInit {
       where: { status: 'ACTIVE' },
     });
 
-    for (const infra of pgInfras) {
+    // Dedicated databases on Kubernetes are not containers: never read them as missing ones.
+    const pgOnDocker = dedicatedDbDriver() === 'docker';
+    for (const infra of pgOnDocker ? pgInfras : []) {
       if (!infra.pgContainerName) continue;
       const status = await this.getContainerStatus(infra.pgContainerName);
 
