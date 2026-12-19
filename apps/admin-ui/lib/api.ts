@@ -95,6 +95,10 @@ import type {
   MigrationSourcesAvailability,
   FirestoreValidateResult,
   FirestoreImportRequest,
+  PostgresConnectionInput,
+  PostgresValidateRequest,
+  PostgresValidateResult,
+  PostgresImportRequest,
   SupabaseValidateResult,
   RepairImportKeysRequest,
   PrimaryKeyRepairSummary,
@@ -1753,6 +1757,21 @@ export const api = {
     /** Start the copy of an approved proposal; status, events and cancel are the import-job routes. */
     importFromFirestore(data: FirestoreImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/firestore', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a PostgreSQL connection (held in memory only) and list its tables. */
+    validatePostgres(input: PostgresConnectionInput, teamId: string) {
+      const body: PostgresValidateRequest = { ...input, teamId };
+      return request<PostgresValidateResult>('/projects/migrate/postgres/validate', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    },
+    /** Start a PostgreSQL copy; status, events and cancel are the import-job routes. */
+    importFromPostgres(data: PostgresImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/postgres', {
         method: 'POST',
         body: JSON.stringify(data),
       });

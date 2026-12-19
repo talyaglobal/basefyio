@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
+import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -55,6 +56,7 @@ import {
   type TeamGitHubStatus,
   type SourceTableInfo,
   type FirestoreValidateResult,
+  type PostgresValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -93,6 +95,7 @@ import {
 } from '@/lib/migration-tables';
 import {
   MAX_KEY_FILE_BYTES,
+  formatBytes,
   approvedProposal,
   collectionsAsTables,
   dataNotMigrated,
@@ -104,6 +107,21 @@ import {
   summarizeProposal,
   unitKey,
 } from '@/lib/firestore-migration';
+import {
+  EMPTY_POSTGRES_FORM,
+  MAX_CA_BYTES,
+  connectionDisplay,
+  connectionInput,
+  connectionProblem,
+  connectionSecrets,
+  importBody,
+  notMigratedTotal,
+  parsePort,
+  postgresPlanLines,
+  postgresResultLines,
+  postgresValidationLines,
+  type PostgresForm,
+} from '@/lib/postgres-migration';
 
 export interface ReimportTarget {
   projectId: string;
@@ -140,7 +158,8 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'supabase', name: 'Supabase', hint: 'Project URL and service key: tables, users and storage', kind: 'relational', available: true },
   // Listed only when the server switches it on for the team (MIGRATION_SOURCE_FIRESTORE); otherwise not shown at all.
   { id: 'firestore', name: 'Firestore', hint: 'Service account key file: collections and subcollections', kind: 'document', available: true },
-  { id: 'postgresql', name: 'PostgreSQL', hint: 'Host, port and credentials of another PostgreSQL server', kind: 'relational', available: false },
+  // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
+  { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string of a MongoDB deployment', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string and credentials of a Couchbase cluster', kind: 'document', available: false },
   { id: 'mysql', name: 'MySQL', hint: 'Host, port and credentials of a MySQL server', kind: 'relational', available: false },
@@ -231,6 +250,16 @@ function SupabaseLogo({ className }: { className?: string }) {
         </linearGradient>
       </defs>
     </svg>
+  );
+}
+
+/** A warning line inside the source pane. */
+function SourceWarning({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
+      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+      <p className="min-w-0 break-words">{children}</p>
+    </div>
   );
 }
 
@@ -448,7 +477,10 @@ export function CreateProjectDialog({
   const [repairKeys, setRepairKeys] = useState(false);
   /** Whether the schema copy carries indexes and foreign keys; it needs the database password, so they count only with it. */
   const [schemaChoice, setSchemaChoice] = useState<SchemaObjectChoice>({ indexes: true, foreignKeys: true });
-  const passwordGiven = !!databasePassword.trim();
+  const [migrationSource, setMigrationSource] = useState<MigrationSourceId>(DEFAULT_MIGRATION_SOURCE);
+  const isPostgres = migrationSource === 'postgresql';
+  // A PostgreSQL source is always a direct connection, so the schema copy (indexes, foreign keys) always applies.
+  const passwordGiven = isPostgres || !!databasePassword.trim();
   // A sync copies rows only, so the choice does not apply to it.
   const schemaChoiceApplies = passwordGiven && reimportMode !== 'sync';
   const activeSchemaChoice = useMemo<SchemaObjectChoice>(
@@ -490,7 +522,6 @@ export function CreateProjectDialog({
   const [sourceTables, setSourceTables] = useState<SourceTableInfo[] | null>(null);
   const [sourceCatalog, setSourceCatalog] = useState<'direct' | 'api'>('api');
   const [selectedTables, setSelectedTables] = useState<Set<string>>(() => new Set());
-  const [migrationSource, setMigrationSource] = useState<MigrationSourceId>(DEFAULT_MIGRATION_SOURCE);
   /** Whether the server offers Firestore to this team; the card is not rendered while this is false. */
   const [firestoreAvailable, setFirestoreAvailable] = useState(false);
   /** The key file's text: in memory only, never stored, cleared with the other source credentials. */
@@ -505,6 +536,13 @@ export function CreateProjectDialog({
   }, [keyText]);
   const [firestoreSource, setFirestoreSource] = useState<FirestoreValidateResult | null>(null);
   const [selectedUnits, setSelectedUnits] = useState<Set<string>>(() => new Set());
+  /** Whether the server offers PostgreSQL to this team; it is not selectable while this is false. */
+  const [postgresAvailable, setPostgresAvailable] = useState(false);
+  /** The PostgreSQL connection as typed: in memory only, never stored, cleared with the other source credentials. */
+  const [pgForm, setPgForm] = useState<PostgresForm>(EMPTY_POSTGRES_FORM);
+  const [pgSource, setPgSource] = useState<PostgresValidateResult | null>(null);
+  const pgTrustLoggedRef = useRef(false);
+  const pgProblem = connectionProblem(pgForm);
   const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
@@ -515,7 +553,12 @@ export function CreateProjectDialog({
   /** The credentials of the run that is streaming, for redaction only; emptied when it ends or the dialog closes. */
   const runSecretsRef = useRef<string[]>([]);
   const secretsRef = useRef<string[]>([]);
-  secretsRef.current = [serviceRoleKey, databasePassword, ...(keyText ? keyFileSecrets(keyText, keyFile) : [])];
+  secretsRef.current = [
+    serviceRoleKey,
+    databasePassword,
+    ...(keyText ? keyFileSecrets(keyText, keyFile) : []),
+    ...connectionSecrets(pgForm),
+  ];
   const [importPercent, setImportPercent] = useState(0);
   const importStartRef = useRef<number>(0);
   const importPercentRef = useRef(0);
@@ -579,6 +622,7 @@ export function CreateProjectDialog({
     setServiceRoleKey('');
     setDatabasePassword('');
     setKeyText('');
+    setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
     if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
   }, []);
@@ -588,6 +632,18 @@ export function CreateProjectDialog({
     setValidated(false);
     setSourceTables(null);
     setSelectedTables(new Set());
+  }
+
+  /** The connection changed (or the source type): the tested listing and the pick no longer describe it. */
+  function invalidatePostgres() {
+    invalidateSource();
+    setPgSource(null);
+  }
+
+  /** Edit the PostgreSQL connection; whatever was tested no longer applies. */
+  function updatePg(patch: Partial<PostgresForm>) {
+    setPgForm((prev) => ({ ...prev, ...patch }));
+    invalidatePostgres();
   }
 
   /** A new key file (or none): the collections, the pick and the approval belong to the old one. */
@@ -625,19 +681,30 @@ export function CreateProjectDialog({
     api.projects
       .migrationSources(targetTeamId)
       .then((r) => {
-        if (!cancelled) setFirestoreAvailable(r?.firestore === true);
+        if (cancelled) return;
+        setFirestoreAvailable(r?.firestore === true);
+        setPostgresAvailable(r?.postgres === true);
       })
       .catch(() => {
-        if (!cancelled) setFirestoreAvailable(false);
+        if (cancelled) return;
+        setFirestoreAvailable(false);
+        setPostgresAvailable(false);
       });
     return () => {
       cancelled = true;
     };
   }, [open, view, reimportTarget, targetTeamId]);
   const firestoreShown = firestoreAvailable && !reimportTarget;
+  const postgresShown = postgresAvailable && !reimportTarget;
   useEffect(() => {
-    if (!firestoreShown && migrationSource === 'firestore' && view === 'import') setMigrationSource('supabase');
-  }, [firestoreShown, migrationSource, view]);
+    if (view !== 'import') return;
+    if (
+      (!firestoreShown && migrationSource === 'firestore') ||
+      (!postgresShown && migrationSource === 'postgresql')
+    ) {
+      setMigrationSource('supabase');
+    }
+  }, [firestoreShown, postgresShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -805,7 +872,13 @@ export function CreateProjectDialog({
 
     if (activeImport.status === 'completed' && activeImport.result) {
       const progress = normalizeImportProgressData(activeImport.result);
-      log(migrationSource === 'firestore' ? firestoreResultLines(progress) : resultLines(progress, { sync: reimportMode === 'sync' }));
+      log(
+        migrationSource === 'firestore'
+          ? firestoreResultLines(progress)
+          : isPostgres
+            ? postgresResultLines(progress)
+            : resultLines(progress, { sync: reimportMode === 'sync' }),
+      );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
       if (activeImport.projectId) setImportProjectId(activeImport.projectId);
@@ -860,6 +933,9 @@ export function CreateProjectDialog({
     setKeyText('');
     setKeyFileName('');
     setKeyError('');
+    setPgForm(EMPTY_POSTGRES_FORM);
+    setPgSource(null);
+    pgTrustLoggedRef.current = false;
     setFirestoreSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -959,6 +1035,38 @@ export function CreateProjectDialog({
     }
   }
 
+  async function handleValidatePostgres() {
+    if (pgProblem) return;
+    const display = connectionDisplay(pgForm);
+    setValidating(true);
+    invalidatePostgres();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to PostgreSQL${display ? ` at ${display}` : ''}${pgForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+      },
+    ]);
+    try {
+      const result = await api.projects.validatePostgres(connectionInput(pgForm), targetTeamId);
+      setPgSource(result);
+      setValidated(true);
+      setTableCount(result.tableCount);
+      setSourceTables(result.tables);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedTables(new Set(result.tables.map(tableKey)));
+      if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
+      log(postgresValidationLines(result));
+      toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
   function hasUnsavedChanges(): boolean {
     // 'db-type' is included so a name typed on step 2 is not silently lost
     // after navigating back to step 1 and closing.
@@ -973,6 +1081,12 @@ export function CreateProjectDialog({
       serviceRoleKey.trim() !== '' ||
       databasePassword.trim() !== '' ||
       keyText !== '' ||
+      pgForm.connectionString.trim() !== '' ||
+      pgForm.password !== '' ||
+      pgForm.host.trim() !== '' ||
+      pgForm.database.trim() !== '' ||
+      pgForm.user.trim() !== '' ||
+      pgForm.caCertificate.trim() !== '' ||
       (!reimportTarget && importName.trim() !== '') ||
       zipFile !== null ||
       zipNewName.trim() !== ''
@@ -1122,6 +1236,10 @@ export function CreateProjectDialog({
     if (!canStart) return;
     if (migrationSource === 'firestore') {
       await handleImportFirestore();
+      return;
+    }
+    if (isPostgres) {
+      await handleImportPostgres();
       return;
     }
     dismissedDuringImportRef.current = false;
@@ -1356,6 +1474,108 @@ export function CreateProjectDialog({
     }
   }
 
+  /** Start a PostgreSQL run: the connection and the picked tables go to the shared import queue. */
+  async function handleImportPostgres() {
+    if (!pgSource || pgProblem || !sourceTables || !selectionSummary) return;
+    const form = pgForm;
+    const tables = selectionForApi(sourceTables, selectedTables);
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = connectionSecrets(form);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(
+      postgresPlanLines({
+        display: connectionDisplay(form),
+        version: pgSource.version,
+        targetName: importName.trim(),
+        selection: selectionSummary,
+        tableTotal: sourceTables.length,
+        cuts,
+        trusted: form.trustCertificate,
+      }),
+    );
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromPostgres(
+        importBody(form, { teamId: targetTeamId, name: importName.trim(), tables, schemaChoice }),
+      );
+      // The job holds the connection (sealed); this dialog no longer needs its copy.
+      setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(postgresResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0) {
+            toast.warning(
+              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              { duration: 8000 },
+            );
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from PostgreSQL`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
   async function handleCancelRun() {
     if (
       !(await confirmDialog({
@@ -1528,7 +1748,18 @@ export function CreateProjectDialog({
             : targetName.length < 2
               ? 'Name the target project.'
               : '';
-  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker :
+  const pgBlocker = pgProblem
+    ? pgProblem
+    : validating
+      ? 'Testing the connection…'
+      : !pgSource
+        ? 'Test the connection first.'
+        : selectedTables.size === 0
+          ? 'Select at least one table.'
+          : targetName.length < 2
+            ? 'Name the target project.'
+            : '';
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -1553,16 +1784,40 @@ export function CreateProjectDialog({
   const teamName = teams.find((t) => t.id === targetTeamId)?.name;
   const runNoun = reimportMode === 'sync' ? 'Sync' : reimportTarget ? 'Re-import' : 'Migration';
   const activeSourceIsDocument = MIGRATION_SOURCES.find((src) => src.id === migrationSource)?.kind === 'document';
-  const shownSources = MIGRATION_SOURCES.filter((src) => src.id !== 'firestore' || firestoreShown);
+  // Optional sources the server has not switched on are not offered; PostgreSQL then stays in the "soon" line.
+  const shownSources = MIGRATION_SOURCES.filter((src) => src.id !== 'firestore' || firestoreShown).map((src) =>
+    src.id === 'postgresql' ? { ...src, available: postgresShown } : src,
+  );
   // "N tables, N indexes, N foreign keys": indexes are known from a direct listing, and keys only
   // come across over the direct connection.
   const createdSummary = selectionSummary
     ? [
         `${selectionSummary.tables} table${selectionSummary.tables === 1 ? '' : 's'}`,
         ...(selectionSummary.indexes != null ? [countOrSkipped(selectionSummary.indexes, 'index', 'indexes')] : []),
-        ...(databasePassword.trim() ? [countOrSkipped(selectionSummary.foreignKeys, 'foreign key', 'foreign keys')] : []),
+        ...(passwordGiven ? [countOrSkipped(selectionSummary.foreignKeys, 'foreign key', 'foreign keys')] : []),
       ].join(', ')
     : '';
+  // The warning about foreign keys a pick would cut, with the button that keeps them; both relational sources use it.
+  const cutNotice =
+    validated && sourceTables && cuts.length > 0 ? (
+      <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
+        <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <span className="min-w-0 flex-1">
+          {cuts.length === 1
+            ? '1 foreign key points at a table that is not selected and would be left out'
+            : `${cuts.length} foreign keys point at tables that are not selected and would be left out`}
+          {cuts.length <= 3 ? `: ${cuts.map((c) => `${c.from} → ${c.to}`).join(', ')}` : ''}.
+        </span>
+        <Button
+          type="button"
+          variant="outline"
+          size="xs"
+          onClick={() => setSelectedTables(withReferencedTables(sourceTables, selectedTables))}
+        >
+          Add referenced tables
+        </Button>
+      </div>
+    ) : null;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -2056,7 +2311,10 @@ export function CreateProjectDialog({
                               className="h-3.5 w-3.5 shrink-0 accent-primary"
                               checked={src.id === migrationSource}
                               onChange={() => {
-                                if (src.id !== migrationSource) setMigrationSource(src.id);
+                                if (src.id === migrationSource) return;
+                                // The tested listing and the pick belong to one source; PostgreSQL has its own.
+                                if (src.id === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
+                                setMigrationSource(src.id);
                               }}
                             />
                             {src.id === 'supabase' ? (
@@ -2076,7 +2334,309 @@ export function CreateProjectDialog({
                         </p>
                       </fieldset>
 
-                      {migrationSource === 'firestore' ? (
+                      {isPostgres ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Copy a PostgreSQL database into a new basefyio project. The source is only read.
+                          </p>
+
+                          <fieldset className="min-w-0 space-y-1.5">
+                            <legend className="mb-1.5 text-sm font-medium">Connect with</legend>
+                            <div className="flex flex-wrap gap-2">
+                              {(
+                                [
+                                  ['string', 'Connection string'],
+                                  ['fields', 'Separate fields'],
+                                ] as const
+                              ).map(([mode, label]) => (
+                                <label
+                                  key={mode}
+                                  className="flex cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-3 py-1.5 text-sm"
+                                >
+                                  <input
+                                    type="radio"
+                                    name="pg-connection-mode"
+                                    value={mode}
+                                    className="h-3.5 w-3.5 shrink-0 accent-primary"
+                                    checked={pgForm.mode === mode}
+                                    onChange={() => updatePg({ mode })}
+                                  />
+                                  {label}
+                                </label>
+                              ))}
+                            </div>
+                          </fieldset>
+
+                          {pgForm.mode === 'string' ? (
+                            <div className="space-y-2">
+                              <Label htmlFor="pg-connection-string">Connection string</Label>
+                              <PasswordInput
+                                id="pg-connection-string"
+                                value={pgForm.connectionString}
+                                onChange={(e) => updatePg({ connectionString: e.target.value })}
+                                placeholder="postgresql://user:password@host:5432/dbname"
+                                required
+                                // A secret being pasted, never a login for this site: keep password managers out.
+                                name="postgres-connection-string"
+                                autoComplete="new-password"
+                                spellCheck={false}
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                data-1p-ignore
+                                data-lpignore="true"
+                                aria-describedby="pg-connection-hint"
+                              />
+                              <p id="pg-connection-hint" className="text-xs text-muted-foreground">
+                                It carries the password, so it is masked, sent once over TLS and not saved. Percent-encode
+                                special characters in the password.
+                              </p>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
+                                <div className="min-w-0 space-y-2">
+                                  <Label htmlFor="pg-host">Host</Label>
+                                  <Input
+                                    id="pg-host"
+                                    value={pgForm.host}
+                                    onChange={(e) => updatePg({ host: e.target.value })}
+                                    placeholder="db.example.com"
+                                    required
+                                    name="postgres-host"
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                  />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor="pg-port">Port</Label>
+                                  <Input
+                                    id="pg-port"
+                                    value={pgForm.port}
+                                    onChange={(e) => updatePg({ port: e.target.value })}
+                                    inputMode="numeric"
+                                    name="postgres-port"
+                                    autoComplete="off"
+                                    aria-invalid={parsePort(pgForm.port) == null ? true : undefined}
+                                    aria-describedby={parsePort(pgForm.port) == null ? 'pg-port-error' : undefined}
+                                  />
+                                </div>
+                              </div>
+                              {parsePort(pgForm.port) == null && (
+                                <p id="pg-port-error" className="text-xs text-danger-text">
+                                  The port must be a number from 1 to 65535.
+                                </p>
+                              )}
+                              <div className="space-y-2">
+                                <Label htmlFor="pg-database">Database</Label>
+                                <Input
+                                  id="pg-database"
+                                  value={pgForm.database}
+                                  onChange={(e) => updatePg({ database: e.target.value })}
+                                  placeholder="postgres"
+                                  required
+                                  name="postgres-database"
+                                  autoComplete="off"
+                                  spellCheck={false}
+                                  autoCapitalize="none"
+                                  autoCorrect="off"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="pg-user">User</Label>
+                                <Input
+                                  id="pg-user"
+                                  value={pgForm.user}
+                                  onChange={(e) => updatePg({ user: e.target.value })}
+                                  placeholder="basefyio_reader"
+                                  required
+                                  name="postgres-user"
+                                  autoComplete="off"
+                                  spellCheck={false}
+                                  autoCapitalize="none"
+                                  autoCorrect="off"
+                                  data-1p-ignore
+                                  data-lpignore="true"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label htmlFor="pg-password">Password</Label>
+                                <PasswordInput
+                                  id="pg-password"
+                                  value={pgForm.password}
+                                  onChange={(e) => updatePg({ password: e.target.value })}
+                                  name="postgres-password"
+                                  autoComplete="new-password"
+                                  spellCheck={false}
+                                  data-1p-ignore
+                                  data-lpignore="true"
+                                />
+                              </div>
+                            </>
+                          )}
+
+                          <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-xs">
+                            <input
+                              type="checkbox"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-primary"
+                              checked={pgForm.trustCertificate}
+                              onChange={(e) => {
+                                updatePg({ trustCertificate: e.target.checked });
+                                if (e.target.checked && !pgTrustLoggedRef.current) {
+                                  pgTrustLoggedRef.current = true;
+                                  log([
+                                    {
+                                      level: 'warn',
+                                      text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                    },
+                                  ]);
+                                }
+                              }}
+                            />
+                            <span className="min-w-0">
+                              <span className="font-medium text-foreground">Trust this certificate</span>
+                              <span className="mt-0.5 block text-muted-foreground">
+                                The connection stays encrypted but the server&apos;s certificate is not checked. Use this
+                                only for a self-signed server you control.
+                              </span>
+                            </span>
+                          </label>
+
+                          <details className="text-xs text-muted-foreground">
+                            <summary className="cursor-pointer select-none hover:text-foreground">
+                              Server CA certificate (optional)
+                            </summary>
+                            <div className="mt-2 space-y-1.5">
+                              <Label htmlFor="pg-ca" className="text-xs">CA certificate (PEM)</Label>
+                              <Textarea
+                                id="pg-ca"
+                                value={pgForm.caCertificate}
+                                onChange={(e) => updatePg({ caCertificate: e.target.value })}
+                                rows={5}
+                                maxLength={MAX_CA_BYTES}
+                                placeholder="-----BEGIN CERTIFICATE-----"
+                                name="postgres-ca-certificate"
+                                spellCheck={false}
+                                autoComplete="off"
+                                className="font-mono text-xs"
+                                aria-describedby="pg-ca-hint"
+                              />
+                              <p id="pg-ca-hint">
+                                The certificate authority that signed the server&apos;s certificate, for example a cloud
+                                provider&apos;s root. Up to 16 KB.
+                              </p>
+                            </div>
+                          </details>
+
+                          <details className="text-xs text-muted-foreground">
+                            <summary className="cursor-pointer select-none hover:text-foreground">
+                              Use a read-only user
+                            </summary>
+                            <div className="mt-1 space-y-1.5">
+                              <p>
+                                basefyio only reads the source. On PostgreSQL 14 or newer, create a user that can do
+                                nothing else:
+                              </p>
+                              <pre className="overflow-x-auto rounded-md border bg-muted/40 px-2 py-1.5 font-mono text-foreground">
+                                <code>{"CREATE ROLE basefyio_reader LOGIN PASSWORD '…';\nGRANT pg_read_all_data TO basefyio_reader;"}</code>
+                              </pre>
+                              <p>
+                                On an older server, run <code>GRANT SELECT ON ALL TABLES IN SCHEMA public TO basefyio_reader;</code>{' '}
+                                instead.
+                              </p>
+                              <p>The server must accept connections from basefyio&apos;s addresses.</p>
+                            </div>
+                          </details>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!pgProblem || validating}
+                              title={pgProblem || undefined}
+                              onClick={handleValidatePostgres}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : pgSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · test again
+                                </>
+                              ) : (
+                                'Test connection'
+                              )}
+                            </Button>
+                            {pgProblem && !validating && <p className="text-xs text-muted-foreground">{pgProblem}</p>}
+                          </div>
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {pgSource && (
+                            <div className="space-y-2" aria-live="polite">
+                              <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                                <p className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0 break-words">
+                                    Connection successful. <strong>{pgSource.version}</strong>
+                                    {pgSource.sizeBytes != null ? `, ${formatBytes(pgSource.sizeBytes)}` : ''},{' '}
+                                    <strong>{pgSource.tableCount}</strong> table{pgSource.tableCount === 1 ? '' : 's'}.
+                                  </span>
+                                </p>
+                              </div>
+                              {pgSource.writeWarning && <SourceWarning>{pgSource.writeWarning}</SourceWarning>}
+                              {!pgSource.tls.verified && (
+                                <SourceWarning>
+                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                </SourceWarning>
+                              )}
+                              {pgSource.warnings.map((w, i) => (
+                                <SourceWarning key={i}>{w}</SourceWarning>
+                              ))}
+                              {pgSource.tooLarge && pgSource.sizeBytes != null && pgSource.maxSourceBytes != null && (
+                                <SourceWarning>
+                                  The database is {formatBytes(pgSource.sizeBytes)}, above the limit of{' '}
+                                  {formatBytes(pgSource.maxSourceBytes)}. Pick fewer tables: Start checks the picked
+                                  tables against the limit.
+                                </SourceWarning>
+                              )}
+                            </div>
+                          )}
+
+                          {pgSource && sourceTables && (
+                            <MigrationTablePicker
+                              tables={sourceTables}
+                              selected={selectedTables}
+                              onChange={setSelectedTables}
+                              databaseName={pgSource.database}
+                              disabled={view !== 'import'}
+                              emptyText="This database has no tables in the public schema."
+                            />
+                          )}
+
+                          {pgSource && cutNotice}
+
+                          {pgSource && sourceTables && (
+                            <MigrationSchemaOptions
+                              value={schemaChoice}
+                              onChange={setSchemaChoice}
+                              passwordGiven
+                              disabled={view !== 'import'}
+                            />
+                          )}
+                        </>
+                      ) : migrationSource === 'firestore' ? (
                         <>
                           <div className="space-y-2">
                             <Label htmlFor="firestore-key">Service account key file (JSON)</Label>
@@ -2332,25 +2892,7 @@ export function CreateProjectDialog({
                             />
                           )}
 
-                          {validated && sourceTables && cuts.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
-                              <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                              <span className="min-w-0 flex-1">
-                                {cuts.length === 1
-                                  ? '1 foreign key points at a table that is not selected and would be left out'
-                                  : `${cuts.length} foreign keys point at tables that are not selected and would be left out`}
-                                {cuts.length <= 3 ? `: ${cuts.map((c) => `${c.from} → ${c.to}`).join(', ')}` : ''}.
-                              </span>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="xs"
-                                onClick={() => setSelectedTables(withReferencedTables(sourceTables, selectedTables))}
-                              >
-                                Add referenced tables
-                              </Button>
-                            </div>
-                          )}
+                          {cutNotice}
 
                           {validated && sourceTables && reimportMode !== 'sync' && (
                             <MigrationSchemaOptions
@@ -2513,7 +3055,38 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
-                    {view === 'import' && migrationSource !== 'firestore' && (
+                    {view === 'import' && isPostgres && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                          </li>
+                          {!pgSource || !selectionSummary ? (
+                            <li>Test the connection to see the tables, indexes and foreign keys that come across.</li>
+                          ) : (
+                            <li>
+                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
+                              {selectionSummary.rowsUnknown < selectionSummary.tables
+                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
+                                : ''}
+                              .
+                            </li>
+                          )}
+                          {pgSource && pgSource.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {pgSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
+                              The console lists the reasons.
+                            </li>
+                          )}
+                          <li>Users and files are not part of a PostgreSQL migration.</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -2644,6 +3217,20 @@ export function CreateProjectDialog({
                               <Badge variant="warning">
                                 {dataNotMigrated(importResult.notMigrated).toLocaleString('en-US')} not migrated (see the
                                 console)
+                              </Badge>
+                            )}
+                          </div>
+                          ) : isPostgres ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant="secondary">
+                              <Database className="mr-1 h-3 w-3" aria-hidden />
+                              {importResult.database.tables} table{importResult.database.tables === 1 ? '' : 's'} ·{' '}
+                              {importResult.database.rows.toLocaleString('en-US')} rows
+                            </Badge>
+                            {notMigratedTotal(importResult.notMigrated) > 0 && (
+                              <Badge variant="warning">
+                                {notMigratedTotal(importResult.notMigrated).toLocaleString('en-US')} not migrated (see
+                                the console)
                               </Badge>
                             )}
                           </div>

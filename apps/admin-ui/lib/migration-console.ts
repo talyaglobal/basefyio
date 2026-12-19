@@ -209,11 +209,10 @@ export function schemaPlanLines(sum: Pick<SelectionSummary, 'indexes' | 'foreign
 
 const plural = (kind: string, count: number) => (count === 1 ? kind : /(x|s|ch|sh)$/.test(kind) ? `${kind}es` : `${kind}s`);
 
-/** The run's report as console lines: each table, users, storage, reconciliation, issues and a summary. */
-export function resultLines(progress: ImportProgressData, opts: { sync?: boolean } = {}): ConsoleEntry[] {
+/** One line per table of the report (source count, rows sent, rows here, key state) and one per table that failed. */
+export function tableReportLines(progress: ImportProgressData, opts: { sync?: boolean } = {}): ConsoleEntry[] {
   const out: ConsoleEntry[] = [];
   const verb = opts.sync ? 'added' : 'copied';
-
   if (progress.tables && progress.tables.length > 0) {
     out.push({ level: 'step', text: `Tables (${progress.tables.length})` });
     for (const t of progress.tables) {
@@ -232,6 +231,27 @@ export function resultLines(progress: ImportProgressData, opts: { sync?: boolean
   for (const name of progress.database.failedTables) {
     out.push({ level: 'error', text: `Table ${name} could not be copied` });
   }
+  return out;
+}
+
+/** What was read back from the new database after the copy. */
+export function verificationLines(v: ImportProgressData['verification']): ConsoleEntry[] {
+  if (!v) return [];
+  const out: ConsoleEntry[] = [
+    {
+      level: v.matchesReported ? 'success' : 'warn',
+      text: `Reconciliation: ${n(v.tablesInTarget)} tables and ${n(v.rowsInTarget)} rows read back from the new database${v.matchesReported ? ', matching the copy' : ', not matching what was sent'}`,
+    },
+  ];
+  if (v.emptyTables.length > 0) {
+    out.push({ level: 'warn', text: `Empty after the copy: ${v.emptyTables.slice(0, 20).join(', ')}${v.emptyTables.length > 20 ? ', …' : ''}` });
+  }
+  return out;
+}
+
+/** The run's report as console lines: each table, users, storage, reconciliation, issues and a summary. */
+export function resultLines(progress: ImportProgressData, opts: { sync?: boolean } = {}): ConsoleEntry[] {
+  const out: ConsoleEntry[] = [...tableReportLines(progress, opts)];
 
   const auth = progress.auth;
   out.push({
@@ -246,16 +266,7 @@ export function resultLines(progress: ImportProgressData, opts: { sync?: boolean
     text: `Storage: ${n(st.buckets)} bucket${st.buckets === 1 ? '' : 's'}, ${n(st.objects)} file${st.objects === 1 ? '' : 's'}${expected != null && expected !== st.objects ? ` of ${n(expected)} listed at the source` : ''}`,
   });
 
-  const v = progress.verification;
-  if (v) {
-    out.push({
-      level: v.matchesReported ? 'success' : 'warn',
-      text: `Reconciliation: ${n(v.tablesInTarget)} tables and ${n(v.rowsInTarget)} rows read back from the new database${v.matchesReported ? ', matching the copy' : ', not matching what was sent'}`,
-    });
-    if (v.emptyTables.length > 0) {
-      out.push({ level: 'warn', text: `Empty after the copy: ${v.emptyTables.slice(0, 20).join(', ')}${v.emptyTables.length > 20 ? ', …' : ''}` });
-    }
-  }
+  out.push(...verificationLines(progress.verification));
 
   // What the run left out, such as indexes the person chose not to copy: "12 indexes not copied (by choice)".
   for (const e of progress.notMigrated ?? []) {

@@ -1763,6 +1763,8 @@ export interface SupabaseValidateResult {
 /** Which optional migration sources the server offers; a source that is off is not shown at all. */
 export interface MigrationSourcesAvailability {
   firestore: boolean;
+  /** Absent from servers that predate the PostgreSQL source. */
+  postgres?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1813,6 +1815,62 @@ export interface FirestoreValidateResult {
   projectName: string;
   collections: FirestoreCollectionInfo[];
   proposal: MigrationProposal;
+}
+
+/* ─────────────────── PostgreSQL migration ─────────────────── */
+
+/** How the source server is reached: a connection string, or the separate fields (never both). */
+export interface PostgresConnectionInput {
+  /** postgres:// or postgresql:// URL; mutually exclusive with the fields below. */
+  connectionString?: string;
+  host?: string;
+  port?: number;
+  database?: string;
+  user?: string;
+  password?: string;
+  /** Explicit opt-in: encrypted, but the server's certificate is not verified (self-signed servers). */
+  trustCertificate?: boolean;
+  /** PEM of the server's CA, up to 16 KB. */
+  caCertificate?: string;
+}
+
+export interface PostgresValidateRequest extends PostgresConnectionInput {
+  teamId: string;
+}
+
+export interface PostgresValidateResult {
+  valid: true;
+  host: string;
+  database: string;
+  user: string;
+  /** For example "PostgreSQL 16.4". */
+  version: string;
+  /** The whole source database. */
+  sizeBytes: number | null;
+  /** The team's limit; null when there is none. */
+  maxSourceBytes: number | null;
+  /** The whole database is above the limit (fewer tables may still fit; the start checks the picked ones). */
+  tooLarge: boolean;
+  tableCount: number;
+  estimatedRows: number | null;
+  /** The public schema's tables, in the shape the Supabase validate returns. */
+  tables: Array<SourceTableInfo & { bytes?: number | null }>;
+  /** Known before the copy: roles, other schemas, unavailable extensions, large objects, ... */
+  notMigrated: NotMigratedEntry[];
+  canWrite: boolean;
+  /** Present when the account can write to the source: shown as a warning, it does not block Start. */
+  writeWarning?: string;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
+export interface PostgresImportRequest extends PostgresConnectionInput {
+  teamId: string;
+  name: string;
+  /** "public.name" keys; absent copies every listed table. */
+  tables?: string[];
+  includeIndexes?: boolean;
+  includeForeignKeys?: boolean;
 }
 
 export interface FirestoreImportRequest {
