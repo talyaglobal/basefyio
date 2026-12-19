@@ -339,14 +339,26 @@ export async function writeRestoreScript(
   return { stats: rewriter.stats, relations: [...relations], metaCommandsDropped };
 }
 
-/** One pass over a dump file: the relations it creates and whether it carries privileges. */
-export async function scanDumpFile(dumpPath: string): Promise<{ relations: string[]; hasAcl: boolean }> {
+/** Extension names a dump creates (`CREATE EXTENSION [IF NOT EXISTS] name`), without plpgsql. */
+export function extensionsInDump(line: string): string[] {
+  const m = /^CREATE EXTENSION (?:IF NOT EXISTS )?(?:"((?:[^"]|"")+)"|([A-Za-z0-9_$-]+))/i.exec(line);
+  if (!m) return [];
+  const name = (m[1] ? m[1].replace(/""/g, '"') : m[2]).trim();
+  return name && name !== 'plpgsql' ? [name] : [];
+}
+
+/** One pass over a dump file: the relations and extensions it creates and whether it carries privileges. */
+export async function scanDumpFile(
+  dumpPath: string,
+): Promise<{ relations: string[]; extensions: string[]; hasAcl: boolean }> {
   const relations = new Set<string>();
+  const extensions = new Set<string>();
   let hasAcl = false;
   const rl = createInterface({ input: createReadStream(dumpPath, { encoding: 'utf8' }), crlfDelay: Infinity });
   for await (const line of rl) {
     for (const r of relationsInDump(line)) relations.add(r);
+    for (const e of extensionsInDump(line)) extensions.add(e);
     if (!hasAcl && line.startsWith('-- Name: ') && /; Type: ACL; /.test(line)) hasAcl = true;
   }
-  return { relations: [...relations], hasAcl };
+  return { relations: [...relations], extensions: [...extensions], hasAcl };
 }

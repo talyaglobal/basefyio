@@ -22,7 +22,8 @@ import { EntitlementKey } from '../../entitlement/entitlement-key';
 import { RealtimeEventsService } from '../../../common/realtime/realtime-events.service';
 import { envInt } from '../backups/backup-env';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from '../backups/dump-login';
-import { ALLOWED_EXTENSIONS, ProjectDatabaseService } from '../project-database.service';
+import { ProjectDatabaseService } from '../project-database.service';
+import { installAllowedExtensions } from '../project-extension-install';
 import { SchemaDiff, diffSchemas, readSchemaSnapshot } from './branch-schema-diff';
 import { BRANCH_NAME_PATTERN, CreatePreviewBranchDto } from './dto/create-preview-branch.dto';
 import { BranchDataMode, BranchSyncStatus, previewBranchOf } from './preview-branch';
@@ -643,45 +644,13 @@ export class ProjectBranchService {
     branch: DbTarget,
     parentLogin: { host: string; port: number; user: string; password: string },
   ): Promise<string[]> {
-    const admin = adminLoginFromEnv();
-    const branchHost = branch.dbHost || 'postgres';
-    const branchPort = Number(branch.dbPort || 5432);
     const names = await this.parentExtensionNames(parent, parentLogin).catch((err: any) => {
       this.logger.warn(`Could not list the parent's extensions: ${err?.message}`);
       return null;
     });
     if (names === null) return ['the parent\'s extensions could not be listed'];
-    const wanted = names.filter((n) => ALLOWED_EXTENSIONS.has(n));
-    const unsupported = names.filter((n) => !ALLOWED_EXTENSIONS.has(n));
-    const problems = unsupported.map((n) => `extension "${n}" is not installable in a branch`);
-    if (wanted.length === 0) return problems;
-    if (!(admin.user && branchHost === admin.host && branchPort === Number(admin.port))) {
-      return [...problems, `extensions (${wanted.join(', ')}) need the platform admin login, which does not reach this branch database`];
-    }
-    const client = new Client({
-      host: branchHost,
-      ssl: platformPgSsl(branchHost),
-      port: branchPort,
-      user: admin.user,
-      password: admin.password,
-      database: branch.dbName,
-      connectionTimeoutMillis: 10_000,
-    });
-    try {
-      await client.connect();
-      for (const name of wanted) {
-        try {
-          await client.query(`CREATE EXTENSION IF NOT EXISTS "${name}"`);
-        } catch (err: any) {
-          problems.push(`extension "${name}" could not be created (${String(err?.message ?? err).slice(0, 120)})`);
-        }
-      }
-    } catch (err: any) {
-      problems.push(`extensions (${wanted.join(', ')}) could not be created: ${String(err?.message ?? err).slice(0, 120)}`);
-    } finally {
-      await client.end().catch(() => undefined);
-    }
-    return problems;
+    const { unsupported, problems } = await installAllowedExtensions(branch, names);
+    return [...unsupported.map((n) => `extension "${n}" is not installable in a branch`), ...problems];
   }
 
   private async parentExtensionNames(

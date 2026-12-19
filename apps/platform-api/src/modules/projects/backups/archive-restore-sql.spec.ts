@@ -9,6 +9,7 @@ import {
   renderDropExtraRelationsSql,
   renderRestorePreamble,
   rewriteDumpAcl,
+  extensionsInDump,
   scanDumpFile,
   writeRestoreScript,
 } from './archive-restore-sql';
@@ -138,6 +139,14 @@ describe('archive restore SQL (#318, #299)', () => {
     });
     afterEach(async () => {
       await rm(dir, { recursive: true, force: true });
+    });
+
+    it('lists the extensions a dump creates, not plpgsql', () => {
+      expect(extensionsInDump('CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;')).toEqual(['vector']);
+      expect(extensionsInDump('CREATE EXTENSION "uuid-ossp";')).toEqual(['uuid-ossp']);
+      expect(extensionsInDump('create extension if not exists citext;')).toEqual(['citext']);
+      expect(extensionsInDump('CREATE EXTENSION IF NOT EXISTS plpgsql WITH SCHEMA pg_catalog;')).toEqual([]);
+      expect(extensionsInDump('COMMENT ON EXTENSION vector IS \'x\';')).toEqual([]);
     });
 
     it('scans a dump file for relations and ACL sections', async () => {

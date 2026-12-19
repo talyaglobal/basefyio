@@ -264,6 +264,36 @@ describe('replayDump', () => {
     expect(res.errorCount).toBe(1);
   });
 
+  it('lists the tables whose CREATE TABLE failed, not "already exists"', async () => {
+    const p = join(dir, 'dump.sql');
+    await writeFile(
+      p,
+      [
+        '--',
+        '-- Name: docs; Type: TABLE; Schema: public; Owner: -',
+        '--',
+        'CREATE TABLE public.docs (id int, e public.vector(3));',
+        'CREATE TABLE IF NOT EXISTS "public"."Mixed Case" (id int);',
+        'CREATE TABLE public.kept (id int);',
+        'CREATE INDEX i ON public.docs (id);',
+        '',
+      ].join('\n'),
+    );
+    const c = fakeClient();
+    const q = c.query.bind(c);
+    c.query = (t: any) => {
+      if (typeof t === 'string' && /CREATE TABLE public\.kept/.test(t)) {
+        return Promise.reject(Object.assign(new Error('relation "kept" already exists'), { code: '42P07' }));
+      }
+      if (typeof t === 'string' && /CREATE (TABLE|INDEX)/.test(t)) return Promise.reject(new Error('type "public.vector" does not exist'));
+      return q(t);
+    };
+    const res = await replayDump(c, p);
+    expect(res.failedTables.map((f) => f.table)).toEqual(['public.docs', 'public.Mixed Case']);
+    expect(res.failedTables[0].reason).toMatch(/vector/);
+    expect(res.errorCount).toBe(4);
+  });
+
   it('stops when the connection is gone', async () => {
     const p = join(dir, 'dump.sql');
     await writeFile(p, 'SELECT 1;\n');

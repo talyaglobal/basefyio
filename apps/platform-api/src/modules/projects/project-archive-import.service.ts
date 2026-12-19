@@ -35,6 +35,7 @@ import {
   scanDumpFile,
 } from './backups/archive-restore-sql';
 import { replayDump } from './backups/dump-replay';
+import { installAllowedExtensions } from './project-extension-install';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
 import { platformPgChildEnv, platformPgSsl } from '../../common/pg/pg-ssl';
 
@@ -66,6 +67,16 @@ export function exportedDataAccess(meta: ExportedProjectMeta | null): Partial<Da
   if (typeof meta.autoGrantNewTables === 'boolean') out.autoGrantNewTables = meta.autoGrantNewTables;
   if (typeof meta.rlsOnNewTables === 'boolean') out.rlsOnNewTables = meta.rlsOnNewTables;
   return Object.keys(out).length ? out : undefined;
+}
+
+/** One warning for the tables the restore could not create, naming them (at most 10) and the first reason. */
+export function skippedTableWarnings(failed: Array<{ table: string; reason: string }>): string[] {
+  if (!failed.length) return [];
+  const shown = failed.slice(0, 10).map((f) => f.table);
+  const more = failed.length > shown.length ? ` and ${failed.length - shown.length} more` : '';
+  return [
+    `${failed.length} table(s) were not restored: ${shown.join(', ')}${more}. First error: ${failed[0].reason}`,
+  ];
 }
 
 const NOT_AN_EXPORT =
@@ -210,6 +221,18 @@ export class ProjectArchiveImportService {
         );
         const scan = await scanDumpFile(dumpPath);
         const withAcl = dumpCarriesAcl(manifest, scan.hasAcl);
+        // The dump's CREATE EXTENSION needs a superuser, the project role cannot run it: install the
+        // allowlisted ones first, or every table with a column of such a type is skipped.
+        const extensionWarnings: string[] = [];
+        if (scan.extensions.length) {
+          const installed = await installAllowedExtensions(project, scan.extensions);
+          for (const name of installed.unsupported) {
+            extensionWarnings.push(
+              `Extension "${name}" is not available on this platform and was not created; tables and columns that need it are skipped.`,
+            );
+          }
+          for (const problem of installed.problems) extensionWarnings.push(`Extension problem: ${problem}.`);
+        }
         const runReplay = () =>
           this.restoreDatabaseDump(project, dumpPath, {
             sourceOwner: typeof meta?.dbUser === 'string' ? meta.dbUser : null,
@@ -221,6 +244,8 @@ export class ProjectArchiveImportService {
         // Overwriting a live project: its stream from the database log (if any) stops for the replay.
         const replay =
           useExistingProject && this.walLifecycle ? await this.walLifecycle.withHold(project.id, runReplay) : await runReplay();
+        warnings.push(...extensionWarnings);
+        warnings.push(...skippedTableWarnings(replay.failedTables));
         if (replay.metaCommandsSkipped > 0) {
           warnings.push(
             `${replay.metaCommandsSkipped} psql command line(s) in database/dump.sql were not run: a restore replays SQL statements only.`,

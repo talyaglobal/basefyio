@@ -876,6 +876,17 @@ flags and policies come with the dump. A restore **as a new project** also takes
 Data access settings and its realtime switches from `project.json`. An archive without privileges
 restores as before (the project's default grants apply) and says so in `warnings`.
 
+**Extensions and skipped tables.** A dump that creates extensions (for example `vector`) cannot do so
+as the project's own role, so before the dump replays the platform creates the extensions it names
+as the platform admin login, but only those on the platform's extension list (the same list the
+Extensions page and preview branches use: `uuid-ossp`, `pgcrypto`, `pg_trgm`, `citext`, `hstore`,
+`unaccent`, `fuzzystrmatch`, `btree_gin`, `btree_gist`, `intarray`, `ltree`, `tablefunc`, `cube`,
+`earthdistance`, `vector`, `postgis`, `pg_stat_statements`). An extension outside the list is never
+created and, like one that could not be created, is named in `warnings`. A table the server refused
+to create (for instance because its column type belongs to a missing extension) is not restored with
+its rows; `warnings` lists up to ten such tables with the first error, so a partial import is never
+silent.
+
 **Overwrite.** Restoring into an existing project first saves the current database as a plain
 archive in Cloud Backups (`<projectId>/pre-restore-<slug>-<time>.zip`, kept 24 hours like any
 export; if that copy cannot be made, nothing is written). It then drops the tables, views and
