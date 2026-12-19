@@ -84,6 +84,7 @@ describe('source session error paths never carry the credentials', () => {
       const ok = async () => undefined;
       processor.importService = {
         isJobCancelled: () => false,
+        watchJobCancel: () => () => undefined,
         runDatabaseImport: where === 'database' ? jest.fn(boom) : jest.fn(ok),
         runAuthImport: where === 'auth' ? jest.fn(boom) : jest.fn(ok),
         runStorageImport: where === 'storage' ? jest.fn(boom) : jest.fn(ok),

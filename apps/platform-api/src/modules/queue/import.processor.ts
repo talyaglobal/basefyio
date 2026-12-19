@@ -111,6 +111,16 @@ export class ImportProcessor extends WorkerHost {
   }
 
   async process(job: Job<ImportJobData>): Promise<ImportProgress> {
+    // A cancel may be answered on another pod (MIGRATION_WORKER set): copy it into the flag checked below.
+    const stopCancelWatch = this.importService.watchJobCancel(String(job.id));
+    try {
+      return await this.processJob(job);
+    } finally {
+      stopCancelWatch();
+    }
+  }
+
+  private async processJob(job: Job<ImportJobData>): Promise<ImportProgress> {
     if (job.name === FIRESTORE_JOB_NAME) {
       if (!this.firestore) throw new Error('Firestore migrations are not available on this worker');
       // Cancel goes through the same route and flag as a Supabase import.
