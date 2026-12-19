@@ -815,6 +815,8 @@
       "icon": "link",
       "keywords": [
         "github",
+        "migrations",
+        "supabase/migrations",
         "vercel",
         "deployments",
         "commits",
@@ -823,7 +825,7 @@
         "repository"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
     },
     "api-tokens": {
       "title": "API Tokens",

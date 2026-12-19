@@ -167,6 +167,23 @@ Every subscriber of `broadcast:room-1` receives a `broadcast` event `{ eventId, 
 
 With the SDK: `bf.realtime.channel('room-1', { presenceKey: 'auto' }).on('broadcast', { event: 'cursor' }, cb)`, then `await room.subscribe()` and `room.send({ event: 'cursor', payload })`.
 
+## Limits \{#limits\}
+
+| Limit | Value | When exceeded |
+| --- | --- | --- |
+| Broadcast payload | 64 KB (the JSON body of `payload`) | `413` |
+| Broadcast channel / event name | channel `^[A-Za-z0-9_.:-]{1,128}$`, event `^[A-Za-z0-9_.:-]{1,64}$` | `400` |
+| Broadcasts per sender | 600 per minute (a signed-in user, else the client IP); the service key is not limited per sender | `429` |
+| Broadcasts per project | 6000 per minute | `429` |
+| Presence key | `^[A-Za-z0-9_.:@-]{1,128}$` | `400` |
+| Presence meta | 1 KB of JSON | `400` |
+| Presence members listed on a channel | 1000 in the `sync` event; on a larger channel the event carries the first 1000 and a `truncated: true` flag | the rest are not listed |
+| Presence timeout | a member whose heartbeats stop leaves after about 90 seconds | `leave` event |
+| Replay window | about 2 minutes (120 s) and at most 500 events per project | `warning` with code `replay_gap` |
+| Stream heartbeat | every 25 seconds | n/a |
+
+The broadcast counters are one-minute windows that start with the first call, so a `429` clears within a minute; the broadcast `429` carries no `Retry-After` header. Answers that do carry `Retry-After` (and `RateLimit-*`), such as plan traffic refusals, are readable from browser code. Self-hosted servers can change the broadcast, replay and presence values with environment variables (`REALTIME_BROADCAST_MAX_BYTES`, `REALTIME_BROADCAST_RATE_PER_MIN`, `REALTIME_BROADCAST_PROJECT_RATE_PER_MIN`, `REALTIME_REPLAY_WINDOW_SEC`, `REALTIME_REPLAY_MAX_EVENTS`, `REALTIME_PRESENCE_TTL_SEC`). Realtime requests also count towards the plan's API requests and egress; see [Pricing and limits](/docs/pricing-and-limits).
+
 ## Live events in the dashboard \{#inspector\}
 
 The **Realtime** page of a project has a **Live events** panel that shows what your project broadcasts, as it happens: INSERT, UPDATE and DELETE events of the enabled tables and collections, plus broadcast and presence events. Open a row to see its payload. **Pause** holds new events back (the panel says how many are waiting) and **Resume** shows them; **Clear** empties the list. It keeps the last 100 events while the page is open, and reconnects by itself when the server restarts.

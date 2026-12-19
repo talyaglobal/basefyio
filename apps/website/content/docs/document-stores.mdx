@@ -56,7 +56,7 @@ await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, 
 `bf.db.users` is the same as `bf.collection('users')` (basefyio-js 2.13.0 and newer).
 
 Realtime: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (collections) and
-`bf.tables.orders.on({ ... })` (PostgreSQL tables) stream changes. `then` there is a listener that runs on every matching
+`bf.tables.orders.on({ ... })` (SQL tables) stream changes. `then` there is a listener that runs on every matching
 change until `unsubscribe()` (not a one-shot promise; `await sub` resolves once with the next event). Realtime must be enabled for the
 entity; the filter is matched in the client (the stream cannot filter on document fields), a document that stops matching after an
 UPDATE is not reported, and `previous` on an UPDATE is only the key.

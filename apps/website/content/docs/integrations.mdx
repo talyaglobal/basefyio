@@ -4,7 +4,7 @@ heading: "Integrations"
 description: "basefyio Integrations: connect a project to GitHub, Vercel and Buildfyio, see commits and deployments, and sync your project's environment variables to Vercel or Buildfyio."
 nav: "Integrations"
 icon: "link"
-keywords: ["github","vercel","deployments","commits","environment variables","sync env","repository"]
+keywords: ["github","migrations","supabase/migrations","vercel","deployments","commits","environment variables","sync env","repository"]
 appliesTo: "Hosted and self-hosted"
 ---
 
@@ -14,7 +14,7 @@ Connect a project to the tools you ship with. Three providers are supported toda
 
 | Provider | What you get |
 | --- | --- |
-| **GitHub** | Link a repository and branch to the project, then see its recent commits and branches in the dashboard. |
+| **GitHub** | Link a repository and branch to the project, then see its recent commits and branches in the dashboard, and apply the SQL migration files from one of its folders. |
 | **Vercel** | Link a Vercel project, see its deployments, and **sync your basefyio environment variables** to it in one click. |
 | **Buildfyio** | Link a Buildfyio project with an API token, see its deployments, and **sync your basefyio environment variables** to it in one click. |
 
@@ -41,6 +41,34 @@ Open your project and choose **Integrations**.
 
 Existing variables with the same name are updated; the response reports how many were created and updated. The service key and both database URLs are synced only by members who may see the project's credentials (owners, admins, and roles with the credentials permission; an API token also needs the `secrets:read` scope). Anyone else syncs the other three variables, and the response lists the left-out ones under `skipped`. On Buildfyio each variable is written to the production, preview and development targets, and the service key and both database URLs are saved as secret variables.
 
+## Migrations from your repository \{#repo-migrations\}
+
+Once a GitHub repository is linked, the same **Integrations** page shows **Migrations from this repository**. It reads the `.sql` files of one folder of the linked branch and runs the ones you pick against the project's database. **Nothing runs on its own**: a push to the repository never changes the database; you start every run.
+
+1. Enter the folder (it defaults to `supabase/migrations`) and press **List files**. The `.sql` files are listed in name order, which is the timestamp order most tools use (`20240101120000_create_todos.sql`). Files already applied show when they ran; if one changed in the repository since, the list says so.
+2. Select the files to run and press **Dry run**. They execute in order in a transaction that is **rolled back**, so you see which statement would fail and nothing is kept. **Apply** stays disabled until the dry run of exactly this selection has passed.
+3. Press **Apply**. The selection is dry-run once more, then each file runs **in name order**, each in its own transaction. The first failure stops the run: files before it stay applied, the failed one and the rest are reported as not run.
+4. Every file that ran is **recorded** for the project (file path, Git commit of the file, checksum, who, when). It cannot be selected again, so applying the folder a second time only offers the new files.
+
+A worked example for a project that already keeps its schema in `supabase/migrations`:
+
+```text
+supabase/migrations/
+  20240101120000_create_todos.sql
+  20240115090000_add_todos_done.sql
+  20240203150000_todos_policies.sql
+```
+
+Link the repository, press **List files** (the default folder is already `supabase/migrations`), select all three files and press **Dry run**. If it passes, press **Apply**: the three files run in that order and are marked applied. Next week, a fourth file `20240210100000_add_tags.sql` is merged: **List files** shows `1 not applied`; select it, dry run, apply. Any other folder works too, for example `db/migrations`.
+
+Good to know:
+
+- The SQL runs through the same guard as the dashboard's SQL editor, and appears in the project's activity log. A statement the editor refuses (for example a `GRANT` or `REVOKE` on roles) is refused here too; run those separately over a direct database connection.
+- Limits per run: 100 files, 2 MB per file and 8 MB for the selection. Apply larger sets in parts.
+- Folder names may use letters, digits, `.`, `-`, `_` and `/` only.
+- Dry runs execute your scripts against the database inside a rolled-back transaction, so they need the same permission as applying.
+- The team's GitHub token must still be valid; if the list answers an error, reconnect GitHub first.
+
 ## REST API
 
 Routes are under `{{API_URL}}/api/projects/:projectId/integrations` and need a dashboard session.
@@ -53,6 +81,9 @@ Routes are under `{{API_URL}}/api/projects/:projectId/integrations` and need a d
 | GET | `/github/repos` | List the token's repositories (`?token=`) |
 | GET | `/github/commits` | Recent commits of the linked repository |
 | GET | `/github/branches` | Branches of the linked repository |
+| GET | `/github/migrations` | The `.sql` files of a folder (`?path=`, default `supabase/migrations`) in name order, with `applied` for each and a `pending` count |
+| POST | `/github/migrations/dry-run` | Dry run (rolled back) of `{ path?, files: [name, ...] }` |
+| POST | `/github/migrations/apply` | Apply `{ path?, files: [name, ...] }` in name order; runs the dry run of the whole selection first and stops at the first failure |
 | PUT | `/vercel` | Connect `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
 | GET | `/vercel` | Connection status |
 | DELETE | `/vercel` | Disconnect |
@@ -73,6 +104,13 @@ curl -s -X PUT {{API_URL}}/api/projects/$PROJECT_ID/integrations/github \
   -d '{"token":"ghp_...","owner":"my-org","repo":"my-app","branch":"main"}'
 curl -s {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/commits \
   -H "Authorization: Bearer $SESSION_TOKEN"
+
+# List the migration files, dry-run one, then apply it
+curl -s "{{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations?path=supabase/migrations" \
+  -H "Authorization: Bearer $SESSION_TOKEN"
+curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrations/dry-run \
+  -H "Authorization: Bearer $SESSION_TOKEN" -H "Content-Type: application/json" \
+  -d '{"files":["20240210100000_add_tags.sql"]}'
 ```
 
 ## Notes
