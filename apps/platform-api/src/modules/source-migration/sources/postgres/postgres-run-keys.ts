@@ -14,15 +14,10 @@ export const POSTGRES_JOB_NAME = 'postgres-import';
 export const POSTGRES_TEAM_LOCK_TTL_S = 9 * 60 * 60;
 /** While a start request is still creating the project. */
 export const POSTGRES_TEAM_LOCK_SETUP_TTL_S = 15 * 60;
-export const POSTGRES_CANCEL_TTL_S = 60 * 60;
 
 /** The team lock common to every source (job/team-lock.ts). */
 export function postgresTeamLockKey(teamId: string): string {
   return migrationTeamLockKey(teamId);
-}
-
-export function postgresCancelKey(jobId: string): string {
-  return `postgres-migration:cancel:${jobId}`;
 }
 
 /** Whether a queued job never started (BullMQ sets processedOn when a worker takes it). */

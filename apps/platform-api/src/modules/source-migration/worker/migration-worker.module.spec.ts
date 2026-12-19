@@ -19,6 +19,7 @@ import { MigrationWorkerModule } from './migration-worker.module';
 import { MigrationWorkerHealthController } from './migration-worker-health.controller';
 import { MigrationRealtimeBindings } from './migration-realtime-bindings';
 import { RealtimeDataService } from '../../realtime-data/realtime-data.service';
+import { PostgresMigrationService, POSTGRES_JOB_NAME } from '../sources/postgres/postgres-migration.service';
 
 /**
  * MIGRATION_WORKER=only boots MigrationWorkerModule. Compiled here (no init, so nothing connects) to prove what the
@@ -144,5 +145,29 @@ describe('MigrationWorkerModule (MIGRATION_WORKER=only)', () => {
     const processor = moduleRef.get(ImportProcessor) as any;
     expect(processor.importService).toBeDefined();
     expect(processor.firestore).toBeDefined();
+    expect(processor.postgres).toBe(moduleRef.get(PostgresMigrationService));
+  });
+
+  it('dispatches a postgres-import job to the PostgreSQL service with the shared cancel flag', async () => {
+    const processor = moduleRef.get(ImportProcessor) as any;
+    const postgres = moduleRef.get(PostgresMigrationService);
+    const stopWatch = jest.fn();
+    const watch = jest.spyOn(processor.importService, 'watchJobCancel').mockReturnValue(stopWatch);
+    const cancelled = jest.spyOn(processor.importService, 'isJobCancelled').mockReturnValue(true);
+    const run = jest.spyOn(postgres, 'process').mockResolvedValue({ ok: true } as any);
+    try {
+      const job = { id: 44, name: POSTGRES_JOB_NAME, data: {} };
+      await expect(processor.process(job)).resolves.toEqual({ ok: true });
+      expect(run).toHaveBeenCalledWith(job, expect.any(Function));
+      // The flag handed to the run is the processor's shared one (copied from Redis while the job runs).
+      expect((run.mock.calls[0][1] as () => boolean)()).toBe(true);
+      expect(cancelled).toHaveBeenCalledWith('44');
+      expect(watch).toHaveBeenCalledWith('44');
+      expect(stopWatch).toHaveBeenCalled();
+    } finally {
+      watch.mockRestore();
+      cancelled.mockRestore();
+      run.mockRestore();
+    }
   });
 });

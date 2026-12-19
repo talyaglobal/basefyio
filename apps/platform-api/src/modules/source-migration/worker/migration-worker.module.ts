@@ -15,6 +15,7 @@ import { ProjectProvisioningService } from '../../projects/project-provisioning.
 import { ProjectReadonlyRoleService } from '../../projects/project-readonly-role.service';
 import { ProjectExtraRoleService } from '../../projects/project-extra-role.service';
 import { FirestoreMigrationService } from '../sources/firestore/firestore-migration.service';
+import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
 import { KeycloakAdminService } from '../../auth/keycloak-admin.service';
 import { StorageService } from '../../storage/storage.service';
 import { StorageCatalogService } from '../../storage/storage-catalog.service';
@@ -73,6 +74,9 @@ import { MigrationWorkerHealthController } from './migration-worker-health.contr
     SupabaseImportKeysService,
     ImportedPasswordService,
     FirestoreMigrationService,
+    // PostgreSQL source (job name postgres-import): ProjectsService, PrismaService, ProjectActivityService, the import
+    // queue and RedisService (team lock, shared cancel flag), all listed here already. No start-up hook.
+    PostgresMigrationService,
     // Destination writers: project database, auth realm, object store, activity log.
     ProjectsService,
     ProjectProvisioningService,

@@ -38,6 +38,7 @@ import {
 import { migrationFeatureGate } from '../../features';
 import { SafeDialer } from '../../net/safe-dial';
 import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
+import { importCancelKey } from '../../job/cancel-flags';
 import { installedPgDumps, MIN_SOURCE_MAJOR, pickPgDump, type PgDumpBinary } from '../../schema/pg-dump-binaries';
 import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
@@ -58,7 +59,6 @@ import {
   POSTGRES_JOB_NAME,
   POSTGRES_TEAM_LOCK_SETUP_TTL_S,
   POSTGRES_TEAM_LOCK_TTL_S,
-  postgresCancelKey,
   postgresTeamLockKey,
   releasePostgresTeamLock,
   REPLACE_IF_EQUAL,
@@ -683,17 +683,19 @@ export class PostgresMigrationService {
 
   // ── Run (called by the import processor) ─────────────────
 
+  /**
+   * Stops the run when its job is no longer active (the queue monitor failed it). A cancel arrives through
+   * `cancelled`: the import processor's shared flag (job/cancel-flags.ts), which it copies from Redis while the job
+   * runs, so a cancel answered on an api pod reaches a run in the migration worker.
+   */
   private cancelWatcher(
     job: { id?: string | number | null; getState?: () => Promise<string> },
-    local: () => boolean,
+    cancelled: () => boolean,
   ): { isCancelled: () => boolean; ended: () => boolean; stop: () => void } {
     let remote = false;
     let ended = false;
     let busy = false;
-    const jobId = String(job.id);
-    const client = this.redis?.getClient() as unknown as RedisLike | undefined;
     const check = async () => {
-      if (client && (await client.get(postgresCancelKey(jobId)))) return true;
       if (typeof job.getState === 'function') {
         const state = await job.getState();
         if (state === 'failed' || state === 'completed' || state === 'unknown') {
@@ -704,7 +706,7 @@ export class PostgresMigrationService {
       return false;
     };
     const timer =
-      client || typeof job.getState === 'function'
+      typeof job.getState === 'function'
         ? setInterval(() => {
             if (busy || remote) return;
             busy = true;
@@ -719,10 +721,20 @@ export class PostgresMigrationService {
           }, PostgresMigrationService.CANCEL_POLL_MS)
         : null;
     timer?.unref?.();
-    return { isCancelled: () => remote || local(), ended: () => ended, stop: () => timer && clearInterval(timer) };
+    return { isCancelled: () => remote || cancelled(), ended: () => ended, stop: () => timer && clearInterval(timer) };
   }
 
-  async process(job: Job<PostgresJobData>, isCancelledLocal: () => boolean): Promise<ImportProgress> {
+  /** Whether the shared cancel flag of a job is set; an unanswered read is not a cancel (the watcher retries). */
+  private async sharedCancelSet(jobId: string): Promise<boolean> {
+    try {
+      return Number(await this.redis?.getDurableClient().exists(importCancelKey(jobId))) > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /** `isCancelledShared`: the import processor's cancel flag for this job (shared across processes through Redis). */
+  async process(job: Job<PostgresJobData>, isCancelledShared: () => boolean): Promise<ImportProgress> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     const timeout = new Promise<never>((_, reject) => {
@@ -733,14 +745,15 @@ export class PostgresMigrationService {
     });
     const secrets: string[] = [];
     const clean = (t: string) => redactSecrets(t, secrets);
-    const watcher = this.cancelWatcher(job, isCancelledLocal);
+    const watcher = this.cancelWatcher(job, isCancelledShared);
     const isCancelled = () => stopped || watcher.isCancelled();
     const client = this.redis?.getClient() as unknown as RedisLike | undefined;
     let running: Promise<ImportProgress> | null = null;
     try {
       if (!(await this.enabled(job.data.teamId, job.data.userId))) throw new Error(PostgresMigrationService.SWITCHED_OFF);
-      const early = await client?.get(postgresCancelKey(String(job.id))).catch(() => null);
-      if (early) throw new MigrationCancelledError();
+      // A cancel answered before this run started (on any pod): read the shared flag once, before the processor's
+      // watcher has had its first answer.
+      if (isCancelledShared() || (await this.sharedCancelSet(String(job.id)))) throw new MigrationCancelledError();
       if (job.data.lockToken && client) {
         const extended = await client
           .eval(EXTEND_IF_OWNER, 1, postgresTeamLockKey(job.data.teamId), job.data.lockToken, POSTGRES_TEAM_LOCK_TTL_S)

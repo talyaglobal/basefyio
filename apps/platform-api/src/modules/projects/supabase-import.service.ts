@@ -20,9 +20,7 @@ import {
   type RedisLike,
 } from '../source-migration/sources/firestore/firestore-run-keys';
 import {
-  POSTGRES_CANCEL_TTL_S,
   POSTGRES_JOB_NAME,
-  postgresCancelKey,
   postgresJobNeverRan,
   releasePostgresTeamLock,
 } from '../source-migration/sources/postgres/postgres-run-keys';
@@ -897,13 +895,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         .set(firestoreCancelKey(String(jobId)), '1', 'EX', FIRESTORE_CANCEL_TTL_S)
         .catch(() => undefined);
     }
+    // A PostgreSQL run reads only the shared flag set above (job/cancel-flags.ts), wherever it runs.
     const postgresJob = job.name === POSTGRES_JOB_NAME;
-    if (postgresJob) {
-      await this.redis
-        ?.getClient()
-        .set(postgresCancelKey(String(jobId)), '1', 'EX', POSTGRES_CANCEL_TTL_S)
-        .catch(() => undefined);
-    }
 
     // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
     const stopped = await stopJob(job, 3000);
