@@ -1033,10 +1033,13 @@ read that fails reconnects and continues after the last `_id` written (three tim
 fails). Documents the project refuses are skipped and listed under `notMigrated` with their `_id`s
 (up to 20 per reason). A collection whose name is taken by a table is not written. The report has
 `tables[]` (documents read, written and counted here) and `notMigrated[]`, as for the other sources.
+At the end, realtime is switched on for every migrated collection, so `bf.db.<collection>.on(...)`
+receives changes right away; a collection whose switch could not be set is named in `warnings` (switch
+it on in the Realtime page) and the migration still completes.
 
 Limits: the selected collections may hold at most the database size of the team's plan (as the plans
 table holds it), and never more than `MIGRATION_MONGODB_MAX_SOURCE_BYTES` (default 50 GiB); a run is
-stopped after 8 hours; one MongoDB migration runs per team at a time (409 otherwise). Connection checks
+stopped after 8 hours; one migration runs per team at a time, whatever its source (409 otherwise). Connection checks
 are limited to 10 per user per minute and 20 different servers per team per day; starts to 5 per user
 and 10 per team every 10 minutes (429). The credentials are sealed in the job while it runs and cleared
 when it ends; they are never logged or stored with the project.
