@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
 import { roleTimeoutStatements } from './role-timeouts';
+import { conflictingFields, conflictMessage, type ProjectUpdateBase } from './project-update-conflict';
 import { isProjectHeld } from '../../common/project-hold';
 import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
 import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
@@ -1680,13 +1681,38 @@ export class ProjectsService implements OnApplicationBootstrap {
   async update(
     id: string,
     userId: string,
-    data: { folderId?: string | null; tags?: string[]; name?: string; description?: string },
+    data: { folderId?: string | null; tags?: string[]; name?: string; description?: string; base?: ProjectUpdateBase },
   ) {
     const project = await this.prisma.project.findFirst({
       where: { id, status: { not: 'DELETED' } },
     });
     if (!project) throw new NotFoundException('Project not found');
     await this.assertTeamMember(project.teamId, userId);
+
+    // A stale form (another tab, another member) must not silently overwrite a newer save (#73). Only when the
+    // client says what it loaded (`base`); without it the save goes through as before.
+    if (data.base && typeof data.base === 'object') {
+      const currentTags = 'tags' in data.base && data.tags !== undefined
+        ? (await this.prisma.projectTagAssignment.findMany({ where: { projectId: id }, select: { tagId: true } })).map((t) => t.tagId)
+        : [];
+      const clashing = conflictingFields(
+        data,
+        data.base,
+        {
+          name: project.name,
+          description: (project as any).description ?? null,
+          folderId: (project as any).folderId ?? null,
+          tags: currentTags,
+        },
+      );
+      if (clashing.length > 0) {
+        throw new ConflictException({
+          code: 'PROJECT_EDIT_CONFLICT',
+          fields: clashing,
+          message: conflictMessage(clashing),
+        });
+      }
+    }
 
     const updateData: any = {};
     if (data.folderId !== undefined) {

@@ -759,7 +759,24 @@ export class StorageService {
     const minioBucket = await this.ownedBucket(project, bucketName);
     const isPublic = await this.isBucketPublic(minioBucket);
     if (!isPublic) return { public: false, url: null };
-    return { public: true, url: this.buildPublicUrl(minioBucket, path) };
+    return { public: true, url: this.cdnPublicUrl(project, bucketName, path) ?? this.buildPublicUrl(minioBucket, path) };
+  }
+
+  /**
+   * The cache-friendly link for one object: the API download route on the CDN host (STORAGE_CDN_URL), which answers
+   * public files with `Cache-Control: public, max-age=…` and an ETag. The direct object-store link carries no cache
+   * headers. The public (anon) key rides in the query string, as in the SDK's getPublicUrl(): a browser following an
+   * <img src> cannot send headers, and the anon key is public by design. Null when no CDN host is configured or the
+   * path is a bucket root or folder prefix (a download link needs a file).
+   */
+  private cdnPublicUrl(project: { id: string; anonKey?: string | null }, bucketName: string, path: string): string | null {
+    const base = (this.config.get<string>('storage.cdnUrl') || '').trim().replace(/\/+$/, '');
+    const key = (path || '').replace(/^\/+/, '');
+    if (!base || !project.anonKey || !key || key.endsWith('/')) return null;
+    return (
+      `${base}/api/projects/${project.id}/storage/buckets/${encodeURIComponent(bucketName)}/objects/download` +
+      `?path=${encodeURIComponent(key)}&apikey=${encodeURIComponent(project.anonKey)}`
+    );
   }
 
   /** Which of the given object paths already exist in the bucket (for overwrite prompts). */

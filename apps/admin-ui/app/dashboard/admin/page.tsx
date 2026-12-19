@@ -225,6 +225,8 @@ export default function ManagementPage() {
   // A failed load says so and offers a retry, instead of "Loading…" forever (#304).
   const [auditError, setAuditError] = useState<string | null>(null);
   const [auditTotalExact, setAuditTotalExact] = useState(true);
+  /** Days a text search was limited to because it had no start date (#6); null when the range was the user's own. */
+  const [auditWindowDays, setAuditWindowDays] = useState<number | null>(null);
   const auditRequestRef = useRef(0);
   // Page 1 fixes a cut-off time; later pages reuse it so new log rows do not shift them.
   const auditAsOfRef = useRef<string | undefined>(undefined);
@@ -328,6 +330,7 @@ export default function ManagementPage() {
       setAuditLogs(result.data);
       setAuditTotal(result.total);
       setAuditTotalExact(result.totalExact !== false);
+      setAuditWindowDays(result.defaultWindow?.days ?? null);
       setAuditTotalPages(result.totalPages);
       setAuditPage(result.page);
       setAuditShownKey(requestKey);
@@ -2964,6 +2967,11 @@ export default function ManagementPage() {
                   : ''}
           </p>
         </div>
+        {auditRowsCurrent && auditWindowDays !== null && (
+          <p className="text-xs text-muted-foreground" data-testid="audit-search-window">
+            Searching the last {auditWindowDays} days. Pick a start date to search further back.
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Input
             value={auditSearch}

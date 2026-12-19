@@ -25,6 +25,7 @@ import {
   rewriteSupabasePaths,
 } from './common/middleware/supabase-paths.middleware';
 import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
+import { apiCompression } from './common/middleware/compression.middleware';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
 import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
 import { processBootMode, type ProcessBootMode } from './boot-mode';
@@ -51,6 +52,10 @@ async function bootstrap() {
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
+
+  // gzip/br for JSON and text over 1 KB; streams and object bytes are excluded (compression.middleware.ts). After
+  // helmet and before CORS so the Vary header it adds sits beside CORS's own.
+  app.use(apiCompression());
 
   const rawOrigins =
     process.env.CORS_ORIGIN || 'http://localhost:3000,http://localhost:3002';

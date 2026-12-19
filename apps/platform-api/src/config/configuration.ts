@@ -74,6 +74,12 @@ export default () => {
     driver: (process.env.STORAGE_DRIVER || 'minio').toLowerCase(),
     /** Prefix of every physical bucket name. Change only on a fresh install. */
     bucketPrefix: process.env.STORAGE_BUCKET_PREFIX || 'bf-',
+    /**
+     * Host that caches public bucket files (for example https://cdn.basefyio.com). When set, the `public-url` route
+     * answers with that host's download link (which carries Cache-Control) instead of the direct object-store link.
+     * Empty (default) keeps the direct link.
+     */
+    cdnUrl: (process.env.STORAGE_CDN_URL || '').trim().replace(/\/+$/, ''),
     s3: {
       /** URL or host[:port], e.g. https://s3.eu-central-1.amazonaws.com or fsn1.your-objectstorage.com */
       endpoint: process.env.S3_ENDPOINT || '',

@@ -1465,7 +1465,14 @@ export const api = {
     },
     update(
       id: string,
-      data: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null },
+      data: {
+        folderId?: string | null;
+        tags?: string[];
+        name?: string;
+        description?: string | null;
+        /** The values the form loaded for the fields it sends; the server answers 409 when one changed since. */
+        base?: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null };
+      },
     ) {
       return request<ProjectListItem>(`/projects/${id}`, {
         method: 'PATCH',
@@ -4418,6 +4425,8 @@ export const api = {
         limit: number;
         totalPages: number;
         asOf: string;
+        /** Set when a text search had no start date: the server read only the last `days` days (#6). */
+        defaultWindow?: { from: string; days: number } | null;
       }>(`/observability/audit-logs${qs ? `?${qs}` : ''}`);
     },
     getAuditLog(id: string) {
