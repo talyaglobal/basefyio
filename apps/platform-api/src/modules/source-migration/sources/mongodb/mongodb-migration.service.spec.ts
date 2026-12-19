@@ -175,9 +175,8 @@ describe('MongoMigrationService', () => {
       enable(true);
       await expect(guard.canActivate(ctx({ teamId: 't1' }))).resolves.toBe(true);
       const { MongoMigrationController } = require('./mongodb-migration.controller');
-      for (const route of ['validate', 'start']) {
-        expect(Reflect.getMetadata('__guards__', MongoMigrationController.prototype[route]) ?? []).toContain(MongoEnabledGuard);
-      }
+      // On the class, first: it covers both routes and answers before the sign-in check.
+      expect((Reflect.getMetadata('__guards__', MongoMigrationController) ?? [])[0]).toBe(MongoEnabledGuard);
     });
 
     it('the sources route lists mongodb only while on (the answer is unchanged while off)', async () => {
@@ -455,6 +454,31 @@ describe('MongoMigrationService', () => {
       const out = await b.svc.process(job, () => false);
       expect(b.pool.collections.get('c')!.size).toBe(1);
       expect(out.notMigrated?.find((e) => e.kind === 'document')).toMatchObject({ count: 1, ids: ['2'] });
+    });
+  });
+
+  describe('session slots', () => {
+    it('one source session per team at a time; another team still gets one', async () => {
+      const b = build();
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const open = b.open.getMockImplementation()!;
+      b.open.mockImplementationOnce(async () => {
+        await gate;
+        return open();
+      });
+      const first = b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1');
+      await new Promise((r) => setImmediate(r));
+      const second = await b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u2').catch((e) => e);
+      expect(second.getStatus()).toBe(429);
+      expect(second.message).toBe(MongoMigrationService.TEAM_BUSY);
+      expect(second.message).toMatch(/Try again shortly/);
+      const other = await b.svc.validate({ teamId: 't2', connectionString: CONN, database: 'app' }, 'u3').catch((e) => e);
+      expect(other.getStatus?.()).not.toBe(429);
+      release();
+      await first;
+      // Freed when the first check ends.
+      await expect(b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u2')).resolves.toMatchObject({ valid: true });
     });
   });
 

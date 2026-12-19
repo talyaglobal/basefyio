@@ -284,6 +284,9 @@ export class PostgresMigrationService {
   /** Every pre-sign-in failure of a validate or start answers after this long (net/connect-failure.ts). */
   static CONNECT_FAILURE_MS = CONNECT_FAILURE_MS;
   private static sessionsInFlight = 0;
+  /** Teams with a session open in this process: one at a time per team, so one team cannot hold every slot. */
+  private static teamsInFlight = new Set<string>();
+  static readonly TEAM_BUSY = 'Another connection check or start is running for this team. Try again shortly.';
   private static validatingUsers = new Set<string>();
   static readonly VALIDATE_BUSY = 'A connection check is already running for you. Wait for it to finish, then try again.';
   static readonly CANCEL_POLL_MS = 2000;
@@ -355,16 +358,22 @@ export class PostgresMigrationService {
     if (Number(ok) !== 1) throw new HttpException(PostgresMigrationService.TARGETS_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
   }
 
-  private takeSessionSlot(message: string): () => void {
+  /** A source session slot: at most one per team and MAX_CONCURRENT_SESSIONS in all, in this process. */
+  private takeSessionSlot(teamId: string, message: string): () => void {
+    if (PostgresMigrationService.teamsInFlight.has(teamId)) {
+      throw new HttpException(PostgresMigrationService.TEAM_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+    }
     if (PostgresMigrationService.sessionsInFlight >= PostgresMigrationService.MAX_CONCURRENT_SESSIONS) {
       throw new ServiceUnavailableException(message);
     }
     PostgresMigrationService.sessionsInFlight++;
+    PostgresMigrationService.teamsInFlight.add(teamId);
     let released = false;
     return () => {
       if (released) return;
       released = true;
       PostgresMigrationService.sessionsInFlight--;
+      PostgresMigrationService.teamsInFlight.delete(teamId);
     };
   }
 
@@ -463,7 +472,7 @@ export class PostgresMigrationService {
     const creds = this.parseCredentials(dto);
     const users = PostgresMigrationService.validatingUsers;
     if (users.has(userId)) throw new HttpException(PostgresMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
-    const release = this.takeSessionSlot('The connection cannot be checked right now. Try again shortly.');
+    const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
     users.add(userId);
     try {
       if ((await this.count(`rl:postgres-validate:user:${userId}`, PostgresMigrationService.VALIDATE_WINDOW_S)) > PostgresMigrationService.VALIDATE_USER_MAX) {
@@ -568,7 +577,7 @@ export class PostgresMigrationService {
     } catch (err: any) {
       throw new BadRequestException(String(err?.message ?? err));
     }
-    const release = this.takeSessionSlot('The migration cannot be started right now. Try again shortly.');
+    const release = this.takeSessionSlot(dto.teamId, 'The migration cannot be started right now. Try again shortly.');
     try {
       if ((await this.count(`rl:postgres-start:user:${userId}`, PostgresMigrationService.START_WINDOW_S)) > PostgresMigrationService.START_USER_MAX
         || (await this.count(`rl:postgres-start:team:${dto.teamId}`, PostgresMigrationService.START_WINDOW_S)) > PostgresMigrationService.START_TEAM_MAX) {
