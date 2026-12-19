@@ -14,12 +14,20 @@ import {
   DEFAULT_MAX_SOURCE_BYTES,
   envSourceCap,
   expandWithPartitions,
+  FAILED_STATEMENTS_NAMED,
+  failedStatementRecorder,
   isLeftOutStatement,
+  majorOf,
+  newerSourceWarning,
   PostgresMigrationService,
+  REFUSED_BY_PROJECT,
+  statementObject,
+  unsupportedVersionMessage,
   WRITE_ACCESS_WARNING,
 } from './postgres-migration.service';
 import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
 import { firestoreTeamLockKey } from '../firestore/firestore-run-keys';
+import type { ImportProgress } from '../../progress';
 import type { PostgresTableInfo } from './postgres-source';
 
 jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -207,7 +215,6 @@ describe('start', () => {
     expect(projects.create).not.toHaveBeenCalled();
   });
 
-
   it('refuses a malformed pick', async () => {
     const { svc } = build();
     await expect(svc.start({ ...CONN, name: 'app', tables: ['other.x'] }, 'u1')).rejects.toThrow(/public schema/);
@@ -292,5 +299,103 @@ describe('GET /projects/migrate/sources', () => {
     setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_POSTGRES: 'on' }));
     expect(await controller.sources({ sub: 'u1' }, 't1')).toEqual({ firestore: false, postgres: true });
     expect(other.sources).toHaveBeenCalledWith('u1', 't1');
+  });
+});
+
+describe('source versions', () => {
+  beforeAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_POSTGRES: 'on' })));
+  afterAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({})));
+
+  const IMAGE = [
+    { major: 16, bin: 'pg_dump' },
+    { major: 17, bin: '/usr/libexec/postgresql17/pg_dump' },
+  ];
+
+  function withSource(major: number, versionNum = major * 10000 + 2, platform: string | null = '160004') {
+    const s = fakeSession();
+    s.summary = jest.fn(async () => ({ ...(await fakeSession().summary()), major, versionNum, version: `PostgreSQL ${major}.2` }));
+    const built = build({ session: s });
+    delete (built.svc as any).assertVersion; // the real check
+    (built.svc as any).pgDumps = async () => IMAGE;
+    (built.prisma as any).$queryRaw = jest.fn(async () => {
+      if (platform === null) throw new Error('no platform database');
+      return [{ v: platform }];
+    });
+    return built;
+  }
+
+  it('reads each source with the oldest client at least as new as it', async () => {
+    const { svc } = withSource(16);
+    await expect((svc as any).assertVersion(12, 120005)).resolves.toEqual(IMAGE[0]);
+    await expect((svc as any).assertVersion(16, 160004)).resolves.toEqual(IMAGE[0]);
+    await expect((svc as any).assertVersion(17, 170002)).resolves.toEqual(IMAGE[1]);
+  });
+
+  it('accepts a source newer than the platform and says in plain words what may not copy', async () => {
+    const v = await withSource(17).svc.validate(CONN, 'u1');
+    expect(v.version).toBe('PostgreSQL 17.2');
+    expect(v.warnings[0]).toBe(
+      'The source runs PostgreSQL 17, which is newer than the PostgreSQL 16 of your new project. Tables and data copy as usual, ' +
+        'but an object that uses a feature added after PostgreSQL 16 may not copy; each one that does not is listed by name under Not migrated.',
+    );
+    // Same version, or the platform version unknown: no warning.
+    expect((await withSource(16).svc.validate(CONN, 'u1')).warnings).toEqual([]);
+    expect((await withSource(17, 170002, null).svc.validate(CONN, 'u1')).warnings).toEqual([]);
+  });
+
+  it('refuses only a source outside the range the installed clients read, and names the range', async () => {
+    await expect(withSource(18).svc.validate(CONN, 'u1')).rejects.toThrow('The source runs PostgreSQL 18; this server can copy from PostgreSQL 12 to 17.');
+    await expect(withSource(11, 110022).svc.validate(CONN, 'u1')).rejects.toThrow('The source runs PostgreSQL 11; this server can copy from PostgreSQL 12 to 17.');
+    const none = withSource(16);
+    (none.svc as any).pgDumps = async () => [];
+    await expect(none.svc.validate(CONN, 'u1')).rejects.toThrow('The schema copy is not available on this server right now.');
+  });
+
+  it('starts nothing for a source no client can read', async () => {
+    const { svc, projects } = withSource(18);
+    await expect(svc.start({ ...CONN, name: 'app' }, 'u1')).rejects.toThrow(/PostgreSQL 12 to 17/);
+    expect(projects.create).not.toHaveBeenCalled();
+  });
+
+  it('messages and versions', () => {
+    expect(unsupportedVersionMessage(18, IMAGE)).toBe('The source runs PostgreSQL 18; this server can copy from PostgreSQL 12 to 17.');
+    expect(unsupportedVersionMessage(NaN, IMAGE)).toBe('The source runs a PostgreSQL version this server does not know; this server can copy from PostgreSQL 12 to 17.');
+    expect(newerSourceWarning(16, 16)).toBeNull();
+    expect(newerSourceWarning(15, 16)).toBeNull();
+    expect(newerSourceWarning(17, null)).toBeNull();
+    expect(majorOf('170002')).toBe(17);
+    expect(majorOf(160004)).toBe(16);
+    expect(majorOf('nonsense')).toBeNull();
+    expect(majorOf(undefined)).toBeNull();
+  });
+});
+
+describe('schema statements the project refuses', () => {
+  it.each([
+    ['CREATE FUNCTION public.uses_json_table() RETURNS int\n    LANGUAGE sql\n    AS $$ select 1 $$;', { kind: 'function', name: 'uses_json_table' }],
+    ['CREATE OR REPLACE VIEW public."Order Totals" AS SELECT 1;', { kind: 'view', name: 'Order Totals' }],
+    ['CREATE MATERIALIZED VIEW public.mv AS SELECT 1 WITH NO DATA;', { kind: 'materialized view', name: 'mv' }],
+    ['CREATE UNIQUE INDEX orders_ref ON public.orders USING btree (ref) NULLS NOT DISTINCT;', { kind: 'index', name: 'orders_ref' }],
+    ['ALTER TABLE ONLY public.orders\n    ADD CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES public.customers(id);', { kind: 'constraint', name: 'orders.orders_customer_fk' }],
+    ['ALTER TABLE public.orders ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (SEQUENCE NAME public.orders_id_seq);', { kind: 'table change', name: 'orders' }],
+    ['CREATE TYPE public.mood AS ENUM (\'sad\');', { kind: 'type', name: 'mood' }],
+    ['CREATE TRIGGER orders_touch BEFORE INSERT ON public.orders FOR EACH ROW EXECUTE FUNCTION public.touch();', { kind: 'trigger', name: 'orders_touch' }],
+    ["COMMENT ON COLUMN public.orders.note IS 'x';", { kind: 'comment' }],
+    ['SELECT pg_catalog.set_config(\'x\', \'y\', false);', { kind: 'schema statement' }],
+  ])('%s', (sql, expected) => {
+    expect(statementObject(sql)).toEqual(expected);
+  });
+
+  it('records each one under Not migrated by kind and name, the first 50 by name and the rest counted', () => {
+    const progress = { notMigrated: [] } as unknown as ImportProgress;
+    const refused = failedStatementRecorder(progress);
+    refused('CREATE FUNCTION public.f1() RETURNS int LANGUAGE sql AS $$ select 1 $$;');
+    expect(progress.notMigrated).toEqual([{ kind: 'function', name: 'f1', count: 1, reason: REFUSED_BY_PROJECT }]);
+    for (let i = 2; i <= FAILED_STATEMENTS_NAMED + 5; i++) refused(`CREATE VIEW public.v${i} AS SELECT 1;`);
+    const named = progress.notMigrated!.filter((e) => e.name);
+    expect(named).toHaveLength(FAILED_STATEMENTS_NAMED);
+    expect(progress.notMigrated!.find((e) => !e.name)).toMatchObject({ kind: 'schema statement', count: 5 });
+    // Never the server's text.
+    expect(JSON.stringify(progress.notMigrated)).not.toMatch(/ERROR|syntax|does not exist/i);
   });
 });

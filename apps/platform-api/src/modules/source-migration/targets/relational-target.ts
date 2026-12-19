@@ -159,6 +159,8 @@ export interface ApplySchemaOptions {
   leaveOut?: { test: (raw: string) => boolean; warning: (count: number) => string };
   /** Narrows the split, cleaned statements before any runs (e.g. to a chosen set of tables). */
   filter?: (statements: string[]) => string[];
+  /** Called with each statement the destination refused (not the ones already in place). */
+  onFailure?: (raw: string) => void;
 }
 
 export interface ApplySchemaResult {
@@ -226,6 +228,7 @@ export async function applySchemaDump(
           continue;
         }
         failed++;
+        opts.onFailure?.(raw);
         if (failures.length < 8) {
           // The statement as the source wrote it, not as it was rewritten to be re-runnable.
           failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
@@ -263,6 +266,7 @@ export async function applyDeferredSchema(
   statements: string[],
   progress: ImportProgress,
   logger: TargetLogger,
+  onFailure?: (raw: string) => void,
 ): Promise<void> {
   if (statements.length === 0) return;
 
@@ -282,6 +286,7 @@ export async function applyDeferredSchema(
           applied++;
           continue;
         }
+        onFailure?.(raw);
         if (failures.length < 8) {
           failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
         }

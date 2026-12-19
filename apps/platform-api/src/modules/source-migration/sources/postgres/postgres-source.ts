@@ -4,6 +4,7 @@ import { pipeline } from 'stream/promises';
 import { from as copyFrom, to as copyTo } from 'pg-copy-streams';
 import { SafeDialError, type SafeDialer } from '../../net/safe-dial';
 import { dumpSchemaWithChild, type PgDumpResult } from '../../schema/pg-dump-child';
+import type { PgDumpBinary } from '../../schema/pg-dump-binaries';
 import type { NotMigratedEntry } from '../../progress';
 import {
   SourceError,
@@ -357,9 +358,10 @@ export class PostgresSession implements SourceSession {
 
   /**
    * The `public` schema as `pg_dump --schema-only` writes it, without the tables in `excludeTables`
-   * ("public.name"), read at the copy's snapshot when there is one.
+   * ("public.name"), read at the copy's snapshot when there is one. `client` is the pg_dump picked for the
+   * source's version (pickPgDump); without it the one on PATH runs.
    */
-  async dumpSchema(sourceMajor: number, excludeTables: readonly string[] = []): Promise<PgDumpResult> {
+  async dumpSchema(sourceMajor: number, excludeTables: readonly string[] = [], client?: PgDumpBinary): Promise<PgDumpResult> {
     const target = await this.dial.check(this.creds.host, this.creds.port);
     const dump = this.opts.dumpSchema ?? dumpSchemaWithChild;
     const args = (snapshot?: string) => ({
@@ -368,6 +370,7 @@ export class PostgresSession implements SourceSession {
       sourceMajor,
       schemas: ['public'],
       excludeTables,
+      ...(client ? { bin: client.bin, clientMajor: async () => client.major } : {}),
       ...(snapshot ? { snapshot } : {}),
     });
     const target2 = { ...target, user: this.creds.user, database: this.creds.database };

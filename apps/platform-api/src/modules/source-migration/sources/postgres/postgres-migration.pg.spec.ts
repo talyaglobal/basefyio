@@ -16,8 +16,9 @@ import { Pool } from 'pg';
 import { EnvMigrationFeatureGate, setMigrationFeatureGate } from '../../features';
 import { freshDatabase } from '../../targets/pg-test-db.testing-spec';
 import { LoopbackDialer, testDumper } from './loopback-dialer.testing-spec';
+import { localPgDumpMajor } from '../../schema/pg-dump-child';
 import { PostgresSession } from './postgres-source';
-import { POSTGRES_JOB_NAME, PostgresMigrationService, type PostgresJobData } from './postgres-migration.service';
+import { POSTGRES_JOB_NAME, PostgresMigrationService, REFUSED_BY_PROJECT, type PostgresJobData } from './postgres-migration.service';
 
 const url = process.env.MIGRATION_PG_TEST_URL;
 const d = url ? describe : describe.skip;
@@ -91,8 +92,8 @@ d('PostgreSQL migration from one database into another', () => {
     await target?.drop();
   });
 
-  function service() {
-    const t = new URL(target.url);
+  function service(dest = target) {
+    const t = new URL(dest.url);
     const project = {
       id: 'p1', name: 'app', slug: 'app', teamId: 't1',
       dbHost: t.hostname, dbPort: Number(t.port), dbUser: decodeURIComponent(t.username),
@@ -115,11 +116,22 @@ d('PostgreSQL migration from one database into another', () => {
     (svc as any).dialer = dialer;
     (svc as any).sourceOptions = { dumpSchema: testDumper(plain) };
     (svc as any).targetPool = () => {
-      const p = new Pool({ connectionString: target.url, max: 2 });
+      const p = new Pool({ connectionString: dest.url, max: 2 });
       p.on('error', () => undefined);
       return p;
     };
     return { svc, queue, activity, dialer };
+  }
+
+  function jobOf(queue: ReturnType<typeof service>['queue']): any {
+    const data = (queue.add.mock.calls[0] as unknown as [string, PostgresJobData])[1];
+    const job: any = {
+      id: '1', name: POSTGRES_JOB_NAME, data,
+      updateProgress: jest.fn(async () => undefined),
+      updateData: async (x: any) => (job.data = x),
+      getState: async () => 'active',
+    };
+    return job;
   }
 
   function input() {
@@ -246,6 +258,53 @@ d('PostgreSQL migration from one database into another', () => {
     const { trustCertificate: _t, ...strict } = input() as ReturnType<typeof input> & { trustCertificate?: boolean };
     await expect(svc.validate(strict, 'user-1')).rejects.toThrow(/certificate could not be verified/);
   }, 60_000);
+
+  it('picks the pg_dump by the source version, refuses a source newer than every client, and names refused statements', async () => {
+    const real = await localPgDumpMajor();
+    const { rows } = await source.pool.query(`select current_setting('server_version_num')::int / 10000 as major`);
+    const major = Number(rows[0].major);
+    expect(real).not.toBeNull();
+
+    // Only a client older than the server: refused before anything starts, with the range named.
+    const old = service();
+    (old.svc as any).pgDumps = async () => [{ major: major - 1, bin: 'pg_dump' }];
+    await expect(old.svc.validate(input(), 'user-1')).rejects.toThrow(
+      `The source runs PostgreSQL ${major}; this server can copy from PostgreSQL 12 to ${major - 1}.`,
+    );
+
+    // Two clients: the oldest one at least as new as the server runs; the newer one (a path that does not exist)
+    // would fail the schema copy if it were picked.
+    const dest = await freshDatabase(url!, 'mig_pg_target_pick_test');
+    try {
+      const { svc, queue } = service(dest);
+      (svc as any).pgDumps = async () => [{ major: real!, bin: 'pg_dump' }, { major: 99, bin: '/nonexistent/pg_dump' }];
+      const used: Array<{ bin?: string; client: number | null }> = [];
+      const dumper = testDumper(plain);
+      (svc as any).sourceOptions = {
+        dumpSchema: async (t: any, o: any) => {
+          used.push({ bin: o.bin, client: o.clientMajor ? await o.clientMajor() : null });
+          const r = await dumper(t, o);
+          // A statement the project's server cannot run, as one from a newer server would be.
+          return r.sql
+            ? { ...r, sql: `${r.sql}\nCREATE VIEW public.needs_newer_server AS\n SELECT feature_of_a_newer_server() AS x;\n` }
+            : r;
+        },
+      };
+      // The project's server as an older one: the run warns in plain words.
+      (svc as any).targetMajor = async () => major - 1;
+      await svc.start({ ...input(), name: 'pick', tables: ['public.customers'] }, 'user-1');
+      const result = await svc.process(jobOf(queue), () => false);
+      expect(used).toEqual([{ bin: 'pg_dump', client: real }]);
+      expect(result.database.failedTables).toEqual([]);
+      expect(result.database.rows).toBe(200);
+      expect(result.notMigrated).toEqual(
+        expect.arrayContaining([{ kind: 'view', name: 'needs_newer_server', count: 1, reason: REFUSED_BY_PROJECT }]),
+      );
+      expect(result.warnings.join(' ')).toContain(`newer than the PostgreSQL ${major - 1} of your new project`);
+    } finally {
+      await dest.drop();
+    }
+  }, 120_000);
 
   it('serves the shared source contract on the snapshot: introspect, exact count, rows in batches with resume', async () => {
     const s = new URL(source.url);

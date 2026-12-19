@@ -845,7 +845,11 @@ while it runs and cleared when the job ends; it is never logged or stored with t
 Copy a PostgreSQL database into a new basefyio project. The source is only read. Behind a feature flag
 (`MIGRATION_SOURCE_POSTGRES`, off by default): while it is off both routes answer 404 (before the body
 is validated) and `GET /api/projects/migrate/sources` reports `"postgres": false`. Sources from
-PostgreSQL 12 up to the version of the `pg_dump` in the API image (16) are supported.
+PostgreSQL 12 to 17 are supported: the API image carries `pg_dump` 16 and 17, and the schema of a
+source is read with the oldest of them that is at least as new as the source. A source older than 12
+or newer than every `pg_dump` in the image is refused with a message that names the supported range.
+Only the `public` schema is migrated; validate lists every other schema under `notMigrated` before
+anything starts.
 
 ```json
 POST /api/projects/migrate/postgres/validate
@@ -896,7 +900,9 @@ schemas other than `public`, extensions a project cannot have, large objects, fo
 functions in a language other than SQL and PL/pgSQL, policies that name roles of the source, event
 triggers and publications. `warnings` names a pooled connection (use the direct one if the schema copy
 fails), an encoding other than UTF-8, a server that cannot share a snapshot, tables whose rows
-row-level security hides from the login, and a trusted certificate. Errors are fixed messages, never
+row-level security hides from the login, a trusted certificate, and a source newer than the
+platform's own PostgreSQL (objects that use a feature added after that version may not copy; each one
+that does not is listed by name in the report). Errors are fixed messages, never
 the server's text: the server could not be reached (refused and timed out read the same), its
 certificate could not be verified, it refused the login, or its version is not supported.
 
@@ -920,13 +926,17 @@ How the copy runs:
   project, as the project's own role. Generated columns are computed again by the project.
 - Extensions on the platform's list are created first. Foreign keys and triggers are added after the
   data; sequences are set last, to the source's position or past the highest key copied.
-- A table the project refuses is listed in `database.failedTables` and the copy goes on. The report
+- A table the project refuses is listed in `database.failedTables` and the copy goes on. A schema
+  statement the project refuses (a function, view, constraint, …) is listed in `notMigrated[]` by
+  kind and name with the reason "The project database refused it." (the first 50 by name, the rest
+  counted in one entry). The report
   has `tables[]` (rows at the source in the snapshot, copied, here) and `notMigrated[]`, as for the
   other sources.
 
 Limits: the selected tables may hold at most the database size of the team's plan (as the plans
 table holds it), and never more than `MIGRATION_POSTGRES_MAX_SOURCE_BYTES` (default 50 GiB); a run is
-stopped after 8 hours; one PostgreSQL migration runs per team at a time (409 otherwise). Connection
+stopped after 8 hours; one migration runs per team at a time, whatever its source (409 otherwise;
+the Supabase import keeps its own rules). Connection
 checks are limited to 10 per user per minute and 20 different servers per team per day; starts to 5
 per user and 10 per team every 10 minutes (429). The credentials are sealed in the job while it runs
 and cleared when it ends; they are never logged or stored with the project.

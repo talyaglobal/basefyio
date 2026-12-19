@@ -38,7 +38,7 @@ import {
 import { migrationFeatureGate } from '../../features';
 import { SafeDialer } from '../../net/safe-dial';
 import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
-import { localPgDumpMajor } from '../../schema/pg-dump-child';
+import { installedPgDumps, MIN_SOURCE_MAJOR, pickPgDump, type PgDumpBinary } from '../../schema/pg-dump-binaries';
 import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
@@ -177,6 +177,80 @@ export function isLeftOutStatement(raw: string): boolean {
   return false;
 }
 
+/** The major version in a server_version_num ("170002" -> 17), or null. */
+export function majorOf(versionNum: unknown): number | null {
+  const n = Number(versionNum);
+  return Number.isFinite(n) && n >= 100000 ? Math.floor(n / 10000) : null;
+}
+
+/** Why a source's version cannot be migrated, with the range this server supports. */
+export function unsupportedVersionMessage(sourceMajor: number, installed: readonly PgDumpBinary[]): string {
+  if (!installed.length) return 'The schema copy is not available on this server right now.';
+  const newest = installed[installed.length - 1].major;
+  const label = Number.isFinite(sourceMajor) && sourceMajor > 0 ? `PostgreSQL ${sourceMajor}` : 'a PostgreSQL version this server does not know';
+  return `The source runs ${label}; this server can copy from PostgreSQL ${MIN_SOURCE_MAJOR} to ${newest}.`;
+}
+
+/** The warning for a source newer than the project's server, or null when it is not newer. */
+export function newerSourceWarning(sourceMajor: number, destinationMajor: number | null): string | null {
+  if (destinationMajor === null || sourceMajor <= destinationMajor) return null;
+  return (
+    `The source runs PostgreSQL ${sourceMajor}, which is newer than the PostgreSQL ${destinationMajor} of your new project. ` +
+    `Tables and data copy as usual, but an object that uses a feature added after PostgreSQL ${destinationMajor} may not copy; ` +
+    'each one that does not is listed by name under Not migrated.'
+  );
+}
+
+const OBJECT_NAME = String.raw`((?:"(?:[^"]|""){1,128}"|[A-Za-z_][A-Za-z0-9_$]{0,127})(?:\s*\.\s*(?:"(?:[^"]|""){1,128}"|[A-Za-z_][A-Za-z0-9_$]{0,127}))?)`;
+const CREATE_OBJECT = new RegExp(
+  String.raw`^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:UNIQUE\s+|UNLOGGED\s+|CONSTRAINT\s+)?` +
+    String.raw`(MATERIALIZED\s+VIEW|TABLE|INDEX|VIEW|FUNCTION|PROCEDURE|AGGREGATE|TYPE|DOMAIN|SEQUENCE|TRIGGER|POLICY|RULE|COLLATION|STATISTICS|TEXT\s+SEARCH\s+[A-Za-z]+|OPERATOR\s+CLASS|OPERATOR\s+FAMILY)\s+` +
+    String.raw`(?:IF\s+NOT\s+EXISTS\s+)?(?:CONCURRENTLY\s+)?${OBJECT_NAME}`,
+  'i',
+);
+const ADD_CONSTRAINT = new RegExp(String.raw`^\s*ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${OBJECT_NAME}\s+ADD\s+CONSTRAINT\s+${OBJECT_NAME}`, 'i');
+const ALTER_OBJECT = new RegExp(String.raw`^\s*ALTER\s+(TABLE|SEQUENCE|VIEW|MATERIALIZED\s+VIEW|FUNCTION|TYPE|DOMAIN|INDEX)\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?${OBJECT_NAME}`, 'i');
+const COMMENT_ON = /^\s*COMMENT\s+ON\s+([A-Za-z]+(?:\s+(?:VIEW|CLASS|FAMILY))?)\s/i;
+
+/** `public."Order Totals"` -> `Order Totals`: each identifier unquoted, the public schema dropped. */
+const displayName = (raw: string) =>
+  (raw.match(/"(?:[^"]|"")+"|[^\s."]+/g) ?? [])
+    .map((part) => (part.startsWith('"') ? part.slice(1, -1).replace(/""/g, '"') : part))
+    .filter((part, i, all) => !(i === 0 && all.length > 1 && part === 'public'))
+    .join('.')
+    .slice(0, 128);
+
+/** What a schema statement creates or changes, by kind and name, for the "Not migrated" list. Never server text. */
+export function statementObject(raw: string): { kind: string; name?: string } {
+  const head = statementHead(raw);
+  const create = CREATE_OBJECT.exec(head);
+  if (create) return { kind: create[1].replace(/\s+/g, ' ').toLowerCase(), name: displayName(create[2]) };
+  const constraint = ADD_CONSTRAINT.exec(head);
+  if (constraint) return { kind: 'constraint', name: `${displayName(constraint[1])}.${displayName(constraint[2])}` };
+  const alter = ALTER_OBJECT.exec(head);
+  if (alter) return { kind: `${alter[1].replace(/\s+/g, ' ').toLowerCase()} change`, name: displayName(alter[2]) };
+  const comment = COMMENT_ON.exec(head);
+  if (comment) return { kind: 'comment' };
+  return { kind: 'schema statement' };
+}
+
+/** Named entries per run; the rest are counted in one entry, so a broken schema cannot flood the report. */
+export const FAILED_STATEMENTS_NAMED = 50;
+export const REFUSED_BY_PROJECT = 'The project database refused it.';
+
+/** Records each schema statement the project refused under "Not migrated", by kind and name. */
+export function failedStatementRecorder(progress: ImportProgress): (raw: string) => void {
+  let named = 0;
+  return (raw) => {
+    if (named < FAILED_STATEMENTS_NAMED) {
+      named++;
+      recordNotMigrated(progress, { ...statementObject(raw), count: 1, reason: REFUSED_BY_PROJECT });
+    } else {
+      recordNotMigrated(progress, { kind: 'schema statement', count: 1, reason: 'The project database refused it (beyond the first 50, which are listed by name).' });
+    }
+  };
+}
+
 function unseal(value: string | undefined): string {
   if (!value) return '';
   return isEncrypted(value) ? decryptRequired(value) : value;
@@ -188,6 +262,8 @@ export class PostgresMigrationService {
   private dialer?: SafeDialer;
   /** Test seam: options for the source sessions (a spec's schema dumper). */
   protected sourceOptions: PostgresOpenOptions = {};
+  /** Test seam: the pg_dump clients of this process. */
+  protected pgDumps: () => Promise<PgDumpBinary[]> = installedPgDumps;
 
   /** Validate calls: per user per minute (plan, section 3). */
   static readonly VALIDATE_WINDOW_S = 60;
@@ -328,17 +404,37 @@ export class PostgresMigrationService {
     return new PostgresSource(this.sourceOptions).open(creds, this.sourceDialer);
   }
 
-  /** The source's version must be one this server's pg_dump can read. */
-  private async assertVersion(major: number, versionNum: number): Promise<void> {
+  /**
+   * The pg_dump that reads this source: the oldest installed client at least as new as the source. Refused only
+   * when the source is older than 12 or newer than every client here, with the range this server supports.
+   */
+  private async assertVersion(major: number, versionNum: number): Promise<PgDumpBinary> {
+    const installed = await this.pgDumps();
     if (!isSupportedVersion(versionNum)) {
-      throw new SourceError('not_supported', 'The source runs a PostgreSQL version older than 12, which cannot be migrated.');
+      throw new SourceError('not_supported', unsupportedVersionMessage(major, installed));
     }
-    const client = await localPgDumpMajor();
-    if (client === null) {
-      throw new SourceError('not_supported', 'The schema copy is not available on this server right now.');
+    const client = pickPgDump(installed, major);
+    if (!client) throw new SourceError('not_supported', unsupportedVersionMessage(major, installed));
+    return client;
+  }
+
+  /** The major version of the project's server (null when it cannot be read). */
+  private async targetMajor(pool: Pool): Promise<number | null> {
+    try {
+      const { rows } = await pool.query<{ v: string }>(`select current_setting('server_version_num') as v`);
+      return majorOf(rows[0]?.v);
+    } catch {
+      return null;
     }
-    if (major > client) {
-      throw new SourceError('not_supported', `The source runs PostgreSQL ${major}; this server can copy from PostgreSQL 12 to ${client}.`);
+  }
+
+  /** The major version of the platform's own PostgreSQL, where new projects are created (null when unreadable). */
+  private async platformMajor(): Promise<number | null> {
+    try {
+      const rows = await this.prisma.$queryRaw<Array<{ v: string }>>`select current_setting('server_version_num') as v`;
+      return majorOf(rows[0]?.v);
+    } catch {
+      return null;
     }
   }
 
@@ -375,6 +471,8 @@ export class PostgresMigrationService {
       const notMigrated = await session.notMigrated();
       const maxSourceBytes = await this.maxSourceBytes(teamId);
       const warnings = this.sourceWarnings(creds, summary.encoding, tables, session.snapshot !== null);
+      const newer = newerSourceWarning(summary.major, await this.platformMajor());
+      if (newer) warnings.unshift(newer);
       const tooLarge = maxSourceBytes !== null && summary.bytes !== null && summary.bytes > maxSourceBytes;
       if (tooLarge) {
         warnings.push(
@@ -737,7 +835,10 @@ export class PostgresMigrationService {
 
     try {
       const summary = await session.summary();
-      await this.assertVersion(summary.major, summary.versionNum);
+      const client = await this.assertVersion(summary.major, summary.versionNum);
+      const newer = newerSourceWarning(summary.major, await this.targetMajor(pool));
+      if (newer) progress.warnings.push(newer);
+      const refused = failedStatementRecorder(progress);
       const tables = await session.tables();
       const selection = parseTableSelection(d.tables);
       const picked = selection ? tables.filter((t) => selection.has(t.name)) : tables;
@@ -773,7 +874,7 @@ export class PostgresMigrationService {
             .map((n) => `public.${n}`)
             .filter((ref) => TABLE_REF_PATTERN.test(ref))
         : [];
-      const dump = await session.dumpSchema(summary.major, exclude);
+      const dump = await session.dumpSchema(summary.major, exclude, client);
       if (!dump.sql) {
         this.logger.warn(`[Job ${String(job.id)}] schema dump failed: ${redactSecrets(String(dump.reason), secrets)}`);
         throw new Error('The schema could not be read from the source, so nothing was copied. Check that the login can read the schema, then start again.');
@@ -791,6 +892,7 @@ export class PostgresMigrationService {
           warning: (n) => `${n} schema statement(s) were left out: policies naming roles of the source, and functions in languages a project database does not run (listed under Not migrated).`,
         },
         filter: (statements) => this.filterSchema(statements, selection ? keep : null, options, progress),
+        onFailure: refused,
       });
       if (applied.applied + applied.skipped === 0) {
         throw new Error('None of the source schema could be created in the project, so nothing was copied.');
@@ -851,7 +953,7 @@ export class PostgresMigrationService {
       // Foreign keys and triggers after the data, sequences last.
       checkCancelled();
       await report('Restoring foreign keys and triggers...', 90, 'verify');
-      await applyDeferredSchema(pool, applied.deferred, progress, this.logger);
+      await applyDeferredSchema(pool, applied.deferred, progress, this.logger, refused);
       await report('Setting sequences...', 93, 'verify');
       await finalizeSchema(pool, progress, this.logger);
       await this.applySourceSequences(pool, await session.sequences(), progress);
