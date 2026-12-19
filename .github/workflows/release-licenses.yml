@@ -1,0 +1,42 @@
+name: Release licenses
+
+# Attaches THIRD_PARTY_LICENSES.md to a GitHub Release. Releases are tagged by hand since the
+# cluster move, so the licence step of the old "Build & Deploy (on server)" workflow no longer runs.
+# Manual run: pick the release tag (for example to backfill an older release).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, for example v05.12.57'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  licenses:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate and attach THIRD_PARTY_LICENSES.md
+        run: |
+          node scripts/third-party-licenses.mjs /tmp/THIRD_PARTY_LICENSES.md
+          gh release upload "$TAG" /tmp/THIRD_PARTY_LICENSES.md --clobber
+          gh release view "$TAG" --json body --jq .body > /tmp/body.md
+          if ! grep -q 'THIRD_PARTY_LICENSES.md' /tmp/body.md; then
+            printf '\nThird-party licenses of this release are attached as `THIRD_PARTY_LICENSES.md`.\n' >> /tmp/body.md
+            gh release edit "$TAG" --notes-file /tmp/body.md
+          fi
