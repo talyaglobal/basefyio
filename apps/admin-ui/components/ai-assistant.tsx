@@ -742,6 +742,12 @@ export function AiAssistant() {
         localStorage.setItem('basefyio_ai_mode', m);
       }
       const run = () => {
+        if (detail.send === false) {
+          // Prefill only: the user reads and sends it, so nothing is spent on AI usage unasked.
+          setInput(msg);
+          setTimeout(() => inputRef.current?.focus(), 150);
+          return;
+        }
         void sendMessageRef.current(msg);
       };
       if (typeof requestAnimationFrame === 'function') {

@@ -307,9 +307,11 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
   return (
     <div className="space-y-5">
-      {/* One row: the name takes the free space (never truncated), the actions stay on the right. */}
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
+      {/* One row: the name takes the free space, the actions stay on the right. When the row is too
+          narrow (the AI panel docked beside it) the actions wrap below the name instead of
+          squeezing the name down to one letter. */}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <div className="min-w-[10rem] flex-1 basis-[14rem]">
           {nameEditing ? (
             <Input
               ref={nameInputRef}
