@@ -1,0 +1,956 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { InjectQueue } from '@nestjs/bullmq';
+import type { Job, Queue } from 'bullmq';
+import { Pool } from 'pg';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../../../../prisma/prisma.service';
+import { RedisService } from '../../../redis/redis.service';
+import { COUNT_HIT } from '../../../../common/guards/rate-limit.guard';
+import { decryptRequired, encryptRequired, isEncrypted } from '../../../../common/crypto/field-crypto';
+import { platformPgSsl } from '../../../../common/pg/pg-ssl';
+import { IMPORT_QUEUE } from '../../../queue/queue.module';
+import type { ImportJobProgress } from '../../../queue/import.processor';
+import { ProjectsService } from '../../../projects/projects.service';
+import { ProjectActivityKind, ProjectActivityService } from '../../../projects/project-activity.service';
+import { migrationFeatureGate } from '../../features';
+import { SafeDialer } from '../../net/safe-dial';
+import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
+import { redactSecrets } from '../../redact';
+import { SourceError } from '../../source';
+import { DocumentTarget, isDatabaseUnavailable, type DocumentRecord, type PoolLike } from '../../targets/document-target';
+import {
+  parseApprovedDocumentProposal,
+  ProposalError,
+  type ApprovedDocumentProposal,
+  type DocumentProposalRules,
+} from '../firestore/approved-proposal';
+import { formatBytes } from '../postgres/postgres-migration.service';
+import {
+  describeMongoCredentials,
+  deserializeMongoCredentials,
+  mongoCredentialsFromInput,
+  MongoCredentialsError,
+  primaryHostKey,
+  serializeMongoCredentials,
+  type MongoCredentials,
+} from './mongodb-credentials';
+import type { StartMongoDto, ValidateMongoDto } from './mongodb-migration.dto';
+import { isMongoCollectionName, mongoCollectionNames } from './mongodb-naming';
+import {
+  ADD_DISTINCT_TARGET,
+  EXTEND_IF_OWNER,
+  MONGODB_JOB_NAME,
+  MONGODB_TEAM_LOCK_SETUP_TTL_S,
+  MONGODB_TEAM_LOCK_TTL_S,
+  mongodbCancelKey,
+  mongodbTeamLockKey,
+  releaseMongoTeamLock,
+  REPLACE_IF_EQUAL,
+  type RedisLike,
+} from './mongodb-run-keys';
+import {
+  classifyMongoError,
+  MAX_UNITS,
+  MONGO_ERROR_MESSAGES,
+  MongoSource,
+  OVERSIZED_BSON_BYTES,
+  type MongoOpenOptions,
+  type MongoPage,
+  type MongoSession,
+} from './mongodb-source';
+import { createdAtOf, displayId, mongoDocumentToJson, rowIdFor, type MongoMappingIssue } from './mongodb-values';
+
+export { MONGODB_JOB_NAME };
+
+export type ApprovedMongoProposal = ApprovedDocumentProposal<'mongodb'>;
+
+/** How a MongoDB proposal comes back from the browser: collection names of the source, the naming rule. */
+export const MONGODB_PROPOSAL_RULES: DocumentProposalRules<'mongodb'> = {
+  source: 'mongodb',
+  label: 'MongoDB',
+  maxUnits: MAX_UNITS,
+  isUnit: isMongoCollectionName,
+  names: mongoCollectionNames,
+};
+
+export interface MongoJobData {
+  kind: 'mongodb';
+  projectId: string;
+  projectName: string;
+  userId: string;
+  teamId: string;
+  /** `user@host/database` (no password), for logs and the activity entry. */
+  sourceLabel: string;
+  /** The source credentials, sealed; cleared after the run. */
+  source: string;
+  dbHost: string;
+  dbPort: number;
+  dbUser: string;
+  /** The project's own database password, sealed; cleared after the run. */
+  dbPassword: string;
+  dbName: string;
+  /** A MongoDB migration always creates its project: cancelling deletes it. */
+  preserveProjectOnCancel: false;
+  proposal: ApprovedMongoProposal;
+  /** The size limit at start (bytes); null for none. */
+  maxSourceBytes: number | null;
+  lockToken?: string;
+}
+
+/** The read-only login the hint recommends. */
+export const MONGO_READ_ONLY_HINT =
+  'db.getSiblingDB("admin").createUser({ user: "basefyio_reader", pwd: "…", roles: [{ role: "read", db: "<database>" }] })';
+
+export const MONGO_WRITE_ACCESS_WARNING =
+  'This login can change data at the source. The migration only reads, but a login with only the read role on this database is safer.';
+
+class MigrationCancelledError extends Error {
+  constructor() {
+    super('Migration cancelled by user');
+    this.name = 'MigrationCancelledError';
+  }
+}
+
+const GIB = 1024 * 1024 * 1024;
+/** The owner's ceiling (decision 3: Pro 50 GB); configurable, applied on top of the team plan's database size. */
+export const DEFAULT_MONGO_MAX_SOURCE_BYTES = 50 * GIB;
+
+/** MIGRATION_MONGODB_MAX_SOURCE_BYTES: bytes; unset means 50 GiB; 0 or "off" means no extra cap. */
+export function mongoEnvSourceCap(env: NodeJS.ProcessEnv = process.env): number | null {
+  const raw = String(env.MIGRATION_MONGODB_MAX_SOURCE_BYTES ?? '').trim().toLowerCase();
+  if (!raw) return DEFAULT_MONGO_MAX_SOURCE_BYTES;
+  if (raw === 'off' || raw === '0') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_MONGO_MAX_SOURCE_BYTES;
+}
+
+function unseal(value: string | undefined): string {
+  if (!value) return '';
+  return isEncrypted(value) ? decryptRequired(value) : value;
+}
+
+/** Field every migrated document carries (its source `_id`, mapped); the reconciliation counts it. */
+export const MONGO_ID_FIELD = '_id';
+
+@Injectable()
+export class MongoMigrationService {
+  private readonly logger = new Logger(MongoMigrationService.name);
+  private dialer?: SafeDialer;
+  /** Test seam: options for the source sessions (a spec's DNS answers or a plain local server). */
+  protected sourceOptions: MongoOpenOptions = {};
+
+  /** Validate calls: per user per minute (plan, section 3). */
+  static readonly VALIDATE_WINDOW_S = 60;
+  static readonly VALIDATE_USER_MAX = 10;
+  static readonly VALIDATE_LIMITED = 'Too many connection checks. Try again in a minute (at most 10 per minute).';
+  /** Distinct source servers per team per day (plan, section 3). */
+  static readonly TARGET_WINDOW_S = 24 * 60 * 60;
+  static readonly TARGET_TEAM_MAX = 20;
+  static readonly TARGETS_LIMITED = 'This team has checked 20 different source servers today. Try again tomorrow.';
+  /** Starts: per user and per team, every 10 minutes. */
+  static readonly START_WINDOW_S = 600;
+  static readonly START_USER_MAX = 5;
+  static readonly START_TEAM_MAX = 10;
+  static readonly START_LIMITED = 'Too many migrations started. Try again in 10 minutes.';
+  /** Validations and starts open at once in this process; more answer 503 instead of queueing. */
+  static MAX_CONCURRENT_SESSIONS = 4;
+  private static sessionsInFlight = 0;
+  private static validatingUsers = new Set<string>();
+  static readonly VALIDATE_BUSY = 'A connection check is already running for you. Wait for it to finish, then try again.';
+  /** A connection check (listing, sampling) that takes longer is stopped. */
+  static VALIDATE_DEADLINE_MS = 120_000;
+  static readonly VALIDATE_TOO_SLOW =
+    'The check took longer than 2 minutes and was stopped. Try again, or sample fewer documents per collection.';
+  static readonly CANCEL_POLL_MS = 2000;
+  static STOP_GRACE_MS = 30_000;
+  /** Owner decision 3: wall time 8 h. */
+  static readonly JOB_TIMEOUT_MS = 8 * 60 * 60 * 1000;
+  /** A read that fails mid-copy is retried this often (a new connection, from the last `_id`). */
+  static READ_RETRIES = 3;
+  static RETRY_BASE_MS = 2000;
+  static readonly SWITCHED_OFF =
+    'MongoDB migrations are switched off on this server, so this migration did not start and nothing was copied.';
+  static readonly LOCK_LOST =
+    'The migration lost its team lock (another start took it), so it stopped before copying anything. Start it again.';
+  static readonly STRATEGY = 'MongoDB find by _id';
+
+  constructor(
+    private readonly projectsService: ProjectsService,
+    private readonly prisma: PrismaService,
+    private readonly activity: ProjectActivityService,
+    @InjectQueue(IMPORT_QUEUE) private readonly queue: Queue,
+    @Optional() private readonly redis?: RedisService,
+  ) {}
+
+  protected get sourceDialer(): SafeDialer {
+    this.dialer ??= new SafeDialer({ warn: (m) => this.logger.warn(m) });
+    return this.dialer;
+  }
+
+  // ── Switch, membership, budgets ──────────────────────────
+
+  /** Whether the MongoDB source is switched on for this team (MIGRATION_SOURCE_MONGODB; a plan gate later). */
+  async enabled(teamId: string, userId: string): Promise<boolean> {
+    return migrationFeatureGate().isEnabled({ kind: 'source', source: 'mongodb' }, { teamId, userId });
+  }
+
+  private async assertEnabled(teamId: string, userId: string, route: string): Promise<void> {
+    if (!(await this.enabled(teamId, userId))) throw new NotFoundException(`Cannot POST ${route}`);
+  }
+
+  private async assertMember(teamId: string, userId: string): Promise<void> {
+    const member = await this.prisma.teamMember.findUnique({ where: { teamId_userId: { teamId, userId } } });
+    if (!member) throw new NotFoundException('Team not found');
+  }
+
+  private redisClient(): RedisLike {
+    if (!this.redis) throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+    return this.redis.getClient() as unknown as RedisLike;
+  }
+
+  /** Counters fail closed: without Redis no source is dialled. */
+  private async count(key: string, windowS: number): Promise<number> {
+    try {
+      return Number(await this.redisClient().eval(COUNT_HIT, 1, key, String(windowS)));
+    } catch {
+      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+    }
+  }
+
+  private async assertTargetBudget(teamId: string, creds: MongoCredentials): Promise<void> {
+    let ok: unknown;
+    try {
+      ok = await this.redisClient().eval(
+        ADD_DISTINCT_TARGET,
+        1,
+        `rl:mongodb-targets:team:${teamId}`,
+        primaryHostKey(creds).slice(0, 512),
+        String(MongoMigrationService.TARGET_WINDOW_S),
+        String(MongoMigrationService.TARGET_TEAM_MAX),
+      );
+    } catch {
+      throw new ServiceUnavailableException('The connection cannot be checked right now. Try again shortly.');
+    }
+    if (Number(ok) !== 1) throw new HttpException(MongoMigrationService.TARGETS_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+  }
+
+  private takeSessionSlot(message: string): () => void {
+    if (MongoMigrationService.sessionsInFlight >= MongoMigrationService.MAX_CONCURRENT_SESSIONS) {
+      throw new ServiceUnavailableException(message);
+    }
+    MongoMigrationService.sessionsInFlight++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      MongoMigrationService.sessionsInFlight--;
+    };
+  }
+
+  /**
+   * The largest source this team may migrate: the database size of its plan as the `plans` table holds it (the
+   * new project cannot hold more), capped by MIGRATION_MONGODB_MAX_SOURCE_BYTES (default 50 GiB). Null: no limit.
+   */
+  async maxSourceBytes(teamId: string): Promise<number | null> {
+    let planLimit: number | null = null;
+    try {
+      const sub = await this.prisma.subscription.findUnique({ where: { teamId }, include: { plan: true } });
+      const plan = sub?.plan ?? (await this.prisma.plan.findUnique({ where: { name: 'free' } }));
+      const raw = plan?.maxDbSizeBytes;
+      planLimit = raw === null || raw === undefined ? null : Number(raw);
+    } catch (err: any) {
+      this.logger.warn(`Could not read the plan of team ${teamId} for the migration limit: ${err?.message}`);
+    }
+    const cap = mongoEnvSourceCap();
+    if (planLimit === null) return cap;
+    if (cap === null) return planLimit;
+    return Math.min(planLimit, cap);
+  }
+
+  private parseCredentials(dto: ValidateMongoDto | StartMongoDto): MongoCredentials {
+    try {
+      return mongoCredentialsFromInput(dto);
+    } catch (err) {
+      if (err instanceof MongoCredentialsError) throw new BadRequestException(err.message);
+      throw err;
+    }
+  }
+
+  /** Our log only: the code of a source failure and the driver's text, scrubbed of the password. */
+  private logFailure(what: string, err: unknown, secrets: string[]): void {
+    const code = err instanceof SourceError ? err.code : 'error';
+    const raw = (err as { cause?: unknown })?.cause ?? err;
+    this.logger.warn(`${what}: ${code}: ${redactSecrets(String((raw as Error)?.message ?? raw), secrets)}`);
+  }
+
+  private async openSession(creds: MongoCredentials): Promise<MongoSession> {
+    return new MongoSource(this.sourceOptions).open(creds, this.sourceDialer);
+  }
+
+  // ── Validate ─────────────────────────────────────────────
+
+  async validate(dto: ValidateMongoDto, userId: string) {
+    if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
+    await this.assertMember(dto.teamId, userId);
+    await this.assertEnabled(dto.teamId, userId, '/projects/migrate/mongodb/validate');
+    const creds = this.parseCredentials(dto);
+    const users = MongoMigrationService.validatingUsers;
+    if (users.has(userId)) throw new HttpException(MongoMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
+    const release = this.takeSessionSlot('The connection cannot be checked right now. Try again shortly.');
+    users.add(userId);
+    try {
+      if ((await this.count(`rl:mongodb-validate:user:${userId}`, MongoMigrationService.VALIDATE_WINDOW_S)) > MongoMigrationService.VALIDATE_USER_MAX) {
+        throw new HttpException(MongoMigrationService.VALIDATE_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+      }
+      await this.assertTargetBudget(dto.teamId, creds);
+      return await this.validateInSlot(dto, creds);
+    } finally {
+      users.delete(userId);
+      release();
+    }
+  }
+
+  private async validateInSlot(dto: ValidateMongoDto, creds: MongoCredentials) {
+    let session: MongoSession | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timedOut = false;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        reject(new HttpException(MongoMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT));
+      }, MongoMigrationService.VALIDATE_DEADLINE_MS);
+    });
+    const work = (async () => {
+      session = await this.openSession(creds);
+      if (timedOut) return null;
+      const s: MongoSession = session;
+      const summary = await s.summary();
+      const catalog = await s.introspect();
+      const proposal = await s.propose({ sampleSize: dto.sampleSize });
+      const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
+      return { summary, catalog, proposal, maxSourceBytes };
+    })();
+    work.catch(() => undefined);
+    try {
+      const got = await Promise.race([work, deadline]);
+      if (!got) throw new HttpException(MongoMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+      const { summary, catalog, proposal, maxSourceBytes } = got;
+      const warnings = this.sourceWarnings(creds);
+      const tooLarge = maxSourceBytes !== null && summary.bytes !== null && summary.bytes > maxSourceBytes;
+      if (tooLarge) {
+        warnings.push(
+          `The source database holds ${formatBytes(summary.bytes!)}; this team can migrate up to ${formatBytes(maxSourceBytes!)}. Untick collections, or move to a larger plan.`,
+        );
+      }
+      return {
+        valid: true as const,
+        host: describeMongoCredentials(creds).replace(/\/[^/]*$/, '').replace(/^[^@]*@/, ''),
+        database: summary.database,
+        user: creds.username,
+        member: summary.member,
+        kind: summary.kind,
+        version: summary.version,
+        sizeBytes: summary.bytes,
+        maxSourceBytes,
+        tooLarge,
+        collectionCount: catalog.units.length,
+        estimatedDocuments: summary.counts.rows,
+        collections: catalog.units.map((u) => ({
+          unit: u.name,
+          kind: 'collection' as const,
+          estimatedRows: u.estimatedRows,
+          estimatedBytes: u.estimatedBytes,
+        })),
+        proposal,
+        canWrite: summary.canWrite,
+        ...(summary.canWrite ? { writeWarning: MONGO_WRITE_ACCESS_WARNING } : {}),
+        warnings,
+        tls: { verified: creds.tls.trustCertificate !== true },
+      };
+    } catch (err) {
+      this.logFailure(`MongoDB validate for ${describeMongoCredentials(creds)}`, err, [creds.password]);
+      if (err instanceof HttpException) throw err;
+      throw new BadRequestException(err instanceof SourceError ? err.message : classifyMongoError(err).message);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      // Closing the client also ends a check that ran past its deadline; a connection still being opened is
+      // closed when it lands.
+      const close = () => (session as MongoSession | null)?.close().catch(() => undefined);
+      void work.then(close, close);
+      await close();
+    }
+  }
+
+  private sourceWarnings(creds: MongoCredentials): string[] {
+    const out: string[] = [];
+    if (creds.tls.trustCertificate === true) {
+      out.push('The connection is encrypted, but the certificate was not verified because you chose to trust it.');
+    }
+    return out;
+  }
+
+  // ── Start ────────────────────────────────────────────────
+
+  private parseProposal(raw: unknown): ApprovedMongoProposal {
+    try {
+      return parseApprovedDocumentProposal(raw, MONGODB_PROPOSAL_RULES);
+    } catch (err) {
+      if (err instanceof ProposalError) throw new BadRequestException(err.message);
+      throw err;
+    }
+  }
+
+  async start(dto: StartMongoDto, userId: string) {
+    if (!userId) throw new ForbiddenException('A migration can only be started by a signed-in user');
+    await this.assertMember(dto.teamId, userId);
+    await this.assertEnabled(dto.teamId, userId, '/projects/migrate/mongodb');
+    const creds = this.parseCredentials(dto);
+    const proposal = this.parseProposal(dto.proposal);
+    const release = this.takeSessionSlot('The migration cannot be started right now. Try again shortly.');
+    try {
+      if ((await this.count(`rl:mongodb-start:user:${userId}`, MongoMigrationService.START_WINDOW_S)) > MongoMigrationService.START_USER_MAX
+        || (await this.count(`rl:mongodb-start:team:${dto.teamId}`, MongoMigrationService.START_WINDOW_S)) > MongoMigrationService.START_TEAM_MAX) {
+        throw new HttpException(MongoMigrationService.START_LIMITED, HttpStatus.TOO_MANY_REQUESTS);
+      }
+      await this.assertTargetBudget(dto.teamId, creds);
+      // The team lock as the other sources take it (mongodb-run-keys.ts; to become the common lock).
+      const lockToken = await this.acquireTeamLock(dto.teamId);
+      try {
+        return await this.startLocked(dto, userId, creds, proposal, lockToken);
+      } catch (err) {
+        await releaseMongoTeamLock(this.redis?.getClient() as unknown as RedisLike, dto.teamId, lockToken);
+        throw err;
+      }
+    } finally {
+      release();
+    }
+  }
+
+  /** One migration per team (owner decision 3), as the other sources do it: SET NX, a stale lock taken over. */
+  private async acquireTeamLock(teamId: string): Promise<string> {
+    const busy = () => new ConflictException('A MongoDB migration is already running for this team. Wait for it to finish.');
+    const client = this.redisClient();
+    const key = mongodbTeamLockKey(teamId);
+    const token = randomUUID();
+    try {
+      const got = await client.set(key, token, 'EX', MONGODB_TEAM_LOCK_SETUP_TTL_S, 'NX');
+      if (got === 'OK') return token;
+      const held = await client.get(key);
+      const jobId = held?.split(':')[1];
+      if (held && jobId) {
+        const job = await this.queue.getJob(jobId);
+        const state = job ? await job.getState() : 'missing';
+        const finished = state === 'completed' || state === 'failed';
+        const stopping = finished && Date.now() - Number(job?.finishedOn ?? 0) < MongoMigrationService.STOP_GRACE_MS + 7_000;
+        if ((finished && !stopping) || state === 'unknown' || state === 'missing') {
+          const replaced = await client.eval(REPLACE_IF_EQUAL, 1, key, held, token, MONGODB_TEAM_LOCK_SETUP_TTL_S);
+          if (Number(replaced) === 1) return token;
+        }
+      }
+    } catch (err) {
+      if (err instanceof HttpException) throw err;
+      throw new ServiceUnavailableException('The migration cannot be started right now. Try again shortly.');
+    }
+    throw busy();
+  }
+
+  private async startLocked(dto: StartMongoDto, userId: string, creds: MongoCredentials, proposal: ApprovedMongoProposal, lockToken: string) {
+    // Connect and measure before anything is created: bad credentials or a source over the limit leave no project.
+    const maxSourceBytes = await this.maxSourceBytes(dto.teamId);
+    let session: MongoSession | null = null;
+    try {
+      session = await this.openSession(creds);
+      const catalog = await session.introspect();
+      const byName = new Map(catalog.units.map((u) => [u.name, u]));
+      const missing = proposal.units.filter((u) => !byName.has(u.source));
+      if (missing.length === proposal.units.length) {
+        throw new BadRequestException('None of the approved collections exist at the source any more. Test the connection again.');
+      }
+      const bytes = proposal.units.reduce((n, u) => n + (byName.get(u.source)?.estimatedBytes ?? 0), 0);
+      if (maxSourceBytes !== null && bytes > maxSourceBytes) {
+        throw new BadRequestException(
+          `The approved collections hold ${formatBytes(bytes)}; this team can migrate up to ${formatBytes(maxSourceBytes)}. Untick collections, or move to a larger plan.`,
+        );
+      }
+    } catch (err) {
+      this.logFailure(`MongoDB start for ${describeMongoCredentials(creds)}`, err, [creds.password]);
+      if (err instanceof HttpException) throw err;
+      throw new BadRequestException(err instanceof SourceError ? err.message : MONGO_ERROR_MESSAGES.unreachable);
+    } finally {
+      await session?.close().catch(() => undefined);
+    }
+
+    const project = await this.projectsService.create({ name: dto.name, teamId: dto.teamId }, userId, 'MONGODB');
+    const data: MongoJobData = {
+      kind: 'mongodb',
+      projectId: project.id,
+      projectName: project.name,
+      userId,
+      teamId: dto.teamId,
+      sourceLabel: describeMongoCredentials(creds),
+      source: encryptRequired(serializeMongoCredentials(creds)),
+      dbHost: project.dbHost,
+      dbPort: project.dbPort,
+      dbUser: project.dbUser,
+      dbPassword: encryptRequired(project.dbPassword),
+      dbName: project.dbName,
+      preserveProjectOnCancel: false,
+      proposal,
+      maxSourceBytes,
+      lockToken,
+    };
+    const job = await this.queue.add(MONGODB_JOB_NAME, data, {
+      attempts: 1,
+      removeOnComplete: { age: 3600 },
+      removeOnFail: { age: 7200 },
+    });
+    let named: unknown;
+    try {
+      named = await this.redisClient().eval(
+        REPLACE_IF_EQUAL,
+        1,
+        mongodbTeamLockKey(dto.teamId),
+        lockToken,
+        `${lockToken}:${String(job.id)}`,
+        MONGODB_TEAM_LOCK_TTL_S,
+      );
+    } catch {
+      named = null;
+    }
+    if (named !== null && Number(named) === 0) {
+      await job.remove().catch(() => undefined);
+      await this.projectsService.forceDelete(project.id).catch((err: any) => {
+        this.logger.error(`Could not remove project ${project.id} after its MongoDB start lost the team lock: ${err?.message}`);
+      });
+      throw new ConflictException('The migration could not hold its team lock, so it was not started. Start it again.');
+    }
+    this.logger.log(`MongoDB migration job ${job.id} enqueued for project ${project.id} (${proposal.units.length} collection(s))`);
+    return { jobId: job.id, project: { id: project.id, name: project.name, slug: project.slug }, reimport: false };
+  }
+
+  // ── Run (called by the import processor) ─────────────────
+
+  private cancelWatcher(
+    job: { id?: string | number | null; getState?: () => Promise<string> },
+    local: () => boolean,
+  ): { isCancelled: () => boolean; ended: () => boolean; stop: () => void } {
+    let remote = false;
+    let ended = false;
+    let busy = false;
+    const jobId = String(job.id);
+    const client = this.redis?.getClient() as unknown as RedisLike | undefined;
+    const check = async () => {
+      if (client && (await client.get(mongodbCancelKey(jobId)))) return true;
+      if (typeof job.getState === 'function') {
+        const state = await job.getState();
+        if (state === 'failed' || state === 'completed' || state === 'unknown') {
+          ended = true;
+          return true;
+        }
+      }
+      return false;
+    };
+    const timer =
+      client || typeof job.getState === 'function'
+        ? setInterval(() => {
+            if (busy || remote) return;
+            busy = true;
+            check()
+              .then((stop) => {
+                if (stop) remote = true;
+              })
+              .catch(() => undefined)
+              .finally(() => {
+                busy = false;
+              });
+          }, MongoMigrationService.CANCEL_POLL_MS)
+        : null;
+    timer?.unref?.();
+    return { isCancelled: () => remote || local(), ended: () => ended, stop: () => timer && clearInterval(timer) };
+  }
+
+  async process(job: Job<MongoJobData>, isCancelledLocal: () => boolean): Promise<ImportProgress> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        stopped = true;
+        reject(new Error('Migration timed out after 8 hours'));
+      }, MongoMigrationService.JOB_TIMEOUT_MS);
+    });
+    const secrets: string[] = [];
+    const clean = (t: string) => redactSecrets(t, secrets);
+    const watcher = this.cancelWatcher(job, isCancelledLocal);
+    const isCancelled = () => stopped || watcher.isCancelled();
+    const client = this.redis?.getClient() as unknown as RedisLike | undefined;
+    let running: Promise<ImportProgress> | null = null;
+    try {
+      if (!(await this.enabled(job.data.teamId, job.data.userId))) throw new Error(MongoMigrationService.SWITCHED_OFF);
+      const early = await client?.get(mongodbCancelKey(String(job.id))).catch(() => null);
+      if (early) throw new MigrationCancelledError();
+      if (job.data.lockToken && client) {
+        const extended = await client
+          .eval(EXTEND_IF_OWNER, 1, mongodbTeamLockKey(job.data.teamId), job.data.lockToken, MONGODB_TEAM_LOCK_TTL_S)
+          .catch(() => null);
+        if (extended !== null && Number(extended) === 0) throw new Error(MongoMigrationService.LOCK_LOST);
+      }
+      running = this.run(job, isCancelled, secrets);
+      return await Promise.race([running, timeout]);
+    } catch (caught: any) {
+      const { projectId, userId } = job.data;
+      const err =
+        caught instanceof MigrationCancelledError && watcher.ended()
+          ? new Error('The migration was stopped because its job was no longer active (failed by the queue monitor). Start it again.')
+          : caught;
+      if (err instanceof MigrationCancelledError) {
+        await job.updateProgress({ step: 'failed', detail: 'Migration cancelled by user', percent: 0, error: 'Cancelled' } satisfies ImportJobProgress).catch(() => undefined);
+        await this.activity.append(projectId, {
+          userId,
+          kind: ProjectActivityKind.MONGODB_MIGRATION_CANCELLED,
+          title: 'MongoDB migration cancelled',
+          detail: 'The migration was cancelled before completion. The new project and the documents copied into it are deleted.',
+        });
+        throw err;
+      }
+      const message = clean(String(err?.message ?? err));
+      this.logger.error(`[Job ${String(job.id)}] MongoDB migration failed: ${message}`);
+      await this.activity.append(projectId, {
+        userId,
+        kind: ProjectActivityKind.MONGODB_MIGRATION_FAILED,
+        title: 'MongoDB migration failed',
+        detail: message.slice(0, 2000),
+      });
+      const out = new Error(message);
+      out.stack = undefined;
+      throw out;
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      stopped = true;
+      if (running) {
+        let grace: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          running.catch(() => undefined),
+          new Promise<void>((r) => {
+            grace = setTimeout(r, MongoMigrationService.STOP_GRACE_MS);
+          }),
+        ]);
+        if (grace !== undefined) clearTimeout(grace);
+      }
+      watcher.stop();
+      await releaseMongoTeamLock(this.redis?.getClient() as unknown as RedisLike, job.data.teamId, job.data.lockToken);
+      try {
+        await job.updateData({ ...job.data, source: '', dbPassword: '' });
+      } catch (err: any) {
+        this.logger.warn(`[Job ${String(job.id)}] Could not clear the source credentials from the job: ${clean(String(err?.message))}`);
+      }
+    }
+  }
+
+  private async run(job: Job<MongoJobData>, isCancelled: () => boolean, secrets: string[]): Promise<ImportProgress> {
+    const d = job.data;
+    const sealed = unseal(d.source);
+    const dbPassword = unseal(d.dbPassword);
+    if (!sealed) throw new Error('The source credentials are no longer on this job. Start the migration again.');
+    const creds = deserializeMongoCredentials(sealed);
+    secrets.push(creds.password, dbPassword);
+    const checkCancelled = () => {
+      if (isCancelled()) throw new MigrationCancelledError();
+    };
+    const STRATEGY = MongoMigrationService.STRATEGY;
+    const progress: ImportProgress = {
+      database: { tables: 0, rows: 0, failedTables: [] },
+      auth: { users: 0, skipped: 0 },
+      storage: { buckets: 0, objects: 0 },
+      warnings: [],
+      tables: [],
+    };
+    if (d.proposal.skipped.length) {
+      recordNotMigrated(progress, { kind: 'collection', count: d.proposal.skipped.length, reason: 'Not selected for this migration.', ids: d.proposal.skipped });
+    }
+    const report = async (detail: string, percent: number, step: ImportJobProgress['step'] = 'database') => {
+      checkCancelled();
+      progress.warnings = progress.warnings.map((w) => redactSecrets(w, secrets));
+      await job.updateProgress({ step, detail, percent, progress, strategy: STRATEGY } satisfies ImportJobProgress);
+    };
+
+    await report('Connecting to the source...', 2);
+    const connect = async (): Promise<MongoSession> => {
+      try {
+        return await this.openSession(creds);
+      } catch (err) {
+        this.logFailure(`[Job ${String(job.id)}] MongoDB connect`, err, secrets);
+        throw new Error(err instanceof SourceError ? err.message : MONGO_ERROR_MESSAGES.unreachable);
+      }
+    };
+    let session = await connect();
+    const pool = this.targetPool(d, dbPassword);
+    const target = new DocumentTarget(pool);
+    const written = new Set<string>();
+
+    try {
+      const catalog = await session.introspect();
+      for (const entry of catalog.notMigrated) recordNotMigrated(progress, { ...entry });
+      const byName = new Map(catalog.units.map((u) => [u.name, u]));
+      const units = d.proposal.units.filter((u) => byName.has(u.source));
+      const gone = d.proposal.units.filter((u) => !byName.has(u.source)).map((u) => u.source);
+      if (gone.length) {
+        progress.warnings.push(`${gone.length} approved collection(s) no longer exist at the source: ${gone.slice(0, 10).join(', ')}.`);
+      }
+      const totalBytes = units.reduce((n, u) => n + (byName.get(u.source)?.estimatedBytes ?? 0), 0);
+      if (d.maxSourceBytes !== null && totalBytes > d.maxSourceBytes) {
+        throw new Error(`The approved collections hold ${formatBytes(totalBytes)}; this team can migrate up to ${formatBytes(d.maxSourceBytes)}.`);
+      }
+      const expected = units.reduce((n, u) => n + (byName.get(u.source)?.estimatedRows ?? 0), 0);
+      let done = 0;
+      const percent = () => (expected > 0 ? Math.min(94, 5 + Math.floor((done / expected) * 89)) : 50);
+      // What JSON reads can be larger than the collections on disk; twice the limit is the backstop for the run.
+      const streamCap = d.maxSourceBytes !== null ? d.maxSourceBytes * 2 : null;
+      let streamed = 0;
+
+      for (const [i, unit] of units.entries()) {
+        checkCancelled();
+        await report(`Collection ${i + 1} of ${units.length}: ${unit.source} → ${unit.target}`, percent());
+        let ensured: { created: boolean; clash?: string };
+        try {
+          ensured = await target.ensureCollection(unit.target);
+        } catch (err: any) {
+          if (isDatabaseUnavailable(err)) throw err;
+          this.logger.warn(`[Job ${String(job.id)}] collection ${unit.target} not created: ${redactSecrets(String(err?.message), secrets)}`);
+          progress.database.failedTables.push(unit.target);
+          recordNotMigrated(progress, { kind: 'collection', name: unit.source, count: 1, reason: `The collection "${unit.target}" could not be created in the project, so it was not written.` });
+          progress.tables!.push(this.reconciliation(unit.target, null, 0, null, 'Not written: the collection could not be created'));
+          continue;
+        }
+        if (ensured.clash) {
+          progress.database.failedTables.push(unit.target);
+          recordNotMigrated(progress, {
+            kind: 'collection',
+            name: unit.source,
+            count: 1,
+            reason: `A table named "${unit.target}" already exists in the project, so the collection was not written.`,
+          });
+          progress.tables!.push(this.reconciliation(unit.target, null, 0, null, 'Not written: a table has this name'));
+          continue;
+        }
+        written.add(unit.target);
+
+        let read = 0;
+        let imported = 0;
+        let skipped = 0;
+        let bigNumbers = 0;
+        let badDates = 0;
+        let after: string | undefined;
+        let retries = 0;
+        const handle = async (page: MongoPage) => {
+          checkCancelled();
+          const records: DocumentRecord[] = [];
+          for (const { doc, size } of page.documents) {
+            read++;
+            done++;
+            streamed += size;
+            const id = doc._id;
+            const sid = displayId(id);
+            if (id === undefined) {
+              skipped++;
+              recordNotMigrated(progress, { kind: 'document', name: unit.target, count: 1, reason: 'The document has no _id; skipped.' });
+              continue;
+            }
+            if (size > OVERSIZED_BSON_BYTES) {
+              skipped++;
+              recordNotMigrated(progress, { kind: 'document', name: unit.target, count: 1, reason: 'Document is larger than the 1024 KB the document store holds; skipped.', ids: [sid] });
+              continue;
+            }
+            const issues: MongoMappingIssue[] = [];
+            const data = mongoDocumentToJson(doc, issues);
+            for (const issue of issues) {
+              if (issue.kind === 'long' || issue.kind === 'double') bigNumbers++;
+              else if (issue.kind === 'date') badDates++;
+              else {
+                recordNotMigrated(progress, {
+                  kind: 'field',
+                  name: unit.target,
+                  count: 1,
+                  reason: `Values of the BSON type "${String(issue.type).slice(0, 40)}" are not supported and were left out of the document.`,
+                  ids: [sid],
+                });
+              }
+            }
+            records.push({ id: rowIdFor(d.projectId, creds.database, unit.source, id), sourceId: sid, data, createdAt: createdAtOf(id) });
+          }
+          if (records.length) {
+            const res = await target.insertMany(unit.target, records);
+            imported += res.written;
+            skipped += res.skipped.length;
+            progress.database.rows += res.written;
+            for (const s of res.skipped) {
+              recordNotMigrated(progress, { kind: 'document', name: unit.target, count: 1, reason: `${s.reason}; skipped.`, ids: [s.sourceId] });
+            }
+          }
+          after = page.cursor;
+          retries = 0;
+          if (streamCap !== null && streamed > streamCap) {
+            throw new Error(`The copy passed the size this team can migrate (${formatBytes(d.maxSourceBytes ?? 0)}) and was stopped.`);
+          }
+          await report(`${unit.source}: ${imported.toLocaleString('en-US')} document(s) copied`, percent());
+        };
+
+        // Read errors (a member that went away, a timeout) reconnect and continue after the last _id written.
+        for (;;) {
+          const pages = session.pages(unit.source, after !== undefined ? { after } : {})[Symbol.asyncIterator]();
+          let readError: unknown = null;
+          for (;;) {
+            let next: IteratorResult<MongoPage>;
+            try {
+              next = await pages.next();
+            } catch (err) {
+              readError = err;
+              break;
+            }
+            if (next.done) break;
+            await handle(next.value);
+          }
+          if (!readError) break;
+          checkCancelled();
+          this.logFailure(`[Job ${String(job.id)}] MongoDB read of ${unit.source}`, readError, secrets);
+          if (++retries > MongoMigrationService.READ_RETRIES) {
+            throw new Error(`Reading the collection ${unit.source} failed ${MongoMigrationService.READ_RETRIES + 1} times, so the migration stopped. ${MONGO_ERROR_MESSAGES.unreachable}`);
+          }
+          await new Promise((r) => setTimeout(r, MongoMigrationService.RETRY_BASE_MS * 2 ** (retries - 1)));
+          checkCancelled();
+          await session.close().catch(() => undefined);
+          session = await connect();
+        }
+
+        if (bigNumbers) {
+          progress.warnings.push(`${unit.target}: ${bigNumbers} number(s) beyond what JSON holds exactly (integers past 2^53, NaN or Infinity) were kept as text.`);
+        }
+        if (badDates) progress.warnings.push(`${unit.target}: ${badDates} date(s) that are not valid were written as null.`);
+
+        // Indexes after the documents (a faster load), as field indexes of the collection API.
+        const plan = await session.indexPlan(unit.source, unit.target).catch(() => ({ create: [], notMigrated: [] }));
+        for (const ix of plan.create) {
+          checkCancelled();
+          try {
+            const made = await target.ensureIndex(unit.target, ix.paths);
+            if (!made.ok) recordNotMigrated(progress, { kind: 'index', name: unit.target, count: 1, reason: 'The index could not be created in basefyio.', ids: [ix.source] });
+          } catch (err: any) {
+            if (isDatabaseUnavailable(err)) throw err;
+            this.logger.warn(`[Job ${String(job.id)}] index ${ix.source} on ${unit.target} not created: ${redactSecrets(String(err?.message), secrets)}`);
+            progress.warnings.push(`${unit.target}: the index ${ix.source} could not be created.`);
+          }
+        }
+        for (const e of plan.notMigrated) recordNotMigrated(progress, { ...e });
+        progress.database.tables++;
+
+        const destinationRows = await target.countWith(unit.target, MONGO_ID_FIELD).catch(() => null);
+        progress.tables!.push(
+          this.reconciliation(unit.target, read, imported, destinationRows, skipped ? `${skipped} document(s) skipped, listed under Not migrated` : undefined),
+        );
+      }
+
+      const rowsInTarget = progress.tables!.reduce((n, t) => n + (t.destinationRows ?? 0), 0);
+      progress.verification = {
+        tablesInTarget: written.size,
+        rowsInTarget,
+        emptyTables: progress.tables!.filter((t) => t.destinationRows === 0).map((t) => t.table),
+        matchesReported: progress.tables!.every((t) => !t.rowCountMismatch),
+        checkedAt: new Date().toISOString(),
+      };
+    } finally {
+      await session.close().catch(() => undefined);
+      await pool.end().catch(() => undefined);
+    }
+
+    progress.warnings = progress.warnings.map((w) => redactSecrets(w, secrets));
+    await this.persistLog(d.projectId, progress);
+    await this.activity.append(d.projectId, {
+      userId: d.userId,
+      kind: ProjectActivityKind.MONGODB_MIGRATION_COMPLETED,
+      title: 'MongoDB migration completed',
+      detail: `${progress.database.rows} document(s) in ${progress.database.tables} collection(s).`,
+      metadata: {
+        collections: progress.database.tables,
+        documents: progress.database.rows,
+        notMigrated: progress.notMigrated?.reduce((n, e) => n + e.count, 0) ?? 0,
+        source: d.sourceLabel,
+      },
+    });
+    await job.updateProgress({ step: 'completed', detail: 'Migration complete', percent: 100, progress, strategy: STRATEGY } satisfies ImportJobProgress);
+    this.logger.log(`MongoDB job ${String(job.id)} complete: ${progress.database.rows} documents in ${progress.database.tables} collections`);
+    return progress;
+  }
+
+  /** The project database the documents go into, as the project's own user. */
+  protected targetPool(d: MongoJobData, password: string): PoolLike & { end(): Promise<void> } {
+    const pool = new Pool({
+      host: d.dbHost,
+      port: d.dbPort,
+      user: d.dbUser,
+      password,
+      database: d.dbName,
+      ssl: platformPgSsl(d.dbHost),
+      max: 2,
+      connectionTimeoutMillis: 15_000,
+      statement_timeout: 120_000,
+    });
+    pool.on('error', () => undefined);
+    return pool as unknown as PoolLike & { end(): Promise<void> };
+  }
+
+  private reconciliation(
+    table: string,
+    sourceRows: number | null,
+    importedRows: number,
+    destinationRows: number | null,
+    note?: string,
+  ): TableReconciliation {
+    return {
+      table,
+      sourceRows,
+      importedRows,
+      destinationRows,
+      rowCountMismatch: sourceRows !== null && destinationRows !== null && sourceRows !== destinationRows,
+      // Every document was read, so the source count is exact.
+      sourceCountMethod: sourceRows === null ? 'unavailable' : 'direct',
+      primaryKey: 'present',
+      strategy: MongoMigrationService.STRATEGY,
+      ...(note ? { note } : {}),
+    };
+  }
+
+  /** The report the project overview reads (the same column as the other imports, marked with its source). */
+  private async persistLog(projectId: string, progress: ImportProgress): Promise<void> {
+    const payload = {
+      source: 'mongodb',
+      database: progress.database,
+      auth: progress.auth,
+      storage: progress.storage,
+      warnings: progress.warnings,
+      ...(progress.tables ? { tables: progress.tables } : {}),
+      ...(progress.verification ? { verification: progress.verification } : {}),
+      ...(progress.notMigrated?.length ? { notMigrated: progress.notMigrated } : {}),
+      completedAt: new Date().toISOString(),
+    } as unknown as Prisma.InputJsonValue;
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await this.prisma.project.update({ where: { id: projectId }, data: { supabaseImportLog: payload } });
+        return;
+      } catch (err: any) {
+        this.logger.warn(`Could not persist the migration log for ${projectId} (attempt ${attempt}/3): ${err?.message}`);
+        if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 1000));
+      }
+    }
+  }
+}
