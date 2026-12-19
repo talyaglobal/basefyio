@@ -52,3 +52,36 @@ export function collectionTableStatements(name: string): string[] {
     `CREATE POLICY "service_role_all" ON ${qualified} FOR ALL TO service_role USING (true) WITH CHECK (true)`,
   ];
 }
+
+/** Segments a nested index path may have (`a.b.c`). */
+export const MAX_INDEX_PATH_DEPTH = 8;
+const INDEX_SEGMENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
+export type CollectionFieldIndex =
+  | { ok: true; name: string; sql: string }
+  | { ok: false; reason: 'invalid' | 'too-long'; path?: string };
+
+/**
+ * The field index the collection API makes (`POST …/collections/:name/indexes`), for one field path or, for a
+ * migration, several (a compound index): `idx_<collection>_<a$b>` on the same expressions the filters use
+ * (`data->>'a'`, `data #>> '{a,b}'`), so the planner can use it, and so the dashboard lists it and may remove it.
+ * Paths of a compound index are joined with "$$" ("$" never occurs in a segment). Plain, never unique: the
+ * collection API does not offer unique indexes (#446).
+ */
+export function collectionFieldIndex(collection: string, paths: readonly string[]): CollectionFieldIndex {
+  if (!paths.length) return { ok: false, reason: 'invalid' };
+  const segmentsOf: string[][] = [];
+  for (const path of paths) {
+    const segments = typeof path === 'string' ? path.split('.') : [];
+    if (segments.length === 0 || segments.length > MAX_INDEX_PATH_DEPTH || !segments.every((s) => INDEX_SEGMENT_RE.test(s))) {
+      return { ok: false, reason: 'invalid', path: String(path) };
+    }
+    segmentsOf.push(segments);
+  }
+  const name = `idx_${collection}_${segmentsOf.map((s) => s.join('$')).join('$$')}`;
+  // One plain field keeps the old behaviour (Postgres shortens a long name); a nested or compound one must fit.
+  const plain = segmentsOf.length === 1 && segmentsOf[0].length === 1;
+  if (!plain && name.length > MAX_IDENTIFIER) return { ok: false, reason: 'too-long' };
+  const expressions = segmentsOf.map((s) => (s.length === 1 ? `(data->>'${s[0]}')` : `(data #>> '{${s.join(',')}}')`));
+  return { ok: true, name, sql: `CREATE INDEX IF NOT EXISTS "${name}" ON ${qualifiedCollection(collection)} (${expressions.join(', ')})` };
+}

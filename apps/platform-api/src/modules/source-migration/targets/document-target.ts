@@ -1,6 +1,12 @@
 import { documentLimitViolation, type DocumentLimit } from '../../data-engine/document-validation';
 import { collectionEnforcesKeys, findUnsafeKey } from '../../projects/collection-key-policy';
-import { COLLECTION_TABLE_SCHEMA, collectionTableStatements, qualifiedCollection } from '../../projects/collection-ddl';
+import {
+  COLLECTION_TABLE_SCHEMA,
+  collectionFieldIndex,
+  collectionTableStatements,
+  qualifiedCollection,
+  type CollectionFieldIndex,
+} from '../../projects/collection-ddl';
 import { collectionNameClash } from '../../projects/name-clash';
 
 /**
@@ -226,6 +232,26 @@ export class DocumentTarget {
       params,
     );
     return res.rowCount ?? rows.length;
+  }
+
+  /**
+   * A field index on one path, or on several (a compound index), made exactly as the collection API makes one
+   * (collection-ddl.ts), so the dashboard lists it. A path the API could not index is returned, not created.
+   */
+  async ensureIndex(collection: string, paths: readonly string[]): Promise<CollectionFieldIndex> {
+    if (!isValidCollectionName(collection)) throw new Error(`Invalid collection name: "${collection}"`);
+    const index = collectionFieldIndex(collection, paths);
+    if (!index.ok) return index;
+    const client = await this.pool.connect();
+    try {
+      // Building an index on a large collection can take longer than the run's statement limit.
+      await client.query('SET statement_timeout = 0');
+      await client.query(index.sql);
+    } finally {
+      await client.query('RESET statement_timeout').catch(() => undefined);
+      client.release();
+    }
+    return index;
   }
 
   /** Documents in the collection that carry `field` (what a migration wrote, not what the project added). */
