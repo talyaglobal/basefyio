@@ -249,10 +249,15 @@ export async function completeChatDetailed(input: CompleteInput): Promise<ChatRe
   };
 }
 
-/** One piece of a streamed completion: text as it arrives, then the token counts the provider reported. */
+/**
+ * One piece of a streamed completion: text as it arrives, and the token counts
+ * the provider reported so far. `complete` says the output count covers all the
+ * text sent before it (false for Claude's message_start, which only knows the input).
+ * The last piece of a finished stream is always a complete usage piece.
+ */
 export type StreamPiece =
   | { type: 'text'; text: string }
-  | { type: 'usage'; inputTokens: number; outputTokens: number };
+  | { type: 'usage'; inputTokens: number; outputTokens: number; complete: boolean };
 
 /**
  * The `data:` payloads of a text/event-stream body, one string per event.
@@ -311,7 +316,7 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
   if (input.provider === 'openai') {
     const res = await completeChatDetailed(input);
     if (res.text) yield { type: 'text', text: res.text };
-    yield { type: 'usage', inputTokens: res.inputTokens, outputTokens: res.outputTokens };
+    yield { type: 'usage', inputTokens: res.inputTokens, outputTokens: res.outputTokens, complete: true };
     return;
   }
   const provider = input.provider;
@@ -332,7 +337,7 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
     throw providerError(provider, undefined, idle.signal.aborted ? 'the request timed out' : (err?.message ?? 'network error'), input.apiKey);
   };
 
-  const request =
+  const request: { url: string; headers: Record<string, string>; body: unknown } =
     provider === 'claude'
       ? {
           url: 'https://api.anthropic.com/v1/messages',
@@ -380,6 +385,8 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
 
     let inputTokens = 0;
     let outputTokens = 0;
+    // The provider accepted the request: the prompt counts as consumed from here, counts still unknown.
+    yield { type: 'usage', inputTokens, outputTokens, complete: false };
     try {
       for await (const raw of sseData(res.body)) {
         bump();
@@ -396,10 +403,15 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
           if (ev?.type === 'message_start') {
             inputTokens = count(ev.message?.usage?.input_tokens);
             outputTokens = count(ev.message?.usage?.output_tokens);
+            // Known from here on even if the stream is stopped: the input was consumed.
+            yield { type: 'usage', inputTokens, outputTokens, complete: false };
           } else if (ev?.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
             yield { type: 'text', text: String(ev.delta.text) };
           } else if (ev?.type === 'message_delta') {
-            if (ev.usage?.output_tokens !== undefined) outputTokens = count(ev.usage.output_tokens);
+            if (ev.usage?.output_tokens !== undefined) {
+              outputTokens = count(ev.usage.output_tokens);
+              yield { type: 'usage', inputTokens, outputTokens, complete: true };
+            }
             if (ev.delta?.stop_reason === 'refusal') {
               throw new AiProviderError(describe('refused', 'claude', undefined, ''), undefined, 'refused');
             }
@@ -418,16 +430,27 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
           if (ev?.usageMetadata) {
             inputTokens = count(ev.usageMetadata.promptTokenCount);
             outputTokens = count(ev.usageMetadata.candidatesTokenCount) + count(ev.usageMetadata.thoughtsTokenCount);
+            yield { type: 'usage', inputTokens, outputTokens, complete: true };
           }
         }
       }
     } catch (err) {
       fail(err);
     }
-    yield { type: 'usage', inputTokens, outputTokens };
+    yield { type: 'usage', inputTokens, outputTokens, complete: true };
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/**
+ * A deliberately high token estimate for text the provider did not count (a
+ * stream stopped before its counts arrived): about 3 characters per token,
+ * where typical English and SQL run at 3.5 to 4, so a stopped reply is not
+ * recorded as cheaper than it was.
+ */
+export function estimateTokens(chars: number): number {
+  return chars > 0 ? Math.ceil(chars / 3) : 0;
 }
 
 /** A one-token call that proves the key works for the provider, used before a key is saved. */

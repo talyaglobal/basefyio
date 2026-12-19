@@ -238,7 +238,7 @@ describe('AiService.streamPrepared', () => {
     }
 
     it.each(['gemini', 'claude'] as const)('streams a %s key piece by piece, with the abort signal', async (provider) => {
-      mockedStream.mockImplementation(() => pieces({ type: 'text', text: 'whole ' }, { type: 'text', text: 'answer' }, { type: 'usage', inputTokens: 3, outputTokens: 2 }));
+      mockedStream.mockImplementation(() => pieces({ type: 'text', text: 'whole ' }, { type: 'text', text: 'answer' }, { type: 'usage', inputTokens: 3, outputTokens: 2, complete: true }));
       const platform = jest.fn();
       const svc = svcWith(platform);
       const ac = new AbortController();
@@ -266,7 +266,7 @@ describe('AiService.streamPrepared', () => {
           yield { type: 'text', text: 'part' } as StreamPiece;
           ac.abort();
           yield { type: 'text', text: 'never shown' } as StreamPiece;
-          yield { type: 'usage', inputTokens: 9, outputTokens: 9 } as StreamPiece;
+          yield { type: 'usage', inputTokens: 9, outputTokens: 9, complete: true } as StreamPiece;
         } finally {
           closed = true;
         }
@@ -323,15 +323,127 @@ describe('AiService.streamPrepared', () => {
 
       it('never meters a project key', async () => {
         const { svc, usage } = usageSvc();
-        mockedStream.mockImplementation(() => pieces({ type: 'text', text: 'answer' }, { type: 'usage', inputTokens: 5, outputTokens: 5 }));
+        mockedStream.mockImplementation(() => pieces({ type: 'text', text: 'answer' }, { type: 'usage', inputTokens: 5, outputTokens: 5, complete: true }));
         await collect(svc.streamPrepared({ ...MODEL, own: { provider: 'claude', apiKey: 'k-own', model: null } as any }, new AbortController().signal));
         expect(usage.record).not.toHaveBeenCalled();
       });
 
+      it('never meters a project key that was stopped mid-way either', async () => {
+        const { svc, usage } = usageSvc();
+        const ac = new AbortController();
+        mockedStream.mockImplementation(async function* () {
+          yield { type: 'usage', inputTokens: 30, outputTokens: 1, complete: false } as StreamPiece;
+          yield { type: 'text', text: 'part' } as StreamPiece;
+          ac.abort();
+          yield { type: 'text', text: 'more' } as StreamPiece;
+        });
+        await collect(svc.streamPrepared({ ...MODEL, own: { provider: 'claude', apiKey: 'k-own', model: null } as any }, ac.signal));
+        expect(usage.record).not.toHaveBeenCalled();
+      });
+
+      const platformClaude = { apiKey: 'sk-ant-platform', model: 'claude-x' };
+
+      it('records a stopped platform Claude stream once: reported input, estimated output, no second record from the final event', async () => {
+        const { svc, usage } = usageSvc();
+        const ac = new AbortController();
+        let finalSent = false;
+        mockedStream.mockImplementation(async function* () {
+          yield { type: 'usage', inputTokens: 0, outputTokens: 0, complete: false } as StreamPiece;
+          yield { type: 'usage', inputTokens: 1200, outputTokens: 1, complete: false } as StreamPiece;
+          yield { type: 'text', text: 'x'.repeat(300) } as StreamPiece;
+          ac.abort();
+          yield { type: 'text', text: 'y'.repeat(30) } as StreamPiece;
+          finalSent = true;
+          yield { type: 'usage', inputTokens: 1200, outputTokens: 500, complete: true } as StreamPiece;
+        });
+        const out = await collect(svc.streamPrepared({ ...metered, platformClaude } as any, ac.signal));
+        expect(out).toEqual([{ type: 'delta', text: 'x'.repeat(300) }, { type: 'aborted' }]);
+        expect(finalSent).toBe(false);
+        expect(usage.record).toHaveBeenCalledTimes(1);
+        // 330 characters received (shown or not) -> 110 tokens at the 3-characters-per-token estimate.
+        expect(usage.record).toHaveBeenCalledWith(
+          expect.objectContaining({ teamId: 't1', provider: 'claude', model: 'claude-x', inputTokens: 1200, outputTokens: 110 }),
+        );
+      });
+
+      it('records a stopped Gemini-style stream with the provider counts it already sent', async () => {
+        const { svc, usage } = usageSvc();
+        const ac = new AbortController();
+        mockedStream.mockImplementation(async function* () {
+          yield { type: 'text', text: 'abc' } as StreamPiece;
+          yield { type: 'usage', inputTokens: 80, outputTokens: 2, complete: true } as StreamPiece;
+          ac.abort();
+          yield { type: 'text', text: 'never' } as StreamPiece;
+        });
+        await collect(svc.streamPrepared({ ...metered, platformClaude } as any, ac.signal));
+        expect(usage.record).toHaveBeenCalledTimes(1);
+        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 80, outputTokens: 2 }));
+      });
+
+      it('records a platform stream that broke mid-way, and nothing when the provider never answered', async () => {
+        const { svc, usage } = usageSvc();
+        mockedStream.mockImplementation(async function* () {
+          yield { type: 'usage', inputTokens: 0, outputTokens: 0, complete: false } as StreamPiece;
+          yield { type: 'text', text: 'abcdef' } as StreamPiece;
+          throw new Error('connection reset');
+        });
+        const metPlatform = { ...metered, platformClaude, messages: [{ role: 'user', content: 'x'.repeat(90) }] } as any;
+        const out = await collect(svc.streamPrepared(metPlatform, new AbortController().signal));
+        expect(out[out.length - 1]).toEqual({ type: 'error', message: 'Error: connection reset' });
+        // No counts from the provider: the prompt (90 chars) and the text (6 chars) are estimated.
+        expect(usage.record).toHaveBeenCalledTimes(1);
+        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 30, outputTokens: 2 }));
+
+        usage.record.mockClear();
+        mockedStream.mockImplementation(async function* () {
+          throw new Error('401 invalid key');
+        });
+        await collect(svc.streamPrepared(metPlatform, new AbortController().signal));
+        expect(usage.record).not.toHaveBeenCalled();
+      });
+
+      it('records a stopped OpenAI platform stream from the prompt and text estimates, once', async () => {
+        const { svc, usage, create } = usageSvc();
+        const ac = new AbortController();
+        create.mockResolvedValue(
+          (async function* () {
+            yield { choices: [{ delta: { content: 'abcdefghi' } }] };
+            ac.abort();
+            throw Object.assign(new Error('Request was aborted.'), { name: 'AbortError' });
+          })(),
+        );
+        const msg = { ...metered, messages: [{ role: 'user', content: 'q'.repeat(60) }] } as any;
+        const out = await collect(svc.streamPrepared(msg, ac.signal));
+        expect(out).toEqual([{ type: 'delta', text: 'abcdefghi' }, { type: 'aborted' }]);
+        expect(usage.record).toHaveBeenCalledTimes(1);
+        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ provider: 'openai', inputTokens: 20, outputTokens: 3 }));
+      });
+
+      it('records a stream stopped by the route (it stops reading) through the generator cleanup', async () => {
+        const { svc, usage, create } = usageSvc();
+        create.mockResolvedValue(
+          (async function* () {
+            yield { choices: [{ delta: { content: 'abc' } }] };
+            yield { choices: [{ delta: { content: 'def' } }] };
+          })(),
+        );
+        const gen = svc.streamPrepared({ ...metered, messages: [{ role: 'user', content: 'q'.repeat(30) }] } as any, new AbortController().signal);
+        expect((await gen.next()).value).toEqual({ type: 'delta', text: 'abc' });
+        await gen.return(undefined);
+        expect(usage.record).toHaveBeenCalledTimes(1);
+        expect(usage.record).toHaveBeenCalledWith(expect.objectContaining({ inputTokens: 10, outputTokens: 1 }));
+      });
+
       it('streams platform Claude and meters it once with the counts Claude reported', async () => {
         const { svc, usage, create } = usageSvc();
-        mockedStream.mockImplementation(() => pieces({ type: 'text', text: 'a' }, { type: 'text', text: 'b' }, { type: 'usage', inputTokens: 40, outputTokens: 2 }));
-        const platformClaude = { apiKey: 'sk-ant-platform', model: 'claude-x' };
+        mockedStream.mockImplementation(() =>
+          pieces(
+            { type: 'usage', inputTokens: 40, outputTokens: 1, complete: false },
+            { type: 'text', text: 'a' },
+            { type: 'text', text: 'b' },
+            { type: 'usage', inputTokens: 40, outputTokens: 2, complete: true },
+          ),
+        );
         const out = await collect(svc.streamPrepared({ ...metered, platformClaude } as any, new AbortController().signal));
         expect(out).toEqual([{ type: 'delta', text: 'a' }, { type: 'delta', text: 'b' }, { type: 'done' }]);
         expect(create).not.toHaveBeenCalled();
