@@ -114,7 +114,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   },
   {
     href: '/dashboard/feedbacks',
-    label: 'Your feedbacks',
+    label: 'Your Feedbacks',
     icon: MessageSquareText,
     isActive: (p) => p.startsWith('/dashboard/feedbacks'),
   },

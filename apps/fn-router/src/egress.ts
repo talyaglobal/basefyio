@@ -300,23 +300,23 @@ export function createEgressProxy(opts: EgressOptions): http.Server {
       if (!hostPortAllowed(host, port, grant.h)) return { ok: false, status: 403, reason: `${net.isIP(host) === 6 ? `[${host}]` : host}:${port} is not granted (grant the exact host:port)` };
     }
     if (net.isIP(host)) {
-      if (!publicAddress(host)) return { ok: false, status: 403, reason: 'address is not public' };
+      if (!publicAddress(host)) return { ok: false, status: 403, reason: `${host} is not a public address` };
       if (tcp) return { ok: true, address: host, port, grant, tcp };
       // A build grant reaches the registry names only, never a bare address (LOW-1).
-      if (grant.b ? !hostAllowed(host, buildHosts) : !hostAllowed(host, grant.h)) return { ok: false, status: 403, reason: 'host is not on the allow-list' };
+      if (grant.b ? !hostAllowed(host, buildHosts) : !hostAllowed(host, grant.h)) return { ok: false, status: 403, reason: `${host} is not on this project's egress allow-list (add it under Functions > Network access)` };
       return { ok: true, address: host, port, grant, tcp };
     }
-    if (!isPlausiblePublicHostname(host) && !testPublic.size) return { ok: false, status: 403, reason: 'host name is not public' };
+    if (!isPlausiblePublicHostname(host) && !testPublic.size) return { ok: false, status: 403, reason: `${host} is not a public host name` };
     const allowed = tcp || (grant.b ? hostAllowed(host, buildHosts) : hostAllowed(host, grant.h));
-    if (!allowed) return { ok: false, status: 403, reason: 'host is not on the allow-list' };
+    if (!allowed) return { ok: false, status: 403, reason: `${host} is not on this project's egress allow-list (add it under Functions > Network access)` };
     let addresses: string[];
     try {
       addresses = await resolve(host);
     } catch {
-      return { ok: false, status: 502, reason: 'host could not be resolved' };
+      return { ok: false, status: 502, reason: `${host} could not be resolved` };
     }
-    if (!addresses.length) return { ok: false, status: 502, reason: 'host could not be resolved' };
-    if (addresses.some((a) => !publicAddress(a))) return { ok: false, status: 403, reason: 'host resolves to a non-public address' };
+    if (!addresses.length) return { ok: false, status: 502, reason: `${host} could not be resolved` };
+    if (addresses.some((a) => !publicAddress(a))) return { ok: false, status: 403, reason: `${host} resolves to a non-public address` };
     return { ok: true, address: addresses[0], port, grant, tcp };
   }
 
