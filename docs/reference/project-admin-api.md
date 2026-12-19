@@ -847,7 +847,8 @@ Copy a PostgreSQL database into a new basefyio project. The source is only read.
 is validated) and `GET /api/projects/migrate/sources` reports `"postgres": false`. Sources from
 PostgreSQL 12 to 17 are supported: the API image carries `pg_dump` 16 and 17, and the schema of a
 source is read with the oldest of them that is at least as new as the source. A source older than 12
-or newer than every `pg_dump` in the image is refused with a message that names the supported range.
+or newer than every `pg_dump` in the image is refused with a message that names the supported range. PostgreSQL 18
+is not supported yet: a PostgreSQL 18 source is refused the same way.
 Only the `public` schema is migrated; validate lists every other schema under `notMigrated` before
 anything starts.
 
