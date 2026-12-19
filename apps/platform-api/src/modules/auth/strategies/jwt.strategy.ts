@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, Optional, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
@@ -6,6 +6,17 @@ import { passportJwtSecret } from 'jwks-rsa';
 import { keycloakJwksFetcher } from '../../../common/auth/keycloak-resilience';
 import { JwtPayload } from '../../../common/decorators/current-user.decorator';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
+import { isPlatformTokenRevoked } from '../../../common/auth/platform-session-revocation';
+
+/** Bound on the revocation lookup: past it the token is admitted (fail open). */
+export const REVOCATION_LOOKUP_TIMEOUT_MS = 200;
+const REVOCATION_WARN_EVERY_MS = 60_000;
+
+/** `PLATFORM_SESSION_REVOCATION_CHECK=off` (or false/0/no) turns the check off; on by default. */
+export function revocationCheckEnabled(raw: string | undefined): boolean {
+  return !['off', 'false', '0', 'no'].includes(String(raw ?? '').trim().toLowerCase());
+}
 
 /**
  * `?access_token=` for the platform JWT, accepted only where a browser
@@ -41,11 +52,16 @@ export function fallbackEmailOf(payload: Record<string, any>, mode: string | und
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  private readonly logger = new Logger('JwtStrategy');
   private readonly emailFallbackMode: string | undefined;
+  private readonly revocationCheck: boolean;
+  private lastRevocationWarnAt = 0;
 
   constructor(
     config: ConfigService,
     private readonly prisma: PrismaService,
+    // Ended sessions (SEC-61); without Redis a token stays valid until it expires.
+    @Optional() private readonly redis?: RedisService,
   ) {
     const keycloakUrl = config.get<string>('keycloak.url');
 
@@ -65,9 +81,40 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       algorithms: ['RS256'],
     });
     this.emailFallbackMode = config.get<string>('JWT_EMAIL_FALLBACK') ?? process.env.JWT_EMAIL_FALLBACK;
+    this.revocationCheck = revocationCheckEnabled(
+      config.get<string>('PLATFORM_SESSION_REVOCATION_CHECK') ?? process.env.PLATFORM_SESSION_REVOCATION_CHECK,
+    );
+  }
+
+  /**
+   * Whether the token belongs to a session the API ended (password change, reset, sign out of all
+   * devices). One Redis GET, bounded; Redis down or slow admits the token and warns at most once
+   * a minute, so a Redis problem never signs anyone out.
+   */
+  private async sessionEnded(payload: Record<string, any>): Promise<boolean> {
+    if (!this.revocationCheck || !this.redis) return false;
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('revocation lookup timed out')), REVOCATION_LOOKUP_TIMEOUT_MS);
+      });
+      return await Promise.race([isPlatformTokenRevoked(this.redis.durable(), payload), timeout]);
+    } catch (err: any) {
+      const now = Date.now();
+      if (now - this.lastRevocationWarnAt >= REVOCATION_WARN_EVERY_MS) {
+        this.lastRevocationWarnAt = now;
+        this.logger.warn(`Session revocation check skipped (token admitted): ${err?.message ?? err}`);
+      }
+      return false;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   async validate(payload: Record<string, any>): Promise<JwtPayload> {
+    if (await this.sessionEnded(payload)) {
+      throw new UnauthorizedException('Session ended');
+    }
     const tokenSub = String(payload.sub || '');
     const preferredUsername =
       typeof payload.preferred_username === 'string'
