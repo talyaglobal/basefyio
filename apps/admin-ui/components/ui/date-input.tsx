@@ -1,0 +1,50 @@
+'use client';
+import * as React from 'react';
+import { CalendarDays } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { formatDateInputValue } from '@/lib/format';
+
+export interface DateInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  /** Visible when no date is picked. */
+  placeholder?: string;
+  'aria-label'?: string;
+  className?: string;
+}
+
+/**
+ * A date field that always reads "Dec 19, 2026" (English), instead of the browser's own "dd.mm.yyyy" mask.
+ * The native date input sits invisibly over the text, so the picker, keyboard entry and form value stay native.
+ */
+export function DateInput({ value, onChange, placeholder = 'Select date', className, ...rest }: DateInputProps) {
+  const ref = React.useRef<HTMLInputElement>(null);
+  const label = formatDateInputValue(value);
+  return (
+    <div
+      className={cn(
+        'relative inline-flex h-control min-w-[8.5rem] items-center gap-2 rounded-sm border border-input bg-background px-3 text-body-sm shadow-soft-sm focus-within:ring-2 focus-within:ring-ring',
+        className,
+      )}
+    >
+      <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+      <span className={label ? 'text-foreground' : 'text-muted-foreground'}>{label || placeholder}</span>
+      <input
+        ref={ref}
+        type="date"
+        lang="en-US"
+        value={value}
+        aria-label={rest['aria-label']}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={() => {
+          try {
+            ref.current?.showPicker?.();
+          } catch {
+            /* the browser may refuse without a user gesture; the native control still works */
+          }
+        }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
+    </div>
+  );
+}
