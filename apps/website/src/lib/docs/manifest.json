@@ -224,7 +224,7 @@
         "undo"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "advisors": {
       "title": "Advisors",
@@ -264,7 +264,7 @@
         "sql"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "document-stores": {
       "title": "Collections vs Entities",
@@ -306,7 +306,7 @@
         "session"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
     },
     "storage": {
       "title": "Storage",
@@ -347,7 +347,7 @@
         "sse"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-16"
+      "updated": "2026-12-19"
     },
     "ai": {
       "title": "AI / Embeddings",
@@ -391,7 +391,7 @@
         "background jobs"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "functions": {
       "title": "Functions",
@@ -769,7 +769,7 @@
         "team restriction"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "pricing-and-limits": {
       "title": "Pricing & Limits",
@@ -820,7 +820,7 @@
         "api keys"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
     },
     "errors": {
       "title": "Errors and status codes",
@@ -882,7 +882,7 @@
         "storage"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "kotlin": {
       "title": "Kotlin client",

@@ -63,7 +63,7 @@ Filter operators (`apps/platform-api/src/modules/projects/nosql-filter.util.ts`)
 
 `POST` body is one object or an array of objects (each at most 16 MB). The response is
 `{ "count": n }`, or the inserted documents when the request carries
-`Prefer: return=representation`. `PATCH` merges the body into `data`; `PUT` replaces `data`;
+`Prefer: return=representation`. `PATCH` merges the body into `data` at the top level only (a nested object in the body replaces the stored one whole: sending `{ "address": { "city": "Izmir" } }` drops `address.country`; send the whole object or use `PUT`); `PUT` replaces `data`;
 both and `DELETE` answer the document (or 404 `Document "<id>" not found`). Writes are
 published to realtime subscribers of `collection:<name>` when the collection is enabled.
 Document keys that contain `.` or start with `$` (at any depth) are refused with `400`

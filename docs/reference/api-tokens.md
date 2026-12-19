@@ -41,10 +41,10 @@ Tokens are scoped as `resource:action`. The catalogue a token can be created wit
 | `settings:read` / `settings:write` | project settings, folders and tags |
 | `data:read` / `data:write` | read rows and documents · insert, update, delete |
 | `schema:read` / `schema:write` | inspect tables, collections and objects · create/alter/drop them |
-| `sql:read` | read-only SQL: one SELECT-style statement in a read-only transaction that is never committed |
+| `sql:read` | read-only SQL: one SELECT-style statement in a read-only transaction that is never committed. **MCP server only**: the REST SQL route (`/sql/execute`) answers 403 to any API token |
 | `sql:run` | any SQL as the database owner, including writes and destructive statements such as DROP |
 | `embeddings:read` / `embeddings:write` | vector search · build and update embedding indexes |
-| `storage:read` / `storage:write` | list/download · upload/delete buckets and objects |
+| `storage:read` / `storage:write` | list/download · upload/delete buckets and objects. `storage:read` works on the MCP server only (`list_buckets`, `list_objects`); the REST storage routes take project keys and answer 403 to any API token |
 | `auth:read` / `auth:write` | list realm users/sessions · create/update/reset users, repair the realm |
 | `realtime:read` / `realtime:write` | list bindings · enable/disable broadcasting |
 | `flows:read` / `flows:write` | list flows and runs · create, edit, trigger |

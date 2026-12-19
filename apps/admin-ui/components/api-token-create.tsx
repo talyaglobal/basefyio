@@ -12,11 +12,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { MCP_READ_ONLY_SCOPES, McpSetupBlocks, holdsMcpScope } from '@/components/mcp-setup';
 import { ArrowLeft, KeyRound, Loader2, Copy, Check, ShieldCheck, Bot } from 'lucide-react';
 
 // One id for every message on this form, so a new one replaces the old instead of piling up over the buttons.
 const FORM_TOAST = 'api-token-form';
+// Scopes only the MCP server honours: the REST routes for SQL and storage take the project's keys and
+// answer 403 to any API token. They stay in the list (the MCP read-only preset needs them), but say so.
+const MCP_ONLY_SCOPES = new Set(['sql:read', 'storage:read']);
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
 export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
@@ -302,7 +306,18 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                               className="flex items-center justify-between gap-3 px-4 py-2.5"
                             >
                               <div className="min-w-0">
-                                <code className="text-xs font-medium">{s.scope}</code>
+                                <div className="flex items-center gap-2">
+                                  <code className="text-xs font-medium">{s.scope}</code>
+                                  {MCP_ONLY_SCOPES.has(s.scope) && (
+                                    <Badge
+                                      variant="neutral"
+                                      icon={false}
+                                      title="Works on the MCP server only. The REST routes for SQL and storage take project keys and refuse API tokens."
+                                    >
+                                      MCP only
+                                    </Badge>
+                                  )}
+                                </div>
                                 <p className="truncate text-xs text-muted-foreground">
                                   {s.description}
                                 </p>

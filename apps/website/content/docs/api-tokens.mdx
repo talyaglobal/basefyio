@@ -62,6 +62,8 @@ These answer `403` to any token, whatever its permissions:
 
 Routes for a project's own data (tables, rows, storage, SQL, flows) take the project's keys, not an API token. An agent that needs SQL or data access with a token can use the [MCP server](/docs/mcp).
 
+The token form still lists `sql:read` and `storage:read`, marked **MCP only**: they unlock the MCP tools `query_sql`, `list_buckets` and `list_objects`, and nothing else. Calling the REST SQL or storage routes with a token answers `403 API tokens are not accepted on this route`.
+
 ## How access is enforced
 
 - **Closed by default.** A route accepts a token only when it names the permission it needs. Any route that does not is refused with `403`, so a new feature never becomes reachable with a token by accident.

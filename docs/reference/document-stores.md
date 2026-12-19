@@ -28,6 +28,11 @@ data. Public page: `/docs/document-stores` on docs.basefyio.com.
 | Document shape | `{ id, data: {...}, created_at, updated_at }` | user fields at the top level next to the `_` envelope (`_id`, `_version`, …) |
 | Versions | no | `_version`, `ETag`, `If-Match` (409 when stale) |
 | Delete | permanent | soft delete + restore; `?purge=true` permanent |
+| Filter operators | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne` (`$neq`) `$gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| Sort | `sort={"views":-1}` | `sort={"views":-1}` or `[{"path":"views","direction":"desc"}]` (at most 5 fields) |
+| Update with `PATCH` | merges top-level keys of `data` (a nested object is replaced whole) | merges top-level fields (a nested object is replaced whole) |
+| List response | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| Rate limit | public routes exempt from the per-IP limit | platform limit of 300 requests per minute per IP (`429`); use bulk |
 | Projection | `project={"title":1}` | `fields=title,address.city` |
 | Count | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
 | Bulk | `POST` an array | `POST …/data/:entity/bulk` (1–500), `POST …/data/:entity/bulk-delete` (1–500 ids) |
@@ -56,6 +61,7 @@ UPDATE is not reported, and `previous` on an UPDATE is only the key.
 ## Pitfalls
 
 - A collection name on the Data Engine API answers `404 Entity "<name>" is not registered`.
-- Entity `PATCH` merges top-level fields only (a nested object is replaced whole).
+- `PATCH` merges top-level fields only, on both stores: a nested object in the body replaces the stored one whole.
+- The anon key is refused (`403`) on every Data Engine route except `data-engine/health`.
 - There is no built-in move between the stores: page through the source (`limit` ≤ 1000) and write to the
   target (a collection takes an array per `POST`, an entity up to 500 documents per `bulk`).
