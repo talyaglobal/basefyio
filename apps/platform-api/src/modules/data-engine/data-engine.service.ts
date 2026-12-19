@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException,
-  NotFoundException, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+  NotFoundException, Injectable, Logger, OnModuleInit, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -193,6 +193,20 @@ export function assertFieldDefinitions(fields: unknown[], path = 'fields'): void
       assertFieldDefinitions(field.children, `${at}.children`);
     }
     if (field.itemSchema !== undefined) assertFieldDefinitions([field.itemSchema], `${at}.itemSchema`);
+  });
+}
+
+/**
+ * User schemas cannot define top-level fields starting with `_`: the prefix belongs to the document
+ * envelope (`_id`, `_version`, ...), and documents may not carry such keys either. Refused with 422.
+ */
+export function assertNoSystemFieldNames(fields: unknown[], path = 'fields'): void {
+  (fields as Array<{ name: string }>).forEach((f, i) => {
+    if (f.name.startsWith('_')) {
+      throw new UnprocessableEntityException(
+        `${path}[${i}].name may not start with "_": fields starting with "_" are reserved for the system`,
+      );
+    }
   });
 }
 
@@ -547,10 +561,10 @@ export class DataEngineService implements OnModuleInit {
       throw new BadRequestException('"fields" must be a non-empty array of field definitions');
     }
     assertFieldDefinitions(added);
+    assertNoSystemFieldNames(added);
     const current = (Array.isArray(def.fields) ? def.fields : []) as Array<{ name: string }>;
     const names = new Set(current.map((f) => f.name));
     (added as Array<{ name: string }>).forEach((f, i) => {
-      if (f.name.startsWith('_')) throw new BadRequestException(`fields[${i}].name may not start with "_"`);
       if (names.has(f.name)) throw new ConflictException(`Field "${f.name}" already exists`);
       if (demandsValue(f)) {
         throw new BadRequestException(`fields[${i}] cannot be required: the documents already stored do not have it`);
@@ -606,6 +620,7 @@ export class DataEngineService implements OnModuleInit {
     const fields = data.fields ?? [];
     if (!Array.isArray(fields)) throw new BadRequestException('fields must be an array');
     assertFieldDefinitions(fields);
+    assertNoSystemFieldNames(fields);
     const physicalName = sanitizeEntityName(data.logicalName);
     // Compiled before anything is written (#173): a malformed field list used to
     // fail after the entity row existed, answering 500 with the entity created.

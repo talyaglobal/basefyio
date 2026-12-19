@@ -46,6 +46,13 @@ describe('DataEngineService.addEntityFields (#175)', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  it('refuses a field starting with "_" with 422 (reserved for the system)', async () => {
+    const { svc, prisma } = build();
+    const err: any = await svc.addEntityFields('p1', 'note', [field('_bad')]).catch((e) => e);
+    expect(err.getStatus()).toBe(422);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
   it("does not find another project's entity", async () => {
     await expect(build().svc.addEntityFields('p2', 'note', [field('a')])).rejects.toThrow('not found');
   });

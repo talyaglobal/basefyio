@@ -192,6 +192,36 @@ describe('DataEngineController bulk insert and entity delete (#175)', () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
+  it('never stores client "_" keys: envelope fields are dropped, others are 422 before any write (AZ-14)', async () => {
+    const insert = jest.fn(async (d: any) => ({ _id: 'n', ...d }));
+    const update = jest.fn(async (_id: string, d: any) => ({ _id: 'n', ...d }));
+    const replace = jest.fn(async (_id: string, d: any) => ({ _id: 'n', ...d }));
+    const { ctrl } = build({ insert, update, replace });
+    const res = { status: jest.fn(), setHeader: jest.fn() } as any;
+    await ctrl.createRecord('p', 'note', { title: 'a', _id: 'mine', _version: 9, _status: 'deleted' });
+    expect(insert).toHaveBeenLastCalledWith({ title: 'a' }, { userId: undefined });
+    await ctrl.updateRecord('p', 'note', 'n', { title: 'b', _deletedAt: 'now' }, res);
+    expect(update).toHaveBeenLastCalledWith('n', { title: 'b' }, { userId: undefined, ifMatch: undefined });
+    await ctrl.replaceRecord('p', 'note', 'n', { title: 'c', _projectId: 'other' }, res);
+    expect(replace).toHaveBeenLastCalledWith('n', { title: 'c' }, { userId: undefined, ifMatch: undefined });
+    await ctrl.createRecordsBulk('p', 'note', { documents: [{ n: 1, _id: 'x' }] }, res);
+    expect(insert).toHaveBeenLastCalledWith({ n: 1 }, { userId: undefined });
+
+    insert.mockClear();
+    for (const call of [
+      () => ctrl.createRecord('p', 'note', { title: 'a', _deleted: true }),
+      () => ctrl.createRecord('p', 'note', { _secret: 's' }),
+      () => ctrl.updateRecord('p', 'note', 'n', { _deleted: true }, res),
+      () => ctrl.replaceRecord('p', 'note', 'n', { _custom: 1 }, res),
+      () => ctrl.createRecordsBulk('p', 'note', { documents: [{ n: 1 }, { n: 2, _deleted: true }] }, res),
+    ]) {
+      const err: any = await call().catch((e) => e);
+      expect(err).toBeInstanceOf(HttpException);
+      expect(err.getStatus()).toBe(422);
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+
   it('answers 207 with the failing index when a write fails midway', async () => {
     const insert = jest.fn().mockResolvedValueOnce({ _id: 'a' }).mockRejectedValueOnce(new Error('boom'));
     const { ctrl } = build({ insert });
