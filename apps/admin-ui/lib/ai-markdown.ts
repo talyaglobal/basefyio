@@ -289,7 +289,9 @@ export function parseInline(src: string): Inline[] {
         nextBracket[k] = c === ']' ? k : nextBracket[k + 1];
         nextParen![k] = c === ')' ? k : nextParen![k + 1];
         nextBreak![k] = c === '\n' ? k : nextBreak![k + 1];
-        nextSpace![k] = /\s/.test(c) ? k : nextSpace![k + 1];
+        const code = c.charCodeAt(0);
+        const space = code <= 32 ? code === 32 || (code >= 9 && code <= 13) : code >= 160 && /\s/.test(c);
+        nextSpace![k] = space ? k : nextSpace![k + 1];
       }
     }
     const close = nextBracket[i + 1];

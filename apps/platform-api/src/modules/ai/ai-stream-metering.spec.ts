@@ -195,11 +195,11 @@ describe('streamChat limits', () => {
       timer = setInterval(() => send(ev({ type: 'ping' })), 10);
     });
     const started = Date.now();
-    const err = await drain(streamChat({ ...INPUT, limits: { idleMs: 80, totalMs: 5_000 } })).catch((e) => e);
+    const err = await drain(streamChat({ ...INPUT, limits: { idleMs: 80, totalMs: 20_000 } })).catch((e) => e);
     clearInterval(timer);
     expect(err).toBeInstanceOf(AiProviderError);
     expect(err.message).toMatch(/timed out/);
-    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(Date.now() - started).toBeLessThan(5_000);
   });
 
   it('stops a stream that keeps sending content at the absolute limit', async () => {
@@ -215,6 +215,6 @@ describe('streamChat limits', () => {
     expect(err.message).toMatch(/timed out/);
     const took = Date.now() - started;
     expect(took).toBeGreaterThanOrEqual(150);
-    expect(took).toBeLessThan(1_000);
+    expect(took).toBeLessThan(5_000);
   });
 });

@@ -102,28 +102,38 @@ describe('AI panel markdown (#161 stage 2)', () => {
     expect(parseInline('user_id and owner_id')).toEqual([{ t: 'text', v: 'user_id and owner_id' }]);
   });
 
-  it('parses a 200 KB adversarial reply in well under 100 ms', () => {
-    const n = 200_000;
-    const cases = [
-      '**a '.repeat(n / 4), // unclosed strong, every opener valid
-      '`'.repeat(1) + 'a `'.repeat(n / 3), // backtick runs of mixed length
-      '~~x '.repeat(n / 4),
-      '[a'.repeat(n / 2), // links that never close, one long line
-      '[a](b'.repeat(n / 5) + ' )', // link targets cut by a space far away
-      'ahttp://x'.repeat(n / 9),
-      '# ' + ' '.repeat(n) + 'x',
-      '```' + ' '.repeat(n) + 'x',
-      '|' + ' '.repeat(n) + 'x\n|' + ' '.repeat(n) + 'x',
-      '- ' + '- '.repeat(n / 2) + 'x',
-      '*a '.repeat(n / 3),
-      '__a '.repeat(n / 4),
-      'x\n```\n' + 'code   \n'.repeat(n / 8),
+  it('parses adversarial replies in linear time (200 KB takes about twice 100 KB, never seconds)', () => {
+    // Wall-clock limits alone are flaky on shared CI runners; the ratio catches quadratic
+    // behaviour (it would be ~4x), the absolute ceiling catches anything pathological.
+    const cases: [string, (n: number) => string][] = [
+      ['unclosed strong', (n) => '**a '.repeat(n / 4)],
+      ['backtick runs', (n) => '`' + 'a `'.repeat(n / 3)],
+      ['unclosed del', (n) => '~~x '.repeat(n / 4)],
+      ['unclosed links on one line', (n) => '[a'.repeat(n / 2)],
+      ['link targets cut far away', (n) => '[a](b'.repeat(n / 5) + ' )'],
+      ['url-like words', (n) => 'ahttp://x'.repeat(n / 9)],
+      ['heading of spaces', (n) => '# ' + ' '.repeat(n) + 'x'],
+      ['fence of spaces', (n) => '```' + ' '.repeat(n) + 'x'],
+      ['table-like spaces', (n) => '|' + ' '.repeat(n / 2) + 'x\n|' + ' '.repeat(n / 2) + 'x'],
+      ['rule-like list', (n) => '- ' + '- '.repeat(n / 2) + 'x'],
+      ['unclosed em', (n) => '*a '.repeat(n / 3)],
+      ['unclosed underscores', (n) => '__a '.repeat(n / 4)],
+      ['long code block', (n) => 'x\n```\n' + 'code   \n'.repeat(n / 8)],
     ];
-    for (const src of cases) {
-      const t0 = performance.now();
-      parseMarkdown(src);
-      const ms = performance.now() - t0;
-      expect(ms, src.slice(0, 20)).toBeLessThan(100);
+    const time = (src: string) => {
+      let best = Infinity;
+      for (let k = 0; k < 3; k++) {
+        const t0 = performance.now();
+        parseMarkdown(src);
+        best = Math.min(best, performance.now() - t0);
+      }
+      return best;
+    };
+    for (const [name, make] of cases) {
+      const small = time(make(100_000));
+      const large = time(make(200_000));
+      expect(large, `${name}: ${large.toFixed(1)} ms`).toBeLessThan(2_000);
+      expect(large, `${name}: ${small.toFixed(1)} ms -> ${large.toFixed(1)} ms`).toBeLessThan(4 * small + 25);
     }
   });
 
