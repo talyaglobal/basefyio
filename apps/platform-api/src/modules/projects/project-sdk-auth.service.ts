@@ -43,6 +43,7 @@ import { revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/sessi
 import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
+  KeycloakUnavailableError,
   optionalKeycloakLookup,
   rethrowIfKeycloakDown,
   withKeycloakDeadline,
@@ -548,8 +549,16 @@ export class ProjectSdkAuthService {
    * End the Keycloak session behind tokens that will never be handed out (a
    * challenge destroyed after too many wrong codes). Best-effort: the tokens
    * are gone from Redis either way.
+   *
+   * `failIfUnavailable` (sign-out): a 5xx, a timeout or no answer says nothing about the token, so
+   * it becomes a 503 instead of `false`; only Keycloak refusing the token (4xx) is `false` (L1).
    */
-  async revokeRefreshToken(realmName: string, clientId: string, refreshToken: string): Promise<boolean> {
+  async revokeRefreshToken(
+    realmName: string,
+    clientId: string,
+    refreshToken: string,
+    opts: { failIfUnavailable?: boolean } = {},
+  ): Promise<boolean> {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const logoutUrl = `${keycloakUrl}/realms/${realmName}/protocol/openid-connect/logout`;
     try {
@@ -564,6 +573,10 @@ export class ProjectSdkAuthService {
       return true;
     } catch (err: any) {
       this.logger.warn(`Could not revoke a session by its refresh token in realm "${realmName}": ${err?.message ?? err}`);
+      if (opts.failIfUnavailable) {
+        rethrowIfKeycloakDown(err);
+        if (typeof err?.response?.status !== 'number') throw new KeycloakUnavailableError('keycloak-auth', 'unreachable', 5, realmName);
+      }
       return false;
     }
   }

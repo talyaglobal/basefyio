@@ -35,6 +35,7 @@ import {
   contentDisposition,
   fileObjectFromStat,
   folderObject,
+  normaliseKey,
   objectInfo,
   parseRange,
   syntheticObjectId,
@@ -334,6 +335,16 @@ export class StorageFacadeService {
     this.access.assertRuleless(who.caller, 'overwrite', existing, key);
   }
 
+  /**
+   * The bare anon key is refused everywhere in a private bucket except under a `public-read` rule. It
+   * gets the answer a missing bucket gives, never "private" (403), so private bucket names cannot be
+   * probed (security tick 2026-12-19, L3). A public bucket keeps its rules' own answers.
+   */
+  private async hidePrivateBucketFromAnon(who: FacadeCaller, mode: string | null, minioBucket: string): Promise<void> {
+    if (who.caller.kind !== 'anon' || mode === 'public-read') return;
+    if (!(await this.storage.bucketIsPublic(minioBucket))) throw StorageFacadeError.bucketNotFound();
+  }
+
   /** SELECT-level authorisation: the catalog row (rls) or null (presets); throws 404/403. */
   async authorizeRead(
     project: FacadeProject,
@@ -349,14 +360,10 @@ export class StorageFacadeService {
     }
     const mode = await this.access.resolveMode(project.id, bucket, key);
     if (isPrivileged(who.caller)) return null;
-    if (!mode) {
-      // No rule is not "open" to the bare public key: a private bucket answers anon with 403.
-      // (Signed-in end users keep reading a rule-less bucket here, as existing apps rely on it.)
-      if (who.caller.kind === 'anon' && !(await this.storage.bucketIsPublic(minioBucket))) {
-        throw StorageFacadeError.forbidden('Bucket is private');
-      }
-      return null;
-    }
+    // No rule is not "open" to the bare public key. (Signed-in end users keep reading a rule-less
+    // bucket here, as existing apps rely on it.)
+    await this.hidePrivateBucketFromAnon(who, mode, minioBucket);
+    if (!mode) return null;
     const stat = mode === 'owner-only' ? await this.storage.statObjectIn(minioBucket, key) : null;
     if (mode === 'owner-only' && !stat) throw StorageFacadeError.notFound();
     this.access.assertCanRead(who.caller, mode, stat, key);
@@ -420,12 +427,9 @@ export class StorageFacadeService {
     opts: ListOptions,
   ): Promise<FileObject[]> {
     const mode = await this.access.resolveMode(project.id, bucket, opts.prefix);
+    // As authorizeRead answers a download, a private bucket's index is not listed for anon.
+    if (!isPrivileged(who.caller)) await this.hidePrivateBucketFromAnon(who, mode, minioBucket);
     if (mode && mode !== 'owner-only') this.access.assertCanRead(who.caller, mode, null, opts.prefix || '/');
-    // No rule is not "open" to the bare public key: as authorizeRead answers a download, a
-    // private bucket's index is not listed for anon.
-    if (!mode && who.caller.kind === 'anon' && !(await this.storage.bucketIsPublic(minioBucket))) {
-      throw StorageFacadeError.forbidden('Bucket is private');
-    }
     const objects = await this.storage.listObjectsIn(minioBucket, opts.prefix, false);
     const visible = await this.access.filterListing(who.caller, mode, objects, (k) => this.storage.statObjectIn(minioBucket, k), (prefix) =>
       this.storage.listObjectsIn(minioBucket, prefix, true),
@@ -586,8 +590,8 @@ export class StorageFacadeService {
     const out: Array<{ error: string | null; path: string; signedURL: string | null }> = [];
     for (const path of paths) {
       try {
-        const key = String(path ?? '').replace(/^\/+/, '');
-        if (!key) throw StorageFacadeError.invalid('Invalid object key');
+        // The shared object-key rule, as the single sign route applies it (L5).
+        const key = normaliseKey(path);
         const { signedURL } = await this.sign(project, who, bucket, key, expiresIn);
         out.push({ error: null, path, signedURL });
       } catch (err: any) {

@@ -23,7 +23,7 @@ describe('SupabaseAuthCompatService.signOutSdk', () => {
     const svc = build();
     const rt = jwt({ azp: 'proj-r-anon-aal2', typ: 'Refresh' });
     await svc.signOutSdk('p1', undefined, 'local', rt);
-    expect(svc.sdkAuth.revokeRefreshToken).toHaveBeenCalledWith('proj-r', 'proj-r-anon-aal2', rt);
+    expect(svc.sdkAuth.revokeRefreshToken).toHaveBeenCalledWith('proj-r', 'proj-r-anon-aal2', rt, { failIfUnavailable: true });
     expect(svc.keycloak.logoutAllUserSessions).not.toHaveBeenCalled();
   });
 
@@ -31,7 +31,7 @@ describe('SupabaseAuthCompatService.signOutSdk', () => {
     const svc = build();
     const rt = jwt({ azp: 'some-other-client' });
     await svc.signOutSdk('p1', undefined, 'local', rt);
-    expect(svc.sdkAuth.revokeRefreshToken).toHaveBeenCalledWith('proj-r', 'proj-r-anon', rt);
+    expect(svc.sdkAuth.revokeRefreshToken).toHaveBeenCalledWith('proj-r', 'proj-r-anon', rt, { failIfUnavailable: true });
   });
 
   it('ends only the access token session for local without a refresh token', async () => {

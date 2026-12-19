@@ -327,8 +327,8 @@ describe('StorageController — handler behaviour', () => {
 
   it('getPublicUrl asks for the bucket root when no path is given', async () => {
     const { storage, controller } = deps();
-    await controller.getPublicUrl('p1', 'docs', undefined as unknown as string, undefined);
-    await controller.getPublicUrl('p1', 'docs', 'img/a.png', undefined);
+    await controller.getPublicUrl('p1', 'docs', undefined as unknown as string, undefined, serviceReq);
+    await controller.getPublicUrl('p1', 'docs', 'img/a.png', undefined, serviceReq);
     expect(storage.getPublicUrl.mock.calls).toEqual([
       ['p1', undefined, 'docs', ''],
       ['p1', undefined, 'docs', 'img/a.png'],
