@@ -142,7 +142,8 @@ async function proxy(
       upstreamCt.includes('application/pdf') ||
       upstreamCt.includes('image/') ||
       upstreamCt.includes('application/vnd.') ||
-      upstreamCt.includes('octet')
+      upstreamCt.includes('octet') ||
+      /application\/(x-)?(gzip|tar|x-tar|x-compressed-tar)/i.test(upstreamCt)
     ) {
       // Streamed, never buffered: a project export or backup can be hundreds of MB,
       // and holding it in memory here could take the dashboard pod down (#417).

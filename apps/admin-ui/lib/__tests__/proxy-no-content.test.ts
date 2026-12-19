@@ -48,4 +48,12 @@ describe('dashboard proxy', () => {
     expect(res.headers.get('content-disposition')).toBe('attachment; filename="p.zip"');
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
   });
+
+  // A function's stored source is application/gzip; reading it as text broke the header (#530).
+  it('passes a gzip body through byte for byte', async () => {
+    const bytes = new Uint8Array([0x1f, 0x8b, 0x08, 0x00, 0xff, 0x80]);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(bytes, { status: 200, headers: { 'content-type': 'application/gzip' } })));
+    const res = await call('v1/projects/p/functions/f/versions/1/source');
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+  });
 });
