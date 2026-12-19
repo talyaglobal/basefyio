@@ -21,7 +21,8 @@ import type {
   EntityDefinitionInfo,
 } from '@/lib/types';
 import { CollectionDocumentsPanel } from '@/components/collection-documents-panel';
-import { EntityDocumentsPanel } from '@/components/entity-documents-panel';
+import { EntityDocumentsPanel, deleteEntityWithConfirm } from '@/components/entity-documents-panel';
+import { EntityVectorsDialog } from '@/components/entity-vectors-dialog';
 import { CreateEntityDialog } from '@/components/create-entity-dialog';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -55,6 +56,7 @@ import {
   ScrollText,
   Search,
   Shield,
+  Sparkles,
   Table2,
   Trash2,
   X,
@@ -746,6 +748,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [page, setPage] = useState(1);
   const [createOpen, setCreateOpen] = useState(false);
   const [createEntityOpen, setCreateEntityOpen] = useState(false);
+  const [vectorsEntity, setVectorsEntity] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [dedupeOpen, setDedupeOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
@@ -1252,6 +1255,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     } catch (err: any) {
       toast.error(err.message);
     }
+  }
+
+  async function handleDeleteEntity(name: string) {
+    const entity = entities.find((e) => e.logicalName === name);
+    if (!(await deleteEntityWithConfirm(projectId, name, entity?.displayName))) return;
+    // Deleted here: the reload must not report it as dropped elsewhere (#175).
+    const key = keyOf('entity', name);
+    droppedHereRef.current = key;
+    closeTab(key);
+    void loadTables();
   }
 
   function getPkWhere(row: Record<string, unknown>): Record<string, unknown> {
@@ -1812,70 +1825,82 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         )}
                       </span>
                     </button>
-                    {t.kind !== 'entity' && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            onClick={(e) => e.stopPropagation()}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
-                            title={t.kind === 'sql' ? 'Table options' : 'Collection options'}
-                            aria-label={`Options for ${t.label}`}
-                          >
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          {t.kind === 'sql' && !isPublicKey(t.name) ? (
-                            // Rename, column edits and drop act on public tables only.
-                            <DropdownMenuItem disabled>
-                              Change this table in the SQL editor
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
+                          title={t.kind === 'sql' ? 'Table options' : t.kind === 'nosql' ? 'Collection options' : 'Entity options'}
+                          aria-label={`Options for ${t.label}`}
+                        >
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-52">
+                        {t.kind === 'entity' ? (
+                          <>
+                            <DropdownMenuItem onClick={() => setVectorsEntity(t.name)}>
+                              <Sparkles className="mr-2 h-3.5 w-3.5" />
+                              Vectors
                             </DropdownMenuItem>
-                          ) : t.kind === 'sql' ? (
-                            <>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  openTable(t.name);
-                                  setColumnPanelOpen(true);
-                                }}
-                              >
-                                <Pencil className="mr-2 h-3.5 w-3.5" />
-                                Edit columns
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setRenameTarget(t.name);
-                                  setRenameValue(t.name);
-                                }}
-                              >
-                                <Pencil className="mr-2 h-3.5 w-3.5" />
-                                Rename table
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href={policiesHref} prefetch={false}>
-                                  <Shield className="mr-2 h-3.5 w-3.5" />
-                                  Security policies
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
-                                onClick={() => handleDropTable(t.name, typeof t.count === 'number' ? t.count : null)}
-                              >
-                                <Trash2 className="mr-2 h-3.5 w-3.5" />
-                                Delete table
-                              </DropdownMenuItem>
-                            </>
-                          ) : (
                             <DropdownMenuItem
                               className="text-destructive focus:text-destructive"
-                              onClick={() => handleDropCollection(t.name)}
+                              onClick={() => void handleDeleteEntity(t.name)}
                             >
                               <Trash2 className="mr-2 h-3.5 w-3.5" />
-                              Delete collection
+                              Delete entity
                             </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
+                          </>
+                        ) : t.kind === 'sql' && !isPublicKey(t.name) ? (
+                          // Rename, column edits and drop act on public tables only.
+                          <DropdownMenuItem disabled>
+                            Change this table in the SQL editor
+                          </DropdownMenuItem>
+                        ) : t.kind === 'sql' ? (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                openTable(t.name);
+                                setColumnPanelOpen(true);
+                              }}
+                            >
+                              <Pencil className="mr-2 h-3.5 w-3.5" />
+                              Edit columns
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setRenameTarget(t.name);
+                                setRenameValue(t.name);
+                              }}
+                            >
+                              <Pencil className="mr-2 h-3.5 w-3.5" />
+                              Rename table
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href={policiesHref} prefetch={false}>
+                                <Shield className="mr-2 h-3.5 w-3.5" />
+                                Security policies
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onClick={() => handleDropTable(t.name, typeof t.count === 'number' ? t.count : null)}
+                            >
+                              <Trash2 className="mr-2 h-3.5 w-3.5" />
+                              Delete table
+                            </DropdownMenuItem>
+                          </>
+                        ) : (
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onClick={() => handleDropCollection(t.name)}
+                          >
+                            <Trash2 className="mr-2 h-3.5 w-3.5" />
+                            Delete collection
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 ))
               )}
@@ -2490,6 +2515,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
           loadTables();
           setTimeout(() => openItem(keyOf('entity', logicalName)), 0);
         }}
+      />
+      <EntityVectorsDialog
+        open={vectorsEntity !== null}
+        onOpenChange={(o) => !o && setVectorsEntity(null)}
+        projectId={projectId}
+        entityName={vectorsEntity ?? ''}
+        fields={entities.find((e) => e.logicalName === vectorsEntity)?.fields ?? []}
       />
       <ImportDataDialog
         open={importOpen}

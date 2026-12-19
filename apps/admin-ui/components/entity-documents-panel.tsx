@@ -197,6 +197,53 @@ function EditDocDialog({
   );
 }
 
+/**
+ * The whole entity delete: count what is stored, confirm, remove the soft-deleted documents, delete the definition.
+ * Shared by the panel's header button and the sidebar row menu. Resolves true once the entity is gone.
+ */
+export async function deleteEntityWithConfirm(projectId: string, entityName: string, displayName?: string): Promise<boolean> {
+  const label = displayName ?? entityName;
+  const documents: EntityDocumentsApi = {
+    list: (opts) => api.projects.dataEngineDocuments(projectId, entityName, opts),
+    purge: (ids) => api.projects.purgeDataEngineDocuments(projectId, entityName, ids),
+  };
+  try {
+    // Counted afresh: the list on screen may be filtered, and never includes deleted documents.
+    const { live, deleted } = await storedDocumentCounts(documents);
+    if (live > 0) {
+      toast.error(`Delete the ${live} document(s) of ${entityName} first: only an empty entity can be deleted.`);
+      return false;
+    }
+    const ok = await confirmDialog({
+      title: 'Delete entity?',
+      description: (
+        <>
+          The entity <strong>{label}</strong> (<code className="font-mono text-xs">{entityName}</code>)
+          and its definition will be deleted.
+          {deleted > 0 && (
+            <>
+              {' '}
+              <strong>{deleted} deleted document(s) are still stored and will be permanently removed.</strong> They
+              cannot be restored afterwards.
+            </>
+          )}{' '}
+          This cannot be undone.
+        </>
+      ),
+      confirmText: deleted > 0 ? 'Remove documents and delete entity' : 'Delete entity',
+      destructive: true,
+    });
+    if (!ok) return false;
+    if (deleted > 0) await purgeDeletedDocuments(documents);
+    await api.projects.deleteEntityDefinition(projectId, entityName);
+    toast.success(`Entity "${label}" deleted`);
+    return true;
+  } catch (err: any) {
+    toast.error(err.message);
+    return false;
+  }
+}
+
 // ── Entity Documents Panel ──────────────────────────────────
 
 export function EntityDocumentsPanel({
@@ -309,44 +356,7 @@ export function EntityDocumentsPanel({
   }
 
   async function handleDeleteEntity() {
-    const documents: EntityDocumentsApi = {
-      list: (opts) => api.projects.dataEngineDocuments(projectId, entityName, opts),
-      purge: (ids) => api.projects.purgeDataEngineDocuments(projectId, entityName, ids),
-    };
-    try {
-      // Counted afresh: the list on screen may be filtered, and never includes deleted documents.
-      const { live, deleted } = await storedDocumentCounts(documents);
-      if (live > 0) {
-        toast.error(`Delete the ${live} document(s) of ${entityName} first: only an empty entity can be deleted.`);
-        return;
-      }
-      const ok = await confirmDialog({
-        title: 'Delete entity?',
-        description: (
-          <>
-            The entity <strong>{entity?.displayName ?? entityName}</strong> (<code className="font-mono text-xs">{entityName}</code>)
-            and its definition will be deleted.
-            {deleted > 0 && (
-              <>
-                {' '}
-                <strong>{deleted} deleted document(s) are still stored and will be permanently removed.</strong> They
-                cannot be restored afterwards.
-              </>
-            )}{' '}
-            This cannot be undone.
-          </>
-        ),
-        confirmText: deleted > 0 ? 'Remove documents and delete entity' : 'Delete entity',
-        destructive: true,
-      });
-      if (!ok) return;
-      if (deleted > 0) await purgeDeletedDocuments(documents);
-      await api.projects.deleteEntityDefinition(projectId, entityName);
-      toast.success(`Entity "${entity?.displayName ?? entityName}" deleted`);
-      onDeleted?.();
-    } catch (err: any) {
-      toast.error(err.message);
-    }
+    if (await deleteEntityWithConfirm(projectId, entityName, entity?.displayName)) onDeleted?.();
   }
 
   const totalPages = docs ? Math.max(1, Math.ceil(docs.total / LIMIT)) : 1;
