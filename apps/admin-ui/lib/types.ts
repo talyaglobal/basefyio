@@ -719,6 +719,29 @@ export interface RootAlert {
   relatedActorDisplay?: string | null;
   /** Resolved from related audit: primary resource (e.g. affected user) */
   relatedTargetDisplay?: string | null;
+  /** Marked done (resolved); absent on rows from an API that predates it. */
+  isResolved?: boolean;
+  resolvedAt?: string | null;
+  resolvedById?: string | null;
+  resolutionNote?: string | null;
+  /** Name of the user who marked it done. */
+  resolvedByDisplay?: string | null;
+}
+
+/** Which ROOT alerts a list shows. */
+export type RootAlertStatus = 'open' | 'resolved' | 'all';
+
+export interface RootAlertCounts {
+  unread: number;
+  open: number;
+  resolved: number;
+  /** Open alerts per severity, e.g. { CRITICAL: 1, HIGH: 3 }. */
+  openBySeverity: Record<string, number>;
+}
+
+export interface RootAlertList {
+  items: RootAlert[];
+  counts: RootAlertCounts;
 }
 
 export interface AuditLogEntry {

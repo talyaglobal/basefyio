@@ -148,6 +148,8 @@ import type {
   UserProfile,
   TourPreferences,
   RootAlert,
+  RootAlertList,
+  RootAlertStatus,
   AuditLogEntry,
   ProjectDeletionReasonEntry,
   VercelDeployment,
@@ -4347,6 +4349,28 @@ export const api = {
     markRootAlertRead(id: string) {
       return request<RootAlert>(`/observability/root-alerts/${id}/read`, {
         method: 'PATCH',
+      });
+    },
+    /** Alerts of one status (open by default) plus the counts for tabs and the shell badge. */
+    listRootAlertsByStatus(status: RootAlertStatus = 'open', limit = 50) {
+      return request<RootAlertList>(`/observability/root-alerts?status=${status}&limit=${limit}`);
+    },
+    /** Marks the alert done (resolved); the API marks it read too. */
+    resolveRootAlert(id: string, note?: string) {
+      return request<RootAlert>(`/observability/root-alerts/${id}/resolve`, {
+        method: 'PATCH',
+        body: JSON.stringify(note ? { note } : {}),
+      });
+    },
+    reopenRootAlert(id: string) {
+      return request<RootAlert>(`/observability/root-alerts/${id}/reopen`, {
+        method: 'PATCH',
+      });
+    },
+    /** Marks every read, still open alert done. */
+    resolveReadRootAlerts() {
+      return request<{ count: number }>(`/observability/root-alerts/resolve-read`, {
+        method: 'POST',
       });
     },
     listAuditLogs(opts?: {

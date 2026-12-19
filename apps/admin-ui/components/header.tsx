@@ -59,6 +59,7 @@ import {
 import { FeedbackModal } from '@/components/feedback-modal';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationsBell } from '@/components/notifications-bell';
+import { RootAlertsIndicator } from '@/components/root-alerts-indicator';
 import { ChangelogWidget } from '@/components/changelog-widget';
 import { TourButton, TourMenuItem } from '@/components/tour/tour-button';
 import type { UserProfile } from '@/lib/types';
@@ -743,6 +744,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         </div>
         <TourButton />
         <ThemeToggle />
+        {profile?.role === 'ROOT' && <RootAlertsIndicator />}
         <NotificationsBell />
 
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />

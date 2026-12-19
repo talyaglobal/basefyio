@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, Check, Loader2, RotateCcw } from 'lucide-react';
 import { api } from '@/lib/api';
-import type { AuditLogEntry, RootAlert } from '@/lib/types';
+import type { AuditLogEntry, RootAlert, RootAlertCounts, RootAlertList, RootAlertStatus } from '@/lib/types';
 import { Button } from './ui/button';
 import { Skeleton } from './ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
+import { ROOT_ALERTS_CHANGED_EVENT, notifyRootAlertsChanged } from '@/lib/root-alerts';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -33,26 +35,77 @@ export function RootAlertsPanel({
 }) {
   const [loading, setLoading] = useState(true);
   const [alerts, setAlerts] = useState<RootAlert[]>([]);
+  const [counts, setCounts] = useState<RootAlertCounts | null>(null);
+  // The home page (showRead=false) lists open, unread alerts only; the full panel has Open | Done | All.
+  const [status, setStatus] = useState<RootAlertStatus>('open');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [selectedAlert, setSelectedAlert] = useState<RootAlert | null>(null);
   const [selectedAudit, setSelectedAudit] = useState<AuditLogEntry | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
 
-  async function load() {
-    setLoading(true);
-    try {
-      const data = await api.observability.listRootAlerts(50);
-      setAlerts(data);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to load root alerts');
-    } finally {
-      setLoading(false);
-    }
-  }
+  /** `quiet` reloads in place (after an action or a change elsewhere) without the skeleton or an error toast. */
+  const load = useCallback(
+    async (quiet = false) => {
+      if (!quiet) setLoading(true);
+      try {
+        const res = (await api.observability.listRootAlertsByStatus(status, 50)) as RootAlertList | RootAlert[];
+        // An API from before "done" existed answers with a plain array of open alerts.
+        if (Array.isArray(res)) {
+          setAlerts(res);
+          setCounts(null);
+        } else {
+          setAlerts(res.items);
+          setCounts(res.counts);
+        }
+      } catch (err: any) {
+        if (!quiet) toast.error(err.message || 'Failed to load root alerts');
+      } finally {
+        if (!quiet) setLoading(false);
+      }
+    },
+    [status],
+  );
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
+
+  useEffect(() => {
+    const refresh = () => void load(true);
+    window.addEventListener(ROOT_ALERTS_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(ROOT_ALERTS_CHANGED_EVENT, refresh);
+  }, [load]);
+
+  async function act(alert: RootAlert, action: 'read' | 'done' | 'reopen') {
+    setBusyId(alert.id);
+    try {
+      if (action === 'read') await api.observability.markRootAlertRead(alert.id);
+      else if (action === 'done') await api.observability.resolveRootAlert(alert.id);
+      else await api.observability.reopenRootAlert(alert.id);
+      // Every view (this panel, the shell badge) reloads from the API.
+      notifyRootAlertsChanged();
+    } catch (err: any) {
+      const what = action === 'read' ? 'mark the alert as read' : action === 'done' ? 'mark the alert as done' : 'reopen the alert';
+      toast.error(err.message || `Failed to ${what}`);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function resolveAllRead() {
+    setBulkBusy(true);
+    try {
+      const { count } = await api.observability.resolveReadRootAlerts();
+      toast.success(count === 1 ? '1 alert marked as done' : `${count} alerts marked as done`);
+      notifyRootAlertsChanged();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to mark read alerts as done');
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   async function openDetails(alert: RootAlert) {
     setSelectedAlert(alert);
@@ -87,9 +140,11 @@ export function RootAlertsPanel({
     }
   }
 
-  const visibleAlerts = showRead ? alerts : alerts.filter((a) => !a.isRead);
+  const visibleAlerts = showRead ? alerts : alerts.filter((a) => !a.isRead && !a.isResolved);
+  // Read alerts still open: what "Mark read ones done" would close (resolving marks read, so unread ones are all open).
+  const readOpen = counts ? counts.open - counts.unread : 0;
 
-  if (!loading && visibleAlerts.length === 0) {
+  if (!showRead && !loading && visibleAlerts.length === 0) {
     return null;
   }
 
@@ -102,10 +157,33 @@ export function RootAlertsPanel({
           <AlertTriangle className="h-4 w-4 text-warning-text" />
           {title}
         </h2>
-        <Button variant="outline" size="sm" onClick={() => void load()}>
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          {showRead && counts && status !== 'resolved' && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={bulkBusy || readOpen <= 0}
+              onClick={() => void resolveAllRead()}
+              title="Mark every alert that was read and is still open as done"
+            >
+              Mark read ones done
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => void load()}>
+            Refresh
+          </Button>
+        </div>
       </div>
+
+      {showRead && (
+        <Tabs variant="secondary" value={status} onValueChange={(v) => setStatus(v as RootAlertStatus)}>
+          <TabsList aria-label="Alert status">
+            <TabsTrigger value="open">Open{counts ? ` (${counts.open})` : ''}</TabsTrigger>
+            <TabsTrigger value="resolved">Done{counts ? ` (${counts.resolved})` : ''}</TabsTrigger>
+            <TabsTrigger value="all">All</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
 
       {loading ? (
         <div className="space-y-2" role="status">
@@ -120,12 +198,16 @@ export function RootAlertsPanel({
             </div>
           ))}
         </div>
+      ) : visibleAlerts.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          {status === 'open' ? 'No open alerts.' : status === 'resolved' ? 'No alerts marked as done yet.' : 'No alerts.'}
+        </p>
       ) : (
         <div className="max-h-[20rem] space-y-2 overflow-y-auto">
           {visibleAlerts.map((a) => (
             <div
               key={a.id}
-              className={`rounded-lg border p-3 ${a.isRead ? 'opacity-70' : ''}`}
+              className={`rounded-lg border p-3 ${a.isResolved ? 'bg-muted/30 opacity-70' : a.isRead ? 'opacity-70' : ''}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -148,6 +230,14 @@ export function RootAlertsPanel({
                   <p className="mt-1 text-xs text-muted-foreground">
                     {formatDateTime(a.createdAt)}
                   </p>
+                  {a.isResolved && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      <Check className="mr-1 inline h-3 w-3" aria-hidden />
+                      Done{a.resolvedByDisplay ? ` by ${a.resolvedByDisplay}` : ''}
+                      {a.resolvedAt ? ` · ${formatDateTime(a.resolvedAt)}` : ''}
+                      {a.resolutionNote ? ` · ${a.resolutionNote}` : ''}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className={`rounded-xs px-2 py-0.5 text-xs ${severityClass(a.severity)}`}>
@@ -156,22 +246,20 @@ export function RootAlertsPanel({
                   <Button size="sm" variant="outline" onClick={() => void openDetails(a)}>
                     Details
                   </Button>
-                  {!a.isRead && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={async () => {
-                        try {
-                          await api.observability.markRootAlertRead(a.id);
-                          setAlerts((prev) =>
-                            prev.map((x) => (x.id === a.id ? { ...x, isRead: true } : x)),
-                          );
-                        } catch (err: any) {
-                          toast.error(err.message || 'Failed to mark alert as read');
-                        }
-                      }}
-                    >
-                      Mark Read
+                  {!a.isRead && !a.isResolved && (
+                    <Button size="sm" variant="outline" disabled={busyId === a.id} onClick={() => void act(a, 'read')}>
+                      Mark read
+                    </Button>
+                  )}
+                  {a.isResolved ? (
+                    <Button size="sm" variant="outline" disabled={busyId === a.id} onClick={() => void act(a, 'reopen')}>
+                      <RotateCcw className="mr-1" aria-hidden />
+                      Reopen
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" disabled={busyId === a.id} onClick={() => void act(a, 'done')}>
+                      <Check className="mr-1" aria-hidden />
+                      Done
                     </Button>
                   )}
                 </div>
@@ -209,6 +297,17 @@ export function RootAlertsPanel({
                   <div><span className="text-muted-foreground">Kind:</span> <span className="ml-1" title={selectedAlert.kind}>{humanizeCode(selectedAlert.kind)}</span></div>
                   <div><span className="text-muted-foreground">Severity:</span> <span className="ml-1">{selectedAlert.severity}</span></div>
                   <div><span className="text-muted-foreground">Read:</span> <span className="ml-1">{selectedAlert.isRead ? 'Yes' : 'No'}</span></div>
+                  <div>
+                    <span className="text-muted-foreground">Done:</span>{' '}
+                    <span className="ml-1">
+                      {selectedAlert.isResolved
+                        ? `Yes${selectedAlert.resolvedByDisplay ? `, by ${selectedAlert.resolvedByDisplay}` : ''}${selectedAlert.resolvedAt ? `, ${formatDateTime(selectedAlert.resolvedAt)}` : ''}`
+                        : 'No'}
+                    </span>
+                  </div>
+                  {selectedAlert.resolutionNote && (
+                    <div className="md:col-span-2"><span className="text-muted-foreground">Note:</span> <span className="ml-1">{selectedAlert.resolutionNote}</span></div>
+                  )}
                   <div><span className="text-muted-foreground">Created:</span> <span className="ml-1">{formatDateTime(selectedAlert.createdAt)}</span></div>
                   <div>
                     <span className="text-muted-foreground">Related Audit ID:</span>{' '}
