@@ -28,6 +28,8 @@ export const PLATFORM_BUCKETS: readonly string[] = [
   'bf-platform-docstore-backups',
   'bf-platform-exports',
   'bf-platform-feedback',
+  // Final dump of a project on a reserved compute instance, taken before its purge (compute-lifecycle.ts).
+  'bf-platform-final-dumps',
   'bf-platform-functions',
   'bf-platform-marketing',
   'bf-platform-pitr',
