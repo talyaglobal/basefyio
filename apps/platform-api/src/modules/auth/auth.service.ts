@@ -43,6 +43,17 @@ import {
   withKeycloakCallOptions,
   withKeycloakDeadline,
 } from '../../common/auth/keycloak-resilience';
+import {
+  platformJwksUri,
+  jwksSigningKeyLookup,
+  SigningKeyLookup,
+  verifiedSignOutClaims,
+} from '../../common/auth/platform-signout-token';
+import {
+  platformRevocationTtlSeconds,
+  recordEndedPlatformSessions,
+} from '../../common/auth/platform-session-revocation';
+import { sessionIdOf } from '../../common/auth/session-revocation';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
@@ -1926,14 +1937,123 @@ return 0
     }
   }
 
+  /** Lazily built: verifies the bearer a sign-out carries against the master realm's keys. */
+  private signOutKeyLookup?: SigningKeyLookup;
+
+  private platformSigningKeys(): SigningKeyLookup {
+    if (!this.signOutKeyLookup) {
+      this.signOutKeyLookup = jwksSigningKeyLookup(platformJwksUri(this.config.get<string>('keycloak.url')));
+    }
+    return this.signOutKeyLookup;
+  }
+
+  /**
+   * Record signed-out dashboard sessions so JwtStrategy refuses their access tokens on every pod
+   * at once (one Redis GET per request, no in-process cache). True when written; a Redis failure
+   * is logged (never the token) and the sign-out goes on.
+   */
+  private async recordSignedOutSessions(sids: string[]): Promise<boolean> {
+    if (!sids.length || !this.redis) return false;
+    try {
+      // The realm lifetime is not read here (that is a Keycloak call, and this record must not
+      // wait for Keycloak): the fallback outlives any dashboard access-token lifetime.
+      await recordEndedPlatformSessions(this.redis.durable(), sids, platformRevocationTtlSeconds([]));
+      return true;
+    } catch (err: any) {
+      this.logger.error(
+        `Could not record a signed-out dashboard session; its access tokens stay valid until they expire (${err?.name ?? 'error'})`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Ends the Keycloak session of a refresh token, trying the client that issued it first.
+   * 'ended': Keycloak accepted the token (so its claims are genuine); 'refused': Keycloak answered
+   * 4xx (expired, already ended, not ours); 'unavailable': no answer, timeout or 5xx.
+   */
+  private async endKeycloakSessionByRefreshToken(refreshToken: string): Promise<'ended' | 'refused' | 'unavailable'> {
+    const keycloakUrl = this.config.get<string>('keycloak.url');
+    const logoutEndpoint = `${keycloakUrl}/realms/master/protocol/openid-connect/logout`;
+    const browserClientId = this.keycloak.getPlatformOAuthClientId();
+    const adminClientId = this.config.get<string>('keycloak.adminClientId') || 'admin-cli';
+    const clients =
+      AuthService.refreshTokenClient(refreshToken) === adminClientId
+        ? [adminClientId, browserClientId]
+        : [browserClientId, adminClientId];
+    for (const clientId of [...new Set(clients)]) {
+      try {
+        await firstValueFrom(
+          this.http.post(
+            logoutEndpoint,
+            new URLSearchParams({ client_id: clientId, refresh_token: refreshToken }).toString(),
+            { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+          ),
+        );
+        return 'ended';
+      } catch (err: any) {
+        const status = err?.response?.status ?? err?.status;
+        if (isKeycloakUnavailable(err) || typeof status !== 'number' || status >= 500) return 'unavailable';
+        // 4xx: the token is not this client's, or no longer valid; the next client may take it.
+      }
+    }
+    return 'refused';
+  }
+
+  /**
+   * Dashboard sign-out (POST /auth/logout). Takes the access token (Authorization header), the
+   * refresh token, or both; either alone is enough, and a repeat or an expired token is a no-op.
+   *
+   * 1. The access token's session, when its signature verifies (expiry not required), is recorded
+   *    as ended BEFORE Keycloak is asked, so a Keycloak failure still leaves that session's access
+   *    tokens refused by JwtStrategy.
+   * 2. The refresh token ends its Keycloak session; once Keycloak accepted it, its session is
+   *    recorded too (an unverified session id is never recorded).
+   *
+   * 503 only when nothing could be signed out: no session recorded and Keycloak did not answer.
+   * Nothing here touches any other session, and a Redis failure only skips the record.
+   */
   async logout(
-    refreshToken: string,
+    refreshToken?: string,
     postLogoutRedirectUri?: string,
     idToken?: string,
+    accessToken?: string,
   ) {
+    const recorded = new Set<string>();
+    const bearerClaims = accessToken ? await verifiedSignOutClaims(accessToken, this.platformSigningKeys()) : null;
+    const bearerSid = bearerClaims ? sessionIdOf(bearerClaims) : null;
+    if (bearerSid && (await this.recordSignedOutSessions([bearerSid]))) recorded.add(bearerSid);
+
+    let keycloakUnavailable = false;
+    if (refreshToken) {
+      const outcome = await this.endKeycloakSessionByRefreshToken(refreshToken);
+      if (outcome === 'ended') {
+        const sid = sessionIdOf((this.decodeJwtPayload(refreshToken) ?? {}) as Record<string, unknown>);
+        if (sid && !recorded.has(sid) && (await this.recordSignedOutSessions([sid]))) recorded.add(sid);
+      } else if (outcome === 'unavailable') {
+        keycloakUnavailable = true;
+        this.logger.warn('Sign-out: Keycloak did not answer while ending a dashboard session');
+      }
+    }
+    if (keycloakUnavailable && !recorded.size) {
+      throw new ServiceUnavailableException('We could not sign you out right now. Please try again.');
+    }
+
+    return { message: 'Logged out', logoutUrl: this.browserLogoutUrl(postLogoutRedirectUri, idToken) };
+  }
+
+  private decodeJwtPayload(token: string): Record<string, unknown> | null {
+    try {
+      const v = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+      return v && typeof v === 'object' ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private browserLogoutUrl(postLogoutRedirectUri?: string, idToken?: string): string {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const keycloakPublicUrl = this.config.get<string>('keycloak.publicUrl') || keycloakUrl;
-    const adminClientId = this.config.get<string>('keycloak.adminClientId');
     const browserClientId = this.keycloak.getPlatformOAuthClientId();
     const appUrl = this.config.get<string>('appUrl') || 'http://localhost:3000';
     const normalizePostLogoutRedirect = (raw: string): string => {
@@ -1967,28 +2087,6 @@ return 0
       }
     })();
 
-    try {
-      const logoutEndpoint = `${keycloakUrl}/realms/master/protocol/openid-connect/logout`;
-      const revoke = async (clientId: string) => {
-        const params = new URLSearchParams({
-          client_id: clientId,
-          refresh_token: refreshToken,
-        });
-        await firstValueFrom(
-          this.http.post(logoutEndpoint, params.toString(), {
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          }),
-        );
-      };
-      try {
-        await revoke(browserClientId);
-      } catch {
-        await revoke(adminClientId!);
-      }
-    } catch {
-      // Best-effort: don't fail sign-out if Keycloak revocation errors
-    }
-
     const browserLogoutParams = new URLSearchParams({
       client_id: browserClientId,
       post_logout_redirect_uri: safeRedirect,
@@ -1996,11 +2094,7 @@ return 0
     if (idToken) {
       browserLogoutParams.set('id_token_hint', idToken);
     }
-    const browserLogoutUrl =
-      `${keycloakPublicUrl}/realms/master/protocol/openid-connect/logout?` +
-      browserLogoutParams.toString();
-
-    return { message: 'Logged out', logoutUrl: browserLogoutUrl };
+    return `${keycloakPublicUrl}/realms/master/protocol/openid-connect/logout?` + browserLogoutParams.toString();
   }
 
   async forgotPassword(email: string) {

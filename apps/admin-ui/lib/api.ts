@@ -988,15 +988,22 @@ export const api = {
      * cookie and clears that cookie; `refreshToken` is only passed for a token
      * still held in script-readable storage. keepalive lets it finish while the
      * page navigates to /login.
+     *
+     * `accessToken` is the one held before local state was cleared: the API
+     * records its session as ended, so that token stops working at once.
      */
     logout(
       refreshToken?: string,
       postLogoutRedirectUri?: string,
       idToken?: string,
+      accessToken?: string,
     ) {
       return request<{ message: string; logoutUrl?: string }>('/auth/logout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
         body: JSON.stringify({ refreshToken, postLogoutRedirectUri, idToken }),
         keepalive: true,
       });

@@ -1,6 +1,5 @@
 'use client';
 
-import { browserStores, clearStoredQueryTabs } from '@/lib/query-storage';
 import { customerPlanLabel } from '@/lib/plan-label';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
@@ -10,7 +9,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
-import { clearTokens, stopProactiveRefresh, getRefreshToken, getIdToken } from '@/lib/auth';
+import { endThisSession } from '@/lib/sign-out';
 import { api } from '@/lib/api';
 import type { Project, ProjectListItem, Team, UserInfo } from '@/lib/types';
 import { useViewTeam } from '@/app/dashboard/layout';
@@ -328,26 +327,10 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   }
 
   async function handleLogout() {
-    // Stop the proactive refresh timer FIRST to prevent it from
-    // restoring tokens after we clear them (race condition).
-    stopProactiveRefresh();
-
-    const refreshToken = getRefreshToken();
-    const idToken = getIdToken();
-
-    // Clear local tokens and cookies before any async work so the UI
-    // reflects the signed-out state immediately.
-    clearStoredQueryTabs(browserStores());
-    clearTokens();
-    Cookies.remove('basefyio_active_team');
-
-    // Revoke tokens server-side (fire-and-forget) then redirect to login.
-    // We intentionally do NOT follow the Keycloak logout URL to avoid
-    // showing Keycloak's "Do you want to log out?" confirmation page.
-    // The proxy adds the HttpOnly cookie's refresh token and clears the cookie;
-    // `refreshToken` is only set for a token still in script-readable storage.
-    api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
-
+    // Stops the refresh timer, clears local state and revokes the session server-side
+    // (access token included). We intentionally do NOT follow the Keycloak logout URL to
+    // avoid showing Keycloak's "Do you want to log out?" confirmation page.
+    endThisSession();
     window.location.href = '/login';
   }
 

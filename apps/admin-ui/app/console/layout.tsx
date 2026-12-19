@@ -1,6 +1,5 @@
 'use client';
 
-import { browserStores, clearStoredQueryTabs } from '@/lib/query-storage';
 import type { ElementType, ReactNode } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
 import { useEffect, useMemo, useState } from 'react';
@@ -29,10 +28,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { endThisSession } from '@/lib/sign-out';
 import {
-  clearTokens,
-  getIdToken,
-  getRefreshToken,
   hasSession,
   setRootMarker,
   startProactiveRefresh,
@@ -169,12 +166,8 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
   );
 
   function signOut() {
-    const refreshToken = getRefreshToken();
-    const idToken = getIdToken();
-    clearStoredQueryTabs(browserStores());
-    clearTokens();
-    // The proxy adds the HttpOnly cookie's refresh token and clears the cookie.
-    api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
+    // Clears local state and revokes the session server-side, access token included.
+    endThisSession();
     window.location.href = '/login?handoff=none';
   }
 

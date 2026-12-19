@@ -3,21 +3,29 @@
 import { browserStores, clearStoredQueryTabs } from '@/lib/query-storage';
 import Cookies from 'js-cookie';
 import { api } from '@/lib/api';
-import { clearTokens, getIdToken, getRefreshToken, stopProactiveRefresh } from '@/lib/auth';
+import { clearTokens, getAccessToken, getIdToken, getRefreshToken, stopProactiveRefresh } from '@/lib/auth';
 import { loginUrlWithNotice } from '@/lib/session-end';
 
 /**
- * Sign this tab out and go to /login, optionally with a notice. Same steps as the header's
- * sign-out: stop the refresh timer first, clear local state, let the proxy clear the HttpOnly
- * cookie (fire-and-forget; the session may already be ended server-side).
+ * End this tab's session: stop the refresh timer first (so it cannot restore tokens), read the
+ * tokens, clear local state, then ask the API to sign the session out (fire-and-forget; the proxy
+ * adds the HttpOnly refresh cookie and clears it). The access token read before clearing goes
+ * along as the bearer: the API records its session as ended, so that token is refused at once
+ * instead of working until it expires.
  */
-export function signOutThisTab(notice?: string) {
+export function endThisSession() {
   stopProactiveRefresh();
+  const accessToken = getAccessToken();
   const refreshToken = getRefreshToken();
   const idToken = getIdToken();
   clearStoredQueryTabs(browserStores());
   clearTokens();
   Cookies.remove('basefyio_active_team');
-  api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
+  api.auth.logout(refreshToken, undefined, idToken, accessToken).catch(() => {});
+}
+
+/** Sign this tab out and go to /login, optionally with a notice. */
+export function signOutThisTab(notice?: string) {
+  endThisSession();
   window.location.href = notice ? loginUrlWithNotice(notice) : '/login';
 }
