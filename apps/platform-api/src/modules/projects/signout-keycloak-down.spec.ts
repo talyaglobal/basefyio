@@ -15,7 +15,7 @@ const down = () => Object.assign(new Error('502'), { response: { status: 502, da
 
 function build() {
   const svc: any = Object.create(SupabaseAuthCompatService.prototype);
-  svc.logger = { warn: jest.fn(), log: jest.fn() };
+  svc.logger = { warn: jest.fn(), log: jest.fn(), error: jest.fn() };
   svc.getProject = jest.fn(async () => ({ id: 'p1', keycloakRealm: 'proj-r' }));
   svc.sdkAuth = { revokeRefreshToken: jest.fn(async () => true) };
   svc.keycloak = {
@@ -40,7 +40,7 @@ describe('logout records the revocation before Keycloak is asked (L1)', () => {
 
   it('global: the user is recorded even when Keycloak fails, and before the Keycloak call', async () => {
     const { svc, set } = build();
-    await svc.logout('p1', { sub: 'u1', sid: 's1' }, 'global');
+    await svc.logout('p1', { sub: 'u1', sid: 's1' }, 'global').catch(() => undefined);
     expect(set).toHaveBeenCalledWith('bf:revoked:sub:proj-r:u1', expect.any(String), expect.any(Number));
     expect(set.mock.invocationCallOrder[0]).toBeLessThan(svc.keycloak.logoutAllUserSessions.mock.invocationCallOrder[0]);
   });
@@ -59,6 +59,51 @@ describe('logout records the revocation before Keycloak is asked (L1)', () => {
     expect(set).toHaveBeenCalledWith('bf:revoked:sid:proj-r:s2', '1', expect.any(Number));
     expect(set).not.toHaveBeenCalledWith('bf:revoked:sid:proj-r:s1', '1', expect.any(Number));
     expect(set.mock.invocationCallOrder[0]).toBeLessThan(svc.keycloak.revokeUserSession.mock.invocationCallOrder[0]);
+  });
+});
+
+describe('a global sign-out with only the access token while Keycloak is down (L1, remaining)', () => {
+  it.each([
+    ['a 5xx', down()],
+    ['a timeout', Object.assign(new Error('timeout of 5000ms exceeded'), { code: 'ECONNABORTED' })],
+    ['no answer', Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' })],
+  ])('answers 503 for %s, after recording the user', async (_label, failure) => {
+    for (const scope of ['global', undefined]) {
+      const { svc, set } = build();
+      svc.keycloak.logoutAllUserSessions = jest.fn().mockRejectedValue(failure);
+      const err = await svc.logout('p1', { sub: 'u1', sid: 's1' }, scope).catch((e: unknown) => e);
+      expect(status(err)).toBe(503);
+      expect(set).toHaveBeenCalledWith('bf:revoked:sub:proj-r:u1', expect.any(String), expect.any(Number));
+      expect(set.mock.invocationCallOrder[0]).toBeLessThan(svc.keycloak.logoutAllUserSessions.mock.invocationCallOrder[0]);
+    }
+  });
+
+  it('signOutSdk global without a refresh token answers 503 too', async () => {
+    const { svc, set } = build();
+    const err = await svc.signOutSdk('p1', { sub: 'u1', sid: 's1' }, 'global').catch((e: unknown) => e);
+    expect(status(err)).toBe(503);
+    expect(set).toHaveBeenCalledWith('bf:revoked:sub:proj-r:u1', expect.any(String), expect.any(Number));
+  });
+
+  it('a Keycloak answer that is not an outage (user already gone, 404) still signs out with no error', async () => {
+    const { svc, set } = build();
+    svc.keycloak.logoutAllUserSessions = jest.fn().mockRejectedValue(Object.assign(new Error('404'), { response: { status: 404, data: {} } }));
+    await expect(svc.logout('p1', { sub: 'u1', sid: 's1' }, 'global')).resolves.toBeUndefined();
+    expect(set).toHaveBeenCalled();
+  });
+
+  it('a local sign-out keeps answering without error when Keycloak fails (recorded already)', async () => {
+    const { svc } = build();
+    await expect(svc.logout('p1', { sub: 'u1', sid: 's1' }, 'local')).resolves.toBeUndefined();
+  });
+
+  it('a revocation that cannot be written is logged as an error and the sign-out goes on', async () => {
+    const { svc } = build();
+    svc.redis = { durable: () => ({ set: jest.fn().mockRejectedValue(new Error('redis down')) }) };
+    svc.keycloak.logoutAllUserSessions = jest.fn(async () => undefined);
+    await expect(svc.logout('p1', { sub: 'u1', sid: 's1' }, 'global')).resolves.toBeUndefined();
+    expect(svc.logger.error).toHaveBeenCalledWith(expect.stringMatching(/Could not record a signed-out session/));
+    expect(svc.keycloak.logoutAllUserSessions).toHaveBeenCalled();
   });
 });
 

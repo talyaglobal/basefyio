@@ -236,6 +236,7 @@ export class StorageFacadeService {
     input: UploadInput,
     opts: UploadOptions,
   ): Promise<{ Id: string; Key: string }> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const { limits, violation } = await this.limits.check(project.id, bucket, {
       size: Buffer.isBuffer(input.body) ? input.body.length : input.size,
@@ -453,6 +454,7 @@ export class StorageFacadeService {
   }
 
   async remove(project: FacadeProject, who: FacadeCaller, bucket: string, keys: string[]): Promise<FileObject[]> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     if (keys.length === 0) return [];
     if (this.rls(project)) {
@@ -483,6 +485,7 @@ export class StorageFacadeService {
     destinationKey: string,
     destinationBucket: string = bucket,
   ): Promise<{ message: string }> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const destPhysical =
       destinationBucket === bucket ? minioBucket : (await this.storage.resolveBucket(project.id, undefined, destinationBucket)).minioBucket;
@@ -524,6 +527,7 @@ export class StorageFacadeService {
     destinationKey: string,
     destinationBucket: string = bucket,
   ): Promise<{ Key: string }> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const destPhysical =
       destinationBucket === bucket ? minioBucket : (await this.storage.resolveBucket(project.id, undefined, destinationBucket)).minioBucket;
@@ -609,6 +613,7 @@ export class StorageFacadeService {
     key: string,
     upsert: boolean,
   ): Promise<{ url: string; token: string }> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const existing = await this.storage.statObjectIn(minioBucket, key);
     if (existing && !upsert) throw StorageFacadeError.duplicate();
@@ -907,6 +912,16 @@ export class StorageFacadeService {
         "This route requires a signed-in user. Send the end user's access token as a Bearer token alongside the anon key, or call it with the service key from your server.",
       );
     }
+  }
+
+  /**
+   * Preset mode refuses the bare anon key on every write route before any bucket or object lookup, so
+   * it gets one answer whether the bucket or key exists or not (security tick 2026-12-19, L3; the
+   * lookups used to run first and answered 404/409 where an existing target answered 403). The later
+   * requireWriter calls stay as they were. In rls mode the project's own policies decide.
+   */
+  private refuseAnonWriter(project: FacadeProject, who: FacadeCaller): void {
+    if (!this.rls(project)) this.requireWriter(who);
   }
 
   private requireBucketReader(who: FacadeCaller): void {

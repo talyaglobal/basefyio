@@ -86,6 +86,21 @@ describe('objects/exists applies the owner-only rule (L4)', () => {
     });
   });
 
+  it('resolves the bucket once for 1000 paths, not once per path', async () => {
+    const { controller, storage } = build({ rules: ownerOnly });
+    const paths = Array.from({ length: 1000 }, (_, i) => (i === 0 ? 'alice.txt' : `f${i}.txt`));
+    await expect(controller.findExisting('p1', 'docs', { paths }, undefined, alice)).resolves.toEqual({ existing: ['alice.txt'] });
+    expect(storage.resolveBucket).toHaveBeenCalledTimes(1);
+    expect(storage.statObjectIn).toHaveBeenCalledTimes(1000);
+  });
+
+  it('a failed bucket lookup is not remembered as a success', async () => {
+    const { controller, storage } = build({ rules: ownerOnly });
+    storage.resolveBucket.mockRejectedValueOnce(new NotFoundException('Bucket "docs" not found'));
+    await expect(controller.findExisting('p1', 'docs', { paths: ['alice.txt', 'bob.txt'] }, undefined, alice)).rejects.toThrow(NotFoundException);
+    expect(storage.resolveBucket).toHaveBeenCalledTimes(1);
+  });
+
   it('a bucket without a rule answers as before', async () => {
     const { controller } = build();
     await expect(controller.findExisting('p1', 'docs', { paths: ['alice.txt', 'bob.txt'] }, undefined, alice)).resolves.toEqual({

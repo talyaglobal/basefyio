@@ -143,9 +143,12 @@ in both dialects. The first line names the columns, each following line is a row
 LF or CRLF line ends. Every value is sent as text for Postgres to cast to the column's type; an
 empty field is an empty string and the word `NULL` (quoted or not) is SQL null, as in PostgREST. A
 line with a different number of fields than the header, a repeated or empty column name, or a broken
-quote answers 400 (`PGRST102` in the PostgREST dialect) before anything is written. At most 100,000
-rows and 10 MB per body. Upserts (`Prefer: resolution=…`), `?columns=` and `Prefer:
-return=representation` work as with a JSON body, and the inserted rows go to realtime as usual.
+quote answers 400 (`PGRST102` in the PostgREST dialect) before anything is written. At most 10 MB,
+100,000 rows, 1,600 columns and 500,000 values (rows x columns) per body, and at most 1 MiB
+(1,048,576 characters) per value or column name; a body past the row, column, value-count or
+value-length limit answers 400 (past 10 MB, 413), so split big imports into several inserts and
+send very large values in a JSON body.
+Upserts (`Prefer: resolution=…`), `?columns=` and `Prefer: return=representation` work as with a JSON body, and the inserted rows go to realtime as usual.
 
 CSV values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-`
 or `@` is not escaped or prefixed, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it

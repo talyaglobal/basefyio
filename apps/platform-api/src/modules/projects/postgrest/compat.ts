@@ -211,85 +211,136 @@ export class CsvBodyError extends Error {}
 
 /** Most rows a CSV body may carry; a JSON body is bounded by the same 10 MB limit, not a row count. */
 const MAX_CSV_ROWS = 100_000;
+/** Widest CSV header taken: the most columns a Postgres table can have. */
+const MAX_CSV_COLUMNS = 1600;
+/**
+ * Most values (rows x header columns) a CSV body may carry. Each one costs heap as a row property,
+ * so without it 10 MB of empty fields under a wide header held hundreds of MB per request.
+ */
+const MAX_CSV_CELLS = 500_000;
+/** Longest single CSV value (or column name), in characters after unquoting: 1 MiB. */
+const MAX_CSV_FIELD_CHARS = 1024 * 1024;
+
+const QUOTE = 0x22;
+const COMMA = 0x2c;
+const LF = 0x0a;
+const CR = 0x0d;
+
+const fieldTooLong = () =>
+  new CsvBodyError(`CSV has a value longer than ${MAX_CSV_FIELD_CHARS} characters; send large values in a JSON body`);
 
 /**
  * A `Content-Type: text/csv` request body as rows (#442), the way PostgREST reads one for a bulk
  * insert: RFC 4180 (quoted fields, `""` inside quotes, CRLF or LF), the first line names the
  * columns, every value is text for Postgres to cast, an empty field is an empty string and the
  * word `NULL` is SQL null. A row with more or fewer fields than the header is refused.
+ *
+ * One pass over the text that builds rows as it goes and stops as soon as a cap (header width,
+ * rows, rows x columns, value length) is passed, so memory stays bounded whatever the body holds.
+ * Values are slices of the body (a quoted value is its pieces between `""` escapes, joined once),
+ * never built a character at a time: that cost tens of bytes of heap per character. Other faults
+ * keep their old order: a broken quote anywhere wins, then a bad header, then a line with the
+ * wrong number of fields (the first one).
  */
 export function csvToRows(text: string): Record<string, unknown>[] {
-  const records = parseCsvRecords(text.replace(/^﻿/, ''));
-  if (records.length === 0) return [];
-  const header = records[0];
-  if (header.some((h) => h === '')) throw new CsvBodyError('CSV header has an empty column name');
-  if (new Set(header).size !== header.length) throw new CsvBodyError('CSV header names a column twice');
-  if (records.length - 1 > MAX_CSV_ROWS) throw new CsvBodyError(`CSV body has more than ${MAX_CSV_ROWS} rows`);
-  return records.slice(1).map((fields, i) => {
-    if (fields.length !== header.length) {
-      throw new CsvBodyError(`CSV line ${i + 2} has ${fields.length} fields, the header has ${header.length}`);
-    }
-    const row: Record<string, unknown> = {};
-    header.forEach((col, j) => {
-      row[col] = fields[j] === 'NULL' ? null : fields[j];
-    });
-    return row;
-  });
-}
+  let header: string[] | null = null;
+  const rows: Record<string, unknown>[] = [];
+  /** A header or field-count fault, thrown once the whole body has parsed (as before). */
+  let deferred: CsvBodyError | null = null;
+  let headerBad = false;
+  let dataRecords = 0;
 
-/** RFC 4180 records; a trailing line break does not make an empty record. */
-function parseCsvRecords(text: string): string[][] {
-  const records: string[][] = [];
+  // The fields of the record being read; once a record has more fields than can be used (the
+  // header cap, or the header width for a row) the rest are only counted.
   let fields: string[] = [];
-  let field = '';
-  let quoted = false;
-  let i = 0;
-  const endRecord = () => {
-    fields.push(field);
-    records.push(fields);
-    fields = [];
-    field = '';
+  let fieldCount = 0;
+  const keep = () => (header === null ? MAX_CSV_COLUMNS : headerBad || deferred ? 0 : header.length);
+  const endField = (value: string) => {
+    fieldCount++;
+    if (fieldCount <= keep()) fields.push(value);
+    else if (header === null) throw new CsvBodyError(`CSV header has more than ${MAX_CSV_COLUMNS} columns`);
   };
-  while (i < text.length) {
-    const ch = text[i];
-    if (quoted) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i += 2;
+  const endRecord = (value: string) => {
+    endField(value);
+    if (header === null) {
+      header = fields;
+      if (header.some((h) => h === '')) deferred = new CsvBodyError('CSV header has an empty column name');
+      else if (new Set(header).size !== header.length) deferred = new CsvBodyError('CSV header names a column twice');
+      headerBad = deferred !== null;
+    } else if (!headerBad) {
+      dataRecords++;
+      if (dataRecords > MAX_CSV_ROWS) throw new CsvBodyError(`CSV body has more than ${MAX_CSV_ROWS} rows`);
+      if (dataRecords * header.length > MAX_CSV_CELLS) {
+        throw new CsvBodyError(`CSV body has more than ${MAX_CSV_CELLS} values (rows x columns); split it into smaller inserts`);
+      }
+      if (!deferred) {
+        if (fieldCount !== header.length) {
+          deferred = new CsvBodyError(`CSV line ${dataRecords + 1} has ${fieldCount} fields, the header has ${header.length}`);
+        } else {
+          const row: Record<string, unknown> = {};
+          header.forEach((col, j) => {
+            row[col] = fields[j] === 'NULL' ? null : fields[j];
+          });
+          rows.push(row);
+        }
+      }
+    }
+    fields = [];
+    fieldCount = 0;
+  };
+
+  // RFC 4180 records; a trailing line break does not make an empty record.
+  const n = text.length;
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+  /** Where the current field's text starts (unquoted fields). */
+  let fieldStart = i;
+  /** The value of a quoted field just closed; only a separator or the end may follow it. */
+  let quotedValue: string | null = null;
+  while (i < n) {
+    const ch = text.charCodeAt(i);
+    if (ch === COMMA) {
+      endField(quotedValue ?? text.slice(fieldStart, i));
+      quotedValue = null;
+      fieldStart = ++i;
+    } else if (ch === LF || ch === CR) {
+      endRecord(quotedValue ?? text.slice(fieldStart, i));
+      quotedValue = null;
+      i += ch === CR && text.charCodeAt(i + 1) === LF ? 2 : 1;
+      fieldStart = i;
+    } else if (ch === QUOTE) {
+      if (i > fieldStart) throw new CsvBodyError('CSV has a quote inside an unquoted field');
+      const parts: string[] = [];
+      let length = 0;
+      let from = i + 1;
+      for (;;) {
+        const q = text.indexOf('"', from);
+        if (length + ((q === -1 ? n : q) - from) > MAX_CSV_FIELD_CHARS) throw fieldTooLong();
+        if (q === -1) throw new CsvBodyError('CSV has an unterminated quoted field');
+        if (text.charCodeAt(q + 1) === QUOTE) {
+          // `""` is one quote: keep the text up to and including the first of the two.
+          parts.push(text.slice(from, q + 1));
+          length += q + 1 - from;
+          from = q + 2;
           continue;
         }
-        quoted = false;
-        i++;
-        const next = text[i];
-        if (next !== undefined && next !== ',' && next !== '\n' && next !== '\r') {
-          throw new CsvBodyError('CSV has characters after a closing quote');
-        }
-        continue;
+        parts.push(text.slice(from, q));
+        i = q + 1;
+        break;
       }
-      field += ch;
-      i++;
-      continue;
-    }
-    if (ch === '"') {
-      if (field !== '') throw new CsvBodyError('CSV has a quote inside an unquoted field');
-      quoted = true;
-      i++;
-    } else if (ch === ',') {
-      fields.push(field);
-      field = '';
-      i++;
-    } else if (ch === '\r' || ch === '\n') {
-      endRecord();
-      i += ch === '\r' && text[i + 1] === '\n' ? 2 : 1;
+      quotedValue = parts.length === 1 ? parts[0] : parts.join('');
+      if (i < n) {
+        const next = text.charCodeAt(i);
+        if (next !== COMMA && next !== LF && next !== CR) throw new CsvBodyError('CSV has characters after a closing quote');
+      }
     } else {
-      field += ch;
       i++;
+      if (i - fieldStart > MAX_CSV_FIELD_CHARS) throw fieldTooLong();
     }
   }
-  if (quoted) throw new CsvBodyError('CSV has an unterminated quoted field');
-  if (field !== '' || fields.length > 0) endRecord();
-  return records;
+  const last = quotedValue ?? text.slice(fieldStart, n);
+  if (last !== '' || fieldCount > 0) endRecord(last);
+  if (deferred) throw deferred;
+  return rows;
 }
 
 /**

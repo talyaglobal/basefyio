@@ -206,12 +206,16 @@ export class StorageController {
     private readonly limits: BucketLimitsService,
   ) {}
 
-  /** `statObject` for access checks, resolving the physical bucket once per request. */
+  /**
+   * `statObject` for access checks, resolving the physical bucket once per request. The lookup's
+   * promise is kept, not its result: callers run in parallel (objects/exists takes 1000 paths), and
+   * keeping the result only after the first await started one lookup per path.
+   */
   private statFn(projectId: string, userId: string | undefined, bucketName: string) {
-    let physical: string | undefined;
+    let physical: Promise<string> | undefined;
     return async (key: string) => {
-      physical ??= (await this.storage.resolveBucket(projectId, userId, bucketName)).minioBucket;
-      return this.storage.statObjectIn(physical, key);
+      physical ??= this.storage.resolveBucket(projectId, userId, bucketName).then((b) => b.minioBucket);
+      return this.storage.statObjectIn(await physical, key);
     };
   }
 

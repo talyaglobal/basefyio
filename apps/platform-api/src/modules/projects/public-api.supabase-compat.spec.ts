@@ -527,6 +527,27 @@ describe('postgrest-js — CSV request bodies (#442)', () => {
     expect(await res.json()).toMatchObject({ code: 'PGRST102', message: 'CSV line 2 has 1 fields, the header has 2' });
     expect(db.calls).toHaveLength(0);
   });
+
+  it('answers 400 fast for a 10 MB body of empty fields under a wide header (anon key) and runs nothing', async () => {
+    const cols = 1600;
+    const head = Array.from({ length: cols }, (_, i) => `c${i + 1}`).join(',');
+    const body = `${head}\n${`${','.repeat(cols - 1)}\n`.repeat(Math.floor((9.5 * 1024 * 1024) / cols))}`;
+    const t0 = Date.now();
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'PGRST102', message: expect.stringMatching(/more than 500000 values/) });
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(db.calls).toHaveLength(0);
+
+    const wide = await post(`${head},c1601\n${','.repeat(cols)}\n`);
+    expect(wide.status).toBe(400);
+    expect(await wide.json()).toMatchObject({ code: 'PGRST102', message: 'CSV header has more than 1600 columns' });
+
+    const long = await post(`title\n"${'x'.repeat(2 * 1024 * 1024)}"\n`);
+    expect(long.status).toBe(400);
+    expect(await long.json()).toMatchObject({ code: 'PGRST102', message: expect.stringMatching(/value longer than 1048576 characters/) });
+    expect(db.calls).toHaveLength(0);
+  });
 });
 
 describe('supabase-js — the whole client, unchanged', () => {
