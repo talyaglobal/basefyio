@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { CollectionService } from './collection.service';
 import { collectionNameClash, tableNameClash } from './name-clash';
 
@@ -26,13 +26,13 @@ describe('name clash between tables and collections', () => {
     expect(await tableNameClash(client([['public', 'orders']]), 'orders')).toBeNull();
   });
 
-  it('createCollection answers 400 before creating anything', async () => {
+  it('createCollection answers 409 before creating anything', async () => {
     const c = client([['public', 'orders']]);
     const svc = new CollectionService({} as any, {} as any, {} as any);
     jest.spyOn(svc as any, 'getProjectPool').mockResolvedValue({
       pool: { connect: async () => c, end: async () => undefined },
     });
-    await expect(svc.createCollection('p1', 'orders', 'u1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.createCollection('p1', 'orders', 'u1')).rejects.toBeInstanceOf(ConflictException);
     await expect(svc.createCollection('p1', 'orders', 'u1')).rejects.toThrow(/A table named "orders"/);
     expect(c.query.mock.calls.some(([sql]) => /CREATE TABLE/.test(sql))).toBe(false);
   });

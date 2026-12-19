@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { ProjectDataService } from './project-data.service';
 
 /**
@@ -81,6 +81,12 @@ describe('ProjectDataService.createTable name length', () => {
       /Column name must be at most 63/,
     );
     expect(sent).toEqual([]);
+  });
+
+  it('answers 409 when a collection already uses the name, without creating the table', async () => {
+    const { svc, sent } = service((sql) => (sql.includes('pg_catalog.pg_class') ? { rows: [{ '?column?': 1 }] } : undefined));
+    await expect(svc.createTable('p1', 'u1', 'orders', [column])).rejects.toBeInstanceOf(ConflictException);
+    expect(sent.some((q) => /CREATE TABLE/.test(q))).toBe(false);
   });
 
   it('accepts exactly 63 characters', async () => {

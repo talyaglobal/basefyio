@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool, PoolClient } from 'pg';
@@ -134,7 +135,7 @@ export class CollectionService {
 
     try {
       const clash = await collectionNameClash(client, collectionName);
-      if (clash) throw new BadRequestException(clash);
+      if (clash) throw new ConflictException(clash);
 
       await this.ensureNosqlSchema(client);
 
@@ -145,7 +146,7 @@ export class CollectionService {
 
       return { message: `Collection "${collectionName}" created` };
     } catch (err: any) {
-      if (err instanceof BadRequestException) throw err;
+      if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
       if (err.code === '42P07') {
         throw new BadRequestException(
           `Collection "${collectionName}" already exists`,

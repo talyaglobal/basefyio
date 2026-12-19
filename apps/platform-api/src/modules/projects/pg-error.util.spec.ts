@@ -110,6 +110,19 @@ describe('mapRestError — bad REST input is never a 500', () => {
     expect(err.getResponse()).toMatchObject({ code: 'PGRST100', message: 'Unknown operator "foo"' });
   });
 
+  it('maps a missing relation (PGRST205) to 404 with the NoSQL hint', () => {
+    const err = mapRestError(new PostgrestParseError('Relation "nope" not found', undefined, 'PGRST205')) as any;
+    expect(err).toBeInstanceOf(NotFoundException);
+    expect(err.getResponse()).toMatchObject({ code: 'PGRST205' });
+    expect(err.getResponse().message).toMatch(/Relation "nope" not found.*\/rest\/v1\/collections\/:name/);
+  });
+
+  it('keeps an unknown column (42703) a 400 with its code', () => {
+    const err = mapRestError(new PostgrestParseError('column posts.nope does not exist', undefined, '42703')) as any;
+    expect(err).toBeInstanceOf(BadRequestException);
+    expect(err.getResponse()).toMatchObject({ code: '42703' });
+  });
+
   it('keeps the existing mappings and leaves real server faults alone', () => {
     expect(mapRestError({ code: '23505', detail: 'dup' })).toBeInstanceOf(ConflictException);
     const fault = { code: '53300', message: 'too many connections' };
