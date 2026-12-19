@@ -2465,7 +2465,7 @@ export default function ManagementPage() {
               {plans.map((p) => (
                 <tr
                   key={p.id}
-                  className={`border-b last:border-0 ${isPlanDraftDirty(p, planDrafts[p.id]) ? 'bg-amber-500/10' : ''}`}
+                  className={`border-b last:border-0 ${isPlanDraftDirty(p, planDrafts[p.id]) ? 'bg-warning-subtle' : ''}`}
                 >
                   {(() => {
                     const d = planDrafts[p.id] ?? planToDraft(p);

@@ -348,7 +348,7 @@ export default function FeedbacksPage() {
   // buttons match what a click will show.
   const unreadChip = (n: number) =>
     n > 0 ? (
-      <span className="ml-1 inline-flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-destructive-foreground" title={`${n} unread`}>
+      <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-danger px-1 text-caption font-semibold leading-none text-danger-foreground" title={`${n} unread`}>
         {n}
       </span>
     ) : null;
