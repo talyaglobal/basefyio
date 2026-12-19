@@ -927,6 +927,8 @@ enum FeedbackType {
 enum FeedbackStatus {
   OPEN
   IN_PROGRESS
+  /// The ball is with the reporter: they have to answer. Back to IN_PROGRESS when they comment.
+  AWAITING_REPLY
   DONE
   CLOSED
 }

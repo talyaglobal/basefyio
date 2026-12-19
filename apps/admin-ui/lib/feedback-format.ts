@@ -3,6 +3,7 @@
 const STATUS_LABELS: Record<string, string> = {
   OPEN: 'Open',
   IN_PROGRESS: 'In progress',
+  AWAITING_REPLY: 'Awaiting reply',
   DONE: 'Done',
   CLOSED: 'Closed',
 };
@@ -46,16 +47,52 @@ export function activityActionLabel(action: string): string {
 
 /** "OPEN → IN_PROGRESS" -> "Open → In progress"; other detail text is left alone. */
 export function activityDetailLabel(detail: string): string {
-  return detail.replace(/\b(OPEN|IN_PROGRESS|DONE|CLOSED)\b/g, (s) => STATUS_LABELS[s] ?? s);
+  return detail.replace(/\b(OPEN|IN_PROGRESS|AWAITING_REPLY|DONE|CLOSED)\b/g, (s) => STATUS_LABELS[s] ?? s);
 }
 
 /**
- * Tooltip of the sidebar badge on "Your Feedbacks". The badge counts items whose status or
- * comment count changed since the page was last opened, not the Open items.
+ * The sidebar badge on "Your Feedbacks" counts two kinds of the user's own items, each once:
+ * `changed` = status or comment count changed since the page was last opened; `awaiting` =
+ * status Awaiting reply and the newest comment is not the user's (the answer is theirs to give).
+ * An item that is both counts once, so `total` is what the badge shows.
  */
-export function feedbackBadgeTitle(updates: number): string {
-  const items = updates === 1 ? '1 of your feedbacks has' : `${updates} of your feedbacks have`;
-  return `${items} a new status or reply since you last looked. This is not the number of Open feedbacks.`;
+export type FeedbackBadgeCounts = { total: number; changed: number; awaiting: number };
+
+type BadgeRow = {
+  id: string;
+  userId: string;
+  status: string;
+  deletedAt?: string | null;
+  lastCommentByUserId?: string | null;
+};
+
+export function feedbackBadgeCounts(
+  rows: BadgeRow[],
+  uid: string,
+  isChanged: (r: BadgeRow) => boolean,
+): FeedbackBadgeCounts {
+  let total = 0;
+  let changed = 0;
+  let awaiting = 0;
+  for (const r of rows) {
+    if (r.userId !== uid || r.deletedAt) continue;
+    const c = isChanged(r);
+    const a = r.status === 'AWAITING_REPLY' && r.lastCommentByUserId !== uid;
+    if (c) changed++;
+    if (a) awaiting++;
+    if (c || a) total++;
+  }
+  return { total, changed, awaiting };
+}
+
+const feedbacksOf = (n: number, one: string, many: string) => `${n} of your feedbacks ${n === 1 ? one : many}`;
+
+/** Tooltip of the sidebar badge: explains both counts. It is not the number of Open feedbacks. */
+export function feedbackBadgeTitle(changed: number, awaiting = 0): string {
+  const parts: string[] = [];
+  if (awaiting > 0) parts.push(`${feedbacksOf(awaiting, 'is', 'are')} awaiting your reply`);
+  if (changed > 0) parts.push(`${feedbacksOf(changed, 'has', 'have')} a new status or reply since you last looked`);
+  return `${parts.join('; ')}. This is not the number of Open feedbacks.`;
 }
 
 /** Says which items the Issues and Ideas counts include: they follow the selected status (and search). */
