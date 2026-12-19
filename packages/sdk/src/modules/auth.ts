@@ -116,6 +116,8 @@ export interface MfaEnrollmentResult {
   tokenType?: string;
   userId?: string;
   emailVerified?: boolean;
+  /** Whether the user's other sessions were ended (the default; see verifyMfaEnrollment). */
+  otherSessionsEnded?: boolean;
 }
 
 export interface MfaStatus {
@@ -332,15 +334,21 @@ export class AuthClient {
     }
   }
 
-  /** Confirm the new authenticator with its first code. Returns the recovery codes — shown once. */
+  /**
+   * Confirm the new authenticator with its first code. Returns the recovery codes — shown once.
+   * The user's other sessions end (they never passed the new factor); this session stays.
+   * `{ signOutOtherSessions: false }` keeps them.
+   */
   async verifyMfaEnrollment(
     code: string,
-    options?: { challengeId?: string },
+    options?: { challengeId?: string; signOutOtherSessions?: boolean },
   ): Promise<BasefyioResponse<MfaEnrollmentResult>> {
     try {
+      const body: Record<string, unknown> = options?.challengeId ? { code, challengeId: options.challengeId } : { code };
+      if (options?.signOutOtherSessions === false) body.signOutOtherSessions = false;
       const data = await this.http.json<MfaEnrollmentResult>('/rest/v1/auth/mfa/verify-enrollment', {
         method: 'POST',
-        body: JSON.stringify(options?.challengeId ? { code, challengeId: options.challengeId } : { code }),
+        body: JSON.stringify(body),
       });
       if (data.accessToken && data.refreshToken) {
         this.setSession({
@@ -755,6 +763,9 @@ export class AuthClient {
   /**
    * A social sign-in that came back with an error (cancelled, prompt=none without a session,
    * missing_profile…) instead of a session. Clears the fragment when it finds one.
+   *
+   * `mfa_required`: the account has an authenticator app. `mfa` carries the challenge; finish
+   * with `verifyMfa(mfa.challengeId, code)` (or enrollMfa first when `mfa.enrollmentRequired`).
    */
   providerCallbackError(): ProviderCallbackError | null {
     if (typeof window === 'undefined') return null;
@@ -764,10 +775,23 @@ export class AuthClient {
     const error = params.get('error');
     if (!error) return null;
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    const challengeId = params.get('mfa_challenge_id');
+    const mfa: MfaChallenge | undefined =
+      error === 'mfa_required' && challengeId
+        ? {
+            challengeId,
+            methods: (params.get('mfa_methods') || 'totp')
+              .split(',')
+              .filter((m): m is 'totp' | 'recovery' => m === 'totp' || m === 'recovery'),
+            expiresIn: parseInt(params.get('mfa_expires_in') || '300', 10),
+            enrollmentRequired: params.get('mfa_enrollment_required') === 'true',
+          }
+        : undefined;
     return {
       error,
       ...(params.get('error_description') ? { description: params.get('error_description')! } : {}),
       ...(params.get('state') ? { state: params.get('state')! } : {}),
+      ...(mfa ? { mfa } : {}),
     };
   }
 

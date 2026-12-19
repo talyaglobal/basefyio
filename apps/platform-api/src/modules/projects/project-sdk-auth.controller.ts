@@ -27,6 +27,8 @@ import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { AuthenticatedKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 import { parseAppState, parseOAuthPrompt } from './oauth-return.util';
+import { sessionIdOf } from '../../common/auth/session-revocation';
+import { authResultPage } from './auth-result-page';
 
 @Controller('rest/v1/auth')
 @UseGuards(ApiKeyGuard, ProjectRateLimitGuard)
@@ -98,7 +100,7 @@ export class ProjectSdkAuthController {
     @Body() body: { otp: string; email?: string },
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.verifyEmail(projectId, body.otp, body.email);
+    return this.sdkAuth.verifyEmail(projectId, body.otp, body.email, this.clientIp(req));
   }
 
   /**
@@ -128,7 +130,7 @@ export class ProjectSdkAuthController {
   ) {
     const { projectId } = this.getPayload(req);
     try {
-      await this.sdkAuth.verifyEmail(projectId, otp);
+      await this.sdkAuth.verifyEmail(projectId, otp, undefined, this.clientIp(req));
       res.type('html').send(
         this.resultPage(
           'Email verified',
@@ -152,23 +154,13 @@ export class ProjectSdkAuthController {
 
   /** Minimal self-contained confirmation page — no assets to fetch. */
   private resultPage(title: string, detail: string, ok: boolean): string {
-    const accent = ok ? '#0d9488' : '#dc2626';
-    const mark = ok ? '&#10003;' : '&#33;';
-    return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title></head>
-<body style="margin:0;background:#f8fafc;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;">
-  <div style="max-width:420px;margin:12vh auto;padding:32px;background:#fff;border-radius:16px;
-              box-shadow:0 1px 3px rgba(0,0,0,.08);text-align:center;">
-    <div style="width:56px;height:56px;margin:0 auto 20px;border-radius:50%;
-                background:${accent}1a;color:${accent};font-size:28px;line-height:56px;">${mark}</div>
-    <h1 style="margin:0 0 10px;font-size:20px;color:#0f172a;">${title}</h1>
-    <p style="margin:0;font-size:14px;line-height:1.6;color:#475569;">${detail}</p>
-  </div>
-</body></html>`;
+    return authResultPage(title, detail, ok);
   }
 
+  /**
+   * Mail a password reset code. Same answer whether or not the address has an account; 429 after
+   * three requests for one address (or twenty from one IP) in an hour (#563).
+   */
   @Post('forgot-password')
   async forgotPassword(
     @Req() req: Request,
@@ -179,7 +171,7 @@ export class ProjectSdkAuthController {
       throw new BadRequestException('Field "email" is required');
     }
     await this.assertHuman(req, projectId, body);
-    return this.sdkAuth.forgotPassword(projectId, body.email);
+    return this.sdkAuth.forgotPassword(projectId, body.email, this.clientIp(req));
   }
 
   @Post('reset-password')
@@ -198,9 +190,10 @@ export class ProjectSdkAuthController {
     if (body.email !== undefined && typeof body.email !== 'string') {
       throw new BadRequestException('Field "email" must be a string');
     }
-    return this.sdkAuth.resetPassword(projectId, otp, body.newPassword, body.email);
+    return this.sdkAuth.resetPassword(projectId, otp, body.newPassword, body.email, this.clientIp(req));
   }
 
+  /** Mail a sign-in link; limited like forgot-password (#563). */
   @Post('magic-link')
   async sendMagicLink(
     @Req() req: Request,
@@ -208,7 +201,7 @@ export class ProjectSdkAuthController {
   ) {
     const { projectId } = this.getPayload(req);
     await this.assertHuman(req, projectId, body);
-    return this.sdkAuth.sendMagicLink(projectId, body.email);
+    return this.sdkAuth.sendMagicLink(projectId, body?.email, this.clientIp(req));
   }
 
   @Post('magic-link/verify')
@@ -217,16 +210,21 @@ export class ProjectSdkAuthController {
     @Body() body: { otp: string; email?: string },
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.verifyMagicLink(projectId, body.otp, body.email);
+    return this.sdkAuth.verifyMagicLink(projectId, body.otp, body.email, { clientIp: this.clientIp(req) });
   }
 
+  /**
+   * The link form mailed before links carried a long token (`?otp=&apikey=`), kept so a link
+   * already sent works until it expires (ten minutes). It takes only codes mailed in that form;
+   * new links go to GET magic-link/confirm (ProjectMagicLinkController), with no API key.
+   */
   @Get('magic-link-callback')
   async magicLinkCallback(
     @Req() req: Request,
     @Query('otp') otp: string,
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.verifyMagicLink(projectId, otp);
+    return this.sdkAuth.verifyMagicLink(projectId, otp, undefined, { clientIp: this.clientIp(req), legacyLink: true });
   }
 
   @Post('change-email')
@@ -431,16 +429,22 @@ export class ProjectSdkAuthController {
     return this.sdkAuth.beginMfaEnrollment(payload.projectId, this.mfaActor(payload, body?.challengeId));
   }
 
+  /**
+   * Confirms the authenticator. The user's other sessions end (they never passed the new
+   * factor) unless the body says `signOutOtherSessions: false`; the calling session stays.
+   */
   @Post('mfa/verify-enrollment')
   async verifyMfaEnrollment(
     @Req() req: Request,
-    @Body() body: { code: string; challengeId?: string },
+    @Body() body: { code: string; challengeId?: string; signOutOtherSessions?: boolean },
   ) {
     const payload = this.getPayload(req);
+    const actor = this.mfaActor(payload, body?.challengeId);
     return this.sdkAuth.confirmMfaEnrollment(
       payload.projectId,
-      this.mfaActor(payload, body?.challengeId),
+      'userId' in actor ? { ...actor, sid: sessionIdOf(payload.jwtClaims ?? {}) } : actor,
       body?.code ?? '',
+      { signOutOtherSessions: body?.signOutOtherSessions !== false },
     );
   }
 

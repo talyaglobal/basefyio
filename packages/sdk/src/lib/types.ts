@@ -96,10 +96,17 @@ export interface SignInWithProviderOptions {
 
 /** A social sign-in that came back without a session. */
 export interface ProviderCallbackError {
-  /** access_denied | login_required | interaction_required | consent_required | missing_profile | temporarily_unavailable | oauth_failed */
+  /** access_denied | login_required | interaction_required | consent_required | missing_profile | temporarily_unavailable | oauth_failed | mfa_required */
   error: string;
   description?: string;
   state?: string;
+  /** With `mfa_required`: the challenge to finish with verifyMfa (the account has an authenticator app). */
+  mfa?: {
+    challengeId: string;
+    methods: Array<'totp' | 'recovery'>;
+    expiresIn: number;
+    enrollmentRequired: boolean;
+  };
 }
 
 export interface SignUpCredentials {
@@ -158,8 +165,10 @@ export interface MagicLinkResult {
 
 export interface MagicLinkVerifyResult {
   message: string;
-  userId: string;
-  email: string;
+  /** Only when the address was sent with the code. */
+  userId?: string;
+  /** Only when the address was sent with the code. */
+  email?: string;
   emailVerified: boolean;
 }
 

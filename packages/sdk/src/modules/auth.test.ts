@@ -427,3 +427,53 @@ describe('passkeys (hosted login)', () => {
     expect(res.error).toMatchObject({ message: 'Passkeys are off for this project.', status: 400 });
   });
 });
+
+describe('social sign-in held for a second factor (#561)', () => {
+  function withHash(hash: string) {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', { location: { hash, pathname: '/cb', search: '' }, history: { replaceState } });
+    return replaceState;
+  }
+
+  it('providerCallbackError carries the challenge, and verifyMfa finishes the sign-in', async () => {
+    const replaceState = withHash(
+      '#error=mfa_required&error_description=x&provider=google&state=s1&mfa_challenge_id=ch-9&mfa_methods=totp%2Crecovery&mfa_expires_in=300&mfa_enrollment_required=false',
+    );
+    try {
+      const { http, sent } = fakeHttp({ '/rest/v1/auth/mfa/challenge': TOKENS, '/rest/v1/auth/me': {} });
+      const auth = new AuthClient(http, false);
+      expect(auth.handleProviderCallback()).toBeNull();
+      const failed = auth.providerCallbackError();
+      expect(failed).toEqual({
+        error: 'mfa_required',
+        description: 'x',
+        state: 's1',
+        mfa: { challengeId: 'ch-9', methods: ['totp', 'recovery'], expiresIn: 300, enrollmentRequired: false },
+      });
+      expect(replaceState).toHaveBeenCalled();
+      await auth.verifyMfa(failed!.mfa!.challengeId, '123456');
+      expect(sent[0].body).toEqual({ challengeId: 'ch-9', code: '123456' });
+      expect(auth.getAccessToken()).toBe(TOKENS.accessToken);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('other errors carry no mfa', () => {
+    withHash('#error=access_denied&mfa_challenge_id=ch-9');
+    try {
+      expect(new AuthClient(fakeHttp({}).http, false).providerCallbackError()).toEqual({ error: 'access_denied' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('verifyMfaEnrollment sends signOutOtherSessions only when it is false', async () => {
+    const { http, sent } = fakeHttp({ '/rest/v1/auth/mfa/verify-enrollment': { enabled: true, recoveryCodes: ['A'] } });
+    const auth = new AuthClient(http, false);
+    await auth.verifyMfaEnrollment('123456');
+    await auth.verifyMfaEnrollment('123456', { signOutOtherSessions: false });
+    expect(sent[0].body).toEqual({ code: '123456' });
+    expect(sent[1].body).toEqual({ code: '123456', signOutOtherSessions: false });
+  });
+});

@@ -21,6 +21,7 @@ import {
 import { ObservabilityService } from '../observability/observability.service';
 import { RequestWithTraceId } from '../../common/middleware/trace-id.middleware';
 import { UpdateTeamSecurityDto } from './dto/update-team-security.dto';
+import { parseSendInviteBody } from './dto/send-invite.body';
 
 @Controller('teams')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
@@ -145,12 +146,14 @@ export class TeamsController {
   async sendInvite(
     @Req() req: RequestWithTraceId,
     @Param('id') id: string,
-    @Body() body: { usernameOrEmail: string },
+    @Body() body: { usernameOrEmail?: string; email?: string; role?: string },
     @CurrentUser() user: JwtPayload,
   ) {
+    // A malformed body is a 400 naming the field, before anything is sent or recorded (#562).
+    const usernameOrEmail = parseSendInviteBody(body);
     const startedAt = Date.now();
     try {
-      const result = await this.teamsService.sendInvite(id, user.sub, body.usernameOrEmail);
+      const result = await this.teamsService.sendInvite(id, user.sub, usernameOrEmail);
       await this.observability.captureRootAction({
         traceId: req.traceId || 'unknown',
         actorUserId: user.sub,
@@ -160,7 +163,7 @@ export class TeamsController {
         severity: 'MEDIUM',
         success: true,
         latencyMs: Date.now() - startedAt,
-        metadataJson: { usernameOrEmail: body.usernameOrEmail },
+        metadataJson: { usernameOrEmail },
       });
       return result;
     } catch (err) {

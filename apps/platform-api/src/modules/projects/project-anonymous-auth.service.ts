@@ -14,6 +14,7 @@ import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { RedisService } from '../redis/redis.service';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
+import { personNameProblem } from './project-signup-validation';
 
 /**
  * Anonymous end users: a session for someone who has not signed up yet, that
@@ -116,6 +117,15 @@ export class ProjectAnonymousAuthService {
     const password = body?.password ?? '';
     if (password.length < cfg.minPasswordLength) {
       throw new BadRequestException(`Password must be at least ${cfg.minPasswordLength} characters`);
+    }
+
+    // The realm refuses markup and links in names; say so with a 400 rather than a 500 (#565).
+    for (const field of ['firstName', 'lastName'] as const) {
+      const value = body?.[field];
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'string') throw new BadRequestException(`${field} must be a string`);
+      const problem = personNameProblem(value, field);
+      if (problem) throw new BadRequestException(problem);
     }
 
     const realm = project.keycloakRealm;

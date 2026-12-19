@@ -40,8 +40,8 @@ Sign a new user up, then sign them in. The SDK stores the session and refreshes 
 const { data, error } = await bf.auth.signUp({
   email: 'jane@example.com',
   password: 'a-strong-password',
-  firstName: 'Jane',   // optional
-  lastName: 'Doe',     // optional
+  firstName: 'Jane',   // optional; no HTML or links (< > & " $ % ! # ? ; * ~ / \ | ^ = [ ] { } ( ) are refused with 400)
+  lastName: 'Doe',     // optional, same rule
 })
 
 // Sign in
@@ -141,6 +141,8 @@ await bf.auth.sendMagicLink('jane@example.com')
 const { data } = await bf.auth.verifyMagicLink('482917', { email: 'jane@example.com' })
 ```
 
+Send the address with the code: only then does the answer include `userId` and `email`. The link in the mail carries a single-use token and no API key. Wrong codes are limited per IP address and per project, and too many answer `429` with `Retry-After`.
+
 ## Social login (Google & GitHub)
 
 Once a provider is enabled for your project (see below), start the flow with `signInWithProvider`. The browser is redirected to the provider and back to your app:
@@ -212,6 +214,19 @@ const { data: enrollment } = await bf.auth.enrollMfa()
 const { data: done } = await bf.auth.verifyMfaEnrollment('123456')
 // done.recoveryCodes: shown once, each works a single time instead of an app code
 ```
+
+Confirming the authenticator signs the user out everywhere else: their other sessions never passed the new factor, so they end, and the session that enrolled stays. Pass `{ signOutOtherSessions: false }` to `verifyMfaEnrollment` to keep them.
+
+Social sign-in and passkeys ask for the code too. For an account with an authenticator, the browser comes back to your `redirectTo` with no session; `providerCallbackError()` answers `error: 'mfa_required'` with the same `mfa` challenge:
+
+```ts
+const failed = bf.auth.providerCallbackError()
+if (failed?.error === 'mfa_required' && failed.mfa) {
+  await bf.auth.verifyMfa(failed.mfa.challengeId, '123456')
+}
+```
+
+Without the SDK, the fragment carries `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in` and `mfa_enrollment_required`; finish with `POST /api/rest/v1/auth/mfa/challenge`.
 
 Manage it afterwards with three more calls. All of them act on the signed-in user:
 
@@ -328,7 +343,7 @@ if (error?.status === 429 && error.code === 'too_many_attempts') {
 }
 ```
 
-The same code, `too_many_attempts`, is also used for the limits on one-time codes (three verification mails per address per hour, five wrong codes per address). See [Errors](/docs/errors#too-many-attempts).
+The same code, `too_many_attempts`, is also used for the limits on one-time codes (three verification, password-reset or magic-link mails per address per hour, twenty of each per client IP per hour, five wrong codes per address). The mail limits count the address whether or not it has an account, so a 429 does not show who signed up. See [Errors](/docs/errors#too-many-attempts).
 
 ## Sessions in the dashboard \{#sessions-dashboard\}
 
@@ -374,10 +389,10 @@ Not using JavaScript? Every method maps to a REST endpoint under `/api/rest/v1/a
 | `POST /api/rest/v1/auth/signin` | `{ email, password }` | Sign in, return tokens |
 | `POST /api/rest/v1/auth/verify-email` | `{ otp }` | Confirm an email code |
 | `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | Mail a new verification code |
-| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Email a reset code |
+| `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Email a reset code; 429 after three per address (or twenty per IP) in an hour |
 | `POST /api/rest/v1/auth/reset-password` | `{ otp, newPassword }` | Set a new password |
-| `POST /api/rest/v1/auth/magic-link` | `{ email }` | Email a magic-link code |
-| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp }` | Exchange code for tokens |
+| `POST /api/rest/v1/auth/magic-link` | `{ email }` | Email a magic-link code; 429 after three per address (or twenty per IP) in an hour |
+| `POST /api/rest/v1/auth/magic-link/verify` | `{ otp, email }` | Exchange code for tokens |
 | `POST /api/rest/v1/auth/refresh` | `{ refreshToken }` | Refresh the access token |
 | `GET /api/rest/v1/auth/me` | — | Current user (Bearer token), with `provider` and `providers` |
 | `GET /api/rest/v1/auth/signin/:provider` | `?redirect_to=&prompt=&state=` | Start a social-login redirect |

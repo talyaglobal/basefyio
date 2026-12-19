@@ -20,6 +20,23 @@ export interface SignupInput {
   lastName?: string;
 }
 
+/**
+ * Characters Keycloak's default user profile refuses in a first or last name (its
+ * `person-name-prohibited-characters` validator), control characters included. Checked here
+ * because the realm's refusal reached the caller as 500 "Could not create the user right now"
+ * (#565); names show up in e-mails, so no markup and no links.
+ */
+const NAME_PROHIBITED = /[<>&"\v$%!#?§;*~/\\|^=[\]{}()\p{Cc}]/u;
+export const NAME_PROHIBITED_LIST = '< > & " $ % ! # ? § ; * ~ / \\ | ^ = [ ] { } ( )';
+
+/** Why `value` cannot be the account's `field` (firstName, lastName), or null when it can. */
+export function personNameProblem(value: string, field: string): string | null {
+  if (NAME_PROHIBITED.test(value)) {
+    return `${field} must not contain HTML, links or any of ${NAME_PROHIBITED_LIST}`;
+  }
+  return null;
+}
+
 function invalid(message: string, field: string): BadRequestException {
   return new BadRequestException({ message, code: 'validation_failed', details: { field } });
 }
@@ -49,6 +66,8 @@ export function validateSignupInput(body: unknown): SignupInput {
     if (v === undefined || v === null) continue;
     if (typeof v !== 'string') throw invalid(`${key} must be a string`, key);
     if (v.length > NAME_MAX) throw invalid(`${key} is too long (${NAME_MAX} characters at most)`, key);
+    const problem = personNameProblem(v, key);
+    if (problem) throw invalid(problem, key);
     out[key] = v;
   }
   return out;
@@ -77,6 +96,28 @@ export interface KeycloakUserError {
   status: 400 | 409;
   code: 'weak_password' | 'validation_failed' | 'user_already_exists';
   message: string;
+  /** The profile field Keycloak refused, when it named one (firstName, lastName). */
+  field?: string;
+}
+
+/** User-profile messages Keycloak answers for a refused name, as the rule they state. */
+const PROFILE_FIELD_MESSAGES: Record<string, (field: string) => string> = {
+  'error-person-name-invalid-character': (f) => `${f} must not contain HTML, links or any of ${NAME_PROHIBITED_LIST}`,
+  'error-invalid-length': (f) => `${f} is too long (${NAME_MAX} characters at most)`,
+  'error-invalid-length-too-long': (f) => `${f} is too long (${NAME_MAX} characters at most)`,
+};
+
+/** The first user-profile field error in a Keycloak answer (`{ field, errorMessage }` or `{ errors: [...] }`). */
+function profileFieldError(data: any): KeycloakUserError | null {
+  const entries: any[] = Array.isArray(data?.errors) ? data.errors : [data];
+  for (const e of entries) {
+    const field = typeof e?.field === 'string' ? e.field : '';
+    const key = typeof e?.errorMessage === 'string' ? e.errorMessage : '';
+    if (!field || field === 'email' || field === 'username') continue;
+    const describe = PROFILE_FIELD_MESSAGES[key];
+    if (describe) return { status: 400, code: 'validation_failed', message: describe(field), field };
+  }
+  return null;
 }
 
 /** The first rule of a realm password policy (`digits(1) and upperCase(1)`) that `password` misses. */
@@ -124,6 +165,9 @@ export function classifyKeycloakUserError(
     };
   }
   if (status === 409) return { status: 409, code: 'user_already_exists', message: 'Email already registered' };
+  // A name the realm's user profile refused (#565): a 400 naming the field, not a 500.
+  const profile = profileFieldError(data);
+  if (profile) return profile;
   if (status === 400 && /email/i.test(key)) {
     return { status: 400, code: 'validation_failed', message: 'email is not a valid address' };
   }

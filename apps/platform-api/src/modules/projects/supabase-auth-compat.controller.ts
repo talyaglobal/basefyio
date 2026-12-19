@@ -151,7 +151,7 @@ export class SupabaseAuthCompatController {
   ) {
     const { projectId } = this.payload(req);
     await this.assertHuman(req, projectId, body);
-    await this.auth.recover(projectId, body ?? {}, redirectTo);
+    await this.auth.recover(projectId, body ?? {}, redirectTo, this.clientIp(req));
     return {};
   }
 
@@ -164,7 +164,7 @@ export class SupabaseAuthCompatController {
   ) {
     const { projectId } = this.payload(req);
     await this.assertHuman(req, projectId, body);
-    await this.auth.sendOtp(projectId, body ?? {}, redirectTo);
+    await this.auth.sendOtp(projectId, body ?? {}, redirectTo, this.clientIp(req));
     return {};
   }
 
@@ -177,7 +177,7 @@ export class SupabaseAuthCompatController {
   ) {
     const { projectId } = this.payload(req);
     await this.assertHuman(req, projectId, body);
-    await this.auth.resend(projectId, body ?? {}, redirectTo);
+    await this.auth.resend(projectId, body ?? {}, redirectTo, this.clientIp(req));
     return {};
   }
 

@@ -101,7 +101,7 @@ A read blocked by a policy is not an error: it returns fewer rows, often none. I
 `429` (sometimes `401` or `403`, see below), `code` `too_many_attempts`. An end-user auth route refused the request because of repeated failures. The message and the `Retry-After` header tell how long to wait.
 
 - **Sign-in.** After the project's number of wrong passwords (10 on new projects) the account is locked for a while, and `POST /api/rest/v1/auth/signin` answers `429` `Too many failed sign-in attempts. Try again in N seconds.` with `Retry-After` (60 seconds by default), also for the right password. Wait, then try again. The limits are set under **Auth → Policies**; see [Password policy and sign-in lockout](/docs/auth#password-policy).
-- **One-time codes.** Five wrong codes for one address, or three verification mails for one address in an hour, answer `429`. Request a new code later.
+- **One-time codes.** Five wrong codes for one address, or more than three verification, password-reset or magic-link mails for one address (twenty from one client IP) in an hour, answer `429`. The mail limits count the address whether or not it has an account. Request a new code later. On the Supabase-compatible API the mail limit is `429` with `code: "over_email_send_rate_limit"`.
 - **Second factor.** A sign-in challenge with too many wrong codes ends with `401`; sign in again for a new one. More than 10 wrong codes in 15 minutes on `mfa/disable` or `mfa/recovery-codes` answer `403`.
 
 ## weak_password \{#weak-password\}

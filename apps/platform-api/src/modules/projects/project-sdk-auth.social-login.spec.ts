@@ -3,6 +3,7 @@ import { of, throwError } from 'rxjs';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { ProjectSdkAuthController } from './project-sdk-auth.controller';
 import { ProjectOAuthCallbackController } from './project-oauth-callback.controller';
+import { mapOAuthError } from './oauth-return.util';
 
 /**
  * Social sign-in round trip (customer report, realm kb-payfyio_cloud): prompt pass-through,
@@ -17,7 +18,15 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jwt = (claims: Record<string, unknown>) => `${b64({ alg: 'none' })}.${b64(claims)}.sig`;
 const state = (o: Record<string, unknown>) => b64(o);
 
-function build(opts: { claims?: Record<string, unknown>; tokenFails?: boolean; env?: Record<string, string> } = {}) {
+function build(
+  opts: {
+    claims?: Record<string, unknown>;
+    tokenFails?: boolean;
+    env?: Record<string, string>;
+    mfaState?: Record<string, unknown> | null | Error;
+    enforce?: boolean;
+  } = {},
+) {
   const store = new Map<string, string>();
   const redis = {
     get: jest.fn(async (k: string) => store.get(k) ?? null),
@@ -81,12 +90,26 @@ function build(opts: { claims?: Record<string, unknown>; tokenFails?: boolean; e
         googleEnabled: true,
         gitlabEnabled: true,
       })),
+      getOrCreate: jest.fn(async () => ({ mfaEnforceEnrollment: opts.enforce === true })),
+    },
+    mfa: {
+      getState: jest.fn(async () => {
+        if (opts.mfaState instanceof Error) throw opts.mfaState;
+        return opts.mfaState ?? null;
+      }),
+      createChallenge: jest.fn(async (_p: string, _r: string, _u: string, _t: unknown, kind: string) => ({
+        mfaRequired: true,
+        challengeId: 'ch-1',
+        methods: kind === 'verify' ? ['totp', 'recovery'] : ['totp'],
+        expiresIn: 300,
+        enrollmentRequired: kind === 'enroll',
+      })),
     },
   });
   svc.getProject = jest.fn(async () => ({ id: 'p1', name: 'P', keycloakRealm: REALM, anonKey: 'anon' }));
   svc.sendEmail = jest.fn(async () => undefined);
   svc.revokeRefreshToken = jest.fn(async () => undefined);
-  return { svc, http, keycloak, store };
+  return { svc, http, keycloak, store, mfa: svc.mfa };
 }
 
 const query = (url: string) => new URL(url).searchParams;
@@ -314,6 +337,89 @@ describe('OAuth callback', () => {
       error: 'login_required',
     });
     await expect(svc.handleOAuthError('p1', 'not-base64-json', 'x')).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('#561: a second factor on social and passkey sign-in', () => {
+  it('a user with a verified factor gets a challenge, never the tokens', async () => {
+    const { svc, mfa } = build({ mfaState: { verifiedAt: new Date() } });
+    const r: any = await svc.handleOAuthCallback('p1', 'google', 'code', state({ redirectTo: APP, appState: 's1' }));
+    expect(r).toMatchObject({ ok: false, error: 'mfa_required', redirectTo: APP, appState: 's1' });
+    expect(r.mfa).toMatchObject({ challengeId: 'ch-1', methods: ['totp', 'recovery'], enrollmentRequired: false });
+    expect(r.accessToken).toBeUndefined();
+    expect(r.refreshToken).toBeUndefined();
+    expect(r.idToken).toBeUndefined();
+    // The parked session is the provider's, id token included, released by POST /mfa/challenge.
+    expect(mfa.getState).toHaveBeenCalledWith('p1', 'u1');
+    const [p, realm, user, tokens, kind, extra] = mfa.createChallenge.mock.calls[0];
+    expect([p, realm, user, kind]).toEqual(['p1', REALM, 'u1', 'verify']);
+    expect(tokens).toMatchObject({ refreshToken: 'rt-1', idToken: 'idt-1' });
+    expect(extra).toEqual({ emailVerified: true, account: 'ada@example.com' });
+  });
+
+  it('a passkey sign-in on the hosted page is held the same way', async () => {
+    const { svc } = build({ mfaState: { verifiedAt: new Date() } });
+    const r: any = await svc.handleOAuthCallback('p1', 'passkey', 'code', state({ redirectTo: APP }));
+    expect(r).toMatchObject({ ok: false, error: 'mfa_required' });
+  });
+
+  it('with enforcement on, a user asked to enroll gets an enrollment challenge', async () => {
+    const { svc, mfa } = build({ mfaState: { enrollmentRequiredAt: new Date(), verifiedAt: null }, enforce: true });
+    const r: any = await svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }));
+    expect(r).toMatchObject({ ok: false, error: 'mfa_required', mfa: { enrollmentRequired: true, methods: ['totp'] } });
+    expect(mfa.createChallenge.mock.calls[0][4]).toBe('enroll');
+  });
+
+  it('without enforcement, a user asked to enroll still signs in', async () => {
+    const { svc } = build({ mfaState: { enrollmentRequiredAt: new Date(), verifiedAt: null } });
+    const r: any = await svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }));
+    expect(r).toMatchObject({ ok: true, refreshToken: 'rt-1' });
+  });
+
+  it('refuses, and ends the session, when the MFA state cannot be read', async () => {
+    const { svc } = build({ mfaState: new Error('db down') });
+    const r: any = await svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP }));
+    expect(r).toMatchObject({ ok: false, error: 'oauth_failed' });
+    expect(r.accessToken).toBeUndefined();
+    expect(svc.revokeRefreshToken).toHaveBeenCalledWith(REALM, `${REALM}-anon`, 'rt-1');
+  });
+
+  it('the GoTrue facade keeps its aal1 session plus /factors step-up', async () => {
+    const { svc, mfa } = build({ mfaState: { verifiedAt: new Date() } });
+    const r: any = await svc.handleOAuthCallback('p1', 'github', 'code', state({ redirectTo: APP, gotrue: true }));
+    expect(r).toMatchObject({ ok: true, gotrue: true, refreshToken: 'rt-1' });
+    expect(mfa.createChallenge).not.toHaveBeenCalled();
+  });
+
+  it('the callback sends mfa_required and the challenge to the app, with no token in the URL', async () => {
+    const sdkAuth = {
+      handleOAuthCallback: jest.fn(async () => ({
+        ok: false,
+        error: 'mfa_required',
+        redirectTo: APP,
+        appState: 's1',
+        mfa: { mfaRequired: true, challengeId: 'ch-1', methods: ['totp', 'recovery'], expiresIn: 300, enrollmentRequired: false },
+      })),
+    };
+    const controller = new ProjectOAuthCallbackController(sdkAuth as any, {} as any);
+    const res: any = { redirect: jest.fn() };
+    await controller.oauthCallback(res, 'p1', 'google', 'code', 'st');
+    const location = res.redirect.mock.calls[0][0] as string;
+    expect(location.startsWith(`${APP}#`)).toBe(true);
+    const fragment = new URLSearchParams(location.split('#')[1]);
+    expect(fragment.get('error')).toBe('mfa_required');
+    expect(fragment.get('mfa_challenge_id')).toBe('ch-1');
+    expect(fragment.get('mfa_methods')).toBe('totp,recovery');
+    expect(fragment.get('mfa_expires_in')).toBe('300');
+    expect(fragment.get('mfa_enrollment_required')).toBe('false');
+    expect(fragment.get('state')).toBe('s1');
+    expect(fragment.get('access_token')).toBeNull();
+    expect(fragment.get('refresh_token')).toBeNull();
+    expect(fragment.get('id_token')).toBeNull();
+  });
+
+  it('an upstream mfa_required error is not passed on as ours', () => {
+    expect(mapOAuthError('mfa_required')).toBe('oauth_failed');
   });
 });
 
