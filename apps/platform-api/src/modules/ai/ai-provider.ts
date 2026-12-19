@@ -443,14 +443,12 @@ export async function* streamChat(input: CompleteInput): AsyncGenerator<StreamPi
   }
 }
 
-/**
- * A deliberately high token estimate for text the provider did not count (a
- * stream stopped before its counts arrived): about 3 characters per token,
- * where typical English and SQL run at 3.5 to 4, so a stopped reply is not
- * recorded as cheaper than it was.
- */
+/** Conventional average for English text and SQL; used only when the provider sent no count. */
+const CHARS_PER_TOKEN = 4;
+
+/** Token estimate for text the provider did not count (a stream stopped before its counts arrived). */
 export function estimateTokens(chars: number): number {
-  return chars > 0 ? Math.ceil(chars / 3) : 0;
+  return chars > 0 ? Math.ceil(chars / CHARS_PER_TOKEN) : 0;
 }
 
 /** A one-token call that proves the key works for the provider, used before a key is saved. */
