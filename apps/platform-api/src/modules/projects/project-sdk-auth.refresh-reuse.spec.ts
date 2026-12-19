@@ -26,6 +26,7 @@ function build(opts: { keycloakFails?: boolean; recordFails?: boolean } = {}) {
         return 'OK';
       },
       get: async (k: string) => rotations.get(k) ?? null,
+      del: async (k: string) => rotations.delete(k),
     }),
     durable: () => ({
       set: async (k: string, v: string) => {

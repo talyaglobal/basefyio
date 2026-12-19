@@ -66,7 +66,7 @@ Every method returns `{ data, error }` — check `error` before using `data`. On
 
 After sign-in the SDK keeps the session in memory and refreshes the access token before it expires. Read it any time, attach a token to your own backend calls, or react to auth changes:
 
-**Single-use refresh tokens.** Under Auth > Policies you can make each refresh token work once: a token that was already used is refused, so a stolen one stops working after the next refresh. Projects created from release 5.4.6 on start with it on, as they start with brute-force protection and an 8-character password minimum; older projects keep it off until you turn it on. With it on, refresh from one place at a time; basefyio-js 2.4.0 and later share one refresh between calls made at the same moment, and keep the session on a network error.
+**Single-use refresh tokens.** Under Auth > Policies you can make each refresh token work once: a token that was already used is refused, so a stolen one stops working after the next refresh. Presenting a used token again also ends its session, including the tokens the earlier refresh returned, so the user signs in again; only a repeat that arrives while that refresh runs or within 2 seconds after it gets the same new tokens (two tabs refreshing at once). Projects created from release 5.4.6 on start with it on, as they start with brute-force protection and an 8-character password minimum; older projects keep it off until you turn it on. With it on, refresh from one place at a time; basefyio-js 2.4.0 and later share one refresh between calls made at the same moment, and keep the session on a network error.
 
 ```ts
 const session = bf.auth.getSession()
