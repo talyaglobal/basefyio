@@ -55,7 +55,7 @@ answers `413` and a type outside the list `415`, both naming the bucket and its 
 The type checked is the upload's `Content-Type` without parameters (a file sent with none counts as
 `application/octet-stream`). Limits never apply to files already stored: tightening a bucket leaves its
 existing files readable, and a rename inside the bucket is not re-checked. The plan's storage quota and the
-per-request ceiling (`STORAGE_MAX_UPLOAD_MB`, resumable: `STORAGE_RESUMABLE_MAX_MB`) still apply, so the
+per-request ceiling (`STORAGE_MAX_UPLOAD_MB`, resumable: `STORAGE_MAX_RESUMABLE_MB`) still apply, so the
 strictest limit wins. S3 access keys write to the storage host directly and are not held to bucket limits.
 
 The plan's storage quota (402 `Storage limit exceeded`) counts every upload through the API the moment it
@@ -236,7 +236,13 @@ A session: `{ id, bucket, path, offset, size, chunkSize, contentType, status, ex
 A `PATCH` whose `Upload-Offset` does not match the stored offset answers `409` with the right offset in the `Upload-Offset` header and the body; resume from there.
 Chunks are `STORAGE_RESUMABLE_CHUNK_MB` (8 MB, clamped to 5–64), the whole upload at most
 `STORAGE_MAX_RESUMABLE_MB` (5120), and an unfinished session is swept after
-`STORAGE_RESUMABLE_TTL_HOURS` (24). The header names follow the tus vocabulary so existing
+`STORAGE_RESUMABLE_TTL_HOURS` (24). The plan quota is checked when a session opens and again on
+`complete`, before the parts are assembled; a `402` there leaves the session open, so the upload can be
+completed once space is freed (or aborted). A path with a `.` or `..` segment or a NUL byte is refused
+with `400`. Two limits on open sessions are **behind a flag, off by default**: with
+`STORAGE_RESUMABLE_RESERVE=true` the declared size of the organization's open sessions counts against
+the quota when a new one opens, and `STORAGE_RESUMABLE_MAX_OPEN=<n>` refuses a project's next session
+with `429` while it has `n` open ones. The header names follow the tus vocabulary so existing
 clients feel at home, but this is not a tus-conformant server (no negotiation, no
 extensions, JSON bodies on every response). The SDK wraps the whole exchange:
 

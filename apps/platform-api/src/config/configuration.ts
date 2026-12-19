@@ -114,6 +114,10 @@ export default () => {
       maxMb: parseInt(process.env.STORAGE_MAX_RESUMABLE_MB || '5120', 10),
       /** Hours before an unfinished session is aborted by the hourly sweep. */
       ttlHours: parseInt(process.env.STORAGE_RESUMABLE_TTL_HOURS || '24', 10),
+      /** Count open sessions' declared bytes against the plan quota when a new one opens (off by default). */
+      reserveQuota: process.env.STORAGE_RESUMABLE_RESERVE === 'true',
+      /** Open resumable uploads per project; 0 = no cap (the default). */
+      maxOpenPerProject: parseInt(process.env.STORAGE_RESUMABLE_MAX_OPEN || '0', 10),
     },
     transform: {
       maxDimension: parseInt(process.env.STORAGE_TRANSFORM_MAX_DIMENSION || '4096', 10),

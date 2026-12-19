@@ -62,8 +62,13 @@ function build(config: Record<string, unknown> = {}) {
       update: jest.fn().mockResolvedValue(undefined),
       findMany: jest.fn().mockResolvedValue([]),
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      count: jest.fn().mockResolvedValue(0),
+      aggregate: jest.fn().mockResolvedValue({ _sum: { totalSize: null } }),
     },
-    project: { findUnique: jest.fn().mockResolvedValue({ slug: 'proj', storagePrefix: null }) },
+    project: {
+      findUnique: jest.fn().mockResolvedValue({ slug: 'proj', storagePrefix: null }),
+      findMany: jest.fn().mockResolvedValue([{ id: 'p1' }, { id: 'p2' }]),
+    },
   };
   const redisClient = { set: jest.fn().mockResolvedValue('OK'), del: jest.fn().mockResolvedValue(1) };
   const redis = { getClient: () => redisClient };
@@ -167,11 +172,62 @@ describe('createUploadSession', () => {
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: '', size: 10 })).rejects.toThrow(BadRequestException);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'dir/', size: 10 })).rejects.toThrow(/name a file/);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: '../x', size: 10 })).rejects.toThrow(/Invalid path/);
+    await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a/./x', size: 10 })).rejects.toThrow(/Invalid path/);
+    await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a\0b', size: 10 })).rejects.toThrow(/Invalid path/);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a', size: 0 })).rejects.toThrow(/positive integer/);
     await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a', size: 1.5 })).rejects.toThrow(BadRequestException);
     await expect(
       sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a', size: 6 * 1024 * MiB }),
     ).rejects.toThrow(PayloadTooLargeException);
+  });
+
+  it('allows ".." inside a file name, like the other upload paths', async () => {
+    const { storage, sessions } = build();
+    await sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'v1..v2.diff', size: 10 });
+    expect(storage.beginMultipart.mock.calls[0][1]).toBe('v1..v2.diff');
+  });
+
+  it('aborts the multipart upload when the session row cannot be stored', async () => {
+    const { prisma, storage, sessions } = build();
+    prisma.storageUploadSession.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a.bin', size: 10 })).rejects.toThrow(/db down/);
+    expect(storage.abortMultipart).toHaveBeenCalledWith('bf-proj-docs', 'a.bin', 'mp-1');
+  });
+
+  it('by default neither reserves open sessions\' bytes nor caps open sessions', async () => {
+    const { prisma, quota, sessions } = build();
+    prisma.storageUploadSession.count.mockResolvedValue(10_000);
+    prisma.storageUploadSession.aggregate.mockResolvedValue({ _sum: { totalSize: BigInt(900 * MiB) } });
+    await sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a.bin', size: 10 });
+    expect(quota.assertCanUploadStorage).toHaveBeenCalledWith('t1', 10);
+    expect(prisma.storageUploadSession.count).not.toHaveBeenCalled();
+    expect(prisma.storageUploadSession.aggregate).not.toHaveBeenCalled();
+  });
+
+  it('STORAGE_RESUMABLE_RESERVE counts the team\'s open sessions against the quota', async () => {
+    const { prisma, quota, sessions } = build({ 'storage.resumable.reserveQuota': true });
+    prisma.storageUploadSession.aggregate.mockResolvedValue({ _sum: { totalSize: BigInt(30 * MiB) } });
+    await sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a.bin', size: 10 });
+    expect(prisma.project.findMany).toHaveBeenCalledWith({ where: { teamId: 't1' }, select: { id: true } });
+    expect(prisma.storageUploadSession.aggregate).toHaveBeenCalledWith({
+      where: { projectId: { in: ['p1', 'p2'] }, status: 'active', expiresAt: { gt: expect.any(Date) } },
+      _sum: { totalSize: true },
+    });
+    expect(quota.assertCanUploadStorage).toHaveBeenCalledWith('t1', 30 * MiB + 10);
+  });
+
+  it('STORAGE_RESUMABLE_MAX_OPEN refuses a new session with 429 once the project is at the cap', async () => {
+    const { prisma, storage, sessions } = build({ 'storage.resumable.maxOpenPerProject': 3 });
+    prisma.storageUploadSession.count.mockResolvedValue(2);
+    await expect(sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'a.bin', size: 10 })).resolves.toBeTruthy();
+    prisma.storageUploadSession.count.mockResolvedValue(3);
+    const err = await sessions.createUploadSession('p1', alice, undefined, 'docs', { path: 'b.bin', size: 10 }).catch((e) => e);
+    expect(err.getStatus()).toBe(429);
+    expect(err.message).toMatch(/limit 3/);
+    expect(storage.beginMultipart).toHaveBeenCalledTimes(1);
+    expect(prisma.storageUploadSession.count).toHaveBeenCalledWith({
+      where: { projectId: 'p1', status: 'active', expiresAt: { gt: expect.any(Date) } },
+    });
   });
 
   it('refuses to overwrite another user\'s object under an owner-only rule', async () => {
@@ -302,6 +358,18 @@ describe('complete / abort', () => {
       etag: 'final',
       sessionId: 's1',
     });
+  });
+
+  it('checks the plan quota again before assembling, and leaves the session open when it is full', async () => {
+    const { prisma, quota, storage, sessions } = build();
+    prisma.storageUploadSession.findUnique.mockResolvedValue(full);
+    quota.assertCanUploadStorage.mockRejectedValueOnce(new Error('Storage limit exceeded'));
+    await expect(sessions.complete('p1', alice, undefined, 'docs', 's1')).rejects.toThrow(/Storage limit exceeded/);
+    expect(quota.assertCanUploadStorage).toHaveBeenCalledWith('t1', 20 * MiB);
+    expect(storage.finishMultipart).not.toHaveBeenCalled();
+    expect(storage.abortMultipart).not.toHaveBeenCalled();
+    expect(storage.recordGrowth).not.toHaveBeenCalled();
+    expect(prisma.storageUploadSession.update).not.toHaveBeenCalled();
   });
 
   it('refuses to complete before every byte arrived', async () => {

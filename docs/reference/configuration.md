@@ -220,6 +220,8 @@ Behaviour is described in [storage-api.md](./storage-api.md).
 | `STORAGE_RESUMABLE_CHUNK_MB` | `8` | no / no | Default chunk size of a resumable upload (clamped to 5–64). |
 | `STORAGE_MAX_RESUMABLE_MB` | `5120` | no / no | Ceiling of one resumable upload. |
 | `STORAGE_RESUMABLE_TTL_HOURS` | `24` | no / no | Unfinished upload sessions are aborted after this. |
+| `STORAGE_RESUMABLE_RESERVE` | `false` | no / no | Behind a flag, off by default. `true`: the declared size of the organization's open upload sessions counts against the plan quota when a new session opens. |
+| `STORAGE_RESUMABLE_MAX_OPEN` | `0` | no / no | Behind a flag, off by default (`0` = no cap). Open upload sessions per project; the next one is refused with 429. |
 | `STORAGE_TRANSFORM_MAX_DIMENSION` | `4096` | no / no | Largest width or height the image renderer produces. |
 | `STORAGE_TRANSFORM_MAX_SOURCE_MB` | `25` | no / no | Largest source image it transforms. |
 | `STORAGE_TRANSFORM_MAX_PIXELS` | `50000000` | no / no | Images with more pixels are refused. |

@@ -3,6 +3,8 @@ import {
   ConflictException,
   ForbiddenException,
   GoneException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -131,6 +133,10 @@ export class UploadSessionService {
   readonly defaultChunkBytes: number;
   readonly maxTotalBytes: number;
   readonly ttlMs: number;
+  /** STORAGE_RESUMABLE_RESERVE: open sessions' declared bytes count against the plan quota at open. */
+  readonly reserveQuota: boolean;
+  /** STORAGE_RESUMABLE_MAX_OPEN: open sessions per project; 0 = no cap. */
+  readonly maxOpenPerProject: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -146,6 +152,8 @@ export class UploadSessionService {
     this.defaultChunkBytes = Math.min(MAX_CHUNK_BYTES, Math.max(MIN_CHUNK_BYTES, Math.floor(chunkMb * 1024 * 1024)));
     this.maxTotalBytes = Math.floor(positive(this.config.get('storage.resumable.maxMb'), 5120) * 1024 * 1024);
     this.ttlMs = Math.floor(positive(this.config.get('storage.resumable.ttlHours'), 24) * 60 * 60 * 1000);
+    this.reserveQuota = this.config.get('storage.resumable.reserveQuota') === true;
+    this.maxOpenPerProject = Math.floor(positive(this.config.get('storage.resumable.maxOpenPerProject'), 0));
   }
 
   // ── Lifecycle ───────────────────────────────────────────
@@ -159,7 +167,10 @@ export class UploadSessionService {
   ): Promise<UploadSessionView> {
     const path = String(input?.path ?? '').replace(/^\/+/, '');
     if (!path || path.endsWith('/')) throw new BadRequestException('path must name a file');
-    if (path.includes('..') || path.includes('\0')) throw new BadRequestException('Invalid path');
+    // Same rule as the other write paths (StorageService): no `.`/`..` segment, no NUL.
+    if (path.includes('\0') || path.split('/').some((seg) => seg === '..' || seg === '.')) {
+      throw new BadRequestException('Invalid path');
+    }
 
     const size = Number(input?.size);
     if (!Number.isInteger(size) || size <= 0) {
@@ -176,7 +187,8 @@ export class UploadSessionService {
     const { project, minioBucket } = await this.storage.resolveBucket(projectId, dashboardUserId, bucket);
     // The declared size and type are binding: chunks can never take the file past `size`.
     await this.limits?.assertUpload(projectId, bucket, { size, contentType });
-    await this.quota.assertCanUploadStorage(project.teamId, size);
+    await this.assertOpenCap(projectId);
+    await this.quota.assertCanUploadStorage(project.teamId, size + (await this.reservedBytes(project.teamId)));
 
     // The single-request upload's overwrite rule; checked again on complete against the object
     // present then, since another user may write the key while the session is open.
@@ -188,21 +200,28 @@ export class UploadSessionService {
       ...downloadOnlyHeaders(contentType),
     });
 
-    const row = await this.prisma.storageUploadSession.create({
-      data: {
-        projectId,
-        bucket,
-        objectKey: path,
-        contentType,
-        totalSize: BigInt(size),
-        chunkSize,
-        uploadId,
-        parts: [],
-        ownerSub: ownerTag(caller) ?? null,
-        callerKind: caller.kind,
-        expiresAt: new Date(Date.now() + this.ttlMs),
-      },
-    });
+    let row: StorageUploadSession;
+    try {
+      row = await this.prisma.storageUploadSession.create({
+        data: {
+          projectId,
+          bucket,
+          objectKey: path,
+          contentType,
+          totalSize: BigInt(size),
+          chunkSize,
+          uploadId,
+          parts: [],
+          ownerSub: ownerTag(caller) ?? null,
+          callerKind: caller.kind,
+          expiresAt: new Date(Date.now() + this.ttlMs),
+        },
+      });
+    } catch (err) {
+      // No row means no sweep will ever find this multipart upload: drop it now.
+      await this.storage.abortMultipart(minioBucket, path, uploadId).catch(() => undefined);
+      throw err;
+    }
     this.logger.log(`Upload session ${row.id} opened for "${path}" in "${minioBucket}" (${size} bytes, chunk ${chunkSize})`);
     return this.view(row);
   }
@@ -336,6 +355,10 @@ export class UploadSessionService {
       }
       throw err;
     }
+    // The quota again, as it stands now: the check at open saw none of the sessions completed
+    // since, so parallel sessions could otherwise each pass it and together overshoot the plan.
+    // A refusal leaves the session open; the caller can free space and complete again.
+    await this.quota.assertCanUploadStorage(project.teamId, total);
     const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
     await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
 
@@ -437,6 +460,35 @@ export class UploadSessionService {
     const want = Number.isFinite(Number(requested)) && Number(requested) > 0 ? Math.floor(Number(requested)) : this.defaultChunkBytes;
     const clamped = Math.min(MAX_CHUNK_BYTES, Math.max(MIN_CHUNK_BYTES, want));
     return Math.min(clamped, size);
+  }
+
+  /** STORAGE_RESUMABLE_MAX_OPEN: refuse a new session once the project has this many open ones. */
+  private async assertOpenCap(projectId: string): Promise<void> {
+    if (this.maxOpenPerProject <= 0) return;
+    const open = await this.prisma.storageUploadSession.count({
+      where: { projectId, status: 'active', expiresAt: { gt: new Date() } },
+    });
+    if (open >= this.maxOpenPerProject) {
+      throw new HttpException(
+        `This project already has ${open} open resumable uploads (limit ${this.maxOpenPerProject}); complete or abort one first`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  /**
+   * STORAGE_RESUMABLE_RESERVE: declared bytes of the team's open sessions, which the store
+   * already holds parts for (or soon will) without the usage counter knowing. 0 when off.
+   */
+  private async reservedBytes(teamId: string): Promise<number> {
+    if (!this.reserveQuota) return 0;
+    const projects = await this.prisma.project.findMany({ where: { teamId }, select: { id: true } });
+    if (projects.length === 0) return 0;
+    const agg = await this.prisma.storageUploadSession.aggregate({
+      where: { projectId: { in: projects.map((p) => p.id) }, status: 'active', expiresAt: { gt: new Date() } },
+      _sum: { totalSize: true },
+    });
+    return Number(agg._sum.totalSize ?? 0);
   }
 
   private parts(row: StorageUploadSession): UploadPart[] {
