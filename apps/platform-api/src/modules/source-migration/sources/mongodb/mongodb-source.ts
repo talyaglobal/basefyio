@@ -85,13 +85,16 @@ export const MAX_SAMPLE_SIZE = 50;
 export const SAMPLE_BYTE_BUDGET = 16 * 1024 * 1024;
 /** Most collections one migration lists. */
 export const MAX_UNITS = 500;
-/** Namespaces read from the listing at most: one more than MAX_UNITS, to tell a database that has more. */
-export const MAX_LISTED_NAMESPACES = MAX_UNITS + 1;
+/**
+ * Namespaces of any kind (collections, views, system and skipped ones) the listing reads at most; one more is
+ * read to tell a database that has more. Only migratable collections count toward MAX_UNITS.
+ */
+export const MAX_LISTED_NAMESPACES = 2000;
 /** Indexes one collection may have: MongoDB's own limit. A listing with more is not read further. */
 export const MAX_LISTED_INDEXES = 64;
 /** Database users counted for the report at most (they are only reported, never copied). */
 export const MAX_REPORTED_USERS = 100;
-export const TOO_MANY_COLLECTIONS = `This database has more than ${MAX_UNITS} collections and views. A migration reads at most ${MAX_UNITS}; move the collections to migrate into a database of their own, or ask us.`;
+export const TOO_MANY_COLLECTIONS = `This database has more than ${MAX_UNITS} collections. A migration reads at most ${MAX_UNITS}; move the collections to migrate into a database of their own, or ask us.`;
 export const TOO_MANY_INDEXES = `The collection lists more than ${MAX_LISTED_INDEXES} indexes, more than MongoDB allows, so its indexes were not read.`;
 /** Seeds tried before giving up. */
 const MAX_SEEDS_TRIED = 7;
@@ -152,7 +155,7 @@ export class DriverReader implements MongoReader {
 
   async listCollections() {
     const cursor = this.db.listCollections({}, { nameOnly: false, authorizedCollections: true, batchSize: 100 });
-    return (await drainCapped(cursor, MAX_LISTED_NAMESPACES)) as Array<{ name: string; type?: string; options?: Document }>;
+    return (await drainCapped(cursor, MAX_LISTED_NAMESPACES + 1)) as Array<{ name: string; type?: string; options?: Document }>;
   }
 
   async listIndexes(collection: string): Promise<MongoIndexSpec[]> {
@@ -485,8 +488,8 @@ export class MongoSession implements SourceSession {
   private async listCollections() {
     if (!this.listing) {
       const list = await this.reader.listCollections();
-      // More namespaces than one migration reads: refused, never cut at an arbitrary point of the server's order.
-      if (list.length > MAX_UNITS) throw new SourceError('not_supported', TOO_MANY_COLLECTIONS);
+      // A listing past the hard stop is refused, never cut at an arbitrary point of the server's order.
+      if (list.length > MAX_LISTED_NAMESPACES) throw new SourceError('not_supported', TOO_MANY_COLLECTIONS);
       this.listing = list;
     }
     return this.listing;
@@ -521,6 +524,8 @@ export class MongoSession implements SourceSession {
       if (!isMongoCollectionName(c.name)) continue;
       plain.push(c.name);
     }
+    // The limit counts what would be migrated; views, system and skipped namespaces are only reported.
+    if (plain.length > MAX_UNITS) throw new SourceError('not_supported', TOO_MANY_COLLECTIONS);
     plain.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     if (views.length) {
       notMigrated.push({ kind: 'view', count: views.length, reason: 'Views are not migrated; the collections they read are.', ids: views.slice(0, 20) });

@@ -3,6 +3,7 @@ import {
   canWriteFrom,
   drainCapped,
   MAX_LISTED_INDEXES,
+  MAX_LISTED_NAMESPACES,
   MAX_REPORTED_USERS,
   MAX_UNITS,
   MongoSession,
@@ -233,7 +234,7 @@ describe('listing caps (a server that lists without end)', () => {
     expect(c.closed()).toBe(true);
   });
 
-  it('refuses a database with more than 500 collections and views, with the limit message', async () => {
+  it('refuses a database with more than 500 migratable collections, with the limit message', async () => {
     const many: Record<string, FakeCollection> = {};
     for (let i = 0; i <= MAX_UNITS; i++) many[`c${i}`] = { docs: [] };
     const { s } = session(many);
@@ -241,6 +242,24 @@ describe('listing caps (a server that lists without end)', () => {
     const exactly: Record<string, FakeCollection> = {};
     for (let i = 0; i < MAX_UNITS; i++) exactly[`c${i}`] = { docs: [] };
     expect((await session(exactly).s.introspect()).units).toHaveLength(MAX_UNITS);
+  });
+
+  it('views, system and time-series namespaces do not count toward the 500: 495 collections and 10 views migrate', async () => {
+    const db: Record<string, FakeCollection> = {};
+    for (let i = 0; i < 495; i++) db[`c${i}`] = { docs: [] };
+    for (let i = 0; i < 10; i++) db[`v${i}`] = { docs: [], type: 'view' };
+    for (let i = 0; i < 5; i++) db[`system.x${i}`] = { docs: [] };
+    db.metrics = { docs: [], type: 'timeseries' };
+    const catalog = await session(db).s.introspect();
+    expect(catalog.units).toHaveLength(495);
+    expect(catalog.notMigrated.find((e) => e.kind === 'view')).toMatchObject({ count: 10 });
+  });
+
+  it('a listing past the hard stop (2000 namespaces of any kind) is refused with the same message', async () => {
+    const db: Record<string, FakeCollection> = {};
+    for (let i = 0; i <= MAX_LISTED_NAMESPACES; i++) db[`v${i}`] = { docs: [], type: 'view' };
+    await expect(session(db).s.introspect()).rejects.toMatchObject({ code: 'not_supported', message: TOO_MANY_COLLECTIONS });
+    expect(MAX_LISTED_NAMESPACES).toBe(2000);
   });
 
   it('a collection listing more than 64 indexes gets none created and is reported', async () => {
