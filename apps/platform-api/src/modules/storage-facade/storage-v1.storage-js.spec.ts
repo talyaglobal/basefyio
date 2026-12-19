@@ -1141,6 +1141,52 @@ describe('preset access rules', () => {
   });
 });
 
+describe('preset mode: the anon key cannot probe buckets or keys through the write routes', () => {
+  const headers = { apikey: PROJECT.anonKey, authorization: `Bearer ${PROJECT.anonKey}` };
+  const at = (path: string) => `${base}/api/p/${PROJECT.id}/storage/v1/${path}`;
+  const answer = async (res: Response) => ({ status: res.status, body: await res.text() });
+  const json = (method: string, body: unknown): RequestInit => ({
+    method,
+    headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const routes: Record<string, (bucket: string, key: string) => Promise<Response>> = {
+    upload: (b, k) => fetch(at(`object/${b}/${k}`), { method: 'POST', headers: { ...headers, 'content-type': 'text/plain' }, body: 'x' }),
+    update: (b, k) =>
+      fetch(at(`object/${b}/${k}`), { method: 'PUT', headers: { ...headers, 'content-type': 'text/plain', 'x-upsert': 'true' }, body: 'x' }),
+    signUpload: (b, k) => fetch(at(`object/upload/sign/${b}/${k}`), { method: 'POST', headers }),
+    remove: (b, k) => fetch(at(`object/${b}`), json('DELETE', { prefixes: [k] })),
+    removeNothing: (b) => fetch(at(`object/${b}`), json('DELETE', { prefixes: [] })),
+    move: (b, k) => fetch(at('object/move'), json('POST', { bucketId: b, sourceKey: k, destinationKey: 'elsewhere.txt' })),
+    moveOnto: (b, k) => fetch(at('object/move'), json('POST', { bucketId: b, sourceKey: 'elsewhere.txt', destinationKey: k })),
+    copy: (b, k) => fetch(at('object/copy'), json('POST', { bucketId: b, sourceKey: k, destinationKey: 'elsewhere.txt' })),
+    copyOnto: (b, k) => fetch(at('object/copy'), json('POST', { bucketId: b, sourceKey: 'elsewhere.txt', destinationKey: k })),
+  };
+
+  it.each(Object.keys(routes))('%s answers byte-identically for existing and missing buckets and keys', async (route) => {
+    await service().from('docs').upload('there.txt', 'kept');
+    await service().from('public-docs').upload('there.txt', 'kept');
+    const call = routes[route];
+    const existing = await answer(await call('docs', 'there.txt'));
+    // storage-js shape: HTTP 400, the real status in the body.
+    expect(JSON.parse(existing.body)).toMatchObject({ statusCode: '403', message: expect.stringMatching(/requires a signed-in user/) });
+    expect(await answer(await call('docs', 'missing.txt'))).toEqual(existing);
+    expect(await answer(await call('no-such-bucket', 'there.txt'))).toEqual(existing);
+    expect(await answer(await call('public-docs', 'there.txt'))).toEqual(existing);
+    expect(await answer(await call('public-docs', 'missing.txt'))).toEqual(existing);
+    // Nothing was written or removed.
+    expect([...store.buckets.get('docs')!.objects.keys()]).toEqual(['there.txt']);
+    expect([...store.buckets.get('public-docs')!.objects.keys()]).toEqual(['there.txt']);
+  });
+
+  it('a signed-in user still gets the real answers', async () => {
+    await user('alice').from('docs').upload('there.txt', 'kept');
+    expect(((await user('alice').from('docs').upload('there.txt', 'again')).error as StorageApiError).statusCode).toBe('409');
+    expect(((await user('alice').from('nope').upload('a.txt', 'x')).error as StorageApiError).statusCode).toBe('404');
+    expect(((await user('alice').from('docs').move('ghost.txt', 'b.txt')).error as StorageApiError).statusCode).toBe('404');
+  });
+});
+
 // ── RLS mode ──────────────────────────────────────────────────────────────────
 
 describe('rls mode', () => {
