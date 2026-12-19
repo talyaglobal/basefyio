@@ -57,6 +57,17 @@ export class StorageCatalogService {
     );
   }
 
+  /**
+   * Makes sure the bucket has a catalog row, without touching one that exists. The write paths
+   * (an RLS dry-run insert, a copy into another bucket) need the row for their foreign key but
+   * must never change what the bucket says about itself: {@link upsertBucket} overwrote `public`
+   * with false on every upload, so a public bucket turned private in the catalog and its public
+   * URLs answered "Object not found" (#30).
+   */
+  async ensureBucket(projectId: string, name: string, isPublic = false): Promise<void> {
+    await this.sync(projectId, `bucket ${name}`, (c) => c.query(ENSURE_BUCKET_SQL, [name, isPublic, null, null]));
+  }
+
   async setBucketPublic(projectId: string, name: string, isPublic: boolean): Promise<void> {
     await this.sync(projectId, `bucket ${name}`, async (c) => {
       await c.query(ENSURE_BUCKET_SQL, [name, isPublic, null, null]);

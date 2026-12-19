@@ -375,6 +375,7 @@ let store: FakeStore;
 let runner: ReturnType<typeof rlsRunnerStub>;
 let access: { resolveMode: jest.Mock; [k: string]: any };
 let transformAvailable = true;
+let catalogStub: { upsertBucket: jest.Mock; ensureBucket: jest.Mock; [k: string]: any };
 
 const anon = () => new StorageClient(`${base}/api/p/${PROJECT.id}/storage/v1`, { apikey: PROJECT.anonKey, Authorization: `Bearer ${PROJECT.anonKey}` });
 const user = (sub: string) => new StorageClient(`${base}/api/p/${PROJECT.id}/storage/v1`, { apikey: PROJECT.anonKey, Authorization: `Bearer user-${sub}` });
@@ -451,9 +452,11 @@ beforeAll(async () => {
       name === 'limited' ? { public: false, file_size_limit: 8, allowed_mime_types: ['text/*'] } : null,
     ),
     upsertBucket: jest.fn().mockResolvedValue(undefined),
+    ensureBucket: jest.fn().mockResolvedValue(undefined),
     updateBucket: jest.fn().mockResolvedValue(undefined),
     emptyBucket: jest.fn().mockResolvedValue(undefined),
   };
+  catalogStub = catalog;
   const config = { get: (k: string) => (k === 'STORAGE_URL_SIGNING_SECRET' ? 'test-signing-secret' : undefined) };
 
   const moduleRef = await Test.createTestingModule({
@@ -1208,6 +1211,18 @@ describe('rls mode', () => {
       expect.objectContaining({ role: 'authenticated', dryRun: true }),
     ]);
     expect(store.buckets.get('docs')!.objects.has('a.txt')).toBe(true);
+  });
+
+  it('an upload or a signed upload never rewrites the bucket row: a public bucket stays public (#30)', async () => {
+    catalogStub.upsertBucket.mockClear();
+    catalogStub.ensureBucket.mockClear();
+    const up = await service().from('public-docs').upload('a.txt', 'x');
+    expect(up.error).toBeNull();
+    const signed = await service().from('public-docs').createSignedUploadUrl('b.txt');
+    expect(signed.error).toBeNull();
+    expect(catalogStub.ensureBucket).toHaveBeenCalledWith('p1', 'public-docs');
+    // upsertBucket overwrites `public`; only bucket create / update paths may call it.
+    expect(catalogStub.upsertBucket).not.toHaveBeenCalled();
   });
 
   it('download, info and signed URLs go through a SELECT the policies filter', async () => {
