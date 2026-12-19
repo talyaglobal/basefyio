@@ -25,6 +25,7 @@ import {
 } from './common/middleware/supabase-paths.middleware';
 import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
+import { processBootMode } from './boot-mode';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -237,4 +238,14 @@ function trustedProxyHops(): number {
   return Number.isFinite(n) && n >= 0 ? n : 1;
 }
 
-bootstrap();
+// One image, several roles (boot-mode.ts). The compute worker loads none of the API.
+if (processBootMode() === 'compute-worker') {
+  import('./compute-worker.main')
+    .then((m) => m.bootstrapComputeWorker())
+    .catch((err) => {
+      console.error('Compute worker failed to start', err);
+      process.exit(1);
+    });
+} else {
+  bootstrap();
+}

@@ -2428,6 +2428,43 @@ model BackupVerification {
 /// (queued or running) job per project, and a cluster-wide cap on running ones,
 /// both enforced under an advisory lock. A running job refreshes heartbeatAt;
 /// one whose heartbeat goes quiet (its process died) is failed by the pump.
+/// A dedicated compute operation (provision, resize, hibernate, wake, delete) on one project's
+/// reserved PostgreSQL instance. The API writes the row and waits; the compute worker, which alone
+/// holds the Kubernetes token, claims and runs it. No foreign key to `projects`: a provision runs
+/// before the project row exists. Rows are written only with DEDICATED_DB_DRIVER=kubernetes.
+model ComputeJob {
+  id             String    @id @default(uuid())
+  /// 'provision' | 'resize' | 'hibernate' | 'wake' | 'delete'
+  kind           String    @db.VarChar(16)
+  projectId      String    @map("project_id")
+  /// CNPG cluster name, p-<12 hex of the project id>. Jobs of one cluster never run at once.
+  clusterName    String    @map("cluster_name") @db.VarChar(63)
+  /// A retried request with the same key gets the same job, never a second cluster.
+  idempotencyKey String?   @unique @map("idempotency_key") @db.VarChar(128)
+  /// e.g. { "tier": "micro" }
+  payload        Json      @default("{}")
+  /// 'queued' | 'running' | 'succeeded' | 'failed'
+  status         String    @default("queued") @db.VarChar(16)
+  attempts       Int       @default(0)
+  /// What the job produced (host, port, admin user); never a password.
+  result         Json?
+  /// The admin password of a provision, encrypted; cleared as soon as the API has read it.
+  secret         String?   @db.Text
+  /// Operator detail of a failure.
+  error          String?   @db.Text
+  workerId       String?   @map("worker_id") @db.VarChar(128)
+  heartbeatAt    DateTime? @map("heartbeat_at")
+  startedAt      DateTime? @map("started_at")
+  finishedAt     DateTime? @map("finished_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([clusterName, status])
+  @@index([projectId])
+  @@map("compute_jobs")
+}
+
 model PitrRestoreJob {
   id          String    @id @default(uuid())
   projectId   String    @map("project_id")

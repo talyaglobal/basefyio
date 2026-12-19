@@ -1,0 +1,283 @@
+import { ComputeJobFailedError, ComputeJobTimeoutError, ComputeJobsService } from './compute-jobs.service';
+import { computeSettings } from './compute-settings';
+import { ComputeWorkerService } from './compute-worker.service';
+import { FakeComputeKubeClient } from './compute-kube-client.fakes-spec';
+import { FakeComputePrisma } from './compute-prisma.fakes-spec';
+import { resetFieldCryptoKeyCacheForTests } from '../../../common/crypto/field-crypto';
+
+const prevKey = process.env.DB_CRED_ENC_KEY;
+beforeAll(() => {
+  process.env.DB_CRED_ENC_KEY = 'a'.repeat(64);
+  resetFieldCryptoKeyCacheForTests();
+});
+afterAll(() => {
+  if (prevKey === undefined) delete process.env.DB_CRED_ENC_KEY;
+  else process.env.DB_CRED_ENC_KEY = prevKey;
+  resetFieldCryptoKeyCacheForTests();
+});
+
+const PROJECT = '0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b';
+const NAME = 'p-0f1e2d3c4b5a';
+const NS = 'basefyio-compute';
+
+function setup(env: Record<string, string> = {}) {
+  const prisma = new FakeComputePrisma();
+  const jobs = new ComputeJobsService(prisma as any);
+  jobs.pollMs = 1;
+  const kube = new FakeComputeKubeClient();
+  const settings = () =>
+    computeSettings({ COMPUTE_PG_IMAGE: 'pg-image', COMPUTE_READY_TIMEOUT_MS: '200', COMPUTE_HIBERNATE_TIMEOUT_MS: '200', ...env });
+  const worker = new ComputeWorkerService(prisma as any, jobs, kube, settings);
+  worker.driver!.pollMs = 1;
+  return { prisma, jobs, kube, worker };
+}
+
+const provision = (jobs: ComputeJobsService, projectId = PROJECT, cluster = NAME, tier = 'micro') =>
+  jobs.enqueue({ kind: 'provision', projectId, clusterName: cluster, payload: { tier }, idempotencyKey: `provision:${projectId}` });
+
+async function pumpUntilIdle(worker: ComputeWorkerService) {
+  await worker.pump();
+  await worker.drain();
+}
+
+describe('ComputeJobsService: the queue', () => {
+  it('an idempotency key answers the same job, never a second one', async () => {
+    const { prisma, jobs } = setup();
+    const a = await provision(jobs);
+    const b = await provision(jobs);
+    expect(b.id).toBe(a.id);
+    expect(prisma.jobs).toHaveLength(1);
+  });
+
+  it('claims oldest first, one job per cluster at a time, within the global cap', async () => {
+    const { jobs } = setup();
+    const a1 = await jobs.enqueue({ kind: 'provision', projectId: 'a', clusterName: 'p-a', payload: { tier: 'micro' } });
+    const a2 = await jobs.enqueue({ kind: 'delete', projectId: 'a', clusterName: 'p-a' });
+    const b1 = await jobs.enqueue({ kind: 'provision', projectId: 'b', clusterName: 'p-b', payload: { tier: 'micro' } });
+    const c1 = await jobs.enqueue({ kind: 'provision', projectId: 'c', clusterName: 'p-c', payload: { tier: 'micro' } });
+    expect((await jobs.claimNext('w1', 2))?.id).toBe(a1.id);
+    // a2 waits for a1 (same cluster); b1 is next.
+    expect((await jobs.claimNext('w1', 2))?.id).toBe(b1.id);
+    // Cap of 2 reached.
+    expect(await jobs.claimNext('w1', 2)).toBeNull();
+    await jobs.succeed(a1.id, {});
+    expect((await jobs.claimNext('w1', 3))?.id).toBe(a2.id);
+    expect((await jobs.claimNext('w1', 3))?.id).toBe(c1.id);
+  });
+
+  it('a claim counts an attempt and records the worker', async () => {
+    const { jobs } = setup();
+    const j = await provision(jobs);
+    const claimed = await jobs.claimNext('worker-1', 3);
+    expect(claimed).toMatchObject({ id: j.id, status: 'running', attempts: 1, workerId: 'worker-1' });
+  });
+
+  it('waitFor answers a finished job and raises a failed one', async () => {
+    const { jobs } = setup();
+    const ok = await provision(jobs);
+    await jobs.succeed(ok.id, { host: 'h' }, 'pw');
+    await expect(jobs.waitFor(ok.id, { waitMs: 100, claimTimeoutMs: 100 })).resolves.toMatchObject({ status: 'succeeded' });
+    const bad = await jobs.enqueue({ kind: 'wake', projectId: PROJECT, clusterName: NAME });
+    await jobs.fail(bad.id, 'boom');
+    await expect(jobs.waitFor(bad.id, { waitMs: 100, claimTimeoutMs: 100 })).rejects.toBeInstanceOf(ComputeJobFailedError);
+  });
+
+  it('cancels a job no worker picked up in time, so a late worker never runs it', async () => {
+    const { jobs, prisma } = setup();
+    const j = await provision(jobs);
+    const err = await jobs.waitFor(j.id, { waitMs: 1_000, claimTimeoutMs: 5 }).catch((e) => e);
+    expect(err).toBeInstanceOf(ComputeJobTimeoutError);
+    expect(err.claimed).toBe(false);
+    expect(prisma.jobs[0]).toMatchObject({ status: 'failed' });
+    expect(await jobs.claimNext('late', 3)).toBeNull();
+  });
+
+  it('a running job past the wait is reported as claimed and left to finish', async () => {
+    const { jobs, prisma } = setup();
+    const j = await provision(jobs);
+    await jobs.claimNext('w', 3);
+    const err = await jobs.waitFor(j.id, { waitMs: 5, claimTimeoutMs: 1 }).catch((e) => e);
+    expect(err).toBeInstanceOf(ComputeJobTimeoutError);
+    expect(err.claimed).toBe(true);
+    expect(prisma.jobs[0].status).toBe('running');
+  });
+
+  it('the provision password is handed out once', async () => {
+    const { jobs, prisma } = setup();
+    const j = await provision(jobs);
+    await jobs.succeed(j.id, { host: 'h' }, 'pw-1');
+    expect(prisma.jobs[0].secret).toMatch(/^enc:v1:/);
+    expect(await jobs.takeSecret(j.id)).toBe('pw-1');
+    expect(prisma.jobs[0].secret).toBeNull();
+    expect(await jobs.takeSecret(j.id)).toBeNull();
+  });
+
+  it('clears passwords nobody collected after ten minutes', async () => {
+    const { jobs, prisma } = setup();
+    const j = await provision(jobs);
+    await jobs.succeed(j.id, {}, 'pw');
+    expect(await jobs.scrubSecrets(Date.now() + 5 * 60_000)).toBe(0);
+    expect(await jobs.scrubSecrets(Date.now() + 11 * 60_000)).toBe(1);
+    expect(prisma.jobs[0].secret).toBeNull();
+  });
+
+  it('requeues the job of a dead worker until its attempts are used, then fails it', async () => {
+    const { jobs, prisma } = setup();
+    await provision(jobs);
+    await jobs.claimNext('dead', 3);
+    const later = Date.now() + 2 * 60_000;
+    expect(await jobs.reapStale(2, later)).toEqual({ requeued: 1, failed: 0 });
+    expect(prisma.jobs[0]).toMatchObject({ status: 'queued', workerId: null });
+    await jobs.claimNext('dead-again', 3);
+    expect(await jobs.reapStale(2, Date.now() + 2 * 60_000)).toEqual({ requeued: 0, failed: 1 });
+    expect(prisma.jobs[0]).toMatchObject({ status: 'failed', error: 'worker stopped after 2 attempt(s)' });
+  });
+
+  it('fails a job nobody claimed for ten minutes', async () => {
+    const { jobs, prisma } = setup();
+    await provision(jobs);
+    expect(await jobs.reapStale(2, Date.now() + 11 * 60_000)).toEqual({ requeued: 0, failed: 1 });
+    expect(prisma.jobs[0].error).toBe('no compute worker took the job');
+  });
+});
+
+describe('ComputeWorkerService against a fake Kubernetes', () => {
+  it('runs a provision: cluster healthy, result without the password, password stored apart', async () => {
+    const { jobs, prisma, kube, worker } = setup();
+    const j = await provision(jobs);
+    await pumpUntilIdle(worker);
+    const row = prisma.jobs[0];
+    expect(row).toMatchObject({ id: j.id, status: 'succeeded' });
+    expect(row.result).toEqual({
+      host: `${NAME}-rw.${NS}.svc`,
+      port: 5432,
+      adminUser: 'postgres',
+      containerName: NAME,
+      volumeName: `${NAME}-1`,
+      cpuMillis: 250,
+      memoryMb: 512,
+    });
+    expect(JSON.stringify(row.result)).not.toMatch(/password/i);
+    expect(await jobs.takeSecret(j.id)).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(kube.cluster(NAME)).toBeDefined();
+  });
+
+  it('fails closed: a provision that times out removes its cluster, volume and secret', async () => {
+    const { jobs, prisma, kube, worker } = setup({ COMPUTE_READY_TIMEOUT_MS: '10' });
+    kube.neverReady = true;
+    await provision(jobs);
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs[0]).toMatchObject({ status: 'failed', error: expect.stringMatching(/did not finish/) });
+    expect([...kube.objects.keys()]).toEqual([]);
+  });
+
+  it('a provision retried after its worker died adopts the cluster: one cluster, one secret', async () => {
+    const { jobs, prisma, kube, worker } = setup();
+    await provision(jobs);
+    // The first worker created the cluster and died before recording anything.
+    await jobs.claimNext('dead', 3);
+    await worker.driver!.provision(PROJECT, 'micro');
+    await jobs.reapStale(2, Date.now() + 2 * 60_000);
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs[0]).toMatchObject({ status: 'succeeded', attempts: 2 });
+    expect(kube.calls.filter((c) => c.op === 'create' && c.kind === 'clusters')).toHaveLength(1);
+    expect(kube.calls.filter((c) => c.op === 'create' && c.kind === 'secrets')).toHaveLength(1);
+  });
+
+  it('runs resize, hibernate and wake', async () => {
+    const { jobs, prisma, kube, worker } = setup();
+    await provision(jobs);
+    await pumpUntilIdle(worker);
+    await jobs.enqueue({ kind: 'resize', projectId: PROJECT, clusterName: NAME, payload: { tier: 'medium' } });
+    await pumpUntilIdle(worker);
+    expect(kube.cluster(NAME).spec.resources.limits).toEqual({ cpu: '1', memory: '2Gi' });
+    await jobs.enqueue({ kind: 'hibernate', projectId: PROJECT, clusterName: NAME });
+    await pumpUntilIdle(worker);
+    expect(kube.cluster(NAME).metadata.annotations['cnpg.io/hibernation']).toBe('on');
+    await jobs.enqueue({ kind: 'wake', projectId: PROJECT, clusterName: NAME });
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs.map((j) => [j.kind, j.status])).toEqual([
+      ['provision', 'succeeded'],
+      ['resize', 'succeeded'],
+      ['hibernate', 'succeeded'],
+      ['wake', 'succeeded'],
+    ]);
+  });
+
+  it('refuses a resize to an unknown size', async () => {
+    const { jobs, prisma, worker } = setup();
+    await provision(jobs);
+    await pumpUntilIdle(worker);
+    await jobs.enqueue({ kind: 'resize', projectId: PROJECT, clusterName: NAME, payload: { tier: 'shared' } });
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs[1]).toMatchObject({ status: 'failed', error: 'invalid tier "shared"' });
+  });
+
+  it('deletes the cluster of a project that does not exist, and refuses while the project exists', async () => {
+    const { jobs, prisma, kube, worker } = setup();
+    await provision(jobs);
+    await pumpUntilIdle(worker);
+    prisma.projects.push({ id: PROJECT });
+    await jobs.enqueue({ kind: 'delete', projectId: PROJECT, clusterName: NAME });
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs[1]).toMatchObject({ status: 'failed', error: `refused: project ${PROJECT} still exists` });
+    expect(kube.cluster(NAME)).toBeDefined();
+    prisma.projects.length = 0;
+    await jobs.enqueue({ kind: 'delete', projectId: PROJECT, clusterName: NAME });
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs[2].status).toBe('succeeded');
+    expect([...kube.objects.keys()]).toEqual([]);
+  });
+
+  it('a delete queued behind a running provision waits for it', async () => {
+    const { jobs, prisma, kube, worker } = setup();
+    kube.readyAfterPolls = 5;
+    await provision(jobs);
+    await jobs.enqueue({ kind: 'delete', projectId: PROJECT, clusterName: NAME });
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs[0].status).toBe('succeeded');
+    expect(prisma.jobs[1].status).toBe('queued');
+    await pumpUntilIdle(worker);
+    expect(prisma.jobs[1].status).toBe('succeeded');
+    expect(kube.cluster(NAME)).toBeUndefined();
+  });
+
+  describe('reaper', () => {
+    const OLD = 16 * 60_000;
+    it('removes a cluster no project claimed within 15 minutes, and only that one', async () => {
+      const { prisma, kube, worker } = setup();
+      kube.seedCluster('p-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', OLD); // orphan: reaped
+      kube.seedCluster('p-bbbbbbbbbbbb', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', OLD); // project exists
+      kube.seedCluster('p-cccccccccccc', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 5 * 60_000); // too young
+      kube.seedCluster('p-dddddddddddd', 'dddddddd-dddd-dddd-dddd-dddddddddddd', OLD); // named by an infrastructure row
+      kube.seedCluster('p-eeeeeeeeeeee', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', OLD); // job in flight
+      prisma.projects.push({ id: 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' });
+      prisma.infrastructure.push({ id: 'i1', pgContainerName: 'p-dddddddddddd' });
+      prisma.jobs.push({ id: 'j1', clusterName: 'p-eeeeeeeeeeee', status: 'running', kind: 'resize', createdAt: new Date() });
+      expect(await worker.reapUnclaimedClusters()).toEqual(['p-aaaaaaaaaaaa']);
+      expect(kube.cluster('p-aaaaaaaaaaaa')).toBeUndefined();
+      expect(kube.cluster('p-bbbbbbbbbbbb')).toBeDefined();
+      expect(kube.cluster('p-cccccccccccc')).toBeDefined();
+      expect(kube.cluster('p-dddddddddddd')).toBeDefined();
+      expect(kube.cluster('p-eeeeeeeeeeee')).toBeDefined();
+    });
+
+    it('removes at most five per round', async () => {
+      const { kube, worker } = setup();
+      for (let i = 0; i < 7; i++) kube.seedCluster(`p-00000000000${i}`, `0000000${i}-0000-0000-0000-000000000000`, OLD);
+      expect(await worker.reapUnclaimedClusters()).toHaveLength(5);
+    });
+  });
+
+  it('without a ServiceAccount token the worker runs nothing', async () => {
+    const prisma = new FakeComputePrisma();
+    const jobs = new ComputeJobsService(prisma as any);
+    const worker = new ComputeWorkerService(prisma as any, jobs, null);
+    await provision(jobs);
+    worker.onApplicationBootstrap();
+    await worker.pump();
+    expect(prisma.jobs[0].status).toBe('queued');
+    expect(await worker.reapUnclaimedClusters()).toEqual([]);
+    worker.onApplicationShutdown();
+  });
+});
