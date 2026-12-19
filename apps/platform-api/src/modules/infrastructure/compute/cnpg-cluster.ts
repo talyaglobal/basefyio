@@ -41,6 +41,9 @@ export const LABEL_SIZE = 'basefyio.com/compute-size';
 /** On the instance pods; the namespace's NetworkPolicies select on it. */
 export const LABEL_POD_ROLE = 'basefyio.com/compute';
 export const HIBERNATION_ANNOTATION = 'cnpg.io/hibernation';
+/** On a purged project's cluster kept while COMPUTE_DELETE_VOLUMES is off; the reaper skips it. */
+export const LABEL_RETAINED = 'basefyio.com/retained';
+export const ANNOTATION_PURGED_AT = 'basefyio.com/purged-at';
 export const ADMIN_USER = 'postgres';
 
 /** `p-<first 12 hex of the project id>`: short enough for every name CNPG derives from it. */
@@ -144,6 +147,16 @@ export function resizePatch(tier: DedicatedTier) {
 
 export function hibernationPatch(on: boolean) {
   return { metadata: { annotations: { [HIBERNATION_ANNOTATION]: on ? 'on' : 'off' } } };
+}
+
+/** Purge with COMPUTE_DELETE_VOLUMES off: hibernated, labelled retained, stamped. */
+export function retainPatch(now: Date) {
+  return {
+    metadata: {
+      labels: { [LABEL_RETAINED]: 'purged' },
+      annotations: { [HIBERNATION_ANNOTATION]: 'on', [ANNOTATION_PURGED_AT]: now.toISOString() },
+    },
+  };
 }
 
 /** Healthy: the one instance is ready and the operator says so. */

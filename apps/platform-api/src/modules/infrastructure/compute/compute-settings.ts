@@ -17,6 +17,10 @@
  *                          sizes while COMPUTE_PUBLIC is off. Empty (default): nobody.
  *  - COMPUTE_PUBLIC        kubernetes driver only: `on` offers them to every team whose plan
  *                          includes one. Off by default.
+ *  - COMPUTE_DELETE_VOLUMES  read by the worker. Off (default): purging a project keeps its
+ *                          instance hibernated and labelled `basefyio.com/retained=purged`
+ *                          (volume and superuser secret kept, nothing irreversible; the reaper
+ *                          leaves it alone). `on`: purge deletes the cluster, its volume and secret.
  *
  * Read on every call, so a ConfigMap change applies without a build.
  */
@@ -97,6 +101,8 @@ export interface ComputeSettings {
   maxRunning: number;
   /** A job is tried this often before it fails (a worker that died mid-run counts as one try). */
   maxAttempts: number;
+  /** COMPUTE_DELETE_VOLUMES: purge really deletes the volume. Off by default. */
+  deleteVolumes: boolean;
 }
 
 export function computeSettings(env: Env = process.env): ComputeSettings {
@@ -112,5 +118,6 @@ export function computeSettings(env: Env = process.env): ComputeSettings {
     reapAfterMs: intFrom(env, 'COMPUTE_REAP_AFTER_MS', 15 * 60_000),
     maxRunning: intFrom(env, 'COMPUTE_JOBS_MAX_RUNNING', 3),
     maxAttempts: intFrom(env, 'COMPUTE_JOB_MAX_ATTEMPTS', 2),
+    deleteVolumes: /^(on|true|1|yes)$/i.test((env.COMPUTE_DELETE_VOLUMES || '').trim()),
   };
 }

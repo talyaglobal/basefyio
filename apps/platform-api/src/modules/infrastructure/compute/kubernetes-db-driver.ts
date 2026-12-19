@@ -8,6 +8,7 @@ import {
   LABEL_MANAGED,
   LABEL_MANAGED_VALUE,
   LABEL_PROJECT,
+  LABEL_RETAINED,
   buildClusterManifest,
   buildSuperuserSecret,
   clusterHost,
@@ -19,6 +20,7 @@ import {
   isClusterHibernated,
   podRunsSize,
   resizePatch,
+  retainPatch,
   superuserSecretName,
 } from './cnpg-cluster';
 import { ComputeKubeClient } from './compute-kube-client';
@@ -127,6 +129,19 @@ export class KubernetesDbDriver {
   }
 
   /**
+   * A purged project's instance while COMPUTE_DELETE_VOLUMES is off: hibernated and labelled
+   * retained, so nothing irreversible happens and the reaper leaves it. Gone already: nothing to do.
+   */
+  async retain(cluster: string): Promise<void> {
+    const s = this.settings();
+    const found = await this.kube.get('clusters', s.namespace, cluster);
+    if (!found) return;
+    await this.kube.patch('clusters', s.namespace, cluster, retainPatch(new Date()));
+    await this.waitFor(cluster, isClusterHibernated, s.hibernateTimeoutMs, `cluster ${cluster} hibernation (retained)`);
+    this.logger.log(`Cluster ${cluster} retained hibernated with its volume (COMPUTE_DELETE_VOLUMES is off)`);
+  }
+
+  /**
    * Remove the cluster, its volume and its superuser secret. With the reclaim-Delete storage
    * class the Hetzner volume goes with the claim. Whether a cluster may be deleted at all is the
    * caller's decision (the worker refuses for a project that still exists).
@@ -143,13 +158,14 @@ export class KubernetesDbDriver {
   }
 
   /** Clusters this worker manages: name, project and age, for the reaper. */
-  async listManaged(): Promise<Array<{ name: string; projectId: string | null; createdAt: Date | null }>> {
+  async listManaged(): Promise<Array<{ name: string; projectId: string | null; createdAt: Date | null; retained: boolean }>> {
     const s = this.settings();
     const items = await this.kube.list('clusters', s.namespace, `${LABEL_MANAGED}=${LABEL_MANAGED_VALUE}`);
     return items.map((c) => ({
       name: String(c?.metadata?.name ?? ''),
       projectId: c?.metadata?.labels?.[LABEL_PROJECT] ?? null,
       createdAt: c?.metadata?.creationTimestamp ? new Date(c.metadata.creationTimestamp) : null,
+      retained: !!c?.metadata?.labels?.[LABEL_RETAINED],
     }));
   }
 

@@ -85,6 +85,30 @@ export class InfrastructureService implements OnModuleInit {
     return (this.kubernetesDriver ??= new KubernetesJobDriver(this.computeJobs));
   }
 
+  /**
+   * The queue for a project that already lives on a reserved compute instance. Whatever
+   * DEDICATED_DB_DRIVER says now: such a project was made by the kubernetes driver.
+   */
+  private computeJobDriver(): KubernetesJobDriver {
+    if (!this.computeJobs) throw new InternalServerErrorException('The compute job queue is not available');
+    return (this.kubernetesDriver ??= new KubernetesJobDriver(this.computeJobs));
+  }
+
+  /** Trash of a project on a reserved instance: queue its hibernation. */
+  hibernateCompute(projectId: string, clusterName: string): Promise<void> {
+    return this.computeJobDriver().hibernate(projectId, clusterName);
+  }
+
+  /** Restore or purge of a project on a reserved instance: start it and wait until it is healthy. */
+  wakeCompute(projectId: string, clusterName: string): Promise<void> {
+    return this.computeJobDriver().wake(projectId, clusterName);
+  }
+
+  /** Purge of a project on a reserved instance, after its final dump. */
+  purgeCompute(projectId: string, clusterName: string): Promise<{ retained: boolean }> {
+    return this.computeJobDriver().purge(projectId, clusterName);
+  }
+
   /** Metadata labels attached to managed Docker resources (prefix is configurable). */
   private resourceLabels(type: string, owner: string): Record<string, string> {
     return {

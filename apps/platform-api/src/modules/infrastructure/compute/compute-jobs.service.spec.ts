@@ -242,6 +242,83 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
     expect(kube.cluster(NAME)).toBeUndefined();
   });
 
+  describe('purge of a project in the trash', () => {
+    async function provisioned(env: Record<string, string> = {}) {
+      const t = setup(env);
+      await provision(t.jobs);
+      await pumpUntilIdle(t.worker);
+      t.prisma.infrastructure.push({ id: 'i1', pgContainerName: NAME, status: 'ACTIVE' });
+      return t;
+    }
+    const purge = (jobs: ComputeJobsService) =>
+      jobs.enqueue({ kind: 'delete', projectId: PROJECT, clusterName: NAME, payload: { purge: true } });
+
+    it('is refused while the project is not in the trash', async () => {
+      const { jobs, prisma, kube, worker } = await provisioned();
+      prisma.projects.push({ id: PROJECT, status: 'ACTIVE' });
+      await purge(jobs);
+      await pumpUntilIdle(worker);
+      expect(prisma.jobs[1]).toMatchObject({ status: 'failed', error: `refused: project ${PROJECT} still exists (status ACTIVE, not in the trash)` });
+      expect(kube.cluster(NAME).metadata.labels['basefyio.com/retained']).toBeUndefined();
+    });
+
+    it('a delete without purge is still refused for a project in the trash', async () => {
+      const { jobs, prisma, kube, worker } = await provisioned();
+      prisma.projects.push({ id: PROJECT, status: 'DELETED' });
+      await jobs.enqueue({ kind: 'delete', projectId: PROJECT, clusterName: NAME });
+      await pumpUntilIdle(worker);
+      expect(prisma.jobs[1]).toMatchObject({ status: 'failed', error: `refused: project ${PROJECT} still exists` });
+      expect(kube.cluster(NAME)).toBeDefined();
+    });
+
+    it('COMPUTE_DELETE_VOLUMES off (default): the instance is kept hibernated, retained, volume and secret in place', async () => {
+      const { jobs, prisma, kube, worker } = await provisioned();
+      prisma.projects.push({ id: PROJECT, status: 'DELETED' });
+      await purge(jobs);
+      await pumpUntilIdle(worker);
+      expect(prisma.jobs[1]).toMatchObject({ status: 'succeeded', result: { retained: true } });
+      const c = kube.cluster(NAME);
+      expect(c.metadata.labels['basefyio.com/retained']).toBe('purged');
+      expect(c.metadata.annotations['cnpg.io/hibernation']).toBe('on');
+      expect(c.metadata.annotations['basefyio.com/purged-at']).toMatch(/^\d{4}-/);
+      expect(kube.calls.filter((x) => x.op === 'delete')).toEqual([]);
+      expect(prisma.infrastructure[0].status).toBe('STOPPED');
+      // The row is deleted afterwards; the reaper must still never take the retained instance.
+      prisma.projects.length = 0;
+      prisma.infrastructure.length = 0;
+      expect(await worker.reapUnclaimedClusters(Date.now() + 60 * 60_000)).toEqual([]);
+      expect(kube.cluster(NAME)).toBeDefined();
+    });
+
+    it('COMPUTE_DELETE_VOLUMES=on: the cluster, its volume and its secret are deleted', async () => {
+      const { jobs, prisma, kube, worker } = await provisioned({ COMPUTE_DELETE_VOLUMES: 'on' });
+      prisma.projects.push({ id: PROJECT, status: 'DELETED' });
+      await purge(jobs);
+      await pumpUntilIdle(worker);
+      expect(prisma.jobs[1]).toMatchObject({ status: 'succeeded', result: { retained: false } });
+      expect([...kube.objects.keys()]).toEqual([]);
+    });
+
+    it('refuses a cluster name that is not the project\'s', async () => {
+      const { jobs, prisma, kube, worker } = await provisioned();
+      prisma.projects.push({ id: PROJECT, status: 'DELETED' });
+      await jobs.enqueue({ kind: 'delete', projectId: PROJECT, clusterName: 'p-aaaaaaaaaaaa', payload: { purge: true } });
+      await pumpUntilIdle(worker);
+      expect(prisma.jobs[1]).toMatchObject({ status: 'failed', error: 'cluster name does not match the project' });
+      expect(kube.cluster(NAME)).toBeDefined();
+    });
+
+    it('hibernate and wake keep the infrastructure row in step', async () => {
+      const { jobs, prisma, worker } = await provisioned();
+      await jobs.enqueue({ kind: 'hibernate', projectId: PROJECT, clusterName: NAME });
+      await pumpUntilIdle(worker);
+      expect(prisma.infrastructure[0].status).toBe('STOPPED');
+      await jobs.enqueue({ kind: 'wake', projectId: PROJECT, clusterName: NAME });
+      await pumpUntilIdle(worker);
+      expect(prisma.infrastructure[0].status).toBe('ACTIVE');
+    });
+  });
+
   describe('reaper', () => {
     const OLD = 16 * 60_000;
     it('removes a cluster no project claimed within 15 minutes, and only that one', async () => {
@@ -279,5 +356,33 @@ describe('ComputeWorkerService against a fake Kubernetes', () => {
     expect(prisma.jobs[0].status).toBe('queued');
     expect(await worker.reapUnclaimedClusters()).toEqual([]);
     worker.onApplicationShutdown();
+  });
+});
+
+describe('KubernetesJobDriver: trash, restore and purge as the API queues them', () => {
+  it('hibernate is queued, wake and purge wait for the worker', async () => {
+    const { KubernetesJobDriver } = await import('./kubernetes-job-driver');
+    const { jobs, prisma, worker } = setup();
+    await provision(jobs);
+    await pumpUntilIdle(worker);
+    const api = new KubernetesJobDriver(jobs, () => computeSettings({ COMPUTE_JOB_WAIT_MS: '5000' }));
+    const until = async <T>(p: Promise<T>) => {
+      let done = false;
+      p.finally(() => (done = true)).catch(() => undefined);
+      while (!done) await pumpUntilIdle(worker);
+      return p;
+    };
+
+    await api.hibernate(PROJECT, NAME);
+    expect(prisma.jobs[1]).toMatchObject({ kind: 'hibernate', status: 'queued' });
+    await until(api.wake(PROJECT, NAME));
+    expect(prisma.jobs.map((j) => [j.kind, j.status])).toEqual([
+      ['provision', 'succeeded'],
+      ['hibernate', 'succeeded'],
+      ['wake', 'succeeded'],
+    ]);
+
+    prisma.projects.push({ id: PROJECT, status: 'DELETED' });
+    await expect(until(api.purge(PROJECT, NAME))).resolves.toEqual({ retained: true });
   });
 });

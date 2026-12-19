@@ -129,19 +129,32 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
           break;
         case 'hibernate':
           await driver.hibernate(job.clusterName);
+          // Capacity accounting reads this: a hibernated instance holds its volume only.
+          await this.markInfrastructure(job.clusterName, 'STOPPED');
           await this.jobs.succeed(job.id, {});
           break;
         case 'wake':
           await driver.wake(job.clusterName);
+          await this.markInfrastructure(job.clusterName, 'ACTIVE');
           await this.jobs.succeed(job.id, {});
           break;
         case 'delete': {
-          // Stage 1a deletes only what no project uses (a refused create, an orphan). Removing the
-          // database of a project that exists belongs to the purge flow (stage 1b).
-          const project = await this.prisma.project.findUnique({ where: { id: job.projectId }, select: { id: true } });
-          if (project) throw new Error(`refused: project ${job.projectId} still exists`);
+          // Without `purge`: only what no project uses (a refused create, an orphan). With it: the
+          // purge of a project in the trash (status DELETED), after the API took its final dump.
+          const purge = job.payload?.purge === true;
+          const project = await this.prisma.project.findUnique({ where: { id: job.projectId }, select: { id: true, status: true } });
+          if (project && !(purge && project.status === 'DELETED')) {
+            throw new Error(`refused: project ${job.projectId} still exists${purge ? ` (status ${project.status}, not in the trash)` : ''}`);
+          }
+          if (driver.clusterNameFor(job.projectId) !== job.clusterName) throw new Error('cluster name does not match the project');
+          if (purge && !this.settingsFn().deleteVolumes) {
+            await driver.retain(job.clusterName);
+            await this.markInfrastructure(job.clusterName, 'STOPPED');
+            await this.jobs.succeed(job.id, { retained: true });
+            break;
+          }
           await driver.delete(job.clusterName);
-          await this.jobs.succeed(job.id, {});
+          await this.jobs.succeed(job.id, { retained: false });
           break;
         }
         default:
@@ -158,6 +171,13 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
     }
   }
 
+  /** The infrastructure row of a cluster follows what the worker did to it (best effort). */
+  private async markInfrastructure(clusterName: string, status: 'ACTIVE' | 'STOPPED'): Promise<void> {
+    await this.prisma.projectInfrastructure
+      .updateMany({ where: { pgContainerName: clusterName }, data: { status } })
+      .catch((e: any) => this.logger.warn(`Could not mark ${clusterName} ${status}: ${e?.message ?? e}`));
+  }
+
   /**
    * Remove clusters that no project row claimed within COMPUTE_REAP_AFTER_MS (15 minutes): a
    * create that failed after the worker had built the cluster, or a waiting API that died.
@@ -171,6 +191,8 @@ export class ComputeWorkerService implements OnApplicationBootstrap, OnApplicati
     for (const c of await this.driver.listManaged()) {
       if (reaped.length >= REAP_PER_ROUND) break;
       if (!c.name || !c.createdAt || now - c.createdAt.getTime() < s.reapAfterMs) continue;
+      // A purged project's instance kept on purpose (COMPUTE_DELETE_VOLUMES off): never reaped.
+      if (c.retained) continue;
       if (c.projectId) {
         const project = await this.prisma.project.findUnique({ where: { id: c.projectId }, select: { id: true } });
         if (project) continue;

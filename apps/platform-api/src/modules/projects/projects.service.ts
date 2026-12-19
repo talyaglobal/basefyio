@@ -36,6 +36,8 @@ import { UsageService } from '../billing/usage.service';
 import { isGrandfatheredPlan } from '../billing/billing-plan-rules';
 import { buildProjectResources, type ProjectResources } from './project-resources';
 import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
+import { computeClusterOf, takeFinalDump } from './compute-lifecycle';
+import { isComputeClusterHost } from '../infrastructure/compute/cnpg-cluster';
 import { InfrastructureService } from '../infrastructure/infrastructure.service';
 import { DataEngineService } from '../data-engine/data-engine.service';
 import { CreateProjectDto, UpdateDataAccessDto } from './dto/create-project.dto';
@@ -3015,24 +3017,32 @@ export class ProjectsService implements OnApplicationBootstrap {
     const deletedName = await this.uniqueDeletedName(project.name);
     const deletedSlug = await this.uniqueDeletedSlug(project.slug);
 
-    // Derive archived resource names (safe for DB identifier length limits)
-    const suffix = `_del${Date.now()}`;
-    const archivedDbName = `${project.dbName}${suffix}`.slice(0, 63);
-    const archivedDbUser = `${project.dbUser}${suffix}`.slice(0, 63);
+    // A project on a reserved compute instance keeps its database and role names (they live on
+    // its own server, so nothing on the shared cluster needs them freed); the instance is
+    // hibernated below instead. Every other project: exactly as before.
+    const computeCluster = computeClusterOf(project);
+    let archivedDbName = project.dbName;
+    let archivedDbUser = project.dbUser;
+    if (!computeCluster) {
+      // Derive archived resource names (safe for DB identifier length limits)
+      const suffix = `_del${Date.now()}`;
+      archivedDbName = `${project.dbName}${suffix}`.slice(0, 63);
+      archivedDbUser = `${project.dbUser}${suffix}`.slice(0, 63);
 
-    // Rename DB + user so the original names are free for re-import immediately.
-    // All data (tables, auth users, storage) remains intact for a potential restore.
-    await this.renameDatabase(project.dbName, archivedDbName, project.id);
+      // Rename DB + user so the original names are free for re-import immediately.
+      // All data (tables, auth users, storage) remains intact for a potential restore.
+      await this.renameDatabase(project.dbName, archivedDbName, project.id);
 
-    const pool = this.getAdminPool();
-    const client = await pool.connect();
-    try {
-      await client.query(`ALTER USER "${project.dbUser.replace(/[^a-z0-9_]/g, '')}" RENAME TO "${archivedDbUser.replace(/[^a-z0-9_]/g, '')}"`);
-    } catch (err: any) {
-      this.logger.warn(`Soft-delete: could not rename db user: ${err.message}`);
-    } finally {
-      client.release();
-      await pool.end();
+      const pool = this.getAdminPool();
+      const client = await pool.connect();
+      try {
+        await client.query(`ALTER USER "${project.dbUser.replace(/[^a-z0-9_]/g, '')}" RENAME TO "${archivedDbUser.replace(/[^a-z0-9_]/g, '')}"`);
+      } catch (err: any) {
+        this.logger.warn(`Soft-delete: could not rename db user: ${err.message}`);
+      } finally {
+        client.release();
+        await pool.end();
+      }
     }
 
     // Keycloak has no realm rename — the realm keeps its original name and is
@@ -3056,6 +3066,14 @@ export class ProjectsService implements OnApplicationBootstrap {
         dbUser: archivedDbUser,
       },
     });
+
+    // CPU and memory of the reserved instance are freed while the project sits in the trash; its
+    // volume stays for a restore. Queued, not waited for: a failure leaves the instance running.
+    if (computeCluster) {
+      await this.infra.hibernateCompute(id, computeCluster).catch((err: any) =>
+        this.logger.warn(`Soft-delete: hibernation of ${computeCluster} not queued: ${err?.message ?? err}`),
+      );
+    }
 
     // A parent's preview branches go to the trash with it. Restoring the
     // parent does not bring them back; they are restored one by one if needed.
@@ -3375,7 +3393,8 @@ export class ProjectsService implements OnApplicationBootstrap {
    * so the UI can show ownership and gate restore / permanent-delete.
    */
   async findDeleted(teamId: string | undefined, userId: string) {
-    await this.purgeDeletedProjectsPastRetention();
+    // A reserved compute instance's purge (start, dump, remove) takes minutes: left to the hourly run.
+    await this.purgeDeletedProjectsPastRetention({ withCompute: false });
 
     const memberships = await this.prisma.teamMember.findMany({
       where: { userId, ...(teamId ? { teamId } : {}) },
@@ -3568,22 +3587,36 @@ export class ProjectsService implements OnApplicationBootstrap {
     // strip them all.
     const originalRealm  = project.keycloakRealm.replace(/(_del\d+)+$/, '');
 
-    // Restore database and user names
-    await this.renameDatabase(project.dbName, originalDbName, project.id);
-
-    const pool = this.getAdminPool();
-    const client = await pool.connect();
-    try {
-      const sanitizedCurrent = project.dbUser.replace(/[^a-z0-9_]/g, '');
-      const sanitizedOriginal = originalDbUser.replace(/[^a-z0-9_]/g, '');
-      if (sanitizedCurrent !== sanitizedOriginal) {
-        await client.query(`ALTER USER "${sanitizedCurrent}" RENAME TO "${sanitizedOriginal}"`);
+    const computeCluster = computeClusterOf(project);
+    if (computeCluster) {
+      // Its names were never changed; the hibernated instance is started, and the project only
+      // comes back once its database answers. Nothing is changed when it does not.
+      try {
+        await this.infra.wakeCompute(id, computeCluster);
+      } catch (err: any) {
+        this.logger.error(`Restore: instance ${computeCluster} did not start: ${err?.message ?? err}`);
+        throw new ServiceUnavailableException(
+          'The database of this project could not be started, so it was not restored; nothing was changed. Try again in a few minutes.',
+        );
       }
-    } catch (err: any) {
-      this.logger.warn(`Restore: could not rename db user back: ${err.message}`);
-    } finally {
-      client.release();
-      await pool.end();
+    } else {
+      // Restore database and user names
+      await this.renameDatabase(project.dbName, originalDbName, project.id);
+
+      const pool = this.getAdminPool();
+      const client = await pool.connect();
+      try {
+        const sanitizedCurrent = project.dbUser.replace(/[^a-z0-9_]/g, '');
+        const sanitizedOriginal = originalDbUser.replace(/[^a-z0-9_]/g, '');
+        if (sanitizedCurrent !== sanitizedOriginal) {
+          await client.query(`ALTER USER "${sanitizedCurrent}" RENAME TO "${sanitizedOriginal}"`);
+        }
+      } catch (err: any) {
+        this.logger.warn(`Restore: could not rename db user back: ${err.message}`);
+      } finally {
+        client.release();
+        await pool.end();
+      }
     }
 
     // Re-enable the Keycloak realm. Keycloak has no rename, so the realm kept
@@ -3705,14 +3738,21 @@ export class ProjectsService implements OnApplicationBootstrap {
       dbName: string;
       dbUser: string;
       dbReadonlyUser?: string | null;
+      dbHost?: string | null;
+      dbPort?: number | null;
+      dbPassword?: string | null;
     },
     userId?: string,
   ): Promise<void> {
+    // First, so a failed final dump stops the teardown before anything is gone.
+    const onCompute = await this.purgeComputeInstance(project);
     await this.deleteProjectRealm(project.keycloakRealm);
-    await this.dropExtraRolesQuietly(project);
-    await this.dropDatabase(project.dbName).catch(() => {});
-    await this.dropDatabaseUser(project.dbUser).catch(() => {});
-    await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+    if (!onCompute) {
+      await this.dropExtraRolesQuietly(project);
+      await this.dropDatabase(project.dbName).catch(() => {});
+      await this.dropDatabaseUser(project.dbUser).catch(() => {});
+      await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+    }
 
     await this.removeFunctionsData(project.id);
 
@@ -3733,6 +3773,54 @@ export class ProjectsService implements OnApplicationBootstrap {
     this.pgbouncer.regenerateConfig().catch((err) =>
       this.logger.warn(`PgBouncer config update failed: ${err}`),
     );
+  }
+
+  /**
+   * The purge of a project on a reserved compute instance: start it, take the final dump
+   * (uploaded and read back), then have the worker remove the instance (or keep it hibernated
+   * while COMPUTE_DELETE_VOLUMES is off). Any failure throws, so the project stays in the trash and
+   * the hourly purge tries again. Returns false, having done nothing, for every other project.
+   */
+  private async purgeComputeInstance(project: {
+    id: string;
+    teamId?: string | null;
+    dbName: string;
+    dbHost?: string | null;
+    dbPort?: number | null;
+    dbPassword?: string | null;
+  }): Promise<boolean> {
+    const cluster = computeClusterOf(project);
+    if (!cluster) return false;
+    // A purge that already went through (the row delete after it failed): nothing left to dump.
+    const purged = await this.prisma.computeJob.findFirst({
+      where: { clusterName: cluster, projectId: project.id, kind: 'delete', status: 'succeeded', payload: { path: ['purge'], equals: true } },
+      select: { id: true },
+    });
+    if (purged) return true;
+    if (!this.storage) throw new Error(`final dump of ${project.dbName} needs object storage, which is not available`);
+    const infrastructure = await this.prisma.projectInfrastructure.findUnique({
+      where: { projectId: project.id },
+      ...DEDICATED_ADMIN_SELECT,
+    });
+    const login = projectAdminLogin({ dbHost: project.dbHost, dbPort: project.dbPort, infrastructure }, null);
+    if (!login) throw new Error(`no admin login recorded for ${cluster}; not purged`);
+
+    await this.infra.wakeCompute(project.id, cluster);
+    const dump = await takeFinalDump(this.storage, {
+      projectId: project.id,
+      teamId: project.teamId,
+      dbName: project.dbName,
+      login,
+      secrets: project.dbPassword ? [project.dbPassword] : [],
+    });
+    this.logger.log(`Final dump of "${project.dbName}" stored: ${dump.bucket}/${dump.key} (${dump.size} bytes)`);
+    const { retained } = await this.infra.purgeCompute(project.id, cluster);
+    this.logger.log(
+      retained
+        ? `Instance ${cluster} kept hibernated with its volume (COMPUTE_DELETE_VOLUMES is off)`
+        : `Instance ${cluster} deleted with its volume`,
+    );
+    return true;
   }
 
   /**
@@ -3777,15 +3865,20 @@ export class ProjectsService implements OnApplicationBootstrap {
       .update({ where: { id }, data: { status: 'DELETED', deletedAt: new Date() } })
       .catch(() => undefined);
 
+    // A reserved compute instance is dumped and removed first; a failure leaves the project in the trash.
+    const onCompute = await this.purgeComputeInstance(project);
+
     // A failure here must not strand the rest of the teardown.
     await this.deleteProjectRealm(project.keycloakRealm).catch((err) =>
       this.logger.warn(`Realm cleanup failed for "${project.name}": ${err.message}`),
     );
 
-    await this.dropExtraRolesQuietly(project);
-    await this.dropDatabase(project.dbName).catch(() => {});
-    await this.dropDatabaseUser(project.dbUser).catch(() => {});
-    await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+    if (!onCompute) {
+      await this.dropExtraRolesQuietly(project);
+      await this.dropDatabase(project.dbName).catch(() => {});
+      await this.dropDatabaseUser(project.dbUser).catch(() => {});
+      await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+    }
     await this.removeFunctionsData(id);
 
     await this.prisma.project.delete({ where: { id } });
@@ -3798,10 +3891,10 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /** Permanently remove soft-deleted projects past the 24-hour retention window. */
-  private async purgeDeletedProjectsPastRetention(): Promise<number> {
+  private async purgeDeletedProjectsPastRetention(opts: { withCompute?: boolean } = {}): Promise<number> {
     const cutoff = new Date(Date.now() - TRASH_RETENTION_MS);
 
-    const expired = await this.prisma.project.findMany({
+    const found = await this.prisma.project.findMany({
       where: {
         status: 'DELETED',
         OR: [
@@ -3810,6 +3903,10 @@ export class ProjectsService implements OnApplicationBootstrap {
         ],
       },
     });
+
+    // Only a project whose row names a compute host is ever held back; every other one as before.
+    const expired =
+      opts.withCompute === false ? found.filter((p) => !isComputeClusterHost((p as { dbHost?: string | null }).dbHost)) : found;
 
     if (expired.length === 0) {
       return 0;
@@ -3821,12 +3918,16 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     for (const project of expired) {
       try {
+        // A reserved compute instance first: dumped, then removed; a failure keeps the project in the trash.
+        const onCompute = await this.purgeComputeInstance(project);
         await this.deleteProjectRealm(project.keycloakRealm);
 
-        await this.dropExtraRolesQuietly(project);
-        await this.dropDatabase(project.dbName).catch(() => {});
-        await this.dropDatabaseUser(project.dbUser).catch(() => {});
-        await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+        if (!onCompute) {
+          await this.dropExtraRolesQuietly(project);
+          await this.dropDatabase(project.dbName).catch(() => {});
+          await this.dropDatabaseUser(project.dbUser).catch(() => {});
+          await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
+        }
         await this.removeFunctionsData(project.id);
 
         const reason = await lastTrashReason(this.prisma, project.id);

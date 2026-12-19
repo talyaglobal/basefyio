@@ -114,6 +114,11 @@ export class FakeComputePrisma {
   projectInfrastructure = {
     findFirst: async ({ where, select }: { where: Row; select?: Row }) =>
       pick(this.infrastructure.find((p) => matches(p, where)), select),
+    updateMany: async ({ where, data }: { where: Row; data: Row }) => {
+      const rows = this.infrastructure.filter((r) => matches(r, where));
+      for (const r of rows) apply(r, data);
+      return { count: rows.length };
+    },
   };
 
   $executeRawUnsafe = async () => 0;
