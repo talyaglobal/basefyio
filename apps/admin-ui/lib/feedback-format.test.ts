@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, rootAttentionCount, unreadByStatus, typeCountsNote } from './feedback-format';
+import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, rootAttentionCount, unreadByStatus, newCommentIds, feedbackIsNew, typeCountsNote } from './feedback-format';
 
 describe('feedbackBadgeTitle', () => {
   it('says the badge counts changes, not Open items', () => {
@@ -99,5 +99,38 @@ describe('unreadByStatus', () => {
   it('counts the reporter own awaiting and changed items only', () => {
     const own = [{ id: 'x', userId: 'me', status: 'AWAITING_REPLY', lastCommentByUserId: 'staff' }, { id: 'y', userId: 'other', status: 'AWAITING_REPLY', lastCommentByUserId: 'staff' }];
     expect(unreadByStatus(own, 'me', false, null)).toEqual({ AWAITING_REPLY: 1 });
+  });
+});
+
+describe('newCommentIds', () => {
+  const cm = (id: string, userId: string, at: string) => ({ id, userId, createdAt: at });
+  it('reporter: comments past the seen count by someone else', () => {
+    const fb = { id: 'f', userId: 'me', status: 'IN_PROGRESS' };
+    const cs = [cm('a', 'me', '1'), cm('b', 'staff', '2'), cm('c', 'staff', '3')];
+    expect([...newCommentIds(fb, cs, 'me', false, { f: 'IN_PROGRESS|1' })].sort()).toEqual(['b', 'c']);
+    expect(newCommentIds(fb, cs, 'me', false, null).size).toBe(0);
+    expect(newCommentIds(fb, cs, 'me', false, { f: 'IN_PROGRESS|3' }).size).toBe(0);
+  });
+  it('ROOT: trailing reporter comments while the item needs the team and is not seen', () => {
+    const fb = { id: 'f', userId: 'rep', status: 'IN_PROGRESS' };
+    const cs = [cm('a', 'rep', '1'), cm('b', 'staff', '2'), cm('c', 'rep', '3'), cm('d', 'rep', '4')];
+    expect([...newCommentIds(fb, cs, 'root', true, null)].sort()).toEqual(['c', 'd']);
+    expect(newCommentIds(fb, cs, 'root', true, { f: 'IN_PROGRESS|4' }).size).toBe(0);
+    expect(newCommentIds({ ...fb, status: 'AWAITING_REPLY' }, cs, 'root', true, null).size).toBe(0);
+  });
+});
+
+describe('feedbackIsNew', () => {
+  it('ROOT: a brand new OPEN feedback and a reporter reply are new until seen at that signature', () => {
+    const open = { id: 'n', userId: 'rep', status: 'OPEN' };
+    expect(feedbackIsNew(open, [], 'root', true, null)).toBe(true);
+    expect(feedbackIsNew(open, [], 'root', true, { n: 'OPEN|0' })).toBe(false);
+    expect(feedbackIsNew({ ...open, status: 'CLOSED' }, [], 'root', true, null)).toBe(false);
+  });
+  it('reporter: a changed status or a waiting reply', () => {
+    const fb = { id: 'f', userId: 'me', status: 'DONE' };
+    expect(feedbackIsNew(fb, [], 'me', false, { f: 'IN_PROGRESS|0' })).toBe(true);
+    expect(feedbackIsNew(fb, [], 'me', false, { f: 'DONE|0' })).toBe(false);
+    expect(feedbackIsNew({ ...fb, status: 'AWAITING_REPLY' }, [{ id: 'c', userId: 'staff', createdAt: '1' }], 'me', false, null)).toBe(true);
   });
 });

@@ -26,6 +26,11 @@ function readSeen(): Seen | null {
   } catch { return null; }
 }
 
+/** What the page last marked as seen; read it once per visit, before the visit marks anything. */
+export function readSeenSnapshot(): Seen | null {
+  return readSeen();
+}
+
 function me(): string | null {
   return parseJwt(getAccessToken() ?? '')?.sub ?? null;
 }

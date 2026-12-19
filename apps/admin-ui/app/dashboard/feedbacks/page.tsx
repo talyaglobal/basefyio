@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { markFeedbackSeen, useFeedbackUpdateCount } from '@/lib/feedback-updates';
+import { markFeedbackSeen, readSeenSnapshot, useFeedbackUpdateCount } from '@/lib/feedback-updates';
+import { feedbackIsNew, newCommentIds } from '@/lib/feedback-format';
 import { api } from '@/lib/api';
 import { useDashboard } from '@/app/dashboard/layout';
 import { Button } from '@/components/ui/button';
@@ -127,6 +128,9 @@ export default function FeedbacksPage() {
   const filtersRef = useRef({ filterStatus, filterType, search: debouncedSearch, showDeleted, isRoot });
   filtersRef.current = { filterStatus, filterType, search: debouncedSearch, showDeleted, isRoot };
   const unread = useFeedbackUpdateCount(isRoot);
+  // What was seen before this visit; the visit marks items read after a moment, the highlights stay until you leave.
+  const seenAtOpen = useRef<Record<string, string> | null | undefined>(undefined);
+  if (seenAtOpen.current === undefined) seenAtOpen.current = readSeenSnapshot();
   loadedCount.current = feedbacks.length;
 
   const pageParams = () => {
@@ -385,7 +389,7 @@ export default function FeedbacksPage() {
             !filterStatus ? 'border-primary bg-selected text-primary' : 'hover:bg-accent'
           }`}
         >
-          All ({Object.values(statusCounts).reduce((a, b) => a + b, 0)}){unreadChip(unread.total)}
+          All ({Object.values(statusCounts).reduce((a, b) => a + b, 0)})
         </button>
         {STATUS_OPTIONS.map((s) => {
           const cfg = STATUS_CONFIG[s];
@@ -478,6 +482,9 @@ export default function FeedbacksPage() {
             const isDeleted = !!fb.deletedAt;
             const canManage = (isRoot || isOwner) && !isDeleted;
             const canComment = (isRoot || isOwner) && !isDeleted;
+            const newIds = newCommentIds(fb, comments, profile?.id ?? '', isRoot, seenAtOpen.current ?? null);
+            const statusChanged = !!profile?.id && !isRoot && fb.userId === profile.id && !!seenAtOpen.current?.[fb.id] && seenAtOpen.current[fb.id].split('|')[0] !== fb.status;
+            const cardIsNew = feedbackIsNew(fb, comments, profile?.id ?? '', isRoot, seenAtOpen.current ?? null);
             const rootComments = comments.filter((c) => !c.parentCommentId);
             const commentById = comments.reduce<Record<string, (typeof comments)[number]>>((acc, c) => {
               acc[c.id] = c;
@@ -499,7 +506,7 @@ export default function FeedbacksPage() {
                 depth === 0 ? '' : 'mt-2 border-l pl-3';
               return (
                 <div key={node.id} className={indentClass}>
-                  <div className="space-y-1 rounded border bg-background p-2">
+                  <div className={`space-y-1 rounded border bg-background p-2 ${newIds.has(node.id) ? 'border-warning ring-2 ring-warning/50 bg-warning-subtle' : ''}`} data-new-comment={newIds.has(node.id) ? 'true' : undefined}>
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span>
                         <strong>{node.user?.email ?? node.userId}</strong> · {formatDateTime(node.createdAt)}
@@ -649,7 +656,8 @@ export default function FeedbacksPage() {
                 key={fb.id}
                 id={`feedback-${fb.id}`}
                 data-tour={fbIndex === 0 ? 'feedbacks-list' : undefined}
-                className="rounded-lg border bg-card p-4 transition-colors hover:bg-accent/30"
+                className={`rounded-lg border bg-card p-4 transition-colors hover:bg-accent/30 ${cardIsNew ? "border-warning ring-2 ring-warning/50" : ""}`}
+                data-new-feedback={cardIsNew ? "true" : undefined}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1 space-y-3">
@@ -657,7 +665,7 @@ export default function FeedbacksPage() {
                       {typeCfg.icon}
                       <Badge
                         variant="outline"
-                        className={`${statusCfg.color} flex items-center gap-1 border text-xs`}
+                        className={`${statusCfg.color} flex items-center gap-1 border text-xs ${statusChanged ? "ring-2 ring-warning/60" : ""}`}
                       >
                         {statusCfg.icon}
                         {statusCfg.label}

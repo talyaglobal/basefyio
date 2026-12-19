@@ -128,6 +128,68 @@ export function unreadByStatus(
   return out;
 }
 
+type CommentRow = { id: string; userId: string; createdAt: string; parentCommentId?: string | null };
+
+/**
+ * Comments to mark as new when the Feedback page opens. `seen` is the signature (`status|commentCount`) stored the
+ * last time the item was looked at, read BEFORE this visit marked it. Reporter: comments past the seen count that
+ * someone else wrote. ROOT: the trailing run of comments the reporter wrote after the team's last one, but only
+ * while the item still needs the team and was not seen at this signature.
+ */
+export function newCommentIds(
+  fb: { id: string; userId: string; status: string; deletedAt?: string | null },
+  comments: CommentRow[],
+  uid: string,
+  isRoot: boolean,
+  seen: Record<string, string> | null,
+): Set<string> {
+  const out = new Set<string>();
+  const sorted = [...comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const sig = `${fb.status}|${sorted.length}`;
+  if (fb.deletedAt) return out;
+  if (isRoot) {
+    const last = sorted[sorted.length - 1];
+    const reporterLast = !!last && last.userId === fb.userId;
+    const needsTeam = (fb.status === 'OPEN' && (sorted.length === 0 || reporterLast)) || (fb.status === 'IN_PROGRESS' && reporterLast);
+    if (!needsTeam || seen?.[fb.id] === sig) return out;
+    for (let i = sorted.length - 1; i >= 0 && sorted[i].userId === fb.userId; i--) out.add(sorted[i].id);
+    return out;
+  }
+  if (fb.userId !== uid) return out;
+  const was = seen?.[fb.id];
+  if (was === undefined) return out;
+  const seenCount = Number(was.split('|')[1] ?? sorted.length);
+  sorted.slice(seenCount).forEach((c) => { if (c.userId !== uid) out.add(c.id); });
+  return out;
+}
+
+/**
+ * Whether the whole card is new or changed for this viewer (a new feedback, a new status, a new comment).
+ * Uses the snapshot taken before the visit marked anything. ROOT: needs the team and not seen at this
+ * signature (a brand new OPEN feedback counts). Reporter: changed since last seen, or waiting for their reply.
+ */
+export function feedbackIsNew(
+  fb: { id: string; userId: string; status: string; deletedAt?: string | null },
+  comments: CommentRow[],
+  uid: string,
+  isRoot: boolean,
+  seen: Record<string, string> | null,
+): boolean {
+  if (fb.deletedAt) return false;
+  const sorted = [...comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const last = sorted[sorted.length - 1];
+  const sig = `${fb.status}|${sorted.length}`;
+  if (isRoot) {
+    const reporterLast = !!last && last.userId === fb.userId;
+    const needsTeam = (fb.status === 'OPEN' && (sorted.length === 0 || reporterLast)) || (fb.status === 'IN_PROGRESS' && reporterLast);
+    return needsTeam && seen?.[fb.id] !== sig;
+  }
+  if (fb.userId !== uid) return false;
+  const was = seen?.[fb.id];
+  const changed = was !== undefined && was !== sig;
+  return changed || (fb.status === 'AWAITING_REPLY' && (!last || last.userId !== uid));
+}
+
 export function rootBadgeTitle(n: number): string {
   return `${n} feedback${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} the team's attention and ${n === 1 ? 'is' : 'are'} unread (new, or the reporter replied last).`;
 }
