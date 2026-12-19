@@ -1,5 +1,7 @@
 import {
   acceptSupported,
+  rowsToCsv,
+  wantsCsv,
   compatMode,
   contentRange,
   explicitDialect,
@@ -109,6 +111,35 @@ describe('wantsObject / acceptSupported', () => {
     expect(acceptSupported('text/csv')).toBe(false);
     expect(acceptSupported('application/geo+json')).toBe(false);
     expect(acceptSupported('application/vnd.pgrst.plan+text; for="application/json"')).toBe(false);
+  });
+
+  it('accepts text/csv where CSV is served (table reads, #442)', () => {
+    expect(acceptSupported('text/csv', { csv: true })).toBe(true);
+    expect(acceptSupported('text/csv;q=0', { csv: true })).toBe(false);
+    expect(acceptSupported('application/geo+json', { csv: true })).toBe(false);
+  });
+});
+
+describe('wantsCsv / rowsToCsv (#442)', () => {
+  it('takes the first served media type of Accept', () => {
+    expect(wantsCsv('text/csv')).toBe(true);
+    expect(wantsCsv('text/csv, application/json')).toBe(true);
+    expect(wantsCsv('application/json, text/csv')).toBe(false);
+    expect(wantsCsv('application/geo+json, text/csv')).toBe(true);
+    expect(wantsCsv('*/*')).toBe(false);
+    expect(wantsCsv(undefined)).toBe(false);
+  });
+
+  it('writes RFC 4180 with a header line, empty NULLs and JSON text for objects', () => {
+    const csv = rowsToCsv([
+      { id: 1, name: 'plain', note: null, tags: ['a', 'b'], ok: true },
+      { id: 2, name: 'has, comma "and" quotes', note: 'line\nbreak', tags: { k: 1 }, ok: false },
+    ]);
+    expect(csv.split('\n')[0]).toBe('id,name,note,tags,ok');
+    expect(csv).toContain('1,plain,,"[""a"",""b""]",true');
+    expect(csv).toContain('2,"has, comma ""and"" quotes","line\nbreak","{""k"":1}",false');
+    expect(rowsToCsv([])).toBe('');
+    expect(rowsToCsv([{ at: new Date('2026-12-13T00:00:00Z') }])).toBe('at\n2026-12-13T00:00:00.000Z');
   });
 });
 

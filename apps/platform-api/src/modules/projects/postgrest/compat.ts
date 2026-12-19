@@ -142,24 +142,68 @@ export function wantsObject(accept: string | string[] | undefined): boolean {
   return first(accept).trim().toLowerCase().startsWith(OBJECT_MEDIA);
 }
 
+export const CSV_MEDIA = 'text/csv';
+
+function jsonMedia(media: string): boolean {
+  return media === '*/*' || media === 'application/*' || media === 'application/json' || media === OBJECT_MEDIA || media === ARRAY_MEDIA;
+}
+
+/** The media types of an Accept header in the order listed, `q=0` dropped. */
+function acceptList(accept: string | string[] | undefined): string[] {
+  return first(accept)
+    .split(',')
+    .map((part) => {
+      const [media, ...params] = part.split(';').map((x) => x.trim().toLowerCase());
+      const q = params.find((x) => x.startsWith('q='));
+      return q && Number(q.slice(2)) === 0 ? '' : media;
+    })
+    .filter(Boolean);
+}
+
 /**
- * The media types this API can produce. Anything else that is a PostgREST
- * media type (`text/csv`, `application/geo+json`, `vnd.pgrst.plan`) is a clean
- * 406 rather than JSON the client will not parse.
+ * The media types this API can produce: JSON, and CSV for table reads when
+ * `csv` is set (#442). Anything else that is a PostgREST media type
+ * (`application/geo+json`, `vnd.pgrst.plan`, CSV elsewhere) is a clean 406
+ * rather than JSON the client will not parse.
  */
-export function acceptSupported(accept: string | string[] | undefined): boolean {
-  const raw = first(accept).trim();
-  if (!raw) return true;
-  return raw.split(',').some((part) => {
-    const media = part.split(';')[0].trim().toLowerCase();
-    return (
-      media === '*/*' ||
-      media === 'application/*' ||
-      media === 'application/json' ||
-      media === OBJECT_MEDIA ||
-      media === ARRAY_MEDIA
-    );
-  });
+export function acceptSupported(accept: string | string[] | undefined, opts: { csv?: boolean } = {}): boolean {
+  if (!first(accept).trim()) return true;
+  return acceptList(accept).some((media) => jsonMedia(media) || (opts.csv === true && (media === CSV_MEDIA || media === 'text/*')));
+}
+
+/**
+ * Whether a table read answers in CSV: the first media type of Accept this API
+ * serves is `text/csv` (PostgREST takes the first acceptable one too).
+ */
+export function wantsCsv(accept: string | string[] | undefined): boolean {
+  for (const media of acceptList(accept)) {
+    if (media === CSV_MEDIA || media === 'text/*') return true;
+    if (jsonMedia(media)) return false;
+  }
+  return false;
+}
+
+function csvCell(v: unknown): string {
+  if (v === null || v === undefined) return '';
+  let s: string;
+  if (v instanceof Date) s = v.toISOString();
+  else if (Buffer.isBuffer(v)) s = `\\x${v.toString('hex')}`;
+  else if (typeof v === 'object') s = JSON.stringify(v);
+  else s = String(v);
+  return /[",\r\n]|^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/**
+ * Rows as CSV (RFC 4180): a header line with the column names of the first
+ * row, then one line per row. NULL is an empty field; JSON and arrays are
+ * their JSON text. No rows, no body (as PostgREST).
+ */
+export function rowsToCsv(rows: Record<string, unknown>[]): string {
+  if (!rows.length) return '';
+  const cols = Object.keys(rows[0]);
+  const lines = [cols.map(csvCell).join(',')];
+  for (const row of rows) lines.push(cols.map((c) => csvCell(row[c])).join(','));
+  return lines.join('\n');
 }
 
 /**
