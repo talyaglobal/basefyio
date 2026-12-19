@@ -53,6 +53,24 @@ export function exposureWarning(t: RlsPolicyTable): string | null {
 }
 
 /**
+ * The inline banner on the Data screen for a table whose RLS is off and whose grants expose it (#32): null when
+ * RLS is on or nothing is exposed. `confirm` is the text of the one-click "Enable RLS" confirmation; with no
+ * policies yet, switching RLS on closes the table to the public key, which the dialog says before it happens.
+ */
+export function rlsOffBanner(t: RlsPolicyTable): { title: string; detail: string; confirm: string } | null {
+  const detail = exposureWarning(t);
+  if (!detail) return null;
+  return {
+    title: `Row-level security is off on "${t.name}"`,
+    detail,
+    confirm:
+      t.policies.length === 0
+        ? `With RLS on and no policies, requests with the public key or a user token see no rows and cannot write. The service key still sees everything. Add a policy afterwards to open access back up.`
+        : `The ${t.policies.length} existing ${t.policies.length === 1 ? 'policy starts' : 'policies start'} applying at once. The service key is unaffected.`,
+  };
+}
+
+/**
  * A policy does nothing for a role that has no table privilege (#393). Says
  * which roles lack it and the GRANT that gives it, or null when nothing is
  * known to be missing. The API reports INSERT, UPDATE and DELETE together as
