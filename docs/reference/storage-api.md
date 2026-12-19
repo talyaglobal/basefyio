@@ -181,12 +181,14 @@ path in the bucket, including outside a folder named after their own user id; gi
 convention (or use `rls` authorization with a policy on the object name) if you need path ownership.
 A listing shows a signed-in user only the folders that contain at least one of their own objects, so
 other users' folder names (often their user ids) are not disclosed; the service key and dashboard team
-members see everything.
+members see everything. `storage/v1` and `GET /api/projects/:projectId/storage/buckets/:bucketName/objects`
+apply the same listing rule.
 
 **Type checks.** A bucket's `allowedMimeTypes` is checked against the declared `Content-Type` and
 against the file's first bytes for common binary formats (PNG, JPEG, GIF, WebP, PDF, ZIP, gzip): a PNG
 sent as `text/plain` to a bucket that allows only `text/plain` is refused with `415`. Other formats are
-trusted as declared.
+trusted as declared. Every upload route checks the bytes: `storage/v1`, the project upload route
+(`POST .../buckets/:bucketName/objects`) and resumable uploads (on the first chunk).
 
 **Caching.** An object uploaded with no `cacheControl` is served with `Cache-Control: no-cache` (the
 CDN revalidates every time). Set `cacheControl` on upload (a number of seconds, or a full header value,

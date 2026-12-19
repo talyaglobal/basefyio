@@ -38,6 +38,7 @@ import {
   viewsWithoutSecurityInvoker,
 } from './sql-migration-hints';
 import { splitStatements } from './sql-lexer';
+import { planSeparateRun } from './sql-separate-plan';
 import { findTransactionControl } from './sql-transaction-control';
 import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
@@ -93,6 +94,8 @@ interface SeparateStatementResult {
   rows?: Record<string, unknown>[];
   capped?: boolean;
   error?: string;
+  /** Not sent to the database: the SQL guard refuses it (#24); `error` says why. */
+  skipped?: true;
   line?: number;
   duration: number;
 }
@@ -101,6 +104,15 @@ interface SeparateStatementResult {
 function previewStatement(text: string): string {
   const one = text.replace(/\s+/g, ' ').trim();
   return one.length > 160 ? `${one.slice(0, 159)}…` : one;
+}
+
+/** The guard's refusal as the caller reads it, with the next step where there is one. */
+function forbiddenMessage(pattern: string, role: SqlCallerRole): string {
+  if (role !== 'owner' && role !== 'service_role') {
+    return `Forbidden SQL operation: ${pattern}. Schema and policy changes need the service key and must be made from your server, not over the anon key.`;
+  }
+  const hint = forbiddenOperationHint(pattern);
+  return `Forbidden SQL operation: ${pattern}${hint ? `. ${hint}` : ''}`;
 }
 
 /** 1-based line of a character offset in the script. */
@@ -354,9 +366,19 @@ export class SqlService implements OnModuleDestroy {
       }
     }
 
+    // "Run statements separately" is the dashboard editor's mode only, refused before the
+    // guard reads anything: it is the one path that may skip a refused statement (#24).
+    const separate = opts?.separateStatements === true;
+    if (separate && (opts?.rls || opts?.readOnly === true || opts?.params?.length)) {
+      throw new BadRequestException(
+        'Running statements separately is only for the dashboard SQL editor, without parameters or read-only mode.',
+      );
+    }
+
     // A dashboard team member is the owner in the SQL editor and keeps DDL; a
     // key-authed caller is only as privileged as the role it runs under.
-    this.validateQuery(query, callerRole);
+    // A separate run is guarded statement by statement in executeSeparately (same guard).
+    if (!separate) this.validateQuery(query, callerRole);
     const readOnly = opts?.readOnly === true;
     if (readOnly) {
       if (opts?.rls) throw new BadRequestException('Read-only SQL runs with owner access only.');
@@ -377,12 +399,7 @@ export class SqlService implements OnModuleDestroy {
     // syntax. Every character of the statement is still scanned.
     const values = opts?.params?.length ? opts.params : undefined;
 
-    if (opts?.separateStatements) {
-      if (opts.rls || readOnly || values) {
-        throw new BadRequestException(
-          'Running statements separately is only for the dashboard SQL editor, without parameters or read-only mode.',
-        );
-      }
+    if (separate) {
       return this.executeSeparately(project, projectId, query, userId, leadNotices, runId);
     }
 
@@ -669,16 +686,30 @@ export class SqlService implements OnModuleDestroy {
     leadNotices: SqlNotice[] = [],
     runId?: string,
   ) {
-    const statements = splitStatements(query).filter((st) => st.text.trim());
+    const plan = planSeparateRun(query);
+    const statements = plan.entries.map((e) => e.statement);
     if (statements.length === 0) throw new BadRequestException('The script has no statements to run.');
     if (statements.length > MAX_SEPARATE_STATEMENTS) {
       throw new BadRequestException(
         `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`,
       );
     }
+    if (plan.refuseScript) this.refuseForbidden(plan.refuseScript, 'owner');
+    const skippedResult = (i: number, pattern: string): SeparateStatementResult => ({
+      index: i + 1,
+      statement: previewStatement(statements[i].text),
+      ok: false,
+      skipped: true,
+      rowCount: null,
+      error: forbiddenMessage(pattern, 'owner'),
+      line: lineOf(query, statements[i].start),
+      duration: 0,
+    });
     const notices: SqlNotice[] = [...leadNotices];
     const t0 = Date.now();
-    const results = await this.runWithRole(project, projectId, undefined, async (client) => {
+    const runSkipped = (): SeparateStatementResult[] => plan.entries.map((e, i) => skippedResult(i, e.skipped as string));
+    // Nothing left to send: no connection is opened.
+    const results = plan.entries.every((e) => e.skipped) ? runSkipped() : await this.runWithRole(project, projectId, undefined, async (client) => {
       const onNotice = (n: { severity?: string; message?: string; detail?: string; hint?: string }) => {
         if (notices.length < MAX_NOTICES) {
           notices.push({
@@ -695,6 +726,11 @@ export class SqlService implements OnModuleDestroy {
       try {
         if (runId) await client.query(`SELECT set_config('application_name', $1, false)`, [sqlRunTag(runId)]);
         for (let i = 0; i < statements.length; i++) {
+          const refused = plan.entries[i].skipped;
+          if (refused) {
+            out.push(skippedResult(i, refused));
+            continue;
+          }
           if (cancelled) {
             out.push({
               index: i + 1,
@@ -748,7 +784,10 @@ export class SqlService implements OnModuleDestroy {
       return out;
     });
     const duration = Date.now() - t0;
-    const failed = results.filter((r) => !r.ok).length;
+    const skipped = results.filter((r) => r.skipped).length;
+    const failed = results.filter((r) => !r.ok && !r.skipped).length;
+    const succeeded = results.length - failed - skipped;
+    const skippedNote = skipped ? `, ${skipped} skipped by the SQL guard` : '';
 
     await this.prisma.sqlAuditLog.create({
       data: {
@@ -757,16 +796,16 @@ export class SqlService implements OnModuleDestroy {
         query,
         rowCount: results.reduce((n, r) => n + (r.rowCount ?? 0), 0),
         duration,
-        ...(failed ? { error: `${failed} of ${results.length} statements failed` } : {}),
+        ...(failed || skipped ? { error: `${failed} of ${results.length} statements failed${skippedNote}` } : {}),
       },
     });
     const qPreview = query.replace(/'(?:[^']|'')*'/g, "'…'").replace(/\s+/g, ' ').trim().slice(0, 240);
     await this.activity.append(projectId, {
       userId: userId || undefined,
-      kind: failed === results.length ? ProjectActivityKind.SQL_FAILED : ProjectActivityKind.SQL_CHANGED,
-      title: `SQL executed separately (${results.length - failed} of ${results.length} statements succeeded, ${duration}ms)`,
+      kind: succeeded === 0 ? ProjectActivityKind.SQL_FAILED : ProjectActivityKind.SQL_CHANGED,
+      title: `SQL executed separately (${succeeded} of ${results.length} statements succeeded${skippedNote}, ${duration}ms)`,
       detail: `${qPreview}${query.length > 240 ? '…' : ''}`,
-      metadata: { statements: results.length, failed, duration },
+      metadata: { statements: results.length, failed, skipped, duration },
     });
 
     const last = results.slice().reverse().find((r) => r.ok && r.fields?.length) ?? null;
@@ -787,8 +826,9 @@ export class SqlService implements OnModuleDestroy {
       notices,
       mode: 'separate' as const,
       statements: results.map(({ rows: _rows, fields: _fields, ...rest }) => rest),
-      succeeded: results.length - failed,
+      succeeded,
       failed,
+      skipped,
     };
   }
 
@@ -1167,12 +1207,10 @@ export class SqlService implements OnModuleDestroy {
 
   private validateQuery(query: string, role: SqlCallerRole) {
     const pattern = findForbiddenSqlPattern(query, role);
-    if (pattern) {
-      throw new BadRequestException(
-        role === 'owner' || role === 'service_role'
-          ? `Forbidden SQL operation: ${pattern}${forbiddenOperationHint(pattern) ? `. ${forbiddenOperationHint(pattern)}` : ''}`
-          : `Forbidden SQL operation: ${pattern}. Schema and policy changes need the service key and must be made from your server, not over the anon key.`,
-      );
-    }
+    if (pattern) this.refuseForbidden(pattern, role);
+  }
+
+  private refuseForbidden(pattern: string, role: SqlCallerRole): never {
+    throw new BadRequestException(forbiddenMessage(pattern, role));
   }
 }

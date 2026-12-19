@@ -34,6 +34,7 @@ import { isPrivileged, ownerMeta, ownerOf, storageCaller } from './storage-calle
 import {
   ContentLengthGuard,
   Semaphore,
+  readSpooledHead,
   removeSpooled,
   resolveMaxConcurrentUploads,
   resolveMaxUploadBytes,
@@ -49,8 +50,8 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
-import { BucketLimitInputError, BucketLimitsPatch, formatBytes, hasLimits, parseBucketBody } from './bucket-limits';
-import { BucketLimitsService } from './bucket-limits.service';
+import { BucketLimitInputError, BucketLimitsPatch, contentViolation, formatBytes, hasLimits, parseBucketBody } from './bucket-limits';
+import { BucketLimitsService, violationException } from './bucket-limits.service';
 import { OBJECT_PATH_RULE, assertObjectPath, assertWritableObjectPath, isSafeObjectPath, isWritableObjectPath } from './object-path';
 import {
   ProjectActivityKind,
@@ -539,15 +540,15 @@ export class StorageController {
     @Query('sortBy') sortBy?: string,
     @Query('order') order?: string,
   ) {
-    await this.access.assertPresetAuthz(storageCaller(req), projectId);
-    const objects = await this.storage.listObjects(projectId, user?.sub, bucketName, prefix || '');
-    const mode = await this.access.resolveMode(projectId, bucketName, prefix || '');
-    const visible = await this.access.filterListing(
-      storageCaller(req),
-      mode,
-      objects,
-      this.statFn(projectId, user?.sub, bucketName),
-    );
+    const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
+    // Project access and bucket ownership, as listObjects checked them; then the listing rule
+    // storage/v1 uses, so an owner-only bucket hides other users' folders here too (#8).
+    const { minioBucket } = await this.storage.resolveBucket(projectId, user?.sub, bucketName);
+    const visible = await this.access.listVisible(caller, projectId, bucketName, prefix || '', {
+      list: (p, recursive) => this.storage.listObjectsIn(minioBucket, p, recursive),
+      stat: (k) => this.storage.statObjectIn(minioBucket, k),
+    });
     return pageObjects(visible, { limit, offset, sortBy, order }).map(withoutFolderName);
   }
 
@@ -593,7 +594,12 @@ export class StorageController {
     }
     try {
       // The bucket's own limits, on the length multer counted and the declared type.
-      await this.limits.assertUpload(projectId, bucketName, { size: file.size, contentType: file.mimetype });
+      const limits = await this.limits.assertUpload(projectId, bucketName, { size: file.size, contentType: file.mimetype });
+      // And the file's own first bytes, as storage/v1 checks them: the header alone does not pass an allowed-type list (#8).
+      if (limits?.allowedMimeTypes) {
+        const mismatch = contentViolation(bucketName, limits, await readSpooledHead(file.path), file.mimetype);
+        if (mismatch) throw violationException(mismatch);
+      }
       // Writing over someone else's object counts as touching it.
       // Owner-only locations, and private buckets with no rule (#320): the same rule as the
       // resumable upload, in StorageAccessService.assertCanWriteOver.

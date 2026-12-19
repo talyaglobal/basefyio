@@ -61,6 +61,7 @@ function deps() {
     uploadObjectStream: jest.fn(),
     getObject: jest.fn(),
     listObjects: jest.fn(),
+    listObjectsIn: jest.fn(),
     deleteObjects: jest.fn().mockResolvedValue({ message: 'ok' }),
     moveObjects: jest.fn().mockResolvedValue({ moved: 1 }),
     copyObject: jest.fn().mockResolvedValue({ name: 'b.txt', size: 3 }),
@@ -98,6 +99,10 @@ function deps() {
       if (decideRuleless(caller, verb, ownerOf(st)) !== 'allow') throw new ForbiddenException(`refused ${verb} ${key}`);
     }),
     filterListing: jest.fn(async (_c: unknown, _m: unknown, objects: unknown[]) => objects),
+    listVisible: jest.fn(function (this: any, ...args: any[]) {
+      // The real shared listing rule, run against this double's resolveMode / assertCanRead / filterListing.
+      return jest.requireActual('./storage-access.service').StorageAccessService.prototype.listVisible.apply(this, args);
+    }),
   };
   const controller = new StorageController(storage as any, activity as any, transforms as any, access as any, limitsMock() as any);
   return { storage, activity, transforms, access, controller };
@@ -361,20 +366,27 @@ describe('listObjects / deleteObjects / moveObjects / getPresignedUrl under rule
   it('hands the listing through the access filter', async () => {
     const { storage, access, controller } = deps();
     const objects = [{ name: 'a' }, { name: 'b' }];
-    storage.listObjects.mockResolvedValue(objects);
+    storage.listObjectsIn.mockResolvedValue(objects);
     access.resolveMode.mockResolvedValue('owner-only');
     access.filterListing.mockResolvedValue([objects[0]]);
 
     const out = await controller.listObjects('p1', 'b', 'dir/', aliceReq, undefined);
 
-    expect(storage.listObjects).toHaveBeenCalledWith('p1', undefined, 'b', 'dir/');
+    // Project access and bucket ownership first, then the listing rule storage/v1 shares (#8).
+    expect(storage.resolveBucket).toHaveBeenCalledWith('p1', undefined, 'b');
+    expect(storage.listObjectsIn).toHaveBeenCalledWith('bf-p-docs', 'dir/', false);
     expect(access.resolveMode).toHaveBeenCalledWith('p1', 'b', 'dir/');
     expect(access.filterListing).toHaveBeenCalledWith(
       { kind: 'authenticated', sub: 'alice' },
       'owner-only',
       objects,
       expect.any(Function),
+      // The folder look-inside that hides other users' folders: it lists recursively in the same bucket.
+      expect.any(Function),
     );
+    const listUnder = (access.filterListing.mock.calls[0] as unknown[])[4] as (prefix: string) => Promise<unknown>;
+    await listUnder('u-other/');
+    expect(storage.listObjectsIn).toHaveBeenLastCalledWith('bf-p-docs', 'u-other/', true);
     expect(out).toEqual([objects[0]]);
   });
 

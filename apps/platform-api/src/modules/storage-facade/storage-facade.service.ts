@@ -9,7 +9,7 @@ import { ProjectDbRole, ProjectRlsRunner } from '../project-db/project-rls-runne
 import { mapPgError } from '../projects/pg-error.util';
 import { ImageTransformService } from '../storage/image-transform.service';
 import { StorageAccessService } from '../storage/storage-access.service';
-import { peekStream, sniffMime } from './content-sniff';
+import { peekStream } from './content-sniff';
 import { StorageCaller, isPrivileged, ownerTag, storageCaller } from '../storage/storage-caller';
 import { StorageCatalogService } from '../storage/storage-catalog.service';
 import {
@@ -25,6 +25,7 @@ import {
   BucketLimitInputError,
   BucketLimitViolation,
   BucketLimitsPatch,
+  contentViolation,
   parseBucketBody,
   sizeViolation,
 } from '../storage/bucket-limits';
@@ -253,11 +254,8 @@ export class StorageFacadeService {
         head = peeked.head;
         input = { ...input, body: peeked.body };
       }
-      const sniffed = sniffMime(head);
-      if (sniffed) {
-        const { violation: sniffViolation } = await this.limits.check(project.id, bucket, { size: 0, contentType: sniffed });
-        if (sniffViolation) throw StorageFacadeError.invalidMimeType(sniffed);
-      }
+      const sniffed = contentViolation(bucket, limits, head, input.contentType);
+      if (sniffed) throw StorageFacadeError.invalidMimeType(sniffed.sniffed);
     }
 
     const existing = await this.storage.statObjectIn(minioBucket, key);
@@ -430,11 +428,11 @@ export class StorageFacadeService {
     const mode = await this.access.resolveMode(project.id, bucket, opts.prefix);
     // As authorizeRead answers a download, a private bucket's index is not listed for anon.
     if (!isPrivileged(who.caller)) await this.hidePrivateBucketFromAnon(who, mode, minioBucket);
-    if (mode && mode !== 'owner-only') this.access.assertCanRead(who.caller, mode, null, opts.prefix || '/');
-    const objects = await this.storage.listObjectsIn(minioBucket, opts.prefix, false);
-    const visible = await this.access.filterListing(who.caller, mode, objects, (k) => this.storage.statObjectIn(minioBucket, k), (prefix) =>
-      this.storage.listObjectsIn(minioBucket, prefix, true),
-    );
+    // The same listing rule as the projects/:id/storage list route (#8).
+    const visible = await this.access.listVisible(who.caller, project.id, bucket, opts.prefix, {
+      list: (prefix, recursive) => this.storage.listObjectsIn(minioBucket, prefix, recursive),
+      stat: (k) => this.storage.statObjectIn(minioBucket, k),
+    });
     const entries: FileObject[] = [];
     const seenFolders = new Set<string>();
     for (const o of visible) {

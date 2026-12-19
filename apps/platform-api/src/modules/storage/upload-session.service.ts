@@ -25,7 +25,8 @@ import { StorageService } from './storage.service';
 import { StorageAccessService } from './storage-access.service';
 import { StorageCaller, isPrivileged, ownerMeta, ownerTag } from './storage-caller';
 import { StorageCatalogService } from './storage-catalog.service';
-import { BucketLimitsService } from './bucket-limits.service';
+import { BucketLimitsService, violationException } from './bucket-limits.service';
+import { contentViolation } from './bucket-limits';
 import { downloadOnlyHeaders } from './storage-public-safety';
 import { assertWritableObjectPath } from './object-path';
 
@@ -314,6 +315,13 @@ export class UploadSessionService {
       const isLast = offset + len === total;
       if (!isLast && len !== row.chunkSize) {
         throw new BadRequestException(`Every chunk except the last must be exactly ${row.chunkSize} bytes`);
+      }
+
+      // The first chunk carries the file's first bytes: checked against the allowed-type list as the
+      // single-request uploads check them, so the declared type alone does not pass it (#8).
+      if (offset === 0 && this.limits) {
+        const mismatch = contentViolation(row.bucket, await this.limits.get(projectId, row.bucket), body, row.contentType);
+        if (mismatch) throw violationException(mismatch);
       }
 
       const partNumber = Math.floor(offset / row.chunkSize) + 1;

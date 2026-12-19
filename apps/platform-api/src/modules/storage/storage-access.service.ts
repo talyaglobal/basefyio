@@ -352,6 +352,28 @@ export class StorageAccessService {
   }
 
   /**
+   * One folder of a bucket as this caller may see it. Every list route (storage/v1 and
+   * projects/:id/storage) goes through here, so the rules cannot drift apart again (#8):
+   * a non-owner rule must allow reading the prefix, and in an `owner-only` location a signed-in
+   * user sees only their own files and only the folders holding at least one of them.
+   */
+  async listVisible<T extends { name: string; prefix?: string }>(
+    caller: StorageCaller,
+    projectId: string,
+    bucket: string,
+    prefix: string,
+    store: {
+      list: (prefix: string, recursive: boolean) => Promise<T[]>;
+      stat: (key: string) => Promise<ObjectStat | null>;
+    },
+  ): Promise<T[]> {
+    const mode = await this.resolveMode(projectId, bucket, prefix);
+    if (mode && mode !== 'owner-only') this.assertCanRead(caller, mode, null, prefix || '/');
+    const objects = await store.list(prefix, false);
+    return this.filterListing(caller, mode, objects, store.stat, (p) => store.list(p, true));
+  }
+
+  /**
    * Narrows a listing to what the caller may see. Only `owner-only` needs it;
    * folder markers (prefixes) are kept so navigation still works.
    */

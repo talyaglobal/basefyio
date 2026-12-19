@@ -54,6 +54,7 @@ function build(storageAuthz: 'rls' | 'presets', opts: { publicBucket?: boolean }
     createFolder: jest.fn().mockResolvedValue({ name: 'f/' }),
     findExistingObjects: jest.fn().mockResolvedValue([]),
     listObjects: jest.fn().mockResolvedValue([{ name: 'a.txt', size: 3 }]),
+    listObjectsIn: jest.fn().mockResolvedValue([{ name: 'a.txt', size: 3 }]),
     getObject: jest.fn().mockResolvedValue({ stream, stat }),
     getPresignedUrl: jest.fn().mockResolvedValue({ url: 'signed', expiresIn: 3600 }),
     deleteObjects: jest.fn().mockResolvedValue({ message: 'ok' }),

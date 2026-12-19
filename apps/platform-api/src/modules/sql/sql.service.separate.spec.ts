@@ -88,11 +88,94 @@ describe('SqlService.execute separateStatements (#325)', () => {
     ).rejects.toThrow(/only for the dashboard SQL editor/);
   });
 
-  it('still applies the guard to the whole script first', async () => {
+  it('refuses the whole script when a refused statement would change who the rest runs as', async () => {
     const { svc, client } = harness();
     await expect(
-      svc.execute('p1', 'select 1; copy t from program \'id\';', 'u1', { separateStatements: true }),
-    ).rejects.toThrow(/Forbidden SQL operation/);
+      svc.execute('p1', "select 1; select set_config('role', 'postgres', false);", 'u1', { separateStatements: true }),
+    ).rejects.toThrow(/Forbidden SQL operation: SET ROLE/);
+    expect(client.query).not.toHaveBeenCalled();
+  });
+});
+
+/** #24: a migration bundle with GRANT lines runs in separate mode; the GRANT lines are skipped. */
+describe('SqlService.execute separateStatements skips what the SQL guard refuses (#24)', () => {
+  const bundle = [
+    'create table qa_g(id int);',
+    'grant select on qa_g to anon;',
+    'alter default privileges in schema public grant select on tables to authenticated;',
+    'revoke all on qa_g from public;',
+    "copy qa_g from program 'id';",
+    'select 1 as x;',
+  ].join('\n');
+
+  it('skips each refused statement with the reason and runs the rest', async () => {
+    const { svc, client, prisma, activity } = harness();
+    const res: any = await svc.execute('p1', bundle, 'u1', { separateStatements: true });
+    // Nothing refused reaches the database.
+    expect(texts(client)).toEqual(['create table qa_g(id int)', 'select 1 as x', 'ROLLBACK']);
+    expect(res.succeeded).toBe(2);
+    expect(res.failed).toBe(0);
+    expect(res.skipped).toBe(4);
+    expect(res.statements.map((s: any) => [s.index, s.ok, s.skipped ?? false, s.line])).toEqual([
+      [1, true, false, undefined],
+      [2, false, true, 2],
+      [3, false, true, 3],
+      [4, false, true, 4],
+      [5, false, true, 5],
+      [6, true, false, undefined],
+    ]);
+    expect(res.statements[1].error).toMatch(/^Forbidden SQL operation: GRANT\. .*direct database connection/);
+    expect(res.statements[2].error).toMatch(/^Forbidden SQL operation: (ALTER DEFAULT PRIVILEGES|GRANT)/);
+    expect(res.statements[3].error).toMatch(/^Forbidden SQL operation: REVOKE/);
+    expect(res.statements[4].error).toMatch(/^Forbidden SQL operation: COPY/);
+    expect(res.rows).toEqual([{ x: 1 }]);
+    expect(prisma.sqlAuditLog.create.mock.calls[0][0].data.error).toBe('0 of 6 statements failed, 4 skipped by the SQL guard');
+    expect(activity.append.mock.calls[0][1].title).toMatch(/2 of 6 statements succeeded, 4 skipped by the SQL guard/);
+  });
+
+  it('opens no connection when every statement is refused', async () => {
+    const { svc, client } = harness();
+    const pool = jest.fn(() => ({ connect: async () => client }));
+    (svc as any).getPool = pool;
+    const res: any = await svc.execute('p1', 'grant select on t to anon; revoke all on t from public;', 'u1', {
+      separateStatements: true,
+    });
+    expect(pool).not.toHaveBeenCalled();
+    expect(client.query).not.toHaveBeenCalled();
+    expect(res).toMatchObject({ succeeded: 0, failed: 0, skipped: 2 });
+  });
+
+  it('never skips SET ROLE or SET SESSION AUTHORIZATION: the rest would run with more privilege, so the script is refused', async () => {
+    const { svc, client } = harness();
+    const rest = 'update t set x = 1;';
+    await expect(svc.execute('p1', `set role anon;\n${rest}`, 'u1', { separateStatements: true })).rejects.toThrow(
+      /Forbidden SQL operation: SET ROLE/,
+    );
+    await expect(
+      svc.execute('p1', `set session authorization anon;\n${rest}`, 'u1', { separateStatements: true }),
+    ).rejects.toThrow(/Forbidden SQL operation: SET SESSION AUTHORIZATION/);
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it('the single run still refuses the whole script, and nothing runs', async () => {
+    const { svc, client } = harness();
+    await expect(svc.execute('p1', bundle, 'u1')).rejects.toThrow(/Forbidden SQL operation: (GRANT|ALTER DEFAULT PRIVILEGES|REVOKE|COPY)/);
+    await expect(
+      svc.execute('p1', 'create table a(id int); grant select on a to anon;', 'u1', { separateStatements: false }),
+    ).rejects.toThrow(/Forbidden SQL operation: GRANT/);
+    expect(client.query).not.toHaveBeenCalled();
+  });
+
+  it('API keys get no skipping: separate mode is refused for them, and the guard still refuses the script', async () => {
+    const { svc, client } = harness();
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      await expect(
+        svc.execute('p1', 'grant select on t to anon; select 1;', undefined, { separateStatements: true, rls: { role } as any }),
+      ).rejects.toThrow(/only for the dashboard SQL editor/);
+      await expect(
+        svc.execute('p1', 'grant select on t to anon; select 1;', undefined, { rls: { role } as any }),
+      ).rejects.toThrow(/Forbidden SQL operation: GRANT/);
+    }
     expect(client.query).not.toHaveBeenCalled();
   });
 });
