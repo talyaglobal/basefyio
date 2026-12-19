@@ -1,5 +1,16 @@
 import { MaxKey, MinKey, ObjectId, Timestamp, UUID } from 'mongodb';
-import { canWriteFrom, MongoSession, OVERSIZED_BSON_BYTES, type MongoPage } from './mongodb-source';
+import {
+  canWriteFrom,
+  drainCapped,
+  MAX_LISTED_INDEXES,
+  MAX_REPORTED_USERS,
+  MAX_UNITS,
+  MongoSession,
+  OVERSIZED_BSON_BYTES,
+  TOO_MANY_COLLECTIONS,
+  TOO_MANY_INDEXES,
+  type MongoPage,
+} from './mongodb-source';
 import { idKey } from './mongodb-values';
 import { INDEX_REASONS } from './mongodb-indexes';
 import { compareIds, fakeReader, type FakeCollection } from './fake-mongo.testing-spec';
@@ -193,5 +204,60 @@ describe('pages by _id', () => {
     const out = [];
     for await (const b of s.rows('c')) out.push(...b.records);
     expect(out).toEqual([{ _id: '64b7f0c2a1b2c3d4e5f60701', at: '2024-01-01T00:00:00.000Z' }]);
+  });
+});
+
+describe('listing caps (a server that lists without end)', () => {
+  function endless() {
+    let read = 0;
+    let closed = false;
+    const cursor = {
+      async *[Symbol.asyncIterator]() {
+        for (;;) {
+          read++;
+          yield { name: `c${read}` };
+        }
+      },
+      close: async () => {
+        closed = true;
+      },
+    };
+    return { cursor, read: () => read, closed: () => closed };
+  }
+
+  it('reads a cursor up to the cap and closes it', async () => {
+    const c = endless();
+    const got = await drainCapped(c.cursor, 501);
+    expect(got).toHaveLength(501);
+    expect(c.read()).toBe(501);
+    expect(c.closed()).toBe(true);
+  });
+
+  it('refuses a database with more than 500 collections and views, with the limit message', async () => {
+    const many: Record<string, FakeCollection> = {};
+    for (let i = 0; i <= MAX_UNITS; i++) many[`c${i}`] = { docs: [] };
+    const { s } = session(many);
+    await expect(s.introspect()).rejects.toMatchObject({ code: 'not_supported', message: TOO_MANY_COLLECTIONS });
+    const exactly: Record<string, FakeCollection> = {};
+    for (let i = 0; i < MAX_UNITS; i++) exactly[`c${i}`] = { docs: [] };
+    expect((await session(exactly).s.introspect()).units).toHaveLength(MAX_UNITS);
+  });
+
+  it('a collection listing more than 64 indexes gets none created and is reported', async () => {
+    const indexes = Array.from({ length: MAX_LISTED_INDEXES + 1 }, (_, i) => ({ name: `f${i}_1`, key: { [`f${i}`]: 1 } }));
+    const { s } = session({ users: { docs: [], indexes } });
+    const plan = await s.indexPlan('users', 'users');
+    expect(plan.create).toEqual([]);
+    expect(plan.notMigrated).toEqual([{ kind: 'index', name: 'users', count: 1, reason: TOO_MANY_INDEXES }]);
+  });
+
+  it('counts database users up to a cap and keeps short names only', async () => {
+    const many = Array.from({ length: MAX_REPORTED_USERS + 50 }, (_, i) => ({ user: `${'u'.repeat(100)}${i}` }));
+    const { s } = session({ users }, { users: many });
+    const entry = (await s.introspect()).notMigrated.find((e) => e.kind === 'database user')!;
+    expect(entry.count).toBe(MAX_REPORTED_USERS);
+    expect(entry.reason).toMatch(/more than 100/);
+    expect(entry.ids).toHaveLength(20);
+    expect(entry.ids!.every((id) => id.length <= 64)).toBe(true);
   });
 });

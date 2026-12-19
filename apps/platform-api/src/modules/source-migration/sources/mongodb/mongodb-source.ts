@@ -84,6 +84,14 @@ export const MAX_SAMPLE_SIZE = 50;
 export const SAMPLE_BYTE_BUDGET = 16 * 1024 * 1024;
 /** Most collections one migration lists. */
 export const MAX_UNITS = 500;
+/** Namespaces read from the listing at most: one more than MAX_UNITS, to tell a database that has more. */
+export const MAX_LISTED_NAMESPACES = MAX_UNITS + 1;
+/** Indexes one collection may have: MongoDB's own limit. A listing with more is not read further. */
+export const MAX_LISTED_INDEXES = 64;
+/** Database users counted for the report at most (they are only reported, never copied). */
+export const MAX_REPORTED_USERS = 100;
+export const TOO_MANY_COLLECTIONS = `This database has more than ${MAX_UNITS} collections and views. A migration reads at most ${MAX_UNITS}; move the collections to migrate into a database of their own, or ask us.`;
+export const TOO_MANY_INDEXES = `The collection lists more than ${MAX_LISTED_INDEXES} indexes, more than MongoDB allows, so its indexes were not read.`;
 /** Seeds tried before giving up. */
 const MAX_SEEDS_TRIED = 7;
 /** Documents per second assumed for the time estimate (shown as an estimate). */
@@ -112,7 +120,24 @@ export interface MongoReader {
   close(): Promise<void>;
 }
 
-class DriverReader implements MongoReader {
+/**
+ * At most `max` items of a cursor, read `batchSize` at a time; the cursor is closed early when there are more.
+ * A listing the server makes as long as it likes never grows past `max` here.
+ */
+export async function drainCapped<T>(cursor: AsyncIterable<T> & { close(): Promise<void> }, max: number): Promise<T[]> {
+  const out: T[] = [];
+  try {
+    for await (const item of cursor) {
+      out.push(item);
+      if (out.length >= max) break;
+    }
+  } finally {
+    await cursor.close().catch(() => undefined);
+  }
+  return out;
+}
+
+export class DriverReader implements MongoReader {
   constructor(
     private readonly client: MongoClient,
     private readonly db: Db,
@@ -125,15 +150,13 @@ class DriverReader implements MongoReader {
   }
 
   async listCollections() {
-    return (await this.db.listCollections({}, { nameOnly: false, authorizedCollections: true }).toArray()) as Array<{
-      name: string;
-      type?: string;
-      options?: Document;
-    }>;
+    const cursor = this.db.listCollections({}, { nameOnly: false, authorizedCollections: true, batchSize: 100 });
+    return (await drainCapped(cursor, MAX_LISTED_NAMESPACES)) as Array<{ name: string; type?: string; options?: Document }>;
   }
 
   async listIndexes(collection: string): Promise<MongoIndexSpec[]> {
-    return (await this.db.collection(collection).listIndexes().toArray()) as MongoIndexSpec[];
+    const cursor = this.db.collection(collection).listIndexes({ batchSize: MAX_LISTED_INDEXES + 1 });
+    return (await drainCapped(cursor, MAX_LISTED_INDEXES + 1)) as MongoIndexSpec[];
   }
 
   async estimatedCount(collection: string): Promise<number> {
@@ -456,7 +479,12 @@ export class MongoSession implements SourceSession {
   }
 
   private async listCollections() {
-    this.listing ??= await this.reader.listCollections();
+    if (!this.listing) {
+      const list = await this.reader.listCollections();
+      // More namespaces than one migration reads: refused, never cut at an arbitrary point of the server's order.
+      if (list.length > MAX_UNITS) throw new SourceError('not_supported', TOO_MANY_COLLECTIONS);
+      this.listing = list;
+    }
     return this.listing;
   }
 
@@ -508,19 +536,19 @@ export class MongoSession implements SourceSession {
     const users = await this.tryCommand({ usersInfo: 1 });
     if (users && Array.isArray(users.users)) {
       if (users.users.length) {
+        // Only reported: counted up to a small cap, names of the first 20 (cut to 64 characters).
+        const many = users.users.length > MAX_REPORTED_USERS;
         notMigrated.push({
           kind: 'database user',
-          count: users.users.length,
-          reason: 'Database users and their roles are not migrated.',
-          ids: users.users.map((u: any) => String(u?.user ?? '')).filter(Boolean).slice(0, 20),
+          count: Math.min(users.users.length, MAX_REPORTED_USERS),
+          reason: many
+            ? `Database users and their roles are not migrated (more than ${MAX_REPORTED_USERS}).`
+            : 'Database users and their roles are not migrated.',
+          ids: users.users.slice(0, 20).map((u: any) => String(u?.user ?? '').slice(0, 64)).filter(Boolean),
         });
       }
     } else {
       notMigrated.push({ kind: 'database user', count: 0, reason: 'Database users and their roles are not migrated (this login cannot list them).' });
-    }
-    if (plain.length > MAX_UNITS) {
-      const rest = plain.splice(MAX_UNITS);
-      notMigrated.push({ kind: 'collection', count: rest.length, reason: `Only the first ${MAX_UNITS} collections are listed and migrated; these were not.`, ids: rest.slice(0, 20) });
     }
 
     const units: SourceUnit[] = [];
@@ -551,7 +579,10 @@ export class MongoSession implements SourceSession {
       } catch {
         specs = [];
       }
-      plan = planIndexes(target, specs);
+      plan =
+        specs.length > MAX_LISTED_INDEXES
+          ? { create: [], notMigrated: [{ kind: 'index', name: target, count: 1, reason: TOO_MANY_INDEXES }] }
+          : planIndexes(target, specs);
       this.indexPlans.set(key, plan);
     }
     return plan;
