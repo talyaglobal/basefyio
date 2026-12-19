@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_DOCK_VAR, publishAiDockWidth } from '../ai-dock';
+import { AI_DOCK_MIN_VIEWPORT_PX, AI_DOCK_VAR, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth } from '../ai-dock';
 
 function fakeHost() {
   const vars = new Map<string, string>();
@@ -30,5 +30,19 @@ describe('publishAiDockWidth', () => {
     expect(vars.has(AI_DOCK_VAR)).toBe(false);
     publishAiDockWidth(host, NaN);
     expect(vars.has(AI_DOCK_VAR)).toBe(false);
+  });
+});
+
+describe('AI panel overlay below the dock breakpoint', () => {
+  it('docks only from 1440 px up', () => {
+    expect(isAiPanelDocked(1232)).toBe(false);
+    expect(isAiPanelDocked(1439)).toBe(false);
+    expect(isAiPanelDocked(1440)).toBe(true);
+  });
+
+  it('keeps the CSS breakpoint in step with the constant and overlays instead of taking width', () => {
+    expect(AI_PANEL_OPEN_CLASSES).toContain(`min-[${AI_DOCK_MIN_VIEWPORT_PX}px]:w-[var(--ai-w)]`);
+    expect(AI_PANEL_OPEN_CLASSES).toContain(`max-[${AI_DOCK_MIN_VIEWPORT_PX - 1}px]:fixed`);
+    expect(AI_PANEL_OPEN_CLASSES).not.toMatch(/(^|\s)md:w-/);
   });
 });

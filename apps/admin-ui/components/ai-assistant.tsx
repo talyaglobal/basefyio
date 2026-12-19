@@ -1,6 +1,6 @@
 'use client';
 
-import { AI_CLOSED_STRIP_PX, publishAiDockWidth } from '@/lib/ai-dock';
+import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
@@ -207,7 +207,7 @@ export function AiAssistant() {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     // With no saved choice the panel starts open only where it leaves the page room (it docks beside the page from md up).
-    return (localStorage.getItem('basefyio_ai_open') ?? String(window.innerWidth >= 1440)) === 'true';
+    return (localStorage.getItem('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth))) === 'true';
   });
   const openRef = useRef(open);
   openRef.current = open;
@@ -824,7 +824,7 @@ export function AiAssistant() {
   return (
     <div
       data-tour="shell-ai"
-      className="flex shrink-0 md:w-[var(--ai-w)] max-md:fixed max-md:bottom-0 max-md:right-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:w-[min(100vw,380px)] max-md:shadow-float"
+      className={AI_PANEL_OPEN_CLASSES}
       style={{ '--ai-w': `${sidebarWidth}px` } as React.CSSProperties}
     >
       {/* Drag-to-resize handle */}
