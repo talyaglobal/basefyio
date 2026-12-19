@@ -3826,11 +3826,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     const rowCap = sourceMaxRowBytes();
     const widthSql = pageWidthSql(sanitized, columns);
     let skippedRows = 0;
+    let missingRows = 0;
 
     while (true) {
       let rows: any[];
       let pageRows = 0;
       let skippedHere = 0;
+      let missingHere = 0;
       try {
         // A page that cannot be read is retried while the failure is the kind
         // that passes (no free connection slot, a dropped connection), and
@@ -3840,29 +3842,40 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         rows = await withTransientRetry(
           async () => {
             const src = await sourcePool.connect();
+            // Measured and read in one snapshot on one connection, so a row cannot grow between the two.
+            let open = false;
             try {
+              await src.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+              open = true;
               const { rows: widths } = await src.query<{ t: string; w: string }>(widthSql, [pageSize, offset]);
               const plan = planPageReads(widths, rowCap);
               pageRows = widths.length;
               skippedHere = plan.skipped.length;
+              missingHere = 0;
+              let out: any[];
               if (plan.whole) {
                 const res = await src.query(
                   `SELECT ${colList} FROM public."${sanitized}" ORDER BY ctid LIMIT $1 OFFSET $2`,
                   [pageSize, offset],
                 );
                 pageRows = Math.max(pageRows, res.rows.length);
-                return res.rows;
+                out = res.rows;
+              } else {
+                out = [];
+                for (const batch of plan.batches) {
+                  const res = await src.query(
+                    `SELECT ${colList} FROM public."${sanitized}" WHERE ctid = ANY($1::tid[]) ORDER BY ctid`,
+                    [batch],
+                  );
+                  missingHere += Math.max(0, batch.length - res.rows.length);
+                  out.push(...res.rows);
+                }
               }
-              const out: any[] = [];
-              for (const batch of plan.batches) {
-                const res = await src.query(
-                  `SELECT ${colList} FROM public."${sanitized}" WHERE ctid = ANY($1::tid[]) ORDER BY ctid`,
-                  [batch],
-                );
-                out.push(...res.rows);
-              }
+              await src.query('COMMIT');
+              open = false;
               return out;
             } finally {
+              if (open) await src.query('ROLLBACK').catch(() => undefined);
               src.release();
             }
           },
@@ -3884,6 +3897,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
 
       skippedRows += skippedHere;
+      missingRows += missingHere;
       if (!pageRows) break;
       if (!rows.length) {
         // Every row of this page was above the cap.
@@ -3947,6 +3961,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     if (skippedRows > 0) {
       const message = `Table "${sanitized}": ${skippedRows} row(s) larger than ${formatLimit(rowCap)} were not copied.`;
+      this.logger.warn(message);
+      warn?.(message);
+    }
+    if (missingRows > 0) {
+      const message = `Table "${sanitized}": ${missingRows} row(s) measured on the source were not returned when read, and were not copied.`;
       this.logger.warn(message);
       warn?.(message);
     }

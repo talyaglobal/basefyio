@@ -58,23 +58,16 @@ export function sourceSelectList(columns: CopyColumn[]): string {
 }
 
 /**
- * Above this stored size a value's real (text) length is measured; below it the stored size stands in for it. The
- * stored size of a compressed value can be a small fraction of what is read, so only large stored values are
- * measured exactly, which keeps the measuring cheap for ordinary rows.
- */
-export const MEASURE_STORED_ABOVE = 256 * 1024;
-
-/**
- * The width of every row of a page as the copy would read it: `ctid` and an estimate in bytes (stored size of each
- * value, its text length when stored large), in the page's order (`ORDER BY ctid LIMIT $1 OFFSET $2`). Only numbers
- * leave the server.
+ * The width of every row of a page as the copy would read it: `ctid` and the length in bytes of each value's text
+ * form, which is what the driver receives, in the page's order (`ORDER BY ctid LIMIT $1 OFFSET $2`). Every value is
+ * measured: a compressed value's stored size can be a small fraction of what is read. Only numbers leave the server.
  */
 export function pageWidthSql(table: string, columns: CopyColumn[]): string {
   const name = table.replace(/[^a-zA-Z0-9_]/g, '');
   const parts = columns.map((c) => {
     const col = `"${c.column_name.replace(/[^a-zA-Z0-9_]/g, '')}"`;
     const read = readsAsText(c.data_type) ? `${col}::text` : col;
-    return `(CASE WHEN pg_column_size(${col}) > ${MEASURE_STORED_ABOVE} THEN coalesce(octet_length((${read})::text), 0) ELSE coalesce(pg_column_size(${col}), 0) END)::bigint`;
+    return `coalesce(octet_length((${read})::text), 0)::bigint`;
   });
   return `SELECT ctid::text AS t, (${parts.length ? parts.join(' + ') : '0'}) AS w FROM public."${name}" ORDER BY ctid LIMIT $1 OFFSET $2`;
 }

@@ -51,11 +51,13 @@ describe('planPageReads', () => {
     expect(planPageReads(w(1000, 1), 1000)).toEqual({ whole: false, skipped: [], batches: [['(0,1)'], ['(0,2)']] });
   });
 
-  it('measures each value without reading it: stored size, and the text length only for a large stored value', () => {
+  it('measures every value at the length it is read with, whatever its stored (compressed) size', () => {
     const sql = pageWidthSql('items', COLUMNS);
     expect(sql).toContain('ORDER BY ctid LIMIT $1 OFFSET $2');
-    expect(sql).toContain('pg_column_size("body")');
     expect(sql).toContain('octet_length(("body")::text)');
+    expect(sql).toContain('octet_length(("id")::text)');
+    // The stored size of a compressed value is no measure of what is read.
+    expect(sql).not.toContain('pg_column_size');
   });
 });
 
@@ -64,18 +66,24 @@ describe('copyTableDataFromDirectPostgres with a fake source', () => {
   const ROWS = [1, 2, 3, 4, 5].map((id) => ({ id, body: `row ${id}` }));
   const WIDTH: Record<number, number> = { 1: 10, 2: 10, 3: 900 * MiB, 4: 10, 5: 10 };
 
-  function fakeSource() {
+  function fakeSource(opts: { vanish?: number } = {}) {
     const reads: string[] = [];
+    const statements: string[] = [];
     const client = {
       query: jest.fn(async (sql: string, params: any[]) => {
-        if (sql.includes('pg_column_size')) {
+        if (/^(BEGIN|COMMIT|ROLLBACK)/.test(sql)) {
+          statements.push(sql);
+          return { rows: [] };
+        }
+        statements.push(sql.startsWith('SELECT ctid') ? 'measure' : 'read');
+        if (sql.startsWith('SELECT ctid')) {
           const [limit, offset] = params;
           return { rows: ROWS.slice(offset, offset + limit).map((r) => ({ t: `(0,${r.id})`, w: String(WIDTH[r.id]) })) };
         }
         if (sql.includes('ctid = ANY')) {
           reads.push(`by row: ${params[0].join(' ')}`);
           const ids = new Set(params[0].map((t: string) => Number(t.slice(3, -1))));
-          return { rows: ROWS.filter((r) => ids.has(r.id)) };
+          return { rows: ROWS.filter((r) => ids.has(r.id) && r.id !== opts.vanish) };
         }
         const [limit, offset] = params;
         reads.push(`page ${offset}`);
@@ -83,7 +91,18 @@ describe('copyTableDataFromDirectPostgres with a fake source', () => {
       }),
       release: () => undefined,
     };
-    return { pool: { connect: async () => client }, reads };
+    let connects = 0;
+    return {
+      pool: {
+        connect: async () => {
+          connects++;
+          return client;
+        },
+      },
+      reads,
+      statements,
+      connects: () => connects,
+    };
   }
 
   it('skips the oversized row with a warning and copies every other row', async () => {
@@ -96,6 +115,29 @@ describe('copyTableDataFromDirectPostgres with a fake source', () => {
     expect(inserted).toEqual([1, 2, 4, 5]);
     expect(src.reads).toEqual(['by row: (0,1) (0,2) (0,4) (0,5)']);
     expect(warnings).toEqual(['Table "items": 1 row(s) larger than 256 MB were not copied.']);
+  });
+
+  it('measures and reads a page in one read-only snapshot on one connection', async () => {
+    process.env.MIGRATION_SOURCE_MAX_ROW_BYTES = String(256 * MiB);
+    const { svc, dest } = service();
+    const src = fakeSource();
+    await svc.copyTableDataFromDirectPostgres(src.pool, dest, 'items', COLUMNS, () => undefined);
+    expect(src.connects()).toBe(1);
+    expect(src.statements).toEqual(['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'measure', 'read', 'COMMIT']);
+  });
+
+  it('counts a measured row that the batched read did not return, and says so', async () => {
+    process.env.MIGRATION_SOURCE_MAX_ROW_BYTES = String(256 * MiB);
+    const { svc, inserted, dest } = service();
+    const src = fakeSource({ vanish: 4 });
+    const warnings: string[] = [];
+    const n = await svc.copyTableDataFromDirectPostgres(src.pool, dest, 'items', COLUMNS, (m: string) => warnings.push(m));
+    expect(n).toBe(3);
+    expect(inserted).toEqual([1, 2, 5]);
+    expect(warnings).toEqual([
+      'Table "items": 1 row(s) larger than 256 MB were not copied.',
+      'Table "items": 1 row(s) measured on the source were not returned when read, and were not copied.',
+    ]);
   });
 
   it('a table of normal rows is read with the page query it always used', async () => {
@@ -136,6 +178,43 @@ const url = process.env.MIGRATION_PG_TEST_URL;
     await pool?.query(`drop table if exists public.sec65_rows`).catch(() => undefined);
     await pool?.end();
   });
+
+  it('sizes batches by the decompressed width, not the much smaller stored size of compressible values', async () => {
+    // Twelve values of one repeated letter compress to a few KB each on disk; read, each row is about 6 MB, and the
+    // fifth about 48 MB. Counted at stored size the whole page looks like well under a megabyte.
+    const cols = Array.from({ length: 12 }, (_, i) => `c${i + 1}`);
+    await pool.query(`create table if not exists public.sec65_wide (id int primary key, ${cols.map((c) => `${c} text`).join(', ')})`);
+    await pool.query(`delete from public.sec65_wide`);
+    await pool.query(
+      `insert into public.sec65_wide select g, ${cols
+        .map(() => `repeat('x', (case when g = 5 then 4 * 1024 * 1024 else 512 * 1024 end))`)
+        .join(', ')} from generate_series(1, 5) g`,
+    );
+    const stored = await pool.query(`select sum(pg_column_size(c1) * 12)::bigint as s from public.sec65_wide`);
+    expect(Number(stored.rows[0].s)).toBeLessThan(2 * MiB);
+    process.env.MIGRATION_SOURCE_MAX_ROW_BYTES = String(16 * MiB);
+    const { svc, inserted, dest } = service();
+    const batches: number[] = [];
+    const counted = {
+      connect: async () => {
+        const client = await pool.connect();
+        const query = client.query.bind(client) as (sql: any, params?: any) => any;
+        (client as any).query = (sql: any, params?: any) => {
+          if (typeof sql === 'string' && sql.includes('ctid = ANY')) batches.push(params[0].length);
+          return query(sql, params);
+        };
+        return client;
+      },
+    };
+    const columns = [{ column_name: 'id', data_type: 'integer' }, ...cols.map((c) => ({ column_name: c, data_type: 'text' }))];
+    const warnings: string[] = [];
+    const n = await svc.copyTableDataFromDirectPostgres(counted, dest, 'sec65_wide', columns, (m: string) => warnings.push(m));
+    expect(n).toBe(4);
+    expect(inserted.sort()).toEqual([1, 2, 3, 4]);
+    // 6 MB rows under a 16 MB cap: two per read.
+    expect(batches).toEqual([2, 2]);
+    expect(warnings).toEqual(['Table "sec65_wide": 1 row(s) larger than 16 MB were not copied.']);
+  }, 120_000);
 
   it('measures the uncompressed size on the server and leaves the large row there', async () => {
     process.env.MIGRATION_SOURCE_MAX_ROW_BYTES = String(8 * MiB);
