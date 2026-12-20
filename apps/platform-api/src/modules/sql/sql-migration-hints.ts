@@ -6,7 +6,7 @@
  * change what the guard refuses or what Postgres accepts.
  */
 import { Statement, splitStatements } from './sql-lexer';
-import { quoteIdent } from '../advisors/advisor-rules';
+import { createViewStatements } from './sql-view-security';
 
 /** A next step for a statement the guard refuses for every caller, or null. */
 export function forbiddenOperationHint(pattern: string): string | null {
@@ -131,49 +131,17 @@ export function migrationErrorHint(err: { code?: string; message?: string }): st
 
 /**
  * Views a script creates without `security_invoker` (#296). Such a view reads its tables with
- * its owner's rights, so row-level security on them does not apply to the view's readers. The
- * SQL editor answers each with a warning notice; the statement itself runs unchanged.
+ * its owner's rights, so row-level security on them does not apply to the view's readers.
+ * The SQL path writes the option into the ones that do not name it (#576, see
+ * sql-view-security.ts), so after that rewrite this names the views that opt out with
+ * `security_invoker = false`; the editor answers each with a warning notice.
  * Temporary and materialized views are left out (neither is reachable through the data API in
  * a way security_invoker changes). Returns display names (`schema.view` or `view`).
  */
 export function viewsWithoutSecurityInvoker(sql: string): string[] {
-  let statements: Statement[];
-  try {
-    statements = splitStatements(sql);
-  } catch {
-    return [];
-  }
-  const out: string[] = [];
-  for (const st of statements) {
-    const t = st.tokens;
-    let i = 0;
-    if (t[i]?.upper !== 'CREATE') continue;
-    i++;
-    if (t[i]?.upper === 'OR' && t[i + 1]?.upper === 'REPLACE') i += 2;
-    if (t[i]?.upper === 'TEMP' || t[i]?.upper === 'TEMPORARY') continue;
-    if (t[i]?.upper === 'RECURSIVE') i++;
-    if (t[i]?.upper !== 'VIEW') continue;
-    i++;
-    const name: string[] = [];
-    while (t[i] && (t[i].type === 'word' || t[i].type === 'qident')) {
-      if (t[i].type === 'word' && (t[i].upper === 'AS' || t[i].upper === 'WITH')) break;
-      name.push(t[i].value);
-      i++;
-      if (t[i]?.type === 'punct' && t[i].value === '.') i++;
-      else break;
-    }
-    if (!name.length) continue;
-    // Options sit before AS: CREATE VIEW v WITH (security_invoker = true) AS …
-    let invoker = false;
-    for (let j = i; j < t.length && !(t[j].type === 'word' && t[j].upper === 'AS'); j++) {
-      if (t[j].type === 'word' && t[j].upper === 'SECURITY_INVOKER') {
-        const v = t[j + 2]?.upper ?? '';
-        invoker = !(t[j + 1]?.value === '=' && ['FALSE', 'OFF', '0', 'NO'].includes(v.replace(/'/g, '')));
-      }
-    }
-    if (!invoker) out.push(name.map(quoteIdent).join('.'));
-  }
-  return out;
+  return createViewStatements(sql)
+    .filter((v) => v.invoker !== 'on')
+    .map((v) => v.name);
 }
 
 /** The notice the SQL editor adds for one such view. */
