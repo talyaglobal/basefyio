@@ -6,6 +6,10 @@ describe('test call helpers', () => {
     expect(buildTestUrl('https://x.io/', 'hello', '', '')).toBe('https://x.io/api/functions/v1/hello');
     expect(buildTestUrl('https://x.io/api', 'hello', '/a b/c', '?q=1')).toBe('https://x.io/api/functions/v1/hello/a%20b/c?q=1');
   });
+  it('a keyless call names its project in the path (#572)', () => {
+    expect(buildTestUrl('https://x.io/api', 'hello', '/a', '?q=1', 'proj-1')).toBe('https://x.io/api/p/proj-1/functions/v1/hello/a?q=1');
+    expect(buildTestUrl('https://x.io', 'hello', '', '', undefined)).toBe('https://x.io/api/functions/v1/hello');
+  });
   it('drops empty and apikey header rows', () => {
     expect(headersFromRows([{ key: ' ', value: 'x' }, { key: 'ApiKey', value: 'z' }, { key: 'X-A', value: '1' }])).toEqual({ 'X-A': '1' });
   });

@@ -12,7 +12,7 @@ export const AUTH_MODE_LABEL: Record<FunctionAuthMode, string> = {
 export const AUTH_MODE_HELP: Record<FunctionAuthMode, string> = {
   key: 'Callers send the project key (apikey header).',
   user: 'Callers send the project key and a signed-in user token.',
-  public: 'Anyone can call it. Use for webhooks from other services and check the signature in your code.',
+  public: 'Anyone can call it without a key, at the project address (/api/p/<project id>/functions/v1/<name>) or on a custom domain. A call to the shared address /functions/v1/<name> still needs the project key to name the project. Use for webhooks from other services and check the signature in your code.',
 };
 
 export interface FunctionsCapability {

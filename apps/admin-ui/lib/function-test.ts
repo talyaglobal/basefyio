@@ -8,12 +8,16 @@ export interface HeaderRow {
   value: string;
 }
 
-/** `<base>/api/functions/v1/<slug>[/<sub>][?query]`; each sub-path segment is encoded. */
-export function buildTestUrl(base: string, slug: string, subPath: string, query: string): string {
+/**
+ * `<base>/api/functions/v1/<slug>[/<sub>][?query]`; each sub-path segment is encoded. A call without a key has no key
+ * to name its project, so it takes the project path `<base>/api/p/<projectId>/functions/v1/<slug>` (#572).
+ */
+export function buildTestUrl(base: string, slug: string, subPath: string, query: string, keylessProjectId?: string): string {
   const root = base.replace(/\/+$/, '').replace(/\/api$/, '');
   const segs = subPath.split('/').filter(Boolean).map(encodeURIComponent);
   const q = query.trim().replace(/^\?/, '');
-  return `${root}/api/functions/v1/${encodeURIComponent(slug)}${segs.length ? `/${segs.join('/')}` : ''}${q ? `?${q}` : ''}`;
+  const prefix = keylessProjectId ? `${root}/api/p/${encodeURIComponent(keylessProjectId)}` : `${root}/api`;
+  return `${prefix}/functions/v1/${encodeURIComponent(slug)}${segs.length ? `/${segs.join('/')}` : ''}${q ? `?${q}` : ''}`;
 }
 
 /** Header rows to a record: empty names dropped, and `apikey` is never taken from the rows (the key field owns it). */
