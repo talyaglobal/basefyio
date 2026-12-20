@@ -48,6 +48,14 @@ export const LOG_RETENTION_DAYS = 7;
 /** Log lines one project may store per day; past it lines are counted as dropped. */
 export const LOG_LINES_PER_PROJECT_PER_DAY = 100_000;
 const MAX_MESSAGE = 10_000;
+/** Room for the "… [truncated N chars]" marker a runtime already added, so the store never cuts it off. */
+const MESSAGE_MARKER_ROOM = 64;
+
+/** A stored log message: whole when it fits, else cut at MAX_MESSAGE with a marker that says how much was cut. */
+export function clipLogMessage(message: string): string {
+  if (message.length <= MAX_MESSAGE + MESSAGE_MARKER_ROOM) return message;
+  return message.slice(0, MAX_MESSAGE) + `… [truncated ${message.length - MAX_MESSAGE} chars]`;
+}
 const LEVELS = new Set(['debug', 'info', 'log', 'warn', 'error']);
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -132,7 +140,7 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
       if (e.type !== 'log') continue;
       perProject.set(e.project, (perProject.get(e.project) ?? 0) + 1);
       const level = LEVELS.has(String(e.level)) ? String(e.level) : 'log';
-      rows.push([e.project, e.slug, inv, ts, level, String(e.message ?? '').slice(0, MAX_MESSAGE)]);
+      rows.push([e.project, e.slug, inv, ts, level, clipLogMessage(String(e.message ?? ''))]);
     }
     // Daily cap per project: lines past it are counted, not stored.
     const allowed = new Map<string, number>();

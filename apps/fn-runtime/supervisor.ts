@@ -224,6 +224,12 @@ export function redact(text: string, secrets: string[]): string {
   return out;
 }
 
+/** Cut a log line to MAX_LINE characters and say how many were cut (the stored line may be a few characters longer). */
+export function clipLine(message: string): string {
+  if (message.length <= MAX_LINE) return message;
+  return message.slice(0, MAX_LINE) + `… [truncated ${message.length - MAX_LINE} chars]`;
+}
+
 function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
   let inv = "";
   let level = stream === "stderr" ? "error" : "log";
@@ -245,7 +251,7 @@ function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
   // Only a call in flight on this function may own a line; anything else is the function's own.
   if (inv && !fn.calls.has(inv)) inv = "";
   message = redact(message, fn.secrets);
-  if (message.length > MAX_LINE) message = message.slice(0, MAX_LINE) + " [line truncated]";
+  message = clipLine(message);
   if (inv) {
     const used = callLogBytes.get(inv) ?? 0;
     if (used >= MAX_CALL_LOG_BYTES) return;
