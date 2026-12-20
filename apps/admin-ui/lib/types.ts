@@ -1470,6 +1470,8 @@ export interface BackupVerification {
     psqlErrors?: string[];
   } | null;
   error: string | null;
+  /** No restore-drill role is set up on the server, so nothing was checked (shown as "Not configured"). */
+  notConfigured?: boolean;
   requestedBy: string | null;
   startedAt: string;
   finishedAt: string | null;

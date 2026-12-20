@@ -110,10 +110,17 @@ export interface VerificationSummary {
   countsCompared: boolean;
   details: unknown;
   error: string | null;
+  /** True when no replay role is set up on the server, so nothing was checked; the UI says "not configured", not "skipped". */
+  notConfigured: boolean;
   requestedBy: string | null;
   startedAt: string;
   finishedAt: string | null;
   durationMs: number | null;
+}
+
+/** A SKIPPED run whose reason is the missing replay role. */
+export function isVerificationNotConfigured(status: string, error: string | null | undefined): boolean {
+  return status === 'SKIPPED' && typeof error === 'string' && error.startsWith(REPLAY_ROLE_REQUIRED);
 }
 
 /**
@@ -163,6 +170,7 @@ export class BackupVerificationService {
     const role = await this.checkReplayRoleWithOwnPool();
     if (!role.ok) {
       this.logger.warn(`Backup restore verification paused: ${role.reason}`);
+      await this.raiseNotConfiguredAlert(role.reason);
       return;
     }
     const ids = await this.pickProjects(envInt('BACKUP_VERIFY_PROJECTS_PER_RUN', 4));
@@ -223,7 +231,7 @@ export class BackupVerificationService {
   async startManual(
     projectId: string,
     userId: string,
-  ): Promise<{ verificationId: string; status?: BackupVerificationStatus; message?: string }> {
+  ): Promise<{ verificationId: string; status?: BackupVerificationStatus; message?: string; notConfigured?: boolean }> {
     await this.assertMember(projectId, userId);
     if (this.running) {
       throw new ConflictException('A restore verification is already running; try again in a few minutes.');
@@ -242,7 +250,12 @@ export class BackupVerificationService {
         },
       });
       this.logger.warn(`Manual restore verification for ${projectId} not run: ${role.reason}`);
-      return { verificationId: skipped.id, status: 'SKIPPED', message: role.reason };
+      return {
+        verificationId: skipped.id,
+        status: 'SKIPPED',
+        message: role.reason,
+        notConfigured: isVerificationNotConfigured('SKIPPED', role.reason),
+      };
     }
     const row = await this.prisma.backupVerification.create({
       data: { projectId, trigger: 'manual', requestedBy: userId, status: 'RUNNING' },
@@ -394,6 +407,31 @@ export class BackupVerificationService {
 
     await this.report(projectId, outcome.status, outcome.summary, opts, finished.id);
     return this.toSummary(finished);
+  }
+
+  /**
+   * Nothing is verified while the replay role is missing, so the dashboard's daily drill is
+   * not what it looks like. Tell ops once a week (an open alert of the same kind is enough).
+   */
+  private async raiseNotConfiguredAlert(reason: string): Promise<void> {
+    try {
+      const kind = 'backup.verification_not_configured';
+      const open = await this.prisma.rootAlert.findFirst({
+        where: { kind, isResolved: false, createdAt: { gte: new Date(Date.now() - 7 * 24 * 3600 * 1000) } },
+        select: { id: true },
+      });
+      if (open) return;
+      await this.prisma.rootAlert.create({
+        data: {
+          kind,
+          severity: 'MEDIUM',
+          title: 'Backup restore verification is not configured',
+          message: `No backup is being proven restorable: ${reason}. Set up the restricted replay role and BACKUP_VERIFY_REPLAY_USER on the platform API.`,
+        },
+      });
+    } catch (err: any) {
+      this.logger.warn(`Could not raise the not-configured alert: ${err?.message}`);
+    }
   }
 
   private skipped(reason: string) {
@@ -751,6 +789,7 @@ export class BackupVerificationService {
       countsCompared: r.countsCompared,
       details: r.details ?? null,
       error: r.error,
+      notConfigured: isVerificationNotConfigured(r.status, r.error),
       requestedBy: r.requestedBy,
       startedAt: r.startedAt.toISOString(),
       finishedAt: r.finishedAt ? r.finishedAt.toISOString() : null,
