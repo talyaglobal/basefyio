@@ -1,6 +1,6 @@
 'use client';
 
-import { smtpFieldErrors } from '@/lib/smtp-form';
+import { senderEmailError, smtpFieldErrors } from '@/lib/smtp-form';
 import { useEscape } from '@/lib/keyboard';
 import { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -1986,7 +1986,9 @@ function EmailTab({
   const [sesRegion, setSesRegion] = useState(config.sesRegion || 'us-east-1');
   const [saving, setSaving] = useState(false);
   const smtpErrors = smtpFieldErrors({ host: smtpHost, port: smtpPort, user: smtpUser, pass: smtpPass, hasSavedPass: !!config.smtpPass });
-  const smtpInvalid = provider === 'smtp' && Object.keys(smtpErrors).length > 0;
+  const [senderTouched, setSenderTouched] = useState(false);
+  const senderError = senderEmailError(senderEmail);
+  const smtpInvalid = (provider === 'smtp' && Object.keys(smtpErrors).length > 0) || (!!provider && !!senderError);
 
   const [editingTemplate, setEditingTemplate] = useState<{
     key: string;
@@ -2253,8 +2255,22 @@ function EmailTab({
           <>
             {provider && <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t">
               <div className="space-y-1.5">
-                <Label>Sender Email</Label>
-                <Input placeholder="noreply@yourapp.com" value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} />
+                <Label htmlFor="sender-email">Sender Email</Label>
+                <Input
+                  id="sender-email"
+                  type="email"
+                  placeholder="noreply@yourapp.com"
+                  value={senderEmail}
+                  onChange={(e) => setSenderEmail(e.target.value)}
+                  onBlur={() => setSenderTouched(true)}
+                  aria-invalid={senderTouched && senderError ? true : undefined}
+                  aria-describedby={senderTouched && senderError ? 'sender-email-error' : undefined}
+                />
+                {senderTouched && senderError && (
+                  <p id="sender-email-error" className="text-xs text-destructive">
+                    {senderError}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Sender Name</Label>
@@ -2302,7 +2318,7 @@ function EmailTab({
               {saving ? 'Saving...' : 'Save Email Settings'}
             </Button>
             {smtpInvalid && (
-              <p className="text-xs text-muted-foreground">Fill in the fields marked * to save the SMTP settings.</p>
+              <p className="text-xs text-muted-foreground">Fill in the fields marked * and fix any highlighted field to save the e-mail settings.</p>
             )}
           </>
         )}
