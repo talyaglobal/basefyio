@@ -469,7 +469,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
       <ProjectResourcesCard projectId={project.id} host={project.dbHost} port={project.dbPort} />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-md border bg-card p-4" data-tour="project-overview-database">
           <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
             <IconTile icon={Database} tone="brand" size="sm" />

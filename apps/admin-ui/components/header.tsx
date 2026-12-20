@@ -695,7 +695,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
         <button
           onClick={() => { setMobileMenuOpen(!mobileMenuOpen); }}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground xl:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground max-md:h-11 max-md:w-11 xl:hidden"
           aria-label="Open menu"
           data-tour="shell-menu"
         >
@@ -728,7 +728,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           <ChangelogWidget />
         </div>
         <TourButton />
-        <ThemeToggle />
+        <ThemeToggle className="max-md:h-11 max-md:w-11" />
         {profile?.role === 'ROOT' && <RootAlertsIndicator />}
         <NotificationsBell />
 

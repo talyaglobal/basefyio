@@ -390,3 +390,12 @@ html [data-sonner-toast][data-styled] :is([data-button], [data-cancel]):focus-vi
     transition: block-size var(--duration-fast, 150ms) ease-in-out, content-visibility var(--duration-fast, 150ms) allow-discrete;
   }
 }
+
+/* Phones: iOS Safari zooms the page when a field under 16px takes focus (#570). */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

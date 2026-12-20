@@ -41,7 +41,7 @@ export function NotificationsBell() {
           type="button"
           variant="ghost"
           size="icon"
-          className="relative h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+          className="relative h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground max-md:h-11 max-md:w-11"
           aria-label="Notifications"
           title="Notifications"
           data-tour="shell-notifications"
