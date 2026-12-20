@@ -9,6 +9,57 @@ import { useSyncExternalStore } from 'react';
 export const GUIDE_PANEL_KEY = 'basefyio_guide_panel_open';
 export const GUIDE_DOCK_VAR = '--guide-dock-w';
 export const GUIDE_PANEL_PX = 320;
+export const GUIDE_WIDTH_KEY = 'basefyio_guide_panel_w';
+export const GUIDE_MIN_PX = 280;
+export const GUIDE_MAX_PX = 720;
+
+export function clampGuideWidth(px: number): number {
+  const max = Math.min(GUIDE_MAX_PX, Math.max(GUIDE_MIN_PX, Math.floor(window.innerWidth * 0.5)));
+  return Math.round(Math.min(max, Math.max(GUIDE_MIN_PX, px)));
+}
+
+const widthListeners = new Set<() => void>();
+let widthNow: number | null = null;
+
+function readWidth(): number {
+  if (widthNow === null) {
+    let w = GUIDE_PANEL_PX;
+    try {
+      const saved = Number(window.localStorage.getItem(GUIDE_WIDTH_KEY));
+      if (Number.isFinite(saved) && saved > 0) w = saved;
+    } catch {
+      // No storage: the default width.
+    }
+    widthNow = clampGuideWidth(w);
+  }
+  return widthNow;
+}
+
+/** Sets the panel width (clamped); `persist` false while dragging, true on release. */
+export function setGuideWidth(px: number, persist = true) {
+  widthNow = clampGuideWidth(px);
+  if (persist) {
+    try {
+      window.localStorage.setItem(GUIDE_WIDTH_KEY, String(widthNow));
+    } catch {
+      // Not remembered.
+    }
+  }
+  widthListeners.forEach((l) => l());
+}
+
+export function useGuideWidth(): number {
+  return useSyncExternalStore(
+    (l) => {
+      widthListeners.add(l);
+      return () => {
+        widthListeners.delete(l);
+      };
+    },
+    readWidth,
+    () => GUIDE_PANEL_PX,
+  );
+}
 
 const listeners = new Set<() => void>();
 let current: boolean | null = null;
