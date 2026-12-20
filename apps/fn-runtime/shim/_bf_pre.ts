@@ -58,6 +58,50 @@ if (platformOrigin && viaProxy) {
   }) as typeof fetch;
 }
 
+// A `fetch` the egress proxy refuses fails in Deno with only "fetch failed" (cause: "unsuccessful tunnel"), which names no
+// host and says nothing of the allow-list (feedback #596). On that one failure the shim asks the proxy again with a plain
+// CONNECT (the patched Deno.connect of _bf_net.ts, which carries the proxy's own reason), then throws a TypeError that
+// names the host and points to Network access, and writes the same text to the function's log (error level, tagged with
+// the invocation) so it also shows under Invocations. The first fetch's other failures are rethrown untouched.
+if (viaProxy) {
+  const innerFetch = globalThis.fetch.bind(globalThis);
+  const said = new Set<string>();
+  const explain = async (err: unknown, input: RequestInfo | URL): Promise<unknown> => {
+    const cause = (err as { cause?: { message?: unknown } } | null)?.cause;
+    if (!(err instanceof TypeError) || !String(cause?.message ?? "").includes("unsuccessful tunnel")) return err;
+    let url: URL;
+    try {
+      url = new URL(input instanceof Request ? input.url : input instanceof URL ? input.href : String(input));
+    } catch {
+      return err;
+    }
+    if (url.protocol !== "https:" || url.hostname === PLATFORM_ALIAS) return err;
+    const host = url.hostname.replace(/^\[|\]$/g, "");
+    try {
+      const probe = await Deno.connect({ hostname: host, port: Number(url.port || 443) });
+      probe.close();
+      return err;
+    } catch (probeErr) {
+      const text = String((probeErr as Error)?.message ?? "");
+      if (!text.startsWith("The egress proxy refused")) return err;
+      const key = `${bfInvocation.getStore() ?? ""}|${host}`;
+      if (!said.has(key)) {
+        if (said.size >= 500) said.clear();
+        said.add(key);
+        console.error(`fetch to ${host} failed: ${text}`);
+      }
+      return new TypeError(`fetch failed: ${text}`, { cause: err });
+    }
+  };
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    try {
+      return await innerFetch(input, init);
+    } catch (err) {
+      throw await explain(err, input);
+    }
+  }) as typeof fetch;
+}
+
 export const bfRealServe = Deno.serve.bind(Deno);
 (Deno as unknown as { serve: unknown }).serve = (...args: unknown[]) => {
   for (const a of args) {
