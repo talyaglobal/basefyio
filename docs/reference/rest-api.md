@@ -132,7 +132,10 @@ default (ASC NULLS FIRST / DESC NULLS LAST).
 A table read with `Accept: text/csv` (postgrest-js `.csv()`) answers `text/csv; charset=utf-8` in
 both dialects: a header line with the column names, then one line per row (RFC 4180 quoting). NULL
 is an empty field, `true`/`false` are written as such, timestamps as ISO 8601 and JSON or array
-columns as their JSON text. No rows, empty body. When `Accept` lists several types, the first one
+columns as their JSON text. No rows, empty body. Values are written as stored, as PostgREST does: a
+text value starting with `=`, `+`, `-` or `@` is not escaped, so sanitise it before opening the file
+in a spreadsheet. The dashboard's CSV exports prefix such text values with `'` (plain numbers such as
+`-5` stay as they are). When `Accept` lists several types, the first one
 served wins (`application/json, text/csv` is JSON). `rpc` (POST and GET) answers CSV the same way:
 the rows of a set-returning or table function, one row for a composite result, and a bare value as a
 one-column file headed by the function's name; a `void` function still answers 204. Writes answer
