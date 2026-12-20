@@ -188,6 +188,28 @@ Deno.test({ name: "a memory hog is stopped (502) and a sibling keeps answering",
   await again.body?.cancel();
 } });
 
+Deno.test({ name: "#614: a timeout, a CPU stop and a memory stop each write an error log line tagged with the call", ...opts, fn: async () => {
+  const sleeper = await deploy(s, P, "sleeper2", `export default { async fetch() { await new Promise((r) => setTimeout(r, 60000)); return new Response("late"); } };`, {
+    limits: { wallClockMs: 600, concurrency: 10 },
+  });
+  const spinner = await deploy(s, P, "spinner2", `export default { fetch() { const end = Date.now() + 30000; while (Date.now() < end) {} return new Response("done"); } };`, {
+    limits: { cpuMs: 400, wallClockMs: 20000, concurrency: 10 },
+  });
+  const hog = await deploy(s, P, "hog2", `export default { fetch() { const keep: unknown[] = []; for (;;) keep.push(new Array(100000).fill({ x: Math.random() })); } };`, {
+    limits: { memoryMb: 64, cpuMs: 20000, wallClockMs: 20000, concurrency: 10 },
+  });
+  for (const [slug, v, id] of [["sleeper2", sleeper, "inv-614-timeout"], ["spinner2", spinner, "inv-614-cpu"], ["hog2", hog, "inv-614-mem"]] as const) {
+    const r = await invoke(s, P, slug, v, { method: "GET", id });
+    await r.body?.cancel();
+  }
+  await new Promise((r) => setTimeout(r, 800));
+  const events = await (await s.call("/v1/debug/sink")).json() as Array<{ type: string; invocationId?: string; level?: string; message?: string }>;
+  const logOf = (id: string) => events.find((e) => e.type === "log" && e.invocationId === id && e.level === "error");
+  assertStringIncludes(logOf("inv-614-timeout")?.message ?? "", "wall-clock limit");
+  assertStringIncludes(logOf("inv-614-cpu")?.message ?? "", "CPU time limit");
+  assert(logOf("inv-614-mem"), "a memory stop writes a log line: " + JSON.stringify(events.filter((e) => e.invocationId === "inv-614-mem")));
+} });
+
 Deno.test({ name: "no subprocess, no FFI, no file access outside its directory, no supervisor port", ...opts, fn: async () => {
   const v = await deploy(s, P, "escape", `
   async function attempt(f: () => unknown) { try { await f(); return "ALLOWED"; } catch (e) { return String((e as Error).name ?? e); } }

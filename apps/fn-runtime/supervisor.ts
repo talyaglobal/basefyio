@@ -262,6 +262,14 @@ function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
   emit({ type: "log", project: fn.project, slug: fn.slug, invocationId: inv, ts: new Date().toISOString(), level, message });
 }
 
+/**
+ * A line the platform itself writes to a call's log (#614): a timeout, or a CPU, memory or disk stop, shows under Logs
+ * and on the invocation, not only as the call's status. Level `error`; the text is the platform's own, never the function's.
+ */
+function platformLog(fn: Fn, invocationId: string, message: string) {
+  emit({ type: "log", project: fn.project, slug: fn.slug, invocationId, ts: new Date().toISOString(), level: "error", message });
+}
+
 async function pump(fn: Fn, stream: ReadableStream<Uint8Array>, kind: "stdout" | "stderr") {
   const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
   let buf = "";
@@ -805,6 +813,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     }
   } catch (err) {
     outcome = "crashed";
+    platformLog(fn, id, redact((err as Error).message, fn.secrets));
     finish();
     return relay(502, "function_crashed", redact((err as Error).message, fn.secrets));
   }
@@ -871,6 +880,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     clearTimeout(timer);
     if (timedOut) {
       outcome = "timeout";
+      platformLog(fn, id, `The function did not answer within its wall-clock limit (${fn.limits.wallClockMs} ms) and the call was stopped.`);
       finish();
       return relay(504, "function_timeout", `The function did not answer within its wall-clock limit (${fn.limits.wallClockMs} ms).`);
     }
@@ -878,6 +888,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     await new Promise((r) => setTimeout(r, 30));
     outcome = "crashed";
     const reason = fn.exitReason && fn.exitReason !== "idle" ? fn.exitReason : "The function process stopped while handling the call.";
+    platformLog(fn, id, redact(reason, fn.secrets));
     finish();
     return relay(502, "function_crashed", reason);
   }
@@ -903,6 +914,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     start(controller) {
       cut = () => {
         outcome = "timeout";
+        platformLog(fn, id, `The function's wall-clock limit (${fn.limits.wallClockMs} ms) was reached while the response was streaming; the response was cut.`);
         finish();
         try {
           controller.error(new Error("The function's wall-clock limit was reached; the response was cut."));
@@ -923,6 +935,10 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
       } catch (err) {
         clearTimeout(timer);
         outcome = timedOut ? "timeout" : "crashed";
+        if (!timedOut) {
+          const why = fn.exitReason && fn.exitReason !== "idle" ? fn.exitReason : "The function process stopped while the response was streaming.";
+          platformLog(fn, id, redact(why, fn.secrets));
+        }
         finish();
         controller.error(err);
       }
