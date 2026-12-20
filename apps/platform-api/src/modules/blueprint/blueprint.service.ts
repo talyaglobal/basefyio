@@ -99,6 +99,14 @@ export function sanitizeDataModel(input: unknown): DataModel {
   };
 }
 
+/** "orders: 20000 of 25000 row(s) imported, 5000 not imported" for the notes after Generate. */
+export function importSummary(table: string, imported: number, total: number): string {
+  const left = Math.max(0, total - imported);
+  return left > 0
+    ? `${table}: ${imported} of ${total} row(s) imported, ${left} not imported`
+    : `${table}: ${imported} of ${total} row(s) imported`;
+}
+
 /** The sheet a table came from (by its label, or by the name the sheet would get). */
 function sheetFor(table: DataModelTable, sheets: BlueprintSheet[]): BlueprintSheet | undefined {
   return sheets.find((s) => s.name === table.label || sanitizeColumnName(s.name, 0) === table.name);
@@ -198,6 +206,10 @@ export class BlueprintService {
   }
 
   async list(teamId: string, userId?: string) {
+    // Without a team id Prisma rejects the lookup and the caller saw a 500 (#621).
+    if (!teamId || typeof teamId !== 'string') {
+      throw new BadRequestException('teamId query parameter is required');
+    }
     await this.assertTeam(teamId, userId);
     return this.prisma.blueprint.findMany({
       where: { teamId },
@@ -341,6 +353,7 @@ export class BlueprintService {
       const createdNames = new Set(results.filter((r) => r.created).map((r) => r.table));
       const notes: string[] = [];
       const toFill: Array<{ name: string; columns: string[]; rows: unknown[][] }> = [];
+      const sheetRowCounts = new Map<string, number>();
       if (Array.isArray(sheets) && sheets.length > 0) {
         for (const t of dataModel.tables.filter((x) => !createdNames.has(x.name))) {
           notes.push(`${t.name}: the table already existed, so its rows were not imported (an existing table is never written to)`);
@@ -354,6 +367,7 @@ export class BlueprintService {
           const { columns, rows, skipped } = rowsForTable(t, sheet);
           if (skipped) notes.push(`${t.name}: ${skipped} row(s) did not fit the column types and were skipped`);
           toFill.push({ name: t.name, columns, rows });
+          sheetRowCounts.set(t.name, sheet.rows?.length ?? 0);
         }
       }
       const links = (dataModel.relations ?? []).filter(
@@ -363,6 +377,10 @@ export class BlueprintService {
       if (toFill.length > 0 || links.length > 0) {
         const filled = await this.collections.populateGeneratedTables(targetProjectId, toFill, links, userId);
         rowCounts = filled.inserted;
+        // One plain line per table: how many of the file's rows landed (#611).
+        for (const [name, total] of sheetRowCounts) {
+          notes.push(importSummary(name, filled.inserted[name] ?? 0, total));
+        }
         notes.push(...filled.notes);
       }
       if (createdNames.size > 0) {

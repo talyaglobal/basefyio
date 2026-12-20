@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { isSheetFileName, SHEET_FILE_ERROR, splitSheet } from '@/lib/sheet-header';
+import { describeRowLimit, isSheetFileName, SHEET_FILE_ERROR, splitSheet, type SheetCount } from '@/lib/sheet-header';
 import { PageHeader } from '@/components/ui/page-header';
 import * as XLSX from 'xlsx';
 import { toast } from 'sonner';
@@ -91,7 +91,7 @@ function dateCell(v: unknown): unknown {
 /** Rows sent for a data import ("Import the rows too"); the analysis needs only a sample. */
 const MAX_IMPORT_ROWS = 20_000;
 
-async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<BlueprintSheet[]> {
+async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<{ sheets: BlueprintSheet[]; counts: SheetCount[] }> {
   const buf = await file.arrayBuffer();
   const isCsv = /\.csv$/i.test(file.name);
   // raw: keep CSV cells as text ("12,50", "01.02.2026"); the server reads them in the file's locale.
@@ -99,6 +99,7 @@ async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<Bluep
     ? XLSX.read(decodeCsv(buf), { type: 'string', raw: true })
     : XLSX.read(buf, { type: 'array', cellDates: true });
   const sheets: BlueprintSheet[] = [];
+  const counts: SheetCount[] = [];
   for (const sheetName of wb.SheetNames) {
     // A CSV has one anonymous sheet: the table takes the file's name.
     const name = isCsv ? file.name.replace(/\.csv$/i, '') : sheetName;
@@ -110,8 +111,9 @@ async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<Bluep
     if (split.rows.length === 0) continue;
     const dataRows = split.rows.map((r) => r.map(dateCell));
     sheets.push({ name, headers: split.headers, rows: dataRows });
+    counts.push({ name, total: split.total, kept: dataRows.length });
   }
-  return sheets;
+  return { sheets, counts };
 }
 
 function safetyColor(safety: string) {
@@ -178,13 +180,16 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
     if (!pending || !teamId) return;
     setAnalyzing(true);
     try {
-      const sheets = await parseSheets(pending.file);
+      const { sheets, counts } = await parseSheets(pending.file);
       if (sheets.length === 0) {
         toast.error('No usable sheets found (need a header row + data)');
         return;
       }
       const bp = await api.blueprints.analyze({ teamId, name: pending.name.trim() || 'Untitled', sheets });
-      toast.success(`Analyzed ${sheets.length} sheet(s)`);
+      const totalRows = counts.reduce((n, c) => n + c.total, 0);
+      toast.success(`Analyzed ${sheets.length} sheet(s), ${totalRows.toLocaleString('en-US')} data row(s) found`);
+      const limit = describeRowLimit(counts.map((c) => ({ ...c, kept: Math.min(c.total, MAX_IMPORT_ROWS) })), MAX_IMPORT_ROWS);
+      if (limit) toast.warning(limit, { duration: 15000 });
       setPending(null);
       router.push(`/dashboard/blueprints/${bp.id}`);
     } catch (e: any) {
@@ -294,6 +299,7 @@ export function BlueprintDetailView({
   const [draft, setDraft] = useState<DataModel | null>(null);
   const [importData, setImportData] = useState(false);
   const [dataSheets, setDataSheets] = useState<BlueprintSheet[] | null>(null);
+  const [rowLimitNote, setRowLimitNote] = useState('');
   const [notes, setNotes] = useState<string[]>([]);
   const dataRef = useRef<HTMLInputElement>(null);
 
@@ -322,7 +328,7 @@ export function BlueprintDetailView({
     }
     setBusy(true);
     try {
-      const sheets = await parseSheets(file);
+      const { sheets } = await parseSheets(file);
       if (sheets.length === 0) {
         toast.error('No usable sheets found');
         return;
@@ -348,9 +354,14 @@ export function BlueprintDetailView({
     }
     try {
       // Every row (up to MAX_IMPORT_ROWS), not the sample the analysis used (#323).
-      const sheets = await parseSheets(file, MAX_IMPORT_ROWS);
+      const { sheets, counts } = await parseSheets(file, MAX_IMPORT_ROWS);
       if (sheets.length === 0) toast.error('No usable sheets found');
-      else setDataSheets(sheets);
+      else {
+        setDataSheets(sheets);
+        const limit = describeRowLimit(counts, MAX_IMPORT_ROWS);
+        setRowLimitNote(limit);
+        if (limit) toast.warning(limit, { duration: 15000 });
+      }
     } catch (err: any) {
       toast.error(err?.message || 'Failed to read the file');
     }
@@ -462,7 +473,7 @@ export function BlueprintDetailView({
       if (res.pendingChanges) {
         toast.info('The model differs from the existing tables. Use "Plan changes" under Schema migrations to apply it.');
       }
-      setNotes(res.notes ?? []);
+      setNotes([...(res.notes ?? []), ...(importData && rowLimitNote ? [rowLimitNote] : [])]);
       await load();
     } catch (e: any) {
       toast.error(e?.message || 'Failed to generate');
@@ -672,6 +683,9 @@ export function BlueprintDetailView({
               <span className="text-xs text-muted-foreground">
                 The analysis kept only a sample of rows, so choose the same file again to import all of them.
               </span>
+            )}
+            {importData && rowLimitNote && (
+              <span className="text-xs text-warning-text">{rowLimitNote}</span>
             )}
             {importData && (
               <>

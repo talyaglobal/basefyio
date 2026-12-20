@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { BlueprintService, rowsForTable, sanitizeDataModel } from './blueprint.service';
+import { BlueprintService, importSummary, rowsForTable, sanitizeDataModel } from './blueprint.service';
 
 const col = (name: string, type = 'text') => ({ name, originalName: name, type, nullable: true, sampleValues: [] });
 const model = (tables: unknown) => ({ tables }) as never;
@@ -118,5 +118,33 @@ describe('generate keeps the migration snapshot', () => {
     expect(res.skipped).toBe(1);
     expect(res.pendingChanges).toBe(true);
     expect(updates.at(-1).generatedDataModel.tables).toEqual(generatedBefore.tables);
+  });
+});
+
+describe('list without a team id (#621)', () => {
+  it('answers 400 with a clear message, not a 500', async () => {
+    const prisma = { teamMember: { findUnique: jest.fn() }, blueprint: { findMany: jest.fn() } };
+    const svc = new BlueprintService(prisma as never, {} as never);
+    await expect(svc.list(undefined as never, 'u')).rejects.toThrow(/teamId query parameter is required/);
+    await expect(svc.list(undefined as never, 'u')).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.teamMember.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('returns an empty array for a team without blueprints', async () => {
+    const prisma = {
+      teamMember: { findUnique: async () => ({ id: 'm' }) },
+      blueprint: { findMany: async () => [] },
+    };
+    const svc = new BlueprintService(prisma as never, {} as never);
+    await expect(svc.list('t1', 'u')).resolves.toEqual([]);
+  });
+});
+
+describe('importSummary (#611)', () => {
+  it('names the rows that were not imported', () => {
+    expect(importSummary('big', 20000, 25000)).toBe('big: 20000 of 25000 row(s) imported, 5000 not imported');
+  });
+  it('is short when every row landed', () => {
+    expect(importSummary('big', 10, 10)).toBe('big: 10 of 10 row(s) imported');
   });
 });
