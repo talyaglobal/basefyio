@@ -76,6 +76,8 @@ import {
 import { FieldTypeSelector } from '@/components/field-type-selector';
 import { DEFAULT_SUGGESTIONS } from '@/lib/pg-field-types';
 import { FormSelect } from '@/components/ui/form-select';
+import { useProject } from '@/contexts/project-context';
+import { DEFAULT_PAGE_SIZE, clampPageSize, pageSizeOptions } from '@/lib/page-size';
 
 interface TableEditorProps {
   projectId: string;
@@ -384,8 +386,8 @@ function ColumnSidePanel({
   }
 
   return (
-    <div className="w-72 shrink-0 border-l bg-card flex flex-col">
-      {/* Panel header */}
+    <div className="fixed inset-0 z-40 flex w-full flex-col bg-card md:static md:inset-auto md:z-auto md:w-72 md:shrink-0 md:border-l">
+      {/* Panel header (full-screen drawer below 768px) */}
       <div className="flex items-center justify-between border-b px-3 py-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Columns3 className="h-4 w-4" />
@@ -764,6 +766,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [page, setPage] = useState(1);
+  // Rows per page: 50 by default, any size up to the project's "Data editor page size" setting (#589).
+  const { project: projectForPageSize } = useProject();
+  const pageSizeCap = projectForPageSize?.maxRowsPerTable ?? 1000;
+  const [pageSizeChoice, setPageSizeChoice] = useState<number>(() => {
+    if (typeof window === 'undefined') return DEFAULT_PAGE_SIZE;
+    return Number(localStorage.getItem('basefyio_table_editor_page_size')) || DEFAULT_PAGE_SIZE;
+  });
+  const pageSize = clampPageSize(pageSizeChoice, pageSizeCap);
   const [createOpen, setCreateOpen] = useState(false);
   const [createEntityOpen, setCreateEntityOpen] = useState(false);
   const [vectorsEntity, setVectorsEntity] = useState<string | null>(null);
@@ -829,6 +839,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [addColumnOpen, setAddColumnOpen] = useState(false);
   const [columnPanelOpen, setColumnPanelOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
+    // Phones: the panel starts closed so the grid keeps the screen; on wider
+    // screens the saved preference applies.
+    if (window.matchMedia('(max-width: 767px)').matches) return false;
     return localStorage.getItem('basefyio_table_editor_column_panel_open') === 'true';
   });
 
@@ -915,6 +928,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    // A phone opening the drawer must not become the desktop preference.
+    if (window.matchMedia('(max-width: 767px)').matches) return;
     localStorage.setItem('basefyio_table_editor_column_panel_open', columnPanelOpen ? 'true' : 'false');
   }, [columnPanelOpen]);
 
@@ -1163,7 +1178,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     try {
       const [cols, rows] = await Promise.all([
         api.projects.columns(projectId, nameOf(selected), schemaFor(selected)),
-        api.projects.rows(projectId, nameOf(selected), page, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
+        api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
       ]);
       setColumns(cols);
       setData(rows);
@@ -1194,7 +1209,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     let cancelled = false;
     setDataLoading(true);
     api.projects
-      .rows(projectId, nameOf(selected), 1, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir)
+      .rows(projectId, nameOf(selected), 1, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir)
       .then((rows) => {
         if (cancelled) return;
         setData(rows);
@@ -1210,7 +1225,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appliedFilter, selected, sortBy, sortDir]);
+  }, [appliedFilter, selected, sortBy, sortDir, pageSize]);
 
   const editingCellRef = useRef<{ rowIdx: number; field: string } | null>(null);
   const reloadAfterEditRef = useRef(false);
@@ -1235,7 +1250,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!selected) return;
     if (!quiet) setDataLoading(true);
     try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), page, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
+      const rows = await api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
       setData(rows);
       if (!appliedFilter) syncSidebarCount(selected, rows.total);
     } catch (err: any) {
@@ -1252,7 +1267,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     setSelectedRows(new Set());
     setDataLoading(true);
     try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), p, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
+      const rows = await api.projects.rows(projectId, nameOf(selected), p, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
       setData(rows);
       if (!appliedFilter) syncSidebarCount(selected, rows.total);
     } catch (err: any) {
@@ -1912,7 +1927,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               Rename table
                             </DropdownMenuItem>
                             <DropdownMenuItem asChild>
-                              <Link href={policiesHref} prefetch={false}>
+                              <Link href={`${policiesHref}&table=${encodeURIComponent(nameOf(t.name))}`} prefetch={false}>
                                 <Shield className="mr-2 h-3.5 w-3.5" />
                                 Security policies
                               </Link>
@@ -2072,7 +2087,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     </Badge>
                     {selectedRls && (
                       <StatusBadge
-                        href={policiesHref}
+                        href={`${policiesHref}&table=${encodeURIComponent(nameOf(selected))}`}
                         title="Open row-level security policies"
                         tone={selectedRls.rlsEnabled ? 'success' : 'warning'}
                         icon={Shield}
@@ -2477,15 +2492,31 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     )}
 
                     {/* Pagination */}
-                    {data && data.totalPages > 1 && (
-                      <div className="flex items-center justify-between border-t px-4 py-2 text-sm text-muted-foreground bg-card">
+                    {data && (data.totalPages > 1 || data.total > DEFAULT_PAGE_SIZE || pageSize > DEFAULT_PAGE_SIZE) && (
+                      <div className="flex items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground bg-card">
                         <span>
                           {formatCount(data.total)}
                           {data.totalIsApprox ? '+' : ''} {data.total === 1 ? 'row' : 'rows'}
                           {appliedFilter ? ` matching "${appliedFilter}"` : ''} — page{' '}
                           {formatCount(data.page)}/{formatCount(data.totalPages)}
                         </span>
-                        <div className="flex gap-1">
+                        <div className="flex items-center gap-1">
+                          {pageSizeOptions(pageSizeCap).length > 1 && (
+                            <FormSelect
+                              aria-label="Rows per page"
+                              className="mr-1 h-8 w-auto text-xs"
+                              value={String(pageSize)}
+                              onChange={(e) => {
+                                const next = Number(e.target.value);
+                                setPageSizeChoice(next);
+                                localStorage.setItem('basefyio_table_editor_page_size', String(next));
+                              }}
+                            >
+                              {pageSizeOptions(pageSizeCap).map((n) => (
+                                <option key={n} value={String(n)}>{formatCount(n)} / page</option>
+                              ))}
+                            </FormSelect>
+                          )}
                           <Button aria-label="Previous page"
                             variant="outline"
                             size="icon"

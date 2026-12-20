@@ -64,7 +64,7 @@ interface DialogTarget {
   policy: RlsPolicy | null;
 }
 
-export function RlsPolicyEditor({ projectId }: { projectId: string }) {
+export function RlsPolicyEditor({ projectId, focusTable = null }: { projectId: string; focusTable?: string | null }) {
   const [overview, setOverview] = useState<RlsPoliciesOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyTable, setBusyTable] = useState<string | null>(null);
@@ -116,6 +116,16 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Opened from a table's "Security policies" menu entry: scroll to that table's card once (#594).
+  const focusedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusTable || !overview || focusedRef.current === focusTable) return;
+    const el = document.getElementById(`rls-table-${focusTable}`);
+    if (!el) return;
+    focusedRef.current = focusTable;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [focusTable, overview]);
 
   async function mutateTable(table: string, action: () => Promise<{ message: string }>) {
     setBusyTable(table);
@@ -267,7 +277,11 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
         overview.tables.map((t) => {
           const busy = busyTable === t.name;
           return (
-            <div key={t.name} className="rounded-md border">
+            <div
+              key={t.name}
+              id={`rls-table-${t.name}`}
+              className={`scroll-mt-4 rounded-md border ${focusTable === t.name ? 'ring-2 ring-ring' : ''}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-sm font-medium">{t.name}</span>

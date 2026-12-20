@@ -56,7 +56,9 @@ $$;`;
 function DatabasePageInner() {
   const { id } = useParams<{ id: string }>();
   // The table editor links straight to the project's policies.
-  const wanted = useSearchParams().get('tab');
+  const search = useSearchParams();
+  const wanted = search.get('tab');
+  const focusTable = search.get('table');
   const [tab, setTab] = useState<Tab>(wanted === 'policies' ? 'policies' : 'indexes');
   const [loading, setLoading] = useState(true);
   const [rows, setRows] = useState<any[]>([]);
@@ -118,8 +120,13 @@ function DatabasePageInner() {
     }
   }, [id]);
 
+  // Re-read the table list whenever a create dialog opens, so a table made since the page loaded is offered (#591).
+  const loadTables = useCallback(() => {
+    api.projects.tables(id).then((t) => setTables(t.map((x: any) => x.name))).catch(() => {});
+  }, [id]);
+  useEffect(() => { loadTables(); }, [loadTables, dialogOpen]);
   useEffect(() => { setFilter(''); void load(tab); }, [tab, load]);
-  useLiveArea({ project: id }, ['database'], () => load(tab, true));
+  useLiveArea({ project: id }, ['database'], () => { loadTables(); return load(tab, true); });
   // Retry by itself when the connection comes back.
   useEffect(() => {
     if (!loadError) return;
@@ -127,9 +134,6 @@ function DatabasePageInner() {
     window.addEventListener('online', retry);
     return () => window.removeEventListener('online', retry);
   }, [loadError, tab, load]);
-  useEffect(() => {
-    api.projects.tables(id).then((t) => setTables(t.map((x: any) => x.name))).catch(() => {});
-  }, [id]);
 
   // Offer the project's trigger functions in the create-trigger dialog instead of a free-text name.
   useEffect(() => {
@@ -202,7 +206,7 @@ function DatabasePageInner() {
         actions={
         <>
           {tab !== 'policies' && tab !== 'roles' && (
-            <Button aria-label="Refresh" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => load(tab)}>
+            <Button aria-label="Refresh" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => { loadTables(); void load(tab); }}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
           )}
@@ -252,7 +256,7 @@ function DatabasePageInner() {
       )}
 
       {tab === 'policies' ? (
-        <RlsPolicyEditor projectId={id} />
+        <RlsPolicyEditor projectId={id} focusTable={focusTable} />
       ) : tab === 'roles' ? (
         <DatabaseRolesPanel projectId={id} />
       ) : loading ? (
