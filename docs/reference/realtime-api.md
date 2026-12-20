@@ -256,8 +256,12 @@ be a presence member (so it cannot appear in a "who is online" list).
 
 Patterns are not regular expressions. They start with `broadcast:`, `table:` or
 `collection:` (or are `*` alone), use letters, digits and `_ . : -`, and may
-hold up to 3 `*` wildcards (any run of characters, also none), matched
-case-sensitively. At most 50 rules, 140 characters per pattern.
+hold up to 3 `*` wildcards (any run of characters, also none). Channel names are
+case-sensitive for delivery (`room-a` and `ROOM-A` are two channels), but a rule
+governs every letter case of the names it matches: `broadcast:private-*` also
+decides for `broadcast:PRIVATE-X`. A check passes only when the first rule matching
+with case and the first rule matching without case both allow it, so a case variant
+never escapes a rule. At most 50 rules, 140 characters per pattern.
 On `table:` and `collection:` channels a rule decides presence only (rows
 follow row level security), and the name is written as a stream names it,
 without a schema: `table:public.orders` is stored as `table:orders`

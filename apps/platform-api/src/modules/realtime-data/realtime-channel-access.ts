@@ -23,6 +23,12 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
  *
  * Patterns are not regular expressions: letters, digits and `_ . : -`, plus up to MAX_PATTERN_STARS
  * `*` wildcards (any run of characters), matched by a linear-time matcher.
+ *
+ * Letter case (#587): channel names are delivered case-sensitively (`room-a` and `ROOM-A` are two
+ * channels), but a rule written for `broadcast:private-*` also governs `broadcast:PRIVATE-X`. A
+ * check is decided twice, once by the first rule matching with case and once by the first rule
+ * matching without it, and passes only when both allow. So a case variant can never escape a rule,
+ * and folding case never lets a channel through that the exact-case rules refused.
  */
 
 export const CHANNEL_ACCESS_MODULE_KEY = 'realtime_channel_access';
@@ -66,10 +72,15 @@ export function channelActorOf(p: { role?: string; dbRole?: string }): ChannelAc
 }
 
 /**
- * `*` matches any run of characters (also none); everything else matches itself, case-sensitively.
- * Greedy with one backtrack point: O(pattern × name) at worst, both bounded by the length limits.
+ * `*` matches any run of characters (also none); everything else matches itself, case-sensitively
+ * unless `ignoreCase`. Greedy with one backtrack point: O(pattern × name) at worst, both bounded by
+ * the length limits.
  */
-export function channelPatternMatches(pattern: string, name: string): boolean {
+export function channelPatternMatches(pattern: string, name: string, ignoreCase = false): boolean {
+  if (ignoreCase) {
+    pattern = pattern.toLowerCase();
+    name = name.toLowerCase();
+  }
   let p = 0;
   let n = 0;
   let star = -1;
@@ -238,9 +249,13 @@ export function channelAllows(
 ): boolean {
   if (!settings?.enabled) return true;
   if (!governed(action, channel)) return true;
-  const rule = settings.rules.find((r) => channelPatternMatches(r.pattern, channel));
-  const access = rule ?? settings.default ?? CONSERVATIVE_DEFAULT;
-  return access[action].includes(actor);
+  // #587: both the exact-case and the case-folded first match must allow (see the header).
+  const decide = (ignoreCase: boolean): boolean => {
+    const rule = settings.rules.find((r) => channelPatternMatches(r.pattern, channel, ignoreCase));
+    const access = rule ?? settings.default ?? CONSERVATIVE_DEFAULT;
+    return access[action].includes(actor);
+  };
+  return decide(false) && decide(true);
 }
 
 /** The first channel of `channels` that `actor` may not `action`, or undefined. */
