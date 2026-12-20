@@ -11,6 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useNotifications } from '@/lib/notifications-context';
+import { markAllFeedbackSeen } from '@/lib/feedback-updates';
+import { useDashboard } from '@/app/dashboard/layout';
 
 function formatRelative(ts: number) {
   const diff = Math.max(0, Date.now() - ts);
@@ -33,6 +35,7 @@ export function NotificationsBell() {
     markRead,
     clearAll,
   } = useNotifications();
+  const { profile } = useDashboard();
 
   return (
     <DropdownMenu>
@@ -99,7 +102,7 @@ export function NotificationsBell() {
         )}
         <DropdownMenuSeparator />
         <div className="flex items-center justify-end gap-1 p-1">
-          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={markAllRead} disabled={unreadCount === 0}>
+          <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => { markAllRead(); void markAllFeedbackSeen(profile?.role === 'ROOT'); }}>
             <CheckCheck className="mr-1 h-3.5 w-3.5" />
             Mark all read
           </Button>

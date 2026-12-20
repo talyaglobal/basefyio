@@ -45,6 +45,16 @@ export function markFeedbackSeen(rows: Row[], all = false) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** "Mark all read" on the bell: every item the badges count (the same fetch as the count) counts as seen. */
+export async function markAllFeedbackSeen(isRoot = false) {
+  try {
+    const pages = isRoot
+      ? await Promise.all(['OPEN', 'IN_PROGRESS', 'AWAITING_REPLY'].map((status) => api.feedback.listPage({ limit: 100, status })))
+      : [await api.feedback.listPage({ limit: 100 })];
+    markFeedbackSeen(pages.flatMap((p) => p.items), isRoot);
+  } catch { /* the badges stay; the next visit to the page clears them */ }
+}
+
 export function useFeedbackUpdateCount(isRoot = false): FeedbackUnread {
   const [count, setCount] = useState<FeedbackUnread>(NONE);
   const check = useCallback(async () => {
