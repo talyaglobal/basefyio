@@ -17,7 +17,7 @@ import { useActiveTeam } from '@/app/dashboard/layout';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
-import { PageGuide } from '@/components/page-guide';
+import { GuideRailButton, GuideHeaderButton } from '@/components/page-guide-panel';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import {
   grantsPublicWrite,
@@ -810,6 +810,7 @@ export function AiAssistant() {
   if (!open) {
     return (
       <div data-tour="shell-ai" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-4 max-md:right-3 max-md:z-30 max-md:h-11 max-md:w-11 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0">
+        <GuideRailButton />
         <button onClick={toggle} title="Open AI assistant"
           className="flex flex-col items-center gap-2 rounded-lg p-2 hover:bg-accent transition-colors group">
           <Sparkles className="h-4 w-4 text-primary transition-transform" />
@@ -863,9 +864,6 @@ export function AiAssistant() {
             </button>
           </div>
         </div>
-
-        {/* What the current page is for; folds to one row so the chat keeps its space. */}
-        <PageGuide />
 
         {/* Session tabs */}
         <div

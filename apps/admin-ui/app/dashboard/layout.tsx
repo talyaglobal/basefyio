@@ -19,6 +19,7 @@ import { CardRequiredNotice } from '@/components/card-required-notice';
 import { Header } from '@/components/header';
 import { AiAssistant } from '@/components/ai-assistant';
 import { AiAssistantV2 } from '@/components/ai-assistant-v2';
+import { PageGuidePanel } from '@/components/page-guide-panel';
 import { ChangelogPopup } from '@/components/changelog-popup';
 import { DashboardSidebar } from '@/components/dashboard-sidebar';
 import { TourProvider } from '@/components/tour/tour-provider';
@@ -706,6 +707,7 @@ export default function DashboardLayout({
             </div>
           </main>
           {/* #161: the rebuilt panel only once the flags say so; until then (and with the flag off) the shipped one. */}
+          <PageGuidePanel />
           {featuresLoaded && features.ai_panel_v2 ? <AiAssistantV2 /> : <AiAssistant />}
         </div>
         <ChangelogPopup />
