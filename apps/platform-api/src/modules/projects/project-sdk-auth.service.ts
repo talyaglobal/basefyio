@@ -45,6 +45,8 @@ import {
   EMAIL_VERIFIED_TOKEN_CHECK_ENV,
   emailVerifiedTokenCheckMode,
 } from '../../common/auth/unverified-email-token';
+/** `SDK_EMAIL_VERIFY_ENFORCE=on` makes SDK sign-up, sign-in and refresh refuse unconfirmed addresses (#580); off = log only. */
+export const SDK_EMAIL_VERIFY_ENFORCE_ENV = 'SDK_EMAIL_VERIFY_ENFORCE';
 import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
@@ -1826,13 +1828,16 @@ export class ProjectSdkAuthService {
 
   /**
    * #580: whether a project that requires email verification refuses a session to an unconfirmed
-   * address. `EMAIL_VERIFIED_TOKEN_CHECK=log` (the same switch as the API-key guard's check)
-   * admits it and logs; anything else refuses.
+   * address. Rollout in two steps: until `SDK_EMAIL_VERIFY_ENFORCE=on` is set, a session is
+   * admitted and logged (so the number of affected sign-ins can be read from the logs before
+   * anyone is locked out). `EMAIL_VERIFIED_TOKEN_CHECK=log` (the API-key guard's switch) also
+   * admits and logs.
    */
   private holdsUnconfirmedSessions(projectId: string, where: string): boolean {
-    if (emailVerifiedTokenCheckMode(this.config?.get?.<string>(EMAIL_VERIFIED_TOKEN_CHECK_ENV)) === 'log') {
+    const enforce = String(this.config?.get?.<string>(SDK_EMAIL_VERIFY_ENFORCE_ENV) ?? '').trim().toLowerCase() === 'on';
+    if (!enforce || emailVerifiedTokenCheckMode(this.config?.get?.<string>(EMAIL_VERIFIED_TOKEN_CHECK_ENV)) === 'log') {
       this.logger.warn(
-        `UNCONFIRMED EMAIL SESSION: project ${projectId} issued a session to an unconfirmed address on ${where} — allowed because ${EMAIL_VERIFIED_TOKEN_CHECK_ENV}=log`,
+        `UNCONFIRMED EMAIL SESSION: project ${projectId} issued a session to an unconfirmed address on ${where} — allowed because ${SDK_EMAIL_VERIFY_ENFORCE_ENV} is not "on" (or ${EMAIL_VERIFIED_TOKEN_CHECK_ENV}=log)`,
       );
       return false;
     }

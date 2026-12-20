@@ -534,7 +534,7 @@ describe('verify-email/resend', () => {
 
 describe('signup while verification is pending', () => {
   function signupSvc(grant: () => Promise<any>, requireEmailVerify = true) {
-    const { svc, keycloak } = build();
+    const { svc, keycloak } = build({ env: { SDK_EMAIL_VERIFY_ENFORCE: 'on' } });
     Object.assign(keycloak, { createProjectUser: jest.fn(async () => 'u1') });
     svc.authConfig = { getOrCreate: jest.fn(async () => ({ allowSignup: true, minPasswordLength: 6, requireEmailVerify })) } as any;
     svc.issueEmailVerification = jest.fn(async () => undefined);

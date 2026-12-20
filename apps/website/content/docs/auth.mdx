@@ -80,11 +80,12 @@ const { unsubscribe } = bf.auth.onAuthStateChange((event, session) => {
 
 ## Email verification
 
-If **Send an email verification code at sign-up** is on (project → **Auth → Settings**), users who sign up through the SDK or the API receive a code by email. Users who register on the hosted login page (the identity server's own Register form) do not get one automatically: mail it with `resendVerification`. While the setting is on, no session starts until the address is confirmed: sign-up answers without tokens, `signIn` answers `error.code: 'email_not_confirmed'` (403), and a session an unconfirmed account opened earlier is not refreshed. Confirming the code needs no session. A token for an unconfirmed address obtained any other way counts as the anon key for your data: the REST data routes, SQL, Realtime stream tickets and Functions in `user` mode treat the caller as `anon`, so `auth.uid()` is null. After `verifyEmail`, sign in:
+If **Send an email verification code at sign-up** is on (project → **Auth → Settings**), users who sign up through the SDK or the API receive a code by email. Users who register on the hosted login page (the identity server's own Register form) do not get one automatically: mail it with `resendVerification`. There is no setting that holds sign-in until the address is confirmed: users can sign in before they verify, with `emailVerified: false`. Confirm the code they enter. Until the address is confirmed, the token of that user counts as the anon key for your data: the REST data routes, SQL, Realtime stream tickets and Functions in `user` mode treat the caller as `anon`, so `auth.uid()` is null and row-level policies written for signed-in users match nothing. The token still works on the `/auth/...` routes, so the person can confirm the code, request a new one or sign out. After `verifyEmail`, sign in again to get a normal signed-in token:
 
 ```ts
 const { data } = await bf.auth.signUp({ email: 'ada@example.com', password: 'a-strong-password' })
-// data.verificationRequired === true and no session started: verify the code, then call signIn.
+// data.verificationRequired === true; the user can already sign in with emailVerified: false.
+// If the answer carries no accessToken, no session started: verify the code, then call signIn.
 
 const { error } = await bf.auth.verifyEmail('482917', { email: 'ada@example.com' })
 
@@ -384,8 +385,8 @@ Not using JavaScript? Every method maps to a REST endpoint under `/api/rest/v1/a
 
 | Method & path | Body | Purpose |
 | --- | --- | --- |
-| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | Create a user; with `verificationRequired: true` the address is not confirmed yet and no session starts (no tokens) |
-| `POST /api/rest/v1/auth/signin` | `{ email, password }` | Sign in, return tokens; 403 `email_not_confirmed` while the address waits for verification |
+| `POST /api/rest/v1/auth/signup` | `{ email, password, firstName?, lastName? }` | Create a user and start a session; with `verificationRequired: true` the address is not confirmed yet |
+| `POST /api/rest/v1/auth/signin` | `{ email, password }` | Sign in, return tokens |
 | `POST /api/rest/v1/auth/verify-email` | `{ otp }` | Confirm an email code |
 | `POST /api/rest/v1/auth/verify-email/resend` | `{ email }` | Mail a new verification code |
 | `POST /api/rest/v1/auth/forgot-password` | `{ email }` | Email a reset code; 429 after three per address (or twenty per IP) in an hour |

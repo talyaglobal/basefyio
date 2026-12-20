@@ -13,7 +13,7 @@ const jwt = (claims: Record<string, unknown>) =>
 const unverified = { sub: 'u1', email: 'victim@example.com', email_verified: false };
 const verified = { sub: 'u1', email: 'victim@example.com', email_verified: true };
 
-function build(opts: { requireEmailVerify?: boolean; checkMode?: string; userVerified?: boolean; claims?: Record<string, unknown> } = {}) {
+function build(opts: { requireEmailVerify?: boolean; checkMode?: string; enforce?: string; userVerified?: boolean; claims?: Record<string, unknown> } = {}) {
   const claims = opts.claims ?? (opts.userVerified ? verified : unverified);
   const keycloak = {
     findUserInRealm: jest.fn().mockResolvedValue(null),
@@ -25,7 +25,11 @@ function build(opts: { requireEmailVerify?: boolean; checkMode?: string; userVer
     keycloak,
     redis: { del: jest.fn().mockResolvedValue(undefined) },
     logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
-    config: { get: jest.fn((k: string) => (k === 'EMAIL_VERIFIED_TOKEN_CHECK' ? opts.checkMode : undefined)) },
+    config: {
+      get: jest.fn((k: string) =>
+        k === 'EMAIL_VERIFIED_TOKEN_CHECK' ? opts.checkMode : k === 'SDK_EMAIL_VERIFY_ENFORCE' ? (opts.enforce ?? 'on') : undefined,
+      ),
+    },
     authConfig: {
       getOrCreate: jest.fn().mockResolvedValue({
         allowSignup: true,
@@ -152,5 +156,15 @@ describe('#580 refresh with requireEmailVerify', () => {
     const { svc } = build();
     await svc.refresh('p1', 'r1', 'bf-p1-aal2').catch(() => undefined);
     expect(svc.revokeRefreshToken).toHaveBeenCalledWith('bf-p1', 'bf-p1-aal2', 'r2');
+  });
+});
+
+describe('#580 rollout switch', () => {
+  it('without SDK_EMAIL_VERIFY_ENFORCE=on an unconfirmed sign-in is admitted and logged', async () => {
+    const { svc, keycloak } = build({ enforce: '' });
+    keycloak.findUserInRealm.mockResolvedValue({ id: 'u1', email: 'victim@example.com', emailVerified: false });
+    const r: any = await svc.signin('p1', 'victim@example.com', 'Abcdefgh1!');
+    expect(r.accessToken).toBeDefined();
+    expect(svc.logger.warn).toHaveBeenCalledWith(expect.stringContaining('UNCONFIRMED EMAIL SESSION'));
   });
 });

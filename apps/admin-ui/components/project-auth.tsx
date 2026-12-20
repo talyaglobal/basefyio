@@ -1615,7 +1615,7 @@ function SettingsTab({
         </h3>
         <ToggleSetting
           label="Send an email verification code at sign-up"
-          description="Mail a 6-digit code when users sign up through the SDK or the API. No session starts until they enter the code: sign-in answers email_not_confirmed until then. Sign-ups on the hosted login page do not get the code: send them one with verify-email/resend (resendVerification in the SDK)."
+          description="Mail a 6-digit code when users sign up through the SDK or the API. Users can still sign in; emailVerified stays false until they enter the code. Sign-ups on the hosted login page do not get the code: send them one with verify-email/resend (resendVerification in the SDK)."
           checked={emailVerification}
           onChange={setEmailVerification}
         />
