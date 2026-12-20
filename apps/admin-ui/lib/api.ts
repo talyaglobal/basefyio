@@ -207,6 +207,7 @@ import type {
   ScheduleInput,
 } from './functions';
 import { logsQuery } from './functions';
+import { announceSessionEnded, sessionEndedError } from './session-ended';
 
 /** Parse JSON body regardless of Content-Type casing (some proxies send Application/JSON). */
 async function parseOkJsonBody<T>(res: Response): Promise<T> {
@@ -377,10 +378,11 @@ async function requestOnce<T>(
       // Network/proxy intermittent issues should not log the user out.
       throw new Error('Connection issue while refreshing session. Please retry.');
     }
-    // No session at all — user state is genuinely empty. Don't auto-
-    // redirect; just throw so the caller surfaces the error. The user can
-    // navigate to /login themselves if they want to.
-    throw new Error('Unauthorized');
+    // No session at all (e.g. another tab signed out). Don't auto-redirect, so
+    // an open form keeps what was typed; say so plainly and let the dashboard
+    // offer a sign-in action (#620).
+    announceSessionEnded();
+    throw sessionEndedError();
   }
 
   if (!res.ok) {

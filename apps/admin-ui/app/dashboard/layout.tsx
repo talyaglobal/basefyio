@@ -1,5 +1,6 @@
 'use client';
 
+import { SessionEndedNotice } from '@/components/session-ended-notice';
 import { tabTitle } from '@/lib/section-title';
 import { useTabOrgName, useTabProjectName } from '@/lib/tab-title';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -630,6 +631,7 @@ export default function DashboardLayout({
       >
       <div className="flex h-screen flex-col overflow-hidden">
         <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-ring">Skip to content</a>
+        <SessionEndedNotice />
         <Header user={user} activeTeamId={activeTeamId} onTeamChange={handleHeaderTeamChange} refreshKey={refreshKey} profile={profile} />
         <div className="flex flex-1 min-h-0 overflow-hidden">
           <DashboardSidebar
@@ -639,7 +641,7 @@ export default function DashboardLayout({
             onTeamChange={handleHeaderTeamChange}
           />
           <main id="main-content" tabIndex={-1} className={cn(
-            'flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none',
+            'flex min-h-0 min-w-0 flex-1 flex-col focus:outline-none max-md:pb-12',
             isProjectDetailRoute ? 'overflow-hidden' : 'overflow-y-auto',
           )}>
             {needsCard && (
