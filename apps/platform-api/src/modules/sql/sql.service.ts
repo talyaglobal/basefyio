@@ -38,6 +38,13 @@ import {
   viewsWithoutSecurityInvoker,
 } from './sql-migration-hints';
 import { splitStatements } from './sql-lexer';
+import {
+  InvokerRewrite,
+  originalPosition,
+  SECURITY_INVOKER_MIN_VERSION,
+  viewInvokerAppliedNotice,
+  withSecurityInvoker,
+} from './sql-view-security';
 import { planSeparateRun } from './sql-separate-plan';
 import { findTransactionControl } from './sql-transaction-control';
 import { writeTargetOf } from './sql-write-target';
@@ -445,6 +452,12 @@ export class SqlService implements OnModuleDestroy {
       runQuery = query;
     }
 
+    // A view the script creates runs as its reader unless it says otherwise (#576): the
+    // statement goes out with security_invoker = true written in. Not on a server older
+    // than Postgres 15, which has no such option (the warning below still names the view).
+    const invokerRewrite: InvokerRewrite | null = readOnly || canPaginate ? null : withSecurityInvoker(query);
+    let invokerApplied = false;
+
     const startTime = Date.now();
     const notices: SqlNotice[] = [...leadNotices];
     const countSql =
@@ -473,6 +486,10 @@ export class SqlService implements OnModuleDestroy {
         opts?.rls,
         async (client) => {
           if (definerNames?.length) await this.refuseAnonDefinerCall(client, projectId, definerNames);
+          if (invokerRewrite?.views.length && (await this.supportsSecurityInvoker(client, projectId))) {
+            runQuery = invokerRewrite.sql;
+            invokerApplied = true;
+          }
           const t0 = Date.now();
           // RAISE NOTICE / WARNING arrive as asynchronous messages on the
           // connection; collect them for this statement so PL/pgSQL can be
@@ -608,9 +625,16 @@ export class SqlService implements OnModuleDestroy {
         metadata: { rowCount: result.rowCount ?? null, statements: statementCount, rowsTotal, duration },
       });
 
-      // A view created without security_invoker bypasses its tables' RLS (#296): say so.
+      // A view that now runs as its reader says so (#576); one that still runs with its
+      // owner's rights (security_invoker = false, or an older server) bypasses its tables'
+      // RLS (#296): say that too.
       if (!readOnly) {
-        for (const view of viewsWithoutSecurityInvoker(query)) {
+        if (invokerApplied && invokerRewrite) {
+          for (const view of invokerRewrite.views) {
+            if (notices.length < MAX_NOTICES) notices.push(viewInvokerAppliedNotice(view));
+          }
+        }
+        for (const view of viewsWithoutSecurityInvoker(invokerApplied ? runQuery : query)) {
           if (notices.length < MAX_NOTICES) notices.push(viewSecurityNotice(view));
         }
       }
@@ -664,9 +688,14 @@ export class SqlService implements OnModuleDestroy {
           details: { cancelled: true },
         });
       }
+      // An error position counts in the statement sent; give it in the caller's own text.
+      const posErr =
+        invokerApplied && invokerRewrite && err?.position !== undefined && Number.isFinite(Number(err.position))
+          ? { ...err, message: err.message, position: originalPosition(Number(err.position), invokerRewrite.insertions) }
+          : err;
       throw new BadRequestException({
         message: `SQL error: ${err.message}`,
-        details: sqlErrorDetails(err, query, canPaginate ? PAGED_PREFIX.length : 0),
+        details: sqlErrorDetails(posErr, query, canPaginate ? PAGED_PREFIX.length : 0),
       });
     }
   }
@@ -725,6 +754,10 @@ export class SqlService implements OnModuleDestroy {
       let cancelled = false;
       try {
         if (runId) await client.query(`SELECT set_config('application_name', $1, false)`, [sqlRunTag(runId)]);
+        // Views run as their readers here too (#576); see execute.
+        const rewrites = statements.map((st, i) => (plan.entries[i].skipped ? null : withSecurityInvoker(st.text)));
+        const invoker =
+          rewrites.some((r) => r?.views.length) && (await this.supportsSecurityInvoker(client, projectId));
         for (let i = 0; i < statements.length; i++) {
           const refused = plan.entries[i].skipped;
           if (refused) {
@@ -744,11 +777,19 @@ export class SqlService implements OnModuleDestroy {
             continue;
           }
           const st = statements[i];
+          const rewrite = invoker ? rewrites[i] : null;
+          const text = rewrite?.views.length ? rewrite.sql : st.text;
           const started = Date.now();
           try {
             const r = this.objectRows(
-              (await client.query({ text: st.text, rowMode: 'array' } as import('pg').QueryConfig)) as QueryResult,
+              (await client.query({ text, rowMode: 'array' } as import('pg').QueryConfig)) as QueryResult,
             );
+            for (const view of rewrite?.views ?? []) {
+              if (notices.length < MAX_NOTICES) notices.push(viewInvokerAppliedNotice(view));
+            }
+            for (const view of viewsWithoutSecurityInvoker(text)) {
+              if (notices.length < MAX_NOTICES) notices.push(viewSecurityNotice(view));
+            }
             const rows = r.rows ?? [];
             out.push({
               index: i + 1,
@@ -938,6 +979,25 @@ export class SqlService implements OnModuleDestroy {
       client.release(broken);
     }
     return { ok: results.every((r) => r.ok), results };
+  }
+
+  /** Postgres 15 or later (views take security_invoker), remembered per project once seen. */
+  private readonly invokerSupport = new Map<string, boolean>();
+
+  private async supportsSecurityInvoker(client: import('pg').PoolClient, projectId: string): Promise<boolean> {
+    const known = this.invokerSupport.get(projectId);
+    if (known !== undefined) return known;
+    try {
+      const r = await client.query(`SELECT current_setting('server_version_num', true) AS v`);
+      const v = Number(r?.rows?.[0]?.v);
+      if (!Number.isFinite(v) || v <= 0) return false;
+      const ok = v >= SECURITY_INVOKER_MIN_VERSION;
+      // Only a yes is kept: an older server may be upgraded while this process runs.
+      if (ok) this.invokerSupport.set(projectId, true);
+      return ok;
+    } catch {
+      return false;
+    }
   }
 
   /**
