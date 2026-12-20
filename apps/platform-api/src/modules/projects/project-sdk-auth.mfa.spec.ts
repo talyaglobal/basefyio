@@ -141,7 +141,9 @@ describe('ProjectSdkAuthService.signin — second factor', () => {
   });
 
   it('takes the user id from the token, not from a directory lookup that may miss', async () => {
-    const { svc } = build({ kcUser: null });
+    // A project without verification: with it, a token whose address is not confirmed gets no
+    // session at all (#580, project-sdk-auth.email-verify-enforced.spec.ts).
+    const { svc } = build({ kcUser: null, requireEmailVerify: false });
     const res = await svc.signin('p1', 'ada@example.com', 'pw');
     expect(res).toMatchObject({ userId: 'u1', emailVerified: false });
   });

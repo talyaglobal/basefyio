@@ -554,13 +554,14 @@ describe('signup while verification is pending', () => {
     expect(svc.issueEmailVerification).toHaveBeenCalled();
   });
 
-  it('returns tokens with emailVerified false when the realm lets the user in', async () => {
+  it('starts no session even when the realm would let the user in (#580)', async () => {
     const svc = signupSvc(async () => ({ accessToken: 'a', refreshToken: 'r', expiresIn: 300, tokenType: 'Bearer' }));
-    await expect(svc.signup('p1', { email: 'ada@example.com', password: 'secret12' })).resolves.toMatchObject({
-      accessToken: 'a',
+    await expect(svc.signup('p1', { email: 'ada@example.com', password: 'secret12' })).resolves.toEqual({
+      userId: 'u1',
       emailVerified: false,
       verificationRequired: true,
     });
+    expect(svc.authenticateInRealm).not.toHaveBeenCalled();
   });
 
   it('still fails a grant error when verification is not required', async () => {

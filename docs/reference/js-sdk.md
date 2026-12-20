@@ -77,7 +77,7 @@ when the API answers with a machine-readable code (for example `mfa_required`,
 
 | Method | Calls | Notes |
 |---|---|---|
-| `signUp({ email, password, firstName?, lastName?, captchaToken? })` | `POST /rest/v1/auth/signup` | `{ userId, emailVerified, verificationRequired }` plus tokens; when the project holds sign-in until the address is confirmed there are no tokens and no session starts — `verifyEmail`, then `signIn` |
+| `signUp({ email, password, firstName?, lastName?, captchaToken? })` | `POST /rest/v1/auth/signup` | `{ userId, emailVerified, verificationRequired }`; tokens only when the project does not require email verification. With verification required no session starts — `verifyEmail`, then `signIn` (until then `signIn` answers `error.code: 'email_not_confirmed'`) |
 | `signIn({ email, password, totp? })` | `POST /rest/v1/auth/signin` | returns `{ data, error, mfa }`; when `mfa` is set, finish with `verifyMfa` |
 | `verifyMfa(challengeId, code, { recovery? })` | `POST /rest/v1/auth/mfa/challenge` | completes a sign-in challenge |
 | `getMfaStatus()` | `GET /rest/v1/auth/mfa` | `{ enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }` |

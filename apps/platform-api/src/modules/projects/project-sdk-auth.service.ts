@@ -40,6 +40,11 @@ import {
   withFragmentParams,
 } from './oauth-return.util';
 import { revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
+import {
+  claimsCarryUnverifiedEmail,
+  EMAIL_VERIFIED_TOKEN_CHECK_ENV,
+  emailVerifiedTokenCheckMode,
+} from '../../common/auth/unverified-email-token';
 import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
@@ -259,6 +264,12 @@ export class ProjectSdkAuthService {
       await this.keycloak.setEmailVerified(project.keycloakRealm, userId);
     }
 
+    // #580: the address is not confirmed yet, so no session starts. The app calls verify-email
+    // (no token needed) and then signs in.
+    if (cfg.requireEmailVerify && this.holdsUnconfirmedSessions(projectId, 'sign-up')) {
+      return { userId, emailVerified: false, verificationRequired: true };
+    }
+
     const kcClientId = this.getRealmAnonClientId(project.keycloakRealm);
     let tokens: Awaited<ReturnType<ProjectSdkAuthService['authenticateInRealm']>>;
     try {
@@ -343,9 +354,22 @@ export class ProjectSdkAuthService {
     }
     this.clearFailedSignins(projectId, email);
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
-    const sub = this.decodeJwtPayload(tokens.accessToken)?.sub;
+    const claims = this.decodeJwtPayload(tokens.accessToken);
+    const sub = claims?.sub;
     const userId: string | undefined = typeof sub === 'string' && sub ? sub : user?.id;
     const emailVerified = user?.emailVerified ?? false;
+
+    // #580: the password was right, but a project that requires email verification gives no
+    // session to an unconfirmed address. The session Keycloak just opened ends at once. Before
+    // the MFA branch, so no tokens are parked under a challenge either.
+    if (claimsCarryUnverifiedEmail(claims) && user?.emailVerified !== true) {
+      const cfg = await this.authConfig.getOrCreate(projectId);
+      if (cfg.requireEmailVerify !== false && this.holdsUnconfirmedSessions(projectId, 'sign-in')) {
+        await this.revokeRefreshToken(project.keycloakRealm, kcClientId, tokens.refreshToken);
+        throw this.emailNotConfirmed(HttpStatus.FORBIDDEN);
+      }
+    }
+
     const response = { ...tokens, userId, emailVerified };
     if (!userId) return { ...response, mfaEnrollmentRequired: false };
 
@@ -1786,7 +1810,44 @@ export class ProjectSdkAuthService {
   async refresh(projectId: string, refreshToken: string, clientId?: string) {
     const project = await this.getProject(projectId);
     const kcClientId = clientId || this.getRealmAnonClientId(project.keycloakRealm);
-    return this.refreshInRealm(project.keycloakRealm, kcClientId, refreshToken);
+    const tokens = await this.refreshInRealm(project.keycloakRealm, kcClientId, refreshToken);
+    // #580: a session opened before the project required verification (or before sign-in
+    // refused unconfirmed addresses) does not live on through refreshes. Keycloak writes the
+    // account's current state into the refreshed token, so a confirmed address passes here.
+    if (claimsCarryUnverifiedEmail(this.decodeJwtPayload(tokens.accessToken))) {
+      const cfg = await this.authConfig.getOrCreate(projectId);
+      if (cfg.requireEmailVerify !== false && this.holdsUnconfirmedSessions(projectId, 'refresh')) {
+        await this.revokeRefreshToken(project.keycloakRealm, kcClientId, tokens.refreshToken);
+        throw this.emailNotConfirmed(HttpStatus.UNAUTHORIZED);
+      }
+    }
+    return tokens;
+  }
+
+  /**
+   * #580: whether a project that requires email verification refuses a session to an unconfirmed
+   * address. `EMAIL_VERIFIED_TOKEN_CHECK=log` (the same switch as the API-key guard's check)
+   * admits it and logs; anything else refuses.
+   */
+  private holdsUnconfirmedSessions(projectId: string, where: string): boolean {
+    if (emailVerifiedTokenCheckMode(this.config?.get?.<string>(EMAIL_VERIFIED_TOKEN_CHECK_ENV)) === 'log') {
+      this.logger.warn(
+        `UNCONFIRMED EMAIL SESSION: project ${projectId} issued a session to an unconfirmed address on ${where} — allowed because ${EMAIL_VERIFIED_TOKEN_CHECK_ENV}=log`,
+      );
+      return false;
+    }
+    return true;
+  }
+
+  private emailNotConfirmed(status: HttpStatus.FORBIDDEN | HttpStatus.UNAUTHORIZED): HttpException {
+    return new HttpException(
+      {
+        statusCode: status,
+        code: 'email_not_confirmed',
+        message: 'Email not confirmed. Enter the code from the verification email (verify-email), then sign in again.',
+      },
+      status,
+    );
   }
 
   /**

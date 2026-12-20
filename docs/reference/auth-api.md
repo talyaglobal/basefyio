@@ -87,15 +87,14 @@ is run once. The token also carries `role`, `aal`, `app_metadata` and `user_meta
 Project settings that apply (defaults in brackets, changed under Authentication → Settings or
 `PUT /api/projects/:projectId/auth/config`): `allowSignup` [true] — otherwise 403
 `Self-signup is disabled for this project`; `minPasswordLength` [8 for new projects, 6 for older ones] — otherwise 400;
-`requireEmailVerify` [true] — a code valid for 24 hours is mailed and the response says
-`verificationRequired: true`. Usually it still carries tokens, with `emailVerified: false`.
-Until the address is confirmed those tokens work on the auth routes here (`verify-email`,
-`verify-email/resend`, `me`, `signout`, …) but are no signed-in user anywhere else: the REST
-API, storage, realtime and functions treat them as the anon key alone, and routes that need a
-signed-in user answer 403. After `verify-email`, sign in again (or refresh) for tokens that say
-`email_verified: true`. When the project's realm holds sign-in until the address is confirmed, it
-carries **no tokens**: `{ userId, emailVerified: false, verificationRequired: true }` — call
-`verify-email`, then `signin`. 409 `Email already registered`. With `allowSignup` off, the
+`requireEmailVerify` [true] — a code valid for 24 hours is mailed and the response carries
+**no tokens**: `{ userId, emailVerified: false, verificationRequired: true }`. No session starts
+until the address is confirmed: call `verify-email` (no token needed), then `signin`. Until then
+`signin` answers 403 `code: "email_not_confirmed"`, and a session opened earlier by an
+unconfirmed account is not refreshed (`refresh` answers 401 `code: "email_not_confirmed"`). A
+token for an unconfirmed address obtained any other way is no signed-in user: the REST API,
+storage, realtime and functions treat it as the anon key alone. With `requireEmailVerify` off,
+sign-up answers with tokens as before. 409 `Email already registered`. With `allowSignup` off, the
 identity server's own sign-up page is closed too.
 
 Sign-up input errors are 400 with `code: "validation_failed"` and `details.field` naming the
@@ -112,7 +111,8 @@ code has been sent" }`, so it does not reveal whether the address has an account
 IP, in an hour. Earlier codes stay valid until they expire.
 
 `POST signin` body: `{ email, password, totp?, captchaToken? }`. Wrong credentials: 401
-`Invalid email or password`. When brute-force protection has locked the account (Authentication
+`Invalid email or password`. A right password for an address that is not confirmed yet, on a
+project with `requireEmailVerify`: 403 `code: "email_not_confirmed"`, no tokens. When brute-force protection has locked the account (Authentication
 → Policies), the answer is 429 `Too many failed sign-in attempts. Try again in N seconds.` with
 `code: "too_many_attempts"` and a `Retry-After` header, even when the password is right. An
 address without an account gets the same 429 after as many failures, so the answer does not
