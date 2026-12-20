@@ -13,6 +13,7 @@ import {
   securityDefinerExposedRule,
   authPolicyFindings,
   securityDefinerViewRule,
+  securityDefinerViewChainRule,
   extensionRelationExposedRule,
   sortFindings,
   truncateIdent,
@@ -368,5 +369,48 @@ describe('extension_relation_exposed (#409, #408)', () => {
   it('reads only extension members and leaves PostGIS reference tables out', () => {
     expect(extensionRelationExposedRule.sql).toContain("d.deptype = 'e'");
     expect(extensionRelationExposedRule.sql).toContain("'spatial_ref_sys'");
+  });
+});
+
+describe('security_definer_view_chain (#608)', () => {
+  it('reports the outer view and puts the fix on each owner-rights view in the chain', () => {
+    const [f] = securityDefinerViewChainRule.map([
+      { schema: 'public', view: 'qa2_vv2', definer_views: ['public.qa2_v2', 'app.My View'], readers: ['anon', 'authenticated'], supports_invoker: true },
+    ]);
+    expect(f).toMatchObject({
+      id: 'security_definer_view_chain:public.qa2_vv2',
+      ruleId: 'security_definer_view_chain',
+      severity: 'error',
+      category: 'security',
+      entity: 'public.qa2_vv2',
+    });
+    expect(f.fixSql).toBe(
+      'ALTER VIEW public.qa2_v2 SET (security_invoker = true);\nALTER VIEW app."My View" SET (security_invoker = true);',
+    );
+    expect(f.detail).toContain('public.qa2_v2');
+    expect(f.detail).toContain('even if it was created with security_invoker = true');
+  });
+
+  it('is a warning for authenticated only, info when no API role can read it', () => {
+    const warn = securityDefinerViewChainRule.map([
+      { schema: 'public', view: 'v', definer_views: '{public.inner}', readers: '{authenticated}', supports_invoker: 't' },
+    ])[0];
+    const info = securityDefinerViewChainRule.map([
+      { schema: 'public', view: 'v', definer_views: ['public.inner'], readers: [], supports_invoker: true },
+    ])[0];
+    expect(warn.severity).toBe('warn');
+    expect(info.severity).toBe('info');
+  });
+
+  it('suggests revoking the API grants on a server without security_invoker', () => {
+    const [f] = securityDefinerViewChainRule.map([
+      { schema: 'public', view: 'v', definer_views: ['public.inner'], readers: ['anon'], supports_invoker: false },
+    ]);
+    expect(f.fixSql).toContain('REVOKE SELECT ON public.v FROM anon, authenticated;');
+  });
+
+  it('follows views through views and skips views that are already reported by the direct rule', () => {
+    expect(securityDefinerViewChainRule.sql).toContain('WITH RECURSIVE');
+    expect(securityDefinerViewChainRule.sql).toContain('WHERE v.oid NOT IN (SELECT oid FROM definer)');
   });
 });

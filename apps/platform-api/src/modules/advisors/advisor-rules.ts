@@ -529,6 +529,98 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
 };
 
 /**
+ * (8b) A view that reads a row-level-security table THROUGH another view that runs with its
+ * owner's rights (#608). The outer view can be created WITH (security_invoker = true) and still
+ * leak: the inner view reads the table as its owner, so the policies are skipped from there down.
+ * The direct rule above only lists views that touch the table themselves, so this outer view was
+ * never reported. Reported on the outer view, with the fix on each owner-rights view in the chain.
+ */
+export const securityDefinerViewChainRule: AdvisorRule = {
+  id: 'security_definer_view_chain',
+  category: 'security',
+  title: 'View reads row-level security through a view that bypasses it',
+  sql: `
+WITH RECURSIVE edges AS (
+  SELECT rw.ev_class AS view_oid, d.refobjid AS ref_oid
+  FROM pg_rewrite rw
+  JOIN pg_class vc ON vc.oid = rw.ev_class AND vc.relkind = 'v'
+  JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+    AND d.refclassid = 'pg_class'::regclass AND d.refobjid <> rw.ev_class
+  GROUP BY rw.ev_class, d.refobjid
+),
+definer AS (
+  SELECT v.oid FROM pg_class v
+  WHERE v.relkind = 'v'
+    AND NOT EXISTS (SELECT 1 FROM unnest(coalesce(v.reloptions, '{}'::text[])) o
+      WHERE lower(o) IN ('security_invoker=true', 'security_invoker=on', 'security_invoker=1', 'security_invoker=yes'))
+    AND EXISTS (SELECT 1 FROM edges e JOIN pg_class t ON t.oid = e.ref_oid
+      WHERE e.view_oid = v.oid AND t.relkind IN ('r', 'p') AND t.relrowsecurity)
+),
+chain(root, cur, depth) AS (
+  SELECT e.view_oid, e.ref_oid, 1 FROM edges e JOIN pg_class c ON c.oid = e.ref_oid AND c.relkind = 'v'
+  UNION
+  SELECT ch.root, e.ref_oid, ch.depth + 1 FROM chain ch
+  JOIN edges e ON e.view_oid = ch.cur
+  JOIN pg_class c ON c.oid = e.ref_oid AND c.relkind = 'v'
+  WHERE ch.depth < 8
+)
+SELECT vn.nspname AS schema, v.relname AS view,
+  array_agg(DISTINCT dn.nspname || '.' || dv.relname ORDER BY dn.nspname || '.' || dv.relname) AS definer_views,
+  coalesce((SELECT array_agg(DISTINCT r.rolname ORDER BY r.rolname) FROM pg_roles r
+     WHERE r.rolname IN ('anon', 'authenticated') AND has_table_privilege(r.oid, v.oid, 'SELECT')), '{}') AS readers,
+  current_setting('server_version_num')::int >= 150000 AS supports_invoker
+FROM chain ch
+JOIN pg_class v ON v.oid = ch.root
+JOIN pg_namespace vn ON vn.oid = v.relnamespace
+JOIN definer dd ON dd.oid = ch.cur
+JOIN pg_class dv ON dv.oid = dd.oid
+JOIN pg_namespace dn ON dn.oid = dv.relnamespace
+WHERE v.oid NOT IN (SELECT oid FROM definer)
+  AND ${userSchemaPredicate('vn')} AND v.relname NOT LIKE '\\_bf\\_%'
+  AND ${notExtensionMember('pg_class', 'v.oid')}
+GROUP BY vn.nspname, v.relname, v.oid
+ORDER BY 1, 2
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const view = str(r.view);
+      const inner = strArray(r.definer_views).filter(Boolean);
+      const readers = strArray(r.readers).filter(Boolean);
+      const supportsInvoker = r.supports_invoker === undefined ? true : bool(r.supports_invoker);
+      const anon = readers.includes('anon');
+      const signedIn = readers.includes('authenticated');
+      const quote = (qualifiedName: string) => {
+        const dot = qualifiedName.indexOf('.');
+        return qualified(qualifiedName.slice(0, dot), qualifiedName.slice(dot + 1));
+      };
+      return {
+        id: `security_definer_view_chain:${schema}.${view}`,
+        ruleId: 'security_definer_view_chain',
+        severity: anon ? 'error' : signedIn ? 'warn' : 'info',
+        category: 'security',
+        title: 'View reads row-level security through a view that bypasses it',
+        detail:
+          `${schema}.${view} reads ${inner.join(', ')}, which ${inner.length > 1 ? 'run' : 'runs'} with the owner's rights over a table that has row-level security, ` +
+          `so the policies are not applied to whoever reads ${schema}.${view}, even if it was created with security_invoker = true. ` +
+          (anon
+            ? "Anyone holding the project's public (anon) key can read every row of it through the data API."
+            : signedIn
+              ? 'Any signed-in user (the authenticated role) can read every row of it through the data API.'
+              : 'The API roles cannot read it today, but as soon as anon or authenticated is granted SELECT on it every row is readable through the data API.'),
+        entity: `${schema}.${view}`,
+        fixSql: supportsInvoker
+          ? inner.map((n) => `ALTER VIEW ${quote(n)} SET (security_invoker = true);`).join('\n')
+          : `-- This server is older than PostgreSQL 15 (no security_invoker); take the view away from the API roles:\n` +
+            `REVOKE SELECT ON ${qualified(schema, view)} FROM anon, authenticated;`,
+        docsHint:
+          'Every view in the chain needs security_invoker = true; fixing only the outer view does not apply the table\'s policies.',
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
+/**
  * (12) A table or view that an extension created in one of the project's schemas, readable by the
  * API roles (#409, #408). Extensions such as pg_stat_statements grant SELECT on their views to
  * PUBLIC, so anon and authenticated can read them through the data API like any table; the other
@@ -675,6 +767,7 @@ export const ADVISOR_RULES: readonly AdvisorRule[] = [
   rlsDisabledRule,
   rlsNoPolicyRule,
   securityDefinerViewRule,
+  securityDefinerViewChainRule,
   securityDefinerSearchPathRule,
   securityDefinerExposedRule,
   extensionRelationExposedRule,
