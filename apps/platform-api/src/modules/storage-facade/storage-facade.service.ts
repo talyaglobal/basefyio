@@ -33,6 +33,7 @@ import {
 import { removeSpooled, spoolStream } from '../storage/upload-spool';
 import { StorageFacadeError } from './storage-facade.errors';
 import {
+  CacheContext,
   StatLike,
   contentDisposition,
   fileObjectFromStat,
@@ -40,6 +41,7 @@ import {
   normaliseKey,
   objectInfo,
   parseRange,
+  responseCacheControl,
   syntheticObjectId,
   transformClaimFromOptions,
 } from './storage-facade.util';
@@ -781,14 +783,14 @@ export class StorageFacadeService {
    * cross-origin resource policy is set because helmet's default (same-origin)
    * stops an `<img>` on the customer's site from showing the file.
    */
-  pipeBytes(res: Response, source: ByteSource, key: string, download: string | true | undefined): void {
+  pipeBytes(res: Response, source: ByteSource, key: string, download: string | true | undefined, cache?: CacheContext): void {
     const { stream, stat, range } = source;
     const fileName = key.split('/').pop() || 'download';
     const served = servedAs(stat.metaData?.['content-type'] as string | undefined, download !== undefined);
     // setHeader, not res.set: Express's set() appends a charset to Content-Type.
     res.setHeader('Content-Type', served.contentType);
     const headers: Record<string, string | number> = {
-      'Cache-Control': (stat.metaData?.['cache-control'] as string | undefined) || 'no-cache',
+      'Cache-Control': responseCacheControl(stat.metaData?.['cache-control'] as string | undefined, cache),
       'Accept-Ranges': 'bytes',
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Content-Type-Options': 'nosniff',

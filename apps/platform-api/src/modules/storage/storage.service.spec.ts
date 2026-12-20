@@ -989,14 +989,14 @@ describe('getPresignedUrl', () => {
       url: 'https://files.example.com/signed',
       expiresIn: 600,
     });
-    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 600);
+    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 600, { 'response-cache-control': 'private, no-cache' });
     expect(client.presignedGetObject).not.toHaveBeenCalled();
   });
 
   it('defaults to one hour', async () => {
     const { svc, publicClient } = build();
     await expect(svc.getPresignedUrl('p1', undefined, 'docs', 'a.txt')).resolves.toMatchObject({ expiresIn: 3600 });
-    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 3600);
+    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 3600, { 'response-cache-control': 'private, no-cache' });
   });
 
   it('checks project access first', async () => {

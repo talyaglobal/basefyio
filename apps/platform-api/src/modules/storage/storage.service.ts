@@ -21,7 +21,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { QuotaService } from '../billing/quota.service';
 import { StorageCatalogService } from './storage-catalog.service';
 import { BucketLimitsService } from './bucket-limits.service';
-import { downloadOnlyHeaders, withoutAnonymousListing } from './storage-public-safety';
+import { downloadOnlyHeaders, signedCacheControl, withoutAnonymousListing } from './storage-public-safety';
 import { assertObjectPath, assertWritableObjectPath } from './object-path';
 import {
   PLATFORM_BUCKETS as PLATFORM_BUCKET_NAMES,
@@ -1267,7 +1267,10 @@ export class StorageService {
 
     // Important: generate the signed URL using the public endpoint client directly.
     // Rewriting host/port after signing can invalidate the signature in production.
-    const url = await this.publicClient.presignedGetObject(minioBucket, objectName, expiry);
+    // The store answers with `Cache-Control: private, max-age<=expiry` (#595).
+    const url = await this.publicClient.presignedGetObject(minioBucket, objectName, expiry, {
+      'response-cache-control': signedCacheControl(undefined, expiry),
+    });
 
     return { url, expiresIn: expiry };
   }
