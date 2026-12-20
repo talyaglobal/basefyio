@@ -1228,7 +1228,12 @@ export class SupabaseAuthCompatService {
     if (body.phone !== undefined) update.phoneNumber = body.phone ? String(body.phone) : '';
     if (Object.keys(update).length) await this.keycloak.updateRealmUser(realm, userId, update);
 
-    if (body.password) await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+    if (body.password) {
+      await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+      // #585: a password set by the service key ends every session the user had; the caller is
+      // not one of them, so none is kept.
+      await this.sdkAuth.endSessionsAfterCredentialChange(realm, userId);
+    }
     if (body.user_metadata || body.app_metadata) {
       await this.keycloak.setRealmUserMetadata(realm, userId, {
         user_metadata: body.user_metadata,
