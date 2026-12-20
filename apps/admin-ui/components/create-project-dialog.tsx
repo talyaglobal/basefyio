@@ -2919,7 +2919,7 @@ export function CreateProjectDialog({
             <form onSubmit={handleImport} className="flex shrink-0 flex-col mig:flex-1 mig:shrink" aria-label="Migration">
               <MigrationPanes
                 source={
-                  <section aria-labelledby="mig-source-h" className="space-y-3 rounded-lg border p-3.5">
+                  <section aria-labelledby="mig-source-h" className="space-y-3 rounded-lg border bg-card p-3.5 !shadow-none">
                     <div className="space-y-0.5">
                       <h3 id="mig-source-h" className="text-sm font-semibold">Source</h3>
                     </div>
@@ -4047,7 +4047,7 @@ export function CreateProjectDialog({
                   </div>
                 }
                 target={
-                  <section aria-labelledby="mig-target-h" className="space-y-4 rounded-lg border p-4">
+                  <section aria-labelledby="mig-target-h" className="space-y-4 rounded-lg border bg-card p-4 !shadow-none">
                     <div className="space-y-0.5">
                       <h3 id="mig-target-h" className="text-sm font-semibold">Target</h3>
                       <p className="text-xs text-muted-foreground">
