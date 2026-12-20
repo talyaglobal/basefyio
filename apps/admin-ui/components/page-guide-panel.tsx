@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageGuide } from '@/components/page-guide';
-import { GUIDE_DOCK_VAR, setGuideWidth, useGuidePanelOpen, useGuideWidth } from '@/lib/guide-panel';
+import { GUIDE_DOCK_VAR, GUIDE_PANEL_PX, setGuideWidth, useGuidePanelOpen, useGuideWidth } from '@/lib/guide-panel';
 
 /** The closed-rail entry: "Guide" written vertically above the "AI" one, in the same strip. */
 export function GuideRailButton() {
@@ -102,7 +102,7 @@ export function PageGuidePanel() {
           handle.addEventListener('pointermove', move);
           handle.addEventListener('pointerup', up);
         }}
-        onDoubleClick={() => setGuideWidth(320)}
+        onDoubleClick={() => setGuideWidth(GUIDE_PANEL_PX)}
       />
       <div className="flex shrink-0 items-center gap-2.5 border-b px-3 py-2.5">
         <div className="flex h-6 w-6 items-center justify-center rounded-md border bg-muted">

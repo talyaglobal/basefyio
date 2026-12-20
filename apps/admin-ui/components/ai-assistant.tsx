@@ -19,6 +19,7 @@ import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
 import { GuideRailButton, GuideHeaderButton } from '@/components/page-guide-panel';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { closeGuidePanel, GUIDE_OPENED_EVENT, guidePanelOpenNow, PANEL_WIDTH_EVENT } from '@/lib/guide-panel';
 import {
   grantsPublicWrite,
   isReadStatement,
@@ -207,10 +208,28 @@ export function AiAssistant() {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     // With no saved choice the panel starts open only where it leaves the page room (it docks beside the page from md up).
-    return (localStorage.getItem('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth))) === 'true';
+    return (localStorage.getItem('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth) && !guidePanelOpenNow())) === 'true';
   });
   const openRef = useRef(open);
   openRef.current = open;
+
+  // The guide and this panel share one slot: when the guide opens, this one closes; the width is shared too.
+  useEffect(() => {
+    const onGuideOpened = () => {
+      setOpen(false);
+      localStorage.setItem('basefyio_ai_open', 'false');
+    };
+    const onWidth = () => {
+      const w = parseInt(localStorage.getItem('basefyio_ai_width') || '', 10);
+      if (Number.isFinite(w)) setSidebarWidth(Math.min(Math.max(w, 280), 760));
+    };
+    window.addEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
+    window.addEventListener(PANEL_WIDTH_EVENT, onWidth);
+    return () => {
+      window.removeEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
+      window.removeEventListener(PANEL_WIDTH_EVENT, onWidth);
+    };
+  }, []);
 
   // ── Resizable width ──────────────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
@@ -736,6 +755,7 @@ export function AiAssistant() {
       if (!msg) return;
       setOpen(true);
       localStorage.setItem('basefyio_ai_open', 'true');
+      closeGuidePanel();
       const m = detail.mode;
       if (m === 'ask' || m === 'plan' || m === 'agent') {
         setMode(m);
@@ -803,7 +823,10 @@ export function AiAssistant() {
   const hasProject = !!context.projectId;
 
   const toggle = () => {
-    setOpen((o) => { const n = !o; localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false'); return n; });
+    const n = !open;
+    setOpen(n);
+    localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false');
+    if (n) closeGuidePanel();
   };
 
   // ── Closed state ──────────────────────────────────────────────────────────

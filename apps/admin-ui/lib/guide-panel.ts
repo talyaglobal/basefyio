@@ -8,10 +8,11 @@ import { useSyncExternalStore } from 'react';
  */
 export const GUIDE_PANEL_KEY = 'basefyio_guide_panel_open';
 export const GUIDE_DOCK_VAR = '--guide-dock-w';
-export const GUIDE_PANEL_PX = 320;
-export const GUIDE_WIDTH_KEY = 'basefyio_guide_panel_w';
+export const GUIDE_PANEL_PX = 380;
+/** The same key as the AI panel: whichever panel is open has the width you last dragged it to. */
+export const GUIDE_WIDTH_KEY = 'basefyio_ai_width';
 export const GUIDE_MIN_PX = 280;
-export const GUIDE_MAX_PX = 720;
+export const GUIDE_MAX_PX = 760;
 
 export function clampGuideWidth(px: number): number {
   const max = Math.min(GUIDE_MAX_PX, Math.max(GUIDE_MIN_PX, Math.floor(window.innerWidth * 0.5)));
@@ -46,6 +47,7 @@ export function setGuideWidth(px: number, persist = true) {
     }
   }
   widthListeners.forEach((l) => l());
+  window.dispatchEvent(new Event(PANEL_WIDTH_EVENT));
 }
 
 export function useGuideWidth(): number {
@@ -66,6 +68,8 @@ let current: boolean | null = null;
 
 function initial(): boolean {
   try {
+    // The AI panel and the guide share one slot: an AI panel the user left open wins.
+    if (window.localStorage.getItem('basefyio_ai_open') === 'true') return false;
     const saved = window.localStorage.getItem(GUIDE_PANEL_KEY);
     if (saved === 'true') return true;
     if (saved === 'false') return false;
@@ -73,6 +77,19 @@ function initial(): boolean {
     // No storage: fall through to the default.
   }
   return window.innerWidth >= 1440;
+}
+
+/** Whether the guide is open right now (read once at start by the AI panel, to leave the slot to it). */
+export function guidePanelOpenNow(): boolean {
+  return read();
+}
+
+export const GUIDE_OPENED_EVENT = 'basefyio:guide-opened';
+export const PANEL_WIDTH_EVENT = 'basefyio:panel-width';
+
+/** The AI panel opened: the guide gives the slot up. */
+export function closeGuidePanel() {
+  if (read()) setGuidePanelOpen(false);
 }
 
 function read(): boolean {
@@ -88,6 +105,8 @@ export function setGuidePanelOpen(next: boolean) {
     // Private mode or a full quota: the choice is not remembered.
   }
   listeners.forEach((l) => l());
+  // The guide and the AI panel share one slot: opening the guide closes the AI panel.
+  if (next) window.dispatchEvent(new Event(GUIDE_OPENED_EVENT));
 }
 
 function subscribe(l: () => void) {
