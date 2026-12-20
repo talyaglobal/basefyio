@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
-import { conflictMessage, conflictingFields } from './project-update-conflict';
+import { BadRequestException } from '@nestjs/common';
+import { conflictMessage, conflictingFields, parseUpdatePrecondition } from './project-update-conflict';
 
 /** Two tabs saving the project settings (#73): a stale form is refused with 409 instead of silently winning. */
 
@@ -91,5 +92,63 @@ describe('conflictingFields', () => {
     expect(conflictMessage(out)).toBe(
       'The project name and folder were changed in another tab or by someone else since you opened this page. Refresh to see the latest values, then save again.',
     );
+  });
+});
+
+describe('ProjectsService.update, updatedAt / If-Match precondition (#590)', () => {
+  const U0 = new Date('2026-12-20T10:00:00.000Z');
+  const U1 = new Date('2026-12-20T10:05:00.000Z');
+  const row = (updatedAt: Date) => ({ ...ROW, updatedAt });
+
+  it('saves when the client holds the current updatedAt', async () => {
+    const { svc, prisma } = build(row(U0));
+    prisma.project.updateMany = jest.fn(async () => ({ count: 1 }));
+    prisma.project.findUniqueOrThrow = jest.fn(async () => ({ ...ROW, updatedAt: U1, name: 'New' }));
+    await svc.update('p1', 'u1', { description: 'x' }, parseUpdatePrecondition({ bodyUpdatedAt: U0.toISOString() }));
+    expect(prisma.project.updateMany.mock.calls[0][0].where).toEqual({ id: 'p1', updatedAt: U0 });
+  });
+
+  it('refuses a stale updatedAt with 409 and a clear message, and writes nothing', async () => {
+    const { svc, prisma } = build(row(U1));
+    const err: any = await svc
+      .update('p1', 'u1', { description: 'y' }, parseUpdatePrecondition({ bodyUpdatedAt: U0.toISOString() }))
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(ConflictException);
+    expect(err.getResponse()).toMatchObject({ code: 'PROJECT_STALE_VERSION', updatedAt: U1.toISOString() });
+    expect(err.getResponse().message).toContain('Reload');
+    expect(prisma.project.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a stale If-Match (quoted or weak) and a stale If-Unmodified-Since', async () => {
+    for (const pre of [
+      parseUpdatePrecondition({ ifMatch: `"${U0.toISOString()}"` }),
+      parseUpdatePrecondition({ ifMatch: `W/"${U0.toISOString()}"` }),
+      parseUpdatePrecondition({ ifUnmodifiedSince: U0.toUTCString() }),
+    ]) {
+      const { svc } = build(row(U1));
+      await expect(svc.update('p1', 'u1', { description: 'y' }, pre)).rejects.toBeInstanceOf(ConflictException);
+    }
+  });
+
+  it('turns a lost race at write time into the same 409', async () => {
+    const { svc, prisma } = build(row(U0));
+    prisma.project.updateMany = jest.fn(async () => ({ count: 0 }));
+    prisma.project.findUnique = jest.fn(async () => ({ updatedAt: U1 }));
+    await expect(
+      svc.update('p1', 'u1', { description: 'y' }, parseUpdatePrecondition({ ifMatch: U0.toISOString() })),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('keeps old clients working: no header and no updatedAt saves as before', async () => {
+    for (const pre of [parseUpdatePrecondition({}), parseUpdatePrecondition({ ifMatch: '*' })]) {
+      const { svc, prisma } = build(row(U1));
+      await svc.update('p1', 'u1', { description: 'y' }, pre);
+      expect(prisma.project.update).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it('answers 400 for a value that is not a date', () => {
+    expect(() => parseUpdatePrecondition({ ifMatch: 'abc' })).toThrow(BadRequestException);
+    expect(() => parseUpdatePrecondition({ bodyUpdatedAt: 5 })).toThrow(BadRequestException);
   });
 });

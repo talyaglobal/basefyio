@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Controller,
   Get,
+  Headers,
   Post,
   HttpCode,
   Header,
@@ -39,6 +40,7 @@ import {
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
 import { ProjectActivityService } from './project-activity.service';
+import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
 
 @Controller('projects')
@@ -497,10 +499,16 @@ export class ProjectsController {
       description?: string;
       /** The form's loaded values; a sent field that changed since is refused with 409 (#73). */
       base?: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null };
+      /** The project's `updatedAt` the client loaded; a newer one on the server is refused with 409 (#590). */
+      updatedAt?: string;
     },
     @CurrentUser() user: JwtPayload,
+    @Headers('if-match') ifMatch?: string,
+    @Headers('if-unmodified-since') ifUnmodifiedSince?: string,
   ) {
-    return this.projectsService.update(id, user.sub, body);
+    const { updatedAt, ...fields } = body ?? {};
+    const precondition = parseUpdatePrecondition({ bodyUpdatedAt: updatedAt, ifMatch, ifUnmodifiedSince });
+    return this.projectsService.update(id, user.sub, fields, precondition);
   }
 
   @JwtOnly()

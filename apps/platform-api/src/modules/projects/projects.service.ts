@@ -14,7 +14,14 @@ import {
 } from '@nestjs/common';
 import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
 import { roleTimeoutStatements } from './role-timeouts';
-import { conflictingFields, conflictMessage, type ProjectUpdateBase } from './project-update-conflict';
+import {
+  conflictingFields,
+  conflictMessage,
+  isStaleVersion,
+  staleVersionError,
+  type ProjectUpdateBase,
+  type UpdatePrecondition,
+} from './project-update-conflict';
 import { isProjectHeld } from '../../common/project-hold';
 import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
 import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
@@ -1698,12 +1705,17 @@ export class ProjectsService implements OnApplicationBootstrap {
     id: string,
     userId: string,
     data: { folderId?: string | null; tags?: string[]; name?: string; description?: string; base?: ProjectUpdateBase },
+    precondition: UpdatePrecondition = {},
   ) {
     const project = await this.prisma.project.findFirst({
       where: { id, status: { not: 'DELETED' } },
     });
     if (!project) throw new NotFoundException('Project not found');
     await this.assertTeamMember(project.teamId, userId);
+
+    // Whole-record check for clients that sent the updatedAt they loaded (#590); none sent: unchanged behaviour.
+    const guarded = !!(precondition.version || precondition.unmodifiedSince);
+    if (guarded && isStaleVersion(project.updatedAt, precondition)) throw staleVersionError(project.updatedAt);
 
     // A stale form (another tab, another member) must not silently overwrite a newer save (#73). Only when the
     // client says what it loaded (`base`); without it the save goes through as before.
@@ -1797,7 +1809,18 @@ export class ProjectsService implements OnApplicationBootstrap {
         : [];
 
     const [updatedProject] = await this.prisma.$transaction(async (tx) => {
-      const p = await tx.project.update({ where: { id }, data: updateData });
+      let p;
+      if (guarded) {
+        // The check above can lose a race: only write when the row still carries the version that was checked.
+        const done = await tx.project.updateMany({ where: { id, updatedAt: project.updatedAt }, data: updateData });
+        if (done.count === 0) {
+          const now = await tx.project.findUnique({ where: { id }, select: { updatedAt: true } });
+          throw staleVersionError(now?.updatedAt ?? project.updatedAt);
+        }
+        p = await tx.project.findUniqueOrThrow({ where: { id } });
+      } else {
+        p = await tx.project.update({ where: { id }, data: updateData });
+      }
 
       if (data.tags !== undefined) {
         await tx.projectTagAssignment.deleteMany({ where: { projectId: id } });
