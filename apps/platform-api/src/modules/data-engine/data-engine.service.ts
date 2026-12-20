@@ -531,7 +531,7 @@ export class DataEngineService implements OnModuleInit {
     const documents = await countDocuments();
     if (documents > 0) {
       throw new ConflictException(
-        `Entity "${entityName}" still holds ${documents} document(s). Purge them first (DELETE data/:entity/:id?purge=true), then delete the entity.`,
+        `Entity "${entityName}" still holds ${documents} document(s). Purge them first (DELETE data/:entity/:id?purge=true; list them with GET data/:entity?includeSoftDeleted=true), or delete the entity with ?purgeDeleted=true to remove its soft-deleted documents with it.`,
       );
     }
     await this.prisma.$transaction(async (tx) => {

@@ -199,14 +199,44 @@ export class DataEngineController {
     return this.dataEngine.addEntityFields(projectId, entity, body?.fields, user?.sub);
   }
 
-  /** Delete an empty entity (409 while it holds documents, soft-deleted ones included). */
+  /**
+   * Delete an empty entity (409 while it holds documents, soft-deleted ones included).
+   * `?purgeDeleted=true` first removes the entity's soft-deleted documents for good, so an entity that
+   * only holds deleted documents can go; it never touches a live document (409 stays when one exists).
+   */
   @PlanGate('db_write')
   @Delete('entities/:entity')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteEntity(@Param('projectId') projectId: string, @Param('entity') entity: string) {
+  async deleteEntity(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Query('purgeDeleted') purgeDeletedRaw?: string,
+  ) {
     this.assertEngineAvailable();
+    if (purgeDeletedRaw !== undefined && purgeDeletedRaw !== 'true' && purgeDeletedRaw !== 'false') {
+      throw new BadRequestException('purgeDeleted must be "true" or "false"');
+    }
+    const col = await this.collection(projectId, entity);
+    if (purgeDeletedRaw === 'true') {
+      if (typeof col.purge !== 'function') {
+        throw new NotImplementedException('This data engine provider cannot purge documents');
+      }
+      // Live documents are never purged here; the 409 below names them.
+      if ((await col.count()) === 0) {
+        try {
+          // Each pass removes what it read, so the next read starts from the top again.
+          for (let pass = 0; pass < 200; pass++) {
+            const page = await col.query({ entity, limit: 500, includeSoftDeleted: true });
+            const docs: any[] = Array.isArray(page?.data) ? page.data : [];
+            if (docs.length === 0) break;
+            for (const doc of docs) await col.purge(String(doc._id));
+          }
+        } catch (err) {
+          throw toHttpError(err);
+        }
+      }
+    }
     await this.dataEngine.deleteEntityDefinition(projectId, entity, async () => {
-      const col = await this.collection(projectId, entity);
       const page = await col.query({ entity, limit: 1, includeSoftDeleted: true });
       return page.total;
     });
@@ -330,6 +360,8 @@ export class DataEngineController {
     @Query('includeSoftDeleted') includeSoftDeletedRaw?: string,
     @Query('cursor') cursorRaw?: string,
     @Query('fields') fieldsRaw?: string,
+    // The name people try first; same switch as includeSoftDeleted.
+    @Query('includeDeleted') includeDeletedRaw?: string,
   ) {
     this.assertEngineAvailable();
 
@@ -349,7 +381,7 @@ export class DataEngineController {
         limit,
         offset,
         // Soft-deleted documents are listed only when asked for (they can be restored).
-        includeSoftDeleted: includeSoftDeletedRaw === 'true',
+        includeSoftDeleted: includeSoftDeletedRaw === 'true' || includeDeletedRaw === 'true',
       });
     } catch (err: any) {
       throw toHttpError(err, 'query');

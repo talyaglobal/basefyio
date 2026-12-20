@@ -321,3 +321,49 @@ describe('DataEngineController projection, count, bulk delete, entity update (#1
     expect(upd).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('DataEngineController soft-deleted documents (#581)', () => {
+  it('lists soft-deleted documents with includeDeleted=true as well as includeSoftDeleted=true', async () => {
+    const query = jest.fn().mockResolvedValue({ data: [], total: 0 });
+    const { ctrl } = build({ query });
+    await ctrl.listRecords('p', 'note', undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'true');
+    expect(query.mock.calls[0][0].includeSoftDeleted).toBe(true);
+    await ctrl.listRecords('p', 'note', undefined, undefined, undefined, undefined, 'true');
+    expect(query.mock.calls[1][0].includeSoftDeleted).toBe(true);
+    await ctrl.listRecords('p', 'note');
+    expect(query.mock.calls[2][0].includeSoftDeleted).toBe(false);
+  });
+
+  it('deleteEntity?purgeDeleted=true purges the soft-deleted documents, then deletes the entity', async () => {
+    let left = [{ _id: 'a' }, { _id: 'b' }, { _id: 'c' }];
+    const purge = jest.fn(async (id: string) => {
+      left = left.filter((d) => d._id !== id);
+    });
+    const query = jest.fn(async () => ({ data: [...left], total: left.length }));
+    const { ctrl, svc } = build({ query, purge, count: jest.fn().mockResolvedValue(0) });
+    const del = jest.fn();
+    (svc as any).deleteEntityDefinition = async (_p: string, _e: string, count: () => Promise<number>) => {
+      if ((await count()) > 0) throw new ConflictException('still holds documents');
+      del();
+    };
+    await ctrl.deleteEntity('p', 'note', 'true');
+    expect(purge.mock.calls.map((c) => c[0])).toEqual(['a', 'b', 'c']);
+    expect(del).toHaveBeenCalledTimes(1);
+  });
+
+  it('never purges when a live document exists: the entity stays and the answer is 409', async () => {
+    const purge = jest.fn();
+    const query = jest.fn().mockResolvedValue({ data: [{ _id: 'live' }], total: 1 });
+    const { ctrl, svc } = build({ query, purge, count: jest.fn().mockResolvedValue(1) });
+    (svc as any).deleteEntityDefinition = async (_p: string, _e: string, count: () => Promise<number>) => {
+      if ((await count()) > 0) throw new ConflictException('still holds documents');
+    };
+    await expect(ctrl.deleteEntity('p', 'note', 'true')).rejects.toBeInstanceOf(ConflictException);
+    expect(purge).not.toHaveBeenCalled();
+  });
+
+  it('rejects a purgeDeleted value that is not true or false', async () => {
+    const { ctrl } = build({});
+    await expect(ctrl.deleteEntity('p', 'note', 'yes')).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
