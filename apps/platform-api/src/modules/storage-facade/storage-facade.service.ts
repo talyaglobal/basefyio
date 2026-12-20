@@ -19,6 +19,7 @@ import {
   objectMetadata,
 } from '../storage/storage-catalog.sql';
 import { StorageService } from '../storage/storage.service';
+import { STRICT_NAME_RULE, hasReservedNameChar, strictObjectNames } from '../storage/object-path';
 import { BucketLimitsService } from '../storage/bucket-limits.service';
 import {
   BucketLimitExceededError,
@@ -238,6 +239,8 @@ export class StorageFacadeService {
     opts: UploadOptions,
   ): Promise<{ Id: string; Key: string }> {
     this.refuseAnonWriter(project, who);
+    // Off unless STORAGE_STRICT_OBJECT_NAMES=1: existing clients may write these characters (#602).
+    if (strictObjectNames() && hasReservedNameChar(key)) throw StorageFacadeError.invalid(`Invalid object name. ${STRICT_NAME_RULE}.`);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const { limits, violation } = await this.limits.check(project.id, bucket, {
       size: Buffer.isBuffer(input.body) ? input.body.length : input.size,

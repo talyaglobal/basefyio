@@ -15,4 +15,11 @@ describe('checkRename (feedback #89)', () => {
     const clash = checkRename('docs/a.pdf', 'b.pdf', ['docs/a.pdf', 'docs/b.pdf']);
     expect(clash).toMatchObject({ ok: false });
   });
+
+  it('rejects ? # < > : * | \\ and control characters (#602)', () => {
+    for (const bad of ['bad?<>.png', 'a#b.png', 'a:b.png', 'a*b.png', 'a|b.png', 'a\\b.png', 'a\u0007b.png']) {
+      expect(checkRename('a.pdf', bad, [])).toMatchObject({ ok: false });
+    }
+    expect(checkRename('a.pdf', 'ok name (1).pdf', [])).toMatchObject({ ok: true });
+  });
 });

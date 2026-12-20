@@ -25,13 +25,39 @@ export function isSafeObjectPath(p: unknown): boolean {
   return !clean.split(/[/\\]/).some((s) => s.trim() === '..' || s.trim() === '.');
 }
 
-/** A path a new object may be written to: {@link isSafeObjectPath} and no backslash at all. */
+/**
+ * Characters that break URLs, shells, HTML or Windows file names: ? # < > : * | \\ and control characters (#602).
+ * Refused in the names of NEW objects only when STORAGE_STRICT_OBJECT_NAMES=1: keys holding them may exist and
+ * customers' own clients may write them, so the rule is off by default. Reading, moving or deleting an existing
+ * key is never affected (see {@link isSafeObjectPath}).
+ */
+// eslint-disable-next-line no-control-regex
+const RESERVED_NAME_CHARS = /[?#<>:*|\\\u0000-\u001f\u007f]/;
+
+export const STRICT_NAME_RULE = 'An object name must not contain any of ? # < > : * | \\ or control characters';
+
+export function strictObjectNames(): boolean {
+  return process.env.STORAGE_STRICT_OBJECT_NAMES === '1';
+}
+
+/** True when `p` (slashes aside) holds a reserved character. */
+export function hasReservedNameChar(p: unknown): boolean {
+  return typeof p === 'string' && RESERVED_NAME_CHARS.test(p);
+}
+
+/** The rule text a refusal states: the base rule, plus the name rule when it is switched on. */
+export function objectPathRule(): string {
+  return strictObjectNames() ? `${OBJECT_PATH_RULE}. ${STRICT_NAME_RULE}` : OBJECT_PATH_RULE;
+}
+
+/** A path a new object may be written to: {@link isSafeObjectPath}, no backslash, and (when switched on) no reserved character. */
 export function isWritableObjectPath(p: unknown): boolean {
-  return isSafeObjectPath(p) && !(p as string).includes('\\');
+  if (!isSafeObjectPath(p) || (p as string).includes('\\')) return false;
+  return !(strictObjectNames() && hasReservedNameChar(p));
 }
 
 function refuse(what: string): never {
-  throw new BadRequestException(`Invalid ${what}. ${OBJECT_PATH_RULE}.`);
+  throw new BadRequestException(`Invalid ${what}. ${objectPathRule()}.`);
 }
 
 /** Throws a 400 naming the rule unless `p` may name an existing object. */

@@ -52,7 +52,7 @@ import {
 } from '../../common/decorators/current-user.decorator';
 import { BucketLimitInputError, BucketLimitsPatch, contentViolation, formatBytes, hasLimits, parseBucketBody } from './bucket-limits';
 import { BucketLimitsService, violationException } from './bucket-limits.service';
-import { OBJECT_PATH_RULE, assertObjectPath, assertWritableObjectPath, isSafeObjectPath, isWritableObjectPath } from './object-path';
+import { OBJECT_PATH_RULE, objectPathRule, assertObjectPath, assertWritableObjectPath, isSafeObjectPath, isWritableObjectPath } from './object-path';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -577,7 +577,7 @@ export class StorageController {
     const objectPath = filePath || file.originalname;
     if (!isWritableObjectPath(objectPath)) {
       await removeSpooled(file.path);
-      throw new BadRequestException(`Invalid object path. ${OBJECT_PATH_RULE}.`);
+      throw new BadRequestException(`Invalid object path. ${objectPathRule()}.`);
     }
     const caller = storageCaller(req);
     try {
