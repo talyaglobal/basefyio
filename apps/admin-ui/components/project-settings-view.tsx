@@ -34,6 +34,8 @@ import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRightLeft, Check, Download, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { formatDateTime } from '@/lib/format';
+import { AI_PLAN_REQUIRED } from '@/lib/ai-availability';
+import { planNeededFor, planRowCeiling } from '@/lib/page-size';
 
 const settingsFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(200, 'Name is too long'),
@@ -328,6 +330,7 @@ export function ProjectSettingsView() {
 
       <MaxRowsCard
         projectId={project.id}
+        teamId={project.teamId}
         current={project.maxRowsPerTable ?? 1000}
         onSaved={() => { void refreshProject?.(); }}
       />
@@ -665,30 +668,49 @@ function DataAccessCard({
 
 function MaxRowsCard({
   projectId,
+  teamId,
   current,
   onSaved,
 }: {
   projectId: string;
+  teamId?: string;
   current: number;
   onSaved: () => void;
 }) {
   const [value, setValue] = useState(String(current));
   const [saving, setSaving] = useState(false);
+  // Sizes above the plan's ceiling are listed but locked, with the plan they need (feedback #588).
+  const [ceiling, setCeiling] = useState<number | null>(null);
 
   useEffect(() => {
     setValue(String(current));
   }, [current]);
+
+  useEffect(() => {
+    if (!teamId) return;
+    let alive = true;
+    api.billing
+      .subscription(teamId)
+      .then((s: any) => {
+        const plan = s?.plan;
+        if (alive) setCeiling(planRowCeiling(plan?.name, plan?.features?.enterprise === true));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [teamId]);
 
   async function save(next: string) {
     const n = Number(next);
     setSaving(true);
     try {
       await api.projects.setMaxRowsPerTable(projectId, n);
-      toast.success(`Row limit set to ${n.toLocaleString('en-US')} per table`);
+      toast.success(`Page size set to ${n.toLocaleString('en-US')} rows per page`);
       onSaved();
     } catch (err: any) {
       // Plan-gated failures come back as a clear "upgrade your plan" message.
-      toast.error(err.message || 'Failed to update row limit');
+      toast.error(err.message || 'Failed to update the page size');
       setValue(String(current));
     } finally {
       setSaving(false);
@@ -700,7 +722,8 @@ function MaxRowsCard({
       <div>
         <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Rows3} tone="brand" size="sm" />Data editor page size</h2>
         <p className="text-sm text-muted-foreground">
-          The most rows the Data editor loads in one page. It does not limit how many rows a table
+          The largest page the Data editor can load. The editor starts at 50 rows per page and lets
+          you pick any size up to this setting from the footer. It does not limit how many rows a table
           can hold, and the REST API keeps its own ceiling of 1,000 rows per request. Larger pages
           are available on paid plans: Free up to 1,000, Pro up to 10,000, Business up to 100,000.
         </p>
@@ -714,13 +737,14 @@ function MaxRowsCard({
           }}
           disabled={saving}
         >
-          <SelectTrigger aria-label="Data editor page size" className="w-48">
+          <SelectTrigger aria-label="Data editor page size" className="w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {ROW_LIMIT_OPTIONS.map((n) => (
-              <SelectItem key={n} value={String(n)}>
-                {n.toLocaleString('en-US')} rows
+              <SelectItem key={n} value={String(n)} disabled={ceiling !== null && n > ceiling}>
+                {n.toLocaleString('en-US')} rows per page
+                {ceiling !== null && n > ceiling ? ` (needs ${planNeededFor(n)})` : ''}
               </SelectItem>
             ))}
           </SelectContent>
@@ -1039,10 +1063,16 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [usage, setUsage] = useState<AiUsageSummary | null>(null);
+  // The platform assistant (and its monthly quota) exists on Pro and above only (feedback #601).
+  const [planBlocked, setPlanBlocked] = useState(false);
 
   useEffect(() => {
     // Only shown while metering is on; a failure just hides the line.
     api.ai.getUsage(projectId).then(setUsage).catch(() => setUsage(null));
+    api.ai
+      .availability(projectId)
+      .then((a) => setPlanBlocked(!a.available && a.code === AI_PLAN_REQUIRED))
+      .catch(() => setPlanBlocked(false));
   }, [projectId]);
 
   const load = useCallback(async () => {
@@ -1186,7 +1216,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
           </span>
         )}
       </div>
-      {usage?.enabled && !config?.configured && (
+      {usage?.enabled && !config?.configured && !planBlocked && (
         <p className="text-sm text-muted-foreground" data-testid="ai-platform-usage">
           Platform AI this month ({usage.month}): ${usage.billedUsd.toFixed(2)} of ${usage.capUsd.toFixed(2)} used across{' '}
           {usage.calls} {usage.calls === 1 ? 'call' : 'calls'}. At the limit the assistant stops until next month; add your

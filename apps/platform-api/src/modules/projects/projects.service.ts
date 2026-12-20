@@ -2707,7 +2707,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const project = await this.findOne(projectId, userId);
     const ALLOWED = [1000, 10000, 100000];
     if (!ALLOWED.includes(value)) {
-      throw new BadRequestException('Row limit must be 1,000, 10,000, or 100,000');
+      throw new BadRequestException('Page size must be 1,000, 10,000, or 100,000 rows');
     }
     const sub = await this.prisma.subscription.findUnique({
       where: { teamId: project.teamId },
@@ -2719,7 +2719,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     const ceiling = ProjectsService.ROW_LIMIT_CEILINGS[planName] ?? 1000;
     if (value > ceiling) {
       throw new ForbiddenException(
-        `Your current plan allows up to ${ceiling.toLocaleString()} rows per table. ` +
+        `Your current plan allows up to ${ceiling.toLocaleString()} rows per page. ` +
           `Upgrade your plan to raise this limit.`,
       );
     }
