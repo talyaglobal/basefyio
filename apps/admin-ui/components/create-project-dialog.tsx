@@ -58,6 +58,7 @@ import {
   type FirestoreValidateResult,
   type PostgresValidateResult,
   type MongoValidateResult,
+  type CouchbaseValidateResult,
   type MysqlValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
@@ -141,6 +142,19 @@ import {
   type MongoForm,
 } from '@/lib/mongodb-migration';
 import {
+  EMPTY_COUCHBASE_FORM,
+  couchbaseConnectionDisplay,
+  couchbaseConnectionInput,
+  couchbaseConnectionProblem,
+  couchbaseConnectionSecrets,
+  couchbaseImportBody,
+  couchbasePlanLines,
+  couchbaseResultLines,
+  couchbaseValidationLines,
+  type CouchbaseForm,
+} from '@/lib/couchbase-migration';
+import { CouchbaseConnectionForm } from '@/components/couchbase-connection-form';
+import {
   EMPTY_MYSQL_FORM,
   mysqlConnectionDisplay,
   mysqlConnectionInput,
@@ -193,10 +207,11 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'firestore', name: 'Firestore', hint: 'Service account key file: collections and subcollections', kind: 'document', available: true },
   // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
-  // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB, MIGRATION_SOURCE_MYSQL); until then
+  // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB, MIGRATION_SOURCE_MYSQL,
+  // MIGRATION_SOURCE_COUCHBASE); until then
   // each stays in the "soon" line.
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
-  { id: 'couchbase', name: 'Couchbase', hint: 'Connection string and credentials of a Couchbase cluster', kind: 'document', available: false },
+  { id: 'couchbase', name: 'Couchbase', hint: 'Connection string, bucket and login: scopes and collections', kind: 'document', available: false },
   { id: 'mysql', name: 'MySQL', hint: 'MySQL, MariaDB or PlanetScale: tables, keys and indexes', kind: 'relational', available: false },
 ];
 /** The source chosen when the screen opens. */
@@ -516,6 +531,7 @@ export function CreateProjectDialog({
   const isPostgres = migrationSource === 'postgresql';
   const isMongo = migrationSource === 'mongodb';
   const isMysql = migrationSource === 'mysql';
+  const isCouchbase = migrationSource === 'couchbase';
   // A PostgreSQL or MySQL source is always a direct connection, so the schema copy (indexes, foreign keys) always applies.
   const passwordGiven = isPostgres || isMysql || !!databasePassword.trim();
   // A sync copies rows only, so the choice does not apply to it.
@@ -593,6 +609,13 @@ export function CreateProjectDialog({
   const [mysqlSource, setMysqlSource] = useState<MysqlValidateResult | null>(null);
   const mysqlTrustLoggedRef = useRef(false);
   const mysqlProblem = mysqlConnectionProblem(mysqlForm);
+  /** Whether the server offers Couchbase to this team; it is not selectable while this is false. */
+  const [couchbaseAvailable, setCouchbaseAvailable] = useState(false);
+  /** The Couchbase connection as typed: in memory only, never stored, cleared with the other source credentials. */
+  const [couchbaseForm, setCouchbaseForm] = useState<CouchbaseForm>(EMPTY_COUCHBASE_FORM);
+  const [couchbaseSource, setCouchbaseSource] = useState<CouchbaseValidateResult | null>(null);
+  const couchbaseTrustLoggedRef = useRef(false);
+  const couchbaseProblem = couchbaseConnectionProblem(couchbaseForm);
   const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
@@ -612,6 +635,7 @@ export function CreateProjectDialog({
     ...connectionSecrets(pgForm),
     ...mongoConnectionSecrets(mongoForm),
     ...mysqlConnectionSecrets(mysqlForm),
+    ...couchbaseConnectionSecrets(couchbaseForm),
   ];
   const [importPercent, setImportPercent] = useState(0);
   const importStartRef = useRef<number>(0);
@@ -679,6 +703,7 @@ export function CreateProjectDialog({
     setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
     setMongoForm((f) => ({ ...f, connectionString: '' }));
     setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
+    setCouchbaseForm((f) => ({ ...f, password: '' }));
     if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
   }, []);
@@ -730,6 +755,20 @@ export function CreateProjectDialog({
     invalidateMongo();
   }
 
+  /** The Couchbase connection changed (or the source type): the collections, the pick and the approval no longer apply. */
+  function invalidateCouchbase() {
+    setSourceFailure('');
+    setCouchbaseSource(null);
+    setSelectedUnits(new Set());
+    setProposalApproved(false);
+  }
+
+  /** Edit the Couchbase connection; whatever was tested no longer applies. */
+  function updateCouchbase(patch: Partial<CouchbaseForm>) {
+    setCouchbaseForm((prev) => ({ ...prev, ...patch }));
+    invalidateCouchbase();
+  }
+
   /** A new key file (or none): the collections, the pick and the approval belong to the old one. */
   function invalidateFirestore() {
     setFirestoreSource(null);
@@ -770,6 +809,7 @@ export function CreateProjectDialog({
         setPostgresAvailable(r?.postgres === true);
         setMongoAvailable(r?.mongodb === true);
         setMysqlAvailable(r?.mysql === true);
+        setCouchbaseAvailable(r?.couchbase === true);
       })
       .catch(() => {
         if (cancelled) return;
@@ -777,6 +817,7 @@ export function CreateProjectDialog({
         setPostgresAvailable(false);
         setMongoAvailable(false);
         setMysqlAvailable(false);
+        setCouchbaseAvailable(false);
       });
     return () => {
       cancelled = true;
@@ -786,17 +827,19 @@ export function CreateProjectDialog({
   const postgresShown = postgresAvailable && !reimportTarget;
   const mongoShown = mongoAvailable && !reimportTarget;
   const mysqlShown = mysqlAvailable && !reimportTarget;
+  const couchbaseShown = couchbaseAvailable && !reimportTarget;
   useEffect(() => {
     if (view !== 'import') return;
     if (
       (!firestoreShown && migrationSource === 'firestore') ||
       (!postgresShown && migrationSource === 'postgresql') ||
       (!mongoShown && migrationSource === 'mongodb') ||
-      (!mysqlShown && migrationSource === 'mysql')
+      (!mysqlShown && migrationSource === 'mysql') ||
+      (!couchbaseShown && migrationSource === 'couchbase')
     ) {
       setMigrationSource('supabase');
     }
-  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, migrationSource, view]);
+  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, couchbaseShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -969,7 +1012,9 @@ export function CreateProjectDialog({
           ? firestoreResultLines(progress)
           : isMongo
             ? mongoResultLines(progress)
-            : isPostgres
+            : isCouchbase
+              ? couchbaseResultLines(progress)
+              : isPostgres
               ? postgresResultLines(progress)
               : isMysql
                 ? mysqlResultLines(progress)
@@ -1037,6 +1082,9 @@ export function CreateProjectDialog({
     setMysqlForm(EMPTY_MYSQL_FORM);
     setMysqlSource(null);
     mysqlTrustLoggedRef.current = false;
+    setCouchbaseForm(EMPTY_COUCHBASE_FORM);
+    setCouchbaseSource(null);
+    couchbaseTrustLoggedRef.current = false;
     setFirestoreSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1232,6 +1280,36 @@ export function CreateProjectDialog({
     }
   }
 
+  async function handleValidateCouchbase() {
+    if (couchbaseProblem) return;
+    const display = couchbaseConnectionDisplay(couchbaseForm);
+    setValidating(true);
+    invalidateCouchbase();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to Couchbase${display ? ` at ${display}` : ''}${couchbaseForm.trustCertificate ? ', trusting the cluster certificate' : ''}`,
+      },
+    ]);
+    try {
+      const result = await api.projects.validateCouchbase(couchbaseConnectionInput(couchbaseForm), targetTeamId);
+      setCouchbaseSource(result);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
+      if (!importNameManual && result.bucket) setImportName(result.bucket.slice(0, 64));
+      log(couchbaseValidationLines(result));
+      toast.success(`Connected. Found ${result.collectionCount} collection${result.collectionCount === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+      setSourceFailure(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
   function hasUnsavedChanges(): boolean {
     // 'db-type' is included so a name typed on step 2 is not silently lost
     // after navigating back to step 1 and closing.
@@ -1252,6 +1330,9 @@ export function CreateProjectDialog({
       pgForm.database.trim() !== '' ||
       pgForm.user.trim() !== '' ||
       pgForm.caCertificate.trim() !== '' ||
+      couchbaseForm.password !== '' ||
+      couchbaseForm.connectionString.trim() !== '' ||
+      couchbaseForm.host.trim() !== '' ||
       (!reimportTarget && importName.trim() !== '') ||
       zipFile !== null ||
       zipNewName.trim() !== ''
@@ -1413,6 +1494,10 @@ export function CreateProjectDialog({
     }
     if (isMongo) {
       await handleImportMongo();
+      return;
+    }
+    if (isCouchbase) {
+      await handleImportCouchbase();
       return;
     }
     dismissedDuringImportRef.current = false;
@@ -1961,6 +2046,110 @@ export function CreateProjectDialog({
     }
   }
 
+  /** Start a Couchbase run: the connection and the approved proposal go to the shared import queue. */
+  async function handleImportCouchbase() {
+    setSourceFailure('');
+    if (!couchbaseSource || couchbaseProblem) return;
+    const form = couchbaseForm;
+    const proposal = approvedProposal(couchbaseSource.proposal, selectedUnits);
+    const summary = summarizeProposal(couchbaseSource.proposal, couchbaseSource.collections, selectedUnits);
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = couchbaseConnectionSecrets(form);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(
+      couchbasePlanLines({
+        display: couchbaseConnectionDisplay(form),
+        version: couchbaseSource.version,
+        targetName: importName.trim(),
+        proposal,
+        summary,
+        trusted: form.trustCertificate,
+      }),
+    );
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromCouchbase(
+        couchbaseImportBody(form, { teamId: targetTeamId, name: importName.trim(), proposal }),
+      );
+      // The job holds the connection (sealed); this dialog no longer needs its copy.
+      setCouchbaseForm((f) => ({ ...f, password: '' }));
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(couchbaseResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0 || dataNotMigrated(progress.notMigrated) > 0) {
+            toast.warning('Migration finished; some documents or fields did not come across. See the console.', {
+              duration: 8000,
+            });
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from Couchbase`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setSourceFailure(message);
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setSourceFailure(message);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
   async function handleCancelRun() {
     if (
       !(await confirmDialog({
@@ -2168,11 +2357,28 @@ export function CreateProjectDialog({
             : targetName.length < 2
               ? 'Name the target project.'
               : '';
+  const couchbaseBlocker = couchbaseProblem
+    ? couchbaseProblem
+    : validating
+      ? 'Testing the connection…'
+      : !couchbaseSource
+        ? 'Test the connection first.'
+        : selectedUnits.size === 0
+          ? 'Select at least one collection.'
+          : !proposalApproved
+            ? 'Approve the proposal first.'
+            : targetName.length < 2
+              ? 'Name the target project.'
+              : '';
+  const couchbaseSummary = useMemo(
+    () => (couchbaseSource ? summarizeProposal(couchbaseSource.proposal, couchbaseSource.collections, selectedUnits) : null),
+    [couchbaseSource, selectedUnits],
+  );
   const mongoSummary = useMemo(
     () => (mongoSource ? summarizeProposal(mongoSource.proposal, mongoSource.collections, selectedUnits) : null),
     [mongoSource, selectedUnits],
   );
-  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMongo ? mongoBlocker :
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -2205,10 +2411,12 @@ export function CreateProjectDialog({
         ? { ...src, available: mongoShown }
         : src.id === 'mysql'
           ? { ...src, available: mysqlShown }
-          : src,
+          : src.id === 'couchbase'
+            ? { ...src, available: couchbaseShown }
+            : src,
   );
   // The proposal under review, for the document source on screen.
-  const documentSource = migrationSource === 'firestore' ? firestoreSource : isMongo ? mongoSource : null;
+  const documentSource = migrationSource === 'firestore' ? firestoreSource : isMongo ? mongoSource : isCouchbase ? couchbaseSource : null;
   // "N tables, N indexes, N foreign keys": indexes are known from a direct listing, and keys only
   // come across over the direct connection.
   const createdSummary = selectionSummary
@@ -2739,6 +2947,10 @@ export function CreateProjectDialog({
                                 // The document sources share the collection pick and the approval.
                                 if (src.id === 'mongodb' || migrationSource === 'mongodb') {
                                   invalidateMongo();
+                                  invalidateFirestore();
+                                }
+                                if (src.id === 'couchbase' || migrationSource === 'couchbase') {
+                                  invalidateCouchbase();
                                   invalidateFirestore();
                                 }
                                 setMigrationSource(src.id);
@@ -3409,6 +3621,113 @@ export function CreateProjectDialog({
                             />
                           )}
                         </>
+                      ) : isCouchbase ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Copy a Couchbase bucket into a new basefyio project. The source is only read.
+                          </p>
+
+                          <CouchbaseConnectionForm
+                            form={couchbaseForm}
+                            onChange={updateCouchbase}
+                            onTrustChecked={() => {
+                              if (couchbaseTrustLoggedRef.current) return;
+                              couchbaseTrustLoggedRef.current = true;
+                              log([
+                                {
+                                  level: 'warn',
+                                  text: "The cluster's certificate will not be checked for this connection. It stays encrypted, but the cluster's identity is not verified.",
+                                },
+                              ]);
+                            }}
+                          />
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!couchbaseProblem || validating}
+                              title={couchbaseProblem || undefined}
+                              onClick={handleValidateCouchbase}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : couchbaseSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · test again
+                                </>
+                              ) : (
+                                'Test connection'
+                              )}
+                            </Button>
+                            {couchbaseProblem && !validating && <p className="text-xs text-muted-foreground">{couchbaseProblem}</p>}
+                          </div>
+
+                          {connectFailureHint(sourceFailure) && (
+                            <div
+                              className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
+                              data-testid="couchbase-connect-failure"
+                            >
+                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                            </div>
+                          )}
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {couchbaseSource && (
+                            <div className="space-y-2" aria-live="polite">
+                              <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                                <p className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0 break-words">
+                                    Connection successful. <strong>{couchbaseSource.version}</strong>
+                                    {couchbaseSource.sizeBytes != null ? `, about ${formatBytes(couchbaseSource.sizeBytes)}` : ''},{' '}
+                                    <strong>{couchbaseSource.collectionCount}</strong> readable collection
+                                    {couchbaseSource.collectionCount === 1 ? '' : 's'}.
+                                  </span>
+                                </p>
+                              </div>
+                              {couchbaseSource.writeWarning && <SourceWarning>{couchbaseSource.writeWarning}</SourceWarning>}
+                              {!couchbaseSource.tls.verified && (
+                                <SourceWarning>
+                                  The cluster&apos;s certificate was not verified. The connection is encrypted.
+                                </SourceWarning>
+                              )}
+                              {couchbaseSource.warnings.map((w, i) => (
+                                <SourceWarning key={i}>{w}</SourceWarning>
+                              ))}
+                            </div>
+                          )}
+
+                          {couchbaseSource && (
+                            <MigrationTablePicker
+                              tables={collectionsAsTables(couchbaseSource.collections)}
+                              selected={selectedUnits}
+                              onChange={(next) => {
+                                setSelectedUnits(next);
+                                // A different pick is a different proposal: approve it again.
+                                setProposalApproved(false);
+                              }}
+                              databaseName={couchbaseSource.bucket}
+                              disabled={view !== 'import'}
+                              noun={{ one: 'collection', many: 'collections', title: 'Collections' }}
+                              rowsNoun="documents"
+                              emptyText="This bucket has no collection the user can read."
+                            />
+                          )}
+                        </>
                       ) : migrationSource === 'firestore' ? (
                         <>
                           <div className="space-y-2">
@@ -3768,7 +4087,7 @@ export function CreateProjectDialog({
                             <dd>
                               {migrationSource === 'firestore'
                                 ? 'Document collections, with realtime on'
-                                : isMongo
+                                : isMongo || isCouchbase
                                   ? 'Document collections, with realtime on'
                                   : 'Relational (PostgreSQL)'}
                             </dd>
@@ -3856,6 +4175,44 @@ export function CreateProjectDialog({
                           ) : (
                             <li>Test the connection to see the collections that come across.</li>
                           )}
+
+                    {view === 'import' && isCouchbase && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with document collections
+                          </li>
+                          {couchbaseSummary ? (
+                            <li>
+                              <span className="font-medium text-foreground">
+                                {couchbaseSummary.collections} collection{couchbaseSummary.collections === 1 ? '' : 's'}
+                              </span>
+                              {couchbaseSummary.documents != null
+                                ? `, about ${couchbaseSummary.documents.toLocaleString('en-US')} documents`
+                                : ''}
+                              . Each document keeps its key as <code>_id</code>; numbers JSON cannot hold exactly are
+                              kept as text.
+                            </li>
+                          ) : (
+                            <li>Test the connection to see the collections that come across.</li>
+                          )}
+                          {couchbaseSource && couchbaseSource.proposal.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {[...new Set(couchbaseSource.proposal.notMigrated.map((e) => e.kind))].join(', ')}. The
+                              console lists the reasons.
+                            </li>
+                          )}
+                          <li>Realtime is switched on for every migrated collection.</li>
+                          <li>
+                            Couchbase users, roles and indexes are not migrated. Add access policies and indexes to the
+                            new collections before your app uses them.
+                          </li>
+                        </ul>
+                      </div>
+                    )}
                           {mongoSource && mongoSource.proposal.notMigrated.length > 0 && (
                             <li>
                               Not copied:{' '}
@@ -3935,7 +4292,7 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
-                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMongo && (
+                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMongo && !isCouchbase && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -4055,7 +4412,7 @@ export function CreateProjectDialog({
                               <ImportReconciliationTable tables={importResult.tables} compact />
                             </div>
                           )}
-                          {migrationSource === 'firestore' || isMongo ? (
+                          {migrationSource === 'firestore' || isMongo || isCouchbase ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />

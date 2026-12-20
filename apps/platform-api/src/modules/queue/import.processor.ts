@@ -31,6 +31,11 @@ import {
   MysqlMigrationService,
   type MysqlJobData,
 } from '../source-migration/sources/mysql/mysql-migration.service';
+import {
+  COUCHBASE_JOB_NAME,
+  CouchbaseMigrationService,
+  type CouchbaseJobData,
+} from '../source-migration/sources/couchbase/couchbase-migration.service';
 
 class CancelledError extends Error {
   constructor() {
@@ -114,6 +119,7 @@ export class ImportProcessor extends WorkerHost {
     @Optional() private readonly postgres?: PostgresMigrationService,
     @Optional() private readonly mongodb?: MongoMigrationService,
     @Optional() private readonly mysql?: MysqlMigrationService,
+    @Optional() private readonly couchbase?: CouchbaseMigrationService,
   ) {
     super();
   }
@@ -159,6 +165,11 @@ export class ImportProcessor extends WorkerHost {
       if (!this.mysql) throw new Error('MySQL migrations are not available on this worker');
       const jobId = String(job.id);
       return this.mysql.process(job as unknown as Job<MysqlJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === COUCHBASE_JOB_NAME) {
+      if (!this.couchbase) throw new Error('Couchbase migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.couchbase.process(job as unknown as Job<CouchbaseJobData>, () => this.importService.isJobCancelled(jobId));
     }
     // A large source (tens of GB of storage, millions of rows) legitimately runs
     // for hours. The previous 45-minute cap aborted healthy imports part-way and

@@ -25,7 +25,13 @@ export function responseBytes(data: unknown): Uint8Array {
 
 export function createPinnedFetch(
   resolve: (url: string) => Promise<SafeAddress> = resolveSafeUrl,
-  opts: { maxResponseBytes?: number; timeoutMs?: number; wallMs?: number } = {},
+  opts: {
+    maxResponseBytes?: number;
+    timeoutMs?: number;
+    wallMs?: number;
+    /** The TLS agent for a request (a source's own CA, or its trust-the-certificate opt-in); the default one when absent. */
+    httpsAgent?: (url: URL) => import('https').Agent | undefined;
+  } = {},
 ): typeof fetch {
   const pinnedFetch = async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     const req = typeof input === 'object' && 'url' in input && !(input instanceof URL) ? (input as Request) : null;
@@ -56,7 +62,9 @@ export function createPinnedFetch(
         : AbortSignal.timeout(opts.wallMs)
       : callerSignal;
     const pinned = await resolve(url);
+    const agent = opts.httpsAgent?.(new URL(url));
     const res = await axios.request({
+      ...(agent ? { httpsAgent: agent } : {}),
       url,
       method,
       headers,

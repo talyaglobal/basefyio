@@ -1,3 +1,4 @@
+import { Agent as HttpsAgent } from 'https';
 import { lookup as dnsLookup, Resolver as DnsResolver } from 'dns/promises';
 import { BlockList, isIP, connect as netConnect, type Socket } from 'net';
 import { checkServerIdentity, connect as tlsConnect, rootCertificates, type ConnectionOptions, type TLSSocket } from 'tls';
@@ -418,7 +419,21 @@ export class SafeDialer {
    * buffered; `maxResponseBytes` caps it (the request fails above it); `timeoutMs` fails a request whose server
    * stays silent that long; the caller's AbortSignal (init.signal) aborts a request in flight.
    */
-  fetch(opts: { maxResponseBytes?: number; timeoutMs?: number } = {}): typeof fetch {
+  fetch(opts: { maxResponseBytes?: number; timeoutMs?: number; tls?: SourceTls } = {}): typeof fetch {
+    // With `tls`, the certificate is checked as for the other sources (tlsOptions): the system's roots plus the
+    // user's CA, against the name in the URL; or not checked, by the user's explicit choice. One agent per name.
+    const agents = new Map<string, HttpsAgent>();
+    const tls = opts.tls;
+    const httpsAgent = tls
+      ? (u: URL) => {
+          let agent = agents.get(u.hostname);
+          if (!agent) {
+            agent = new HttpsAgent({ ...this.tlsOptions(u.hostname, tls), minVersion: 'TLSv1.2', keepAlive: false });
+            agents.set(u.hostname, agent);
+          }
+          return agent;
+        }
+      : undefined;
     return createPinnedFetch(async (url: string) => {
       let u: URL;
       try {
@@ -429,7 +444,7 @@ export class SafeDialer {
       if (u.protocol !== 'https:') throw new SafeDialError('not_allowed', 'Sources are reached over HTTPS only.');
       const t = await this.check(u.hostname, u.port ? Number(u.port) : 443);
       return { address: t.address, family: t.family };
-    }, opts);
+    }, { maxResponseBytes: opts.maxResponseBytes, timeoutMs: opts.timeoutMs, ...(httpsAgent ? { httpsAgent } : {}) });
   }
 }
 

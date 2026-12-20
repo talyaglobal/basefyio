@@ -1796,6 +1796,8 @@ export interface MigrationSourcesAvailability {
   mongodb?: boolean;
   /** Present (true) only while the MySQL source is on. */
   mysql?: boolean;
+  /** Present (true) only while the Couchbase source is on. */
+  couchbase?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1965,6 +1967,52 @@ export interface MongoValidateResult {
 }
 
 export interface MongoImportRequest extends MongoConnectionInput {
+  teamId: string;
+  name: string;
+  proposal: MigrationProposal;
+}
+
+/* ─────────────────── Couchbase migration ─────────────────── */
+
+/** How the source is reached: a couchbases:// string OR a host and port, the bucket, and the login (the password is a secret). */
+export interface CouchbaseConnectionInput {
+  /** couchbases://host1,host2 (hosts only). */
+  connectionString?: string;
+  host?: string;
+  /** The Query service's TLS port; default 18093. */
+  port?: number;
+  bucket: string;
+  username: string;
+  password: string;
+  /** Explicit opt-in: encrypted, but the cluster's certificate is not verified (self-signed clusters). */
+  trustCertificate?: boolean;
+  /** PEM of the cluster's CA, up to 16 KB. */
+  caCertificate?: string;
+}
+
+export interface CouchbaseValidateResult {
+  valid: true;
+  /** "host1, host2:18093". */
+  host: string;
+  bucket: string;
+  user: string;
+  /** For example "Couchbase Server 7.6.2". */
+  version: string;
+  sizeBytes: number | null;
+  maxSourceBytes: number | null;
+  tooLarge: boolean;
+  collectionCount: number;
+  estimatedDocuments: number | null;
+  /** "scope.collection" units, in the shape the other document sources list them. */
+  collections: FirestoreCollectionInfo[];
+  proposal: MigrationProposal;
+  canWrite: boolean;
+  writeWarning?: string;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
+export interface CouchbaseImportRequest extends CouchbaseConnectionInput {
   teamId: string;
   name: string;
   proposal: MigrationProposal;

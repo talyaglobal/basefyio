@@ -14,6 +14,7 @@ import { MongoSession } from '../sources/mongodb/mongodb-source';
 import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
 import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
 import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
+import { CouchbaseMigrationService } from '../sources/couchbase/couchbase-migration.service';
 import {
   MIGRATIONS_UNAVAILABLE,
   PROBE_RESULT_PREFIX,
@@ -100,7 +101,7 @@ function withWorkerMode<T>(mode: string | undefined, fn: () => Promise<T>): Prom
 }
 
 beforeAll(() => {
-  setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on', MIGRATION_SOURCE_MYSQL: 'on' }));
+  setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on', MIGRATION_SOURCE_MYSQL: 'on', MIGRATION_SOURCE_COUCHBASE: 'on' }));
   (SourceProbeClient as any).POLL_MS = 5;
 });
 afterAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({})));
@@ -324,6 +325,65 @@ describe('MySQL checks through the probe queue', () => {
   });
 });
 
+describe('Couchbase checks through the probe queue', () => {
+  function couchbaseService(probe?: SourceProbeClient) {
+    const redis = sharedRedis();
+    const prisma = {
+      teamMember: { findUnique: jest.fn(async () => ({ teamId: 't1' })) },
+      subscription: { findUnique: jest.fn(async () => null) },
+      plan: { findUnique: jest.fn(async () => ({ maxDbSizeBytes: null })) },
+    };
+    const svc = new CouchbaseMigrationService({ create: jest.fn() } as any, prisma as any, {} as any, {} as any, {} as any, redis.service, probe);
+    const open = jest.fn(async () => {
+      throw new Error('must not dial in the api');
+    });
+    (svc as any).openSession = open;
+    (svc as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    return { svc, open };
+  }
+  const dto = { teamId: 't1', connectionString: 'couchbases://cb.example.com', bucket: 'travel', username: 'reader', password: 'pw-123456' } as any;
+  const proposal = {
+    version: 1,
+    source: 'couchbase',
+    target: 'NOSQL',
+    sampled: {},
+    units: [{ source: 'inventory.hotel', as: 'collection', target: 'inventory_hotel', fields: [] }],
+    notMigrated: [],
+    estimate: { rows: null, bytes: null, seconds: null },
+    createdAt: new Date().toISOString(),
+  };
+
+  it('hands the validate and the start check to the worker, never dialling here', async () => {
+    const run = jest.fn(async (kind: string) => (kind === 'couchbase-validate' ? { valid: true } : []));
+    const { svc, open } = couchbaseService({ run } as any);
+    await expect(withWorkerMode('off', () => svc.validate(dto, 'u1'))).resolves.toEqual({ valid: true });
+    expect(run).toHaveBeenCalledWith('couchbase-validate', { teamId: 't1', source: expect.any(String) });
+    await withWorkerMode('off', () => svc.start({ ...dto, name: 'app', proposal }, 'u1')).catch(() => undefined);
+    expect(run).toHaveBeenCalledWith('couchbase-start-check', { source: expect.any(String) });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 without a probe client in MIGRATION_WORKER=off', async () => {
+    const { svc, open } = couchbaseService();
+    const err: any = await withWorkerMode('off', () => svc.validate(dto, 'u1')).catch((e) => e);
+    expect(err.getStatus()).toBe(503);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('the worker routes a Couchbase probe to the Couchbase service, and refuses one when it has none', async () => {
+    const redis = sharedRedis();
+    redis.keys.set(PROBE_WORKER_KEY, '1');
+    const couchbase = { probeValidate: jest.fn(async () => ({ valid: true, collectionCount: 2 })), probeStartCheck: jest.fn(async () => []) };
+    const processor = new SourceProbeProcessor({} as any, {} as any, redis.service, undefined, couchbase as any);
+    const { queue } = fakeQueue((job) => processor.process(job));
+    const client = new SourceProbeClient(queue as any, redis.service);
+    await expect(client.run('couchbase-validate', { teamId: 't1', source: 'sealed-later' })).resolves.toEqual({ valid: true, collectionCount: 2 });
+    expect(couchbase.probeValidate).toHaveBeenCalledWith({ teamId: 't1', source: 'sealed-later' }, expect.objectContaining({ remainingMs: expect.any(Number) }));
+    const without = new SourceProbeProcessor({} as any, {} as any, redis.service);
+    await expect((without as any).dispatch('couchbase-validate', {}, {})).rejects.toThrow();
+  });
+});
+
 describe('PostgreSQL validate through the probe queue', () => {
   function pgService(probe?: SourceProbeClient) {
     const redis = sharedRedis();
@@ -358,6 +418,13 @@ describe('PostgreSQL validate through the probe queue', () => {
 describe('the two new sources stay off in a production api without the worker', () => {
   const gate = (env: Record<string, string>) => new EnvMigrationFeatureGate(env as NodeJS.ProcessEnv);
   const on = { MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on', MIGRATION_SOURCE_FIRESTORE: 'on' };
+
+  it('Couchbase is held off the same way', async () => {
+    const env = { MIGRATION_SOURCE_COUCHBASE: 'on', NODE_ENV: 'production' };
+    await expect(gate(env).isEnabled({ kind: 'source', source: 'couchbase' })).resolves.toBe(false);
+    expect(heldOffSourceWarnings(env)).toEqual([expect.stringMatching(/^MIGRATION_SOURCE_COUCHBASE is on, but MIGRATION_WORKER is unset in production/)]);
+    await expect(gate({ ...env, MIGRATION_WORKER: 'off' }).isEnabled({ kind: 'source', source: 'couchbase' })).resolves.toBe(true);
+  });
 
   it('MySQL is held off the same way', async () => {
     const env = { MIGRATION_SOURCE_MYSQL: 'on', NODE_ENV: 'production' };

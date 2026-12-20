@@ -105,6 +105,9 @@ import type {
   MongoConnectionInput,
   MongoValidateResult,
   MongoImportRequest,
+  CouchbaseConnectionInput,
+  CouchbaseValidateResult,
+  CouchbaseImportRequest,
   SupabaseValidateResult,
   RepairImportKeysRequest,
   PrimaryKeyRepairSummary,
@@ -1824,6 +1827,20 @@ export const api = {
     /** Start the copy of an approved MongoDB proposal; status, events and cancel are the import-job routes. */
     importFromMongo(data: MongoImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/mongodb', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a Couchbase connection (held in memory only) and get the collections and the proposal. */
+    validateCouchbase(input: CouchbaseConnectionInput, teamId: string) {
+      return request<CouchbaseValidateResult>('/projects/migrate/couchbase/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start the copy of an approved Couchbase proposal; status, events and cancel are the import-job routes. */
+    importFromCouchbase(data: CouchbaseImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/couchbase', {
         method: 'POST',
         body: JSON.stringify(data),
       });

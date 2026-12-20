@@ -1159,6 +1159,109 @@ time, whatever its source (409 otherwise). Connection checks and starts are limi
 PostgreSQL migration (429). The credentials are sealed in the job while it runs and cleared when it
 ends; they are never logged or stored with the project.
 
+### Couchbase migration
+
+Copy a Couchbase bucket (Couchbase Server 7.0 or newer, and Capella) into a new basefyio project. The
+source is only read. Each collection of the bucket becomes a document collection of the project
+(`db.<collection>` in the SDK). Behind a feature flag (`MIGRATION_SOURCE_COUCHBASE`, off by default):
+while it is off both routes answer 404 (before the body is validated) and `GET
+/api/projects/migrate/sources` does not list `couchbase`.
+
+```json
+POST /api/projects/migrate/couchbase/validate
+{ "teamId": "…", "connectionString": "couchbases://cb.ab1cd.cloud.couchbase.com", "bucket": "travel-sample",
+  "username": "basefyio_reader", "password": "…", "sampleSize": 100 }
+```
+
+Give either `connectionString` (a `couchbases://` string with up to 8 hosts) or `host` with an optional
+`port` (default 18093), never both. The migration reads through the cluster's Query service over
+HTTPS only, never the data service or an SDK: a plain `couchbase://` string is refused, a port in the
+string other than 18093 is refused (it would name the data service), a user name or password inside
+the string is refused (they are their own fields), and the string's parameters are ignored. A string
+with a single name is looked up as the `_couchbases._tcp.<name>` SRV record (Capella publishes one);
+its targets (only those inside the name's own domain, as for `mongodb+srv://`) are the nodes tried,
+lowest priority first, always on the Query service port. `bucket` is
+the bucket to copy (letters, digits, `.`, `_`, `-`, `%`). `sampleSize` (1 to 1000, default 100) is the
+number of documents per collection read for the proposal (64 MB of samples in all).
+
+The connection is always TLS 1.2 or newer, verified against the host name with the system's trust
+store; `caCertificate` (PEM, at most 16 KB) adds the cluster's CA (Capella: the cluster's security
+certificate), and `"trustCertificate": true` is the explicit opt-in for a self-signed cluster
+(encrypted, not verified; the answer says `tls.verified: false`). Every host must resolve only to
+public addresses (the same rules as the other sources), redirects are not followed, every request
+checks the name again and connects to the checked address, and an answer is buffered up to
+`MIGRATION_COUCHBASE_MAX_RESPONSE_BYTES`. Every statement is sent with the Query service's `readonly`
+flag, so the server itself refuses anything but a read; bucket, scope and collection names are checked
+against Couchbase's naming rules before they are written into a statement, and values travel as
+positional parameters. The cluster must accept connections to its Query service from basefyio's
+addresses.
+
+The answer:
+
+```json
+{
+  "valid": true, "host": "cb-0.ab1cd.cloud.couchbase.com:18093", "bucket": "travel-sample", "user": "basefyio_reader",
+  "version": "Couchbase Server 7.6.2", "sizeBytes": 31457280, "maxSourceBytes": 2147483648, "tooLarge": false,
+  "collectionCount": 6, "estimatedDocuments": 63288,
+  "collections": [{ "unit": "inventory.hotel", "kind": "collection", "estimatedRows": 917, "estimatedBytes": 2097152 }],
+  "proposal": { "version": 1, "source": "couchbase", "target": "NOSQL", "units": [ … ], "notMigrated": [ … ],
+                "estimate": { … }, "notes": [ … ] },
+  "canWrite": false, "warnings": [], "tls": { "verified": true }
+}
+```
+
+A unit is `scope.collection`. Its basefyio name: the default collection (`_default._default`) takes the
+bucket's name, a collection of the default scope keeps its own name, any other is `scope_collection`;
+characters a collection name may not hold become `_`, and names that meet get `_2`, `_3`, … in sorted
+order. The system scope is left out. `sizeBytes` and `estimatedBytes` are estimates (document count
+times the average encoded size of a sample of 20). `canWrite` is true when the user holds a role that
+can change data or definitions in the bucket (or its roles cannot be read); it is a warning, not a
+refusal. A user with only the Data Reader (`data_reader`) and Query Select (`query_select`) roles on the
+bucket is enough.
+
+Documents come across as the JSON the cluster stores: a number that a double cannot hold exactly (an
+integer beyond 2^53, more than 15 significant digits) is kept as its decimal text and counted in
+`warnings`. Every document keeps its key as `_id` (so `findOne({ _id: "<key>" })` finds it); a document
+that has its own `_id` field with another value keeps it as `_source_id` (when that name is taken too,
+the value is reported under `notMigrated`). Binary documents and documents that are a bare JSON value
+are skipped and listed by key. Documents created and modified times are not copied (Couchbase keeps no
+creation time).
+
+`notMigrated` lists what will not come: collections that cannot be read in key order (no primary index
+on a server before 7.6: "create one with `CREATE PRIMARY INDEX ON` the collection, or use Couchbase
+Server 7.6 or newer"), Couchbase indexes (add collection field indexes in basefyio), SQL++ user-defined
+functions, Eventing functions, Search and Analytics definitions, XDCR and document expiry (TTL), and
+the documents the sample shows will be skipped (larger than 1024 KB, nested deeper than 8 levels,
+arrays longer than 1000, field names with `.` or a leading `$`). Errors are fixed messages, never the
+server's text; every failure before the cluster answers has the one connection-failure message and
+answers after the same time (20 s), as for the other sources.
+
+```json
+POST /api/projects/migrate/couchbase
+{ "teamId": "…", "connectionString": "…", "bucket": "travel-sample", "username": "…", "password": "…",
+  "name": "travel", "proposal": { … } }
+```
+
+`proposal` is the validate answer's proposal as the user approved it (a unit with `"skip": true` is
+not copied); the names must be the ones validate proposed. The answer is `{ jobId, project: { id,
+name, slug }, reimport: false }`; status, events and cancel are the import-job routes above, and
+cancelling deletes the new project.
+
+How the copy runs: each collection is read in key order (`META().id`), 200 documents at a time (a page
+above the response limit is read again in halves, down to one document), and written as upserts with a
+row id derived from the bucket, the collection and the key, so a page read twice is written once. A
+document larger than 1024 KB is reported without its body being sent. A read that fails reconnects and
+continues after the last key written (three times, then the job fails). A collection whose name is
+taken by a table is not written. The report has `tables[]` and `notMigrated[]`, as for the other
+sources. At the end, realtime is switched on for every migrated collection.
+
+Limits: the selected collections may hold at most the database size of the team's plan and never more
+than `MIGRATION_COUCHBASE_MAX_SOURCE_BYTES` (default 50 GiB); a run is stopped after 8 hours; one
+migration runs per team at a time, whatever its source (409 otherwise). Connection checks are limited
+to 10 per user per minute and 20 different clusters per team per day; starts to 5 per user and 10 per
+team every 10 minutes (429). The credentials are sealed in the job while it runs and cleared when it
+ends; they are never logged or stored with the project.
+
 ### Repairing primary keys
 
 ```json

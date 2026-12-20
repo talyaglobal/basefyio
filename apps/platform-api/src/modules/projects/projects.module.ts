@@ -45,6 +45,8 @@ import { PostgresMigrationService } from '../source-migration/sources/postgres/p
 import { MongoMigrationController } from '../source-migration/sources/mongodb/mongodb-migration.controller';
 import { MysqlMigrationController } from '../source-migration/sources/mysql/mysql-migration.controller';
 import { MysqlMigrationService } from '../source-migration/sources/mysql/mysql-migration.service';
+import { CouchbaseMigrationController } from '../source-migration/sources/couchbase/couchbase-migration.controller';
+import { CouchbaseMigrationService } from '../source-migration/sources/couchbase/couchbase-migration.service';
 import { MongoMigrationService } from '../source-migration/sources/mongodb/mongodb-migration.service';
 import { SourceProbeClient } from '../source-migration/job/remote-probe';
 import { EmailProcessor } from '../queue/email.processor';
@@ -96,6 +98,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     PostgresMigrationController,
     MongoMigrationController,
     MysqlMigrationController,
+    CouchbaseMigrationController,
     ProjectsController,
     ProjectDataController,
     ProjectDatabaseController,
@@ -154,6 +157,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     PostgresMigrationService,
     MongoMigrationService,
     MysqlMigrationService,
+    CouchbaseMigrationService,
     // Hands source checks to the migration worker when this api runs with MIGRATION_WORKER=off.
     SourceProbeClient,
     ExportProcessor,

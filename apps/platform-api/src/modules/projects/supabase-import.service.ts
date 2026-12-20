@@ -27,6 +27,7 @@ import {
 } from '../source-migration/sources/postgres/postgres-run-keys';
 import { MONGODB_JOB_NAME, mongodbJobNeverRan } from '../source-migration/sources/mongodb/mongodb-run-keys';
 import { MYSQL_JOB_NAME, mysqlJobNeverRan } from '../source-migration/sources/mysql/mysql-run-keys';
+import { COUCHBASE_JOB_NAME, couchbaseJobNeverRan } from '../source-migration/sources/couchbase/couchbase-run-keys';
 import { migrationTeamLockKey } from '../source-migration/job/team-lock';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { BootTaskService } from '../cluster/boot-task.service';
@@ -404,6 +405,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const d = job.data as { teamId?: string; lockToken?: string } | undefined;
       await this.releaseSourceTeamLock(d?.teamId, d?.lockToken);
     }
+    // And Couchbase migrations.
+    const couchbase = (job as { name?: string }).name === COUCHBASE_JOB_NAME;
+    if (couchbase && couchbaseJobNeverRan(job as { processedOn?: number })) {
+      const d = job.data as { teamId?: string; lockToken?: string } | undefined;
+      await this.releaseSourceTeamLock(d?.teamId, d?.lockToken);
+    }
     await this.activity.append(projectId, {
       userId: job.data?.userId ?? null,
       kind: firestore
@@ -414,7 +421,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             ? ProjectActivityKind.MONGODB_MIGRATION_CANCELLED
             : mysql
               ? ProjectActivityKind.MYSQL_MIGRATION_CANCELLED
-              : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
+              : couchbase
+                ? ProjectActivityKind.COUCHBASE_MIGRATION_CANCELLED
+                : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
       title: firestore
         ? 'Firestore migration auto-cancelled'
         : postgres
@@ -423,7 +432,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             ? 'MongoDB migration auto-cancelled'
             : mysql
               ? 'MySQL migration auto-cancelled'
-              : 'Supabase import auto-cancelled',
+              : couchbase
+                ? 'Couchbase migration auto-cancelled'
+                : 'Supabase import auto-cancelled',
       detail: reason,
       metadata: {
         reason,
@@ -951,10 +962,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         .set(firestoreCancelKey(String(jobId)), '1', 'EX', FIRESTORE_CANCEL_TTL_S)
         .catch(() => undefined);
     }
-    // A PostgreSQL, MongoDB or MySQL run reads only the shared flag set above (job/cancel-flags.ts), wherever it runs.
+    // A PostgreSQL, MongoDB, MySQL or Couchbase run reads only the shared flag set above (job/cancel-flags.ts), wherever it runs.
     const postgresJob = job.name === POSTGRES_JOB_NAME;
     const mongodbJob = job.name === MONGODB_JOB_NAME;
     const mysqlJob = job.name === MYSQL_JOB_NAME;
+    const couchbaseJob = job.name === COUCHBASE_JOB_NAME;
 
     // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
     const stopped = await stopJob(job, 3000);
@@ -968,7 +980,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const d = job.data as { teamId?: string; lockToken?: string };
       await releasePostgresTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
     }
-    if ((mongodbJob || mysqlJob) && stopped === 'removed') {
+    if ((mongodbJob || mysqlJob || couchbaseJob) && stopped === 'removed') {
       const d = job.data as { teamId?: string; lockToken?: string };
       await this.releaseSourceTeamLock(d.teamId, d.lockToken);
     }

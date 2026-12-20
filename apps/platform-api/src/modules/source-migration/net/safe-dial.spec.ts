@@ -385,6 +385,45 @@ describe('HTTPS sources', () => {
     await expect(d.fetch()('https://in.example.com/')).rejects.toBeInstanceOf(SafeDialError);
     expect(request).not.toHaveBeenCalled();
   });
+
+  it('without tls options keeps the default agent (the callers before the Couchbase source)', async () => {
+    const { d } = dialer({ 'api.example.com': [[v4(PUBLIC_V4)]] });
+    request.mockResolvedValue({ status: 200, statusText: 'OK', headers: {}, data: new ArrayBuffer(0) });
+    await d.fetch()('https://api.example.com/v1/x');
+    expect(request.mock.calls[0][0].httpsAgent).toBeUndefined();
+  });
+
+  it('with tls options verifies the certificate against the URL name, adds the CA, and keeps the pinned lookup', async () => {
+    const { d } = dialer({ 'cb.example.com': [[v4(PUBLIC_V4)]], 'in.example.com': [[v4('10.0.0.1')]] });
+    request.mockResolvedValue({ status: 200, statusText: 'OK', headers: {}, data: new ArrayBuffer(0) });
+    const pem = '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----';
+    const f = d.fetch({ tls: { ca: [pem] }, maxResponseBytes: 1024 });
+    await f('https://cb.example.com:18093/query/service', { method: 'POST' });
+    const cfg = request.mock.calls[0][0];
+    const agent = cfg.httpsAgent;
+    expect(agent).toBeDefined();
+    expect(agent.options.rejectUnauthorized).toBe(true);
+    expect(agent.options.servername).toBe('cb.example.com');
+    expect(agent.options.minVersion).toBe('TLSv1.2');
+    expect(agent.options.ca).toContain(pem);
+    expect(typeof agent.options.checkServerIdentity).toBe('function');
+    expect(cfg.maxContentLength).toBe(1024);
+    expect(cfg.maxRedirects).toBe(0);
+    const answer = await new Promise<any[]>((resolve) => cfg.lookup('cb.example.com', {}, (...a: any[]) => resolve(a)));
+    expect(answer).toEqual([null, PUBLIC_V4, 4]);
+    // The same checks as without tls: plain http and private targets never reach a request.
+    await expect(f('http://cb.example.com:18093/query/service')).rejects.toBeInstanceOf(SafeDialError);
+    await expect(f('https://in.example.com:18093/query/service')).rejects.toBeInstanceOf(SafeDialError);
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('with the trust-the-certificate opt-in: encrypted, not verified, and reported', async () => {
+    const { d, warn } = dialer({ 'cb.example.com': [[v4(PUBLIC_V4)]] });
+    request.mockResolvedValue({ status: 200, statusText: 'OK', headers: {}, data: new ArrayBuffer(0) });
+    await d.fetch({ tls: { trustCertificate: true } })('https://cb.example.com:18093/query/service');
+    expect(request.mock.calls[0][0].httpsAgent.options.rejectUnauthorized).toBe(false);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/certificate not verified/));
+  });
 });
 
 describe('MIGRATION_SAFE_DIAL', () => {

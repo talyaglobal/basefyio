@@ -4,6 +4,7 @@ import type { Job } from 'bullmq';
 import { RedisService } from '../../redis/redis.service';
 import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
 import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
+import { CouchbaseMigrationService } from '../sources/couchbase/couchbase-migration.service';
 import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
 import {
   MIGRATIONS_UNAVAILABLE,
@@ -40,6 +41,7 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
     private readonly postgres: PostgresMigrationService,
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly mysql?: MysqlMigrationService,
+    @Optional() private readonly couchbase?: CouchbaseMigrationService,
   ) {
     super();
   }
@@ -103,6 +105,10 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
         return this.mysql ? this.mysql.probeValidate(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       case 'mysql-start-check':
         return this.mysql ? this.mysql.probeStartCheck(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
+      case 'couchbase-validate':
+        return this.couchbase ? this.couchbase.probeValidate(input, ctx) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
+      case 'couchbase-start-check':
+        return this.couchbase ? this.couchbase.probeStartCheck(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       default:
         return Promise.reject(Object.assign(new Error(MIGRATIONS_UNAVAILABLE), { probeKind: String(kind).slice(0, 40) }));
     }
