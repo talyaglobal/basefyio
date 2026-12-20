@@ -345,9 +345,16 @@ export default function FeedbacksPage() {
   // whose status was just changed on this page, until the next refresh.
   const matchesType = (f: FeedbackItem) =>
     !filterType || (filterType === 'IDEA' ? f.type === 'FEATURE' : f.type !== 'FEATURE');
-  const visible = feedbacks.filter(
-    (f) => (showDeleted || !f.deletedAt) && (!filterStatus || f.status === filterStatus) && matchesType(f),
-  );
+  // Cards with the gold frame (new or changed since the reader last looked) go first; the
+  // sort is stable, so the rest keeps the server order. Uses the snapshot taken at page open,
+  // so a card does not jump while it is being read.
+  const isNewCard = (f: FeedbackItem) =>
+    feedbackIsNew(f, Array.isArray(f.comments) ? f.comments : [], profile?.id ?? '', isRoot, seenAtOpen.current ?? null);
+  const visible = feedbacks
+    .filter((f) => (showDeleted || !f.deletedAt) && (!filterStatus || f.status === filterStatus) && matchesType(f))
+    .map((f) => ({ f, n: isNewCard(f) }))
+    .sort((a, b) => Number(b.n) - Number(a.n))
+    .map((x) => x.f);
 
   // Counters come from the server and follow the search and the other filter, so the
   // buttons match what a click will show.
