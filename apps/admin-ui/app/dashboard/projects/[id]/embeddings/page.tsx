@@ -40,6 +40,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
 
 /** Select value meaning "no project override — follow the platform setting". */
@@ -53,6 +61,9 @@ export default function EmbeddingsPage() {
   const [catalogue, setCatalogue] = useState<EmbeddingProviderCatalogue | null>(null);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
+  // The disable dialog: whether the stored embeddings go too (off by default).
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [dropData, setDropData] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [savingKey, setSavingKey] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -144,24 +155,41 @@ export default function EmbeddingsPage() {
   const handleToggle = async (enabled: boolean) => {
     if (!project) return;
     if (!enabled) {
-      const ok = await confirmDialog({
-        title: 'Disable vector search?',
-        description:
-          'Embedding and search requests for this project will be rejected while vector search is off. Your stored embeddings are kept: the kb_embeddings and kb_embeddings_store tables stay in your database and come back when you enable vector search again.',
-        confirmText: 'Disable vector search',
-        destructive: true,
-      });
-      if (!ok) return;
+      setDropData(false);
+      setDisableOpen(true);
+      return;
     }
     setToggling(true);
     try {
-      if (enabled) {
-        await api.embeddings.enable(project.id);
-        toast.success('Vector extension enabled on your project database');
-      } else {
-        await api.embeddings.disable(project.id);
-        toast.success('Vector search disabled');
-      }
+      await api.embeddings.enable(project.id);
+      toast.success('Vector extension enabled on your project database');
+      await fetchStatus();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to toggle vector search');
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  const handleDisable = async () => {
+    if (!project) return;
+    if (dropData) {
+      // A second confirmation: deleted embeddings cannot be brought back.
+      const ok = await confirmDialog({
+        title: 'Delete the stored embeddings?',
+        description:
+          'The kb_embeddings and kb_embeddings_store tables and every vector in them will be deleted from your project database. This cannot be undone. Enabling vector search again creates empty tables.',
+        confirmText: 'Disable and delete embeddings',
+        destructive: true,
+        requireText: 'delete embeddings',
+      });
+      if (!ok) return;
+    }
+    setDisableOpen(false);
+    setToggling(true);
+    try {
+      await api.embeddings.disable(project.id, { dropData });
+      toast.success(dropData ? 'Vector search disabled and stored embeddings deleted' : 'Vector search disabled');
       await fetchStatus();
     } catch (err: any) {
       toast.error(err.message || 'Failed to toggle vector search');
@@ -895,6 +923,41 @@ const results = await fetch('${restUrl}/embeddings/search', {
           </div>
         </div>
       )}
+      <Dialog open={disableOpen} onOpenChange={setDisableOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Disable vector search?</DialogTitle>
+            <DialogDescription>
+              Embedding and search requests for this project will be rejected while vector search is off. By default
+              your stored embeddings are kept: the kb_embeddings and kb_embeddings_store tables stay in your database
+              and come back when you enable vector search again.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={dropData}
+              onChange={(e) => setDropData(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+            />
+            <span>
+              Also delete stored embeddings
+              <span className="block text-xs text-muted-foreground">
+                Removes the kb_embeddings and kb_embeddings_store tables and all vectors in them. You will be asked to
+                confirm once more.
+              </span>
+            </span>
+          </label>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDisableOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDisable} disabled={toggling}>
+              {dropData ? 'Disable and delete embeddings' : 'Disable vector search'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4511,9 +4511,10 @@ export const api = {
         { method: 'POST' },
       );
     },
-    disable(projectId: string) {
+    /** `dropData` also deletes the kb_embeddings tables; by default they are kept. */
+    disable(projectId: string, opts: { dropData?: boolean } = {}) {
       return request<{ message: string; projectId: string }>(
-        `/projects/${projectId}/embeddings/enable`,
+        `/projects/${projectId}/embeddings/enable${opts.dropData ? '?dropData=true' : ''}`,
         { method: 'DELETE' },
       );
     },
