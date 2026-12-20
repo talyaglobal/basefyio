@@ -80,6 +80,18 @@ export function skippedTableWarnings(failed: Array<{ table: string; reason: stri
   ];
 }
 
+/** One summary line per cause for auth users a restore left alone. */
+export function skippedAuthUserWarnings(alreadyExisted: number, failed: number): string[] {
+  const out: string[] = [];
+  if (alreadyExisted > 0) {
+    out.push(`${alreadyExisted} auth user(s) skipped because they already exist in the project.`);
+  }
+  if (failed > 0) {
+    out.push(`${failed} auth user(s) could not be restored; see the project activity log or create them again.`);
+  }
+  return out;
+}
+
 const NOT_AN_EXPORT =
   'This ZIP is not a basefyio project export: it has no manifest.json, project.json or database/dump.sql.';
 
@@ -454,6 +466,8 @@ export class ProjectArchiveImportService {
     if (!Array.isArray(users)) return 0;
 
     let restored = 0;
+    const existing: string[] = [];
+    const failed: string[] = [];
     for (const u of users) {
       if (!u.email?.trim()) continue;
       const tempPassword = `Bf-${randomBytes(8).toString('hex')}`;
@@ -466,9 +480,17 @@ export class ProjectArchiveImportService {
           password: tempPassword,
         });
         restored++;
-      } catch {
-        warnings.push(`Auth user skipped: ${u.email}`);
+      } catch (err: any) {
+        const status = err?.response?.status ?? err?.responseData?.status ?? err?.status;
+        (status === 409 ? existing : failed).push(u.email);
       }
+    }
+    // One line per cause, not one notice per user (#617); the emails go to the log.
+    warnings.push(...skippedAuthUserWarnings(existing.length, failed.length));
+    if (existing.length || failed.length) {
+      this.logger.log(
+        `Auth users skipped on restore: ${existing.length} already existed (${existing.join(', ')}); ${failed.length} failed (${failed.join(', ')})`,
+      );
     }
     return restored;
   }

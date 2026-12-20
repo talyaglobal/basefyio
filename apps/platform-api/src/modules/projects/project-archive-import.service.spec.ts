@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, HttpException } from '@nestjs/common';
 import { QuotaExceededException } from '../billing/quota.service';
 import AdmZip = require('adm-zip');
-import { ProjectArchiveImportService } from './project-archive-import.service';
+import { ProjectArchiveImportService, skippedAuthUserWarnings } from './project-archive-import.service';
 
 describe('ProjectArchiveImportService guards', () => {
   const projects = {
@@ -318,5 +318,37 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
       const res = await importDump('CREATE TABLE public.ok (x int);\n');
       expect(res.warnings.join(' ')).not.toMatch(/not restored/);
     });
+  });
+});
+
+describe('auth users skipped on restore (#617)', () => {
+  it('collapses every skipped user into one line per cause', async () => {
+    const { mkdtempSync, writeFileSync } = require('node:fs');
+    const { tmpdir } = require('node:os');
+    const { join } = require('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'au-'));
+    const file = join(dir, 'users.json');
+    const users = Array.from({ length: 5 }, (_, i) => ({ email: `u${i}@x.io` }));
+    writeFileSync(file, JSON.stringify(users));
+    const keycloak = {
+      createUser: jest.fn(async (_r: string, u: { email: string }) => {
+        if (u.email === 'u0@x.io') return { id: 'ok' };
+        if (u.email === 'u4@x.io') throw new Error('boom');
+        throw Object.assign(new Error('conflict'), { response: { status: 409 } });
+      }),
+    };
+    const svc = new ProjectArchiveImportService({} as any, keycloak as any, {} as any, { append: jest.fn() } as any);
+    const warnings: string[] = [];
+    const restored = await (svc as any).restoreAuthUsers('r1', file, warnings);
+    expect(restored).toBe(1);
+    expect(warnings).toEqual([
+      '3 auth user(s) skipped because they already exist in the project.',
+      '1 auth user(s) could not be restored; see the project activity log or create them again.',
+    ]);
+    expect(warnings.join(' ')).not.toContain('@x.io');
+  });
+
+  it('says nothing when no user was skipped', () => {
+    expect(skippedAuthUserWarnings(0, 0)).toEqual([]);
   });
 });
