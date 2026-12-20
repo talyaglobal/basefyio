@@ -248,9 +248,9 @@ export class StorageFacadeService {
     if (limits?.allowedMimeTypes) {
       let head: Buffer;
       if (Buffer.isBuffer(input.body)) {
-        head = input.body.subarray(0, 16);
+        head = input.body.subarray(0, 64);
       } else {
-        const peeked = await peekStream(input.body, 16);
+        const peeked = await peekStream(input.body, 64);
         head = peeked.head;
         input = { ...input, body: peeked.body };
       }

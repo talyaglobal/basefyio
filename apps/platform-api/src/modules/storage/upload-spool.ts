@@ -93,7 +93,7 @@ export async function removeSpooled(path: string | undefined): Promise<void> {
 }
 
 /** The first `bytes` of a spooled file (fewer when the file is shorter), for the content-type sniff. */
-export async function readSpooledHead(path: string, bytes = 16): Promise<Buffer> {
+export async function readSpooledHead(path: string, bytes = 64): Promise<Buffer> {
   const file = await open(path, 'r');
   try {
     const buf = Buffer.alloc(bytes);

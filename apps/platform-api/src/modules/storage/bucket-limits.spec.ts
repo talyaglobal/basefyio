@@ -205,3 +205,38 @@ describe('contentViolation (#424, #8)', () => {
     expect(contentViolation('notes', null, PNG, 'text/plain')).toBeNull();
   });
 });
+
+describe('contentViolation: declared binary type with other content (#612)', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+  const pngOnly = { fileSizeLimit: null, allowedMimeTypes: ['image/png'] };
+  const html = Buffer.from('<html><body><script>alert(1)</script></body></html>');
+
+  afterEach(() => {
+    delete process.env.STORAGE_SNIFF_STRICT;
+  });
+
+  it('refuses HTML sent as image/png', () => {
+    expect(contentViolation('qa2-lim', pngOnly, html, 'image/png')).toMatchObject({ status: 415, sniffed: 'text/html' });
+  });
+
+  it('refuses markup after a BOM and white space, and SVG/XML, declared as a signature type', () => {
+    const bom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('  \n<!doctype html>')]);
+    expect(contentViolation('b', pngOnly, bom, 'image/png')).toMatchObject({ status: 415 });
+    expect(contentViolation('b', pngOnly, Buffer.from('<?xml version="1.0"?><svg/>'), 'image/png; x=y')).toMatchObject({ status: 415 });
+  });
+
+  it('keeps accepting a real PNG, and a bucket with no type list', () => {
+    expect(contentViolation('b', pngOnly, PNG, 'image/png')).toBeNull();
+    expect(contentViolation('b', { fileSizeLimit: null, allowedMimeTypes: null }, html, 'image/png')).toBeNull();
+  });
+
+  it('leaves other disagreement alone unless STORAGE_SNIFF_STRICT=1', () => {
+    const both = { fileSizeLimit: null, allowedMimeTypes: ['image/png', 'image/jpeg'] };
+    expect(contentViolation('b', both, PNG, 'image/jpeg')).toBeNull();
+    expect(contentViolation('b', pngOnly, Buffer.from('plain bytes here'), 'image/png')).toBeNull();
+    process.env.STORAGE_SNIFF_STRICT = '1';
+    expect(contentViolation('b', both, PNG, 'image/jpeg')).toMatchObject({ status: 415, sniffed: 'image/png' });
+    expect(contentViolation('b', pngOnly, Buffer.from('plain bytes here'), 'image/png')).toMatchObject({ status: 415 });
+    expect(contentViolation('b', pngOnly, PNG, 'image/png')).toBeNull();
+  });
+});
