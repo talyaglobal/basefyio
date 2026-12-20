@@ -131,6 +131,7 @@ describe('RealtimeDataStreamController', () => {
       presenceMeta: { a: 1, verified_user_id: 'user-1' },
       source: 'api',
       channelAccess: true,
+      channelAccessSettings: null,
     });
     const close = req.on.mock.calls.find(([evt]: [string]) => evt === 'close')[1];
     close();
@@ -345,6 +346,6 @@ describe('stream opening under load (#452)', () => {
     jest.advanceTimersByTime(PREFLIGHT_LOOKUP_MS);
     await opening;
     expect(res.flushHeaders).toHaveBeenCalled();
-    expect(realtime.subscribe).toHaveBeenCalledWith('p1', ['table:orders'], res, { role: 'anon', jwtClaims: undefined, channelAccess: true });
+    expect(realtime.subscribe).toHaveBeenCalledWith('p1', ['table:orders'], res, { role: 'anon', jwtClaims: undefined, channelAccess: true, channelAccessSettings: null });
   });
 });

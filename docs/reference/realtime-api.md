@@ -212,10 +212,20 @@ Members whose heartbeats stop are announced as gone after
 A presence key is chosen by the client and proves nothing. For a signed-in
 member the server adds `verified_user_id` (the user id from the verified token)
 to its `meta`, and removes a `verified_user_id` a client sent itself: identify
-users by that field, not by the key. Broadcast messages carry the signed-in
-sender's id as `sender.sub`. Who may listen, send and be a presence member on
-a channel is set by the project's channel access rules (§3a); with them off,
-anyone with the anon key can listen and send.
+users by that field, not by the key. A signed-in user may pick any free key,
+including another user's id, and two connections with the same key count as
+one member, so the key must never be shown or trusted as a user identity.
+Self-hosted servers can pin the key with `REALTIME_PRESENCE_KEY_PIN=on` (#604):
+a signed-in member's key is then its user id (`presence=auto`), or
+`<user id>:<key>` for any other key (the `ready` frame names the key in use).
+It is off by default; while it is off the API logs a `would-deny` warning with a
+running count whenever it would have prefixed a key. The anon key alone has no
+user id: its keys stay as sent and carry no `verified_user_id`.
+
+Broadcast messages carry the signed-in sender's id as `sender.sub`. Who may
+listen, send and be a presence member on a channel is set by the project's
+channel access rules (§3a); with them off, anyone with the anon key can listen
+and send.
 
 ```bash
 curl -N "https://api.basefyio.com/api/realtime/v1/stream?apikey=$ANON_KEY&channels=broadcast:room-1&presence=alice&presence_meta=%7B%22color%22%3A%22red%22%7D"
@@ -231,7 +241,7 @@ A per-project switch decides, by channel name, who may:
 
 | Action | Applies to | Checked |
 |--------|------------|---------|
-| `join` | `broadcast:` channels: receive their broadcasts and presence frames | when the stream opens, and again on open streams every 30 s |
+| `join` | `broadcast:` channels: receive their broadcasts, and their presence frames unless the switch below is on | when the stream opens, and again on open streams every 30 s |
 | `send` | `broadcast:` channels: `POST /realtime/v1/broadcast` | on every message, before the rate limits |
 | `presence` | any channel: be a member with `presence=<key>` | when the stream opens, and again every 30 s |
 
@@ -253,6 +263,17 @@ safe default:
 
 That is: anyone may listen; the anon key alone may neither send broadcasts nor
 be a presence member (so it cannot appear in a "who is online" list).
+
+**Who sees presence frames.** By default every listener of a channel receives
+its presence frames (`join` and `leave`, with each member's key and `meta`,
+including `verified_user_id`), also a listener that may not be a presence
+member itself: under the safe default, the anon key alone sees who is online.
+Self-hosted servers can limit presence frames to listeners the `presence` list
+allows with `REALTIME_PRESENCE_FRAMES_MEMBERS_ONLY=on` (#605); the joiner's own
+`sync` and the dashboard's live inspector are not affected, and with a
+project's rules off every listener still receives them. It is off by default;
+while it is off the API logs a `would-deny` warning with a running count
+whenever a frame reaches a listener it would have left out.
 
 Patterns are not regular expressions. They start with `broadcast:`, `table:` or
 `collection:` (or are `*` alone), use letters, digits and `_ . : -`, and may

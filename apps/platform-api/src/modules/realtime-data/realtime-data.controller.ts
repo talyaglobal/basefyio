@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  Logger,
   Controller,
   ConflictException,
   ForbiddenException,
@@ -60,6 +61,7 @@ import {
   firstDenied,
   parseChannelAccessInput,
 } from './realtime-channel-access';
+import { WouldDenyCounter, envSwitchOn } from '../../common/utils/enforce-switch';
 
 const ENTITY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
@@ -159,6 +161,18 @@ export function lastEventIdOf(req: Request): string | undefined {
 }
 
 /**
+ * Env switch (#604): `on` pins a signed-in member's presence key to its verified user id. A key that
+ * is neither the user's id nor starts with `<user id>:` is stored as `<user id>:<key>`, so a signed-in
+ * user can no longer join under another user's id. Off (the default) keeps the key as sent and logs
+ * the keys it would have prefixed.
+ */
+export const PRESENCE_KEY_PIN_ENV = 'REALTIME_PRESENCE_KEY_PIN';
+const presenceKeyPinWouldDeny = new WouldDenyCounter(
+  new Logger('RealtimePresenceKey'),
+  `${PRESENCE_KEY_PIN_ENV}=on would prefix a signed-in member's presence key with its user id`,
+);
+
+/**
  * `presence=<key>` makes the subscriber a member of each channel it subscribes
  * to; `presence=auto` uses the signed-in user's id. `presence_meta` is a small
  * JSON object shown to the other members.
@@ -168,6 +182,7 @@ export function parsePresence(
   metaRaw: string | undefined,
   payload: ApiKeyPayload,
   channels: string[],
+  env: NodeJS.ProcessEnv = process.env,
 ): { key: string; meta?: Record<string, unknown> } | undefined {
   const raw = presenceRaw?.trim();
   if (!raw) return undefined;
@@ -185,6 +200,19 @@ export function parsePresence(
   }
   if (channels.length === 0) {
     throw new BadRequestException('presence requires explicit channels');
+  }
+  // #604: a signed-in user's free key is not theirs to choose when it could pass for someone else's.
+  const userId = payload.jwtClaims?.sub;
+  if (
+    payload.role !== 'service' &&
+    payload.dbRole === 'authenticated' &&
+    typeof userId === 'string' &&
+    userId &&
+    key !== userId &&
+    !key.startsWith(`${userId}:`)
+  ) {
+    if (envSwitchOn(env[PRESENCE_KEY_PIN_ENV])) key = `${userId}:${key}`;
+    else presenceKeyPinWouldDeny.hit(`project ${payload.projectId}`);
   }
 
   let meta: Record<string, unknown> | undefined;
@@ -376,6 +404,7 @@ export class RealtimeDataStreamController {
       ...(expiresAt ? { expiresAt } : {}),
       ...(source ? { source } : {}),
       channelAccess: true,
+      channelAccessSettings: channelAccessOf(req),
     });
     const ping = setInterval(() => this.realtime.heartbeat(clientId), HEARTBEAT_MS);
 

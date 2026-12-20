@@ -33,7 +33,15 @@ import { WalSourceService } from './wal/wal-source.service';
 import { WalPublicationService } from './wal/wal-publication.service';
 import { RedisService } from '../redis/redis.service';
 import { isRevoked } from '../../common/auth/session-revocation';
-import { CHANNEL_ACCESS_MODULE_KEY, channelAccessFromModules, channelActorOf, firstDenied } from './realtime-channel-access';
+import {
+  CHANNEL_ACCESS_MODULE_KEY,
+  ChannelAccessSettings,
+  channelAccessFromModules,
+  channelActorOf,
+  channelAllows,
+  firstDenied,
+} from './realtime-channel-access';
+import { WouldDenyCounter, envSwitchOn } from '../../common/utils/enforce-switch';
 import type {
   DataChangeEvent,
   DataChangeType,
@@ -74,6 +82,8 @@ export interface Subscriber {
   expiryTimer?: ReturnType<typeof setTimeout>;
   /** Opened on the public stream: the project's channel access rules apply (#437). */
   channelAccess?: boolean;
+  /** The project's channel access rules as of the join, refreshed by the sweep; null = switch off (#605). */
+  channelAccessSettings?: ChannelAccessSettings | null;
 }
 
 export interface SubscribeOptions {
@@ -100,6 +110,8 @@ export interface SubscribeOptions {
    * stream again, so a rule tightened later ends it. The dashboard inspector leaves this unset.
    */
   channelAccess?: boolean;
+  /** The rules in force when the stream opened; who may see presence frames is judged on them (#605). */
+  channelAccessSettings?: ChannelAccessSettings | null;
 }
 
 const BINDING_CACHE_TTL_MS = 30_000;
@@ -107,12 +119,24 @@ const BINDING_CACHE_TTL_MS = 30_000;
 /** How often open streams are checked against deliberate deactivation (#314). */
 export const HELD_SWEEP_MS = 30_000;
 
+/**
+ * Env switch (#605): `on` sends presence frames (`join`, `leave`) of a channel only to listeners that
+ * may be presence members of it under the project's channel access rules. Off (the default) sends them
+ * to every listener of the channel, as before, and logs the listeners it would have left out. With the
+ * project's rules off, every listener receives them either way.
+ */
+export const PRESENCE_FRAMES_MEMBERS_ONLY_ENV = 'REALTIME_PRESENCE_FRAMES_MEMBERS_ONLY';
+
 /** Frames that carry an event id, written as the SSE `id:` field so a client can resume after them. */
 const RESUMABLE_FRAMES = new Set(['data_change', 'broadcast']);
 
 @Injectable()
 export class RealtimeDataService {
   private readonly logger = new Logger(RealtimeDataService.name);
+  private readonly presenceFramesWouldDeny = new WouldDenyCounter(
+    this.logger,
+    `${PRESENCE_FRAMES_MEMBERS_ONLY_ENV}=on would withhold a presence frame from a listener that may not be a presence member`,
+  );
   private readonly subscribers = new Map<string, Subscriber>();
   /** projectId → enabled 'kind:entity' set, with fetch timestamp. */
   private readonly bindingCache = new Map<string, { set: Set<string>; at: number }>();
@@ -158,7 +182,7 @@ export class RealtimeDataService {
       presenceKey: opts.presenceKey,
       presenceMeta: opts.presenceMeta,
       ...(opts.filters?.length ? { filters: opts.filters } : {}),
-      ...(opts.channelAccess ? { channelAccess: true } : {}),
+      ...(opts.channelAccess ? { channelAccess: true, channelAccessSettings: opts.channelAccessSettings ?? null } : {}),
     };
     const replayFrom = opts.lastEventId && this.replay?.enabled() ? opts.lastEventId : undefined;
     if (replayFrom) {
@@ -361,8 +385,14 @@ export class RealtimeDataService {
    * checked); a reconnect is checked again in full.
    */
   async sweepChannelAccess(): Promise<number> {
+    // With #605's switch on, a listener on a table or collection channel hears that channel's presence
+    // frames by the rules, so its copy of them is kept fresh too.
+    const presenceAudience = envSwitchOn(process.env[PRESENCE_FRAMES_MEMBERS_ONLY_ENV]);
     const watched = [...this.subscribers.values()].filter(
-      (s) => s.channelAccess && (s.presenceKey || [...s.channels].some((c) => c.startsWith('broadcast:'))),
+      (s) =>
+        s.channelAccess &&
+        (s.presenceKey ||
+          [...s.channels].some((c) => c.startsWith('broadcast:') || (presenceAudience && c !== '*'))),
     );
     if (watched.length === 0) return 0;
     let modules: Map<string, unknown>;
@@ -384,8 +414,9 @@ export class RealtimeDataService {
     }
     let closed = 0;
     for (const sub of watched) {
-      if (!this.subscribers.has(sub.id) || !modules.has(sub.projectId)) continue;
-      const settings = channelAccessFromModules(modules.get(sub.projectId));
+      if (!this.subscribers.has(sub.id)) continue;
+      const settings = modules.has(sub.projectId) ? channelAccessFromModules(modules.get(sub.projectId)) : null;
+      sub.channelAccessSettings = settings;
       if (!settings) continue;
       const actor = channelActorOf({ dbRole: sub.role });
       const join = firstDenied(settings, actor, 'join', sub.channels);
@@ -703,6 +734,10 @@ export class RealtimeDataService {
       if (frame?.frame === 'warning' && frame.data) this.writeAll(candidates, frame.frame, frame.data);
       return;
     }
+    if (msg.kind === 'presence') {
+      this.writeAll(this.presenceAudience(candidates, msg), msg.kind, msg.event);
+      return;
+    }
     if (msg.kind !== 'data_change') {
       this.writeAll(candidates, msg.kind, msg.event);
       return;
@@ -755,6 +790,23 @@ export class RealtimeDataService {
       if (this.subscriberWants(sub, msg.kind, msg.channel, msg.event)) out.push(sub);
     }
     return out;
+  }
+
+  /**
+   * Who receives a presence frame (#605): a joiner's own `sync`, the dashboard inspector, and every
+   * listener the project's rules allow to be a presence member of the channel. With
+   * PRESENCE_FRAMES_MEMBERS_ONLY_ENV off, the others receive it too and are counted.
+   */
+  private presenceAudience(subs: Subscriber[], msg: FanoutMessage): Subscriber[] {
+    let enforce: boolean | undefined;
+    return subs.filter((s) => {
+      if (msg.only === s.id || !s.channelAccess || !s.channelAccessSettings?.enabled) return true;
+      if (channelAllows(s.channelAccessSettings, channelActorOf({ dbRole: s.role }), 'presence', msg.channel)) return true;
+      enforce ??= envSwitchOn(process.env[PRESENCE_FRAMES_MEMBERS_ONLY_ENV]);
+      if (enforce) return false;
+      this.presenceFramesWouldDeny.hit(`project ${s.projectId}, ${msg.channel}, ${s.role}`);
+      return true;
+    });
   }
 
   private writeAll(subs: Subscriber[], eventName: string, data: unknown): void {

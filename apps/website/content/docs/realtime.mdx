@@ -129,7 +129,7 @@ bf.realtime.subscribe(
 
 Add `presence=<key>` to the stream (or `presence=auto` with a signed-in user, which uses the user's id) to join each channel of the stream as a member; `presence_meta` is a JSON object of at most 1 KB shown to the others. The key matches `^[A-Za-z0-9_.:@-]{1,128}$` and presence needs explicit `channels`. Everyone on the channel receives `presence` events: `join` and `leave` (`{ type, channel, key, meta, at }`), and the joiner alone a `sync` with `members`. A member whose heartbeats stop leaves after about 90 seconds.
 
-The key is chosen by the client, so it proves nothing. For a signed-in member the server adds `verified_user_id` to its `meta` (and removes one a client sent itself): identify users by that field, never by the key.
+The key is chosen by the client, so it proves nothing: a signed-in user may pick any key, including another user's id, and two connections with one key count as one member. For a signed-in member the server adds `verified_user_id` to its `meta` (and removes one a client sent itself): identify users by that field, never by the key, and never show the key as a user's identity. Every listener of a channel receives its presence frames, including listeners that may not be presence members under the channel access rules below; do not put data in `presence_meta` that every listener may not see.
 
 ### Presence with the SDK \{#presence-sdk\}
 
