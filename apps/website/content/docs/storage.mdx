@@ -134,7 +134,8 @@ await bf.storage.removeBucketPolicy('documents')              // the whole-bucke
 | `mode` | Effect |
 | --- | --- |
 | `public-read` | Any valid project key may read. This is what a bucket does with no rule; use it to open one folder inside a stricter bucket. |
-| `authenticated-read` | Reads need a signed-in end user; the anon key alone is refused. |
+| `authenticated-read` | Reads need a signed-in end user; the anon key alone is refused. Any signed-in end user may also overwrite, move and delete every file, including files other users uploaded. |
+| `owner-write` | Reads as `authenticated-read`; only the user who uploaded a file may overwrite, move or delete it. Use it for files every signed-in user may see but only their uploader may change. |
 | `owner-only` | Reads, deletes and overwrites are limited to the user who uploaded the object. |
 
 The longest matching `pathPrefix` wins; an empty prefix is the whole bucket. The service key and dashboard team members are never restricted. A new private bucket starts with the `owner-only` rule; existing buckets keep the rules they have.

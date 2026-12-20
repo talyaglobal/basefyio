@@ -44,6 +44,7 @@ function SeverityBadge({ severity }: { severity: AdvisorSeverity }) {
 const STORAGE_RULE_LABEL: Record<string, string> = {
   'owner-only': 'Owner only',
   'authenticated-read': 'Signed-in users only',
+  'owner-write': 'Signed-in read, owner write',
 };
 
 function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: (f: AdvisorFinding, choice?: string) => Promise<void> }) {
@@ -239,7 +240,7 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
       try {
         if (finding.action?.kind === 'storage_policy') {
           // #320: a private bucket without a rule gets the rule the user picked.
-          if (choice !== 'owner-only' && choice !== 'authenticated-read') return;
+          if (choice !== 'owner-only' && choice !== 'owner-write' && choice !== 'authenticated-read') return;
           await api.storage.setPolicy(projectId, finding.action.bucket, choice);
           toast.success(`Access rule set on ${finding.action.bucket}`);
         } else {

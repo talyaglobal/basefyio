@@ -148,8 +148,8 @@ const RLS_BUCKETS_SQL = `
  *               for writes, rolled back), so the project's own policies — the
  *               ones a Supabase app ships with — decide. Only then is the
  *               object store touched.
- *  - `presets`  the StoragePolicy access rules (public-read /
- *               authenticated-read / owner-only) that existing projects use.
+ *  - `presets`  the StoragePolicy access rules (public-read / authenticated-read /
+ *               owner-write / owner-only) that existing projects use.
  *
  * Nothing holds a database transaction while bytes stream; the store is
  * always written or read after the decision.
@@ -279,7 +279,8 @@ export class StorageFacadeService {
     } else {
       this.requireWriter(who);
       const mode = await this.access.resolveMode(project.id, bucket, key);
-      if (mode === 'owner-only' && !isPrivileged(who.caller)) {
+      // assertCanOverwrite applies the rule's owner check (owner-only, owner-write; authenticated-read by switch, #606).
+      if (mode && !isPrivileged(who.caller)) {
         this.access.assertCanOverwrite(who.caller, mode, existing, key);
       } else if (!mode && existing) {
         await this.assertRulelessWrite(who, minioBucket, existing, key);
@@ -626,7 +627,7 @@ export class StorageFacadeService {
     } else {
       this.requireWriter(who);
       const mode = await this.access.resolveMode(project.id, bucket, key);
-      if (mode === 'owner-only' && !isPrivileged(who.caller)) this.access.assertCanOverwrite(who.caller, mode, existing, key);
+      if (mode && !isPrivileged(who.caller)) this.access.assertCanOverwrite(who.caller, mode, existing, key);
       else if (!mode && existing) await this.assertRulelessWrite(who, minioBucket, existing, key);
     }
     const token = this.signing.signUpload(project, bucket, key, owner, upsert, isPrivileged(who.caller));

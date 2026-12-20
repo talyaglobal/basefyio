@@ -373,7 +373,7 @@ await bf.storage.updateBucket('avatars', { fileSizeLimit: '5MB', allowedMimeType
 ### Access rules and resumable uploads
 
 ```ts
-// Access rules for a private bucket (service key, server side). Modes: 'public-read' | 'authenticated-read' | 'owner-only'
+// Access rules for a private bucket (service key, server side). Modes: 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
 await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
 await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
 const { data: rules } = await bf.storage.getPolicies()

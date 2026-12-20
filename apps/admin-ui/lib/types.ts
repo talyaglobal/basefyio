@@ -1302,7 +1302,7 @@ export interface StorageObject {
 }
 
 /** How API-key callers may reach a bucket or a key prefix; team members and the service key are never restricted. */
-export type StoragePolicyMode = 'public-read' | 'authenticated-read' | 'owner-only';
+export type StoragePolicyMode = 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only';
 
 export interface StoragePolicy {
   id: string;

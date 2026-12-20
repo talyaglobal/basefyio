@@ -242,7 +242,7 @@ answers 413 and another type 415 (see [storage-api.md](storage-api.md#upload-lim
 access rules:
 `getPolicies()`, `setBucketPolicy(bucket, { mode, pathPrefix? })`,
 `removeBucketPolicy(bucket, pathPrefix?)` with modes `public-read`, `authenticated-read`,
-`owner-only`. Most object routes need a signed-in user (download and render accept the anon
+`owner-write`, `owner-only`. Most object routes need a signed-in user (download and render accept the anon
 key alone); see [storage-api.md](./storage-api.md).
 
 ## Collections — `bf.collection(name)` and `bf.collections`

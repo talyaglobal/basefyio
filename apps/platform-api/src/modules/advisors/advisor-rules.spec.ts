@@ -22,7 +22,7 @@ import {
 } from './advisor-rules';
 
 describe('private_bucket_no_rule (#320)', () => {
-  it('flags private buckets with no rule and offers the two rules as one-click choices', () => {
+  it('flags private buckets with no rule and offers the rules as one-click choices', () => {
     const out = privateBucketFindings(
       [
         { name: 'files', public: false },
@@ -37,7 +37,7 @@ describe('private_bucket_no_rule (#320)', () => {
       severity: 'warn',
       category: 'security',
       entity: 'storage.files',
-      action: { kind: 'storage_policy', bucket: 'files', choices: ['owner-only', 'authenticated-read'] },
+      action: { kind: 'storage_policy', bucket: 'files', choices: ['owner-only', 'owner-write', 'authenticated-read'] },
     });
   });
 

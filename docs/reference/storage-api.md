@@ -158,13 +158,19 @@ private bucket with no rule was served to the anon key). Access rules:
 | `mode` | Effect on download, render, list, delete and overwrite |
 |---|---|
 | `public-read` | any valid key may read — what a bucket does with no rule; pins a prefix open inside a stricter bucket |
-| `authenticated-read` | reads need a signed-in end user; the anon key alone is refused |
+| `authenticated-read` | reads need a signed-in end user; the anon key alone is refused. Writes are not limited: any signed-in end user may overwrite, move and delete every file, including other users' files (see the switch below) |
+| `owner-write` | reads as `authenticated-read`; overwrites, moves and deletes are limited to the user who uploaded the object, as under `owner-only` (403 `Only the owner of "…" can …`; a whole folder is refused, delete its files one by one) |
 | `owner-only` | reads, deletes and overwrites are limited to the user who uploaded the object (recorded on the object as `x-amz-meta-owner`) |
+
+Self-hosted servers can give `authenticated-read` the write rule of `owner-write` with
+`STORAGE_AUTHENTICATED_READ_OWNER_WRITE=on` (#606). It is off by default, so existing buckets keep
+working; while it is off the API logs a `would-deny` warning with a running count whenever a
+signed-in user overwrites, moves or deletes another user's file under `authenticated-read`.
 
 **New private buckets start `owner-only`** (since #320). Creating a private bucket
 (`POST /buckets`, the dashboard, or `POST /api/storage/v1/bucket` on a `presets` project) writes a
 whole-bucket `owner-only` rule unless the body says otherwise: `accessRule` takes `owner-only`
-(the default for a private bucket), `authenticated-read`, `public-read`, or `default` (no rule, the
+(the default for a private bucket), `owner-write`, `authenticated-read`, `public-read`, or `default` (no rule, the
 behaviour every bucket had before). Any other value is a `400` and nothing is created. A public bucket
 gets no rule unless one is named. Buckets that already exist keep the rules they have; to tighten
 one, set a rule with `PUT .../policy` or pick **Owner only** in the bucket's settings. A private

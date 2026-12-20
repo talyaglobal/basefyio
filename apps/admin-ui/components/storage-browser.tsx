@@ -62,14 +62,18 @@ const POLICY_LABEL: Record<PolicyChoice, string> = {
   default: 'Default — no rule',
   'public-read': 'Any key can read (explicit)',
   'authenticated-read': 'Signed-in users only',
+  'owner-write': 'Signed-in read, owner write',
   'owner-only': 'Owner only',
 };
 
 const POLICY_HELP: Record<PolicyChoice, string> = {
   default:
-    'No rule: any signed-in user of your app can list, upload, overwrite and delete files in a private bucket, and only the service key reads them. New private buckets start Owner only instead.',
+    "No rule: any signed-in user of your app can list, read and upload files in a private bucket, and overwrite or delete files no other user uploaded. The public key on its own is refused. New private buckets start Owner only instead.",
   'public-read': 'Same as the default, stated explicitly.',
-  'authenticated-read': 'Reads need a signed-in user of your app. The public key on its own is refused.',
+  'authenticated-read':
+    "Reads need a signed-in user of your app; the public key on its own is refused. Any signed-in user can also overwrite and delete every file, including other users' files. To keep that to each file's uploader, pick Signed-in read, owner write.",
+  'owner-write':
+    'Any signed-in user of your app can list and read every file; only the user who uploaded a file can overwrite, move or delete it. The public key on its own is refused.',
   'owner-only': 'Files are readable and deletable only by the signed-in user who uploaded them.',
 };
 
@@ -268,6 +272,7 @@ function BucketList({
 >
               <option value="owner-only">Owner only (recommended)</option>
               <option value="authenticated-read">Signed-in users only</option>
+              <option value="owner-write">Signed-in read, owner write</option>
               <option value="default">Default — any signed-in user can list and write</option>
             </FormSelect>
           )}
@@ -643,6 +648,7 @@ function BucketSettings({
 >
                 <option value="default">{POLICY_LABEL.default}</option>
                 <option value="authenticated-read">{POLICY_LABEL['authenticated-read']}</option>
+                <option value="owner-write">{POLICY_LABEL['owner-write']}</option>
                 <option value="owner-only">{POLICY_LABEL['owner-only']}</option>
               </FormSelect>
             </div>

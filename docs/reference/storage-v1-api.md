@@ -37,7 +37,7 @@ Each project authorises object access one of two ways (`Project.storageAuthz`, r
 `GET /api/projects/:projectId/storage/catalog`):
 
 - **`presets`** (default) — the StoragePolicy access rules of the
-  [Storage API](./storage-api.md) (`public-read`, `authenticated-read`, `owner-only`, longest
+  [Storage API](./storage-api.md) (`public-read`, `authenticated-read`, `owner-write`, `owner-only`, longest
   prefix wins). A bare anon key reads what the rules allow and never writes; a signed-in user
   or the service key writes.
 - **`rls`** — the project's own row-level security policies on `storage.objects` and

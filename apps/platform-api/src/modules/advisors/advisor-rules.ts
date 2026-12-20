@@ -57,13 +57,15 @@ export function privateBucketFindings(
       detail:
         `The private bucket "${b.name}" has no access rule, so any signed-in user of your app can list, upload, ` +
         "overwrite and delete every file in it, including other users' files. Pick a rule: Owner only limits each " +
-        'file to the user who uploaded it; Signed-in users only keeps shared access but refuses the public key.',
+        'file to the user who uploaded it; Signed-in read, owner write lets every signed-in user read but only the ' +
+        "uploader change or delete a file; Signed-in users only keeps shared access (any signed-in user may also change " +
+        "or delete any file) but refuses the public key.",
       entity: `storage.${b.name}`,
       fixSql:
         `-- Not SQL: set the rule in Storage → ${b.name} → settings, or with the service key:\n` +
         `-- PUT /api/projects/:projectId/storage/buckets/${b.name}/policy {"mode":"owner-only"}`,
       docsHint: 'Rules apply to API-key callers; the service key and dashboard members are never restricted.',
-      action: { kind: 'storage_policy' as const, bucket: b.name, choices: ['owner-only', 'authenticated-read'] },
+      action: { kind: 'storage_policy' as const, bucket: b.name, choices: ['owner-only', 'owner-write', 'authenticated-read'] },
     }));
 }
 

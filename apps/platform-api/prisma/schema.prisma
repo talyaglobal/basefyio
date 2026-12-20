@@ -2583,7 +2583,7 @@ model StoragePolicy {
   bucket     String
   /// '' = the whole bucket; the longest matching prefix wins.
   pathPrefix String   @default("") @map("path_prefix")
-  /// 'public-read' | 'authenticated-read' | 'owner-only'
+  /// 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
   mode       String   @db.VarChar(24)
   createdBy  String?  @map("created_by")
   createdAt  DateTime @default(now()) @map("created_at")
