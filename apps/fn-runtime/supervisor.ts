@@ -888,6 +888,10 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   if (DECODED_ENCODINGS.has((res.headers.get("content-encoding") ?? "").trim().toLowerCase())) out.delete("content-encoding");
   if (cold) out.set("x-bf-cold-start", "1");
   out.set("x-bf-invocation-id", id);
+  // The body is re-streamed without its content-length; the API needs the size to refuse an oversized answer with a 502
+  // before sending anything (#613). Only for an unencoded body, whose declared size is the size that will arrive.
+  const declaredLength = res.headers.get("content-length");
+  if (declaredLength && /^\d{1,15}$/.test(declaredLength) && !res.headers.get("content-encoding")) out.set("x-bf-body-length", declaredLength);
   if (!res.body) {
     clearTimeout(timer);
     finish();

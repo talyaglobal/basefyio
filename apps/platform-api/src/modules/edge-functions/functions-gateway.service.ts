@@ -283,7 +283,13 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
       } finally {
         release();
       }
-      this.finish(ctx, invocationId, started, res.statusCode, res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'error' : 'ok', null, 'http', (res as any).__bfCold === true ? true : undefined);
+      const cutAt = typeof (res as any).__bfTooLarge === 'number' ? ((res as any).__bfTooLarge as number) : null;
+      if (cutAt !== null) {
+        recordRelayError(this.metrics, 502, 'response_too_large');
+        this.finish(ctx, invocationId, started, 502, 'error', `The response was larger than ${cutAt} bytes (response_too_large) and was cut; the caller saw a broken connection.`, 'http', (res as any).__bfCold === true ? true : undefined);
+      } else {
+        this.finish(ctx, invocationId, started, res.statusCode, res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'error' : 'ok', null, 'http', (res as any).__bfCold === true ? true : undefined);
+      }
     } catch (err) {
       if (err instanceof NotFoundException) throw err;
       const relay = this.toRelay(err);
@@ -932,9 +938,15 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
     const relayed = up.headers.get('x-bf-relay-error') === 'true';
     if (up.headers.get('x-bf-cold-start') === '1') { recordColdStart(this.metrics, 'http'); res.__bfCold = true; }
     // The plan's response cap (LOW-4): a declared size past it is refused before anything is sent.
-    const declared = Number(up.headers.get('content-length'));
+    // The runtime drops content-length (it re-streams the body) and passes the length it saw as x-bf-body-length.
+    const declared = Number(up.headers.get('content-length') ?? up.headers.get('x-bf-body-length'));
     if (!relayed && Number.isFinite(declared) && declared > maxBodyBytes) {
       await up.body?.cancel().catch(() => undefined);
+      // The answer is a plain 502 the browser can read: the function's own CORS answer applies to it too (#613).
+      if (cors?.mode === 'custom') {
+        for (const h of CORS_RESPONSE_HEADERS) res.removeHeader?.(h);
+        applyCustomCors(res, cors, origin);
+      }
       throw new RelayError(502, 'response_too_large', `The function's response is larger than ${maxBodyBytes} bytes.`);
     }
     res.status(up.status);
@@ -999,6 +1011,8 @@ export class FunctionsGatewayService implements BeforeApplicationShutdown {
         sent += chunk.length;
         if (sent > maxBodyBytes) {
           this.logger.warn(`Function response cut at ${maxBodyBytes} bytes`);
+          // The status line is out already, so the caller sees a broken connection; the invocation is recorded as an error (#613).
+          res.__bfTooLarge = maxBodyBytes;
           stream.unpipe(res);
           stream.destroy();
           res.destroy?.();

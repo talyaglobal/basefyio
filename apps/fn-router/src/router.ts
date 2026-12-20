@@ -45,7 +45,7 @@ const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const HOP = new Set(['connection', 'keep-alive', 'proxy-connection', 'transfer-encoding', 'upgrade', 'te', 'trailer', 'host', 'content-length']);
 
 /** Upstream response headers named x-bf-* that the router passes on; every other x-bf-* is dropped (HIGH-1). */
-const PASS_CONTROL = new Set(['x-bf-cold-start', 'x-bf-invocation-id']);
+const PASS_CONTROL = new Set(['x-bf-cold-start', 'x-bf-invocation-id', 'x-bf-body-length']);
 /** Per response: the router key and the request's signature header, to prove the router's relay answers. */
 const proofOf = new WeakMap<http.ServerResponse, { key: string; bind: string }>();
 /** Per response: the metrics it is counted in, and whether the runtime loaded the function for it. */

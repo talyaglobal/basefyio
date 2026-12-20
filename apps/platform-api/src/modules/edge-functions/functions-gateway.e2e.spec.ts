@@ -71,6 +71,8 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
   let svc: EdgeFunctionsService;
   let limits: FunctionLimits = { ...PLAN_FUNCTION_LIMITS.pro };
   const stamp = new FunctionEnvStampService();
+  /** Invocation rows the gateway wrote (a stand-in for the invocations store). */
+  const recorded: any[] = [];
 
   const startRouter = async () => {
     router = spawn(process.execPath, [resolve(__dirname, '../../../../fn-router/src/main.ts')], {
@@ -147,7 +149,7 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
         return true;
       },
     };
-    const gateway = new FunctionsGatewayService(prisma, config, gates, storage as any, { forProject: async () => limits } as any, guard as any, rt, undefined, undefined, undefined, undefined, stamp);
+    const gateway = new FunctionsGatewayService(prisma, config, gates, storage as any, { forProject: async () => limits } as any, guard as any, rt, undefined, { record: async (r: any) => void recorded.push(r) } as any, undefined, undefined, stamp);
 
     // A minimal Express stand-in: the path rewrite, then the gateway with Nest's NotFoundException mapping.
     server = createServer((req: any, res: any) => {
@@ -329,6 +331,37 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     expect(await relayOf(await fetch(`${base}/functions/v1/echo`, { method: 'POST', headers: { apikey: ANON }, body: 'x'.repeat(4096) }))).toBe('payload_too_large');
     await deploy('slow', `export default { async fetch() { await new Promise((r) => setTimeout(r, 30000)); return new Response("late"); } };`);
     expect(await relayOf(await fetch(`${base}/functions/v1/slow`, { headers: { apikey: ANON } }))).toBe('function_timeout');
+    limits = { ...PLAN_FUNCTION_LIMITS.pro };
+  });
+
+  it('#613: a response over the cap is a readable 502 response_too_large, and the invocation is an error', async () => {
+    limits = { ...PLAN_FUNCTION_LIMITS.pro, maxBodyBytes: 1024 };
+    await deploy('big', `export default { fetch() { return new Response("a".repeat(4096)); } };`);
+    const r = await fetch(`${base}/functions/v1/big`, { headers: { apikey: ANON } });
+    expect(r.status).toBe(502);
+    expect(await relayOf(r)).toBe('response_too_large');
+    await new Promise((res) => setTimeout(res, 100));
+    const row = recorded.filter((x) => x.slug === 'big').pop();
+    expect(row).toMatchObject({ status: 'error', httpStatus: 502 });
+    limits = { ...PLAN_FUNCTION_LIMITS.pro };
+  });
+
+  it('#613: a streamed response past the cap (no length known) is cut, and the invocation is an error, not ok 200', async () => {
+    limits = { ...PLAN_FUNCTION_LIMITS.pro, maxBodyBytes: 1024 };
+    await deploy('bigstream', `export default { fetch() { const chunk = new Uint8Array(512).fill(97); let n = 0;
+      return new Response(new ReadableStream({ pull(c) { if (n++ < 40) c.enqueue(chunk); else c.close(); } })); } };`);
+    let broke = false;
+    try {
+      const r = await fetch(`${base}/functions/v1/bigstream`, { headers: { apikey: ANON } });
+      await r.arrayBuffer();
+    } catch {
+      broke = true;
+    }
+    expect(broke).toBe(true);
+    await new Promise((res) => setTimeout(res, 200));
+    const row = recorded.filter((x) => x.slug === 'bigstream').pop();
+    expect(row).toMatchObject({ status: 'error', httpStatus: 502 });
+    expect(String(row.error)).toContain('response_too_large');
     limits = { ...PLAN_FUNCTION_LIMITS.pro };
   });
 

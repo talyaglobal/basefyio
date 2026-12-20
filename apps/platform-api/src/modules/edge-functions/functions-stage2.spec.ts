@@ -634,5 +634,17 @@ describe('source review 2026-12-15 (hardening 2)', () => {
     expect(cut.res.destroyed).toBe(true);
     expect(cut.body().length).toBeLessThanOrEqual(9 * 1024);
     expect(stats.pulled).toBeLessThan(64 * 1024);
+    expect(cut.res.__bfTooLarge).toBe(8 * 1024);
+  });
+
+  it('#613: the length the runtime passes as x-bf-body-length refuses an oversized answer before anything is sent, with the function\'s own CORS answer', async () => {
+    const { res, headers } = fakeRes();
+    res.removeHeader = (k: string) => delete headers[k.toLowerCase()];
+    const cors = { mode: 'custom', origins: ['https://app.example.test'] } as any;
+    await expect(
+      (gw() as any).writeResponse(res, new Response('x', { headers: { 'x-bf-body-length': '4096' } }), true, 1024, cors, 'https://app.example.test'),
+    ).rejects.toMatchObject({ code: 'response_too_large', status: 502 });
+    expect(headers['access-control-allow-origin']).toBe('https://app.example.test');
+    expect(res.statusCode).toBe(200); // nothing written: the gateway's catch sends the 502
   });
 });
