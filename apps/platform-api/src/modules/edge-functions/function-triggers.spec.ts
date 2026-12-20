@@ -3,6 +3,8 @@ import { createHmac } from 'crypto';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { emitAuthUserEvent, emitStorageObjectEvent } from '../../common/events/function-event-hooks';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
+import { EdgeFunctionsService } from './edge-functions.service';
+import { NullFunctionRuntime } from './function-runtime';
 import { fakePrisma, gateDeps } from './edge-functions.fakespec';
 import { PLAN_FUNCTION_LIMITS } from './function-limits';
 import { backoffMs, ClaimedEvent, eventEnvelope, eventView, EVENT_PAYLOAD_MAX_BYTES, FunctionEventsService, outboxEvents } from './function-events.service';
@@ -176,7 +178,7 @@ function setup(o: { triggersOn?: boolean; runner?: ReturnType<typeof runnerFake>
   const r = o.runner ?? runnerFake();
   const events = new FunctionEventsService(prisma, config as any, gates, limits as any, gateway as any, r.runner as any);
   const triggers = new FunctionTriggersService(prisma, gates, events, r.runner as any);
-  return { prisma, events, triggers, runner: r, gateway, config };
+  return { prisma, events, triggers, runner: r, gateway, config, gates };
 }
 
 describe('FunctionTriggersService: control plane', () => {
@@ -289,6 +291,34 @@ describe('FunctionTriggersService: control plane', () => {
     expect(sql).toMatch(/DROP SCHEMA bf_hooks/);
     expect(prisma.edgeFunctionTrigger.rows).toHaveLength(0);
     expect(prisma.edgeFunctionEvent.rows).toHaveLength(0);
+  });
+
+  it('#597: deleting a function drops its table triggers (bf_hooks.capture) at once, not at the next reconcile', async () => {
+    const r = runnerFake();
+    const { triggers, prisma, gates } = setup({ runner: r });
+    await triggers.create('proj-a', 'hook', { source: 'database', table: 'orders' }, 'owner-a');
+    await triggers.create('proj-a', 'hook', { source: 'auth' }, 'owner-a');
+    expect(prisma.edgeFunctionTrigger.rows).toHaveLength(2);
+    r.queries.length = 0;
+    const svc = new EdgeFunctionsService(prisma, gates, { removePlatformObject: async () => undefined } as any, new NullFunctionRuntime(), undefined, undefined, triggers);
+    await expect(svc.remove('proj-a', 'hook', 'owner-a')).resolves.toMatchObject({ deleted: true });
+    const sql = r.queries.map((q) => q.sql).join('\n');
+    expect(sql).toMatch(/DROP TRIGGER IF EXISTS "bf_hook_/);
+    expect(prisma.edgeFunctionTrigger.rows).toHaveLength(0);
+  });
+
+  it('#597: a table trigger that cannot be dropped yet never blocks the delete; the reconcile finishes it', async () => {
+    const r = runnerFake();
+    const { triggers, prisma, gates } = setup({ runner: r });
+    await triggers.create('proj-a', 'hook', { source: 'database', table: 'orders' }, 'owner-a');
+    r.client.query.mockImplementationOnce(async () => {
+      throw new Error('connect ETIMEDOUT');
+    });
+    const svc = new EdgeFunctionsService(prisma, gates, { removePlatformObject: async () => undefined } as any, new NullFunctionRuntime(), undefined, undefined, triggers);
+    await expect(svc.remove('proj-a', 'hook', 'owner-a')).resolves.toMatchObject({ deleted: true });
+    expect(prisma.edgeFunctionTrigger.rows).toHaveLength(1);
+    expect(await triggers.reconcile()).toBe(1);
+    expect(prisma.edgeFunctionTrigger.rows).toHaveLength(0);
   });
 
   it('a trigger of another project or function is not found', async () => {

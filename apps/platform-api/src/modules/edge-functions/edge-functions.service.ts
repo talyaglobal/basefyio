@@ -17,6 +17,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { EdgeFunctionsGatesService, FunctionsCapability } from './edge-functions-gates.service';
 import { functionsAccess } from './edge-functions-access';
+import { FunctionTriggersService } from './function-triggers.service';
 import {
   AUTH_MODES,
   FUNCTIONS_BUCKET,
@@ -146,6 +147,7 @@ export class EdgeFunctionsService {
     @Inject(FUNCTION_RUNTIME) private readonly runtime: FunctionRuntime,
     @Optional() private readonly deployGuard: DeployGuard = new DeployGuard(),
     @Optional() private readonly limits?: FunctionLimitsService,
+    @Optional() private readonly triggers?: FunctionTriggersService,
   ) {}
 
   /** One deploy per project at a time and an hourly budget (R11.3); the caller releases the slot. */
@@ -349,6 +351,8 @@ export class EdgeFunctionsService {
     });
     // A deleted function has no schedules: nothing may fire it again, and a new function with the slug starts empty.
     await this.prisma.edgeFunctionSchedule.deleteMany({ where: { projectId, functionId: fn.id } });
+    // Its triggers go with it, the table triggers (bf_hooks.capture) too: none may keep running on every write (#597).
+    await this.triggers?.removeForFunction(projectId, fn.id);
     const versionsRemoved = await this.purgeVersions(projectId, fn.id);
     await auditFunctions(this.prisma, this.logger, {
       userId,
