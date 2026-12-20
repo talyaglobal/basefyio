@@ -1,4 +1,4 @@
-import { createHash, randomInt } from 'crypto';
+import { createHash, randomInt, randomUUID } from 'crypto';
 import { isBeta, RELEASE_LABEL } from '../../common/utils/release-stage';
 import {
   Injectable,
@@ -50,6 +50,42 @@ import {
 const CHARGED_MARKER_TTL_SECONDS = 45 * 24 * 60 * 60;
 /** One customer mail per failure event. */
 const BILLING_MAIL_TTL_SECONDS = 45 * 24 * 60 * 60;
+/**
+ * One plan change, move to Free or payment retry per team at a time. Longer than a
+ * charge can take (the processor client times out at 80 s); if it ever lapses, the
+ * charge idempotency keys below still stop a second charge.
+ */
+const BILLING_CHANGE_LOCK_TTL_SECONDS = 120;
+/** The attempt counter behind a user-started charge's idempotency key; outlives the processor's 24 h key memory. */
+const CHARGE_ATTEMPT_TTL_SECONDS = 2 * 24 * 60 * 60;
+
+/**
+ * The processor answered, so the outcome of this attempt is known and a new
+ * attempt may charge (a decline, a card that needs 3-D Secure, a rejected request).
+ * No answer (timeout, connection reset) is unknown: the next attempt reuses the
+ * same key, so a charge that did go through is returned instead of made again.
+ */
+export function chargeOutcomeKnown(err: any): boolean {
+  const status = Number(err?.statusCode ?? err?.raw?.statusCode);
+  return Number.isFinite(status) && status >= 400;
+}
+
+/** Same charge request, same digest: the processor rejects a reused key with other parameters. */
+export function chargeRequestDigest(opts: {
+  amount: number;
+  currency: string;
+  customerId: string;
+  paymentMethodId: string;
+  metadata?: Record<string, string>;
+}): string {
+  const meta = Object.keys(opts.metadata ?? {})
+    .sort()
+    .map((k) => [k, opts.metadata![k]]);
+  return createHash('sha256')
+    .update(JSON.stringify([opts.amount, opts.currency, opts.customerId, opts.paymentMethodId, meta]))
+    .digest('hex')
+    .slice(0, 24);
+}
 
 /** The processor asked the cardholder to confirm the payment (3-D Secure, SCA). */
 function needsCardholderAction(err: any, paymentIntentStatus?: string): boolean {
@@ -1513,6 +1549,93 @@ export class BillingService implements OnModuleInit {
     };
   }
 
+  // ── One charge per request, one billing change per team ──────────────────────────
+
+  /**
+   * Runs a plan change, move to Free or payment retry while holding the team's
+   * billing lock, so a double click, a client retry after a timeout or a request
+   * on the other API replica cannot run the same change (and its charge) twice.
+   * A second request while one runs gets 409. Redis unreachable: the change runs
+   * without the lock (payments keep working); the charge idempotency keys still hold.
+   */
+  private async withBillingChangeLock<T>(teamId: string, fn: () => Promise<T>): Promise<T> {
+    const key = `billing:plan-change:${teamId}`;
+    const token = randomUUID();
+    let held = false;
+    try {
+      held = (await this.redis.getClient().set(key, token, 'EX', BILLING_CHANGE_LOCK_TTL_SECONDS, 'NX')) === 'OK';
+      if (!held) {
+        throw new ConflictException('Another billing change for this team is in progress. Try again in a moment.');
+      }
+    } catch (err: any) {
+      if (err instanceof ConflictException) throw err;
+      this.logger.warn(`Billing change lock unavailable for team ${teamId}: ${err?.message ?? err}`);
+    }
+    try {
+      return await fn();
+    } finally {
+      if (held) await this.releaseBillingChangeLock(key, token);
+    }
+  }
+
+  /** Deletes the lock only while it is still ours (it may have lapsed and been taken by another request). */
+  private async releaseBillingChangeLock(key: string, token: string): Promise<void> {
+    const script = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
+    try {
+      await this.redis.getClient().eval(script, 1, key, token);
+    } catch {
+      await this.redis.del(key).catch(() => undefined);
+    }
+  }
+
+  /**
+   * A card charge a user's request starts, with an idempotency key the processor
+   * keeps for 24 h: `scope` names what is paid (team, invoice or period, purpose),
+   * the digest the exact request, and the attempt counter moves on only once the
+   * processor has answered with a failure. So a retried or repeated request for the
+   * same debt gets the first charge back instead of a second one, while a declined
+   * card can be tried again (after a top-up, or with another card) at once.
+   * Redis unreachable: no key, as before this guard (the request still charges).
+   */
+  private async chargeCardOnce(
+    scope: string,
+    opts: { amount: number; currency: string; customerId: string; paymentMethodId: string; metadata: Record<string, string> },
+  ) {
+    const attemptKey = `billing:charge-attempt:${scope}:${chargeRequestDigest(opts)}`;
+    let idempotencyKey: string | undefined;
+    try {
+      const attempt = Number((await this.redis.get(attemptKey)) ?? 0) || 0;
+      idempotencyKey = `${scope}:${chargeRequestDigest(opts)}:a${attempt}`;
+    } catch (err: any) {
+      this.logger.warn(`Charge attempt counter unavailable for ${scope}: ${err?.message ?? err}`);
+    }
+    const nextAttempt = async () => {
+      if (!idempotencyKey) return;
+      try {
+        await this.redis.incr(attemptKey);
+        await this.redis.expire(attemptKey, CHARGE_ATTEMPT_TTL_SECONDS);
+      } catch (err: any) {
+        this.logger.warn(`Could not move the charge attempt counter for ${scope}: ${err?.message ?? err}`);
+      }
+    };
+    let pi: any;
+    try {
+      pi = await this.stripe.createPaymentIntent({ ...opts, ...(idempotencyKey ? { idempotencyKey } : {}) });
+    } catch (err: any) {
+      if (chargeOutcomeKnown(err)) await nextAttempt();
+      throw err;
+    }
+    // A finished attempt that took no money (declined, needs 3-D Secure, canceled). 'processing' may still pay.
+    if (pi && pi.status !== 'succeeded' && pi.status !== 'processing') await nextAttempt();
+    return pi;
+  }
+
+  /** A period boundary in a charge scope: epoch ms, 0 when unset. */
+  private periodStamp(d: Date | string | null | undefined): number {
+    const ms = d ? new Date(d).getTime() : 0;
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
   /** Charge everything the team owes to its default card; any failure stops the move. */
   private async settleOutstanding(
     teamId: string,
@@ -1547,7 +1670,7 @@ export class BillingService implements OnModuleInit {
           const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
           if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
         } else {
-          const pi = await this.stripe.createPaymentIntent({
+          const pi = await this.chargeCardOnce(`settle:${teamId}:${inv.id}`, {
             amount: inv.amount,
             currency: inv.currency,
             customerId: sub.stripeCustomerId,
@@ -1575,7 +1698,8 @@ export class BillingService implements OnModuleInit {
       nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
       let pi: any;
       try {
-        pi = await this.stripe.createPaymentIntent({
+        // Named by the period the renewal follows: once paid, the period moves and nothing is owed.
+        pi = await this.chargeCardOnce(`settle-renewal:${teamId}:${sub.id}:${this.periodStamp(sub.currentPeriodStart)}`, {
           amount: outstanding.renewal,
           currency: 'usd',
           customerId: sub.stripeCustomerId,
@@ -1725,6 +1849,10 @@ export class BillingService implements OnModuleInit {
    * end of a paid period still running, otherwise now. Nothing is deleted.
    */
   async downgradeToFree(teamId: string, userId: string) {
+    return this.withBillingChangeLock(teamId, () => this.downgradeToFreeLocked(teamId, userId));
+  }
+
+  private async downgradeToFreeLocked(teamId: string, userId: string) {
     await this.assertTeamOwner(teamId, userId);
     const { sub, freePlan, outstanding, scheduled } = await this.downgradeContext(teamId);
     if (scheduled) {
@@ -1837,12 +1965,16 @@ export class BillingService implements OnModuleInit {
    * 4. Create invoice record
    */
   async changePlan(teamId: string, userId: string, newPlanName: string) {
+    return this.withBillingChangeLock(teamId, () => this.changePlanLocked(teamId, userId, newPlanName));
+  }
+
+  private async changePlanLocked(teamId: string, userId: string, newPlanName: string) {
     await this.assertTeamOwner(teamId, userId);
 
     let newPlan = await this.getPlanByName(newPlanName);
     this.assertSelfServePlan(newPlan);
     // Moving to Free has its own order: pay what is owed, fit the limits, then switch.
-    if (newPlan.name === 'free') return this.downgradeToFree(teamId, userId);
+    if (newPlan.name === 'free') return this.downgradeToFreeLocked(teamId, userId);
     if (!newPlan.stripePriceId) {
       if (!this.stripe.isEnabled() || newPlan.priceMonthly <= 0) {
         throw new BadRequestException(`Plan "${newPlanName}" has no Stripe price`);
@@ -1925,7 +2057,9 @@ export class BillingService implements OnModuleInit {
     let paymentIntent: any;
     if (amountDue > 0) {
       try {
-        paymentIntent = await this.stripe.createPaymentIntent({
+        // Named by the move (from, to) and the period it starts from; the digest adds amount and card.
+        const scope = `upgrade:${teamId}:${sub.planId}:${newPlan.id}:${this.periodStamp(sub.currentPeriodStart)}`;
+        paymentIntent = await this.chargeCardOnce(scope, {
           amount: amountDue,
           currency: 'usd',
           customerId: sub.stripeCustomerId,
@@ -2594,6 +2728,14 @@ export class BillingService implements OnModuleInit {
     userId: string,
     newPaymentMethodId?: string,
   ): Promise<{ message: string; success: boolean }> {
+    return this.withBillingChangeLock(teamId, () => this.retryPaymentLocked(teamId, userId, newPaymentMethodId));
+  }
+
+  private async retryPaymentLocked(
+    teamId: string,
+    userId: string,
+    newPaymentMethodId?: string,
+  ): Promise<{ message: string; success: boolean }> {
     await this.assertTeamOwner(teamId, userId);
 
     const sub = await this.prisma.subscription.findUnique({
@@ -2638,7 +2780,11 @@ export class BillingService implements OnModuleInit {
       : this.withStudentDiscount(sub.plan.priceMonthly, sub.studentDiscountPercent);
 
     try {
-      const paymentIntent = await this.stripe.createPaymentIntent({
+      // Named by the debt: the failed upgrade's episode, or the period the missed renewal follows.
+      const debt = hasPendingUpgrade
+        ? `pend:${sub.pendingPlanId}:${this.periodStamp(sub.firstFailureAt)}`
+        : `renewal:${this.periodStamp(sub.currentPeriodStart)}`;
+      const paymentIntent = await this.chargeCardOnce(`retry:${teamId}:${sub.id}:${debt}`, {
         amount: amountDue,
         currency: 'usd',
         customerId: sub.stripeCustomerId,
