@@ -1,10 +1,8 @@
-import { cn } from '@/lib/utils';
-import { LOG_LEVEL_CLASS, type FunctionLogLine } from '@/lib/functions';
+'use client';
 
-function timeOf(ts: string): string {
-  const d = new Date(ts);
-  return Number.isNaN(d.getTime()) ? ts : d.toISOString().slice(11, 23);
-}
+import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
+import { LOG_LEVEL_CLASS, formatLogTime, logTimeZoneLabel, type FunctionLogLine } from '@/lib/functions';
 
 /** Log lines, one per row: time, level (written out, not colour alone), message. */
 export function LogLines({
@@ -20,7 +18,14 @@ export function LogLines({
   className?: string;
   innerRef?: React.Ref<HTMLDivElement>;
 }) {
+  // The zone is read after mount so the server render and the first client render match.
+  const [zone, setZone] = useState<string | null>(null);
+  useEffect(() => setZone(logTimeZoneLabel()), []);
   return (
+    <>
+    {lines.length > 0 && zone && (
+      <p className="text-xs text-muted-foreground">Times are in your local time zone ({zone}). Hover a time to see the full UTC timestamp.</p>
+    )}
     <div
       ref={innerRef}
       role="log"
@@ -34,12 +39,13 @@ export function LogLines({
       ) : (
         lines.map((l, i) => (
           <div key={l.id ?? `${l.ts}-${i}`} className="flex gap-3 whitespace-pre-wrap break-words py-0.5">
-            <time dateTime={l.ts} className="shrink-0 text-muted-foreground">{timeOf(l.ts)}</time>
+            <time dateTime={l.ts} title={`${l.ts} (UTC)`} className="shrink-0 text-muted-foreground">{formatLogTime(l.ts)}</time>
             <span className={cn('w-12 shrink-0 font-semibold uppercase', LOG_LEVEL_CLASS[l.level] ?? 'text-foreground')}>{l.level}</span>
             <span className={cn('min-w-0', l.level === 'error' && 'text-danger-text')}>{l.message}</span>
           </div>
         ))
       )}
     </div>
+    </>
   );
 }

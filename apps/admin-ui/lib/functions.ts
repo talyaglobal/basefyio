@@ -250,6 +250,28 @@ export function cliNewSnippet(slug = 'hello'): string {
   return `basefyio functions new ${slug}\nbasefyio functions deploy ${slug}`;
 }
 
+/** A log line's time of day (HH:MM:SS.mmm) in the viewer's time zone, or in `timeZone` when given (tests). */
+export function formatLogTime(ts: string, timeZone?: string): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return ts;
+  const parts = new Intl.DateTimeFormat('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+    hourCycle: 'h23',
+    ...(timeZone ? { timeZone } : {}),
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
+  return `${get('hour')}:${get('minute')}:${get('second')}.${get('fractionalSecond')}`;
+}
+
+/** The time zone label shown next to log times, such as "GMT+3" or "UTC". */
+export function logTimeZoneLabel(at: Date = new Date(), timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', ...(timeZone ? { timeZone } : {}) }).formatToParts(at);
+  return parts.find((p) => p.type === 'timeZoneName')?.value ?? 'UTC';
+}
+
 /** Append new lines to a tail: drops ones already shown (same id, or same ts and message) and keeps the last `cap`. */
 export function mergeLogLines(current: FunctionLogLine[], incoming: FunctionLogLine[], cap = 1000): FunctionLogLine[] {
   if (incoming.length === 0) return current;
