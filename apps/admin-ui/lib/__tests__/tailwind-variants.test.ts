@@ -23,7 +23,7 @@ describe('tailwind variants the layout depends on', () => {
   it('writes mig: rules for the migration screen behind its width and height condition', async () => {
     const css = await cssFor('mig:flex');
     expect(css).toContain('html .mig\\:flex');
-    expect(css).toContain('(min-width: 1200px) and (min-height: 880px)');
+    expect(css).toContain('(min-width: 1200px) and (min-height: 720px)');
   });
 
   it('keeps every screen a plain width: an object screen silently removes the max-* variants', () => {

@@ -89,7 +89,7 @@ const config: Config = {
     // Tailwind drop every `max-*` variant, and the phone layout of the project pages is built on `max-md:`.
     // Plugin variants are written before the screen variants, so the `html` in front gives a `mig:` rule the
     // weight to win over `sm:`/`md:`/`lg:` rules on the same element, as it did when it was the last screen.
-    plugin(({ addVariant }) => addVariant('mig', '@media (min-width: 1200px) and (min-height: 880px) { html & }')),
+    plugin(({ addVariant }) => addVariant('mig', '@media (min-width: 1200px) and (min-height: 720px) { html & }')),
   ],
 };
 export default config;

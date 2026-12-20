@@ -140,6 +140,7 @@ import {
   type MongoForm,
 } from '@/lib/mongodb-migration';
 import { FormSelect } from '@/components/ui/form-select';
+import { CouchbaseLogo, FirestoreLogo, MongoDbLogo, MySqlLogo, PostgreSqlLogo } from '@/components/migration-source-logos';
 
 export interface ReimportTarget {
   projectId: string;
@@ -2508,20 +2509,19 @@ export function CreateProjectDialog({
             <form onSubmit={handleImport} className="flex shrink-0 flex-col mig:flex-1 mig:shrink" aria-label="Migration">
               <MigrationPanes
                 source={
-                  <section aria-labelledby="mig-source-h" className="space-y-4 rounded-lg border p-4">
+                  <section aria-labelledby="mig-source-h" className="space-y-3 rounded-lg border p-3.5">
                     <div className="space-y-0.5">
                       <h3 id="mig-source-h" className="text-sm font-semibold">Source</h3>
-                      <p className="text-xs text-muted-foreground">
-                        The server your data is copied from, over a direct connection.
-                      </p>
                     </div>
-                    <fieldset disabled={view !== 'import'} className="min-w-0 space-y-4">
+                    <fieldset disabled={view !== 'import'} className="min-w-0 space-y-3">
                       <fieldset className="min-w-0 space-y-1.5">
                         <legend className="mb-1.5 text-sm font-medium">Source type</legend>
+                        <div className="grid grid-cols-2 gap-1.5">
                         {shownSources.filter((src) => src.available).map((src) => (
                           <label
                             key={src.id}
-                            className="flex cursor-pointer items-center gap-2.5 rounded-md border border-border-strong bg-card px-3 py-2 text-left"
+                            title={src.hint}
+                            className="flex cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-2.5 py-1.5 text-left"
                           >
                             <input
                               type="radio"
@@ -2543,15 +2543,25 @@ export function CreateProjectDialog({
                             />
                             {src.id === 'supabase' ? (
                               <SupabaseLogo className="h-4 w-4 shrink-0" />
+                            ) : src.id === 'firestore' ? (
+                              <FirestoreLogo className="h-4 w-4 shrink-0" />
+                            ) : src.id === 'postgresql' ? (
+                              <PostgreSqlLogo className="h-4 w-4 shrink-0" />
+                            ) : src.id === 'mongodb' ? (
+                              <MongoDbLogo className="h-4 w-4 shrink-0" />
+                            ) : src.id === 'mysql' ? (
+                              <MySqlLogo className="h-4 w-4 shrink-0" />
+                            ) : src.id === 'couchbase' ? (
+                              <CouchbaseLogo className="h-4 w-4 shrink-0" />
                             ) : (
                               <Database className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                             )}
                             <span className="min-w-0 flex-1">
                               <span className="text-sm font-medium">{src.name}</span>
-                              <span className="ml-2 text-xs text-muted-foreground">{src.hint}</span>
                             </span>
                           </label>
                         ))}
+                        </div>
                         <p className="text-xs text-muted-foreground">
                           More sources soon:{' '}
                           {shownSources.filter((src) => !src.available).map((src) => src.name).join(', ')}.
@@ -3165,7 +3175,7 @@ export function CreateProjectDialog({
                         </>
                       ) : (
                         <>
-                          <div className="space-y-2">
+                          <div className="space-y-1.5">
                             <Label htmlFor="supabase-url">Supabase project URL</Label>
                             <Input
                               id="supabase-url"
@@ -3189,8 +3199,13 @@ export function CreateProjectDialog({
                             )}
                           </div>
 
-                          <div className="space-y-2">
-                            <Label htmlFor="service-key">Service role key</Label>
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                              <Label htmlFor="service-key">Service role key</Label>
+                              <span id="service-key-hint" className="text-xs text-muted-foreground">
+                                Supabase Dashboard &rarr; Settings &rarr; API &rarr; service_role key
+                              </span>
+                            </div>
                             <PasswordInput
                               id="service-key"
                               value={serviceRoleKey}
@@ -3222,15 +3237,17 @@ export function CreateProjectDialog({
                                 {!keyInfo.ok ? ' — a public key cannot read tables protected by row-level security' : ''}
                               </p>
                             )}
-                            <p id="service-key-hint" className="text-xs text-muted-foreground">
-                              Supabase Dashboard &rarr; Settings &rarr; API &rarr; service_role key
-                            </p>
                           </div>
 
-                          <div className="space-y-2">
-                            <Label htmlFor="db-password">
-                              Database password {reimportMode === 'sync' ? '(required)' : '(recommended)'}
-                            </Label>
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                              <Label htmlFor="db-password">
+                                Database password {reimportMode === 'sync' ? '(required)' : '(recommended)'}
+                              </Label>
+                              <span id="db-password-hint" className="text-xs text-muted-foreground">
+                                Supabase &rarr; Settings &rarr; Database
+                              </span>
+                            </div>
                             <PasswordInput
                               id="db-password"
                               value={databasePassword}
@@ -3243,11 +3260,8 @@ export function CreateProjectDialog({
                               data-lpignore="true"
                               aria-describedby="db-password-hint"
                             />
-                            <p id="db-password-hint" className="text-xs text-muted-foreground">
-                              Supabase &rarr; Settings &rarr; Database. Lets basefyio connect to the database directly.
-                            </p>
                             <details className="text-xs text-muted-foreground">
-                              <summary className="cursor-pointer select-none hover:text-foreground">What does it change?</summary>
+                              <summary className="cursor-pointer select-none hover:text-foreground">Lets basefyio connect to the database directly. What does it change?</summary>
                               <p className="mt-1">
                                 With it, the schema comes across with its indexes, unique constraints and foreign keys,
                                 tables behind row-level security are copied in full, and users keep their passwords. Without
@@ -3401,7 +3415,7 @@ export function CreateProjectDialog({
                           : 'The new basefyio project the data goes into.'}
                       </p>
                     </div>
-                    <fieldset disabled={view !== 'import'} className="min-w-0 space-y-4">
+                    <fieldset disabled={view !== 'import'} className="min-w-0 space-y-3">
                       {reimportTarget ? (
                         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                           <dt className="text-muted-foreground">Project</dt>
