@@ -1,4 +1,5 @@
 import { IncomingHttpHeaders } from 'http';
+import { neutraliseCsvFormula, restCsvFormulaGuardOn } from '../../../common/csv/formula-guard';
 
 /**
  * supabase-js / postgrest-js wire compatibility.
@@ -183,13 +184,15 @@ export function wantsCsv(accept: string | string[] | undefined): boolean {
   return false;
 }
 
-function csvCell(v: unknown): string {
+function csvCell(v: unknown, neutraliseFormulas = false): string {
   if (v === null || v === undefined) return '';
   let s: string;
   if (v instanceof Date) s = v.toISOString();
   else if (Buffer.isBuffer(v)) s = `\\x${v.toString('hex')}`;
   else if (typeof v === 'object') s = JSON.stringify(v);
   else s = String(v);
+  // #586: numbers, booleans and dates can never start a formula; text can.
+  if (neutraliseFormulas && typeof v === 'string') s = neutraliseCsvFormula(s);
   return /[",\r\n]|^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
@@ -198,11 +201,16 @@ function csvCell(v: unknown): string {
  * row, then one line per row. NULL is an empty field; JSON and arrays are
  * their JSON text. No rows, no body (as PostgREST).
  */
-export function rowsToCsv(rows: Record<string, unknown>[]): string {
+export function rowsToCsv(
+  rows: Record<string, unknown>[],
+  opts: { neutraliseFormulas?: boolean } = {},
+): string {
   if (!rows.length) return '';
+  // #586: formula cells get a leading apostrophe when REST_CSV_FORMULA_GUARD=on (see formula-guard.ts).
+  const guard = opts.neutraliseFormulas ?? restCsvFormulaGuardOn();
   const cols = Object.keys(rows[0]);
-  const lines = [cols.map(csvCell).join(',')];
-  for (const row of rows) lines.push(cols.map((c) => csvCell(row[c])).join(','));
+  const lines = [cols.map((c) => csvCell(c, guard)).join(',')];
+  for (const row of rows) lines.push(cols.map((c) => csvCell(row[c], guard)).join(','));
   return lines.join('\n');
 }
 

@@ -14,6 +14,7 @@ import { streamRows, type FileFormat, WORKER_CHUNK_ROWS } from './lib/file-parse
 import { castValue, type InferredType, type ValueFormat } from './lib/type-inferrer';
 import type { ImportEncoding } from './lib/text-decoding';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { neutraliseCsvFormula } from '../../common/csv/formula-guard';
 
 const STAGING_BUCKET = 'bf-platform-data-imports';
 
@@ -709,8 +710,9 @@ function pgTypeFor(t: InferredType): string {
   }
 }
 
+/** One quoted cell of the error report; a formula-like value is neutralised (#586). */
 function csvCell(v: string): string {
-  return `"${String(v).replace(/"/g, '""')}"`;
+  return `"${neutraliseCsvFormula(String(v)).replace(/"/g, '""')}"`;
 }
 
 void WORKER_CHUNK_ROWS;

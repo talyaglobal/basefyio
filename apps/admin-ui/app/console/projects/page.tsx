@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { formatBytes, formatCount, formatDate, formatUsd, timeAgo } from '@/components/console/format';
 import { ErrorState, PageHeader, Panel, Spinner, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
+import { neutraliseCsvFormula } from '@/lib/csv-download';
 
 type SortKey = 'name' | 'created' | 'db' | 'storage' | 'total' | 'buckets' | 'api' | 'egress' | 'cost' | 'price';
 
@@ -117,7 +118,8 @@ export default function ConsoleProjectsPage() {
     const head = ['project', 'slug', 'status', 'team', 'owner', 'plan', 'db_bytes', 'storage_bytes', 'buckets', 'api_requests', 'egress_bytes', 'tier', 'our_cost_usd_projected', 'price_usd_projected', 'created'];
     const lines = rows.map((p) =>
       [p.name, p.slug, p.status, p.team.name, p.owner?.email ?? '', p.plan?.displayName ?? '', p.dbSizeBytes, p.storageBytes, p.bucketCount ?? '', p.apiRequests, p.bandwidthBytes, p.cost?.computeTier ?? '', p.cost?.projectedRawUsd ?? '', p.cost?.projectedPricedUsd ?? '', p.createdAt]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        // Always quoted, as before; formula cells are neutralised (#586).
+        .map((v) => `"${neutraliseCsvFormula(String(v)).replace(/"/g, '""')}"`)
         .join(','),
     );
     const blob = new Blob([[head.join(','), ...lines].join('\n')], { type: 'text/csv' });

@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { Alert } from '@/components/ui/alert';
 import { api } from '@/lib/api';
+import { csvCell } from '@/lib/csv-download';
 import { friendlyError } from '@/lib/network-error';
 import { friendlyDbError } from '@/lib/db-error';
 import { columnWidth } from '@/lib/column-widths';
@@ -1633,11 +1634,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       if (format === 'json') {
         saveBlob(JSON.stringify(rows, null, 2), 'application/json', `${selected}.json`);
       } else {
-        const cell = (v: unknown) => {
-          const t = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
-          return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-        };
-        const lines = [names.map(cell).join(','), ...rows.map((r) => names.map((n) => cell(r[n])).join(','))];
+        // csvCell also neutralises formula cells (#586).
+        const lines = [names.map(csvCell).join(','), ...rows.map((r) => names.map((n) => csvCell(r[n])).join(','))];
         saveBlob('\uFEFF' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${selected}.csv`);
       }
       toast.success(
