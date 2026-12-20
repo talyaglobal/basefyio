@@ -90,11 +90,12 @@ export class StorageV1PublicController {
     const bucketName = normaliseBucketName(bucket);
     const project = await this.projectFromToken(req, token);
     const claims = this.facade.signer.verify(token as string, project, 'download', bucketName, key);
+    const exp = (claims as unknown as { exp?: unknown }).exp;
     const physical = await this.facade.physicalBucket(project, bucketName);
     const source = await this.facade.openIn(physical, key, req.headers.range as string | undefined);
     this.facade.pipeBytes(res, source, key, download === undefined ? undefined : download || true, {
       kind: 'signed',
-      expiresAt: typeof (claims as { exp?: unknown }).exp === 'number' ? (claims as { exp: number }).exp : undefined,
+      expiresAt: typeof exp === 'number' ? exp : undefined,
     });
   }
 
