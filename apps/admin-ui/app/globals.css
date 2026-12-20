@@ -47,6 +47,18 @@
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
+
+  /* Charts are focusable (recharts' accessibility layer) but a frame around the whole plot looks wrong
+     (owner, 2026-12-20): no ring on the chart or anything inside it. Tooltips and keyboard reading still work. */
+  .recharts-wrapper,
+  .recharts-wrapper:focus,
+  .recharts-wrapper:focus-visible,
+  .recharts-wrapper *:focus,
+  .recharts-wrapper *:focus-visible,
+  .recharts-surface:focus,
+  .recharts-surface:focus-visible {
+    outline: none;
+  }
 }
 
 @layer components {
