@@ -966,7 +966,7 @@ export class PostgresMigrationService {
       await report('Preparing the project database...', 4);
       const exts = (await session.extensions()).map((e) => e.name);
       if (exts.length) {
-        const res = await installAllowedExtensions({ dbHost: d.dbHost, dbPort: d.dbPort, dbName: d.dbName }, exts);
+        const res = await installAllowedExtensions({ dbHost: d.dbHost, dbPort: d.dbPort, dbName: d.dbName, dbUser: d.dbUser }, exts);
         for (const p of res.problems) progress.warnings.push(`Extension: ${p}`);
       }
 

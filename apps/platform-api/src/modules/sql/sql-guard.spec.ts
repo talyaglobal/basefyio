@@ -485,6 +485,46 @@ describe('public keys cannot run SQL through ts_stat / ts_rewrite or write pg_se
   });
 });
 
+/**
+ * tablefunc's crosstab() and connectby() take a query as text and run it, like
+ * ts_stat(): on a project with the extension the anon key became the owner (N1).
+ */
+describe('public keys cannot run SQL through tablefunc crosstab / connectby', () => {
+  const escalations = [
+    "SELECT * FROM crosstab($q$SELECT set_config('role','none',false),'a'::text,'b'::text$q$) AS ct(r text, c text); SELECT * FROM secret",
+    "select * from CROSSTAB('select 1, 2, 3') as ct(a int, b int)",
+    "select * from CrossTab('select 1, 2, 3', 'select 1') as ct(a int, b int)",
+    "select * from public.crosstab($q$select 1$q$) as ct(a int)",
+    'select * from "public"."crosstab"($q$select 1$q$) as ct(a int)',
+    'select * from "crosstab"($q$select 1$q$) as ct(a int)',
+    "select * from extensions.crosstab2($q$select 'a','b','c'$q$)",
+    "select * from crosstab3($q$select 'a','b','c'$q$)",
+    "select * from crosstab4 ($q$select 'a','b','c'$q$)",
+    "select * from crosstab /* x */ ($q$select 1$q$) as ct(a int)",
+    "select * from connectby('tree', 'id', 'parent_id', '1', 0) as t(id text, parent_id text, level int)",
+    "select * from public.CONNECTBY($q$tree$q$, 'id', 'parent_id', '1', 0) as t(id text, p text, l int)",
+    "with x as (select 1) select * from \"connectby\"('tree','id','parent_id','1',0) as t(id text, p text, l int)",
+    "insert into notes(body) select r from crosstab($q$select 1$q$) as ct(r text)",
+  ];
+  for (const role of ['anon', 'authenticated'] as const) {
+    it.each(escalations)(`refuses for ${role}: %s`, (q) => {
+      expect(findForbiddenSqlPattern(q, role)).not.toBeNull();
+    });
+  }
+
+  it('keeps columns that share a name with one of the functions', () => {
+    expect(findForbiddenSqlPattern('select crosstab, connectby from reports', 'anon')).toBeNull();
+    expect(findForbiddenSqlPattern("insert into notes(body) values ('crosstab(1)')", 'authenticated')).toBeNull();
+  });
+
+  it('leaves them to the service key and the dashboard', () => {
+    for (const role of ['service_role', 'owner'] as const) {
+      expect(findForbiddenSqlPattern("select * from crosstab('select 1, 2, 3') as ct(a int, b int)", role)).toBeNull();
+      expect(findForbiddenSqlPattern("select * from connectby('t','id','p','1',0) as t(id text, p text, l int)", role)).toBeNull();
+    }
+  });
+});
+
 describe('findForbiddenSqlPattern — a CR ends a -- comment, as in Postgres', () => {
   it.each([
     "VALUES (1) --\r;SELECT set_config('request.jwt.claims', '{}', true)",

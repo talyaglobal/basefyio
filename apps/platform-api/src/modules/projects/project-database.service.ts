@@ -16,6 +16,7 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { mapPgError } from './pg-error.util';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
+import { restrictSqlExecFunctionsSql } from './restrict-sql-exec';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
 
@@ -405,6 +406,10 @@ export class ProjectDatabaseService {
       throw new BadRequestException('Extension is not in the allowed list');
     }
     const ident = `"${body.name}"`;
+    // tablefunc's crosstab()/connectby() run query text; browser roles lose them in the same transaction (N1).
+    const tablefuncOwner = body.enabled && body.name === 'tablefunc'
+      ? (await this.prisma.project.findFirst({ where: { id: projectId }, select: { dbUser: true } }))?.dbUser
+      : null;
     // CREATE EXTENSION needs superuser → run via the platform admin connection.
     return this.withProjectDb(
       projectId,
@@ -414,7 +419,11 @@ export class ProjectDatabaseService {
           const create = `CREATE EXTENSION IF NOT EXISTS ${ident}`;
           // pg_stat_statements opens itself to PUBLIC; close it in the same transaction (#408).
           await c.query(
-            body.name === 'pg_stat_statements' ? `${create};\n${LOCK_STATEMENT_STATS_SQL}` : create,
+            body.name === 'pg_stat_statements'
+              ? `${create};\n${LOCK_STATEMENT_STATS_SQL}`
+              : tablefuncOwner
+                ? `${create};\n${restrictSqlExecFunctionsSql(tablefuncOwner)}`
+                : create,
           );
         } else {
           await c.query(`DROP EXTENSION IF EXISTS ${ident}`);
