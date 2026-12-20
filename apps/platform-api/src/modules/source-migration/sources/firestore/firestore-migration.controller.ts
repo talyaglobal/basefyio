@@ -8,6 +8,7 @@ import { StartFirestoreDto, ValidateFirestoreDto } from './firestore-migration.d
 import { FirestoreEnabledGuard } from './firestore-enabled.guard';
 import { PostgresMigrationService } from '../postgres/postgres-migration.service';
 import { MongoMigrationService } from '../mongodb/mongodb-migration.service';
+import { MysqlMigrationService } from '../mysql/mysql-migration.service';
 
 /**
  * Migration sources beyond the Supabase import (plan: migration-sources, section 1). Guards and scopes are those of
@@ -21,6 +22,7 @@ export class FirestoreMigrationController {
     private readonly firestore: FirestoreMigrationService,
     @Optional() private readonly postgres?: PostgresMigrationService,
     @Optional() private readonly mongodb?: MongoMigrationService,
+    @Optional() private readonly mysql?: MysqlMigrationService,
   ) {}
 
   /** Which optional sources the dashboard may show. A source that is off is not listed as available at all. */
@@ -33,7 +35,8 @@ export class FirestoreMigrationController {
     const postgres = this.postgres ? await this.postgres.enabled(team ?? '', user.sub) : false;
     // Listed only while on, so the answer is unchanged while the MongoDB switch is off.
     const mongodb = this.mongodb ? await this.mongodb.enabled(team ?? '', user.sub) : false;
-    return { ...listed, postgres, ...(mongodb ? { mongodb: true as const } : {}) };
+    const mysql = this.mysql ? await this.mysql.enabled(team ?? '', user.sub) : false;
+    return { ...listed, postgres, ...(mongodb ? { mongodb: true as const } : {}), ...(mysql ? { mysql: true as const } : {}) };
   }
 
   /** Check a service-account key, list the collections and return the proposal to approve. */

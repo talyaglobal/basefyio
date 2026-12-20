@@ -4,6 +4,7 @@ import type { Job } from 'bullmq';
 import { RedisService } from '../../redis/redis.service';
 import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
 import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
+import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
 import {
   MIGRATIONS_UNAVAILABLE,
   PROBE_ALIVE_S,
@@ -38,6 +39,7 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
     private readonly mongodb: MongoMigrationService,
     private readonly postgres: PostgresMigrationService,
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly mysql?: MysqlMigrationService,
   ) {
     super();
   }
@@ -97,6 +99,10 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
         return this.postgres.probeValidate(input);
       case 'postgres-start-check':
         return this.postgres.probeStartCheck(input);
+      case 'mysql-validate':
+        return this.mysql ? this.mysql.probeValidate(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
+      case 'mysql-start-check':
+        return this.mysql ? this.mysql.probeStartCheck(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       default:
         return Promise.reject(Object.assign(new Error(MIGRATIONS_UNAVAILABLE), { probeKind: String(kind).slice(0, 40) }));
     }

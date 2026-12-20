@@ -74,6 +74,14 @@ export interface SourceTls {
   trustCertificate?: boolean;
 }
 
+/** The TLS options a MySQL source connection takes (mysql2's `ssl`). */
+export interface MysqlSslOptions {
+  rejectUnauthorized: boolean;
+  verifyIdentity: boolean;
+  minVersion: 'TLSv1.2';
+  ca?: string[];
+}
+
 /** SRV and TXT lookups (a `mongodb+srv://` seed list). */
 export interface RecordDns {
   resolveSrv(name: string): Promise<Array<{ name: string; port: number; priority?: number; weight?: number }>>;
@@ -342,6 +350,26 @@ export class SafeDialer {
       }
     };
     return { ...params, host: name, port, ssl, Client: CheckedClient as any };
+  }
+
+  /**
+   * mysql2 `ssl` options for a source named `servername`. MySQL negotiates TLS inside its own protocol, on the socket
+   * from `connectTcp` (already at the checked address): the driver then upgrades it before it sends the user name.
+   * Verified by default, the certificate checked against the name the user gave (`verifyIdentity`; mysql2 skips
+   * that check unless asked); `trustCertificate: true` turns verification off for this one connection, logged.
+   */
+  mysqlSsl(servername: string, tls: SourceTls = {}): MysqlSslOptions {
+    const name = bareHost(servername);
+    if (tls.trustCertificate === true) {
+      this.warn(`Source ${name}: certificate not verified, because the user chose to trust it.`);
+      return { rejectUnauthorized: false, verifyIdentity: false, minVersion: 'TLSv1.2' };
+    }
+    return {
+      rejectUnauthorized: true,
+      verifyIdentity: true,
+      minVersion: 'TLSv1.2',
+      ...(tls.ca?.length ? { ca: [...rootCertificates, ...tls.ca] } : {}),
+    };
   }
 
   /** A verified TLS connection to `host:port` (for sources with their own protocol driver). */

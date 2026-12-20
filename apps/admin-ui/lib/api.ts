@@ -99,6 +99,9 @@ import type {
   PostgresValidateRequest,
   PostgresValidateResult,
   PostgresImportRequest,
+  MysqlConnectionInput,
+  MysqlValidateResult,
+  MysqlImportRequest,
   MongoConnectionInput,
   MongoValidateResult,
   MongoImportRequest,
@@ -1793,6 +1796,20 @@ export const api = {
     /** Start a PostgreSQL copy; status, events and cancel are the import-job routes. */
     importFromPostgres(data: PostgresImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/postgres', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a MySQL connection (held in memory only) and get the tables. */
+    validateMysql(input: MysqlConnectionInput, teamId: string) {
+      return request<MysqlValidateResult>('/projects/migrate/mysql/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start a MySQL copy; status, events and cancel are the import-job routes. */
+    importFromMysql(data: MysqlImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/mysql', {
         method: 'POST',
         body: JSON.stringify(data),
       });

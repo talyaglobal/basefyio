@@ -144,7 +144,7 @@ import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
-type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE' | 'POSTGRES' | 'MONGODB';
+type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE' | 'POSTGRES' | 'MONGODB' | 'MYSQL' | 'COUCHBASE';
 
 /** Longest single statement (or lock wait) of a project's database setup before the server cancels it. */
 const SETUP_STATEMENT_TIMEOUT_MS = 120_000;

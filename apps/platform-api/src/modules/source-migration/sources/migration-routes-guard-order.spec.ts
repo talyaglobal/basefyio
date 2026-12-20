@@ -1,5 +1,6 @@
 jest.mock('./mongodb/mongodb-migration.service', () => ({ MongoMigrationService: class {} }));
 jest.mock('./postgres/postgres-migration.service', () => ({ PostgresMigrationService: class {} }));
+jest.mock('./mysql/mysql-migration.service', () => ({ MysqlMigrationService: class {} }));
 
 import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -10,6 +11,8 @@ import { MongoMigrationController } from './mongodb/mongodb-migration.controller
 import { MongoMigrationService } from './mongodb/mongodb-migration.service';
 import { PostgresMigrationController } from './postgres/postgres-migration.controller';
 import { PostgresMigrationService } from './postgres/postgres-migration.service';
+import { MysqlMigrationController } from './mysql/mysql-migration.controller';
+import { MysqlMigrationService } from './mysql/mysql-migration.service';
 
 /**
  * The switch of an optional source is the first guard of its routes: while it is off a route answers 404 to
@@ -31,13 +34,15 @@ describe('optional migration source routes: the switch answers before the sign-i
   let on = false;
   const mongodb = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
   const postgres = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
+  const mysql = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      controllers: [MongoMigrationController, PostgresMigrationController],
+      controllers: [MongoMigrationController, PostgresMigrationController, MysqlMigrationController],
       providers: [
         { provide: MongoMigrationService, useValue: mongodb },
         { provide: PostgresMigrationService, useValue: postgres },
+        { provide: MysqlMigrationService, useValue: mysql },
       ],
     })
       .overrideGuard(JwtOrPlatformTokenGuard)
@@ -51,7 +56,14 @@ describe('optional migration source routes: the switch answers before the sign-i
   });
   afterAll(() => app.close());
 
-  const routes = ['/api/projects/migrate/mongodb/validate', '/api/projects/migrate/mongodb', '/api/projects/migrate/postgres/validate', '/api/projects/migrate/postgres'];
+  const routes = [
+    '/api/projects/migrate/mongodb/validate',
+    '/api/projects/migrate/mongodb',
+    '/api/projects/migrate/postgres/validate',
+    '/api/projects/migrate/postgres',
+    '/api/projects/migrate/mysql/validate',
+    '/api/projects/migrate/mysql',
+  ];
 
   it.each(routes)('POST %s without sign-in: 404 while the source is off', async (route) => {
     on = false;
@@ -59,6 +71,7 @@ describe('optional migration source routes: the switch answers before the sign-i
     expect(res.status).toBe(404);
     expect(mongodb.validate).not.toHaveBeenCalled();
     expect(postgres.validate).not.toHaveBeenCalled();
+    expect(mysql.validate).not.toHaveBeenCalled();
   });
 
   it.each(routes)('POST %s signed in: still 404 while the source is off', async (route) => {

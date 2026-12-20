@@ -1794,6 +1794,8 @@ export interface MigrationSourcesAvailability {
   postgres?: boolean;
   /** Present (true) only while the MongoDB source is on. */
   mongodb?: boolean;
+  /** Present (true) only while the MySQL source is on. */
+  mysql?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1901,6 +1903,19 @@ export interface PostgresImportRequest extends PostgresConnectionInput {
   includeIndexes?: boolean;
   includeForeignKeys?: boolean;
 }
+
+/* ─────────────────── MySQL migration ─────────────────── */
+
+/**
+ * A MySQL (or MariaDB, PlanetScale, ...) connection: a mysql:// or mariadb:// string, or the separate fields (never
+ * both). The database is required. The shape is the PostgreSQL one; the server's rules differ (see the API reference).
+ */
+export type MysqlConnectionInput = PostgresConnectionInput;
+
+/** The answer of POST /projects/migrate/mysql/validate: the PostgreSQL shape; `version` is e.g. "MySQL 8.0.36". */
+export type MysqlValidateResult = PostgresValidateResult;
+
+export type MysqlImportRequest = PostgresImportRequest;
 
 export interface FirestoreImportRequest {
   serviceAccount: string;

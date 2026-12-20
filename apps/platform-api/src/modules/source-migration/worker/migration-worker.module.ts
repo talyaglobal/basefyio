@@ -17,6 +17,7 @@ import { ProjectExtraRoleService } from '../../projects/project-extra-role.servi
 import { FirestoreMigrationService } from '../sources/firestore/firestore-migration.service';
 import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
 import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
+import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
 import { KeycloakAdminService } from '../../auth/keycloak-admin.service';
 import { StorageService } from '../../storage/storage.service';
 import { StorageCatalogService } from '../../storage/storage-catalog.service';
@@ -85,6 +86,8 @@ import { SourceProbeProcessor } from '../job/source-probe.processor';
     // MongoDB source (job name mongodb-import): the same providers, plus RealtimeDataService (the bindings stand-in
     // below) for the realtime binding of each migrated collection. No start-up hook.
     MongoMigrationService,
+    // MySQL source (job name mysql-import): the same providers as the PostgreSQL source. No start-up hook.
+    MysqlMigrationService,
     // Destination writers: project database, auth realm, object store, activity log.
     ProjectsService,
     ProjectProvisioningService,

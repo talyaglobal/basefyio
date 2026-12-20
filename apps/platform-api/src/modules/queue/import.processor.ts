@@ -26,6 +26,11 @@ import {
   MongoMigrationService,
   type MongoJobData,
 } from '../source-migration/sources/mongodb/mongodb-migration.service';
+import {
+  MYSQL_JOB_NAME,
+  MysqlMigrationService,
+  type MysqlJobData,
+} from '../source-migration/sources/mysql/mysql-migration.service';
 
 class CancelledError extends Error {
   constructor() {
@@ -108,6 +113,7 @@ export class ImportProcessor extends WorkerHost {
     @Optional() private readonly firestore?: FirestoreMigrationService,
     @Optional() private readonly postgres?: PostgresMigrationService,
     @Optional() private readonly mongodb?: MongoMigrationService,
+    @Optional() private readonly mysql?: MysqlMigrationService,
   ) {
     super();
   }
@@ -148,6 +154,11 @@ export class ImportProcessor extends WorkerHost {
       if (!this.mongodb) throw new Error('MongoDB migrations are not available on this worker');
       const jobId = String(job.id);
       return this.mongodb.process(job as unknown as Job<MongoJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === MYSQL_JOB_NAME) {
+      if (!this.mysql) throw new Error('MySQL migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.mysql.process(job as unknown as Job<MysqlJobData>, () => this.importService.isJobCancelled(jobId));
     }
     // A large source (tens of GB of storage, millions of rows) legitimately runs
     // for hours. The previous 45-minute cap aborted healthy imports part-way and

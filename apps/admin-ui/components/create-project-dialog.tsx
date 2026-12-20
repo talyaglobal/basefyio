@@ -58,6 +58,7 @@ import {
   type FirestoreValidateResult,
   type PostgresValidateResult,
   type MongoValidateResult,
+  type MysqlValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -139,6 +140,19 @@ import {
   readOnlyUserCommand,
   type MongoForm,
 } from '@/lib/mongodb-migration';
+import {
+  EMPTY_MYSQL_FORM,
+  mysqlConnectionDisplay,
+  mysqlConnectionInput,
+  mysqlConnectionProblem,
+  mysqlConnectionSecrets,
+  mysqlImportBody,
+  mysqlPlanLines,
+  mysqlResultLines,
+  mysqlValidationLines,
+  type MysqlForm,
+} from '@/lib/mysql-migration';
+import { MysqlConnectionForm } from '@/components/mysql-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
 import { CouchbaseLogo, FirestoreLogo, MongoDbLogo, MySqlLogo, PostgreSqlLogo } from '@/components/migration-source-logos';
 
@@ -179,10 +193,11 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'firestore', name: 'Firestore', hint: 'Service account key file: collections and subcollections', kind: 'document', available: true },
   // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
-  // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB); until then it stays in the "soon" line.
+  // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB, MIGRATION_SOURCE_MYSQL); until then
+  // each stays in the "soon" line.
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string and credentials of a Couchbase cluster', kind: 'document', available: false },
-  { id: 'mysql', name: 'MySQL', hint: 'Host, port and credentials of a MySQL server', kind: 'relational', available: false },
+  { id: 'mysql', name: 'MySQL', hint: 'MySQL, MariaDB or PlanetScale: tables, keys and indexes', kind: 'relational', available: false },
 ];
 /** The source chosen when the screen opens. */
 const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
@@ -500,8 +515,9 @@ export function CreateProjectDialog({
   const [migrationSource, setMigrationSource] = useState<MigrationSourceId>(DEFAULT_MIGRATION_SOURCE);
   const isPostgres = migrationSource === 'postgresql';
   const isMongo = migrationSource === 'mongodb';
-  // A PostgreSQL source is always a direct connection, so the schema copy (indexes, foreign keys) always applies.
-  const passwordGiven = isPostgres || !!databasePassword.trim();
+  const isMysql = migrationSource === 'mysql';
+  // A PostgreSQL or MySQL source is always a direct connection, so the schema copy (indexes, foreign keys) always applies.
+  const passwordGiven = isPostgres || isMysql || !!databasePassword.trim();
   // A sync copies rows only, so the choice does not apply to it.
   const schemaChoiceApplies = passwordGiven && reimportMode !== 'sync';
   const activeSchemaChoice = useMemo<SchemaObjectChoice>(
@@ -570,6 +586,13 @@ export function CreateProjectDialog({
   const [mongoForm, setMongoForm] = useState<MongoForm>(EMPTY_MONGO_FORM);
   const [mongoSource, setMongoSource] = useState<MongoValidateResult | null>(null);
   const mongoProblem = mongoConnectionProblem(mongoForm);
+  /** Whether the server offers MySQL to this team; it is not selectable while this is false. */
+  const [mysqlAvailable, setMysqlAvailable] = useState(false);
+  /** The MySQL connection as typed: in memory only, never stored, cleared with the other source credentials. */
+  const [mysqlForm, setMysqlForm] = useState<MysqlForm>(EMPTY_MYSQL_FORM);
+  const [mysqlSource, setMysqlSource] = useState<MysqlValidateResult | null>(null);
+  const mysqlTrustLoggedRef = useRef(false);
+  const mysqlProblem = mysqlConnectionProblem(mysqlForm);
   const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
@@ -588,6 +611,7 @@ export function CreateProjectDialog({
     ...(keyText ? keyFileSecrets(keyText, keyFile) : []),
     ...connectionSecrets(pgForm),
     ...mongoConnectionSecrets(mongoForm),
+    ...mysqlConnectionSecrets(mysqlForm),
   ];
   const [importPercent, setImportPercent] = useState(0);
   const importStartRef = useRef<number>(0);
@@ -654,6 +678,7 @@ export function CreateProjectDialog({
     setKeyText('');
     setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
     setMongoForm((f) => ({ ...f, connectionString: '' }));
+    setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
     if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
   }, []);
@@ -676,6 +701,19 @@ export function CreateProjectDialog({
   function updatePg(patch: Partial<PostgresForm>) {
     setPgForm((prev) => ({ ...prev, ...patch }));
     invalidatePostgres();
+  }
+
+  /** The MySQL connection changed (or the source type): the tested listing and the pick no longer describe it. */
+  function invalidateMysql() {
+    invalidateSource();
+    setMysqlSource(null);
+    setSourceFailure('');
+  }
+
+  /** Edit the MySQL connection; whatever was tested no longer applies. */
+  function updateMysql(patch: Partial<MysqlForm>) {
+    setMysqlForm((prev) => ({ ...prev, ...patch }));
+    invalidateMysql();
   }
 
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
@@ -731,12 +769,14 @@ export function CreateProjectDialog({
         setFirestoreAvailable(r?.firestore === true);
         setPostgresAvailable(r?.postgres === true);
         setMongoAvailable(r?.mongodb === true);
+        setMysqlAvailable(r?.mysql === true);
       })
       .catch(() => {
         if (cancelled) return;
         setFirestoreAvailable(false);
         setPostgresAvailable(false);
         setMongoAvailable(false);
+        setMysqlAvailable(false);
       });
     return () => {
       cancelled = true;
@@ -745,16 +785,18 @@ export function CreateProjectDialog({
   const firestoreShown = firestoreAvailable && !reimportTarget;
   const postgresShown = postgresAvailable && !reimportTarget;
   const mongoShown = mongoAvailable && !reimportTarget;
+  const mysqlShown = mysqlAvailable && !reimportTarget;
   useEffect(() => {
     if (view !== 'import') return;
     if (
       (!firestoreShown && migrationSource === 'firestore') ||
       (!postgresShown && migrationSource === 'postgresql') ||
-      (!mongoShown && migrationSource === 'mongodb')
+      (!mongoShown && migrationSource === 'mongodb') ||
+      (!mysqlShown && migrationSource === 'mysql')
     ) {
       setMigrationSource('supabase');
     }
-  }, [firestoreShown, postgresShown, mongoShown, migrationSource, view]);
+  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -929,7 +971,9 @@ export function CreateProjectDialog({
             ? mongoResultLines(progress)
             : isPostgres
               ? postgresResultLines(progress)
-              : resultLines(progress, { sync: reimportMode === 'sync' }),
+              : isMysql
+                ? mysqlResultLines(progress)
+                : resultLines(progress, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -990,6 +1034,9 @@ export function CreateProjectDialog({
     pgTrustLoggedRef.current = false;
     setMongoForm(EMPTY_MONGO_FORM);
     setMongoSource(null);
+    setMysqlForm(EMPTY_MYSQL_FORM);
+    setMysqlSource(null);
+    mysqlTrustLoggedRef.current = false;
     setFirestoreSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1111,6 +1158,39 @@ export function CreateProjectDialog({
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
       log(postgresValidationLines(result));
+      toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+      setSourceFailure(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
+  async function handleValidateMysql() {
+    if (mysqlProblem) return;
+    const display = mysqlConnectionDisplay(mysqlForm);
+    setValidating(true);
+    invalidateMysql();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to MySQL${display ? ` at ${display}` : ''}${mysqlForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+      },
+    ]);
+    try {
+      const result = await api.projects.validateMysql(mysqlConnectionInput(mysqlForm), targetTeamId);
+      setMysqlSource(result);
+      setValidated(true);
+      setTableCount(result.tableCount);
+      setSourceTables(result.tables);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedTables(new Set(result.tables.map(tableKey)));
+      if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
+      log(mysqlValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
       const message = redact(err?.message || 'Connection failed');
@@ -1325,6 +1405,10 @@ export function CreateProjectDialog({
     }
     if (isPostgres) {
       await handleImportPostgres();
+      return;
+    }
+    if (isMysql) {
+      await handleImportMysql();
       return;
     }
     if (isMongo) {
@@ -1668,6 +1752,111 @@ export function CreateProjectDialog({
     }
   }
 
+  /** Start a MySQL run: the connection and the picked tables go to the shared import queue. */
+  async function handleImportMysql() {
+    setSourceFailure('');
+    if (!mysqlSource || mysqlProblem || !sourceTables || !selectionSummary) return;
+    const form = mysqlForm;
+    const tables = selectionForApi(sourceTables, selectedTables);
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = mysqlConnectionSecrets(form);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(
+      mysqlPlanLines({
+        display: mysqlConnectionDisplay(form),
+        version: mysqlSource.version,
+        targetName: importName.trim(),
+        selection: selectionSummary,
+        tableTotal: sourceTables.length,
+        cuts,
+        trusted: form.trustCertificate,
+      }),
+    );
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromMysql(
+        mysqlImportBody(form, { teamId: targetTeamId, name: importName.trim(), tables, schemaChoice }),
+      );
+      // The job holds the connection (sealed); this dialog no longer needs its copy.
+      setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(mysqlResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0) {
+            toast.warning(
+              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              { duration: 8000 },
+            );
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from MySQL`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setSourceFailure(message);
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setSourceFailure(message);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
     setSourceFailure('');
@@ -1955,6 +2144,17 @@ export function CreateProjectDialog({
           : targetName.length < 2
             ? 'Name the target project.'
             : '';
+  const mysqlBlocker = mysqlProblem
+    ? mysqlProblem
+    : validating
+      ? 'Testing the connection…'
+      : !mysqlSource
+        ? 'Test the connection first.'
+        : selectedTables.size === 0
+          ? 'Select at least one table.'
+          : targetName.length < 2
+            ? 'Name the target project.'
+            : '';
   const mongoBlocker = mongoProblem
     ? mongoProblem
     : validating
@@ -1972,7 +2172,7 @@ export function CreateProjectDialog({
     () => (mongoSource ? summarizeProposal(mongoSource.proposal, mongoSource.collections, selectedUnits) : null),
     [mongoSource, selectedUnits],
   );
-  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMongo ? mongoBlocker :
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMongo ? mongoBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -2003,7 +2203,9 @@ export function CreateProjectDialog({
       ? { ...src, available: postgresShown }
       : src.id === 'mongodb'
         ? { ...src, available: mongoShown }
-        : src,
+        : src.id === 'mysql'
+          ? { ...src, available: mysqlShown }
+          : src,
   );
   // The proposal under review, for the document source on screen.
   const documentSource = migrationSource === 'firestore' ? firestoreSource : isMongo ? mongoSource : null;
@@ -2533,6 +2735,7 @@ export function CreateProjectDialog({
                                 if (src.id === migrationSource) return;
                                 // The tested listing and the pick belong to one source; PostgreSQL has its own.
                                 if (src.id === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
+                                if (src.id === 'mysql' || migrationSource === 'mysql') invalidateMysql();
                                 // The document sources share the collection pick and the approval.
                                 if (src.id === 'mongodb' || migrationSource === 'mongodb') {
                                   invalidateMongo();
@@ -2872,6 +3075,125 @@ export function CreateProjectDialog({
                           {pgSource && cutNotice}
 
                           {pgSource && sourceTables && (
+                            <MigrationSchemaOptions
+                              value={schemaChoice}
+                              onChange={setSchemaChoice}
+                              passwordGiven
+                              disabled={view !== 'import'}
+                            />
+                          )}
+                        </>
+                      ) : isMysql ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Copy a MySQL database into a new basefyio project: MySQL 5.7 or newer, MariaDB 10.3 or newer,
+                            PlanetScale and other MySQL-compatible servers. The source is only read.
+                          </p>
+
+                          <MysqlConnectionForm
+                            form={mysqlForm}
+                            onChange={updateMysql}
+                            onTrustChecked={() => {
+                              if (mysqlTrustLoggedRef.current) return;
+                              mysqlTrustLoggedRef.current = true;
+                              log([
+                                {
+                                  level: 'warn',
+                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                },
+                              ]);
+                            }}
+                          />
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!mysqlProblem || validating}
+                              title={mysqlProblem || undefined}
+                              onClick={handleValidateMysql}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : mysqlSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · test again
+                                </>
+                              ) : (
+                                'Test connection'
+                              )}
+                            </Button>
+                            {mysqlProblem && !validating && <p className="text-xs text-muted-foreground">{mysqlProblem}</p>}
+                          </div>
+
+                          {connectFailureHint(sourceFailure) && (
+                            <div
+                              className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
+                              data-testid="mysql-connect-failure"
+                            >
+                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                            </div>
+                          )}
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {mysqlSource && (
+                            <div className="space-y-2" aria-live="polite">
+                              <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                                <p className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0 break-words">
+                                    Connection successful. <strong>{mysqlSource.version}</strong>
+                                    {mysqlSource.sizeBytes != null ? `, ${formatBytes(mysqlSource.sizeBytes)}` : ''},{' '}
+                                    <strong>{mysqlSource.tableCount}</strong> table{mysqlSource.tableCount === 1 ? '' : 's'}.
+                                  </span>
+                                </p>
+                              </div>
+                              {mysqlSource.writeWarning && <SourceWarning>{mysqlSource.writeWarning}</SourceWarning>}
+                              {!mysqlSource.tls.verified && (
+                                <SourceWarning>
+                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                </SourceWarning>
+                              )}
+                              {mysqlSource.warnings.map((w, i) => (
+                                <SourceWarning key={i}>{w}</SourceWarning>
+                              ))}
+                              {mysqlSource.tooLarge && mysqlSource.sizeBytes != null && mysqlSource.maxSourceBytes != null && (
+                                <SourceWarning>
+                                  The database is {formatBytes(mysqlSource.sizeBytes)}, above the limit of{' '}
+                                  {formatBytes(mysqlSource.maxSourceBytes)}. Pick fewer tables: Start checks the picked
+                                  tables against the limit.
+                                </SourceWarning>
+                              )}
+                            </div>
+                          )}
+
+                          {mysqlSource && sourceTables && (
+                            <MigrationTablePicker
+                              tables={sourceTables}
+                              selected={selectedTables}
+                              onChange={setSelectedTables}
+                              databaseName={mysqlSource.database}
+                              disabled={view !== 'import'}
+                              emptyText="This database has no tables."
+                            />
+                          )}
+
+                          {mysqlSource && cutNotice}
+
+                          {mysqlSource && sourceTables && (
                             <MigrationSchemaOptions
                               value={schemaChoice}
                               onChange={setSchemaChoice}
@@ -3581,7 +3903,39 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
-                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMongo && (
+                    {view === 'import' && isMysql && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                          </li>
+                          {!mysqlSource || !selectionSummary ? (
+                            <li>Test the connection to see the tables, indexes and foreign keys that come across.</li>
+                          ) : (
+                            <li>
+                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
+                              {selectionSummary.rowsUnknown < selectionSummary.tables
+                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
+                                : ''}
+                              .
+                            </li>
+                          )}
+                          <li>Column types follow the MySQL to PostgreSQL mapping; a type it does not know becomes text, with a warning.</li>
+                          {mysqlSource && mysqlSource.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {mysqlSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
+                              The console lists the reasons.
+                            </li>
+                          )}
+                          <li>Users and files are not part of a MySQL migration.</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMongo && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -3715,7 +4069,7 @@ export function CreateProjectDialog({
                               </Badge>
                             )}
                           </div>
-                          ) : isPostgres ? (
+                          ) : isPostgres || isMysql ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />

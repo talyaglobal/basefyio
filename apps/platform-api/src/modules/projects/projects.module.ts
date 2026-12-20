@@ -43,6 +43,8 @@ import { FirestoreMigrationService } from '../source-migration/sources/firestore
 import { PostgresMigrationController } from '../source-migration/sources/postgres/postgres-migration.controller';
 import { PostgresMigrationService } from '../source-migration/sources/postgres/postgres-migration.service';
 import { MongoMigrationController } from '../source-migration/sources/mongodb/mongodb-migration.controller';
+import { MysqlMigrationController } from '../source-migration/sources/mysql/mysql-migration.controller';
+import { MysqlMigrationService } from '../source-migration/sources/mysql/mysql-migration.service';
 import { MongoMigrationService } from '../source-migration/sources/mongodb/mongodb-migration.service';
 import { SourceProbeClient } from '../source-migration/job/remote-probe';
 import { EmailProcessor } from '../queue/email.processor';
@@ -93,6 +95,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     FirestoreMigrationController,
     PostgresMigrationController,
     MongoMigrationController,
+    MysqlMigrationController,
     ProjectsController,
     ProjectDataController,
     ProjectDatabaseController,
@@ -150,6 +153,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     FirestoreMigrationService,
     PostgresMigrationService,
     MongoMigrationService,
+    MysqlMigrationService,
     // Hands source checks to the migration worker when this api runs with MIGRATION_WORKER=off.
     SourceProbeClient,
     ExportProcessor,

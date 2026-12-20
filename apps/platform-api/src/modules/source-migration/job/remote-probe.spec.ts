@@ -13,6 +13,7 @@ import { fakeReader } from '../sources/mongodb/fake-mongo.testing-spec';
 import { MongoSession } from '../sources/mongodb/mongodb-source';
 import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.service';
 import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
+import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
 import {
   MIGRATIONS_UNAVAILABLE,
   PROBE_RESULT_PREFIX,
@@ -99,7 +100,7 @@ function withWorkerMode<T>(mode: string | undefined, fn: () => Promise<T>): Prom
 }
 
 beforeAll(() => {
-  setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on' }));
+  setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on', MIGRATION_SOURCE_MYSQL: 'on' }));
   (SourceProbeClient as any).POLL_MS = 5;
 });
 afterAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({})));
@@ -273,6 +274,56 @@ describe('the probe worker', () => {
   });
 });
 
+describe('MySQL checks through the probe queue', () => {
+  function mysqlService(probe?: SourceProbeClient) {
+    const redis = sharedRedis();
+    const prisma = {
+      teamMember: { findUnique: jest.fn(async () => ({ teamId: 't1' })) },
+      subscription: { findUnique: jest.fn(async () => null) },
+      plan: { findUnique: jest.fn(async () => ({ maxDbSizeBytes: null })) },
+    };
+    const svc = new MysqlMigrationService({ create: jest.fn() } as any, prisma as any, {} as any, {} as any, redis.service, probe);
+    const open = jest.fn(async () => {
+      throw new Error('must not dial in the api');
+    });
+    (svc as any).openSession = open;
+    (svc as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
+    return { svc, open };
+  }
+  const dto = { teamId: 't1', connectionString: 'mysql://reader:pw-123456@db.example.com:3306/shop' } as any;
+
+  it('hands the validate and the start check to the worker with sealed-on-queue credentials, never dialling here', async () => {
+    const run = jest.fn(async (kind: string) => (kind === 'mysql-validate' ? { valid: true } : [{ name: 'orders', bytes: 10 }]));
+    const { svc, open } = mysqlService({ run } as any);
+    await expect(withWorkerMode('off', () => svc.validate(dto, 'u1'))).resolves.toEqual({ valid: true });
+    expect(run).toHaveBeenCalledWith('mysql-validate', { teamId: 't1', source: expect.any(String) });
+    // A start without the probe answer it needs fails before anything is created; the check itself went to the worker.
+    await withWorkerMode('off', () => svc.start({ ...dto, name: 'app' }, 'u1')).catch(() => undefined);
+    expect(run).toHaveBeenCalledWith('mysql-start-check', { source: expect.any(String) });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 without a probe client in MIGRATION_WORKER=off', async () => {
+    const { svc, open } = mysqlService();
+    const err: any = await withWorkerMode('off', () => svc.validate(dto, 'u1')).catch((e) => e);
+    expect(err.getStatus()).toBe(503);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('the worker routes a MySQL probe to the MySQL service, and refuses one when it has no MySQL service', async () => {
+    const redis = sharedRedis();
+    redis.keys.set(PROBE_WORKER_KEY, '1');
+    const mysql = { probeValidate: jest.fn(async () => ({ valid: true, tableCount: 2 })), probeStartCheck: jest.fn(async () => []) };
+    const processor = new SourceProbeProcessor({} as any, {} as any, redis.service, mysql as any);
+    const { queue } = fakeQueue((job) => processor.process(job));
+    const client = new SourceProbeClient(queue as any, redis.service);
+    await expect(client.run('mysql-validate', { teamId: 't1', source: 'sealed-later' })).resolves.toEqual({ valid: true, tableCount: 2 });
+    expect(mysql.probeValidate).toHaveBeenCalledWith({ teamId: 't1', source: 'sealed-later' });
+    const without = new SourceProbeProcessor({} as any, {} as any, redis.service);
+    await expect((without as any).dispatch('mysql-validate', {}, {})).rejects.toThrow();
+  });
+});
+
 describe('PostgreSQL validate through the probe queue', () => {
   function pgService(probe?: SourceProbeClient) {
     const redis = sharedRedis();
@@ -307,6 +358,14 @@ describe('PostgreSQL validate through the probe queue', () => {
 describe('the two new sources stay off in a production api without the worker', () => {
   const gate = (env: Record<string, string>) => new EnvMigrationFeatureGate(env as NodeJS.ProcessEnv);
   const on = { MIGRATION_SOURCE_MONGODB: 'on', MIGRATION_SOURCE_POSTGRES: 'on', MIGRATION_SOURCE_FIRESTORE: 'on' };
+
+  it('MySQL is held off the same way', async () => {
+    const env = { MIGRATION_SOURCE_MYSQL: 'on', NODE_ENV: 'production' };
+    await expect(gate(env).isEnabled({ kind: 'source', source: 'mysql' })).resolves.toBe(false);
+    expect(heldOffSourceWarnings(env)).toEqual([expect.stringMatching(/^MIGRATION_SOURCE_MYSQL is on, but MIGRATION_WORKER is unset in production/)]);
+    await expect(gate({ ...env, MIGRATION_WORKER: 'off' }).isEnabled({ kind: 'source', source: 'mysql' })).resolves.toBe(true);
+    await expect(gate({ ...env, MIGRATION_WORKER: 'only' }).isEnabled({ kind: 'source', source: 'mysql' })).resolves.toBe(true);
+  });
 
   it('NODE_ENV=production with MIGRATION_WORKER unset: MongoDB and PostgreSQL off, one warning each', async () => {
     const g = gate({ ...on, NODE_ENV: 'production' });
