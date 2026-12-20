@@ -1177,6 +1177,8 @@ export class BillingService implements OnModuleInit {
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
+    // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });

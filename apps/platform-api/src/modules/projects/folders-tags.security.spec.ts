@@ -61,6 +61,17 @@ describe('folders and tags: no Prisma operators from the client (SEC-1218-10, -1
     expect(prisma.projectTag.findMany).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, '', null, ['t1', 't2']])('treats teamId %j as no id: nothing read, nothing created', async (teamId) => {
+    const { svc, prisma } = make();
+    await expect(svc.listFolders(teamId as any, 'u1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.listTags(teamId as any, 'u1')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.createFolder(teamId as any, 'u1', 'Prod')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.createTag(teamId as any, 'u1', 'Prod')).rejects.toBeInstanceOf(BadRequestException);
+    expect(prisma.teamMember.findUnique).not.toHaveBeenCalled();
+    expect(prisma.projectFolder.findMany).not.toHaveBeenCalled();
+    expect(prisma.projectTag.findMany).not.toHaveBeenCalled();
+  });
+
   it('membership is the exact team and user pair', async () => {
     const { svc, prisma } = make();
     prisma.teamMember.findUnique.mockResolvedValueOnce(null);

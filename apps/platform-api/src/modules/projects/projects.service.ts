@@ -4299,7 +4299,8 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
-    if (!teamId) throw new ForbiddenException('No team specified');
+    // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
