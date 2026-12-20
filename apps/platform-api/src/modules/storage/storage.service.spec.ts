@@ -464,6 +464,40 @@ describe('deleteBucket', () => {
   });
 });
 
+describe('access rules follow the bucket (#578)', () => {
+  it('removes the bucket\'s rules when it is deleted', async () => {
+    const { svc } = build();
+    const access = { removeBucketPolicies: jest.fn().mockResolvedValue(1) };
+    (svc as any).access = access;
+    await svc.deleteBucket('p1', undefined, 'docs');
+    expect(access.removeBucketPolicies).toHaveBeenCalledWith('p1', 'docs');
+  });
+
+  it('keeps the rules when the delete is refused', async () => {
+    const { svc, client } = build();
+    const access = { removeBucketPolicies: jest.fn() };
+    (svc as any).access = access;
+    client.listObjectsV2.mockImplementation(() => listing([{ name: 'a.txt', size: 1 }]));
+    await expect(svc.deleteBucket('p1', undefined, 'docs')).rejects.toBeInstanceOf(ConflictException);
+    expect(access.removeBucketPolicies).not.toHaveBeenCalled();
+  });
+
+  it('clears a rule an earlier bucket left under the same name when a bucket is created', async () => {
+    const { svc, client } = build();
+    client.bucketExists.mockResolvedValue(false);
+    const access = { removeBucketPolicies: jest.fn().mockResolvedValue(1) };
+    (svc as any).access = access;
+    await svc.createBucket('p1', undefined, 'docs');
+    expect(access.removeBucketPolicies).toHaveBeenCalledWith('p1', 'docs');
+  });
+
+  it('does not fail the delete when the rules cannot be removed', async () => {
+    const { svc } = build();
+    (svc as any).access = { removeBucketPolicies: jest.fn().mockRejectedValue(new Error('db down')) };
+    await expect(svc.deleteBucket('p1', undefined, 'docs')).resolves.toEqual({ message: 'Bucket "docs" deleted' });
+  });
+});
+
 describe('pruneProjectStorageBuckets', () => {
   it('deletes this project\'s buckets that are not in the keep list, and leaves a sibling project\'s alone', async () => {
     const { svc, client, prisma } = build();

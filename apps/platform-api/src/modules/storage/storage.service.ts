@@ -23,6 +23,7 @@ import { StorageCatalogService } from './storage-catalog.service';
 import { BucketLimitsService } from './bucket-limits.service';
 import { downloadOnlyHeaders, signedCacheControl, withoutAnonymousListing } from './storage-public-safety';
 import { assertObjectPath, assertWritableObjectPath } from './object-path';
+import { StorageAccessService } from './storage-access.service';
 import {
   PLATFORM_BUCKETS as PLATFORM_BUCKET_NAMES,
   classifyBucket,
@@ -122,6 +123,8 @@ export class StorageService {
     @Optional() private readonly catalog?: StorageCatalogService,
     // Optional for the same reason; without it no bucket has limits.
     @Optional() private readonly limits?: BucketLimitsService,
+    // Optional too: the access rules of a bucket go with the bucket (#578).
+    @Optional() private readonly access?: StorageAccessService,
   ) {
     // One place decides which store this is: MINIO_* by default, S3_* when
     // STORAGE_DRIVER=s3. Everything below only ever sees an S3 client.
@@ -348,6 +351,9 @@ export class StorageService {
       await this.applyBucketPolicy(minioBucket, this.publicBucketPolicy(minioBucket));
     }
 
+    // A rule left under this name by an earlier bucket is not this bucket's (#578); the caller sets the new bucket's own rule next.
+    await this.dropBucketRules(projectId, name);
+
     this.logger.log(`Bucket "${minioBucket}" created (public=${isPublic})`);
     await this.catalog?.upsertBucket(projectId, { name, public: isPublic, owner: userId });
     for (const l of this.bucketListeners) {
@@ -401,7 +407,18 @@ export class StorageService {
       .catch((err: any) => this.logger.warn(`Bucket owner record of ${minioBucket} not removed: ${err?.message ?? err}`));
     await this.catalog?.deleteBucket(projectId, bucketName);
     await this.limits?.remove(projectId, bucketName);
+    await this.dropBucketRules(projectId, bucketName);
     return { message: `Bucket "${bucketName}" deleted` };
+  }
+
+  /** Removes the access rules named after a bucket; a failure is logged, never fails the bucket call. */
+  private async dropBucketRules(projectId: string, bucketName: string): Promise<void> {
+    try {
+      const n = (await this.access?.removeBucketPolicies(projectId, bucketName)) ?? 0;
+      if (n > 0) this.logger.log(`Removed ${n} access rule(s) of bucket "${bucketName}" in project ${projectId}`);
+    } catch (err: any) {
+      this.logger.warn(`Access rules of bucket "${bucketName}" not removed: ${err?.message ?? err}`);
+    }
   }
 
   /**

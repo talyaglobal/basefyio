@@ -214,6 +214,17 @@ export class StorageAccessService {
     return result.count;
   }
 
+  /**
+   * Every rule of one bucket, whole-bucket and prefix rules alike. Run when a bucket is deleted, and when one is created
+   * under a name that may have held rules before: a rule left behind by a deleted bucket (an `owner-only` rule keeps its old
+   * creator) must not reach a new bucket of the same name (#578). Returns how many rules were removed.
+   */
+  async removeBucketPolicies(projectId: string, bucket: string): Promise<number> {
+    const result = await this.prisma.storagePolicy.deleteMany({ where: { projectId, bucket } });
+    this.invalidate(projectId);
+    return result.count;
+  }
+
   invalidate(projectId: string): void {
     this.cache.delete(projectId);
   }
