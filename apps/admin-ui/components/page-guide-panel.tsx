@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BookOpen, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { PageGuide } from '@/components/page-guide';
 import { GUIDE_DOCK_VAR, setGuideWidth, useGuidePanelOpen, useGuideWidth } from '@/lib/guide-panel';
 
@@ -9,18 +10,19 @@ import { GUIDE_DOCK_VAR, setGuideWidth, useGuidePanelOpen, useGuideWidth } from 
 export function GuideRailButton() {
   const [open, setOpen] = useGuidePanelOpen();
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
       onClick={() => setOpen(!open)}
       aria-pressed={open}
       title={open ? 'Hide the page guide' : 'Show the page guide'}
-      className={`mb-3 flex flex-col items-center gap-2 rounded-lg p-2 transition-colors hover:bg-accent max-md:hidden ${open ? 'bg-accent/60' : ''}`}
+      className={`mb-3 h-auto flex-col gap-2 p-2 max-md:hidden ${open ? 'bg-accent/60' : ''}`}
     >
       <BookOpen className="h-4 w-4 text-primary" aria-hidden />
       <span className="text-xs font-semibold text-muted-foreground" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}>
         Guide
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -28,16 +30,18 @@ export function GuideRailButton() {
 export function GuideHeaderButton() {
   const [open, setOpen] = useGuidePanelOpen();
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon-sm"
       onClick={() => setOpen(!open)}
       aria-pressed={open}
       title={open ? 'Hide the page guide' : 'Show the page guide'}
       aria-label={open ? 'Hide the page guide' : 'Show the page guide'}
-      className={`rounded p-1 text-muted-foreground transition-colors hover:bg-accent ${open ? 'bg-accent/60' : ''}`}
+      className={open ? 'bg-accent/60' : ''}
     >
       <BookOpen className="h-3.5 w-3.5" />
-    </button>
+    </Button>
   );
 }
 
@@ -105,15 +109,9 @@ export function PageGuidePanel() {
           <BookOpen className="h-3.5 w-3.5 text-foreground" />
         </div>
         <p className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">Page guide</p>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          title="Hide the page guide"
-          aria-label="Hide the page guide"
-          className="rounded p-1 text-muted-foreground transition-colors hover:bg-accent"
-        >
+        <Button type="button" variant="ghost" size="icon-sm" onClick={() => setOpen(false)} title="Hide the page guide" aria-label="Hide the page guide">
           <X className="h-3.5 w-3.5" />
-        </button>
+        </Button>
       </div>
       <PageGuide asTab />
     </aside>

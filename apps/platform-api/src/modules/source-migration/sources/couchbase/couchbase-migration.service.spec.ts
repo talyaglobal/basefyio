@@ -96,7 +96,7 @@ function build(cluster: Partial<FakeClusterOptions> = {}, opts: { plan?: bigint 
   const fake = fakeCluster({ collections: { 'inventory.hotel': HOTELS, '_default._default': { docs: manyDocs('d', 3) } }, password: PASSWORD, ...cluster });
   (svc as any).sourceOptions = { fetch: fake.fetch };
   // No SRV lookups from a spec.
-  (svc as any).dialer = new SafeDialer({ warn: () => undefined });
+  (svc as any).dialer = new SafeDialer({ warn: () => undefined, resolve: async () => [{ address: '93.184.215.14', family: 4 }] });
   (svc as any).targetPool = () => pool;
   (svc as any).logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
   return { svc, pool, projects, queue, activity, realtime, prisma, store, fake };

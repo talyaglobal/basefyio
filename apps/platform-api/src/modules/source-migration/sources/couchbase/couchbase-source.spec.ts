@@ -26,6 +26,8 @@ const creds = (over: Record<string, unknown> = {}) =>
 const dialer = (srv?: Array<{ name: string; port: number; priority: number; weight: number }>) =>
   new SafeDialer({
     warn: () => undefined,
+    // No real DNS in a test: every name answers with a fixed public address.
+    resolve: async () => [{ address: '93.184.215.14', family: 4 }],
     ...(srv
       ? {
           publicDns: {
