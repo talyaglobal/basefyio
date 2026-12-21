@@ -1287,6 +1287,99 @@ time, whatever its source (409 otherwise). Connection checks and starts are limi
 PostgreSQL migration (429). The credentials are sealed in the job while it runs and cleared when it
 ends; they are never logged or stored with the project.
 
+### PocketBase migration
+
+Copy the collections of a PocketBase server into a new basefyio project with a relational database
+(PostgreSQL). The source is only read. Behind a feature flag (`MIGRATION_SOURCE_POCKETBASE`, off by
+default): while it is off both routes answer 404 (before the body is validated) and `GET
+/api/projects/migrate/sources` does not list `pocketbase`; while it is on the answer has
+`"pocketbase": true`. Every base and auth collection becomes a table in the project's `public` schema
+under its own name; view collections and PocketBase's own system collections are not copied.
+
+```json
+POST /api/projects/migrate/pocketbase/validate
+{ "teamId": "…", "url": "https://pb.example.com", "email": "admin@example.com", "password": "…" }
+```
+
+`url` is the server's address (`https://` only, at most 512 characters, port 443 or 1024 to 65535, no
+login, query or fragment); a trailing `/_/` (the dashboard) or `/api` is dropped. Sign in with a
+superuser's `email` and `password`, or send `token`, a superuser auth token, instead (never both: 400).
+Reading every collection's records needs a superuser: PocketBase has no read-only administrator, so
+`canWrite` is always true and `writeWarning` says so. Create a superuser for the migration and delete
+it when the copy is done.
+
+Every request goes through the migration's address checks (public addresses only, the name checked again
+on every request, the refused ports of the PostgreSQL migration) and verified TLS; `caCertificate` (PEM,
+at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the explicit opt-in for a
+self-signed server (`tls.verified: false`). Redirects are not followed. Each check and each run signs in
+once (`POST /api/collections/_superusers/auth-with-password`, or `POST /api/admins/auth-with-password` on
+a server older than 0.23; none with a token) and then sends only `GET` requests: the collection list and
+the records. Answers are
+capped (`MIGRATION_POCKETBASE_*` limits). Errors are fixed messages, never the server's text: a refused
+login reads "PocketBase refused the superuser email and password, or the token."; anything that is not a
+PocketBase answer reads as the single connection failure of the PostgreSQL migration.
+
+The answer has the shape of the SQL Server one. `version` is `"PocketBase 0.23 or newer"` or
+`"PocketBase (before 0.23)"` (PocketBase does not report its exact version); `database` is the first
+label of the host name; `tables` are the collections that will be copied, each with `source` (the
+collection name, with ` (auth)` for an auth collection); `sizeBytes` and each table's `bytes` are
+estimates from a sample of 20 records. `notMigrated` lists the system collections, view collections,
+each auth collection (its passwords and sign-in settings), the number of file fields, the number of API
+rules, and hooks, settings, logs and backups.
+
+```json
+POST /api/projects/migrate/pocketbase
+{ "teamId": "…", "url": "https://pb.example.com", "email": "admin@example.com", "password": "…",
+  "name": "shop", "tables": ["public.posts", "public.authors"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.<collection>`) defaults to every listed collection. The options and the answer are
+those of the PostgreSQL migration.
+
+How the copy runs:
+
+- The schema is written by basefyio from the collection list: one column per field, the record `id` as
+  `text` primary key, `created` with `DEFAULT CURRENT_TIMESTAMP`, the collection's plain column indexes
+  (unique ones too, and `WHERE col != ''` as `WHERE (col <> '')`), then the records, then foreign keys for
+  single relations whose target collection is copied too (`ON DELETE CASCADE` when the relation cascades,
+  `NO ACTION` when it is required, `SET NULL` otherwise). An index on an expression, with `COLLATE NOCASE`
+  or another `WHERE` is listed in `notMigrated`.
+- Records are read in pages of up to 500, in `id` order with a keyset filter (`id > last`), asking only
+  for the copied fields; a page that is too large is read again in smaller pages. Each page is streamed
+  into one `COPY … FROM STDIN` per collection in the project. There is no single snapshot: a record
+  written during the copy may or may not come across.
+- Auth collections are copied without `password` and `tokenKey`; their `email`, `emailVisibility`,
+  `verified` and your own fields come across. These accounts cannot sign in to basefyio with their
+  PocketBase passwords.
+- File fields keep the file names; the files themselves are not copied (copy them from `pb_data/storage`
+  or the server's S3 bucket to basefyio Storage). JSON numbers keep every digit the server sent.
+- Empty values: an empty date and an empty single relation become `NULL`; empty text stays `''`, an
+  empty number `0`, an empty multi-value field `{}`, as PocketBase stores them.
+
+| PocketBase | PostgreSQL | Note |
+|---|---|---|
+| `id` | `text PRIMARY KEY` | |
+| `text`, `editor`, `email`, `url` | `text` | |
+| `number` | `double precision` | |
+| `bool` | `boolean` | |
+| `date` | `timestamptz` | an empty date becomes `NULL` |
+| `autodate` (`created`, `updated`) | `timestamptz` | set on create: `DEFAULT CURRENT_TIMESTAMP`; the refresh on update is not migrated |
+| `select` (one value / several) | `text` / `text[]` | |
+| `json` | `jsonb` | |
+| `file` (one / several) | `text` / `text[]` | the file names only |
+| `relation` (one) | `text` | foreign key when the target collection is copied too |
+| `relation` (several) | `text[]` | the record ids, without a foreign key |
+| `geoPoint` | `jsonb` | `{"lon": …, "lat": …}` |
+| `password` (auth collections) | not migrated | |
+| any other type | `jsonb` | with a warning |
+
+Limits: the selected collections may hold at most the database size of the team's plan, and never more
+than `MIGRATION_POCKETBASE_MAX_SOURCE_BYTES` (default 50 GiB); the run holds to it as it streams. A
+server with more than 1000 collections is refused; a run is stopped after 8 hours; one migration runs per
+team at a time, whatever its source (409 otherwise). Connection checks and starts are limited as for the
+PostgreSQL migration (429). The login is sealed in the job while it runs and cleared when it ends; it is
+never logged or stored with the project.
+
 ### Couchbase migration
 
 Copy a Couchbase bucket (Couchbase Server 7.0 or newer, and Capella) into a new basefyio project. The
