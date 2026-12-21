@@ -61,6 +61,7 @@ import {
   type CouchbaseValidateResult,
   type MysqlValidateResult,
   type MssqlValidateResult,
+  type PocketbaseValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -181,6 +182,19 @@ import {
   type MssqlForm,
 } from '@/lib/mssql-migration';
 import { MssqlConnectionForm } from '@/components/mssql-connection-form';
+import {
+  EMPTY_POCKETBASE_FORM,
+  pocketbaseConnectionDisplay,
+  pocketbaseConnectionInput,
+  pocketbaseConnectionProblem,
+  pocketbaseConnectionSecrets,
+  pocketbaseImportBody,
+  pocketbasePlanLines,
+  pocketbaseResultLines,
+  pocketbaseValidationLines,
+  type PocketbaseForm,
+} from '@/lib/pocketbase-migration';
+import { PocketbaseConnectionForm } from '@/components/pocketbase-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
 import { CouchbaseLogo, FirestoreLogo, MongoDbLogo, MySqlLogo, PostgreSqlLogo } from '@/components/migration-source-logos';
 
@@ -207,7 +221,7 @@ interface CreateProjectDialogProps {
  * Sources that connect directly to another server. Supabase works today; the rest follow.
  * Document sources ('document') will get a reviewed mapping proposal between validation and start.
  */
-type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql' | 'mariadb' | 'mssql';
+type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql' | 'mariadb' | 'mssql' | 'pocketbase';
 interface MigrationSource {
   id: MigrationSourceId;
   name: string;
@@ -222,7 +236,7 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
   // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB, MIGRATION_SOURCE_MYSQL,
-  // MIGRATION_SOURCE_COUCHBASE, MIGRATION_SOURCE_MSSQL); until then
+  // MIGRATION_SOURCE_COUCHBASE, MIGRATION_SOURCE_MSSQL, MIGRATION_SOURCE_POCKETBASE); until then
   // each stays in the "soon" line.
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string, bucket and login: scopes and collections', kind: 'document', available: false },
@@ -230,6 +244,7 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   // MariaDB (and a MariaDB or MySQL server behind phpMyAdmin) runs through the MySQL source: same switch, same routes.
   { id: 'mariadb', name: 'MariaDB', hint: 'MariaDB, or the MySQL or MariaDB server behind phpMyAdmin: tables, keys and indexes', kind: 'relational', available: false },
   { id: 'mssql', name: 'SQL Server', hint: 'SQL Server 2016 or newer, or Azure SQL Database: tables, keys and indexes', kind: 'relational', available: false },
+  { id: 'pocketbase', name: 'PocketBase', hint: 'Server URL and a superuser login: collections, relations and indexes', kind: 'relational', available: false },
 ];
 /** The source chosen when the screen opens. */
 const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
@@ -549,10 +564,11 @@ export function CreateProjectDialog({
   const isMongo = migrationSource === 'mongodb';
   const isMysql = migrationSource === 'mysql' || migrationSource === 'mariadb';
   const isMssql = migrationSource === 'mssql';
+  const isPocketbase = migrationSource === 'pocketbase';
   const isCouchbase = migrationSource === 'couchbase';
-  // A PostgreSQL, MySQL or SQL Server source is always a direct connection, so the schema copy (indexes, foreign keys)
+  // A PostgreSQL, MySQL, SQL Server or PocketBase source is always a direct connection, so the schema copy (indexes, foreign keys)
   // always applies.
-  const passwordGiven = isPostgres || isMysql || isMssql || !!databasePassword.trim();
+  const passwordGiven = isPostgres || isMysql || isMssql || isPocketbase || !!databasePassword.trim();
   // A sync copies rows only, so the choice does not apply to it.
   const schemaChoiceApplies = passwordGiven && reimportMode !== 'sync';
   const activeSchemaChoice = useMemo<SchemaObjectChoice>(
@@ -635,6 +651,13 @@ export function CreateProjectDialog({
   const [mssqlSource, setMssqlSource] = useState<MssqlValidateResult | null>(null);
   const mssqlTrustLoggedRef = useRef(false);
   const mssqlProblem = mssqlConnectionProblem(mssqlForm);
+  /** Whether the server offers PocketBase to this team; it is not selectable while this is false. */
+  const [pocketbaseAvailable, setPocketbaseAvailable] = useState(false);
+  /** The PocketBase connection as typed: in memory only, never stored, cleared with the other source credentials. */
+  const [pocketbaseForm, setPocketbaseForm] = useState<PocketbaseForm>(EMPTY_POCKETBASE_FORM);
+  const [pocketbaseSource, setPocketbaseSource] = useState<PocketbaseValidateResult | null>(null);
+  const pocketbaseTrustLoggedRef = useRef(false);
+  const pocketbaseProblem = pocketbaseConnectionProblem(pocketbaseForm);
   /** Whether the server offers Couchbase to this team; it is not selectable while this is false. */
   const [couchbaseAvailable, setCouchbaseAvailable] = useState(false);
   /** The Couchbase connection as typed: in memory only, never stored, cleared with the other source credentials. */
@@ -662,6 +685,7 @@ export function CreateProjectDialog({
     ...mongoConnectionSecrets(mongoForm),
     ...mysqlConnectionSecrets(mysqlForm),
     ...mssqlConnectionSecrets(mssqlForm),
+    ...pocketbaseConnectionSecrets(pocketbaseForm),
     ...couchbaseConnectionSecrets(couchbaseForm),
   ];
   const [importPercent, setImportPercent] = useState(0);
@@ -731,6 +755,7 @@ export function CreateProjectDialog({
     setMongoForm((f) => ({ ...f, connectionString: '' }));
     setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
     setMssqlForm((f) => ({ ...f, connectionString: '', password: '' }));
+    setPocketbaseForm((f) => ({ ...f, password: '', token: '' }));
     setCouchbaseForm((f) => ({ ...f, password: '' }));
     if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
@@ -780,6 +805,19 @@ export function CreateProjectDialog({
   function updateMssql(patch: Partial<MssqlForm>) {
     setMssqlForm((prev) => ({ ...prev, ...patch }));
     invalidateMssql();
+  }
+
+  /** The PocketBase connection changed (or the source type): the tested listing and the pick no longer describe it. */
+  function invalidatePocketbase() {
+    invalidateSource();
+    setPocketbaseSource(null);
+    setSourceFailure('');
+  }
+
+  /** Edit the PocketBase connection; whatever was tested no longer applies. */
+  function updatePocketbase(patch: Partial<PocketbaseForm>) {
+    setPocketbaseForm((prev) => ({ ...prev, ...patch }));
+    invalidatePocketbase();
   }
 
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
@@ -851,6 +889,7 @@ export function CreateProjectDialog({
         setMongoAvailable(r?.mongodb === true);
         setMysqlAvailable(r?.mysql === true);
         setMssqlAvailable(r?.mssql === true);
+        setPocketbaseAvailable(r?.pocketbase === true);
         setCouchbaseAvailable(r?.couchbase === true);
       })
       .catch(() => {
@@ -860,6 +899,7 @@ export function CreateProjectDialog({
         setMongoAvailable(false);
         setMysqlAvailable(false);
         setMssqlAvailable(false);
+        setPocketbaseAvailable(false);
         setCouchbaseAvailable(false);
       });
     return () => {
@@ -871,6 +911,7 @@ export function CreateProjectDialog({
   const mongoShown = mongoAvailable && !reimportTarget;
   const mysqlShown = mysqlAvailable && !reimportTarget;
   const mssqlShown = mssqlAvailable && !reimportTarget;
+  const pocketbaseShown = pocketbaseAvailable && !reimportTarget;
   const couchbaseShown = couchbaseAvailable && !reimportTarget;
   useEffect(() => {
     if (view !== 'import') return;
@@ -880,11 +921,12 @@ export function CreateProjectDialog({
       (!mongoShown && migrationSource === 'mongodb') ||
       (!mysqlShown && (migrationSource === 'mysql' || migrationSource === 'mariadb')) ||
       (!mssqlShown && migrationSource === 'mssql') ||
+      (!pocketbaseShown && migrationSource === 'pocketbase') ||
       (!couchbaseShown && migrationSource === 'couchbase')
     ) {
       setMigrationSource('supabase');
     }
-  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, mssqlShown, couchbaseShown, migrationSource, view]);
+  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, mssqlShown, pocketbaseShown, couchbaseShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -1065,7 +1107,9 @@ export function CreateProjectDialog({
                 ? mysqlResultLines(progress)
                 : isMssql
                   ? mssqlResultLines(progress)
-                  : resultLines(progress, { sync: reimportMode === 'sync' }),
+                  : isPocketbase
+                    ? pocketbaseResultLines(progress)
+                    : resultLines(progress, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -1132,6 +1176,9 @@ export function CreateProjectDialog({
     setMssqlForm(EMPTY_MSSQL_FORM);
     setMssqlSource(null);
     mssqlTrustLoggedRef.current = false;
+    setPocketbaseForm(EMPTY_POCKETBASE_FORM);
+    setPocketbaseSource(null);
+    pocketbaseTrustLoggedRef.current = false;
     setCouchbaseForm(EMPTY_COUCHBASE_FORM);
     setCouchbaseSource(null);
     couchbaseTrustLoggedRef.current = false;
@@ -1323,6 +1370,39 @@ export function CreateProjectDialog({
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
       log(mssqlValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+      setSourceFailure(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
+  async function handleValidatePocketbase() {
+    if (pocketbaseProblem) return;
+    const display = pocketbaseConnectionDisplay(pocketbaseForm);
+    setValidating(true);
+    invalidatePocketbase();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to PocketBase${display ? ` at ${display}` : ''}${pocketbaseForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+      },
+    ]);
+    try {
+      const result = await api.projects.validatePocketbase(pocketbaseConnectionInput(pocketbaseForm), targetTeamId);
+      setPocketbaseSource(result);
+      setValidated(true);
+      setTableCount(result.tableCount);
+      setSourceTables(result.tables);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedTables(new Set(result.tables.map(tableKey)));
+      if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
+      log(pocketbaseValidationLines(result));
+      toast.success(`Connected. Found ${result.tableCount} collection${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
@@ -1577,6 +1657,10 @@ export function CreateProjectDialog({
     }
     if (isMssql) {
       await handleImportMssql();
+      return;
+    }
+    if (isPocketbase) {
+      await handleImportPocketbase();
       return;
     }
     if (isMongo) {
@@ -2134,6 +2218,111 @@ export function CreateProjectDialog({
     }
   }
 
+  /** Start a PocketBase run: the connection and the picked collections go to the shared import queue. */
+  async function handleImportPocketbase() {
+    setSourceFailure('');
+    if (!pocketbaseSource || pocketbaseProblem || !sourceTables || !selectionSummary) return;
+    const form = pocketbaseForm;
+    const tables = selectionForApi(sourceTables, selectedTables);
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = pocketbaseConnectionSecrets(form);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(
+      pocketbasePlanLines({
+        display: pocketbaseConnectionDisplay(form),
+        version: pocketbaseSource.version,
+        targetName: importName.trim(),
+        selection: selectionSummary,
+        tableTotal: sourceTables.length,
+        cuts,
+        trusted: form.trustCertificate,
+      }),
+    );
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromPocketbase(
+        pocketbaseImportBody(form, { teamId: targetTeamId, name: importName.trim(), tables, schemaChoice }),
+      );
+      // The job holds the connection (sealed); this dialog no longer needs its copy.
+      setPocketbaseForm((f) => ({ ...f, password: '', token: '' }));
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(pocketbaseResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0) {
+            toast.warning(
+              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              { duration: 8000 },
+            );
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from PocketBase`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setSourceFailure(message);
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setSourceFailure(message);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
     setSourceFailure('');
@@ -2547,6 +2736,17 @@ export function CreateProjectDialog({
           : targetName.length < 2
             ? 'Name the target project.'
             : '';
+  const pocketbaseBlocker = pocketbaseProblem
+    ? pocketbaseProblem
+    : validating
+      ? 'Testing the connection…'
+      : !pocketbaseSource
+        ? 'Test the connection first.'
+        : selectedTables.size === 0
+          ? 'Select at least one collection.'
+          : targetName.length < 2
+            ? 'Name the target project.'
+            : '';
   const mongoBlocker = mongoProblem
     ? mongoProblem
     : validating
@@ -2581,7 +2781,7 @@ export function CreateProjectDialog({
     () => (mongoSource ? summarizeProposal(mongoSource.proposal, mongoSource.collections, selectedUnits) : null),
     [mongoSource, selectedUnits],
   );
-  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMssql ? mssqlBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMssql ? mssqlBlocker : isPocketbase ? pocketbaseBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -2616,6 +2816,8 @@ export function CreateProjectDialog({
           ? { ...src, available: mysqlShown }
           : src.id === 'mssql'
             ? { ...src, available: mssqlShown }
+            : src.id === 'pocketbase'
+              ? { ...src, available: pocketbaseShown }
             : src.id === 'couchbase'
               ? { ...src, available: couchbaseShown }
               : src,
@@ -3150,6 +3352,7 @@ export function CreateProjectDialog({
                                 if (src.id === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
                                 if (src.id === 'mysql' || src.id === 'mariadb' || isMysql) invalidateMysql();
                                 if (src.id === 'mssql' || isMssql) invalidateMssql();
+                                if (src.id === 'pocketbase' || isPocketbase) invalidatePocketbase();
                                 // The document sources share the collection pick and the approval.
                                 if (src.id === 'mongodb' || migrationSource === 'mongodb') {
                                   invalidateMongo();
@@ -3735,6 +3938,126 @@ export function CreateProjectDialog({
                           {mssqlSource && cutNotice}
 
                           {mssqlSource && sourceTables && (
+                            <MigrationSchemaOptions
+                              value={schemaChoice}
+                              onChange={setSchemaChoice}
+                              passwordGiven
+                              disabled={view !== 'import'}
+                            />
+                          )}
+                        </>
+                      ) : isPocketbase ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Copy a PocketBase server into a new basefyio project. The source is only read; every base
+                            and auth collection becomes a table in the public schema. Uploaded files, passwords and
+                            superusers are not copied.
+                          </p>
+
+                          <PocketbaseConnectionForm
+                            form={pocketbaseForm}
+                            onChange={updatePocketbase}
+                            onTrustChecked={() => {
+                              if (pocketbaseTrustLoggedRef.current) return;
+                              pocketbaseTrustLoggedRef.current = true;
+                              log([
+                                {
+                                  level: 'warn',
+                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                },
+                              ]);
+                            }}
+                          />
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!pocketbaseProblem || validating}
+                              title={pocketbaseProblem || undefined}
+                              onClick={handleValidatePocketbase}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : pocketbaseSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · test again
+                                </>
+                              ) : (
+                                'Test connection'
+                              )}
+                            </Button>
+                            {pocketbaseProblem && !validating && <p className="text-xs text-muted-foreground">{pocketbaseProblem}</p>}
+                          </div>
+
+                          {connectFailureHint(sourceFailure) && (
+                            <div
+                              className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
+                              data-testid="pocketbase-connect-failure"
+                            >
+                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                            </div>
+                          )}
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {pocketbaseSource && (
+                            <div className="space-y-2" aria-live="polite">
+                              <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                                <p className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0 break-words">
+                                    Connection successful. <strong>{pocketbaseSource.version}</strong>
+                                    {pocketbaseSource.sizeBytes != null ? `, about ${formatBytes(pocketbaseSource.sizeBytes)} of records` : ''},{' '}
+                                    <strong>{pocketbaseSource.tableCount}</strong> collection{pocketbaseSource.tableCount === 1 ? '' : 's'}.
+                                  </span>
+                                </p>
+                              </div>
+                              {pocketbaseSource.writeWarning && <SourceWarning>{pocketbaseSource.writeWarning}</SourceWarning>}
+                              {!pocketbaseSource.tls.verified && (
+                                <SourceWarning>
+                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                </SourceWarning>
+                              )}
+                              {pocketbaseSource.warnings.map((w, i) => (
+                                <SourceWarning key={i}>{w}</SourceWarning>
+                              ))}
+                              {pocketbaseSource.tooLarge && pocketbaseSource.sizeBytes != null && pocketbaseSource.maxSourceBytes != null && (
+                                <SourceWarning>
+                                  The data is about {formatBytes(pocketbaseSource.sizeBytes)}, above the limit of{' '}
+                                  {formatBytes(pocketbaseSource.maxSourceBytes)}. Pick fewer collections: Start checks the
+                                  picked collections against the limit.
+                                </SourceWarning>
+                              )}
+                            </div>
+                          )}
+
+                          {pocketbaseSource && sourceTables && (
+                            <MigrationTablePicker
+                              tables={sourceTables}
+                              selected={selectedTables}
+                              onChange={setSelectedTables}
+                              databaseName={pocketbaseSource.database}
+                              disabled={view !== 'import'}
+                              emptyText="This server has no collections to copy."
+                            />
+                          )}
+
+                          {pocketbaseSource && cutNotice}
+
+                          {pocketbaseSource && sourceTables && (
                             <MigrationSchemaOptions
                               value={schemaChoice}
                               onChange={setSchemaChoice}
@@ -4654,7 +4977,40 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
-                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMssql && !isMongo && !isCouchbase && (
+                    {view === 'import' && isPocketbase && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                          </li>
+                          {!pocketbaseSource || !selectionSummary ? (
+                            <li>Test the connection to see the collections, indexes and foreign keys that come across.</li>
+                          ) : (
+                            <li>
+                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
+                              {selectionSummary.rowsUnknown < selectionSummary.tables
+                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} records`
+                                : ''}
+                              .
+                            </li>
+                          )}
+                          <li>Every collection becomes a table in the public schema; the record id is its text primary key.</li>
+                          <li>Field types follow the PocketBase to PostgreSQL mapping; a single relation becomes a foreign key when its collection comes across too.</li>
+                          {pocketbaseSource && pocketbaseSource.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {pocketbaseSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
+                              The console lists the reasons.
+                            </li>
+                          )}
+                          <li>Superusers, passwords and tokens, uploaded files (file fields keep the file names), view collections and API rules are not part of a PocketBase migration.</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMssql && !isPocketbase && !isMongo && !isCouchbase && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -4788,7 +5144,7 @@ export function CreateProjectDialog({
                               </Badge>
                             )}
                           </div>
-                          ) : isPostgres || isMysql || isMssql ? (
+                          ) : isPostgres || isMysql || isMssql || isPocketbase ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />

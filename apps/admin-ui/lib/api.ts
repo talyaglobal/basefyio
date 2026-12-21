@@ -105,6 +105,9 @@ import type {
   MssqlConnectionInput,
   MssqlValidateResult,
   MssqlImportRequest,
+  PocketbaseConnectionInput,
+  PocketbaseValidateResult,
+  PocketbaseImportRequest,
   MongoConnectionInput,
   MongoValidateResult,
   MongoImportRequest,
@@ -1832,6 +1835,20 @@ export const api = {
     /** Start a SQL Server copy; status, events and cancel are the import-job routes. */
     importFromMssql(data: MssqlImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/mssql', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a PocketBase server (the login is held in memory only) and get the collections. */
+    validatePocketbase(input: PocketbaseConnectionInput, teamId: string) {
+      return request<PocketbaseValidateResult>('/projects/migrate/pocketbase/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start a PocketBase copy; status, events and cancel are the import-job routes. */
+    importFromPocketbase(data: PocketbaseImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/pocketbase', {
         method: 'POST',
         body: JSON.stringify(data),
       });

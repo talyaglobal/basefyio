@@ -1802,6 +1802,8 @@ export interface MigrationSourcesAvailability {
   couchbase?: boolean;
   /** Present (true) only while the SQL Server source is on. */
   mssql?: boolean;
+  /** Present (true) only while the PocketBase source is on. */
+  pocketbase?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1940,6 +1942,37 @@ export type MssqlValidateResult = Omit<PostgresValidateResult, 'tables'> & {
 };
 
 export type MssqlImportRequest = PostgresImportRequest;
+
+/* ─────────────────── PocketBase migration ─────────────────── */
+
+/**
+ * A PocketBase server: its https:// URL and a superuser email and password, or an API token (never both). The server
+ * checks the URL and only reads.
+ */
+export interface PocketbaseConnectionInput {
+  url: string;
+  email?: string;
+  password?: string;
+  token?: string;
+  trustCertificate?: boolean;
+  caCertificate?: string;
+}
+
+/**
+ * The answer of POST /projects/migrate/pocketbase/validate: the SQL Server shape. `tables` are the base and auth
+ * collections that will be copied (one table each in `public`); `version` is "PocketBase 0.23 or newer" or "PocketBase
+ * (before 0.23)"; `sizeBytes` is an estimate from a sample of records.
+ */
+export type PocketbaseValidateResult = MssqlValidateResult;
+
+export interface PocketbaseImportRequest extends PocketbaseConnectionInput {
+  teamId: string;
+  name: string;
+  /** "public.name" keys; absent copies every listed collection. */
+  tables?: string[];
+  includeIndexes?: boolean;
+  includeForeignKeys?: boolean;
+}
 
 export interface FirestoreImportRequest {
   serviceAccount: string;
