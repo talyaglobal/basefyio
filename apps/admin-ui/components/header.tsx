@@ -1052,7 +1052,7 @@ function UserMenu({
         aria-label={`Account menu: ${displayName}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent"
+        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent max-md:min-h-11 max-md:min-w-11"
       >
         {/* Avatar */}
         <div className="h-8 w-8 rounded-full overflow-hidden ring-1 ring-border shrink-0">

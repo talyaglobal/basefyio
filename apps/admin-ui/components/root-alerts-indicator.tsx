@@ -113,7 +113,7 @@ export function RootAlertsIndicator() {
           variant="ghost"
           size="icon"
           className={cn(
-            'relative h-9 w-9 shrink-0 hover:text-foreground',
+            'relative h-9 w-9 shrink-0 hover:text-foreground max-md:h-11 max-md:w-11',
             openCount > 0 && (top === 'CRITICAL' ? 'text-danger-text' : 'text-warning-text'),
             openCount === 0 && 'text-muted-foreground',
           )}

@@ -14,7 +14,7 @@ export function TourButton() {
       type="button"
       variant="ghost"
       size="icon"
-      className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"
+      className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground max-md:h-11 max-md:w-11"
       aria-label={label}
       title={label}
       data-tour="shell-tour-button"

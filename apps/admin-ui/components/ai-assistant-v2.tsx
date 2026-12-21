@@ -6,7 +6,7 @@
  * `ai-assistant.tsx` stays the shipped panel until this one is proven.
  */
 
-import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth } from '@/lib/ai-dock';
+import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth, setAiPanelOpenSignal } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
@@ -22,7 +22,8 @@ import { dispatchbasefyioNotification } from '@/lib/notifications-context';
 import { useActiveTeam } from '@/app/dashboard/layout';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
-import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
+import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';
+import { SidePanelBackdrop } from '@/components/side-panel-backdrop';
 import { GuideRailButton, GuideHeaderButton } from '@/components/page-guide-panel';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { closeGuidePanel, GUIDE_OPENED_EVENT, guidePanelOpenNow, PANEL_WIDTH_EVENT } from '@/lib/guide-panel';
@@ -43,7 +44,8 @@ import {
   Bot,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
+  PanelRightClose,
+  Trash2,
   ChevronUp,
   Copy,
   Loader2,
@@ -57,7 +59,6 @@ import {
   MessageCircle,
   ClipboardList,
   Zap,
-  X,
   XCircle,
 } from 'lucide-react';
 
@@ -331,6 +332,11 @@ export function AiAssistantV2() {
     () => publishAiDockWidth(document.documentElement, open ? sidebarWidth : AI_CLOSED_STRIP_PX),
     [open, sidebarWidth],
   );
+  // The page guide steps aside while this panel is open on a viewport too narrow for both (below 1440 px).
+  useEffect(() => {
+    setAiPanelOpenSignal(open);
+    return () => setAiPanelOpenSignal(false);
+  }, [open]);
 
   const onDragStart = useCallback((e: React.MouseEvent) => {
     isDragging.current = true;
@@ -573,13 +579,13 @@ export function AiAssistantV2() {
   const closeSession = useCallback(
     async (id: string, e: React.MouseEvent) => {
       e.stopPropagation();
-      // Closing a tab deletes the saved conversation: ask before dropping one
+      // Deleting a chat removes the saved conversation: ask before dropping one
       // that has anything in it.
       const target = sessions.find((s) => s.id === id);
       if (target?.messages.length && !(await confirmDialog({
-        title: 'Close this chat',
-        description: 'Closing this tab deletes the conversation and its history.',
-        confirmText: 'Close chat',
+        title: 'Delete this chat',
+        description: 'This deletes the conversation and its history. To keep it, close the AI panel instead.',
+        confirmText: 'Delete chat',
         destructive: true,
       }))) return;
       if (target?.serverId) api.aiChat.deleteSession(target.serverId).catch(() => {});
@@ -1164,6 +1170,9 @@ export function AiAssistantV2() {
 
   // ── Open state ────────────────────────────────────────────────────────────
   return (
+    <>
+    {/* Below 1024 px the panel is a drawer over the page: the backdrop shows that and closes it. */}
+    <SidePanelBackdrop onClose={toggle} className="z-30" />
     <div
       data-tour="shell-ai-v2"
       onKeyDown={(e) => {
@@ -1207,9 +1216,9 @@ export function AiAssistantV2() {
               className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
               <Plus className="h-3.5 w-3.5" />
             </button>
-            <button type="button" onClick={toggle} title="Collapse panel" aria-label="Close AI panel"
-              className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
-              <ChevronRight className="h-3.5 w-3.5" />
+            <button type="button" onClick={toggle} title="Close AI panel (your chats are kept)" aria-label="Close AI panel"
+              className="ml-1 rounded border p-1 hover:bg-accent transition-colors text-muted-foreground">
+              <PanelRightClose className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -1237,16 +1246,17 @@ export function AiAssistantV2() {
                 <span
                   role="button"
                   tabIndex={0}
-                  aria-label={`Close chat ${title}`}
+                  aria-label={`Delete chat ${title}`}
+                  title="Delete this chat and its history"
                   onClick={(e) => closeSession(session.id, e)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') closeSession(session.id, e as unknown as React.MouseEvent); }}
-                  className={`ml-0.5 rounded p-0.5 transition-colors ${
+                  className={`ml-0.5 rounded p-0.5 transition-colors hover:bg-danger-subtle hover:text-danger-text ${
                     active
-                      ? 'hover:bg-muted text-muted-foreground'
-                      : 'text-transparent group-hover:text-muted-foreground hover:bg-muted'
+                      ? 'text-muted-foreground'
+                      : 'text-transparent group-hover:text-muted-foreground'
                   }`}
                 >
-                  <X className="h-2.5 w-2.5" />
+                  <Trash2 className="h-3 w-3" />
                 </span>
               </button>
             );
@@ -1266,7 +1276,9 @@ export function AiAssistantV2() {
           aria-busy={loading}
           className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0"
         >
-          {messages.length === 0 ? (
+          {messages.length === 0 && aiLocked && aiAvailability ? (
+            <AiUpgradeCard availability={aiAvailability} />
+          ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-4 px-2">
               <div className="flex h-11 w-11 items-center justify-center rounded-md border bg-muted">
                 <currentMode.icon className="h-5 w-5 text-foreground" />
@@ -1347,7 +1359,7 @@ export function AiAssistantV2() {
         <div role="status" aria-live="polite" className="sr-only">{announcement}</div>
 
         {/* Input area */}
-        <div className="border-t p-2.5 shrink-0 space-y-2">
+        <div className={`border-t p-2.5 shrink-0 space-y-2 ${aiLocked && messages.length === 0 ? 'hidden' : ''}`}>
           {aiLocked && aiAvailability && <AiUnavailableNotice availability={aiAvailability} />}
           {/* Textarea */}
           <div className="rounded-md border bg-background focus-within:ring-1 focus-within:ring-primary/40">
@@ -1448,6 +1460,7 @@ export function AiAssistantV2() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 
