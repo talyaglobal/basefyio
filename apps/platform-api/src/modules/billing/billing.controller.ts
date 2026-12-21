@@ -44,6 +44,15 @@ const EMAIL_REPORTS_KEY = 'email_reports_config';
 /** How long a handled Stripe event id is remembered; Stripe retries for up to 3 days. */
 const WEBHOOK_SEEN_TTL_SECONDS = 3 * 24 * 60 * 60;
 
+/**
+ * How long a Stripe event being handled holds its claim. A process that dies
+ * mid-handler (a rolling deploy, an OOM kill) never releases it; the claim then
+ * runs out and Stripe's next retry is handled instead of acknowledged.
+ */
+const WEBHOOK_PROCESSING_TTL_SECONDS = 10 * 60;
+const WEBHOOK_CLAIM_PROCESSING = 'processing';
+const WEBHOOK_CLAIM_DONE = 'done';
+
 /** Payfyio retries for about 70 hours; a handled event id is remembered for a week. */
 const PAYFYIO_SEEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
@@ -983,15 +992,29 @@ export class BillingController {
 
     // Stripe delivers at least once and retries anything that is not a 2xx,
     // so the same event can arrive twice; a plan change applied twice is a
-    // support ticket. Claim the event id first; a second delivery is simply
-    // acknowledged. If Redis is unavailable the event is handled anyway —
-    // a missed de-duplication is cheaper than a missed payment.
+    // support ticket. Claim the event id first, for a short time only
+    // ('processing'); it is marked 'done' for days once the handler succeeded.
+    // A claim left by a process that died mid-handler runs out, so Stripe's
+    // retry is handled rather than acknowledged as a duplicate. A delivery
+    // that meets a running claim is refused (409) and Stripe retries it later.
+    // If Redis is unavailable the event is handled anyway — a missed
+    // de-duplication is cheaper than a missed payment.
     const seenKey = `stripe:evt:${event.id}`;
     let fresh = true;
+    let claimed = false;
     try {
-      fresh = (await this.redis.getClient().set(seenKey, '1', 'EX', WEBHOOK_SEEN_TTL_SECONDS, 'NX')) === 'OK';
+      const client = this.redis.getClient();
+      fresh =
+        (await client.set(seenKey, WEBHOOK_CLAIM_PROCESSING, 'EX', WEBHOOK_PROCESSING_TTL_SECONDS, 'NX')) === 'OK';
+      claimed = fresh;
+      if (!fresh && (await client.get(seenKey)) === WEBHOOK_CLAIM_PROCESSING) {
+        this.logger.warn(`Stripe webhook ${event.id} (${event.type}) is being handled elsewhere; delivery refused for a retry`);
+        res.status(409);
+        return { error: 'Event is being handled; retry later' };
+      }
     } catch (err: any) {
       this.logger.warn(`Webhook de-duplication unavailable: ${err.message}`);
+      fresh = true;
     }
     if (!fresh) {
       this.logger.log(`Stripe webhook ${event.id} (${event.type}) already handled; acknowledged again`);
@@ -1029,6 +1052,14 @@ export class BillingController {
       return { error: 'Webhook handler failed; the delivery will be retried' };
     }
 
+    if (claimed) {
+      try {
+        await this.redis.getClient().set(seenKey, WEBHOOK_CLAIM_DONE, 'EX', WEBHOOK_SEEN_TTL_SECONDS);
+      } catch (err: any) {
+        // Not remembered: the claim runs out and a redelivery is handled again.
+        this.logger.warn(`Webhook ${event.id} could not be marked handled: ${err.message}`);
+      }
+    }
     return { received: true };
   }
 }
