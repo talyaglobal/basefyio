@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
-import { Scopes } from '../api-tokens/scopes.decorator';
+import { JwtOnly, Scopes } from '../api-tokens/scopes.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { ProjectApiKeysService } from './project-api-keys.service';
 
@@ -17,6 +17,8 @@ export class ProjectApiKeysController {
     return this.keys.list(projectId, user.sub);
   }
 
+  // Session only, as the credentials reveal: a platform token cannot pull the service key.
+  @JwtOnly()
   @Scopes('secrets:write')
   @Post('service/reveal')
   @HttpCode(200)
