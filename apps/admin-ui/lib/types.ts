@@ -1873,7 +1873,7 @@ export interface ListedDatabase {
 /**
  * The answer of a validate sent without a database (PostgreSQL, MySQL, SQL Server, MongoDB; Couchbase without a
  * bucket): the server was reached and lists the databases this login can see. Nothing of a database was read; the
- * person picks one and validates again with it. One database per migration.
+ * person picks one and validates again with it. Each start copies one database (a run over several starts each in turn).
  */
 export interface DatabaseListResult {
   valid: true;

@@ -84,7 +84,9 @@ import {
   batchProgressText,
   batchPickBlocker,
   batchProjectNames,
+  documentBatchProposal,
   interruptibleSleep,
+  isDocumentBatch,
   newBatch,
   runMigrationBatch,
   setPickedMany,
@@ -93,16 +95,18 @@ import {
   type BatchJobEnd,
   type BatchSource,
   type BatchState,
+  type DocumentBatchProposal,
 } from '@/lib/migration-batch';
 import {
   appwriteChoice,
   awaitingDatabase,
   changeDatabase,
-  chooseDatabaseBlocker,
   choiceFor,
   databaseListLines,
+  databaseNoun,
   DATABASE_FIELD_HINT,
   isDatabaseList,
+  MONGO_DATABASE_FIELD_HINT,
   listChoice,
   pickDatabase,
   type DatabaseChoice,
@@ -146,6 +150,7 @@ import {
   firestoreResultLines,
   firestoreValidationLines,
   keyFileSecrets,
+  notMigratedLines,
   readKeyFile,
   summarizeProposal,
   unitKey,
@@ -2123,19 +2128,44 @@ export function CreateProjectDialog({
   }
 
   /**
-   * Start a run over several databases (lib/migration-batch.ts): one new project per database, every table, started
-   * one after the other from this window because the server runs one migration per team at a time. Each database is
-   * tested with its name, started, and followed until its job ends; a failure is recorded and the next one starts.
+   * Start a run over several databases (lib/migration-batch.ts): one new project per database, started one after the
+   * other from this window because the server runs one migration per team at a time. Each database is tested with its
+   * name, started (every table; MongoDB and Couchbase: the proposal approved for every collection, through the same
+   * request builders as a single pick), and followed until its job ends; a failure is recorded and the next one starts.
    */
   async function handleImportBatch(source: BatchSource, databases: string[], projectNames: string[]) {
     // The run keeps its own copy of the connection; the dialog's copy is cleared now, the run's when it ends.
     const pg = pgForm;
     const my = mysqlForm;
     const ms = mssqlForm;
+    const mo = mongoForm;
+    const cb = couchbaseForm;
     const choice = schemaChoice;
     const teamId = targetTeamId;
-    const product = source === 'postgres' ? 'PostgreSQL' : source === 'mssql' ? 'SQL Server' : migrationSource === 'mariadb' ? 'MariaDB' : 'MySQL';
-    const secrets = source === 'postgres' ? connectionSecrets(pg) : source === 'mysql' ? mysqlConnectionSecrets(my) : mssqlConnectionSecrets(ms);
+    const noun = databaseNoun(source);
+    const documents = isDocumentBatch(source);
+    const product =
+      source === 'postgres'
+        ? 'PostgreSQL'
+        : source === 'mssql'
+          ? 'SQL Server'
+          : source === 'mongodb'
+            ? 'MongoDB'
+            : source === 'couchbase'
+              ? 'Couchbase'
+              : migrationSource === 'mariadb'
+                ? 'MariaDB'
+                : 'MySQL';
+    const secrets =
+      source === 'postgres'
+        ? connectionSecrets(pg)
+        : source === 'mysql'
+          ? mysqlConnectionSecrets(my)
+          : source === 'mssql'
+            ? mssqlConnectionSecrets(ms)
+            : source === 'mongodb'
+              ? mongoConnectionSecrets(mo)
+              : couchbaseConnectionSecrets(cb);
     clearSourceSecrets();
     // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
     runSecretsRef.current = secrets;
@@ -2154,18 +2184,90 @@ export function CreateProjectDialog({
       { level: 'step', text: 'Plan' },
       {
         level: 'info',
-        text: `${databases.length} ${product} databases, every table of each, into ${databases.length} new projects, one after the other`,
+        text: documents
+          ? `${databases.length} ${product} ${noun}s, every collection of each in its proposed layout (not reviewed), into ${databases.length} new projects, one after the other`
+          : `${databases.length} ${product} databases, every table of each, into ${databases.length} new projects, one after the other`,
       },
       ...databases.map((d, i): ConsoleEntry => ({ level: 'info', text: `${d} → new project "${projectNames[i]}"` })),
     ]);
 
     let projectId = '';
     const resultLinesOf = (p: ImportProgressData) =>
-      source === 'postgres' ? postgresResultLines(p) : source === 'mysql' ? mysqlResultLines(p) : mssqlResultLines(p);
+      source === 'postgres'
+        ? postgresResultLines(p)
+        : source === 'mysql'
+          ? mysqlResultLines(p)
+          : source === 'mssql'
+            ? mssqlResultLines(p)
+            : source === 'mongodb'
+              ? mongoResultLines(p)
+              : couchbaseResultLines(p);
+    // MongoDB and Couchbase: the proposal each validate answered, approved for every collection, until its start.
+    const proposals = new Map<string, Extract<DocumentBatchProposal, { ok: true }> & { version?: string }>();
+
+    /** Validate one MongoDB database or Couchbase bucket and keep its default proposal; a reason when it needs a review. */
+    const validateDocuments = async (database: string): Promise<{ tables: number; problem?: string }> => {
+      const r =
+        source === 'mongodb'
+          ? await api.projects.validateMongo(mongoConnectionInput({ ...mo, database }), teamId)
+          : await api.projects.validateCouchbase(couchbaseConnectionInput({ ...cb, bucket: database }), teamId);
+      if (isDatabaseList(r)) throw new Error(`The server listed its ${noun}s instead of testing this one.`);
+      const lines: ConsoleEntry[] = [
+        {
+          level: 'success',
+          text: `Connected to ${database}: ${r.version}, ${r.collectionCount} collection${r.collectionCount === 1 ? '' : 's'}${r.sizeBytes != null ? `, ${formatBytes(r.sizeBytes)}` : ''}`,
+        },
+      ];
+      if (r.writeWarning) lines.push({ level: 'warn', text: r.writeWarning });
+      for (const w of r.warnings) lines.push({ level: 'warn', text: w });
+      lines.push(...notMigratedLines(r.proposal.notMigrated));
+      const picked = documentBatchProposal(r, noun);
+      if (!picked.ok) {
+        log([...lines, { level: 'error', text: picked.reason }]);
+        return { tables: r.collections.length, problem: picked.reason };
+      }
+      log([...lines, { level: 'info', text: `Proposal approved without a review: all ${r.collections.length} collection${r.collections.length === 1 ? '' : 's'}` }]);
+      proposals.set(database, { ...picked, version: r.version });
+      return { tables: r.collections.length };
+    };
+
+    /** Start one MongoDB database or Couchbase bucket with its kept proposal, through the single pick's request builder. */
+    const startDocuments = async (database: string, name: string) => {
+      const picked = proposals.get(database);
+      if (!picked) throw new Error(`The ${noun} was not tested before its start.`);
+      log(
+        source === 'mongodb'
+          ? mongoPlanLines({
+              display: mongoConnectionDisplay({ ...mo, database }),
+              version: picked.version,
+              targetName: name,
+              proposal: picked.proposal,
+              summary: picked.summary,
+              trusted: mo.trustCertificate,
+            })
+          : couchbasePlanLines({
+              display: couchbaseConnectionDisplay({ ...cb, bucket: database }),
+              version: picked.version,
+              targetName: name,
+              proposal: picked.proposal,
+              summary: picked.summary,
+              trusted: cb.trustCertificate,
+            }),
+      );
+      return source === 'mongodb'
+        ? api.projects.importFromMongo(mongoImportBody({ ...mo, database }, { teamId, name, proposal: picked.proposal }))
+        : api.projects.importFromCouchbase(couchbaseImportBody({ ...cb, bucket: database }, { teamId, name, proposal: picked.proposal }));
+    };
 
     const final = await runMigrationBatch(initial, {
+      noun,
+      unitsNoun: documents ? 'collections' : 'tables',
       validate: async (database) => {
-        log([{ level: 'step', text: `Database ${database}` }, { level: 'info', text: `Testing the connection to ${database}` }]);
+        log([
+          { level: 'step', text: `${noun === 'bucket' ? 'Bucket' : 'Database'} ${database}` },
+          { level: 'info', text: `Testing the connection to ${database}` },
+        ]);
+        if (documents) return validateDocuments(database);
         const r =
           source === 'postgres'
             ? await api.projects.validatePostgres(connectionInput({ ...pg, database }), teamId)
@@ -2178,8 +2280,9 @@ export function CreateProjectDialog({
       },
       start: async (database, name) => {
         const opts = { teamId, name, schemaChoice: choice };
-        const result =
-          source === 'postgres'
+        const result = documents
+          ? await startDocuments(database, name)
+          : source === 'postgres'
             ? await api.projects.importFromPostgres(importBody({ ...pg, database }, opts))
             : source === 'mysql'
               ? await api.projects.importFromMysql(mysqlImportBody({ ...my, database }, opts))
@@ -2222,7 +2325,9 @@ export function CreateProjectDialog({
               }
               log(resultLinesOf(progress));
               onCreated();
-              end({ kind: 'completed', issues: progress.warnings.length + progress.database.failedTables.length });
+              // Document sources also count their "Not migrated" lines (documents a copy skipped), as a single pick warns.
+              const leftOut = documents ? (progress.notMigrated ?? []).filter((e) => e.kind !== 'security rules' && e.count > 0).length : 0;
+              end({ kind: 'completed', issues: progress.warnings.length + progress.database.failedTables.length + leftOut });
             },
             onFailed: (error) => {
               const message = redact(error);
@@ -2255,11 +2360,11 @@ export function CreateProjectDialog({
       { level: 'step', text: 'Summary' },
       {
         level: c.failed || c.cancelled ? 'warn' : 'success',
-        text: `${c.done} of ${c.total} databases migrated${c.failed ? `, ${c.failed} failed` : ''}${c.cancelled ? `, ${c.cancelled} not run` : ''}`,
+        text: `${c.done} of ${c.total} ${noun}s migrated${c.failed ? `, ${c.failed} failed` : ''}${c.cancelled ? `, ${c.cancelled} not run` : ''}`,
       },
     ]);
-    if (c.failed || c.cancelled) toast.warning(`${c.done} of ${c.total} databases migrated. The list shows the rest.`, { duration: 8000 });
-    else toast.success(`${c.total} databases migrated, each into its own project`);
+    if (c.failed || c.cancelled) toast.warning(`${c.done} of ${c.total} ${noun}s migrated. The list shows the rest.`, { duration: 8000 });
+    else toast.success(`${c.total} ${noun}s migrated, each into its own project`);
     onCreated();
     setView('result');
   }
@@ -3284,9 +3389,15 @@ export function CreateProjectDialog({
   }, [cutsKey, view]);
 
   const targetName = (reimportTarget?.projectName ?? importName).trim();
-  // A run over several databases: two or more ticked in the list of PostgreSQL, MySQL/MariaDB or SQL Server.
-  const batchSource: BatchSource | null = reimportTarget ? null : isPostgres ? 'postgres' : isMysql ? 'mysql' : isMssql ? 'mssql' : null;
+  // A run over several databases: two or more ticked in the list of PostgreSQL, MySQL/MariaDB, SQL Server, MongoDB or
+  // Couchbase (buckets).
+  const batchSource: BatchSource | null = reimportTarget
+    ? null
+    : isPostgres ? 'postgres' : isMysql ? 'mysql' : isMssql ? 'mssql' : isMongo ? 'mongodb' : isCouchbase ? 'couchbase' : null;
   const batchDbs = batchSource && view === 'import' ? batchDatabases(dbChoice, batchSource) : null;
+  /** "database", or "bucket" for Couchbase: the word of every batch text. */
+  const batchNoun = batchSource ? databaseNoun(batchSource) : 'database';
+  const batchDocuments = !!batchSource && isDocumentBatch(batchSource);
   /** The name field is an optional prefix for a run over several: `<prefix>-<database>`, or the database name. */
   const batchPrefix = importNameManual ? importName.trim() : '';
   const batchNames = batchDbs ? batchProjectNames(batchPrefix, batchDbs.map((d) => d.name), teamProjects.map((p) => p.name)) : [];
@@ -3374,7 +3485,7 @@ export function CreateProjectDialog({
     : validating
       ? 'Testing the connection…'
       : awaitingDatabase(dbChoice, 'mongodb')
-        ? chooseDatabaseBlocker('mongodb')
+        ? batchPickBlocker(choiceFor(dbChoice, 'mongodb')!, batchPrefix)
         : !mongoSource
           ? 'Test the connection first.'
           : selectedUnits.size === 0
@@ -3389,7 +3500,7 @@ export function CreateProjectDialog({
     : validating
       ? 'Testing the connection…'
       : awaitingDatabase(dbChoice, 'couchbase')
-        ? chooseDatabaseBlocker('couchbase')
+        ? batchPickBlocker(choiceFor(dbChoice, 'couchbase')!, batchPrefix)
         : !couchbaseSource
           ? 'Test the connection first.'
           : selectedUnits.size === 0
@@ -3428,13 +3539,15 @@ export function CreateProjectDialog({
   // In place of the table pick while two or more databases are ticked: what the run creates, and the schema choice.
   const batchPlan = batchDbs ? (
     <>
-      <MigrationBatchPlan databases={batchDbs} projectNames={batchNames} />
-      <MigrationSchemaOptions value={schemaChoice} onChange={setSchemaChoice} passwordGiven disabled={view !== 'import'} />
+      <MigrationBatchPlan databases={batchDbs} projectNames={batchNames} noun={batchNoun} documents={batchDocuments} />
+      {!batchDocuments && (
+        <MigrationSchemaOptions value={schemaChoice} onChange={setSchemaChoice} passwordGiven disabled={view !== 'import'} />
+      )}
     </>
   ) : null;
   const pickedEstimate: { count: string; bytes: number | null; seconds: number | null } | null = batchDbs && batchSize
     ? {
-        count: `${batchDbs.length} databases`,
+        count: `${batchDbs.length} ${batchNoun}s`,
         bytes: batchSize.unknown === 0 && batchSize.bytes > 0 ? batchSize.bytes : null,
         seconds: batchSize.unknown === 0 && batchSize.seconds > 0 ? batchSize.seconds : null,
       }
@@ -3932,7 +4045,7 @@ export function CreateProjectDialog({
                       ? 'Migrations finished with failures'
                       : 'Migrations complete'
                     : batch && view === 'importing'
-                      ? `Migrating ${batch.items.length} databases`
+                      ? `Migrating ${batch.items.length} ${batchNoun}s`
                     : view === 'result'
                     ? importResultHasIssues
                       ? `${runNoun} finished with issues`
@@ -3952,9 +4065,9 @@ export function CreateProjectDialog({
               </div>
               <DialogDescription>
                 {batch && view === 'result' ? (
-                  `${batchCounts(batch).done} of ${batch.items.length} databases migrated, each into its own new project. The list links to them and says why any did not finish.`
+                  `${batchCounts(batch).done} of ${batch.items.length} ${batchNoun}s migrated, each into its own new project. The list links to them and says why any did not finish.`
                 ) : batch && view === 'importing' ? (
-                  'One database at a time, each into its own new project. Every step is written to the console. Keep this window open until the last one ends.'
+                  `One ${batchNoun} at a time, each into its own new project. Every step is written to the console. Keep this window open until the last one ends.`
                 ) : view === 'result' ? (
                   <>
                     Project &ldquo;{importProjectName}&rdquo;{' '}
@@ -4943,8 +5056,7 @@ export function CreateProjectDialog({
                               aria-describedby="mongo-database-hint"
                             />
                             <p id="mongo-database-hint" className="text-xs text-muted-foreground">
-                              The database to copy; empty uses the one in the connection string. With neither, Test
-                              connection lists the databases on the server to pick one (one database per migration).
+                              {MONGO_DATABASE_FIELD_HINT}
                             </p>
                           </div>
 
@@ -5062,8 +5174,11 @@ export function CreateProjectDialog({
                               onPick={(name) => pickSourceDatabase('mongodb', name)}
                               onChange={() => changeSourceDatabase('mongodb')}
                               disabled={validating || view !== 'import'}
+                              multi={multiPick('mongodb')}
                             />
                           )}
+
+                          {batchPlan}
 
                           {mongoSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -5185,8 +5300,11 @@ export function CreateProjectDialog({
                               onPick={(name) => pickSourceDatabase('couchbase', name)}
                               onChange={() => changeSourceDatabase('couchbase')}
                               disabled={validating || view !== 'import'}
+                              multi={multiPick('couchbase')}
                             />
                           )}
+
+                          {batchPlan}
 
                           {couchbaseSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -5603,8 +5721,8 @@ export function CreateProjectDialog({
                             />
                             {batchDbs && (
                               <p id="import-name-batch-hint" className="text-xs text-muted-foreground">
-                                Each database becomes its own project, named prefix-database (the database name when
-                                the prefix is empty). The Source section lists every name.
+                                Each {batchNoun} becomes its own project, named prefix-{batchNoun} (the {batchNoun} name
+                                when the prefix is empty). The Source section lists every name.
                               </p>
                             )}
                           </div>
@@ -5642,8 +5760,9 @@ export function CreateProjectDialog({
                         <section aria-label="Proposal" className="rounded-md border px-3 py-2 text-sm">
                           <p className="font-medium">Proposal</p>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            After validation, the proposed mapping of collections appears here for review. Start is
-                            enabled once you approve it.
+                            {batchDbs || batch
+                              ? `Several ${batchNoun}s: each one's proposed layout is used for all its collections, without a review. Pick a ${batchNoun} on its own to review its proposal.`
+                              : 'After validation, the proposed mapping of collections appears here for review. Start is enabled once you approve it.'}
                           </p>
                         </section>
                       ))}
@@ -6002,7 +6121,7 @@ export function CreateProjectDialog({
                       className="flex-1"
                     >
                       {batch && (view === 'importing' || view === 'result') && (
-                        <MigrationBatchProgress state={batch} running={view === 'importing'} />
+                        <MigrationBatchProgress state={batch} running={view === 'importing'} noun={batchNoun} />
                       )}
                       {!batch && (view === 'importing' || view === 'result') && (
                         <div className="space-y-1">

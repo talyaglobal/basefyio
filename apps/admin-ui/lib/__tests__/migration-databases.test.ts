@@ -8,6 +8,7 @@ import {
   choiceFor,
   DATABASE_FIELD_HINT,
   databaseListLines,
+  MONGO_DATABASE_FIELD_HINT,
   databaseSizeText,
   isDatabaseList,
   listChoice,
@@ -75,9 +76,12 @@ describe('a list answer', () => {
       .join('\n');
     expect(text).toContain('success:Connected to reader@db.example.com: PostgreSQL 16.4');
     expect(text).toContain('2+ databases on the server; pick one to migrate, or several (one new project each)');
-    // MongoDB and Couchbase need a proposal per database: one per migration.
+    // MongoDB and Couchbase can run several too (each with its proposed layout).
     expect(databaseListLines(list(), { product: 'MongoDB', source: 'mongodb' }).map((l) => l.text).join('\n')).toContain(
-      '2 databases on the server; pick one to migrate (one database per migration)',
+      '2 databases on the server; pick one to migrate, or several (one new project each)',
+    );
+    expect(databaseListLines(list(), { product: 'Couchbase', source: 'couchbase' }).map((l) => l.text).join('\n')).toContain(
+      '2 buckets on the server; pick one to migrate, or several (one new project each)',
     );
     expect(text).toContain('warn:More than 200.');
     const empty = databaseListLines(list({ databases: [], user: undefined, version: undefined, tls: { verified: false } }), {
@@ -142,7 +146,10 @@ describe('the choice', () => {
     expect(DATABASE_FIELD_HINT).toBe(
       'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.',
     );
-    expect(BUCKET_FIELD_HINT).toMatch(/buckets on the cluster/);
+    expect(BUCKET_FIELD_HINT).toBe(
+      'Leave empty to list the buckets on the cluster. Pick one bucket, or several: each becomes its own new project.',
+    );
+    expect(MONGO_DATABASE_FIELD_HINT).toMatch(/pick one, or several \(each becomes its own new project\)/);
   });
 });
 

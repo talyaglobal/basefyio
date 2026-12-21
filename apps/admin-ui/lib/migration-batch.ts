@@ -1,19 +1,30 @@
 /**
- * Several databases in one run (PostgreSQL, MySQL/MariaDB, SQL Server). A basefyio project holds one database and the
- * server runs one migration per team at a time, so a run over several databases is a queue kept by the browser: one
- * new project per database, started one after the other. Each database is tested on its own (the same validate call
- * with its name), then started with every table (no table filter), then followed until its job ends; the next one
- * starts only after that. A database that fails or is refused is recorded and the run goes on with the next.
+ * Several databases in one run (PostgreSQL, MySQL/MariaDB, SQL Server, MongoDB; Couchbase buckets). A basefyio project
+ * holds one database and the server runs one migration per team at a time, so a run over several databases is a queue
+ * kept by the browser: one new project per database, started one after the other. Each database is tested on its own
+ * (the same validate call with its name), then started with every table (no table filter) or, for MongoDB and
+ * Couchbase, with the server's proposal approved for every collection (documentBatchProposal), then followed until its
+ * job ends; the next one starts only after that. A database that fails, is refused or needs a person's review is
+ * recorded and the run goes on with the next.
  *
  * Nothing here talks to the server: the dialog passes the calls in (BatchDeps), so the order, the waits and the
  * bookkeeping are tested without a network.
  */
-import type { ListedDatabase } from './types';
-import { chooseDatabaseBlocker, supportsBatch, type DatabaseChoice, type DatabaseListSource } from './migration-databases';
+import type { FirestoreCollectionInfo, ListedDatabase, MigrationProposal } from './types';
+import {
+  chooseDatabaseBlocker,
+  databaseNoun,
+  supportsBatch,
+  type DatabaseChoice,
+  type DatabaseListSource,
+} from './migration-databases';
 import { estimateCopySeconds } from './migration-tables';
-import { formatBytes, formatDuration } from './firestore-migration';
+import { approvedProposal, formatBytes, formatDuration, summarizeProposal, unitKey, type ProposalSummary } from './firestore-migration';
 
-export { supportsBatch, type BatchSource } from './migration-databases';
+export { isDocumentBatch, supportsBatch, type BatchSource, type DocumentBatchSource } from './migration-databases';
+
+/** What one entry of a run is called: a database, or a Couchbase bucket. */
+export type BatchNoun = 'database' | 'bucket';
 
 // ── The pick ────────────────────────────────────────────────────────────
 
@@ -53,7 +64,7 @@ export function batchDatabases(choice: DatabaseChoice | null, source: DatabaseLi
 export function batchPickBlocker(choice: DatabaseChoice, prefix: string): string {
   const n = choice.pickedMany.length;
   if (n === 0) return chooseDatabaseBlocker(choice.source);
-  if (n === 1) return `Continue with ${choice.pickedMany[0]}, or pick more databases.`;
+  if (n === 1) return `Continue with ${choice.pickedMany[0]}, or pick more ${databaseNoun(choice.source)}s.`;
   const p = prefix.trim();
   if (p.length === 1) return 'Name the target project.';
   return '';
@@ -82,10 +93,10 @@ export function batchEstimate(databases: readonly ListedDatabase[]): BatchEstima
 }
 
 /** "3 databases, 4.2 GB, about 18 min": the size and copy time the list knows of. */
-export function batchSizeText(databases: readonly ListedDatabase[]): string {
+export function batchSizeText(databases: readonly ListedDatabase[], noun: BatchNoun = 'database'): string {
   const n = databases.length;
   const { bytes, unknown, seconds } = batchEstimate(databases);
-  const parts = [`${n} database${n === 1 ? '' : 's'}`];
+  const parts = [`${n} ${noun}${n === 1 ? '' : 's'}`];
   if (unknown < n) parts.push(`${formatBytes(bytes)}${unknown > 0 ? ` known (${unknown} size${unknown === 1 ? '' : 's'} unknown)` : ''}`);
   else parts.push('size unknown');
   if (unknown === 0 && seconds > 0) parts.push(`about ${formatDuration(seconds)} of copying`);
@@ -124,6 +135,77 @@ export function batchProjectNames(prefix: string, databases: readonly string[], 
     used.add(candidate.toLowerCase());
     return candidate;
   });
+}
+
+// ── MongoDB and Couchbase: the proposal, unreviewed ─────────────────────
+
+/** The parts of a MongoDB or Couchbase validate answer that decide its proposal in a run over several. */
+export interface DocumentSourceCheck {
+  collections: readonly FirestoreCollectionInfo[];
+  proposal: MigrationProposal;
+  tooLarge: boolean;
+  sizeBytes: number | null;
+  maxSourceBytes: number | null;
+}
+
+export type DocumentBatchProposal =
+  | { ok: true; proposal: MigrationProposal; summary: ProposalSummary }
+  | { ok: false; reason: string };
+
+/** "Not migrated" kinds that leave whole collections (or GridFS files) behind: the person would have to see them. */
+const LEFT_OUT_DATA_KINDS = new Set(['collection', 'file bucket']);
+
+function manualReview(noun: BatchNoun, why: string): DocumentBatchProposal {
+  return { ok: false, reason: `Needs a manual review: ${why} Pick this ${noun} on its own to review it.` };
+}
+
+/**
+ * The proposal a MongoDB database or Couchbase bucket of a run over several starts with: exactly what the single
+ * pick sends when every collection stays ticked and Approve is pressed (approvedProposal over all collections). It is
+ * not used, and the entry fails with a reason, when a person would have to act on it first:
+ * - the source is over the team's size limit (tooLarge, or the collections' estimated sizes add up past it): the single
+ *   pick has the person untick collections, and the server would refuse the start anyway;
+ * - whole collections would be left out (Couchbase collections that cannot be read without an index, MongoDB
+ *   time-series collections, GridFS file buckets): only a person can accept losing them;
+ * - the proposal does not match its collections (a unit that is not a collection, a target name used twice, a unit
+ *   the listing does not hold): nothing is guessed.
+ * What every database has (views, indexes, users, documents a sample found unfit) is not a reason: the console lists
+ * it before the start, and the report after, as it does for a single pick.
+ */
+export function documentBatchProposal(check: DocumentSourceCheck, noun: BatchNoun = 'database'): DocumentBatchProposal {
+  const { collections, proposal } = check;
+  const leftOut = proposal.notMigrated.filter((e) => LEFT_OUT_DATA_KINDS.has(e.kind) && (e.count > 0 || !!e.name || !!e.ids?.length));
+  if (leftOut.length > 0) {
+    const first = leftOut[0];
+    const where = first.name || first.ids?.slice(0, 3).join(', ') || '';
+    return manualReview(noun, `some of its data would not be migrated (${where ? `${where}: ` : ''}${first.reason.replace(/\.$/, '')}).`);
+  }
+  const listed = new Set(collections.map((c) => c.unit));
+  const sources = new Set<string>();
+  const targets = new Set<string>();
+  for (const u of proposal.units) {
+    const target = u.target.toLowerCase();
+    if ((u.as !== undefined && u.as !== 'collection') || !listed.has(u.source) || sources.has(u.source) || targets.has(target)) {
+      return manualReview(noun, 'the proposed layout cannot be approved as it is.');
+    }
+    sources.add(u.source);
+    targets.add(target);
+  }
+  if (proposal.target !== 'NOSQL' || sources.size !== listed.size) {
+    return manualReview(noun, 'the proposed layout cannot be approved as it is.');
+  }
+  const known = collections.filter((c) => c.estimatedBytes != null);
+  const bytes = known.reduce((n, c) => n + (c.estimatedBytes ?? 0), 0);
+  const max = check.maxSourceBytes;
+  if (check.tooLarge || (max != null && bytes > max)) {
+    const size = check.sizeBytes ?? bytes;
+    return manualReview(
+      noun,
+      `it holds ${formatBytes(size)}${max != null ? `, above this team's limit of ${formatBytes(max)}` : ", above this team's limit"}, so collections have to be unticked.`,
+    );
+  }
+  const all = new Set(collections.map((c) => unitKey(c.unit)));
+  return { ok: true, proposal: approvedProposal(proposal, all), summary: summarizeProposal(proposal, collections, all) };
 }
 
 // ── The run ──────────────────────────────────────────────────────────────
@@ -196,8 +278,11 @@ export function batchProgressText(state: BatchState): string {
 export type BatchJobEnd = { kind: 'completed'; issues: number } | { kind: 'failed'; error: string } | { kind: 'stopped' };
 
 export interface BatchDeps {
-  /** Test the database with the run's connection; the number of tables it would copy. Throws when refused. */
-  validate(database: string): Promise<{ tables: number }>;
+  /**
+   * Test the database with the run's connection; the number of tables (collections) it would copy, and a reason it
+   * must not start (it needs a person's review). Throws when refused.
+   */
+  validate(database: string): Promise<{ tables: number; problem?: string }>;
   /** Start the copy of every table of the database into a new project with this name. Throws when refused. */
   start(database: string, projectName: string): Promise<{ jobId: string; projectId: string; projectName: string }>;
   /** Follow the job until it ends (or the run is stopped). */
@@ -207,6 +292,10 @@ export interface BatchDeps {
   stopped(): boolean;
   sleep(ms: number): Promise<void>;
   redact(text: string): string;
+  /** What an entry is called in the notes (default "database"; Couchbase: "bucket"). */
+  noun?: BatchNoun;
+  /** What a database holds (default "tables"; MongoDB and Couchbase: "collections"). */
+  unitsNoun?: 'tables' | 'collections';
 }
 
 /** The longest an item waits for a busy server before it counts as failed. */
@@ -272,10 +361,14 @@ export async function runMigrationBatch(initial: BatchState, deps: BatchDeps): P
     const { database, projectName } = state.items[i];
     const wait = (note: string) => set(i, { note });
     try {
-      set(i, { status: 'validating', note: 'Testing the connection to this database' });
+      set(i, { status: 'validating', note: `Testing the connection to this ${deps.noun ?? 'database'}` });
       const tested = await withRetry(() => deps.validate(database), deps, wait);
+      if (tested.problem) {
+        set(i, { status: 'failed', note: undefined, error: deps.redact(tested.problem) });
+        continue;
+      }
       if (tested.tables === 0) {
-        set(i, { status: 'failed', note: undefined, error: 'This database has no tables to copy.' });
+        set(i, { status: 'failed', note: undefined, error: `This ${deps.noun ?? 'database'} has no ${deps.unitsNoun ?? 'tables'} to copy.` });
         continue;
       }
       if (deps.stopped()) {

@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from 'react';
 import { AlertTriangle, Database, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { databaseNoun, databaseSizeText, type DatabaseChoice } from '@/lib/migration-databases';
+import { databaseNoun, databaseSizeText, supportsBatch, isDocumentBatch, type DatabaseChoice } from '@/lib/migration-databases';
 import { batchSizeText, pickedDatabases } from '@/lib/migration-batch';
 
 /** Entries above this count get a filter box. */
@@ -19,12 +19,12 @@ function Warning({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A run over several databases (PostgreSQL, MySQL, SQL Server): the list ticks instead of picking one. */
+/** A run over several databases (every listing source but Appwrite): the list ticks instead of picking one. */
 export interface MultiPick {
   onToggle: (name: string, on: boolean) => void;
   /** "Select all" / "Clear" over the shown (filtered) entries. */
   onSetMany: (names: string[], on: boolean) => void;
-  /** One ticked: go on with it as a single pick (it is tested, then its tables show). */
+  /** One ticked: go on with it as a single pick (it is tested, then its tables or its proposal show). */
   onContinue: (name: string) => void;
 }
 
@@ -32,8 +32,8 @@ export interface MultiPick {
  * The databases a source server listed after a test without a database: one radio per database (name and size).
  * Picking one fills the database and tests again (the dialog does that); once a database is picked the list folds
  * into one line with "Change database". Appwrite keeps "All databases" as its first choice and never folds.
- * With `multi` (PostgreSQL, MySQL, SQL Server) each entry is a checkbox instead: one ticked goes on as a single pick
- * ("Continue with"), two or more make a run over several databases, one new project each.
+ * With `multi` each entry is a checkbox instead: one ticked goes on as a single pick ("Continue with"), two or more
+ * make a run over several databases, one new project each (MongoDB and Couchbase: with the proposed layout, unreviewed).
  */
 export function MigrationDatabaseList({
   choice,
@@ -117,6 +117,8 @@ export function MigrationDatabaseList({
   );
   const isMulti = !!multi && !choice.allowAll;
   const picked = isMulti ? pickedDatabases(choice) : [];
+  const documents = supportsBatch(choice.source) && isDocumentBatch(choice.source);
+  const n = choice.databases.length;
   const entryLabel = (d: DatabaseChoice['databases'][number]) =>
     d.label ? (
       <>
@@ -136,13 +138,17 @@ export function MigrationDatabaseList({
       ) : (
         <fieldset className="min-w-0 space-y-2">
           <legend className="mb-1 text-sm font-medium">
-            {choice.allowAll ? 'Databases to copy' : isMulti ? 'Choose the databases to migrate' : `Choose the ${noun} to migrate`}
+            {choice.allowAll ? 'Databases to copy' : isMulti ? `Choose the ${noun}s to migrate` : `Choose the ${noun} to migrate`}
           </legend>
           <p className="text-xs text-muted-foreground">
             {choice.allowAll
               ? 'Copy every database of the project, or pick one. Picking one tests the connection again for it.'
               : isMulti
-                ? `${choice.databases.length}${choice.moreDatabases ? '+' : ''} database${choice.databases.length === 1 ? '' : 's'} on ${choice.host}. Tick one to choose its tables, or several: each becomes its own new project, migrated one after the other with all its tables.`
+                ? `${n}${choice.moreDatabases ? '+' : ''} ${noun}${n === 1 ? '' : 's'} on ${choice.host}. ${
+                    documents
+                      ? `Tick one to review its collections and proposal, or several: each becomes its own new project, migrated one after the other with every collection in the proposed layout.`
+                      : `Tick one to choose its tables, or several: each becomes its own new project, migrated one after the other with all its tables.`
+                  }`
                 : `${choice.databases.length}${choice.moreDatabases ? '+' : ''} ${noun}${choice.databases.length === 1 ? '' : 's'} on ${choice.host}. Pick one ${noun} per migration; picking one tests the connection again for it.`}
           </p>
           {choice.databases.length > FILTER_FROM && (
@@ -181,7 +187,7 @@ export function MigrationDatabaseList({
                 Clear
               </Button>
               <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
-                {picked.length === 0 ? 'None selected' : `${picked.length} selected: ${batchSizeText(picked)}`}
+                {picked.length === 0 ? 'None selected' : `${picked.length} selected: ${batchSizeText(picked, noun)}`}
               </span>
             </div>
           )}

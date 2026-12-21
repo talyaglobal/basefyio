@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock, Info, Layers, Loader2, MinusCircle, XCircle } from 'lucide-react';
-import { batchProgressText, batchSizeText, type BatchItem, type BatchState } from '@/lib/migration-batch';
+import { batchProgressText, batchSizeText, type BatchItem, type BatchNoun, type BatchState } from '@/lib/migration-batch';
 import type { ListedDatabase } from '@/lib/types';
 
 const STATUS_TEXT: Record<BatchItem['status'], string> = {
@@ -28,20 +28,42 @@ function StatusIcon({ status }: { status: BatchItem['status'] }) {
 }
 
 /**
- * Before Start, in place of the table pick: a run over several databases copies every table of each, into one new
- * project per database, and this is the list of the projects it will create.
+ * Before Start, in place of the table pick: a run over several databases copies every table of each (MongoDB and
+ * Couchbase: every collection, with the proposed layout), into one new project per database, and this is the list of
+ * the projects it will create.
  */
-export function MigrationBatchPlan({ databases, projectNames }: { databases: readonly ListedDatabase[]; projectNames: readonly string[] }) {
+export function MigrationBatchPlan({
+  databases,
+  projectNames,
+  noun = 'database',
+  documents = false,
+}: {
+  databases: readonly ListedDatabase[];
+  projectNames: readonly string[];
+  noun?: BatchNoun;
+  /** MongoDB and Couchbase: each database's proposal is used without a review. */
+  documents?: boolean;
+}) {
   return (
     <div className="space-y-2 rounded-md border p-3" aria-live="polite">
       <p className="flex items-center gap-2 text-sm font-medium">
         <Layers className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-        All tables of every picked database are copied
+        {documents ? `All collections of every picked ${noun} are copied` : `All tables of every picked ${noun} are copied`}
       </p>
       <p className="text-xs text-muted-foreground">
-        {batchSizeText(databases)}. Each database becomes its own project, so {databases.length} new projects are created
-        and migrated one after the other. Start tests each database again just before it starts.
+        {batchSizeText(databases, noun)}. Each {noun} becomes its own project, so {databases.length} new projects are
+        created and migrated one after the other. Start tests each {noun} again just before it starts.
       </p>
+      {documents && (
+        <div role="note" className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text">
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          <p>
+            The proposed layout is used for every collection of every {noun}, without a review; pick a {noun} on its own
+            to review it. A {noun} that needs a review (over the size limit, or with collections that cannot be copied as
+            they are) is not started, and the list says why.
+          </p>
+        </div>
+      )}
       <ul className="max-h-48 space-y-0.5 overflow-y-auto text-xs">
         {databases.map((d, i) => (
           <li key={d.name} className="flex min-w-0 items-center gap-2">
@@ -56,7 +78,7 @@ export function MigrationBatchPlan({ databases, projectNames }: { databases: rea
 }
 
 /** A run over several databases while it goes on and after it ends: one line per database, and the overall count. */
-export function MigrationBatchProgress({ state, running }: { state: BatchState; running: boolean }) {
+export function MigrationBatchProgress({ state, running, noun = 'database' }: { state: BatchState; running: boolean; noun?: BatchNoun }) {
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium tabular-nums" aria-live="polite">
@@ -65,7 +87,9 @@ export function MigrationBatchProgress({ state, running }: { state: BatchState; 
       {running && (
         <div role="note" className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          <p>Keep this window open until the last database ends: the next database starts from here, after the one before it.</p>
+          <p>
+            Keep this window open until the last {noun} ends: the next {noun} starts from here, after the one before it.
+          </p>
         </div>
       )}
       <ol className="max-h-56 space-y-1.5 overflow-y-auto">

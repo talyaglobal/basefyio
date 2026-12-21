@@ -4,10 +4,11 @@
  * Picking fills the database and tests again with it, so the tables or the proposal show as usual; "Change database"
  * goes back to the list (kept from the first answer, not asked again). Any edit of the connection drops the list.
  *
- * PostgreSQL, MySQL/MariaDB and SQL Server can also tick several databases: each becomes its own new project, and the
- * dialog starts them one after the other (lib/migration-batch.ts). MongoDB and Couchbase need an approved proposal per
- * database, so their list stays one choice. Appwrite keeps its own default: without a database ID every database of
- * the project is copied, and its list offers one instead.
+ * PostgreSQL, MySQL/MariaDB, SQL Server, MongoDB and Couchbase (buckets) can also tick several: each becomes its own
+ * new project, and the dialog starts them one after the other (lib/migration-batch.ts). A MongoDB database or Couchbase
+ * bucket in such a run takes the server's proposed layout for every collection, unreviewed; one that would need a
+ * person's review is not started (documentBatchProposal). Appwrite keeps its own default: without a database ID every
+ * database of the project is copied, and its list offers one instead.
  */
 import type { ConsoleEntry } from './migration-console';
 import type { DatabaseListResult, ListedDatabase } from './types';
@@ -26,7 +27,7 @@ export interface DatabaseChoice {
   warnings: string[];
   /** The database picked from the list; null while the list waits for a choice (Appwrite: all databases). */
   picked: string | null;
-  /** The databases ticked for a run over several (PostgreSQL, MySQL, SQL Server); see lib/migration-batch.ts. */
+  /** The databases ticked for a run over several (every listing source but Appwrite); see lib/migration-batch.ts. */
   pickedMany: string[];
   /** Appwrite: "All databases" is a choice of its own (the default). */
   allowAll: boolean;
@@ -35,15 +36,28 @@ export interface DatabaseChoice {
 /** The database field of PostgreSQL, MySQL/MariaDB and SQL Server: several databases can be ticked, one new project each. */
 export const DATABASE_FIELD_HINT =
   'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.';
-export const BUCKET_FIELD_HINT = 'Leave empty to list the buckets on the cluster. Pick one bucket per migration.';
+export const BUCKET_FIELD_HINT =
+  'Leave empty to list the buckets on the cluster. Pick one bucket, or several: each becomes its own new project.';
+/** The database field of MongoDB (the connection string may name the database instead). */
+export const MONGO_DATABASE_FIELD_HINT =
+  'The database to copy; empty uses the one in the connection string. With neither, Test connection lists the databases on the server: pick one, or several (each becomes its own new project).';
 export const APPWRITE_DATABASE_HINT =
   'Leave empty to copy every database of the project; after Test connection you can pick one of them instead.';
 
-/** The sources whose list can tick several databases: their default copy is every table, with nothing to approve. */
-export type BatchSource = 'postgres' | 'mysql' | 'mssql';
+/**
+ * The sources whose list can tick several databases. PostgreSQL, MySQL and SQL Server copy every table, with nothing to
+ * approve; MongoDB and Couchbase take the server's proposed layout for every collection (documentBatchProposal).
+ */
+export type BatchSource = 'postgres' | 'mysql' | 'mssql' | 'mongodb' | 'couchbase';
+/** The sources of a run over several whose databases come with a proposal (document collections). */
+export type DocumentBatchSource = 'mongodb' | 'couchbase';
 
 export function supportsBatch(source: DatabaseListSource): source is BatchSource {
-  return source === 'postgres' || source === 'mysql' || source === 'mssql';
+  return source !== 'appwrite';
+}
+
+export function isDocumentBatch(source: BatchSource): source is DocumentBatchSource {
+  return source === 'mongodb' || source === 'couchbase';
 }
 
 /** The start blocker while a list waits for a choice. */
