@@ -31,7 +31,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/projects/project-database.controller.ts': ['token', 'indexes, triggers, functions, extensions (schema:*)'],
   'modules/projects/project-policies.controller.ts': ['token', 'RLS policies (schema:*)'],
   'modules/advisors/advisors.controller.ts': ['token', 'security and performance advisors, read-only catalog scan (schema:read)'],
-  'modules/projects/project-api-keys.controller.ts': ['token', 'project keys (secrets:*)'],
+  'modules/projects/project-api-keys.controller.ts': ['token', 'project keys (secrets:*); revealing the service key is @JwtOnly'],
   'modules/storage/s3-keys.controller.ts': ['token', 'project S3 access keys are credentials (secrets:*), never storage:*'],
   'modules/edge-functions/edge-functions.controller.ts': ['token', 'Functions control plane (functions:*); closed by four gates, off by default'],
   'modules/edge-functions/functions-insights.controller.ts': ['token', 'Functions usage, egress allow-list (functions:write + secrets:write), sources, invocations and logs (functions:*)'],

@@ -19,7 +19,6 @@ export class ProjectApiKeysController {
 
   // Session only, as the credentials reveal: a platform token cannot pull the service key.
   @JwtOnly()
-  @Scopes('secrets:write')
   @Post('service/reveal')
   @HttpCode(200)
   reveal(@Param('projectId') projectId: string, @CurrentUser() user: JwtPayload) {
