@@ -25,11 +25,13 @@ Open **Members & roles** in the dashboard and press **Invite**. Enter an email a
 - If the address has a basefyio account, the invite shows up in that person's dashboard under **Pending Invites**, and an email is sent. They **Accept** or **Decline**.
 - If it has none, they get an email and see the invite after they sign up with that address.
 
-An invite is valid for 7 days. Until then it shows in the member list as pending, with **Re-invite** (sends it again and starts a new 7 days) and **Cancel invite**. An expired invite says so and can be sent again. An address cannot be invited twice while an invite is pending, and a person who already belongs cannot be invited. Inviting is refused when the organization has reached its plan's member limit (see [Pricing & Limits](/docs/pricing-and-limits#what-happens-at-a-limit)); the page then shows the count of members against the limit.
+An invite is valid for 7 days. Until then it shows in the member list as pending, with **Re-invite** (sends it again and starts a new 7 days) and **Cancel invite**. An expired invite says so and can be sent again. An address cannot be invited twice while an invite is pending, and a person who already belongs cannot be invited. Inviting is refused when the organization has reached its plan's member limit (see [Pricing & Limits](/docs/pricing-and-limits#what-happens-at-a-limit)); the page then shows the count of members against the limit. The limit is 2 members on the Free plan, 10 on Pro and 100 on Business, and the refusal reads "You have reached the maximum of 2 team members on the Free plan. Please upgrade to invite more members." The owner counts as a member.
 
 A new Member lands with the permissions in the table below. The Owner changes someone's role from the member's menu (**Admin** or **Member**); nobody can change their own role.
 
-To remove a person, use **Remove** next to them. An Admin cannot remove an Owner or another Admin. A Member can **Leave** the organization on their own; they lose access to its projects until someone invites them again. The Owner can hand the organization to another member with **Transfer ownership**, which makes the former Owner a Member.
+To remove a person, use **Remove** next to them. An Admin cannot remove an Owner or another Admin.
+
+**Removing a member does not change your project keys.** The anon key belongs to the project, not to the person: a former member who already saw it can still use it, and it keeps working until you rotate it. If that matters, rotate the anon key under **Connect → API Keys** after removing someone (apps that ship the key then need the new one). The service key and secret keys work the same way, and so do database passwords: rotate or reset them too when the person had access to them. A Member can **Leave** the organization on their own; they lose access to its projects until someone invites them again. The Owner can hand the organization to another member with **Transfer ownership**, which makes the former Owner a Member.
 
 ## Role permissions
 
