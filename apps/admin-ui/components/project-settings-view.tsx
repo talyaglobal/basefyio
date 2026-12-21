@@ -5,13 +5,23 @@ import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { MoveToTrashDialog, TRASH_RETENTION_HOURS } from '@/components/move-to-trash-dialog';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { z } from 'zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { baseFor, changedSettings, tagIdsFromProject } from '@/lib/project-settings-changes';
+import {
+  baseFor,
+  changedSettings,
+  describeFields,
+  draftFromProject,
+  keepMine,
+  remoteChangedFields,
+  syncWithProject,
+  takeNewValues,
+  type SettingsDraft,
+} from '@/lib/project-settings-changes';
 import type { AiProjectConfig, AiUsageSummary, DatabaseTlsStatus, NetworkRestriction, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
@@ -62,14 +72,38 @@ export function ProjectSettingsView() {
   /** Set when the server refused a save because another tab or member changed a field first. */
   const [conflict, setConflict] = useState<string | null>(null);
 
+  /**
+   * The project as this form last took it over. A live refresh swaps `project` under an open form;
+   * fields the user has not edited follow it, edited ones keep the draft (#626).
+   */
+  const [loaded, setLoaded] = useState<Project | null>(null);
+  const draftRef = useRef<SettingsDraft>({ name: '', description: '', folderId: null, tagIds: [] });
+  draftRef.current = { name, description, folderId, tagIds };
+
+  function applyDraft(d: SettingsDraft) {
+    setName(d.name);
+    setDescription(d.description);
+    setFolderId(d.folderId);
+    setTagIds(d.tagIds);
+  }
+
   useEffect(() => {
     if (!project) return;
-    setConflict(null);
-    setName(project.name);
-    setDescription(project.description ?? '');
-    setFolderId(project.folderId ?? null);
-    setTagIds(tagIdsFromProject(project));
+    if (!loaded || loaded.id !== project.id) {
+      setConflict(null);
+      setLoaded(project);
+      applyDraft(draftFromProject(project));
+      return;
+    }
+    const next = syncWithProject(loaded, project, draftRef.current);
+    setLoaded(next.loaded);
+    applyDraft(next.draft);
+    // Only a new project object triggers a sync; `loaded` is what the sync produces.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project]);
+
+  /** Fields another tab or member changed while this form holds an edit of the same field. */
+  const elsewhere = project && loaded ? remoteChangedFields(loaded, project) : [];
 
   const loadFoldersTags = useCallback(async () => {
     if (!project?.teamId) return;
@@ -94,9 +128,9 @@ export function ProjectSettingsView() {
 
   // True while the form differs from the saved project: Save is off otherwise, and leaving the
   // page asks first.
-  const dirty = project
+  const dirty = loaded
     ? Object.keys(
-        changedSettings(project, {
+        changedSettings(loaded, {
           name: name.trim(),
           description: description.trim() === '' ? null : description,
           folderId,
@@ -109,7 +143,7 @@ export function ProjectSettingsView() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!project) return;
+    if (!project || !loaded) return;
     const parsed = settingsFormSchema.safeParse({ name, description });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -122,7 +156,7 @@ export function ProjectSettingsView() {
     try {
       // Send only what this form changed, so a stale tab or another member's edit to
       // a field left alone here is never overwritten (feedback #145).
-      const changes = changedSettings(project, {
+      const changes = changedSettings(loaded, {
         name: parsed.data.name,
         description: parsed.data.description ?? null,
         folderId,
@@ -132,7 +166,7 @@ export function ProjectSettingsView() {
         toast.success('Nothing to save');
         return;
       }
-      await api.projects.update(project.id, { ...changes, base: baseFor(project, changes) });
+      await api.projects.update(project.id, { ...changes, base: baseFor(loaded, changes) });
       setConflict(null);
       toast.success('Settings saved');
       await refreshProject?.();
@@ -140,6 +174,8 @@ export function ProjectSettingsView() {
       const msg = err instanceof Error ? err.message : 'Failed to save';
       if ((err as { status?: number }).status === 409 && (err as { code?: string }).code === 'PROJECT_EDIT_CONFLICT') {
         setConflict(msg);
+        // Fetch what the other side saved; the draft stays and the notice below offers the choice (#626).
+        void refreshProject?.();
       }
       toast.error(msg);
     } finally {
@@ -167,7 +203,7 @@ export function ProjectSettingsView() {
       />
 
       <form onSubmit={handleSave} className="space-y-8">
-        {conflict && (
+        {conflict && elsewhere.length === 0 && (
           <div
             role="alert"
             data-testid="settings-conflict"
@@ -184,7 +220,43 @@ export function ProjectSettingsView() {
                 await refreshProject?.();
               }}
             >
-              Load latest values
+              Refresh
+            </Button>
+          </div>
+        )}
+        {elsewhere.length > 0 && project && loaded && (
+          <div
+            role="status"
+            data-testid="settings-changed-elsewhere"
+            className="flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text"
+          >
+            <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+            <p className="min-w-0 flex-1">
+              Changed elsewhere: {describeFields(elsewhere)}. Your unsaved edit is kept.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setConflict(null);
+                setLoaded(keepMine(loaded, project, elsewhere));
+              }}
+            >
+              Keep mine
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setConflict(null);
+                const next = takeNewValues(loaded, project, draftRef.current, elsewhere);
+                setLoaded(next.loaded);
+                applyDraft(next.draft);
+              }}
+            >
+              Use new
             </Button>
           </div>
         )}
