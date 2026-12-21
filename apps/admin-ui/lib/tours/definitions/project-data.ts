@@ -299,7 +299,7 @@ export const DEFINITIONS: TourDef[] = [
       {
         anchor: 'project-realtime-what-is-sent',
         title: 'What is sent',
-        text: 'Changes made through the REST API, SDK or table editor are sent; raw SQL only when a single write ends in RETURNING.',
+        text: 'REST, SDK and table editor changes are sent, raw SQL only for one write with RETURNING.',
       },
       {
         anchor: 'project-realtime-bulk',
