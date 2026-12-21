@@ -101,6 +101,7 @@ A stream opened with a user's token ends when that token expires: the last frame
 - A table or collection whose realtime is not enabled (or that does not exist) is accepted: the `ready` event lists it under `inactive` and a `warning` event is sent. Add `&strict=true` to get a `404` instead.
 - When the project's Data API is turned off, a stream with a `table:` or `collection:` channel, or with no `channels`, returns `403` with code `DATA_API_DISABLED` for every key, the service key included. Streams whose channels are all `broadcast:` channels keep working.
 - Data changes and broadcasts carry an SSE `id:`. After a dropped connection the browser's EventSource reconnects with `Last-Event-ID` and receives what it missed (kept for about two minutes, up to 500 events per project); other clients can send `last_event_id` as a query parameter. If the id is too old you get a `warning` with code `replay_gap`: reload what you show.
+- Resume covers table and collection events and broadcast messages alike, on `GET /api/realtime/v1/stream` (the stream the SDK uses), within the same window. Nothing is stored beyond it: a broadcast is fire-and-forget, a message sent while nobody listens is gone once the window passes, and a client that reconnects after more than about two minutes, or after 500 newer events in the project, must reload its state. The dashboard's own *Live events* inspector uses a separate stream that does not resume.
 
 ## What triggers events
 
