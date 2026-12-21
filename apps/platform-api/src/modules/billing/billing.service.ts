@@ -949,11 +949,38 @@ export class BillingService implements OnModuleInit {
     }
   }
 
+  /**
+   * Whether an event about processor subscription `subscriptionId` may change
+   * this subscription row: the row is linked to that subscription, or to none
+   * and the team is not on prepaid billing (an update can arrive before its
+   * checkout). An event for a subscription the team has replaced is late.
+   */
+  private isTeamsProcessorSubscription(
+    row: { stripeSubscriptionId: string | null; billingDayOfMonth: number | null } | null,
+    subscriptionId: string | undefined,
+  ): boolean {
+    if (!row) return true;
+    if (row.stripeSubscriptionId) return row.stripeSubscriptionId === subscriptionId;
+    return row.billingDayOfMonth == null;
+  }
+
   /** Handle Stripe webhook: customer.subscription.updated */
-  async handleSubscriptionUpdated(stripeSub: any) {
-    const teamId = stripeSub.metadata?.teamId;
+  async handleSubscriptionUpdated(eventSub: any) {
+    const teamId = eventSub.metadata?.teamId;
     if (!teamId) return;
 
+    const existing = await this.prisma.subscription.findUnique({ where: { teamId } });
+    if (!this.isTeamsProcessorSubscription(existing, eventSub.id)) {
+      this.logger.warn(
+        `Subscription ${eventSub.id} updated for team ${teamId}, which is billed through ${existing?.stripeSubscriptionId ?? 'prepaid billing'} now; ignored`,
+      );
+      return;
+    }
+
+    // Deliveries are not ordered: apply the subscription as it is now, never a
+    // possibly older snapshot from the event. A failed read fails the delivery
+    // and it is retried.
+    const stripeSub = eventSub.id ? await this.stripe.getSubscription(eventSub.id) : eventSub;
     const priceId = stripeSub.items?.data?.[0]?.price?.id;
     const plan = priceId
       ? await this.prisma.plan.findFirst({ where: { stripePriceId: priceId } })
@@ -999,10 +1026,33 @@ export class BillingService implements OnModuleInit {
     const freePlan = await this.prisma.plan.findUnique({ where: { name: 'free' } });
     if (!freePlan) return;
 
+    const existing = await this.prisma.subscription.findUnique({ where: { teamId } });
+    if (!existing) {
+      this.logger.warn(`Subscription deleted for team ${teamId}, which has no subscription row; nothing to change`);
+      return;
+    }
+    // A late deletion of a subscription the team has since replaced (a new
+    // checkout, a move to prepaid billing) must not take the plan it pays for.
+    // Without a stored id, only a team whose plan is the deleted
+    // subscription's and is not on prepaid billing is moved.
+    let matches = existing.stripeSubscriptionId === stripeSub.id;
+    if (!existing.stripeSubscriptionId && existing.billingDayOfMonth == null) {
+      const priceId = stripeSub.items?.data?.[0]?.price?.id;
+      const plan = priceId ? await this.prisma.plan.findFirst({ where: { stripePriceId: priceId } }) : null;
+      matches = !!plan && plan.id === existing.planId;
+    }
+    if (!stripeSub.id || !matches) {
+      this.logger.warn(
+        `Subscription ${stripeSub.id} deleted for team ${teamId}, which is billed through ${existing.stripeSubscriptionId ?? 'another plan'} now; ignored`,
+      );
+      return;
+    }
+
     // updateMany: a team deleted meanwhile has no row, and a throw here would
-    // fail the delivery and have the processor retry it for days.
+    // fail the delivery and have the processor retry it for days. The id in
+    // the filter keeps a checkout that lands meanwhile.
     const { count } = await this.prisma.subscription.updateMany({
-      where: { teamId },
+      where: { id: existing.id, stripeSubscriptionId: existing.stripeSubscriptionId },
       data: {
         planId: freePlan.id,
         status: 'ACTIVE',
@@ -1013,7 +1063,7 @@ export class BillingService implements OnModuleInit {
       },
     });
     if (count === 0) {
-      this.logger.warn(`Subscription deleted for team ${teamId}, which has no subscription row; nothing to change`);
+      this.logger.warn(`Subscription deleted for team ${teamId}, whose subscription changed meanwhile; nothing to change`);
       return;
     }
 
@@ -1076,26 +1126,40 @@ export class BillingService implements OnModuleInit {
     });
     if (!sub) return;
 
-    await this.prisma.invoice.upsert({
-      where: { stripeInvoiceId: stripeInvoice.id },
-      update: { status: 'unpaid' },
-      create: {
-        teamId: sub.teamId,
-        stripeInvoiceId: stripeInvoice.id,
-        amountDue: stripeInvoice.amount_due || 0,
-        amountPaid: 0,
-        currency: stripeInvoice.currency || 'usd',
-        status: 'unpaid',
-        invoiceUrl: stripeInvoice.hosted_invoice_url || null,
-        invoicePdf: stripeInvoice.invoice_pdf || null,
-        periodStart: stripeInvoice.period_start
-          ? new Date(stripeInvoice.period_start * 1000)
-          : null,
-        periodEnd: stripeInvoice.period_end
-          ? new Date(stripeInvoice.period_end * 1000)
-          : null,
-      },
-    });
+    // Deliveries are not ordered: a failure that arrives after the invoice was
+    // paid is old news. It must not mark the invoice unpaid, start the
+    // failure clock (and with it a freeze) or mail the owners.
+    const known = await this.prisma.invoice.findUnique({ where: { stripeInvoiceId: stripeInvoice.id } });
+    if (known?.status === 'paid') {
+      this.logger.log(`Late payment failure for paid invoice ${stripeInvoice.id} (team ${sub.teamId}); ignored`);
+      return;
+    }
+
+    // The filter keeps a payment recorded between the read and this write.
+    if (known) {
+      await this.prisma.invoice.updateMany({
+        where: { stripeInvoiceId: stripeInvoice.id, status: { not: 'paid' } },
+        data: { status: 'unpaid' },
+      });
+    } else {
+      // update {}: a payment recorded meanwhile stays paid.
+      await this.prisma.invoice.upsert({
+        where: { stripeInvoiceId: stripeInvoice.id },
+        update: {},
+        create: {
+          teamId: sub.teamId,
+          stripeInvoiceId: stripeInvoice.id,
+          amountDue: stripeInvoice.amount_due || 0,
+          amountPaid: 0,
+          currency: stripeInvoice.currency || 'usd',
+          status: 'unpaid',
+          invoiceUrl: stripeInvoice.hosted_invoice_url || null,
+          invoicePdf: stripeInvoice.invoice_pdf || null,
+          periodStart: stripeInvoice.period_start ? new Date(stripeInvoice.period_start * 1000) : null,
+          periodEnd: stripeInvoice.period_end ? new Date(stripeInvoice.period_end * 1000) : null,
+        },
+      });
+    }
 
     // Stamp firstFailureAt on initial Stripe-initiated failure if not already set
     if (!sub.firstFailureAt) {
