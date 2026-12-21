@@ -82,6 +82,8 @@ describe('summarizeSelection', () => {
       indexes: 6,
       foreignKeys: 2,
       primaryKeys: 3,
+      bytes: 0,
+      bytesUnknown: 3,
     });
   });
 

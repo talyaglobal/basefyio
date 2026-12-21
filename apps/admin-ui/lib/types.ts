@@ -1774,6 +1774,8 @@ export interface SourceTableInfo {
   uniques: number | null;
   /** Referenced tables as "schema.table", one per foreign key. */
   references: string[];
+  /** Estimated size in bytes, when the source says (direct listings); absent or null otherwise. */
+  bytes?: number | null;
 }
 
 export interface SupabaseValidateResult {

@@ -93,6 +93,7 @@ import {
 import {
   countOrSkipped,
   cutReferences,
+  estimateCopySeconds,
   externalReferences,
   selectionForApi,
   summarizeSelection,
@@ -103,6 +104,7 @@ import {
 import {
   MAX_KEY_FILE_BYTES,
   formatBytes,
+  formatDuration,
   approvedProposal,
   collectionsAsTables,
   dataNotMigrated,
@@ -170,6 +172,7 @@ import {
   type MysqlForm,
 } from '@/lib/mysql-migration';
 import { MysqlConnectionForm } from '@/components/mysql-connection-form';
+import { MigrationSteps } from '@/components/migration-steps';
 import {
   EMPTY_MSSQL_FORM,
   mssqlConnectionDisplay,
@@ -2997,6 +3000,24 @@ export function CreateProjectDialog({
                 ? 'A sync needs the database password.'
                 : '';
   const canStart = view === 'import' && !startBlocker;
+  // The picked data: how much, how big, and about how long, shown before Start.
+  const documentSummary = migrationSource === 'firestore' ? firestoreSummary : isMongo ? mongoSummary : isCouchbase ? couchbaseSummary : null;
+  const pickedEstimate: { count: string; bytes: number | null; seconds: number | null } | null = documentSummary
+    ? {
+        count: `${documentSummary.collections} collection${documentSummary.collections === 1 ? '' : 's'}`,
+        bytes: documentSummary.bytes,
+        seconds: documentSummary.seconds,
+      }
+    : selectionSummary && selectionSummary.tables > 0
+      ? {
+          count: `${selectionSummary.tables} ${isPocketbase || isAppwrite ? 'collection' : 'table'}${selectionSummary.tables === 1 ? '' : 's'}`,
+          bytes: selectionSummary.bytesUnknown === 0 && selectionSummary.bytes > 0 ? selectionSummary.bytes : null,
+          seconds: estimateCopySeconds(selectionSummary),
+        }
+      : null;
+  const stepsConnected =
+    migrationSource === 'supabase' ? validated : !!(firestoreSource && migrationSource === 'firestore') || !!(pgSource && isPostgres) || !!(mysqlSource && isMysql) || !!(mssqlSource && isMssql) || !!(pocketbaseSource && isPocketbase) || !!(appwriteSource && isAppwrite) || !!(mongoSource && isMongo) || !!(couchbaseSource && isCouchbase);
+  const stepsPicked = documentSummary ? documentSummary.collections > 0 : sourceTables ? selectedTables.size > 0 : stepsConnected;
   const startLabel = lastRunFailed
     ? 'Retry'
     : reimportMode === 'sync'
@@ -3535,7 +3556,8 @@ export function CreateProjectDialog({
                     </div>
                     <fieldset disabled={view !== 'import'} className="min-w-0 space-y-3">
                       <fieldset className="min-w-0 space-y-1.5">
-                        <legend className="mb-1.5 text-sm font-medium">Source type</legend>
+                        <MigrationSteps state={{ connected: stepsConnected, picked: stepsPicked, ready: view === 'import' && !startBlocker }} />
+                        <legend className="mb-1.5 mt-2 text-sm font-medium">Source type</legend>
                         <div className="grid grid-cols-2 gap-1.5">
                         {shownSources.filter((src) => src.available).map((src) => (
                           <label
@@ -3592,10 +3614,12 @@ export function CreateProjectDialog({
                           </label>
                         ))}
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          More sources soon:{' '}
-                          {shownSources.filter((src) => !src.available).map((src) => src.name).join(', ')}.
-                        </p>
+                        {shownSources.some((src) => !src.available) && (
+                          <p className="text-xs text-muted-foreground">
+                            More sources soon:{' '}
+                            {shownSources.filter((src) => !src.available).map((src) => src.name).join(', ')}.
+                          </p>
+                        )}
                       </fieldset>
 
                       {isPostgres ? (
@@ -4757,7 +4781,7 @@ export function CreateProjectDialog({
                                   Connected · validate again
                                 </>
                               ) : (
-                                'Validate connection'
+                                'Test connection'
                               )}
                             </Button>
                             {!keyFile && !validating && (
@@ -4926,7 +4950,7 @@ export function CreateProjectDialog({
                                   Connected · validate again
                                 </>
                               ) : (
-                                'Validate connection'
+                                'Test connection'
                               )}
                             </Button>
                             {validateHint && !validating && (
@@ -5020,6 +5044,13 @@ export function CreateProjectDialog({
                           ? `${importPercent}% done`
                           : 'Finished.'}
                     </p>
+                    {view === 'import' && pickedEstimate && (
+                      <p className="text-xs text-foreground mig:max-w-36" aria-live="polite">
+                        {pickedEstimate.count}
+                        {pickedEstimate.bytes != null ? `, ${formatBytes(pickedEstimate.bytes)}` : ''}
+                        {pickedEstimate.seconds != null ? `, about ${formatDuration(pickedEstimate.seconds)}` : ''}
+                      </p>
+                    )}
                   </div>
                 }
                 target={
