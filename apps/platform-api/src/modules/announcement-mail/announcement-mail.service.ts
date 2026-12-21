@@ -59,7 +59,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
  * Product news mail (owner, 2026-12-08): a weekly digest of new features and
  * improvements from the changelog, from `basefyio <noreply@basefyio.com>`, to
- * every customer who has not unsubscribed. Off by default.
+ * every customer who opted in (marketing_consent_at set) and has not withdrawn. Off by default.
  *
  * Idempotent: every (user, changelog entry) pair that was mailed is recorded in
  * announcement_mail_log, so a re-run, a second replica or a manual trigger
@@ -121,7 +121,7 @@ export class AnnouncementMailService {
   async unsubscribeByToken(token: string): Promise<boolean> {
     const userId = verifyUnsubscribeToken(token, this.signingKey());
     if (!userId) return false;
-    // updateMany: an unknown or deleted user is not an error, and an earlier opt-out keeps its date.
+    // Withdrawal of consent. updateMany: an unknown or deleted user is not an error, and an earlier opt-out keeps its date.
     await this.prisma.user.updateMany({
       where: { id: userId, marketingOptOutAt: null },
       data: { marketingOptOutAt: new Date() },
@@ -132,18 +132,30 @@ export class AnnouncementMailService {
   async resubscribeByToken(token: string): Promise<boolean> {
     const userId = verifyUnsubscribeToken(token, this.signingKey());
     if (!userId) return false;
-    await this.prisma.user.updateMany({ where: { id: userId }, data: { marketingOptOutAt: null } });
+    // A deliberate click on "resubscribe" is a fresh, explicit opt-in.
+    await this.grantConsent(userId, 'resubscribe_link');
     return true;
   }
 
+  private async grantConsent(userId: string, source: string): Promise<void> {
+    await this.prisma.user.updateMany({
+      where: { id: userId },
+      data: { marketingOptOutAt: null, marketingConsentAt: new Date(), marketingConsentSource: source },
+    });
+  }
+
   async getPreference(userId: string): Promise<{ productNews: boolean }> {
-    const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { marketingOptOutAt: true } });
-    return { productNews: !u?.marketingOptOutAt };
+    const u = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { marketingOptOutAt: true, marketingConsentAt: true },
+    });
+    // Subscribed only with a recorded opt-in that has not been withdrawn.
+    return { productNews: !!u?.marketingConsentAt && !u?.marketingOptOutAt };
   }
 
   async setPreference(userId: string, productNews: boolean): Promise<{ productNews: boolean }> {
     if (productNews) {
-      await this.prisma.user.updateMany({ where: { id: userId }, data: { marketingOptOutAt: null } });
+      await this.grantConsent(userId, 'account_settings');
     } else {
       await this.prisma.user.updateMany({
         where: { id: userId, marketingOptOutAt: null },
@@ -240,7 +252,8 @@ export class AnnouncementMailService {
     const extraExcluded = parseExcludeList(s.exclude);
     report.optedOut = await this.prisma.user.count({ where: { marketingOptOutAt: { not: null } } });
     const users = await this.prisma.user.findMany({
-      where: { marketingOptOutAt: null },
+      // Opt-in only: a recorded consent that has not been withdrawn.
+      where: { marketingConsentAt: { not: null }, marketingOptOutAt: null },
       select: { id: true, email: true, firstName: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
     });
@@ -281,8 +294,8 @@ export class AnnouncementMailService {
     for (let i = 0; i < batch.length; i++) {
       const { user, items } = batch[i];
       // The user may have unsubscribed while this run was under way.
-      const fresh = await this.prisma.user.findUnique({ where: { id: user.id }, select: { marketingOptOutAt: true } });
-      if (!fresh || fresh.marketingOptOutAt) continue;
+      const fresh = await this.prisma.user.findUnique({ where: { id: user.id }, select: { marketingOptOutAt: true, marketingConsentAt: true } });
+      if (!fresh || fresh.marketingOptOutAt || !fresh.marketingConsentAt) continue;
 
       const links = this.unsubscribeLinks(user.id)!;
       const mail = renderDigest({ entries: items, firstName: user.firstName, appUrl: this.appUrl, unsubscribeUrl: links.page });

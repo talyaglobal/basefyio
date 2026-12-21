@@ -496,9 +496,9 @@ function LoginForm() {
         </p>
 
         <p className="text-center text-xs text-muted-foreground">
-          By signing in you agree to the{' '}
-          <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>,
-          {' '}the{' '}
+          By signing in you accept the{' '}
+          <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>.
+          {' '}Please also read the{' '}
           <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
           and the{' '}
           <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.

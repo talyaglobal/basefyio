@@ -648,7 +648,7 @@ export default function AccountPage() {
             <div>
               <p className="text-sm font-medium">Product news and feature announcements</p>
               <p className="text-xs text-muted-foreground">
-                At most one email a week about new features. Saved as soon as you switch it.
+                Off until you switch it on; switching it on is your consent to at most one email a week about new features, and you can withdraw it here at any time. Saved as soon as you switch it.
               </p>
             </div>
             <button

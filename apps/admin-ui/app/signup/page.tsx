@@ -403,9 +403,9 @@ function SignupForm() {
                 className="mt-0.5 h-4 w-4 shrink-0"
               />
               <span>
-                I have read and accept the{' '}
-                <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>,
-                {' '}the{' '}
+                I accept the{' '}
+                <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>
+                {' '}and I have read the{' '}
                 <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
                 and the{' '}
                 <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.
@@ -537,7 +537,7 @@ function SignupForm() {
                   className="mt-0.5 h-4 w-4 shrink-0"
                 />
                 <span>
-                  Optional: send me product news and offers from basefyio and related products of Talya Smart. I can unsubscribe at any time.
+                  Optional: I consent to receiving product news and promotional emails about basefyio and related products and services of Talya Smart. I can withdraw this consent at any time with the unsubscribe link or in my account settings; the service does not depend on it.
                 </span>
               </label>
 

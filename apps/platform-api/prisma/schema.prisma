@@ -84,8 +84,13 @@ model User {
   toursAutoEnabled      Boolean   @default(true) @map("tours_auto_enabled")
   /// Ids of the page tours this user has already been shown.
   toursSeen             String[]  @default([]) @map("tours_seen")
-  /// Set when the user stopped product news / feature announcement mail (unsubscribe link or the account toggle). NULL = subscribed.
+  /// Set when the user stopped product news / feature announcement mail (unsubscribe link or the account toggle). A withdrawal of marketing consent.
   marketingOptOutAt     DateTime? @map("marketing_opt_out_at") @db.Timestamptz(6)
+  /// Explicit, opt-in marketing consent (KVKK m.5 / GDPR Art. 6(1)(a), Turkish Law 6563). Product news mail goes only to users where this is set
+  /// and marketing_opt_out_at is NULL. NULL = never consented (no mail). Mirrored from the Keycloak attributes at sign-up.
+  marketingConsentAt    DateTime? @map("marketing_consent_at") @db.Timestamptz(6)
+  /// Where the consent was given: signup_form, account_settings or resubscribe_link.
+  marketingConsentSource String?  @map("marketing_consent_source") @db.VarChar(40)
   /// Set when ROOT deactivates the account (Keycloak user disabled), cleared when it is activated again.
   /// Platform API tokens (`bf_pat_`) of a deactivated account are refused while it is set.
   disabledAt            DateTime? @map("disabled_at") @db.Timestamptz(6)

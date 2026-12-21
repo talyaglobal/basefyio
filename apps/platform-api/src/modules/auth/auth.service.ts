@@ -643,7 +643,15 @@ return 0
     let user: { id: string };
     try {
       user = await this.prisma.user.create({
-        data: { id: keycloakId, email: data.email, role: 'USER' },
+        data: {
+          id: keycloakId,
+          email: data.email,
+          role: 'USER',
+          // Marketing consent is recorded only when the separate, unticked box was ticked.
+          ...(data.marketingConsent === true
+            ? { marketingConsentAt: new Date(), marketingConsentSource: 'signup_form' }
+            : {}),
+        },
       });
     } catch (err: any) {
       // DB insert failed (e.g. the email already exists under another id). Don't

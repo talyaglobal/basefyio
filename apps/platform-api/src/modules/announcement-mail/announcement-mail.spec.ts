@@ -113,20 +113,22 @@ describe('digest content selection', () => {
 
 // ── The service, over an in-memory Prisma double ─────────────
 
-type U = { id: string; email: string; firstName: string | null; createdAt: Date; marketingOptOutAt: Date | null };
+type U = { id: string; email: string; firstName: string | null; createdAt: Date; marketingOptOutAt: Date | null; marketingConsentAt: Date | null; marketingConsentSource?: string | null };
 
 function makeService(settings: Record<string, unknown>, users: U[], log: { userId: string; entrySlug: string }[] = []) {
   const prisma = {
     user: {
       count: jest.fn(async ({ where }: any) => users.filter((u) => (where.marketingOptOutAt?.not === null ? u.marketingOptOutAt : !u.marketingOptOutAt)).length),
-      findMany: jest.fn(async () => users.filter((u) => !u.marketingOptOutAt)),
+      findMany: jest.fn(async () => users.filter((u) => !!u.marketingConsentAt && !u.marketingOptOutAt)),
       findUnique: jest.fn(async ({ where }: any) => users.find((u) => u.id === where.id) ?? null),
       findFirst: jest.fn(async ({ where }: any) => users.find((u) => u.email.toLowerCase() === String(where.email.equals).toLowerCase()) ?? null),
       updateMany: jest.fn(async ({ where, data }: any) => {
         for (const u of users) {
           if (u.id !== where.id) continue;
           if (where.marketingOptOutAt === null && u.marketingOptOutAt) continue;
-          u.marketingOptOutAt = data.marketingOptOutAt;
+          if ('marketingOptOutAt' in data) u.marketingOptOutAt = data.marketingOptOutAt;
+          if ('marketingConsentAt' in data) u.marketingConsentAt = data.marketingConsentAt;
+          if ('marketingConsentSource' in data) u.marketingConsentSource = data.marketingConsentSource;
         }
         return { count: 1 };
       }),
@@ -156,6 +158,8 @@ const user = (id: string, email: string, extra: Partial<U> = {}): U => ({
   firstName: null,
   createdAt: new Date('2026-01-01'),
   marketingOptOutAt: null,
+  // The default test user has opted in; consent-less users are built explicitly.
+  marketingConsentAt: new Date('2026-12-17'),
   ...extra,
 });
 
@@ -247,5 +251,36 @@ describe('AnnouncementMailService', () => {
     expect(await svc.unsubscribeByToken(token + 'x')).toBe(false);
     expect(await svc.resubscribeByToken(token)).toBe(true);
     expect(users[0].marketingOptOutAt).toBeNull();
+    expect(users[0].marketingConsentSource).toBe('resubscribe_link');
+  });
+
+  it('never mails a user who has not opted in (no consent record = no marketing)', async () => {
+    const users = [user('u1', 'a@gmail.com', { marketingConsentAt: null }), user('u2', 'b@gmail.com')];
+    const { svc, email } = makeService({}, users);
+    const r = await svc.run({ now: NOW, changelog: CHANGELOG });
+    expect(r.sent).toBe(1);
+    expect((email.sendAnnouncement.mock.calls[0] as any[])[0].to).toBe('b@gmail.com');
+  });
+
+  it('reports subscribed only with a recorded, unwithdrawn consent', async () => {
+    const users = [
+      user('u1', 'a@gmail.com', { marketingConsentAt: null }),
+      user('u2', 'b@gmail.com'),
+      user('u3', 'c@gmail.com', { marketingOptOutAt: new Date() }),
+    ];
+    const { svc } = makeService({}, users);
+    expect(await svc.getPreference('u1')).toEqual({ productNews: false });
+    expect(await svc.getPreference('u2')).toEqual({ productNews: true });
+    expect(await svc.getPreference('u3')).toEqual({ productNews: false });
+  });
+
+  it('the account toggle records consent with its source, and turning it off withdraws', async () => {
+    const users = [user('u1', 'a@gmail.com', { marketingConsentAt: null })];
+    const { svc } = makeService({}, users);
+    expect(await svc.setPreference('u1', true)).toEqual({ productNews: true });
+    expect(users[0].marketingConsentSource).toBe('account_settings');
+    expect(users[0].marketingConsentAt).toBeInstanceOf(Date);
+    expect(await svc.setPreference('u1', false)).toEqual({ productNews: false });
+    expect(users[0].marketingOptOutAt).toBeInstanceOf(Date);
   });
 });
