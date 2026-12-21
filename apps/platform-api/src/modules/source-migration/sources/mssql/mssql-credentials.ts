@@ -1,4 +1,4 @@
-import type { SourceTls } from '../../net/safe-dial';
+import { isAllowedSourcePort, type SourceTls } from '../../net/safe-dial';
 
 /**
  * What a user gives to reach a Microsoft SQL Server source (SQL Server 2016 or newer, Azure SQL Database, Azure SQL
@@ -73,6 +73,7 @@ function checkHost(raw: string): string {
 function checkPort(raw: unknown): number {
   const port = raw === undefined || raw === null || raw === '' ? DEFAULT_MSSQL_PORT : Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new MssqlCredentialsError('The port must be a number from 1 to 65535.');
+  if (!isAllowedSourcePort(port)) throw new MssqlCredentialsError(`Port ${port} is not allowed.`);
   return port;
 }
 

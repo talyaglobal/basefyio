@@ -1,4 +1,4 @@
-import type { SourceTls } from '../../net/safe-dial';
+import { isAllowedSourcePort, type SourceTls } from '../../net/safe-dial';
 
 /**
  * What a user gives to reach a MySQL source (MySQL, MariaDB, PlanetScale and other MySQL-compatible hosts): a
@@ -62,6 +62,7 @@ function checkHost(raw: string): string {
 function checkPort(raw: unknown): number {
   const port = raw === undefined || raw === null || raw === '' ? DEFAULT_MYSQL_PORT : Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new MysqlCredentialsError('The port must be a number from 1 to 65535.');
+  if (!isAllowedSourcePort(port)) throw new MysqlCredentialsError(`Port ${port} is not allowed.`);
   return port;
 }
 

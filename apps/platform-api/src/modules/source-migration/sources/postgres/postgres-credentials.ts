@@ -1,4 +1,4 @@
-import type { SourceTls } from '../../net/safe-dial';
+import { isAllowedSourcePort, type SourceTls } from '../../net/safe-dial';
 
 /**
  * What a user gives to reach a PostgreSQL source: a connection string or separate fields (plan: migration-sources,
@@ -61,6 +61,7 @@ function checkHost(raw: string): string {
 function checkPort(raw: unknown): number {
   const port = raw === undefined || raw === null || raw === '' ? 5432 : Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new PostgresCredentialsError('The port must be a number from 1 to 65535.');
+  if (!isAllowedSourcePort(port)) throw new PostgresCredentialsError(`Port ${port} is not allowed.`);
   return port;
 }
 

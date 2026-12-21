@@ -1,4 +1,4 @@
-import type { SourceTls } from '../../net/safe-dial';
+import { isAllowedSourcePort, type SourceTls } from '../../net/safe-dial';
 
 /**
  * What a user gives to reach a PocketBase source: the server's address (https only, optionally under a path when a
@@ -76,6 +76,7 @@ export function parsePocketbaseUrl(raw: string): { url: string; host: string; po
   if (!Number.isInteger(port) || !(port === 443 || (port >= 1024 && port <= 65535))) {
     throw new PocketbaseCredentialsError('The port must be 443 or a number from 1024 to 65535.');
   }
+  if (!isAllowedSourcePort(port)) throw new PocketbaseCredentialsError(`Port ${port} is not allowed.`);
   // The dashboard ("/_/") and API ("/api") paths are the server's own: what is in front of them is the prefix.
   let path = u.pathname.replace(/\/+$/, '');
   path = path.replace(/\/_$/, '').replace(/\/api$/, '');

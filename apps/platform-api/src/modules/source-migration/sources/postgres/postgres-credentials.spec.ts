@@ -135,3 +135,17 @@ describe('sealed form', () => {
     expect(() => deserializeCredentials(JSON.stringify({ h: '/tmp/sock', p: 5432, d: 'd', u: 'u', w: '' }))).toThrow();
   });
 });
+
+describe('ports outside the allow-list (#630)', () => {
+  it.each([22, 80, 6443, 2375])('refuses port %i before any connection is made', (port) => {
+    expect(() => credentialsFromInput({ host: 'db.example.com', port, database: 'db', user: 'u', password: 'p' })).toThrow(
+      `Port ${port} is not allowed.`,
+    );
+    expect(() => parseConnectionString(`postgresql://u:p@db.example.com:${port}/db`)).toThrow(`Port ${port} is not allowed.`);
+  });
+  it('still accepts 5432, 443 and 6432', () => {
+    for (const port of [5432, 443, 6432]) {
+      expect(credentialsFromInput({ host: 'db.example.com', port, database: 'db', user: 'u', password: 'p' }).port).toBe(port);
+    }
+  });
+});

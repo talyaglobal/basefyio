@@ -1,4 +1,4 @@
-import type { SourceTls } from '../../net/safe-dial';
+import { isAllowedSourcePort, type SourceTls } from '../../net/safe-dial';
 
 /**
  * What a user gives to reach an Appwrite source: the endpoint (Appwrite Cloud or a self-hosted server, https only),
@@ -75,6 +75,7 @@ export function parseAppwriteEndpoint(raw: string): { url: string; host: string;
   if (!Number.isInteger(port) || !(port === 443 || (port >= 1024 && port <= 65535))) {
     throw new AppwriteCredentialsError('The port must be 443 or a number from 1024 to 65535.');
   }
+  if (!isAllowedSourcePort(port)) throw new AppwriteCredentialsError(`Port ${port} is not allowed.`);
   const path = u.pathname.replace(/\/+$/, '').replace(/\/v1$/i, '');
   if (path.length > 200 || !PATH_RE.test(path)) throw new AppwriteCredentialsError('The endpoint path may only hold letters, digits, ".", "_", "~", "-" and "/".');
   const origin = `https://${host}${port === 443 ? '' : `:${port}`}`;

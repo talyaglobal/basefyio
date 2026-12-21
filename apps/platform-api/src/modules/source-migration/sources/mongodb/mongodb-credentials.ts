@@ -1,4 +1,4 @@
-import type { SourceTls } from '../../net/safe-dial';
+import { isAllowedSourcePort, type SourceTls } from '../../net/safe-dial';
 
 /**
  * What a user gives to reach a MongoDB source (plan: migration-sources, section 2(b)): a `mongodb://` or
@@ -90,6 +90,7 @@ function checkPort(raw: string | undefined): number {
   if (!/^\d{1,5}$/.test(raw)) throw new MongoCredentialsError('The port must be a number from 1 to 65535.');
   const port = Number(raw);
   if (port < 1 || port > 65535) throw new MongoCredentialsError('The port must be a number from 1 to 65535.');
+  if (!isAllowedSourcePort(port)) throw new MongoCredentialsError(`Port ${port} is not allowed.`);
   return port;
 }
 

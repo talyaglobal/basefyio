@@ -469,14 +469,14 @@ export function castValue(
 
   // Text keeps the user's choice about empty cells and surrounding spaces.
   if (type === 'text' && typeof raw === 'string') {
-    if (format.stripFormulaGuard) raw = stripFormulaGuardApostrophe(raw);
-    const trimmed = raw.trim();
+    const text = format.stripFormulaGuard ? stripFormulaGuardApostrophe(raw) : raw;
+    const trimmed = text.trim();
     if (trimmed.toLowerCase() === 'null') return nullResult();
     if (trimmed === '') {
       if (format.emptyAsNull) return nullResult();
-      return { ok: true, value: format.trimText ? '' : raw };
+      return { ok: true, value: format.trimText ? '' : text };
     }
-    return { ok: true, value: format.trimText ? trimmed : raw };
+    return { ok: true, value: format.trimText ? trimmed : text };
   }
 
   if (isNull(raw)) return nullResult();
