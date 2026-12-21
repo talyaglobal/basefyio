@@ -4,6 +4,7 @@ import './mail-provider-env';
 // Before anything can open a PostgreSQL connection: an idle pg Pool/Client whose server restarts must
 // log, not end the process (2026-12-18). See common/pg/pg-idle-error-guard.ts.
 import './common/pg/install-pg-idle-error-guard';
+import { installProcessErrorHandlers } from './common/process-error-handlers';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
@@ -30,6 +31,9 @@ import { bodyParseErrorHandler } from './common/middleware/body-parse-error.midd
 import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
 import { processBootMode, type ProcessBootMode } from './boot-mode';
 import { heldOffSourceWarnings } from './modules/source-migration/features';
+
+// Every unhandled rejection and uncaught exception leaves a log line with context (common/process-error-handlers.ts).
+installProcessErrorHandlers();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
