@@ -40,7 +40,7 @@ link and therefore accept the anon key as `?apikey=`.
 | POST | `/api/rest/v1/auth/change-email/verify` | anon + user | confirm the code; the same user who asked for the change, five wrong codes end it |
 | GET | `/api/rest/v1/auth/change-email-callback` | anon (`?apikey=`) | the mailed link target (`?token=`); ends the user's other sessions |
 | POST | `/api/rest/v1/auth/reauth` | anon + user | mail a re-authentication code for a sensitive action |
-| POST | `/api/rest/v1/auth/reauth/verify` | anon | confirm it |
+| POST | `/api/rest/v1/auth/reauth/verify` | anon + user | confirm it: only the signed-in user the code was sent to; five wrong codes end the attempts (429) |
 | POST | `/api/rest/v1/auth/invite` | service | create an invited user and mail them |
 | POST | `/api/rest/v1/auth/refresh` | anon | exchange a refresh token for new tokens |
 | GET | `/api/rest/v1/auth/me` | anon + user | the profile behind the access token |

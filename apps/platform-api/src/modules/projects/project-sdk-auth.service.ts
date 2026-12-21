@@ -1336,15 +1336,34 @@ export class ProjectSdkAuthService {
     return { message: 'Reauthentication code sent' };
   }
 
-  async verifyReauth(projectId: string, otp: string) {
-    const key = `reauth:${projectId}:${otp}`;
-    const raw = await this.redis.get(key);
-    if (!raw) throw new BadRequestException('Invalid or expired reauthentication code');
+  /**
+   * Confirm the caller's own reauthentication code. The code alone used to be enough: any
+   * caller with the anon key got `verified: true` (and the user id) for whichever user's code
+   * matched, with no limit on guesses. Now the user's access token is required, the code must
+   * be one issued to that user (another user's code is neither confirmed nor used up), and
+   * five wrong codes per user end the attempts for the code's lifetime.
+   */
+  async verifyReauth(projectId: string, accessToken: string, otp: string) {
+    const project = await this.getProject(projectId);
+    const currentUser = await this.getUserFromToken(project, accessToken);
+    const attemptsKey = `reauth_attempts:${projectId}:${currentUser.id}`;
+    const attempts = await this.redis.incr(attemptsKey);
+    if (attempts === 1) await this.redis.expire(attemptsKey, 600);
+    if (attempts > ProjectSdkAuthService.CODE_ATTEMPTS_PER_ADDRESS) {
+      throw this.tooManyCodes('Too many wrong codes. Request a new reauthentication code.', 600);
+    }
 
-    const { userId } = JSON.parse(raw);
+    const code = String(otp ?? '').trim();
+    const key = `reauth:${projectId}:${code}`;
+    const raw = /^\d{6}$/.test(code) ? await this.redis.get(key) : null;
+    const data = raw ? JSON.parse(raw) : null;
+    if (!data || data.userId !== currentUser.id) {
+      throw new BadRequestException('Invalid or expired reauthentication code');
+    }
     await this.redis.del(key);
+    await this.redis.del(attemptsKey);
 
-    return { message: 'Reauthentication successful', userId, verified: true };
+    return { message: 'Reauthentication successful', userId: currentUser.id, verified: true };
   }
 
   /* ───────── Invite User ───────── */

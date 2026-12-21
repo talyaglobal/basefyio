@@ -282,9 +282,13 @@ export class ProjectSdkAuthController {
   async verifyReauth(
     @Req() req: Request,
     @Body() body: { otp: string },
+    @Headers('authorization') auth?: string,
   ) {
     const { projectId } = this.getPayload(req);
-    return this.sdkAuth.verifyReauth(projectId, body.otp);
+    // The code is confirmed only for the signed-in user it was sent to.
+    const token = auth?.replace('Bearer ', '');
+    if (!token) throw new ForbiddenException('Missing Authorization header');
+    return this.sdkAuth.verifyReauth(projectId, token, body?.otp);
   }
 
   /**
