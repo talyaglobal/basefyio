@@ -920,8 +920,9 @@ names are resolved through public DNS servers only (`MIGRATION_DNS_SERVERS`).
 
 PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB and Couchbase (a bucket) validate a connection without
 a database too: the answer then lists the databases on the server, and nothing of any database is read.
-Validate again with one of them to get its tables (or the proposal), then start with it. One database per
-migration: the list is a choice, never a run over several. A start without a database answers 400
+Validate again with one of them to get its tables (or the proposal), then start with it. Each start copies
+one named database into one new project; the dashboard can queue several of them (see
+[Several databases in one run](#several-databases-in-one-run)). A start without a database answers 400
 `Choose the database to migrate: …` (Couchbase: `Choose the bucket to migrate: …`).
 
 ```json
@@ -950,6 +951,27 @@ A login that cannot open the sign-in database (an Azure SQL Database user contai
 PostgreSQL server without `postgres` and `template1` open to it) cannot list: give the database name.
 PocketBase has a single database. Appwrite keeps its own default (every database of the project, see
 below); its validate answer lists the databases so one can be picked instead.
+
+##### Several databases in one run
+
+For PostgreSQL, MySQL and MariaDB, and SQL Server the dashboard's list has a checkbox per database, with
+Select all and Clear, the number picked and their total listed size. One ticked database goes on as a
+single pick (its tables are listed and can be chosen). Two or more make a run over several databases:
+every table of each is copied, and each database becomes its own new project (a project holds one
+database), named `<prefix>-<database>`, or the database name when no prefix is given; a name the team
+already has, or that repeats in the run, gets `-2`, `-3`. There is no new API: the browser makes the same
+calls for each database in turn, with the connection held in the page's memory only: a validate with
+that database name, a start without `tables` (every table), and the job's event stream until it reports
+`completed` or `failed`. Only then does the next database start, because the server runs one migration
+per team at a time (any source; a start while another holds the team lock answers 409). A 409 right
+after the previous job, a 429 rate limit other than the daily server count and a 503 are waited out and
+asked again (for up to 12 minutes; the limit of 5 starts per user every 10 minutes counts each database).
+Any other refusal or failure is recorded for that database and the run goes on with the next; a
+database with no tables is skipped as failed. The page must stay open until the run ends (closing the
+dialog is refused while it runs); Stop cancels the running migration (its new project is deleted) and
+starts no further database, while databases already migrated keep their projects. The end view lists
+each database with its project link or its error. MongoDB and Couchbase need an approved proposal for
+each database, so their list stays a single choice.
 
 ```json
 POST /api/projects/migrate/postgres
