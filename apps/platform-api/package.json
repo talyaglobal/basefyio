@@ -153,6 +153,18 @@
     },
     "readdir-glob": {
       "minimatch": "^11.0.20"
+    },
+    "external-editor": {
+      "tmp": "^0.2.6"
+    },
+    "@angular-devkit/core": {
+      "picomatch": "^4.0.4"
+    },
+    "drizzle-kit": {
+      "esbuild": "^0.28.1"
+    },
+    "@nestjs/cli": {
+      "webpack": "^5.104.1"
     }
   }
 }
