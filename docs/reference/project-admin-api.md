@@ -954,9 +954,10 @@ below); its validate answer lists the databases so one can be picked instead.
 
 ##### Several databases in one run
 
-For PostgreSQL, MySQL and MariaDB, and SQL Server the dashboard's list has a checkbox per database, with
-Select all and Clear, the number picked and their total listed size. One ticked database goes on as a
-single pick (its tables are listed and can be chosen). Two or more make a run over several databases:
+For PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB and Couchbase (buckets) the dashboard's list has a
+checkbox per database, with Select all and Clear, the number picked and their total listed size. One
+ticked database goes on as a single pick (its tables, or for MongoDB and Couchbase its collections and
+proposal, are listed and can be chosen and reviewed). Two or more make a run over several databases:
 every table of each is copied, and each database becomes its own new project (a project holds one
 database), named `<prefix>-<database>`, or the database name when no prefix is given; a name the team
 already has, or that repeats in the run, gets `-2`, `-3`. There is no new API: the browser makes the same
@@ -970,8 +971,21 @@ Any other refusal or failure is recorded for that database and the run goes on w
 database with no tables is skipped as failed. The page must stay open until the run ends (closing the
 dialog is refused while it runs); Stop cancels the running migration (its new project is deleted) and
 starts no further database, while databases already migrated keep their projects. The end view lists
-each database with its project link or its error. MongoDB and Couchbase need an approved proposal for
-each database, so their list stays a single choice.
+each database with its project link or its error.
+
+MongoDB databases and Couchbase buckets in such a run are not reviewed one by one: the proposal each
+validate answers is sent with the start exactly as a single pick sends it when every collection stays
+ticked and the proposal is approved (every unit, none with `skip`). The plan shown before Start says so;
+to review a database's proposal, pick that database on its own. A database whose proposal would need a
+person is not started and is recorded as failed with `Needs a manual review: … Pick this database on its
+own to review it.` (Couchbase: bucket). That is the case when it is over the team's size limit (`tooLarge`,
+or its collections' estimated sizes add up past `maxSourceBytes`: collections would have to be unticked),
+when whole collections or files would be left out (a `notMigrated` entry of kind `collection` or
+`file bucket`: a Couchbase collection that cannot be read without an index, a MongoDB time-series
+collection, GridFS files), and when the proposal does not match the listed collections. What every
+database has (views, indexes, users and roles, documents a sample found unfit) does not stop it: the
+console lists it before the start, and the report after. A database or bucket with no collections is
+skipped as failed. Appwrite and PocketBase keep a single choice.
 
 ```json
 POST /api/projects/migrate/postgres
