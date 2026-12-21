@@ -51,7 +51,7 @@ export function mongoConnectionProblem(form: MongoForm): string {
   if (!raw) return 'Enter the connection string.';
   if (raw.length > MAX_MONGO_CONNECTION_STRING) return 'The connection string is longer than 4096 characters.';
   if (!SCHEME.test(raw)) return 'The connection string must start with mongodb:// or mongodb+srv://.';
-  if (!mongoDatabase(form)) return 'Enter the database to copy.';
+  // No database (field or path): the test lists the databases on the server to pick one.
   return '';
 }
 

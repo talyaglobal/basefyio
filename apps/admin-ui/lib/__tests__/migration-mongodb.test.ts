@@ -60,11 +60,13 @@ const validated: MongoValidateResult = {
 };
 
 describe('MongoDB form', () => {
-  it('needs a mongodb:// or mongodb+srv:// string and a database', () => {
+  it('needs a mongodb:// or mongodb+srv:// string; without a database the test lists them', () => {
     expect(mongoConnectionProblem(form())).toBe('Enter the connection string.');
     expect(mongoConnectionProblem(form({ connectionString: 'postgres://x' }))).toMatch(/must start with mongodb/);
-    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/' }))).toBe('Enter the database to copy.');
-    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/admin' }))).toBe('Enter the database to copy.');
+    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/' }))).toBe('');
+    expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/admin' }))).toBe('');
+    expect(mongoDatabase(form({ connectionString: 'mongodb://h.example.com/admin' }))).toBe('');
+    expect(mongoConnectionInput(form({ connectionString: 'mongodb://h.example.com/' }))).toEqual({ connectionString: 'mongodb://h.example.com/' });
     expect(mongoConnectionProblem(form({ connectionString: 'mongodb://h.example.com/', database: 'shop' }))).toBe('');
     expect(mongoConnectionProblem(form({ connectionString: CONN }))).toBe('');
     expect(mongoConnectionProblem(form({ connectionString: CONN, caCertificate: 'x'.repeat(16 * 1024 + 1) }))).toMatch(/16 KB/);

@@ -11,6 +11,7 @@ import {
   parseCouchbasePort,
   type CouchbaseForm,
 } from '@/lib/couchbase-migration';
+import { BUCKET_FIELD_HINT } from '@/lib/migration-databases';
 
 /**
  * The connection fields of the Couchbase source (a couchbases:// string or a host and port, the bucket, the login,
@@ -112,20 +113,21 @@ export function CouchbaseConnectionForm({
       )}
 
       <div className="space-y-2">
-        <Label htmlFor="couchbase-bucket">Bucket</Label>
+        <Label htmlFor="couchbase-bucket">
+          Bucket <span className="font-normal text-muted-foreground">(optional)</span>
+        </Label>
         <Input
           id="couchbase-bucket"
           value={form.bucket}
           onChange={(e) => onChange({ bucket: e.target.value })}
           placeholder="travel-sample"
-          required
           maxLength={100}
           name="couchbase-bucket"
           {...plain}
           aria-describedby="couchbase-bucket-hint"
         />
         <p id="couchbase-bucket-hint" className="text-xs text-muted-foreground">
-          Every scope and collection of this bucket is listed; the system scope is left out.
+          {BUCKET_FIELD_HINT} Every scope and collection of the bucket is listed; the system scope is left out.
         </p>
       </div>
       <div className="space-y-2">

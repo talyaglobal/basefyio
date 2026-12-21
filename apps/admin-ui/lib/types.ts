@@ -1860,6 +1860,36 @@ export interface FirestoreValidateResult {
   proposal: MigrationProposal;
 }
 
+/* ─────────────────── Migration: databases on a source server ─────────────────── */
+
+/** One database a source server lists (Appwrite: `name` is the database ID, `label` its display name). */
+export interface ListedDatabase {
+  name: string;
+  /** Bytes, when the server reports a size. */
+  sizeBytes: number | null;
+  label?: string;
+}
+
+/**
+ * The answer of a validate sent without a database (PostgreSQL, MySQL, SQL Server, MongoDB; Couchbase without a
+ * bucket): the server was reached and lists the databases this login can see. Nothing of a database was read; the
+ * person picks one and validates again with it. One database per migration.
+ */
+export interface DatabaseListResult {
+  valid: true;
+  chooseDatabase: true;
+  host: string;
+  user?: string;
+  version?: string;
+  databases: ListedDatabase[];
+  /** The cap the list was cut at (200). */
+  databaseLimit: number;
+  /** The server holds more databases than the list shows. */
+  moreDatabases: boolean;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
 /* ─────────────────── PostgreSQL migration ─────────────────── */
 
 /** How the source server is reached: a connection string, or the separate fields (never both). */
@@ -1995,7 +2025,11 @@ export interface AppwriteConnectionInput {
  * table each in `public`); `user` is the project ID; `version` is e.g. "Appwrite 1.6.1"; `sizeBytes` is an estimate
  * from a sample of documents.
  */
-export type AppwriteValidateResult = MssqlValidateResult;
+export type AppwriteValidateResult = MssqlValidateResult & {
+  /** Sent without a database ID (every database is copied): the project's databases, to pick one instead. */
+  databases?: ListedDatabase[];
+  moreDatabases?: boolean;
+};
 
 export interface AppwriteImportRequest extends AppwriteConnectionInput {
   teamId: string;
@@ -2068,7 +2102,8 @@ export interface CouchbaseConnectionInput {
   host?: string;
   /** The Query service's TLS port; default 18093. */
   port?: number;
-  bucket: string;
+  /** Absent: the validate lists the buckets to pick one. */
+  bucket?: string;
   username: string;
   password: string;
   /** Explicit opt-in: encrypted, but the cluster's certificate is not verified (self-signed clusters). */

@@ -47,7 +47,9 @@ describe('the Couchbase form', () => {
     expect(couchbaseConnectionProblem(form({ connectionString: 'couchbase://cb.example.com' }))).toMatch(/couchbases:\/\//);
     expect(couchbaseConnectionProblem(form({ connectionString: 'http://cb.example.com' }))).toMatch(/must start with couchbases/);
     expect(couchbaseConnectionProblem(form({ connectionString: 'couchbases://u:p@cb.example.com' }))).toMatch(/own fields/);
-    expect(couchbaseConnectionProblem(form({ bucket: '' }))).toBe('Enter the bucket to copy.');
+    // No bucket: the test lists the buckets on the cluster.
+    expect(couchbaseConnectionProblem(form({ bucket: '' }))).toBe('');
+    expect(couchbaseConnectionInput(form({ bucket: ' ' }))).not.toHaveProperty('bucket');
     expect(couchbaseConnectionProblem(form({ bucket: 'a`b' }))).toMatch(/bucket name/);
     expect(couchbaseConnectionProblem(form({ username: ' ' }))).toBe('Enter the user name.');
     expect(couchbaseConnectionProblem(form({ mode: 'host', host: '' }))).toBe('Enter the cluster host.');

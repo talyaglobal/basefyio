@@ -6,6 +6,7 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { Textarea } from '@/components/ui/textarea';
 import { MAX_CA_BYTES } from '@/lib/postgres-migration';
 import type { AppwriteForm } from '@/lib/appwrite-migration';
+import { APPWRITE_DATABASE_HINT } from '@/lib/migration-databases';
 
 /**
  * The connection fields of the Appwrite source (endpoint, project ID, API key, optional database ID and the
@@ -68,7 +69,11 @@ export function AppwriteConnectionForm({
             placeholder="Every database"
             name="appwrite-database"
             {...plain}
+            aria-describedby="appwrite-database-hint"
           />
+          <p id="appwrite-database-hint" className="text-xs text-muted-foreground">
+            {APPWRITE_DATABASE_HINT}
+          </p>
         </div>
       </div>
 

@@ -98,6 +98,7 @@ import type {
   PostgresConnectionInput,
   PostgresValidateRequest,
   PostgresValidateResult,
+  DatabaseListResult,
   PostgresImportRequest,
   MysqlConnectionInput,
   MysqlValidateResult,
@@ -1802,7 +1803,7 @@ export const api = {
     /** Test a PostgreSQL connection (held in memory only) and list its tables. */
     validatePostgres(input: PostgresConnectionInput, teamId: string) {
       const body: PostgresValidateRequest = { ...input, teamId };
-      return request<PostgresValidateResult>('/projects/migrate/postgres/validate', {
+      return request<PostgresValidateResult | DatabaseListResult>('/projects/migrate/postgres/validate', {
         method: 'POST',
         body: JSON.stringify(body),
       });
@@ -1816,7 +1817,7 @@ export const api = {
     },
     /** Test a MySQL connection (held in memory only) and get the tables. */
     validateMysql(input: MysqlConnectionInput, teamId: string) {
-      return request<MysqlValidateResult>('/projects/migrate/mysql/validate', {
+      return request<MysqlValidateResult | DatabaseListResult>('/projects/migrate/mysql/validate', {
         method: 'POST',
         body: JSON.stringify({ ...input, teamId }),
       });
@@ -1830,7 +1831,7 @@ export const api = {
     },
     /** Test a SQL Server connection (held in memory only) and get the tables. */
     validateMssql(input: MssqlConnectionInput, teamId: string) {
-      return request<MssqlValidateResult>('/projects/migrate/mssql/validate', {
+      return request<MssqlValidateResult | DatabaseListResult>('/projects/migrate/mssql/validate', {
         method: 'POST',
         body: JSON.stringify({ ...input, teamId }),
       });
@@ -1872,7 +1873,7 @@ export const api = {
     },
     /** Test a MongoDB connection (held in memory only) and get the collections and the proposal. */
     validateMongo(input: MongoConnectionInput, teamId: string) {
-      return request<MongoValidateResult>('/projects/migrate/mongodb/validate', {
+      return request<MongoValidateResult | DatabaseListResult>('/projects/migrate/mongodb/validate', {
         method: 'POST',
         body: JSON.stringify({ ...input, teamId }),
       });
@@ -1886,7 +1887,7 @@ export const api = {
     },
     /** Test a Couchbase connection (held in memory only) and get the collections and the proposal. */
     validateCouchbase(input: CouchbaseConnectionInput, teamId: string) {
-      return request<CouchbaseValidateResult>('/projects/migrate/couchbase/validate', {
+      return request<CouchbaseValidateResult | DatabaseListResult>('/projects/migrate/couchbase/validate', {
         method: 'POST',
         body: JSON.stringify({ ...input, teamId }),
       });

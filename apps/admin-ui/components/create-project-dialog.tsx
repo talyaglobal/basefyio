@@ -60,6 +60,7 @@ import {
   type MongoValidateResult,
   type CouchbaseValidateResult,
   type MysqlValidateResult,
+  type DatabaseListResult,
   type MssqlValidateResult,
   type PocketbaseValidateResult,
   type AppwriteValidateResult,
@@ -74,6 +75,21 @@ import { projectLimitReached, resolvePlanLimits, type PlanLimits } from '@/lib/p
 import { MigrationPanes } from '@/components/migration-panes';
 import { MigrationConsoleLog } from '@/components/migration-console-log';
 import { MigrationTablePicker } from '@/components/migration-table-picker';
+import { MigrationDatabaseList } from '@/components/migration-database-list';
+import {
+  appwriteChoice,
+  awaitingDatabase,
+  changeDatabase,
+  chooseDatabaseBlocker,
+  choiceFor,
+  databaseListLines,
+  DATABASE_FIELD_HINT,
+  isDatabaseList,
+  listChoice,
+  pickDatabase,
+  type DatabaseChoice,
+  type DatabaseListSource,
+} from '@/lib/migration-databases';
 import { MigrationSchemaOptions } from '@/components/migration-schema-options';
 import { MigrationProposalPanel } from '@/components/migration-proposal';
 import {
@@ -710,6 +726,11 @@ export function CreateProjectDialog({
   const [couchbaseSource, setCouchbaseSource] = useState<CouchbaseValidateResult | null>(null);
   const couchbaseTrustLoggedRef = useRef(false);
   const couchbaseProblem = couchbaseConnectionProblem(couchbaseForm);
+  /**
+   * The databases a source server listed after a test without a database, and the one picked from them. Tagged with
+   * its source; any edit of that source's connection drops it.
+   */
+  const [dbChoice, setDbChoice] = useState<DatabaseChoice | null>(null);
   const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
@@ -825,6 +846,8 @@ export function CreateProjectDialog({
   /** Edit the PostgreSQL connection; whatever was tested no longer applies. */
   function updatePg(patch: Partial<PostgresForm>) {
     setPgForm((prev) => ({ ...prev, ...patch }));
+    // A typed change: the listed databases may not belong to this connection any more.
+    setDbChoice(null);
     invalidatePostgres();
   }
 
@@ -838,6 +861,8 @@ export function CreateProjectDialog({
   /** Edit the MySQL connection; whatever was tested no longer applies. */
   function updateMysql(patch: Partial<MysqlForm>) {
     setMysqlForm((prev) => ({ ...prev, ...patch }));
+    // A typed change: the listed databases may not belong to this connection any more.
+    setDbChoice(null);
     invalidateMysql();
   }
 
@@ -851,6 +876,8 @@ export function CreateProjectDialog({
   /** Edit the SQL Server connection; whatever was tested no longer applies. */
   function updateMssql(patch: Partial<MssqlForm>) {
     setMssqlForm((prev) => ({ ...prev, ...patch }));
+    // A typed change: the listed databases may not belong to this connection any more.
+    setDbChoice(null);
     invalidateMssql();
   }
 
@@ -877,6 +904,8 @@ export function CreateProjectDialog({
   /** Edit the Appwrite connection; whatever was tested no longer applies. */
   function updateAppwrite(patch: Partial<AppwriteForm>) {
     setAppwriteForm((prev) => ({ ...prev, ...patch }));
+    // A typed change: the listed databases may not belong to this connection any more.
+    setDbChoice(null);
     invalidateAppwrite();
   }
 
@@ -891,6 +920,8 @@ export function CreateProjectDialog({
   /** Edit the MongoDB connection; whatever was tested no longer applies. */
   function updateMongo(patch: Partial<MongoForm>) {
     setMongoForm((prev) => ({ ...prev, ...patch }));
+    // A typed change: the listed databases may not belong to this connection any more.
+    setDbChoice(null);
     invalidateMongo();
   }
 
@@ -905,6 +936,8 @@ export function CreateProjectDialog({
   /** Edit the Couchbase connection; whatever was tested no longer applies. */
   function updateCouchbase(patch: Partial<CouchbaseForm>) {
     setCouchbaseForm((prev) => ({ ...prev, ...patch }));
+    // A typed change: the listed databases may not belong to this connection any more.
+    setDbChoice(null);
     invalidateCouchbase();
   }
 
@@ -1251,6 +1284,7 @@ export function CreateProjectDialog({
     setCouchbaseForm(EMPTY_COUCHBASE_FORM);
     setCouchbaseSource(null);
     couchbaseTrustLoggedRef.current = false;
+    setDbChoice(null);
     setFirestoreSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1350,20 +1384,108 @@ export function CreateProjectDialog({
     }
   }
 
-  async function handleValidatePostgres() {
-    if (pgProblem) return;
-    const display = connectionDisplay(pgForm);
+  /** A test without a database answered the server's databases: show them to pick one. */
+  function showDatabaseList(source: DatabaseListSource, product: string, result: DatabaseListResult) {
+    setDbChoice(listChoice(source, result));
+    log(databaseListLines(result, { product, source }));
+    const n = result.databases.length;
+    const noun = source === 'couchbase' ? 'bucket' : 'database';
+    if (n === 0) toast.warning(`Connected, but this login can see no ${noun}s.`);
+    else toast.success(`Connected. Pick one of ${n}${result.moreDatabases ? '+' : ''} ${noun}${n === 1 ? '' : 's'}.`);
+  }
+
+  /** A database picked from the list: it fills the form and the connection is tested again for it. */
+  function pickSourceDatabase(source: DatabaseListSource, name: string | null) {
+    setDbChoice((c) => (c ? pickDatabase(c, name) : c));
+    const value = name ?? '';
+    switch (source) {
+      case 'postgres': {
+        const form = { ...pgForm, database: value };
+        setPgForm(form);
+        void handleValidatePostgres(form);
+        break;
+      }
+      case 'mysql': {
+        const form = { ...mysqlForm, database: value };
+        setMysqlForm(form);
+        void handleValidateMysql(form);
+        break;
+      }
+      case 'mssql': {
+        const form = { ...mssqlForm, database: value };
+        setMssqlForm(form);
+        void handleValidateMssql(form);
+        break;
+      }
+      case 'mongodb': {
+        const form = { ...mongoForm, database: value };
+        setMongoForm(form);
+        void handleValidateMongo(form);
+        break;
+      }
+      case 'couchbase': {
+        const form = { ...couchbaseForm, bucket: value };
+        setCouchbaseForm(form);
+        void handleValidateCouchbase(form);
+        break;
+      }
+      case 'appwrite': {
+        const form = { ...appwriteForm, databaseId: value };
+        setAppwriteForm(form);
+        void handleValidateAppwrite(form);
+        break;
+      }
+    }
+  }
+
+  /** "Change database": back to the list; the picked database and what was tested for it no longer apply. */
+  function changeSourceDatabase(source: DatabaseListSource) {
+    setDbChoice((c) => (c ? changeDatabase(c) : c));
+    switch (source) {
+      case 'postgres':
+        setPgForm((f) => ({ ...f, database: '' }));
+        invalidatePostgres();
+        break;
+      case 'mysql':
+        setMysqlForm((f) => ({ ...f, database: '' }));
+        invalidateMysql();
+        break;
+      case 'mssql':
+        setMssqlForm((f) => ({ ...f, database: '' }));
+        invalidateMssql();
+        break;
+      case 'mongodb':
+        setMongoForm((f) => ({ ...f, database: '' }));
+        invalidateMongo();
+        break;
+      case 'couchbase':
+        setCouchbaseForm((f) => ({ ...f, bucket: '' }));
+        invalidateCouchbase();
+        break;
+      case 'appwrite':
+        break;
+    }
+  }
+
+  async function handleValidatePostgres(formArg?: PostgresForm) {
+    const form = formArg ?? pgForm;
+    if (connectionProblem(form)) return;
+    const display = connectionDisplay(form);
     setValidating(true);
     invalidatePostgres();
     log([
       { level: 'step', text: 'Source' },
       {
         level: 'info',
-        text: `Connecting to PostgreSQL${display ? ` at ${display}` : ''}${pgForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: `Connecting to PostgreSQL${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
       },
     ]);
     try {
-      const result = await api.projects.validatePostgres(connectionInput(pgForm), targetTeamId);
+      const result = await api.projects.validatePostgres(connectionInput(form), targetTeamId);
+      if (isDatabaseList(result)) {
+        showDatabaseList('postgres', 'PostgreSQL', result);
+        return;
+      }
       setPgSource(result);
       setValidated(true);
       setTableCount(result.tableCount);
@@ -1383,20 +1505,25 @@ export function CreateProjectDialog({
     }
   }
 
-  async function handleValidateMysql() {
-    if (mysqlProblem) return;
-    const display = mysqlConnectionDisplay(mysqlForm);
+  async function handleValidateMysql(formArg?: MysqlForm) {
+    const form = formArg ?? mysqlForm;
+    if (mysqlConnectionProblem(form)) return;
+    const display = mysqlConnectionDisplay(form);
     setValidating(true);
     invalidateMysql();
     log([
       { level: 'step', text: 'Source' },
       {
         level: 'info',
-        text: `Connecting to MySQL${display ? ` at ${display}` : ''}${mysqlForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: `Connecting to MySQL${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
       },
     ]);
     try {
-      const result = await api.projects.validateMysql(mysqlConnectionInput(mysqlForm), targetTeamId);
+      const result = await api.projects.validateMysql(mysqlConnectionInput(form), targetTeamId);
+      if (isDatabaseList(result)) {
+        showDatabaseList('mysql', 'MySQL', result);
+        return;
+      }
       setMysqlSource(result);
       setValidated(true);
       setTableCount(result.tableCount);
@@ -1416,20 +1543,25 @@ export function CreateProjectDialog({
     }
   }
 
-  async function handleValidateMssql() {
-    if (mssqlProblem) return;
-    const display = mssqlConnectionDisplay(mssqlForm);
+  async function handleValidateMssql(formArg?: MssqlForm) {
+    const form = formArg ?? mssqlForm;
+    if (mssqlConnectionProblem(form)) return;
+    const display = mssqlConnectionDisplay(form);
     setValidating(true);
     invalidateMssql();
     log([
       { level: 'step', text: 'Source' },
       {
         level: 'info',
-        text: `Connecting to SQL Server${display ? ` at ${display}` : ''}${mssqlForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: `Connecting to SQL Server${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
       },
     ]);
     try {
-      const result = await api.projects.validateMssql(mssqlConnectionInput(mssqlForm), targetTeamId);
+      const result = await api.projects.validateMssql(mssqlConnectionInput(form), targetTeamId);
+      if (isDatabaseList(result)) {
+        showDatabaseList('mssql', 'SQL Server', result);
+        return;
+      }
       setMssqlSource(result);
       setValidated(true);
       setTableCount(result.tableCount);
@@ -1482,21 +1614,24 @@ export function CreateProjectDialog({
     }
   }
 
-  async function handleValidateAppwrite() {
-    if (appwriteProblem) return;
-    const display = appwriteConnectionDisplay(appwriteForm);
+  async function handleValidateAppwrite(formArg?: AppwriteForm) {
+    const form = formArg ?? appwriteForm;
+    if (appwriteConnectionProblem(form)) return;
+    const display = appwriteConnectionDisplay(form);
     setValidating(true);
     invalidateAppwrite();
     log([
       { level: 'step', text: 'Source' },
       {
         level: 'info',
-        text: `Connecting to Appwrite${display ? ` at ${display}` : ''}${appwriteForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: `Connecting to Appwrite${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
       },
     ]);
     try {
-      const result = await api.projects.validateAppwrite(appwriteConnectionInput(appwriteForm), targetTeamId);
+      const result = await api.projects.validateAppwrite(appwriteConnectionInput(form), targetTeamId);
       setAppwriteSource(result);
+      // Tested without a database ID (every database is copied): its databases are offered to pick one instead.
+      if (!form.databaseId.trim()) setDbChoice(appwriteChoice(result));
       setValidated(true);
       setTableCount(result.tableCount);
       setSourceTables(result.tables);
@@ -1515,20 +1650,25 @@ export function CreateProjectDialog({
     }
   }
 
-  async function handleValidateMongo() {
-    if (mongoProblem) return;
-    const display = mongoConnectionDisplay(mongoForm);
+  async function handleValidateMongo(formArg?: MongoForm) {
+    const form = formArg ?? mongoForm;
+    if (mongoConnectionProblem(form)) return;
+    const display = mongoConnectionDisplay(form);
     setValidating(true);
     invalidateMongo();
     log([
       { level: 'step', text: 'Source' },
       {
         level: 'info',
-        text: `Connecting to MongoDB${display ? ` at ${display}` : ''}${mongoForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+        text: `Connecting to MongoDB${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the server certificate' : ''}`,
       },
     ]);
     try {
-      const result = await api.projects.validateMongo(mongoConnectionInput(mongoForm), targetTeamId);
+      const result = await api.projects.validateMongo(mongoConnectionInput(form), targetTeamId);
+      if (isDatabaseList(result)) {
+        showDatabaseList('mongodb', 'MongoDB', result);
+        return;
+      }
       setMongoSource(result);
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
@@ -1545,20 +1685,25 @@ export function CreateProjectDialog({
     }
   }
 
-  async function handleValidateCouchbase() {
-    if (couchbaseProblem) return;
-    const display = couchbaseConnectionDisplay(couchbaseForm);
+  async function handleValidateCouchbase(formArg?: CouchbaseForm) {
+    const form = formArg ?? couchbaseForm;
+    if (couchbaseConnectionProblem(form)) return;
+    const display = couchbaseConnectionDisplay(form);
     setValidating(true);
     invalidateCouchbase();
     log([
       { level: 'step', text: 'Source' },
       {
         level: 'info',
-        text: `Connecting to Couchbase${display ? ` at ${display}` : ''}${couchbaseForm.trustCertificate ? ', trusting the cluster certificate' : ''}`,
+        text: `Connecting to Couchbase${display ? ` at ${display}` : ''}${form.trustCertificate ? ', trusting the cluster certificate' : ''}`,
       },
     ]);
     try {
-      const result = await api.projects.validateCouchbase(couchbaseConnectionInput(couchbaseForm), targetTeamId);
+      const result = await api.projects.validateCouchbase(couchbaseConnectionInput(form), targetTeamId);
+      if (isDatabaseList(result)) {
+        showDatabaseList('couchbase', 'Couchbase', result);
+        return;
+      }
       setCouchbaseSource(result);
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
@@ -2918,35 +3063,41 @@ export function CreateProjectDialog({
     ? pgProblem
     : validating
       ? 'Testing the connection…'
-      : !pgSource
-        ? 'Test the connection first.'
-        : selectedTables.size === 0
-          ? 'Select at least one table.'
-          : targetName.length < 2
-            ? 'Name the target project.'
-            : '';
+      : awaitingDatabase(dbChoice, 'postgres')
+        ? chooseDatabaseBlocker('postgres')
+        : !pgSource
+          ? 'Test the connection first.'
+          : selectedTables.size === 0
+            ? 'Select at least one table.'
+            : targetName.length < 2
+              ? 'Name the target project.'
+              : '';
   const mysqlBlocker = mysqlProblem
     ? mysqlProblem
     : validating
       ? 'Testing the connection…'
-      : !mysqlSource
-        ? 'Test the connection first.'
-        : selectedTables.size === 0
-          ? 'Select at least one table.'
-          : targetName.length < 2
-            ? 'Name the target project.'
-            : '';
+      : awaitingDatabase(dbChoice, 'mysql')
+        ? chooseDatabaseBlocker('mysql')
+        : !mysqlSource
+          ? 'Test the connection first.'
+          : selectedTables.size === 0
+            ? 'Select at least one table.'
+            : targetName.length < 2
+              ? 'Name the target project.'
+              : '';
   const mssqlBlocker = mssqlProblem
     ? mssqlProblem
     : validating
       ? 'Testing the connection…'
-      : !mssqlSource
-        ? 'Test the connection first.'
-        : selectedTables.size === 0
-          ? 'Select at least one table.'
-          : targetName.length < 2
-            ? 'Name the target project.'
-            : '';
+      : awaitingDatabase(dbChoice, 'mssql')
+        ? chooseDatabaseBlocker('mssql')
+        : !mssqlSource
+          ? 'Test the connection first.'
+          : selectedTables.size === 0
+            ? 'Select at least one table.'
+            : targetName.length < 2
+              ? 'Name the target project.'
+              : '';
   const pocketbaseBlocker = pocketbaseProblem
     ? pocketbaseProblem
     : validating
@@ -2973,28 +3124,32 @@ export function CreateProjectDialog({
     ? mongoProblem
     : validating
       ? 'Testing the connection…'
-      : !mongoSource
-        ? 'Test the connection first.'
-        : selectedUnits.size === 0
-          ? 'Select at least one collection.'
-          : !proposalApproved
-            ? 'Approve the proposal first.'
-            : targetName.length < 2
-              ? 'Name the target project.'
-              : '';
+      : awaitingDatabase(dbChoice, 'mongodb')
+        ? chooseDatabaseBlocker('mongodb')
+        : !mongoSource
+          ? 'Test the connection first.'
+          : selectedUnits.size === 0
+            ? 'Select at least one collection.'
+            : !proposalApproved
+              ? 'Approve the proposal first.'
+              : targetName.length < 2
+                ? 'Name the target project.'
+                : '';
   const couchbaseBlocker = couchbaseProblem
     ? couchbaseProblem
     : validating
       ? 'Testing the connection…'
-      : !couchbaseSource
-        ? 'Test the connection first.'
-        : selectedUnits.size === 0
-          ? 'Select at least one collection.'
-          : !proposalApproved
-            ? 'Approve the proposal first.'
-            : targetName.length < 2
-              ? 'Name the target project.'
-              : '';
+      : awaitingDatabase(dbChoice, 'couchbase')
+        ? chooseDatabaseBlocker('couchbase')
+        : !couchbaseSource
+          ? 'Test the connection first.'
+          : selectedUnits.size === 0
+            ? 'Select at least one collection.'
+            : !proposalApproved
+              ? 'Approve the proposal first.'
+              : targetName.length < 2
+                ? 'Name the target project.'
+                : '';
   const couchbaseSummary = useMemo(
     () => (couchbaseSource ? summarizeProposal(couchbaseSource.proposal, couchbaseSource.collections, selectedUnits) : null),
     [couchbaseSource, selectedUnits],
@@ -3647,7 +3802,7 @@ export function CreateProjectDialog({
                                     value={mode}
                                     className="h-3.5 w-3.5 shrink-0 accent-primary"
                                     checked={pgForm.mode === mode}
-                                    onChange={() => updatePg({ mode })}
+                                    onChange={() => updatePg({ mode, database: '' })}
                                   />
                                   {label}
                                 </label>
@@ -3675,8 +3830,9 @@ export function CreateProjectDialog({
                                 aria-describedby="pg-connection-hint"
                               />
                               <p id="pg-connection-hint" className="text-xs text-muted-foreground">
-                                It carries the password, so it is masked, sent once over TLS and not saved. Percent-encode
-                                special characters in the password.
+                                Without a database name in it, Test connection lists the databases on the server to pick
+                                one (one database per migration). It carries the password, so it is masked, sent once over
+                                TLS and not saved. Percent-encode special characters in the password.
                               </p>
                             </div>
                           ) : (
@@ -3717,19 +3873,24 @@ export function CreateProjectDialog({
                                 </p>
                               )}
                               <div className="space-y-2">
-                                <Label htmlFor="pg-database">Database</Label>
+                                <Label htmlFor="pg-database">
+                                  Database <span className="font-normal text-muted-foreground">(optional)</span>
+                                </Label>
                                 <Input
                                   id="pg-database"
                                   value={pgForm.database}
                                   onChange={(e) => updatePg({ database: e.target.value })}
-                                  placeholder="postgres"
-                                  required
+                                  placeholder="shop"
                                   name="postgres-database"
                                   autoComplete="off"
                                   spellCheck={false}
                                   autoCapitalize="none"
                                   autoCorrect="off"
+                                  aria-describedby="pg-database-hint"
                                 />
+                                <p id="pg-database-hint" className="text-xs text-muted-foreground">
+                                  {DATABASE_FIELD_HINT}
+                                </p>
                               </div>
                               <div className="space-y-2">
                                 <Label htmlFor="pg-user">User</Label>
@@ -3844,7 +4005,7 @@ export function CreateProjectDialog({
                               size="sm"
                               disabled={!!pgProblem || validating}
                               title={pgProblem || undefined}
-                              onClick={handleValidatePostgres}
+                              onClick={() => void handleValidatePostgres()}
                             >
                               {validating ? (
                                 <>
@@ -3880,6 +4041,15 @@ export function CreateProjectDialog({
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                             <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
                           </div>
+
+                          {choiceFor(dbChoice, 'postgres') && (
+                            <MigrationDatabaseList
+                              choice={choiceFor(dbChoice, 'postgres')!}
+                              onPick={(name) => pickSourceDatabase('postgres', name)}
+                              onChange={() => changeSourceDatabase('postgres')}
+                              disabled={validating || view !== 'import'}
+                            />
+                          )}
 
                           {pgSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -3964,7 +4134,7 @@ export function CreateProjectDialog({
                               size="sm"
                               disabled={!!mysqlProblem || validating}
                               title={mysqlProblem || undefined}
-                              onClick={handleValidateMysql}
+                              onClick={() => void handleValidateMysql()}
                             >
                               {validating ? (
                                 <>
@@ -4000,6 +4170,15 @@ export function CreateProjectDialog({
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                             <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
                           </div>
+
+                          {choiceFor(dbChoice, 'mysql') && (
+                            <MigrationDatabaseList
+                              choice={choiceFor(dbChoice, 'mysql')!}
+                              onPick={(name) => pickSourceDatabase('mysql', name)}
+                              onChange={() => changeSourceDatabase('mysql')}
+                              disabled={validating || view !== 'import'}
+                            />
+                          )}
 
                           {mysqlSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -4084,7 +4263,7 @@ export function CreateProjectDialog({
                               size="sm"
                               disabled={!!mssqlProblem || validating}
                               title={mssqlProblem || undefined}
-                              onClick={handleValidateMssql}
+                              onClick={() => void handleValidateMssql()}
                             >
                               {validating ? (
                                 <>
@@ -4120,6 +4299,15 @@ export function CreateProjectDialog({
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                             <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
                           </div>
+
+                          {choiceFor(dbChoice, 'mssql') && (
+                            <MigrationDatabaseList
+                              choice={choiceFor(dbChoice, 'mssql')!}
+                              onPick={(name) => pickSourceDatabase('mssql', name)}
+                              onChange={() => changeSourceDatabase('mssql')}
+                              disabled={validating || view !== 'import'}
+                            />
+                          )}
 
                           {mssqlSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -4324,7 +4512,7 @@ export function CreateProjectDialog({
                               size="sm"
                               disabled={!!appwriteProblem || validating}
                               title={appwriteProblem || undefined}
-                              onClick={handleValidateAppwrite}
+                              onClick={() => void handleValidateAppwrite()}
                             >
                               {validating ? (
                                 <>
@@ -4392,6 +4580,15 @@ export function CreateProjectDialog({
                             </div>
                           )}
 
+                          {choiceFor(dbChoice, 'appwrite') && (
+                            <MigrationDatabaseList
+                              choice={choiceFor(dbChoice, 'appwrite')!}
+                              onPick={(name) => pickSourceDatabase('appwrite', name)}
+                              onChange={() => changeSourceDatabase('appwrite')}
+                              disabled={validating || view !== 'import'}
+                            />
+                          )}
+
                           {appwriteSource && sourceTables && (
                             <MigrationTablePicker
                               tables={sourceTables}
@@ -4446,7 +4643,9 @@ export function CreateProjectDialog({
                           </div>
 
                           <div className="space-y-2">
-                            <Label htmlFor="mongo-database">Database</Label>
+                            <Label htmlFor="mongo-database">
+                              Database <span className="font-normal text-muted-foreground">(optional)</span>
+                            </Label>
                             <Input
                               id="mongo-database"
                               value={mongoForm.database}
@@ -4460,7 +4659,8 @@ export function CreateProjectDialog({
                               aria-describedby="mongo-database-hint"
                             />
                             <p id="mongo-database-hint" className="text-xs text-muted-foreground">
-                              The database to copy. Leave it empty to use the one in the connection string.
+                              The database to copy; empty uses the one in the connection string. With neither, Test
+                              connection lists the databases on the server to pick one (one database per migration).
                             </p>
                           </div>
 
@@ -4535,7 +4735,7 @@ export function CreateProjectDialog({
                               size="sm"
                               disabled={!!mongoProblem || validating}
                               title={mongoProblem || undefined}
-                              onClick={handleValidateMongo}
+                              onClick={() => void handleValidateMongo()}
                             >
                               {validating ? (
                                 <>
@@ -4571,6 +4771,15 @@ export function CreateProjectDialog({
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                             <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
                           </div>
+
+                          {choiceFor(dbChoice, 'mongodb') && (
+                            <MigrationDatabaseList
+                              choice={choiceFor(dbChoice, 'mongodb')!}
+                              onPick={(name) => pickSourceDatabase('mongodb', name)}
+                              onChange={() => changeSourceDatabase('mongodb')}
+                              disabled={validating || view !== 'import'}
+                            />
+                          )}
 
                           {mongoSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -4649,7 +4858,7 @@ export function CreateProjectDialog({
                               size="sm"
                               disabled={!!couchbaseProblem || validating}
                               title={couchbaseProblem || undefined}
-                              onClick={handleValidateCouchbase}
+                              onClick={() => void handleValidateCouchbase()}
                             >
                               {validating ? (
                                 <>
@@ -4685,6 +4894,15 @@ export function CreateProjectDialog({
                             <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
                             <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
                           </div>
+
+                          {choiceFor(dbChoice, 'couchbase') && (
+                            <MigrationDatabaseList
+                              choice={choiceFor(dbChoice, 'couchbase')!}
+                              onPick={(name) => pickSourceDatabase('couchbase', name)}
+                              onChange={() => changeSourceDatabase('couchbase')}
+                              disabled={validating || view !== 'import'}
+                            />
+                          )}
 
                           {couchbaseSource && (
                             <div className="space-y-2" aria-live="polite">

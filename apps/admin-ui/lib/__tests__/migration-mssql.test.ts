@@ -29,15 +29,17 @@ describe('the SQL Server form', () => {
     expect(parseMssqlPort('14a')).toBeNull();
   });
 
-  it('accepts ADO.NET, JDBC and URL strings with a database, and nothing else', () => {
+  it('accepts ADO.NET, JDBC and URL strings, with or without a database, and nothing else', () => {
     expect(mssqlConnectionProblem(form({ connectionString: 'Server=tcp:sql.example.com,1433;Initial Catalog=shop;User ID=u;Password=p' }))).toBe('');
     expect(mssqlConnectionProblem(form({ connectionString: 'jdbc:sqlserver://sql.example.com:1433;databaseName=shop;user=u;password=p' }))).toBe('');
     expect(mssqlConnectionProblem(form({ connectionString: 'mssql://u:p@sql.example.com:1433/shop' }))).toBe('');
     expect(mssqlConnectionProblem(form({ connectionString: 'postgresql://u:p@sql.example.com/shop' }))).toMatch(/mssql:\/\//);
     expect(mssqlConnectionProblem(form({ connectionString: 'just a host' }))).toMatch(/Server=/);
-    expect(mssqlConnectionProblem(form({ connectionString: 'Server=sql.example.com;User ID=u;Password=p' }))).toMatch(/database name/);
+    // No database: the test lists the databases on the server.
+    expect(mssqlConnectionProblem(form({ connectionString: 'Server=sql.example.com;User ID=u;Password=p' }))).toBe('');
     expect(mssqlConnectionProblem(form({ connectionString: '' }))).toBe('Enter the source connection.');
-    expect(mssqlConnectionProblem(fields({ database: '' }))).toBe('Enter the source connection.');
+    expect(mssqlConnectionProblem(fields({ database: '' }))).toBe('');
+    expect(mssqlConnectionProblem(fields({ user: '' }))).toBe('Enter the source connection.');
     expect(mssqlConnectionProblem(fields({ host: 'sql\\SQLEXPRESS' }))).toMatch(/instance name/);
     expect(mssqlConnectionProblem(fields({ port: 'x' }))).toMatch(/port/);
     expect(mssqlConnectionProblem(fields({ caCertificate: 'x'.repeat(17 * 1024) }))).toMatch(/16 KB/);

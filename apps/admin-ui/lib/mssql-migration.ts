@@ -54,21 +54,33 @@ export function mssqlConnectionProblem(form: MssqlForm): string {
     if (!URL_SCHEME.test(raw) && (OTHER_SCHEME.test(raw) || !raw.includes('='))) {
       return 'The connection string must start with mssql:// or sqlserver://, or be Server=...;Database=...';
     }
-    const parsed = parseConnectionString(raw);
-    if (parsed && !parsed.database) return 'Add the database name to the connection string.';
+    // A string without a database is allowed: the test then lists the databases on the server to pick one.
     return '';
   }
-  if (!form.host.trim() || !form.database.trim() || !form.user.trim()) return 'Enter the source connection.';
+  if (!form.host.trim() || !form.user.trim()) return 'Enter the source connection.';
   if (form.host.includes('\\')) return 'Give the port of the SQL Server instance instead of its instance name.';
   if (parseMssqlPort(form.port) == null) return 'The port must be a number from 1 to 65535.';
   return '';
 }
 
-/** The connection part of a request: the connection string OR the separate fields, never both. */
+/** The database a request names (the string's, a pick next to it, or the field); empty lists the server's databases. */
+export function mssqlDatabaseOf(form: MssqlForm): string {
+  if (form.mode === 'string') return parseConnectionString(form.connectionString)?.database || form.database.trim();
+  return form.database.trim();
+}
+
+/**
+ * The connection part of a request: the connection string OR the separate fields, never both. A database picked from
+ * the server's list goes next to a string that names none.
+ */
 export function mssqlConnectionInput(form: MssqlForm): MssqlConnectionInput {
+  const picked = form.database.trim();
   const out: MssqlConnectionInput =
     form.mode === 'string'
-      ? { connectionString: form.connectionString.trim() }
+      ? {
+          connectionString: form.connectionString.trim(),
+          ...(picked && !parseConnectionString(form.connectionString)?.database ? { database: picked } : {}),
+        }
       : {
           host: form.host.trim(),
           port: parseMssqlPort(form.port) ?? DEFAULT_MSSQL_PORT,
@@ -232,7 +244,7 @@ function displayOf(p: { user: string; host: string; port: number; database: stri
 export function mssqlConnectionDisplay(form: MssqlForm): string {
   if (form.mode === 'string') {
     const parsed = parseConnectionString(form.connectionString);
-    return parsed ? displayOf(parsed) : '';
+    return parsed ? displayOf({ ...parsed, database: parsed.database || form.database.trim() }) : '';
   }
   if (!form.host.trim()) return '';
   return displayOf({

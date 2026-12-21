@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Textarea } from '@/components/ui/textarea';
 import { MAX_CA_BYTES } from '@/lib/postgres-migration';
+import { DATABASE_FIELD_HINT } from '@/lib/migration-databases';
 import { MYSQL_READ_ONLY_USER, parseMysqlPort, type MysqlForm } from '@/lib/mysql-migration';
 
 /**
@@ -42,7 +43,8 @@ export function MysqlConnectionForm({
                 value={mode}
                 className="h-3.5 w-3.5 shrink-0 accent-primary"
                 checked={form.mode === mode}
-                onChange={() => onChange({ mode })}
+                // A database picked for the other form of the connection does not carry over.
+                onChange={() => onChange({ mode, database: '' })}
               />
               {label}
             </label>
@@ -69,8 +71,9 @@ export function MysqlConnectionForm({
             aria-describedby="mysql-connection-hint"
           />
           <p id="mysql-connection-hint" className="text-xs text-muted-foreground">
-            A mysql:// or mariadb:// string with the database name. It carries the password, so it is masked, sent once
-            over TLS and not saved. Percent-encode special characters in the password.
+            A mysql:// or mariadb:// string. Without a database name in it, Test connection lists the databases on the
+            server to pick one (one database per migration). It carries the password, so it is masked, sent once over TLS
+            and not saved. Percent-encode special characters in the password.
           </p>
         </div>
       ) : (
@@ -108,16 +111,21 @@ export function MysqlConnectionForm({
             </p>
           )}
           <div className="space-y-2">
-            <Label htmlFor="mysql-database">Database</Label>
+            <Label htmlFor="mysql-database">
+              Database <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
             <Input
               id="mysql-database"
               value={form.database}
               onChange={(e) => onChange({ database: e.target.value })}
               placeholder="shop"
-              required
               name="mysql-database"
               {...plain}
+              aria-describedby="mysql-database-hint"
             />
+            <p id="mysql-database-hint" className="text-xs text-muted-foreground">
+              {DATABASE_FIELD_HINT}
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="mysql-user">User</Label>

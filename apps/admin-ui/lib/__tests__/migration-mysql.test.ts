@@ -28,13 +28,15 @@ describe('the MySQL form', () => {
     expect(parseMysqlPort('33a')).toBeNull();
   });
 
-  it('accepts mysql:// and mariadb:// strings with a database, and nothing else', () => {
+  it('accepts mysql:// and mariadb:// strings, with or without a database, and nothing else', () => {
     expect(mysqlConnectionProblem(form({ connectionString: 'mysql://u:p@db.example.com:3306/shop' }))).toBe('');
     expect(mysqlConnectionProblem(form({ connectionString: 'mariadb://u:p@db.example.com/shop' }))).toBe('');
     expect(mysqlConnectionProblem(form({ connectionString: 'postgresql://u:p@db.example.com/shop' }))).toMatch(/mysql:\/\//);
-    expect(mysqlConnectionProblem(form({ connectionString: 'mysql://u:p@db.example.com:3306/' }))).toMatch(/database name/);
+    // No database: the test lists the databases on the server.
+    expect(mysqlConnectionProblem(form({ connectionString: 'mysql://u:p@db.example.com:3306/' }))).toBe('');
     expect(mysqlConnectionProblem(form({ connectionString: '' }))).toBe('Enter the source connection.');
-    expect(mysqlConnectionProblem(fields({ database: '' }))).toBe('Enter the source connection.');
+    expect(mysqlConnectionProblem(fields({ database: '' }))).toBe('');
+    expect(mysqlConnectionProblem(fields({ user: '' }))).toBe('Enter the source connection.');
     expect(mysqlConnectionProblem(fields({ port: 'x' }))).toMatch(/port/);
     expect(mysqlConnectionProblem(fields({ caCertificate: 'x'.repeat(17 * 1024) }))).toMatch(/16 KB/);
   });

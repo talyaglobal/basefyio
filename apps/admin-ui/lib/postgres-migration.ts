@@ -75,19 +75,33 @@ export function connectionProblem(form: PostgresForm): string {
     if (!SCHEME.test(raw)) return 'The connection string must start with postgresql:// or postgres://.';
     return '';
   }
-  if (!form.host.trim() || !form.database.trim() || !form.user.trim()) return 'Enter the source connection.';
+  // An empty database is allowed: the test then lists the databases on the server to pick one.
+  if (!form.host.trim() || !form.user.trim()) return 'Enter the source connection.';
   if (parsePort(form.port) == null) return 'The port must be a number from 1 to 65535.';
   return '';
 }
 
 /**
- * The connection part of a request: the connection string OR the separate fields, never both. The certificate
- * options are sent only when they are set.
+ * The database a request names: the string's (or the one picked from the server's list next to a string that names
+ * none), or the field. Empty: the test lists the databases on the server.
+ */
+export function postgresDatabaseOf(form: PostgresForm): string {
+  if (form.mode === 'string') return parseConnectionString(form.connectionString)?.database || form.database.trim();
+  return form.database.trim();
+}
+
+/**
+ * The connection part of a request: the connection string OR the separate fields, never both. A database picked from
+ * the server's list goes next to a string that names none. The certificate options are sent only when they are set.
  */
 export function connectionInput(form: PostgresForm): PostgresConnectionInput {
+  const picked = form.database.trim();
   const out: PostgresConnectionInput =
     form.mode === 'string'
-      ? { connectionString: form.connectionString.trim() }
+      ? {
+          connectionString: form.connectionString.trim(),
+          ...(picked && !parseConnectionString(form.connectionString)?.database ? { database: picked } : {}),
+        }
       : {
           host: form.host.trim(),
           port: parsePort(form.port) ?? DEFAULT_PG_PORT,
@@ -171,7 +185,7 @@ function displayOf(p: { user: string; host: string; port: number; database: stri
 export function connectionDisplay(form: PostgresForm): string {
   if (form.mode === 'string') {
     const parsed = parseConnectionString(form.connectionString);
-    return parsed ? displayOf(parsed) : '';
+    return parsed ? displayOf({ ...parsed, database: parsed.database || form.database.trim() }) : '';
   }
   if (!form.host.trim()) return '';
   return displayOf({

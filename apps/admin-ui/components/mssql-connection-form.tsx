@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Textarea } from '@/components/ui/textarea';
 import { MAX_CA_BYTES } from '@/lib/postgres-migration';
+import { DATABASE_FIELD_HINT } from '@/lib/migration-databases';
 import { MSSQL_READ_ONLY_USER, parseMssqlPort, type MssqlForm } from '@/lib/mssql-migration';
 
 /**
@@ -42,7 +43,8 @@ export function MssqlConnectionForm({
                 value={mode}
                 className="h-3.5 w-3.5 shrink-0 accent-primary"
                 checked={form.mode === mode}
-                onChange={() => onChange({ mode })}
+                // A database picked for the other form of the connection does not carry over.
+                onChange={() => onChange({ mode, database: '' })}
               />
               {label}
             </label>
@@ -69,8 +71,9 @@ export function MssqlConnectionForm({
             aria-describedby="mssql-connection-hint"
           />
           <p id="mssql-connection-hint" className="text-xs text-muted-foreground">
-            An ADO.NET string (Server=...;Database=...), a JDBC sqlserver:// string or an mssql:// URL, with the database
-            name. It carries the password, so it is masked, sent once over TLS and not saved. Encryption is always on;
+            An ADO.NET string (Server=...;Database=...), a JDBC sqlserver:// string or an mssql:// URL. Without a
+            database name in it, Test connection lists the databases on the server to pick one (one database per
+            migration). It carries the password, so it is masked, sent once over TLS and not saved. Encryption is always on;
             SQL Server logins only, and give the port rather than an instance name.
           </p>
         </div>
@@ -109,16 +112,21 @@ export function MssqlConnectionForm({
             </p>
           )}
           <div className="space-y-2">
-            <Label htmlFor="mssql-database">Database</Label>
+            <Label htmlFor="mssql-database">
+              Database <span className="font-normal text-muted-foreground">(optional)</span>
+            </Label>
             <Input
               id="mssql-database"
               value={form.database}
               onChange={(e) => onChange({ database: e.target.value })}
               placeholder="shop"
-              required
               name="mssql-database"
               {...plain}
+              aria-describedby="mssql-database-hint"
             />
+            <p id="mssql-database-hint" className="text-xs text-muted-foreground">
+              {DATABASE_FIELD_HINT}
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="mssql-user">User</Label>

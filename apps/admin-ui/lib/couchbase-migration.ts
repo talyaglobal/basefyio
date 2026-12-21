@@ -75,8 +75,8 @@ export function couchbaseConnectionProblem(form: CouchbaseForm): string {
     if (!form.host.trim()) return 'Enter the cluster host.';
     if (parseCouchbasePort(form.port) == null) return 'The port must be a number from 1 to 65535.';
   }
-  if (!form.bucket.trim()) return 'Enter the bucket to copy.';
-  if (!BUCKET_RE.test(form.bucket.trim())) return 'A bucket name has only letters, digits, ".", "_", "-" and "%".';
+  // No bucket: the test lists the buckets on the cluster to pick one.
+  if (form.bucket.trim() && !BUCKET_RE.test(form.bucket.trim())) return 'A bucket name has only letters, digits, ".", "_", "-" and "%".';
   if (!form.username.trim()) return 'Enter the user name.';
   return '';
 }
@@ -87,7 +87,7 @@ export function couchbaseConnectionInput(form: CouchbaseForm): CouchbaseConnecti
     ...(form.mode === 'string'
       ? { connectionString: form.connectionString.trim() }
       : { host: form.host.trim(), port: parseCouchbasePort(form.port) ?? COUCHBASE_QUERY_TLS_PORT }),
-    bucket: form.bucket.trim(),
+    ...(form.bucket.trim() ? { bucket: form.bucket.trim() } : {}),
     username: form.username.trim(),
     password: form.password,
   };
