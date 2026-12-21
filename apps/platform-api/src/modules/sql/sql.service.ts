@@ -188,6 +188,9 @@ export class SqlService implements OnModuleDestroy {
    * process.
    */
   private static readonly POOL_IDLE_MS = 10 * 60_000;
+  /** Run before a keyed connection goes back to the shared pool (see runWithRls). */
+  static readonly SESSION_RESET_SQL =
+    'SET SESSION AUTHORIZATION DEFAULT; RESET ALL; DISCARD TEMP; SELECT pg_advisory_unlock_all()';
   private evictTimer?: NodeJS.Timeout;
 
   /** Which of `names` are installed in the project database (pg_extension). */
@@ -1169,11 +1172,16 @@ export class SqlService implements OnModuleDestroy {
         // editor shares. A session-level setting written during the call (a
         // role, search_path or statement_timeout set through some function the
         // guard missed) would outlive the transaction and apply to the next
-        // borrower, so the session is put back to how it logged in. A
-        // connection that cannot be reset is destroyed, never reused.
+        // borrower, so the session is put back to how it logged in. Temp
+        // tables go too: `SELECT … INTO TEMP users` (or INTO pg_temp.users)
+        // from a public key would otherwise stay on the connection and, since
+        // pg_temp is searched first, shadow the real table for every later
+        // borrower (N2); session advisory locks are released as well. Not
+        // DISCARD ALL: its DEALLOCATE ALL would break node-pg's named
+        // statements. A connection that cannot be reset is destroyed, never reused.
         if (!broken) {
           try {
-            await client.query('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+            await client.query(SqlService.SESSION_RESET_SQL);
           } catch {
             broken = true;
           }

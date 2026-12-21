@@ -310,7 +310,7 @@ describe('SqlService.execute — runs under the caller role', () => {
   it('puts the session back before the connection returns to the pool', async () => {
     const { svc, calls, client } = roleHarness();
     await svc.execute('p1', 'SELECT 1', undefined, { rls: { role: 'anon' } });
-    const reset = calls.indexOf('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+    const reset = calls.indexOf(SqlService.SESSION_RESET_SQL);
     expect(reset).toBeGreaterThan(calls.indexOf('COMMIT'));
     expect(client.release).toHaveBeenCalledWith(false);
   });
@@ -326,8 +326,18 @@ describe('SqlService.execute — runs under the caller role', () => {
     });
     await expect(svc.execute('p1', 'SELECT * FROM t', undefined, { rls: { role: 'anon' } })).rejects.toThrow();
     expect(calls).toContain('ROLLBACK');
-    expect(calls).toContain('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+    expect(calls).toContain(SqlService.SESSION_RESET_SQL);
     expect(client.release).toHaveBeenCalledWith(true);
+  });
+
+  // N2: `SELECT … INTO TEMP users` from the anon key left a temp table on the pooled
+  // connection that shadowed public.users for every later borrower.
+  it('drops temp tables and session advisory locks before the connection returns to the pool', () => {
+    expect(SqlService.SESSION_RESET_SQL).toMatch(/^SET SESSION AUTHORIZATION DEFAULT; RESET ALL;/);
+    expect(SqlService.SESSION_RESET_SQL).toContain('DISCARD TEMP');
+    expect(SqlService.SESSION_RESET_SQL).toContain('pg_advisory_unlock_all()');
+    // Never DISCARD ALL: DEALLOCATE ALL would break node-pg's named prepared statements.
+    expect(SqlService.SESSION_RESET_SQL).not.toContain('DISCARD ALL');
   });
 
   it('leaves the owner path without a reset', async () => {
