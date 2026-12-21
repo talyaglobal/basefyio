@@ -3870,7 +3870,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     await this.deleteProjectRealm(project.keycloakRealm);
     await this.dropExtraRolesQuietly(project);
-    await this.dropDatabase(project.dbName).catch(() => {});
+    await this.dropDatabaseOrKeepRow(project);
     await this.dropDatabaseUser(project.dbUser).catch(() => {});
     await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
 
@@ -4203,7 +4203,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     );
 
     await this.dropExtraRolesQuietly(project);
-    await this.dropDatabase(project.dbName).catch(() => {});
+    await this.dropDatabaseOrKeepRow(project);
     await this.dropDatabaseUser(project.dbUser).catch(() => {});
     await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
     await this.removeFunctionsData(id);
@@ -4253,7 +4253,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         await this.deleteProjectRealm(project.keycloakRealm);
 
         await this.dropExtraRolesQuietly(project);
-        await this.dropDatabase(project.dbName).catch(() => {});
+        await this.dropDatabaseOrKeepRow(project);
         await this.dropDatabaseUser(project.dbUser).catch(() => {});
         await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
         await this.removeFunctionsData(project.id);
@@ -4446,6 +4446,27 @@ export class ProjectsService implements OnApplicationBootstrap {
     } finally {
       projectClient.release();
       await projectPool.end();
+    }
+  }
+
+  /**
+   * Teardown step: remove the project's database, and let a failure stop the teardown before the
+   * project row is deleted. The row is the only record of which database it owns; deleting it after a
+   * failed removal leaves an orphan database nobody can find (disk guard). The project is already in
+   * the trash (DELETED) at every call site, so it stays there and the hourly purge retries it. A
+   * database that is already gone is not a failure (the statement is IF EXISTS), so it never blocks
+   * deletion.
+   */
+  private async dropDatabaseOrKeepRow(project: { id: string; name: string; dbName: string }): Promise<void> {
+    try {
+      await this.dropDatabase(project.dbName);
+    } catch (err: any) {
+      const reason = err?.message ?? String(err);
+      this.logger.error(
+        `Teardown: could not remove database "${project.dbName}" of project "${project.name}" (${project.id}): ${reason}. ` +
+          'The project row is kept in the trash for the next purge run; the database is not orphaned.',
+      );
+      throw new Error(`could not remove database "${project.dbName}": ${reason}`);
     }
   }
 
