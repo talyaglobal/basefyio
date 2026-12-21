@@ -58,6 +58,10 @@
     "typescript": "^5"
   },
   "overrides": {
-    "postcss": "$postcss"
+    "postcss": "$postcss",
+    "postcss-selector-parser": "^6.1.5",
+    "flat-cache": {
+      "rimraf": "^6.1.6"
+    }
   }
 }
