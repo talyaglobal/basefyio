@@ -6,6 +6,7 @@ import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.serv
 import { PostgresMigrationService } from '../sources/postgres/postgres-migration.service';
 import { CouchbaseMigrationService } from '../sources/couchbase/couchbase-migration.service';
 import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
+import { MssqlMigrationService } from '../sources/mssql/mssql-migration.service';
 import {
   MIGRATIONS_UNAVAILABLE,
   PROBE_ALIVE_S,
@@ -42,6 +43,7 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
     @Optional() private readonly redis?: RedisService,
     @Optional() private readonly mysql?: MysqlMigrationService,
     @Optional() private readonly couchbase?: CouchbaseMigrationService,
+    @Optional() private readonly mssql?: MssqlMigrationService,
   ) {
     super();
   }
@@ -105,6 +107,10 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
         return this.mysql ? this.mysql.probeValidate(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       case 'mysql-start-check':
         return this.mysql ? this.mysql.probeStartCheck(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
+      case 'mssql-validate':
+        return this.mssql ? this.mssql.probeValidate(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
+      case 'mssql-start-check':
+        return this.mssql ? this.mssql.probeStartCheck(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       case 'couchbase-validate':
         return this.couchbase ? this.couchbase.probeValidate(input, ctx) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       case 'couchbase-start-check':

@@ -15,6 +15,7 @@ export type MigrationSourceKind =
   | 'supabase'
   | 'postgres'
   | 'mysql'
+  | 'mssql'
   | 'mongodb'
   | 'couchbase'
   | 'firestore'

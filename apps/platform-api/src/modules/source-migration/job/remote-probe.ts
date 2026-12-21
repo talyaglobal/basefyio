@@ -32,7 +32,7 @@ export const PROBE_RESULT_TTL_S = 60;
 export const DEFAULT_PROBE_TIMEOUT_MS = 25_000;
 export const MIGRATIONS_UNAVAILABLE = 'Migrations are temporarily unavailable. Try again shortly.';
 
-export type ProbeKind = 'mongodb-validate' | 'mongodb-start-check' | 'postgres-validate' | 'postgres-start-check' | 'mysql-validate' | 'mysql-start-check' | 'couchbase-validate' | 'couchbase-start-check';
+export type ProbeKind = 'mongodb-validate' | 'mongodb-start-check' | 'postgres-validate' | 'postgres-start-check' | 'mysql-validate' | 'mysql-start-check' | 'mssql-validate' | 'mssql-start-check' | 'couchbase-validate' | 'couchbase-start-check';
 export const PROBE_KINDS: readonly ProbeKind[] = [
   'mongodb-validate',
   'mongodb-start-check',
@@ -40,6 +40,8 @@ export const PROBE_KINDS: readonly ProbeKind[] = [
   'postgres-start-check',
   'mysql-validate',
   'mysql-start-check',
+  'mssql-validate',
+  'mssql-start-check',
   'couchbase-validate',
   'couchbase-start-check',
 ];

@@ -83,6 +83,13 @@ export interface MysqlSslOptions {
   ca?: string[];
 }
 
+/** The TLS options a SQL Server source connection takes (tedious `options`); never `encrypt: false`. */
+export interface MssqlTlsOptions {
+  encrypt: true;
+  trustServerCertificate: boolean;
+  cryptoCredentialsDetails: { minVersion: 'TLSv1.2'; ca?: string[] };
+}
+
 /** SRV and TXT lookups (a `mongodb+srv://` seed list). */
 export interface RecordDns {
   resolveSrv(name: string): Promise<Array<{ name: string; port: number; priority?: number; weight?: number }>>;
@@ -370,6 +377,25 @@ export class SafeDialer {
       verifyIdentity: true,
       minVersion: 'TLSv1.2',
       ...(tls.ca?.length ? { ca: [...rootCertificates, ...tls.ca] } : {}),
+    };
+  }
+
+  /**
+   * TLS options for a SQL Server source named `servername` (the tedious driver). SQL Server negotiates TLS inside
+   * its own protocol, on the socket from `connectTcp` (already at the checked address), before the login is sent;
+   * the driver checks the certificate against the name the user gave (SNI for a name, the IP entries for an
+   * address). Verified by default; `trustCertificate: true` turns verification off for this one connection, logged.
+   */
+  mssqlTls(servername: string, tls: SourceTls = {}): MssqlTlsOptions {
+    const name = bareHost(servername);
+    if (tls.trustCertificate === true) {
+      this.warn(`Source ${name}: certificate not verified, because the user chose to trust it.`);
+      return { encrypt: true, trustServerCertificate: true, cryptoCredentialsDetails: { minVersion: 'TLSv1.2' } };
+    }
+    return {
+      encrypt: true,
+      trustServerCertificate: false,
+      cryptoCredentialsDetails: { minVersion: 'TLSv1.2', ...(tls.ca?.length ? { ca: [...rootCertificates, ...tls.ca] } : {}) },
     };
   }
 

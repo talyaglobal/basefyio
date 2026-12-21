@@ -2,6 +2,7 @@ jest.mock('./mongodb/mongodb-migration.service', () => ({ MongoMigrationService:
 jest.mock('./postgres/postgres-migration.service', () => ({ PostgresMigrationService: class {} }));
 jest.mock('./mysql/mysql-migration.service', () => ({ MysqlMigrationService: class {} }));
 jest.mock('./couchbase/couchbase-migration.service', () => ({ CouchbaseMigrationService: class {} }));
+jest.mock('./mssql/mssql-migration.service', () => ({ MssqlMigrationService: class {} }));
 
 import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -16,6 +17,8 @@ import { MysqlMigrationController } from './mysql/mysql-migration.controller';
 import { MysqlMigrationService } from './mysql/mysql-migration.service';
 import { CouchbaseMigrationController } from './couchbase/couchbase-migration.controller';
 import { CouchbaseMigrationService } from './couchbase/couchbase-migration.service';
+import { MssqlMigrationController } from './mssql/mssql-migration.controller';
+import { MssqlMigrationService } from './mssql/mssql-migration.service';
 
 /**
  * The switch of an optional source is the first guard of its routes: while it is off a route answers 404 to
@@ -39,15 +42,17 @@ describe('optional migration source routes: the switch answers before the sign-i
   const postgres = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
   const mysql = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
   const couchbase = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
+  const mssql = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      controllers: [MongoMigrationController, PostgresMigrationController, MysqlMigrationController, CouchbaseMigrationController],
+      controllers: [MongoMigrationController, PostgresMigrationController, MysqlMigrationController, CouchbaseMigrationController, MssqlMigrationController],
       providers: [
         { provide: MongoMigrationService, useValue: mongodb },
         { provide: PostgresMigrationService, useValue: postgres },
         { provide: MysqlMigrationService, useValue: mysql },
         { provide: CouchbaseMigrationService, useValue: couchbase },
+        { provide: MssqlMigrationService, useValue: mssql },
       ],
     })
       .overrideGuard(JwtOrPlatformTokenGuard)
@@ -70,6 +75,8 @@ describe('optional migration source routes: the switch answers before the sign-i
     '/api/projects/migrate/mysql',
     '/api/projects/migrate/couchbase/validate',
     '/api/projects/migrate/couchbase',
+    '/api/projects/migrate/mssql/validate',
+    '/api/projects/migrate/mssql',
   ];
 
   it.each(routes)('POST %s without sign-in: 404 while the source is off', async (route) => {
@@ -81,6 +88,8 @@ describe('optional migration source routes: the switch answers before the sign-i
     expect(mysql.validate).not.toHaveBeenCalled();
     expect(couchbase.validate).not.toHaveBeenCalled();
     expect(couchbase.start).not.toHaveBeenCalled();
+    expect(mssql.validate).not.toHaveBeenCalled();
+    expect(mssql.start).not.toHaveBeenCalled();
   });
 
   it.each(routes)('POST %s signed in: still 404 while the source is off', async (route) => {

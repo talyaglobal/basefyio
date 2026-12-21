@@ -32,6 +32,11 @@ import {
   type MysqlJobData,
 } from '../source-migration/sources/mysql/mysql-migration.service';
 import {
+  MSSQL_JOB_NAME,
+  MssqlMigrationService,
+  type MssqlJobData,
+} from '../source-migration/sources/mssql/mssql-migration.service';
+import {
   COUCHBASE_JOB_NAME,
   CouchbaseMigrationService,
   type CouchbaseJobData,
@@ -120,6 +125,7 @@ export class ImportProcessor extends WorkerHost {
     @Optional() private readonly mongodb?: MongoMigrationService,
     @Optional() private readonly mysql?: MysqlMigrationService,
     @Optional() private readonly couchbase?: CouchbaseMigrationService,
+    @Optional() private readonly mssql?: MssqlMigrationService,
   ) {
     super();
   }
@@ -165,6 +171,11 @@ export class ImportProcessor extends WorkerHost {
       if (!this.mysql) throw new Error('MySQL migrations are not available on this worker');
       const jobId = String(job.id);
       return this.mysql.process(job as unknown as Job<MysqlJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === MSSQL_JOB_NAME) {
+      if (!this.mssql) throw new Error('SQL Server migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.mssql.process(job as unknown as Job<MssqlJobData>, () => this.importService.isJobCancelled(jobId));
     }
     if (job.name === COUCHBASE_JOB_NAME) {
       if (!this.couchbase) throw new Error('Couchbase migrations are not available on this worker');

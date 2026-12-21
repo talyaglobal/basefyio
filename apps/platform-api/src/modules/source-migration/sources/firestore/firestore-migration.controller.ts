@@ -10,6 +10,7 @@ import { PostgresMigrationService } from '../postgres/postgres-migration.service
 import { MongoMigrationService } from '../mongodb/mongodb-migration.service';
 import { MysqlMigrationService } from '../mysql/mysql-migration.service';
 import { CouchbaseMigrationService } from '../couchbase/couchbase-migration.service';
+import { MssqlMigrationService } from '../mssql/mssql-migration.service';
 
 /**
  * Migration sources beyond the Supabase import (plan: migration-sources, section 1). Guards and scopes are those of
@@ -25,6 +26,7 @@ export class FirestoreMigrationController {
     @Optional() private readonly mongodb?: MongoMigrationService,
     @Optional() private readonly mysql?: MysqlMigrationService,
     @Optional() private readonly couchbase?: CouchbaseMigrationService,
+    @Optional() private readonly mssql?: MssqlMigrationService,
   ) {}
 
   /** Which optional sources the dashboard may show. A source that is off is not listed as available at all. */
@@ -39,12 +41,14 @@ export class FirestoreMigrationController {
     const mongodb = this.mongodb ? await this.mongodb.enabled(team ?? '', user.sub) : false;
     const mysql = this.mysql ? await this.mysql.enabled(team ?? '', user.sub) : false;
     const couchbase = this.couchbase ? await this.couchbase.enabled(team ?? '', user.sub) : false;
+    const mssql = this.mssql ? await this.mssql.enabled(team ?? '', user.sub) : false;
     return {
       ...listed,
       postgres,
       ...(mongodb ? { mongodb: true as const } : {}),
       ...(mysql ? { mysql: true as const } : {}),
       ...(couchbase ? { couchbase: true as const } : {}),
+      ...(mssql ? { mssql: true as const } : {}),
     };
   }
 
