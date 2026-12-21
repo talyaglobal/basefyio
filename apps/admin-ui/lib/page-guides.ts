@@ -408,7 +408,7 @@ export const PAGE_GUIDES: PageGuide[] = [
     ],
     tips: [
       'Turn on row-level security before you enable realtime on a table with private data.',
-      'With the API as event source, changes made by raw SQL are not broadcast; the database log source includes them.',
+      'With the API as event source, raw SQL is broadcast only when a single INSERT, UPDATE or DELETE ends in RETURNING, and writes from outside the platform are not; the database log source includes them.',
       'Handle events idempotently: delivery is best effort.',
     ],
     details: [

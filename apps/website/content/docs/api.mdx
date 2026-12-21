@@ -361,6 +361,8 @@ S3-compatible file storage. Requires JWT or API key.
 
 ## SQL Execution
 
+A single `INSERT`, `UPDATE` or `DELETE` that ends in `RETURNING` publishes a realtime event per returned row, from any client including the dashboard SQL editor. Without `RETURNING` (and for multi-statement scripts) nothing is published, so leave it off to write silently.
+
 ```http
 POST /api/sql/execute
 Headers:

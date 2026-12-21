@@ -69,6 +69,14 @@ name (`select count(*), count(*) filter (where done) from todos`), the repeats a
 `count`, `count_1`, `count_2`, ... in both `rows` and `fields`, so no value is lost. Alias the
 columns to choose your own names.
 
+### Realtime events
+
+A single `INSERT`, `UPDATE` or `DELETE` that ends in `RETURNING` publishes one realtime event per
+returned row, whichever client sent it (the SDK builder, a plain API call, or the dashboard SQL editor).
+A statement without `RETURNING`, a multi-statement script and a `WITH … INSERT` publish nothing, which is
+why most editor runs are silent. There is no request flag to suppress events; leave `RETURNING` off to
+write without publishing. Details: [realtime-api.md](realtime-api.md).
+
 ### One transaction, or statements separately
 
 By default a multi-statement script is sent as one simple-protocol query, which Postgres runs
