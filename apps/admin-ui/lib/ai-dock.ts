@@ -21,13 +21,14 @@ export function isAiPanelDocked(viewportWidthPx: number): boolean {
 }
 
 /**
- * Layout classes of the open panel (written out in full so Tailwind sees them). The `[1023px]` / `[1024px]`
- * pair must stay equal to AI_DOCK_MIN_VIEWPORT_PX - 1 / AI_DOCK_MIN_VIEWPORT_PX (the unit test checks it).
+ * Layout classes of the open panel (written out in full so Tailwind sees them). `lg:` is Tailwind's 1024 px
+ * screen and `max-[1023px]` is one pixel below it; both must stay equal to AI_DOCK_MIN_VIEWPORT_PX (the unit test checks it).
+ * Do not write `min-[...]` here: the project's Tailwind setup does not generate it, so the rule silently never applies.
  * Docked, the width is capped at 35vw so the page keeps its room; as a drawer it is a fixed-width side sheet that
  * never covers the whole view (the backdrop stays visible at its left).
  */
 export const AI_PANEL_OPEN_CLASSES =
-  'flex shrink-0 min-[1024px]:w-[var(--ai-w)] min-[1024px]:max-w-[35vw] ' +
+  'flex shrink-0 lg:w-[var(--ai-w)] lg:max-w-[35vw] ' +
   'max-[1023px]:fixed max-[1023px]:bottom-0 max-[1023px]:right-0 max-[1023px]:top-[var(--header-h,3.5rem)] ' +
   'max-[1023px]:z-40 max-[1023px]:w-[min(88vw,var(--ai-w))] max-[1023px]:shadow-float';
 

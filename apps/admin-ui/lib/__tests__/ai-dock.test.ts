@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 import {
   AI_DOCK_MIN_VIEWPORT_PX,
@@ -61,8 +63,15 @@ describe('AI panel overlay below the dock breakpoint', () => {
   });
 
   it('keeps the CSS breakpoint in step with the constant and overlays instead of taking width', () => {
-    expect(AI_PANEL_OPEN_CLASSES).toContain(`min-[${AI_DOCK_MIN_VIEWPORT_PX}px]:w-[var(--ai-w)]`);
+    expect(AI_PANEL_OPEN_CLASSES).toContain('lg:w-[var(--ai-w)]');
     expect(AI_PANEL_OPEN_CLASSES).toContain(`max-[${AI_DOCK_MIN_VIEWPORT_PX - 1}px]:fixed`);
     expect(AI_PANEL_OPEN_CLASSES).not.toMatch(/(^|\s)md:w-/);
+    expect(AI_DOCK_MIN_VIEWPORT_PX).toBe(1024); // Tailwind's lg screen
+  });
+
+  it('does not use the min-[...] variant, which this Tailwind setup does not generate', () => {
+    const read = (rel: string) => readFileSync(join(__dirname, '..', '..', rel), 'utf8');
+    expect(read('lib/ai-dock.ts')).not.toMatch(/['" ]min-\[/);
+    expect(read('components/side-panel-backdrop.tsx')).not.toMatch(/['" ]min-\[/);
   });
 });

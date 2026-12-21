@@ -15,7 +15,7 @@ export function SidePanelBackdrop({ onClose, className }: { onClose: () => void;
       tabIndex={-1}
       aria-label="Close the side panel"
       onClick={onClose}
-      className={cn('fixed inset-x-0 bottom-0 top-[var(--header-h,3.5rem)] h-auto cursor-default rounded-none bg-foreground/30 hover:bg-foreground/30 min-[1024px]:hidden', className)}
+      className={cn('fixed inset-x-0 bottom-0 top-[var(--header-h,3.5rem)] h-auto cursor-default rounded-none bg-foreground/30 hover:bg-foreground/30 lg:hidden', className)}
     />
   );
 }
