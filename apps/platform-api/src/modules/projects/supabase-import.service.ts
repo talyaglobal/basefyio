@@ -2,6 +2,7 @@ import {
   Injectable,
   Logger,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -950,7 +951,23 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // row. findOne asserts team membership and throws NotFound otherwise,
     // which is also the right answer for a job that is not yours: it should
     // not confirm the id exists.
-    await this.projectsService.findOne(projectId, userId);
+    const project = await this.projectsService.findOne(projectId, userId);
+
+    // Membership alone is not enough: cancelling a new-project import deletes the project
+    // outright (no trash). Only the person who started the import, or someone who may delete
+    // the project (owner, creator, canDeleteProjects, the rule remove() applies), may cancel.
+    const starter = (job.data as ImportJobData).userId;
+    if (!(project as { canManage?: boolean }).canManage && !(starter && starter === userId)) {
+      throw new ForbiddenException('Only the person who started this import, or someone who may delete the project, can cancel it');
+    }
+
+    // Only an import still in progress can be cancelled. A finished one (completed or failed,
+    // kept for an hour or two) is left alone: "cancel" must never delete a project whose
+    // import already ran. Delete the project instead if it is not wanted.
+    const stateBefore = await job.getState();
+    if (stateBefore !== 'waiting' && stateBefore !== 'delayed' && stateBefore !== 'active') {
+      throw new ConflictException('This import has already finished, so there is nothing to cancel. Delete the project if you do not want it.');
+    }
 
     await this.markJobCancelled(String(jobId));
     this.logger.log(`Marked job ${jobId} as cancelled, waiting for processor to stop...`);
@@ -986,6 +1003,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     }
 
     const data = job.data as ImportJobData;
+    // The run may have finished during the grace period (the move to failed then does nothing):
+    // a completed import keeps its project.
+    const finishedAnyway =
+      stopped === 'none' || (stopped === 'failed' && (await job.getState().catch(() => 'unknown')) === 'completed');
+    if (finishedAnyway) {
+      this.logger.warn(`Cancel of job ${jobId} arrived as it finished; project ${projectId} left intact`);
+      return { message: 'The import finished before it could be cancelled; the project was kept' };
+    }
     if (!data.preserveProjectOnCancel) {
       try {
         await this.projectsService.forceDelete(projectId);

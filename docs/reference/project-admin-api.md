@@ -648,7 +648,7 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | POST | `/api/projects/import-supabase` | session · token `projects:write` | start an import job (body below) |
 | GET | `/api/projects/import-supabase/jobs/:jobId/status` | session · token `projects:read` | `{ id, state, progress, result?, failedReason? }` |
 | GET | `/api/projects/import-supabase/jobs/:jobId/events` | session · token `projects:read` | the same as a server-sent event stream |
-| POST | `/api/projects/import-supabase/jobs/:jobId/cancel` | session · token `projects:write` | stop the job; a newly created project is removed, a re-import target is kept |
+| POST | `/api/projects/import-supabase/jobs/:jobId/cancel` | session · token `projects:write` | stop a job still waiting or running (the person who started it, or someone who may delete the project; a finished job answers 409); a newly created project is removed, a re-import target is kept |
 | POST | `/api/projects/:id/import-supabase/repair-keys` | session · token `projects:write` | add the source's primary keys to imported tables that lack one |
 | GET | `/api/projects/migrate/sources?teamId=` | session · token `projects:read` | `{ firestore, postgres }`: the optional migration sources switched on for the team; `"mongodb": true` is added while the MongoDB source is on |
 | POST | `/api/projects/migrate/firestore/validate` | session · token `projects:write` | Firestore (behind a feature flag): `{ serviceAccount, teamId, sampleSize? }` → `{ valid, sourceProjectId, projectName, collections, proposal }` |

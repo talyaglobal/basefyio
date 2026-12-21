@@ -27,7 +27,7 @@ function build(queue: Record<string, unknown> = {}, redis = redisWith()) {
   const svc = new SupabaseImportService(
     {} as any, // http
     {} as any, // config
-    { findOne: jest.fn(async () => ({})), forceDelete: jest.fn(async () => undefined) } as any,
+    { findOne: jest.fn(async () => ({ canManage: true })), forceDelete: jest.fn(async () => undefined) } as any,
     {} as any, // keycloak
     {} as any, // storage
     {} as any, // prisma
