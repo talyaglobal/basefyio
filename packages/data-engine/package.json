@@ -47,5 +47,9 @@
     "mongodb": {
       "optional": true
     }
+  },
+  "overrides": {
+    "glob": "^15.0.9",
+    "minimatch": "^11.0.8"
   }
 }
