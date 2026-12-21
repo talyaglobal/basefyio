@@ -16,18 +16,23 @@ function makeUsage(overrides: { prisma?: any; counters?: any; mau?: any } = {}) 
     team: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     teamUsage: {
       findMany: jest.fn().mockResolvedValue([]),
+      findUnique: jest.fn().mockResolvedValue(null),
       count: jest.fn().mockResolvedValue(0),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       upsert: jest.fn().mockResolvedValue({}),
     },
     projectUsage: {
       findMany: jest.fn().mockResolvedValue([]),
-      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      findUnique: jest.fn().mockResolvedValue(null),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       upsert: jest.fn(),
     },
     usageRecord: { create: jest.fn(), createMany: jest.fn() },
     ...overrides.prisma,
   };
+  // An interactive transaction: a throw inside rolls back, which the tests
+  // check by asserting what was (not) written before the throw.
+  (prisma as any).$transaction = jest.fn(async (fn: (tx: any) => unknown) => fn(prisma));
   const redis = { durable: () => counters } as any;
   const service = new UsageService(prisma as any, redis, { get: () => undefined } as any, overrides.mau);
   return { service, prisma, counters };
@@ -74,31 +79,98 @@ describe('UsageService monthly reset', () => {
   const now = new Date('2026-12-01T00:00:05Z');
   const monthStart = new Date('2026-12-01T00:00:00Z');
 
-  it('closes only rows of an earlier month, each guarded on that condition', async () => {
-    const { service, prisma, counters } = makeUsage();
-    prisma.teamUsage.findMany.mockResolvedValue([
-      {
-        teamId: 't1',
-        apiRequestsMonth: 10,
-        bandwidthMonth: BigInt(5),
-        storageBytes: BigInt(0),
-        dbSizeBytes: BigInt(0),
-        mauCount: 3,
-      },
-    ]);
-    counters.getdel.mockResolvedValueOnce('2').mockResolvedValueOnce('1');
+  const row = (teamId: string, apiRequestsMonth = 10) => ({
+    teamId,
+    apiRequestsMonth,
+    bandwidthMonth: BigInt(5),
+    storageBytes: BigInt(0),
+    dbSizeBytes: BigInt(0),
+    mauCount: 3,
+    periodStart: new Date('2026-11-01T00:00:00Z'),
+  });
+  const redisWith = (values: Record<string, string>) => ({
+    get: jest.fn(async (k: string) => values[k] ?? null),
+  });
+
+  it('closes only rows of an earlier month, records and reset in one transaction, guarded on the recorded figures', async () => {
+    const { service, prisma, counters } = makeUsage({
+      counters: redisWith({ 'usage:api_requests:t1': '2', 'usage:bandwidth:t1': '1' }),
+    });
+    prisma.teamUsage.findMany.mockResolvedValue([row('t1')]);
     await service.resetMonthlyCounters(now);
     expect(prisma.teamUsage.findMany).toHaveBeenCalledWith({ where: { periodStart: { lt: monthStart } } });
-    expect(prisma.usageRecord.create).toHaveBeenCalledWith(
-      expect.objectContaining({ data: expect.objectContaining({ teamId: 't1', metric: 'api_requests', value: BigInt(12) }) }),
-    );
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.teamUsage.updateMany).toHaveBeenCalledWith({
-      where: { teamId: 't1', periodStart: { lt: monthStart } },
+      where: { teamId: 't1', periodStart: { lt: monthStart }, apiRequestsMonth: 10, bandwidthMonth: BigInt(5) },
       data: expect.objectContaining({ apiRequestsMonth: 0, mauCount: 0, periodStart: monthStart }),
     });
-    expect(prisma.projectUsage.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { periodStart: { lt: monthStart } } }),
+    const data = prisma.usageRecord.createMany.mock.calls[0][0].data;
+    expect(data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ teamId: 't1', metric: 'api_requests', value: BigInt(12) }),
+        expect.objectContaining({ teamId: 't1', metric: 'bandwidth', value: BigInt(6) }),
+        expect.objectContaining({ teamId: 't1', metric: 'mau', value: BigInt(3) }),
+      ]),
     );
+    expect(data).toHaveLength(5);
+    // The counters are read, never taken; only what was recorded is subtracted, after the commit.
+    expect(counters.getdel).not.toHaveBeenCalled();
+    expect(counters.incrby).toHaveBeenCalledWith('usage:api_requests:t1', -2);
+    expect(counters.incrby).toHaveBeenCalledWith('usage:bandwidth:t1', -1);
+  });
+
+  it('a failed database write loses no usage, and one team failing does not stop the others', async () => {
+    const { service, prisma, counters } = makeUsage({
+      counters: redisWith({ 'usage:api_requests:t1': '2', 'usage:api_requests:t2': '7' }),
+    });
+    prisma.teamUsage.findMany.mockResolvedValue([row('t1'), row('t2')]);
+    prisma.usageRecord.createMany.mockRejectedValueOnce(new Error('db down')).mockResolvedValue({ count: 5 });
+    await expect(service.resetMonthlyCounters(now)).resolves.toBeUndefined();
+    // t1 rolled back: its counters are untouched and it stays in the old month for the catch-up.
+    expect(counters.incrby).not.toHaveBeenCalledWith('usage:api_requests:t1', expect.anything());
+    // t2 closed.
+    expect(prisma.usageRecord.createMany).toHaveBeenCalledTimes(2);
+    expect(counters.incrby).toHaveBeenCalledWith('usage:api_requests:t2', -7);
+  });
+
+  it('a second run writes nothing for a row another run closed', async () => {
+    const { service, prisma, counters } = makeUsage();
+    prisma.teamUsage.findMany.mockResolvedValue([row('t1')]);
+    prisma.teamUsage.updateMany.mockResolvedValueOnce({ count: 0 });
+    prisma.teamUsage.findUnique.mockResolvedValueOnce({ ...row('t1', 0), periodStart: monthStart });
+    await service.resetMonthlyCounters(now);
+    expect(prisma.usageRecord.createMany).not.toHaveBeenCalled();
+    expect(counters.incrby).not.toHaveBeenCalled();
+  });
+
+  it('a flush that lands meanwhile is recorded: the close repeats with fresh figures, once', async () => {
+    const { service, prisma } = makeUsage();
+    prisma.teamUsage.findMany.mockResolvedValue([row('t1', 10)]);
+    prisma.teamUsage.updateMany.mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+    prisma.teamUsage.findUnique.mockResolvedValueOnce(row('t1', 15));
+    await service.resetMonthlyCounters(now);
+    expect(prisma.teamUsage.updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ apiRequestsMonth: 15 }) }),
+    );
+    expect(prisma.usageRecord.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.usageRecord.createMany.mock.calls[0][0].data[0]).toMatchObject({ metric: 'api_requests', value: BigInt(15) });
+  });
+
+  it('closes each project in its own transaction, guarded the same way', async () => {
+    const { service, prisma, counters } = makeUsage({ counters: redisWith({ 'usage:api_requests:project:p1': '4' }) });
+    prisma.projectUsage.findMany.mockResolvedValue([
+      { ...row('t1', 20), projectId: 'p1' },
+      { ...row('t1', 1), projectId: 'p2' },
+    ]);
+    prisma.usageRecord.createMany.mockResolvedValueOnce({ count: 4 }).mockRejectedValueOnce(new Error('db down'));
+    await service.resetMonthlyCounters(now);
+    expect(prisma.projectUsage.updateMany).toHaveBeenCalledWith({
+      where: { projectId: 'p1', periodStart: { lt: monthStart }, apiRequestsMonth: 20, bandwidthMonth: BigInt(5) },
+      data: expect.objectContaining({ apiRequestsMonth: 0, periodStart: monthStart }),
+    });
+    expect(prisma.usageRecord.createMany.mock.calls[0][0].data[0]).toMatchObject({ projectId: 'p1', value: BigInt(24) });
+    expect(counters.incrby).toHaveBeenCalledWith('usage:api_requests:project:p1', -4);
+    expect(prisma.projectUsage.updateMany).not.toHaveBeenCalledWith(expect.objectContaining({ where: { periodStart: { lt: monthStart } } }));
   });
 
   it('catches up a missed reset, and does nothing when every row is current', async () => {
@@ -122,6 +194,16 @@ describe('UsageService counter flush', () => {
     await expect(service.recalculateTeamUsage('t1')).rejects.toThrow('db down');
     expect(counters.incrby).toHaveBeenCalledWith('usage:api_requests:t1', 40);
     expect(counters.incrby).toHaveBeenCalledWith('usage:bandwidth:t1', 1000);
+  });
+
+  it('puts a project counter back when its write fails', async () => {
+    const { service, prisma, counters } = makeUsage();
+    prisma.project.findMany.mockResolvedValue([{ id: 'p1', teamId: 't1' }]);
+    counters.getdel.mockResolvedValueOnce('3').mockResolvedValueOnce('200');
+    prisma.projectUsage.upsert.mockRejectedValue(new Error('db down'));
+    await expect(service.flushProjectCounters()).rejects.toThrow('db down');
+    expect(counters.incrby).toHaveBeenCalledWith('usage:api_requests:project:p1', 3);
+    expect(counters.incrby).toHaveBeenCalledWith('usage:bandwidth:project:p1', 200);
   });
 
   it('does not touch the counters again when the write succeeds', async () => {
