@@ -67,7 +67,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       },
       {
         feature: "Serverless functions",
-        basefyio: "No general-purpose function runtime documented; automation flows run trigger-and-action workflows on a job queue",
+        basefyio: "basefyio Functions: server-side TypeScript at /functions/v1/<name> with scheduled jobs and triggers (opened project by project); plus automation flows (trigger-and-action workflows)",
         // CHECKED 2026-11-26: functions guide: serverless TypeScript functions on a Deno-compatible runtime.
         competitor: "Edge Functions",
         competitorSource: "https://supabase.com/docs/guides/functions",
@@ -204,7 +204,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       },
       {
         feature: "Serverless functions",
-        basefyio: "Automation flows (trigger-and-action workflows); no general-purpose function runtime documented",
+        basefyio: "basefyio Functions: server-side TypeScript at /functions/v1/<name> with scheduled jobs and triggers (opened project by project); plus automation flows (trigger-and-action workflows)",
         competitor: "Cloud Functions for Firebase",
         competitorSource: "https://firebase.google.com/docs/functions",
       },
@@ -321,7 +321,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       },
       {
         feature: "Serverless functions",
-        basefyio: "Automation flows (trigger-and-action workflows); no general-purpose function runtime documented",
+        basefyio: "basefyio Functions: server-side TypeScript at /functions/v1/<name> with scheduled jobs and triggers (opened project by project); plus automation flows (trigger-and-action workflows)",
         // CHECKED 2026-11-26: "an extensive list of runtimes"; not all are available on Appwrite Cloud yet.
         competitor: "Appwrite Functions, with many runtimes",
         competitorSource: "https://appwrite.io/docs/products/functions",
