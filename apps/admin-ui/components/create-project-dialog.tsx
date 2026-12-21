@@ -62,6 +62,7 @@ import {
   type MysqlValidateResult,
   type MssqlValidateResult,
   type PocketbaseValidateResult,
+  type AppwriteValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -195,6 +196,19 @@ import {
   type PocketbaseForm,
 } from '@/lib/pocketbase-migration';
 import { PocketbaseConnectionForm } from '@/components/pocketbase-connection-form';
+import {
+  EMPTY_APPWRITE_FORM,
+  appwriteConnectionDisplay,
+  appwriteConnectionInput,
+  appwriteConnectionProblem,
+  appwriteConnectionSecrets,
+  appwriteImportBody,
+  appwritePlanLines,
+  appwriteResultLines,
+  appwriteValidationLines,
+  type AppwriteForm,
+} from '@/lib/appwrite-migration';
+import { AppwriteConnectionForm } from '@/components/appwrite-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
 import { CouchbaseLogo, FirestoreLogo, MongoDbLogo, MySqlLogo, PostgreSqlLogo } from '@/components/migration-source-logos';
 
@@ -221,7 +235,7 @@ interface CreateProjectDialogProps {
  * Sources that connect directly to another server. Supabase works today; the rest follow.
  * Document sources ('document') will get a reviewed mapping proposal between validation and start.
  */
-type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql' | 'mariadb' | 'mssql' | 'pocketbase';
+type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql' | 'mariadb' | 'mssql' | 'pocketbase' | 'appwrite';
 interface MigrationSource {
   id: MigrationSourceId;
   name: string;
@@ -236,7 +250,8 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
   // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB, MIGRATION_SOURCE_MYSQL,
-  // MIGRATION_SOURCE_COUCHBASE, MIGRATION_SOURCE_MSSQL, MIGRATION_SOURCE_POCKETBASE); until then
+  // MIGRATION_SOURCE_COUCHBASE, MIGRATION_SOURCE_MSSQL, MIGRATION_SOURCE_POCKETBASE,
+  // MIGRATION_SOURCE_APPWRITE); until then
   // each stays in the "soon" line.
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string, bucket and login: scopes and collections', kind: 'document', available: false },
@@ -245,6 +260,7 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'mariadb', name: 'MariaDB', hint: 'MariaDB, or the MySQL or MariaDB server behind phpMyAdmin: tables, keys and indexes', kind: 'relational', available: false },
   { id: 'mssql', name: 'SQL Server', hint: 'SQL Server 2016 or newer, or Azure SQL Database: tables, keys and indexes', kind: 'relational', available: false },
   { id: 'pocketbase', name: 'PocketBase', hint: 'Server URL and a superuser login: collections, relations and indexes', kind: 'relational', available: false },
+  { id: 'appwrite', name: 'Appwrite', hint: 'Endpoint, project ID and an API key: database collections, relationships and indexes', kind: 'relational', available: false },
 ];
 /** The source chosen when the screen opens. */
 const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
@@ -565,10 +581,11 @@ export function CreateProjectDialog({
   const isMysql = migrationSource === 'mysql' || migrationSource === 'mariadb';
   const isMssql = migrationSource === 'mssql';
   const isPocketbase = migrationSource === 'pocketbase';
+  const isAppwrite = migrationSource === 'appwrite';
   const isCouchbase = migrationSource === 'couchbase';
-  // A PostgreSQL, MySQL, SQL Server or PocketBase source is always a direct connection, so the schema copy (indexes, foreign keys)
+  // A PostgreSQL, MySQL, SQL Server, PocketBase or Appwrite source is always a direct connection, so the schema copy (indexes, foreign keys)
   // always applies.
-  const passwordGiven = isPostgres || isMysql || isMssql || isPocketbase || !!databasePassword.trim();
+  const passwordGiven = isPostgres || isMysql || isMssql || isPocketbase || isAppwrite || !!databasePassword.trim();
   // A sync copies rows only, so the choice does not apply to it.
   const schemaChoiceApplies = passwordGiven && reimportMode !== 'sync';
   const activeSchemaChoice = useMemo<SchemaObjectChoice>(
@@ -658,6 +675,13 @@ export function CreateProjectDialog({
   const [pocketbaseSource, setPocketbaseSource] = useState<PocketbaseValidateResult | null>(null);
   const pocketbaseTrustLoggedRef = useRef(false);
   const pocketbaseProblem = pocketbaseConnectionProblem(pocketbaseForm);
+  /** Whether the server offers Appwrite to this team; it is not selectable while this is false. */
+  const [appwriteAvailable, setAppwriteAvailable] = useState(false);
+  /** The Appwrite connection as typed: in memory only, never stored, cleared with the other source credentials. */
+  const [appwriteForm, setAppwriteForm] = useState<AppwriteForm>(EMPTY_APPWRITE_FORM);
+  const [appwriteSource, setAppwriteSource] = useState<AppwriteValidateResult | null>(null);
+  const appwriteTrustLoggedRef = useRef(false);
+  const appwriteProblem = appwriteConnectionProblem(appwriteForm);
   /** Whether the server offers Couchbase to this team; it is not selectable while this is false. */
   const [couchbaseAvailable, setCouchbaseAvailable] = useState(false);
   /** The Couchbase connection as typed: in memory only, never stored, cleared with the other source credentials. */
@@ -686,6 +710,7 @@ export function CreateProjectDialog({
     ...mysqlConnectionSecrets(mysqlForm),
     ...mssqlConnectionSecrets(mssqlForm),
     ...pocketbaseConnectionSecrets(pocketbaseForm),
+    ...appwriteConnectionSecrets(appwriteForm),
     ...couchbaseConnectionSecrets(couchbaseForm),
   ];
   const [importPercent, setImportPercent] = useState(0);
@@ -756,6 +781,7 @@ export function CreateProjectDialog({
     setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
     setMssqlForm((f) => ({ ...f, connectionString: '', password: '' }));
     setPocketbaseForm((f) => ({ ...f, password: '', token: '' }));
+    setAppwriteForm((f) => ({ ...f, apiKey: '' }));
     setCouchbaseForm((f) => ({ ...f, password: '' }));
     if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
@@ -818,6 +844,19 @@ export function CreateProjectDialog({
   function updatePocketbase(patch: Partial<PocketbaseForm>) {
     setPocketbaseForm((prev) => ({ ...prev, ...patch }));
     invalidatePocketbase();
+  }
+
+  /** The Appwrite connection changed (or the source type): the tested listing and the pick no longer describe it. */
+  function invalidateAppwrite() {
+    invalidateSource();
+    setAppwriteSource(null);
+    setSourceFailure('');
+  }
+
+  /** Edit the Appwrite connection; whatever was tested no longer applies. */
+  function updateAppwrite(patch: Partial<AppwriteForm>) {
+    setAppwriteForm((prev) => ({ ...prev, ...patch }));
+    invalidateAppwrite();
   }
 
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
@@ -890,6 +929,7 @@ export function CreateProjectDialog({
         setMysqlAvailable(r?.mysql === true);
         setMssqlAvailable(r?.mssql === true);
         setPocketbaseAvailable(r?.pocketbase === true);
+        setAppwriteAvailable(r?.appwrite === true);
         setCouchbaseAvailable(r?.couchbase === true);
       })
       .catch(() => {
@@ -900,6 +940,7 @@ export function CreateProjectDialog({
         setMysqlAvailable(false);
         setMssqlAvailable(false);
         setPocketbaseAvailable(false);
+        setAppwriteAvailable(false);
         setCouchbaseAvailable(false);
       });
     return () => {
@@ -912,6 +953,7 @@ export function CreateProjectDialog({
   const mysqlShown = mysqlAvailable && !reimportTarget;
   const mssqlShown = mssqlAvailable && !reimportTarget;
   const pocketbaseShown = pocketbaseAvailable && !reimportTarget;
+  const appwriteShown = appwriteAvailable && !reimportTarget;
   const couchbaseShown = couchbaseAvailable && !reimportTarget;
   useEffect(() => {
     if (view !== 'import') return;
@@ -922,11 +964,12 @@ export function CreateProjectDialog({
       (!mysqlShown && (migrationSource === 'mysql' || migrationSource === 'mariadb')) ||
       (!mssqlShown && migrationSource === 'mssql') ||
       (!pocketbaseShown && migrationSource === 'pocketbase') ||
+      (!appwriteShown && migrationSource === 'appwrite') ||
       (!couchbaseShown && migrationSource === 'couchbase')
     ) {
       setMigrationSource('supabase');
     }
-  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, mssqlShown, pocketbaseShown, couchbaseShown, migrationSource, view]);
+  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, mssqlShown, pocketbaseShown, appwriteShown, couchbaseShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -1109,7 +1152,9 @@ export function CreateProjectDialog({
                   ? mssqlResultLines(progress)
                   : isPocketbase
                     ? pocketbaseResultLines(progress)
-                    : resultLines(progress, { sync: reimportMode === 'sync' }),
+                    : isAppwrite
+                      ? appwriteResultLines(progress)
+                      : resultLines(progress, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -1179,6 +1224,9 @@ export function CreateProjectDialog({
     setPocketbaseForm(EMPTY_POCKETBASE_FORM);
     setPocketbaseSource(null);
     pocketbaseTrustLoggedRef.current = false;
+    setAppwriteForm(EMPTY_APPWRITE_FORM);
+    setAppwriteSource(null);
+    appwriteTrustLoggedRef.current = false;
     setCouchbaseForm(EMPTY_COUCHBASE_FORM);
     setCouchbaseSource(null);
     couchbaseTrustLoggedRef.current = false;
@@ -1402,6 +1450,39 @@ export function CreateProjectDialog({
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
       log(pocketbaseValidationLines(result));
+      toast.success(`Connected. Found ${result.tableCount} collection${result.tableCount === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+      setSourceFailure(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
+  async function handleValidateAppwrite() {
+    if (appwriteProblem) return;
+    const display = appwriteConnectionDisplay(appwriteForm);
+    setValidating(true);
+    invalidateAppwrite();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to Appwrite${display ? ` at ${display}` : ''}${appwriteForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+      },
+    ]);
+    try {
+      const result = await api.projects.validateAppwrite(appwriteConnectionInput(appwriteForm), targetTeamId);
+      setAppwriteSource(result);
+      setValidated(true);
+      setTableCount(result.tableCount);
+      setSourceTables(result.tables);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedTables(new Set(result.tables.map(tableKey)));
+      if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
+      log(appwriteValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} collection${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
       const message = redact(err?.message || 'Connection failed');
@@ -1661,6 +1742,10 @@ export function CreateProjectDialog({
     }
     if (isPocketbase) {
       await handleImportPocketbase();
+      return;
+    }
+    if (isAppwrite) {
+      await handleImportAppwrite();
       return;
     }
     if (isMongo) {
@@ -2323,6 +2408,111 @@ export function CreateProjectDialog({
     }
   }
 
+  /** Start an Appwrite run: the connection and the picked collections go to the shared import queue. */
+  async function handleImportAppwrite() {
+    setSourceFailure('');
+    if (!appwriteSource || appwriteProblem || !sourceTables || !selectionSummary) return;
+    const form = appwriteForm;
+    const tables = selectionForApi(sourceTables, selectedTables);
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = appwriteConnectionSecrets(form);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(
+      appwritePlanLines({
+        display: appwriteConnectionDisplay(form),
+        version: appwriteSource.version,
+        targetName: importName.trim(),
+        selection: selectionSummary,
+        tableTotal: sourceTables.length,
+        cuts,
+        trusted: form.trustCertificate,
+      }),
+    );
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromAppwrite(
+        appwriteImportBody(form, { teamId: targetTeamId, name: importName.trim(), tables, schemaChoice }),
+      );
+      // The job holds the connection (sealed); this dialog no longer needs its copy.
+      setAppwriteForm((f) => ({ ...f, apiKey: '' }));
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(appwriteResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0) {
+            toast.warning(
+              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              { duration: 8000 },
+            );
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from Appwrite`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setSourceFailure(message);
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setSourceFailure(message);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
     setSourceFailure('');
@@ -2747,6 +2937,17 @@ export function CreateProjectDialog({
           : targetName.length < 2
             ? 'Name the target project.'
             : '';
+  const appwriteBlocker = appwriteProblem
+    ? appwriteProblem
+    : validating
+      ? 'Testing the connection…'
+      : !appwriteSource
+        ? 'Test the connection first.'
+        : selectedTables.size === 0
+          ? 'Select at least one collection.'
+          : targetName.length < 2
+            ? 'Name the target project.'
+            : '';
   const mongoBlocker = mongoProblem
     ? mongoProblem
     : validating
@@ -2781,7 +2982,7 @@ export function CreateProjectDialog({
     () => (mongoSource ? summarizeProposal(mongoSource.proposal, mongoSource.collections, selectedUnits) : null),
     [mongoSource, selectedUnits],
   );
-  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMssql ? mssqlBlocker : isPocketbase ? pocketbaseBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMssql ? mssqlBlocker : isPocketbase ? pocketbaseBlocker : isAppwrite ? appwriteBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -2818,6 +3019,8 @@ export function CreateProjectDialog({
             ? { ...src, available: mssqlShown }
             : src.id === 'pocketbase'
               ? { ...src, available: pocketbaseShown }
+              : src.id === 'appwrite'
+                ? { ...src, available: appwriteShown }
             : src.id === 'couchbase'
               ? { ...src, available: couchbaseShown }
               : src,
@@ -3353,6 +3556,7 @@ export function CreateProjectDialog({
                                 if (src.id === 'mysql' || src.id === 'mariadb' || isMysql) invalidateMysql();
                                 if (src.id === 'mssql' || isMssql) invalidateMssql();
                                 if (src.id === 'pocketbase' || isPocketbase) invalidatePocketbase();
+                                if (src.id === 'appwrite' || isAppwrite) invalidateAppwrite();
                                 // The document sources share the collection pick and the approval.
                                 if (src.id === 'mongodb' || migrationSource === 'mongodb') {
                                   invalidateMongo();
@@ -4058,6 +4262,126 @@ export function CreateProjectDialog({
                           {pocketbaseSource && cutNotice}
 
                           {pocketbaseSource && sourceTables && (
+                            <MigrationSchemaOptions
+                              value={schemaChoice}
+                              onChange={setSchemaChoice}
+                              passwordGiven
+                              disabled={view !== 'import'}
+                            />
+                          )}
+                        </>
+                      ) : isAppwrite ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Copy the databases of an Appwrite project (Appwrite Cloud or self-hosted) into a new
+                            basefyio project. The source is only read; every collection becomes a table in the public
+                            schema. Users, storage and functions are not copied.
+                          </p>
+
+                          <AppwriteConnectionForm
+                            form={appwriteForm}
+                            onChange={updateAppwrite}
+                            onTrustChecked={() => {
+                              if (appwriteTrustLoggedRef.current) return;
+                              appwriteTrustLoggedRef.current = true;
+                              log([
+                                {
+                                  level: 'warn',
+                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                },
+                              ]);
+                            }}
+                          />
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!appwriteProblem || validating}
+                              title={appwriteProblem || undefined}
+                              onClick={handleValidateAppwrite}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : appwriteSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · test again
+                                </>
+                              ) : (
+                                'Test connection'
+                              )}
+                            </Button>
+                            {appwriteProblem && !validating && <p className="text-xs text-muted-foreground">{appwriteProblem}</p>}
+                          </div>
+
+                          {connectFailureHint(sourceFailure) && (
+                            <div
+                              className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
+                              data-testid="appwrite-connect-failure"
+                            >
+                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                            </div>
+                          )}
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {appwriteSource && (
+                            <div className="space-y-2" aria-live="polite">
+                              <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                                <p className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0 break-words">
+                                    Connection successful. <strong>{appwriteSource.version}</strong>
+                                    {appwriteSource.sizeBytes != null ? `, about ${formatBytes(appwriteSource.sizeBytes)} of documents` : ''},{' '}
+                                    <strong>{appwriteSource.tableCount}</strong> collection{appwriteSource.tableCount === 1 ? '' : 's'}.
+                                  </span>
+                                </p>
+                              </div>
+                              {appwriteSource.writeWarning && <SourceWarning>{appwriteSource.writeWarning}</SourceWarning>}
+                              {!appwriteSource.tls.verified && (
+                                <SourceWarning>
+                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                </SourceWarning>
+                              )}
+                              {appwriteSource.warnings.map((w, i) => (
+                                <SourceWarning key={i}>{w}</SourceWarning>
+                              ))}
+                              {appwriteSource.tooLarge && appwriteSource.sizeBytes != null && appwriteSource.maxSourceBytes != null && (
+                                <SourceWarning>
+                                  The data is about {formatBytes(appwriteSource.sizeBytes)}, above the limit of{' '}
+                                  {formatBytes(appwriteSource.maxSourceBytes)}. Pick fewer collections: Start checks the
+                                  picked collections against the limit.
+                                </SourceWarning>
+                              )}
+                            </div>
+                          )}
+
+                          {appwriteSource && sourceTables && (
+                            <MigrationTablePicker
+                              tables={sourceTables}
+                              selected={selectedTables}
+                              onChange={setSelectedTables}
+                              databaseName={appwriteSource.database}
+                              disabled={view !== 'import'}
+                              emptyText="This project has no collections to copy."
+                            />
+                          )}
+
+                          {appwriteSource && cutNotice}
+
+                          {appwriteSource && sourceTables && (
                             <MigrationSchemaOptions
                               value={schemaChoice}
                               onChange={setSchemaChoice}
@@ -5010,7 +5334,40 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
-                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMssql && !isPocketbase && !isMongo && !isCouchbase && (
+                    {view === 'import' && isAppwrite && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                          </li>
+                          {!appwriteSource || !selectionSummary ? (
+                            <li>Test the connection to see the collections, indexes and foreign keys that come across.</li>
+                          ) : (
+                            <li>
+                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
+                              {selectionSummary.rowsUnknown < selectionSummary.tables
+                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} documents`
+                                : ''}
+                              .
+                            </li>
+                          )}
+                          <li>Every collection becomes a table in the public schema; the document $id is its text primary key.</li>
+                          <li>Attribute types follow the Appwrite to PostgreSQL mapping; a relationship to one document becomes a foreign key when its collection comes across too.</li>
+                          {appwriteSource && appwriteSource.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {appwriteSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
+                              The console lists the reasons.
+                            </li>
+                          )}
+                          <li>Users, teams, storage buckets and files, functions, messaging and permissions are not part of an Appwrite migration.</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMssql && !isPocketbase && !isAppwrite && !isMongo && !isCouchbase && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -5144,7 +5501,7 @@ export function CreateProjectDialog({
                               </Badge>
                             )}
                           </div>
-                          ) : isPostgres || isMysql || isMssql || isPocketbase ? (
+                          ) : isPostgres || isMysql || isMssql || isPocketbase || isAppwrite ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />

@@ -108,6 +108,9 @@ import type {
   PocketbaseConnectionInput,
   PocketbaseValidateResult,
   PocketbaseImportRequest,
+  AppwriteConnectionInput,
+  AppwriteValidateResult,
+  AppwriteImportRequest,
   MongoConnectionInput,
   MongoValidateResult,
   MongoImportRequest,
@@ -1849,6 +1852,20 @@ export const api = {
     /** Start a PocketBase copy; status, events and cancel are the import-job routes. */
     importFromPocketbase(data: PocketbaseImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/pocketbase', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test an Appwrite project (the API key is held in memory only) and get the collections. */
+    validateAppwrite(input: AppwriteConnectionInput, teamId: string) {
+      return request<AppwriteValidateResult>('/projects/migrate/appwrite/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start an Appwrite copy; status, events and cancel are the import-job routes. */
+    importFromAppwrite(data: AppwriteImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/appwrite', {
         method: 'POST',
         body: JSON.stringify(data),
       });

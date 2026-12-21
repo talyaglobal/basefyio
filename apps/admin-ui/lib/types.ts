@@ -1804,6 +1804,8 @@ export interface MigrationSourcesAvailability {
   mssql?: boolean;
   /** Present (true) only while the PocketBase source is on. */
   pocketbase?: boolean;
+  /** Present (true) only while the Appwrite source is on. */
+  appwrite?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1966,6 +1968,34 @@ export interface PocketbaseConnectionInput {
 export type PocketbaseValidateResult = MssqlValidateResult;
 
 export interface PocketbaseImportRequest extends PocketbaseConnectionInput {
+  teamId: string;
+  name: string;
+  /** "public.name" keys; absent copies every listed collection. */
+  tables?: string[];
+  includeIndexes?: boolean;
+  includeForeignKeys?: boolean;
+}
+
+/* ─────────────────── Appwrite migration ─────────────────── */
+
+/** An Appwrite project: the https endpoint, the project ID, an API key with read scopes, and optionally one database. */
+export interface AppwriteConnectionInput {
+  endpoint: string;
+  projectId: string;
+  apiKey: string;
+  databaseId?: string;
+  trustCertificate?: boolean;
+  caCertificate?: string;
+}
+
+/**
+ * The answer of POST /projects/migrate/appwrite/validate: the SQL Server shape. `tables` are the collections (one
+ * table each in `public`); `user` is the project ID; `version` is e.g. "Appwrite 1.6.1"; `sizeBytes` is an estimate
+ * from a sample of documents.
+ */
+export type AppwriteValidateResult = MssqlValidateResult;
+
+export interface AppwriteImportRequest extends AppwriteConnectionInput {
   teamId: string;
   name: string;
   /** "public.name" keys; absent copies every listed collection. */
