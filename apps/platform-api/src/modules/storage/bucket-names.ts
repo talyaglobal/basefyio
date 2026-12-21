@@ -21,6 +21,8 @@
 
 /** Every bucket the platform itself owns. A new platform bucket must be added here. */
 export const PLATFORM_BUCKETS: readonly string[] = [
+  // "Download my data" archives of platform users, deleted after 7 days (account-export module).
+  'bf-platform-account-exports',
   'bf-platform-auto-backups',
   'bf-platform-avatars',
   'bf-platform-careers',

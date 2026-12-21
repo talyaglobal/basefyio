@@ -10,6 +10,7 @@ import { useDashboard } from '@/app/dashboard/layout';
 import { useTourPrefs } from '@/lib/tour-prefs';
 import type { UserProfile } from '@/lib/types';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { DownloadMyData } from '@/components/download-my-data';
 import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
 import { signOutThisTab } from '@/lib/sign-out';
 import { Button } from '@/components/ui/button';
@@ -937,6 +938,8 @@ export default function AccountPage() {
           </Button>
         </div>
       </div>
+
+      <DownloadMyData initialExportId={searchParams.get('export')} />
     </div>
   );
 }

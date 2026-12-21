@@ -19,6 +19,7 @@ import { MigrationModule } from './modules/migrations/migration.module';
 import { EmailModule } from './modules/email/email.module';
 import { AnnouncementMailModule } from './modules/announcement-mail/announcement-mail.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AccountExportModule } from './modules/account-export/account-export.module';
 import { TeamsModule } from './modules/teams/teams.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { FeaturesModule } from './modules/features/features.module';
@@ -130,6 +131,8 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     MigrationModule,
     EmailModule,
     AuthModule,
+    // "Download my data": a platform user's own account data as a ZIP (GDPR Art. 15/20).
+    AccountExportModule,
     // Product news digest mail; off unless ANNOUNCEMENT_MAIL_ENABLED and ANNOUNCEMENT_MAIL_MODE say otherwise.
     AnnouncementMailModule,
     TeamsModule,
