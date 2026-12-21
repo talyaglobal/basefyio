@@ -165,7 +165,7 @@ state and the API's `depends_on` waits for them at start.
 - `GET /api/v1/projects/:projectId/data-engine/health` (anon key) — `{ available, reachable }`
   for the document store behind the Data Engine.
 - `GET /api/rest/v1/embeddings/status` (anon key) — whether pgvector is enabled on a project
-  and how many vectors it holds.
+  and its vector width; the service key also gets how many vectors it holds, the provider and model.
 
 Source: `apps/platform-api/src/modules/health/health.controller.ts`, `metrics.controller.ts`,
 `metrics.service.ts`, `modules/email/email.service.ts` (deliverability states),
