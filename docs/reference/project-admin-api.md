@@ -1160,6 +1160,133 @@ time, whatever its source (409 otherwise). Connection checks and starts are limi
 PostgreSQL migration (429). The credentials are sealed in the job while it runs and cleared when it
 ends; they are never logged or stored with the project.
 
+### SQL Server migration
+
+Copy a SQL Server database into a new basefyio project: SQL Server 2016 or newer, Azure SQL Database and
+Azure SQL Managed Instance. The source is only read. Behind a feature flag (`MIGRATION_SOURCE_MSSQL`, off
+by default): while it is off both routes answer 404 (before the body is validated) and `GET
+/api/projects/migrate/sources` does not list `mssql`; while it is on the answer has `"mssql": true`. One
+database is copied; every table of every schema lands in the project's `public` schema under its own
+name, or as `<schema>_<table>` when another schema holds a table of the same name (`dbo` keeps the plain
+name). A name that still collides is listed in `notMigrated`.
+
+```json
+POST /api/projects/migrate/mssql/validate
+{ "teamId": "…", "connectionString": "Server=tcp:myserver.database.windows.net,1433;Initial Catalog=shop;User ID=reader;Password=…" }
+```
+
+`connectionString` may be an ADO.NET string (`Server=…;Database=…`, `Initial Catalog`, `User ID`/`UID`,
+`Password`/`PWD`, values in `{…}` when they hold `;`), a JDBC string
+(`[jdbc:]sqlserver://host:port;databaseName=…;user=…;password=…`) or a URL
+(`mssql://user:password@host:port/database`, also `sqlserver://`). Instead, give the separate fields
+`host`, `port` (default 1433), `database` (required), `user` and `password`; sending both forms is a 400.
+Only host, port, user, password and database are read from a string. Refused: a setting that turns
+encryption off or makes it optional (`Encrypt=False`, `Encrypt=Optional`, …), Windows and Microsoft Entra
+ID sign-in (`Integrated Security`, an `Authentication` other than `SqlPassword`; only SQL Server logins), named instances
+(`host\instance`: give the instance's port), named pipes and shared memory, failover partners and
+multi-subnet failover, and lists of hosts. `TrustServerCertificate` in a string is ignored; only the
+`trustCertificate` field turns verification off.
+
+The connection is always encrypted: the API dials the checked address and the TLS handshake (TLS 1.2,
+inside SQL Server's pre-login) completes before the login is sent; a server that does not offer
+encryption is refused before sign-in. The certificate is verified against the host name with the
+system's trust store; `caCertificate` (PEM, at most 16 KB) adds the server's CA, and
+`"trustCertificate": true` is the explicit opt-in for a self-signed server (still encrypted,
+`tls.verified: false`). The address rules are those of the PostgreSQL migration (public addresses only,
+the same refused ports, the name checked again on every connection). A server that redirects the
+connection to another host (Azure SQL's `Redirect` connection policy, read-only routing) is refused: use
+the `Proxy` connection policy, or connect to the host that answers. The session meters what the server
+sends (`MIGRATION_MSSQL_*` limits).
+
+The answer has the shape of the PostgreSQL one (`version` is for example `"SQL Server 2022 (16.0.4135)"`
+or `"Azure SQL Database"`); each table also has `source`, the `schema.table` it comes from. `canWrite` is
+true when the login holds INSERT, UPDATE, DELETE or ALTER permission on the database or on any of its
+tables, or is a member of `sysadmin`, `db_owner`, `db_datawriter` or `db_ddladmin`. It is a warning, not a refusal. A login that
+can only read is safer:
+
+```sql
+CREATE LOGIN basefyio_reader WITH PASSWORD = '…';        -- in master
+CREATE USER basefyio_reader FOR LOGIN basefyio_reader;  -- in your database
+ALTER ROLE db_datareader ADD MEMBER basefyio_reader;
+GRANT VIEW DEFINITION TO basefyio_reader;
+```
+
+`notMigrated` lists views, stored procedures and functions, triggers, CHECK constraints, sequences,
+synonyms, user-defined types and full-text indexes (their code is T-SQL), the first 200 of each by name.
+`warnings` names a database without SNAPSHOT isolation, memory-optimized tables, tables renamed to
+`schema_table`, and a trusted certificate. Errors are fixed messages, never the server's text; every
+failure before sign-in has the single connection-failure message and timing of the PostgreSQL migration.
+
+```json
+POST /api/projects/migrate/mssql
+{ "teamId": "…", "connectionString": "…", "name": "shop",
+  "tables": ["public.orders", "public.sales_customers"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.<name>`, the name a table lands under; at most 5000) defaults to every user table
+of the database. The options and the answer are those of the PostgreSQL migration.
+
+How the copy runs:
+
+- One snapshot: when the database allows SNAPSHOT isolation (`ALLOW_SNAPSHOT_ISOLATION ON`), the
+  catalogue and every table are read in one SNAPSHOT transaction on one connection. Otherwise each table
+  is read as it is at that moment with READ COMMITTED (row versions when `READ_COMMITTED_SNAPSHOT` is on,
+  shared locks when not), and `warnings` says so. The session runs with a low deadlock priority and a
+  lock timeout, so it gives way to the source's own work. A table whose copy fails ends that connection;
+  the tables after it are read on a new one, and the report says so.
+- The schema is written by basefyio from the catalogue (`sys.*` views), by the table below: columns,
+  `NOT NULL`, defaults, primary keys (IDENTITY becomes `GENERATED BY DEFAULT AS IDENTITY` with its seed
+  and increment), unique and ordinary B-tree indexes (descending keys and `INCLUDE` columns kept), then the
+  rows, then foreign keys with their `ON UPDATE` / `ON DELETE` actions; identities continue past the
+  source's last identity value.
+- Each table is one `SELECT` streamed into one `COPY … FROM STDIN` in the project, as the project's own
+  role: a table the project refuses is copied not at all, never half. Exact numbers, dates and times are
+  converted to text by the server, so no digit is lost. A value that cannot be carried exactly (a NUL
+  character, a lone UTF-16 surrogate) fails its table with that reason in `tables[].note`; a table the
+  source cannot read names only the SQL Server error number. The copy goes on.
+- Not migrated and listed: computed columns (copied as plain values), system versioning of temporal
+  tables (the period columns are copied), rowversion columns (copied as bytes), XML, spatial,
+  columnstore, filtered and disabled indexes, disabled foreign keys, and defaults PostgreSQL cannot read.
+  Text columns with a case-insensitive collation are counted once: in PostgreSQL their comparisons,
+  unique keys and sorting are case-sensitive.
+
+| SQL Server | PostgreSQL | Note |
+|---|---|---|
+| `bit` | `boolean` | |
+| `tinyint`, `smallint` | `smallint` | |
+| `int` | `integer` | |
+| `bigint` | `bigint` | |
+| `decimal(p,s)`, `numeric(p,s)` | `numeric(p,s)` | every digit kept; an IDENTITY `decimal(p,0)` up to 18 digits becomes `bigint` |
+| `money`, `smallmoney` | `numeric(19,4)`, `numeric(10,4)` | |
+| `float` | `double precision` | |
+| `real` | `real` | |
+| `char(n)`, `nchar(n)` | `char(n)` | |
+| `varchar(n)`, `nvarchar(n)` | `varchar(n)` | `(max)` becomes `text` |
+| `text`, `ntext` | `text` | |
+| `binary`, `varbinary`, `image` | `bytea` | |
+| `rowversion` (`timestamp`) | `bytea` | its values no longer change on update |
+| `date` | `date` | |
+| `datetime` | `timestamp(3)` | |
+| `smalldatetime` | `timestamp(0)` | |
+| `datetime2(p)` | `timestamp(p)` | at most 6 fraction digits: the seventh is dropped, not rounded |
+| `datetimeoffset(p)` | `timestamptz(p)` | the same instant; the offset is not kept |
+| `time(p)` | `time(p)` | at most 6 fraction digits |
+| `uniqueidentifier` | `uuid` | |
+| `xml` | `xml` | |
+| `json` | `jsonb` | |
+| `sql_variant` | `text` | with a warning |
+| `geography`, `geometry` | `text` | as WKT, with a warning |
+| `hierarchyid` | `text` | as its path (`/1/2/`), with a warning |
+| .NET (CLR) types | `bytea` | with a warning |
+| any other type | `text` | with a warning; never left out silently |
+
+Limits: the selected tables may hold at most the database size of the team's plan, and never more
+than `MIGRATION_MSSQL_MAX_SOURCE_BYTES` (default 50 GiB); the run holds to it as it streams. A source
+with more than 5000 tables is refused; a run is stopped after 8 hours; one migration runs per team at a
+time, whatever its source (409 otherwise). Connection checks and starts are limited as for the
+PostgreSQL migration (429). The credentials are sealed in the job while it runs and cleared when it
+ends; they are never logged or stored with the project.
+
 ### Couchbase migration
 
 Copy a Couchbase bucket (Couchbase Server 7.0 or newer, and Capella) into a new basefyio project. The
