@@ -1380,6 +1380,102 @@ team at a time, whatever its source (409 otherwise). Connection checks and start
 PostgreSQL migration (429). The login is sealed in the job while it runs and cleared when it ends; it is
 never logged or stored with the project.
 
+### Appwrite migration
+
+Copy the databases of an Appwrite project (Appwrite Cloud or self-hosted, 1.0 or newer) into a new basefyio
+project with a relational database (PostgreSQL). The source is only read. Behind a feature flag
+(`MIGRATION_SOURCE_APPWRITE`, off by default): while it is off both routes answer 404 (before the body is
+validated) and `GET /api/projects/migrate/sources` does not list `appwrite`; while it is on the answer has
+`"appwrite": true`. Every collection becomes a table in the project's `public` schema.
+
+```json
+POST /api/projects/migrate/appwrite/validate
+{ "teamId": "…", "endpoint": "https://fra.cloud.appwrite.io/v1", "projectId": "…", "apiKey": "…", "databaseId": "main" }
+```
+
+`endpoint` is the project's API endpoint (`https://` only, at most 512 characters, port 443 or 1024 to
+65535, no login, query or fragment; the trailing `/v1` may be left out). `projectId` and `databaseId` are
+Appwrite IDs (up to 36 of `a-z A-Z 0-9 . - _`). Without `databaseId` every database of the project is
+copied (at most 100). `apiKey` is an API key of the project; the migration needs the read scopes
+`databases.read`, `collections.read`, `attributes.read` and `documents.read` and nothing more. basefyio
+cannot read a key's scopes, so `canWrite` is always true and `writeWarning` asks for a read-only key.
+
+Every request goes through the migration's address checks (public addresses only, the name checked again
+on every request, the refused ports of the PostgreSQL migration) and verified TLS; `caCertificate` (PEM,
+at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the explicit opt-in for a
+self-signed server (`tls.verified: false`). Redirects are not followed. Only `GET` requests are sent:
+`/v1/health/version` without any key (Appwrite refuses an API key on that public route), then, with the
+project and the key in the `X-Appwrite-Project` and `X-Appwrite-Key` headers, the databases, their collections (with attributes and indexes; `/attributes` when the listing has none)
+and pages of documents. Answers are capped (`MIGRATION_APPWRITE_*` limits). Errors are fixed messages,
+never the server's text: "Appwrite refused the API key for this project.", "Appwrite has no project with
+this ID at this endpoint.", "The Appwrite project has no database with this ID.", and a missing scope
+names the scopes above; anything that is not an Appwrite answer reads as the single connection failure of
+the PostgreSQL migration.
+
+The answer has the shape of the SQL Server one. `version` is `"Appwrite 1.6.1"` (from
+`/v1/health/version`); `user` is the project ID; `database` is the database's name (its ID when the name
+is not a plain identifier), or the project ID when several databases are copied; `tables` are the
+collections, each with `source` (`database/collection name` when several databases are copied or the
+table is named by ID); `sizeBytes` and each table's `bytes` are estimates from a sample of 20 documents.
+Appwrite counts at most 5000 documents per collection: for a collection at that count `rows` and `bytes`
+are null and `warnings` says so. `notMigrated` lists permissions and the services that are not read.
+
+```json
+POST /api/projects/migrate/appwrite
+{ "teamId": "…", "endpoint": "https://fra.cloud.appwrite.io/v1", "projectId": "…", "apiKey": "…",
+  "name": "shop", "tables": ["public.posts", "public.authors"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.<table>`) defaults to every listed collection. The options and the answer are those
+of the PostgreSQL migration.
+
+How the copy runs:
+
+- Table names: the collection's name when it is a plain identifier (`[A-Za-z_][A-Za-z0-9_]*`), otherwise
+  its ID; with several databases, a name two databases share becomes `<databaseId>_<name>`.
+- The schema is written by basefyio from the attributes: the document `$id` as `id text PRIMARY KEY`,
+  `$createdAt` as `created_at` (`DEFAULT CURRENT_TIMESTAMP`) and `$updatedAt` as `updated_at` (an
+  attribute already named `id`, `created_at` or `updated_at` keeps that name, and the document field lands
+  in `"$id"`, `"$createdAt"` or `"$updatedAt"` instead), one column per available attribute, key and
+  unique indexes with their order, then the documents, then foreign keys for relationships to one document
+  whose collection is copied too. A relationship's `onDelete` (`cascade`, `restrict`, `setNull`) maps onto
+  the foreign key on the child side; the parent side's key is `ON DELETE SET NULL`. Required flags and
+  defaults are not carried. Full-text and spatial indexes, and attributes or indexes whose status is not
+  `available`, are listed in `notMigrated`.
+- Documents are read in pages of up to 250 with `cursorAfter` (JSON queries on Appwrite 1.5 and newer,
+  the older text form before), so none is read twice; a page that is too large is read again in smaller
+  pages. Related documents that Appwrite returns expanded are reduced to their `$id`. Each collection is
+  streamed into one `COPY … FROM STDIN` in the project. There is no single snapshot: a document written
+  during the copy may or may not come across, and a document deleted while it is the page cursor fails
+  that table.
+- 64-bit integers keep every digit. `$permissions`, `$sequence`, `$databaseId` and `$collectionId` are
+  not copied.
+- Not migrated: users and teams (Auth), storage buckets and files, functions, messaging, sites, and
+  collection and document permissions (add row-level security policies in basefyio).
+
+| Appwrite | PostgreSQL | Note |
+|---|---|---|
+| `$id` | `text PRIMARY KEY` (`id`) | |
+| `$createdAt`, `$updatedAt` | `timestamptz` (`created_at`, `updated_at`) | the refresh of `updated_at` on update is not migrated |
+| `string` (size n) | `varchar(n)` | `text` above 10485760 characters |
+| `string` with format `email`, `url`, `ip`, `enum` | `varchar(n)` | the enum's values are not enforced |
+| `integer` | `bigint` | |
+| `double` (float) | `double precision` | |
+| `boolean` | `boolean` | |
+| `datetime` | `timestamptz` | |
+| any of these as an array | the same type as an array (`varchar(n)[]`, `bigint[]`, …) | |
+| `relationship` to one document | `text` | foreign key when the related collection is copied too |
+| `relationship` to several documents | `text[]` | the document ids, without a foreign key |
+| `point`, `line`, `polygon` | `jsonb` | |
+| any other type | `jsonb` | with a warning |
+
+Limits: the selected collections may hold at most the database size of the team's plan, and never more
+than `MIGRATION_APPWRITE_MAX_SOURCE_BYTES` (default 50 GiB); the run holds to it as it streams. A project
+with more than 1000 collections is refused; a run is stopped after 8 hours; one migration runs per team at
+a time, whatever its source (409 otherwise). Connection checks and starts are limited as for the
+PostgreSQL migration (429). The API key is sealed in the job while it runs and cleared when it ends; it is
+never logged or stored with the project.
+
 ### Couchbase migration
 
 Copy a Couchbase bucket (Couchbase Server 7.0 or newer, and Capella) into a new basefyio project. The
