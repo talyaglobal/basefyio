@@ -87,7 +87,9 @@ describe('the source is only dialled at checked public addresses', () => {
   it('refuses the infrastructure ports even on a public address', async () => {
     const { dialer } = dialerAnswering({ 'db.example.com': ['93.184.216.34'] });
     for (const port of [2375, 2379, 6443, 10250, 22, 80]) {
-      const creds = credentialsFromInput({ host: 'db.example.com', port, user: 'u', password: PASSWORD, database: 'd' });
+      // The credential parser refuses these ports first (#630); build the credentials with an allowed port and
+      // override it so the dialer's own check stays covered.
+      const creds = { ...credentialsFromInput({ host: 'db.example.com', port: 5432, user: 'u', password: PASSWORD, database: 'd' }), port };
       await expect(PostgresSession.open(creds, dialer)).rejects.toMatchObject({ code: 'unreachable', message: POSTGRES_ERROR_MESSAGES.unreachable });
     }
     expect(connectSpy).not.toHaveBeenCalled();

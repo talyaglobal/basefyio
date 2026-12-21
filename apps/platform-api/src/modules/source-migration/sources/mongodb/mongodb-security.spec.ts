@@ -113,7 +113,10 @@ describe('seeds are checked before any socket opens', () => {
   it('refuses the infrastructure ports even on a public address', async () => {
     const { dialer } = dialerAnswering({ 'db.example.com': ['93.184.216.34'] });
     for (const port of [2375, 2379, 6443, 10250, 22, 80]) {
-      await expect(new MongoSource({ dns: noDns() }).open(creds(`mongodb://db.example.com:${port}/`), dialer)).rejects.toMatchObject({
+      // The credential parser refuses these ports first (#630); override the port after parsing so the dialer's own check stays covered.
+      const base = creds('mongodb://db.example.com:27017/');
+      const withPort = { ...base, hosts: base.hosts.map((h) => ({ ...h, port })) };
+      await expect(new MongoSource({ dns: noDns() }).open(withPort, dialer)).rejects.toMatchObject({
         code: 'unreachable',
         message: SOURCE_CONNECT_FAILED,
       });

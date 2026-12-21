@@ -84,7 +84,7 @@ describe('the source is only dialled at checked public addresses', () => {
   it('refuses the ports the dialer never dials', async () => {
     const dialer = new MssqlLoopbackDialer();
     for (const port of [22, 80, 445, 2375, 6443, 10250]) {
-      const err = await MssqlSession.open(creds(port), dialer).catch((e) => e);
+      const err = await MssqlSession.open({ ...creds(1433), port }, dialer).catch((e) => e);
       expect(err.message).toBe(SOURCE_CONNECT_FAILED);
     }
     expect(connectSpy).not.toHaveBeenCalled();
