@@ -213,7 +213,7 @@ import {
 } from '@/lib/appwrite-migration';
 import { AppwriteConnectionForm } from '@/components/appwrite-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
-import { CouchbaseLogo, FirestoreLogo, MongoDbLogo, MySqlLogo, PostgreSqlLogo } from '@/components/migration-source-logos';
+import { AppwriteLogo, CouchbaseLogo, FirestoreLogo, MariaDbLogo, MongoDbLogo, MySqlLogo, PocketBaseLogo, PostgreSqlLogo, SqlServerLogo } from '@/components/migration-source-logos';
 
 export interface ReimportTarget {
   projectId: string;
@@ -331,6 +331,24 @@ function inspectSupabaseKey(raw: string): {
     };
   } catch {
     return null;
+  }
+}
+
+/** The brand mark of a migration source, in the slot of a list row. */
+function MigrationSourceMark({ id }: { id: MigrationSourceId }) {
+  const cls = 'h-4 w-4 shrink-0';
+  switch (id) {
+    case 'supabase': return <SupabaseLogo className={cls} />;
+    case 'firestore': return <FirestoreLogo className={cls} />;
+    case 'postgresql': return <PostgreSqlLogo className={cls} />;
+    case 'mongodb': return <MongoDbLogo className={cls} />;
+    case 'mysql': return <MySqlLogo className={cls} />;
+    case 'mariadb': return <MariaDbLogo className={cls} />;
+    case 'mssql': return <SqlServerLogo className={cls} />;
+    case 'pocketbase': return <PocketBaseLogo className={cls} />;
+    case 'appwrite': return <AppwriteLogo className={cls} />;
+    case 'couchbase': return <CouchbaseLogo className={cls} />;
+    default: return <Database className={cls} aria-hidden />;
   }
 }
 
@@ -3558,62 +3576,44 @@ export function CreateProjectDialog({
                       <fieldset className="min-w-0 space-y-1.5">
                         <MigrationSteps state={{ connected: stepsConnected, picked: stepsPicked, ready: view === 'import' && !startBlocker }} />
                         <legend className="mb-1.5 mt-2 text-sm font-medium">Source type</legend>
-                        <div className="grid grid-cols-2 gap-1.5">
-                        {shownSources.filter((src) => src.available).map((src) => (
-                          <label
-                            key={src.id}
-                            title={src.hint}
-                            className="flex cursor-pointer items-center gap-2 rounded-md border border-border-strong bg-card px-2.5 py-1.5 text-left"
-                          >
-                            <input
-                              type="radio"
-                              name="migration-source"
-                              value={src.id}
-                              className="h-3.5 w-3.5 shrink-0 accent-primary"
-                              checked={src.id === migrationSource}
-                              onChange={() => {
-                                if (src.id === migrationSource) return;
+                        <Select
+                          value={migrationSource}
+                          onValueChange={(value) => {
+                            const next = value as MigrationSourceId;
+
+                                if (next === migrationSource) return;
                                 // The tested listing and the pick belong to one source; PostgreSQL has its own.
-                                if (src.id === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
-                                if (src.id === 'mysql' || src.id === 'mariadb' || isMysql) invalidateMysql();
-                                if (src.id === 'mssql' || isMssql) invalidateMssql();
-                                if (src.id === 'pocketbase' || isPocketbase) invalidatePocketbase();
-                                if (src.id === 'appwrite' || isAppwrite) invalidateAppwrite();
+                                if (next === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
+                                if (next === 'mysql' || next === 'mariadb' || isMysql) invalidateMysql();
+                                if (next === 'mssql' || isMssql) invalidateMssql();
+                                if (next === 'pocketbase' || isPocketbase) invalidatePocketbase();
+                                if (next === 'appwrite' || isAppwrite) invalidateAppwrite();
                                 // The document sources share the collection pick and the approval.
-                                if (src.id === 'mongodb' || migrationSource === 'mongodb') {
+                                if (next === 'mongodb' || migrationSource === 'mongodb') {
                                   invalidateMongo();
                                   invalidateFirestore();
                                 }
-                                if (src.id === 'couchbase' || migrationSource === 'couchbase') {
+                                if (next === 'couchbase' || migrationSource === 'couchbase') {
                                   invalidateCouchbase();
                                   invalidateFirestore();
                                 }
-                                setMigrationSource(src.id);
-                              }}
-                            />
-                            {src.id === 'supabase' ? (
-                              <SupabaseLogo className="h-4 w-4 shrink-0" />
-                            ) : src.id === 'firestore' ? (
-                              <FirestoreLogo className="h-4 w-4 shrink-0" />
-                            ) : src.id === 'postgresql' ? (
-                              <PostgreSqlLogo className="h-4 w-4 shrink-0" />
-                            ) : src.id === 'mongodb' ? (
-                              <MongoDbLogo className="h-4 w-4 shrink-0" />
-                            ) : src.id === 'mysql' ? (
-                              <MySqlLogo className="h-4 w-4 shrink-0" />
-                            ) : src.id === 'mariadb' ? (
-                              <Database className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                            ) : src.id === 'couchbase' ? (
-                              <CouchbaseLogo className="h-4 w-4 shrink-0" />
-                            ) : (
-                              <Database className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                            )}
-                            <span className="min-w-0 flex-1">
-                              <span className="text-sm font-medium">{src.name}</span>
-                            </span>
-                          </label>
-                        ))}
-                        </div>
+                                                            setMigrationSource(next);
+                          }}
+                        >
+                          <SelectTrigger id="migration-source" aria-label="Source type">
+                            <SelectValue placeholder="Choose a source" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {shownSources.filter((src) => src.available).map((src) => (
+                              <SelectItem key={src.id} value={src.id} title={src.hint}>
+                                <span className="flex items-center gap-2">
+                                  <MigrationSourceMark id={src.id} />
+                                  {src.name}
+                                </span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                         {shownSources.some((src) => !src.available) && (
                           <p className="text-xs text-muted-foreground">
                             More sources soon:{' '}
