@@ -162,7 +162,9 @@ d('PostgreSQL migration from one database into another', () => {
 
     await svc.start({ ...input(), name: 'app', tables: ['public.customers', 'public.orders', 'public.events'] }, 'user-1');
     const data = (queue.add.mock.calls[0] as unknown as [string, PostgresJobData])[1];
-    expect(data.source).not.toContain(input().password || 'never-there');
+    // The stored source is encrypted: it must not be plain text. (A substring check of the two-letter test
+    // password flaked: random ciphertext contains "pw" in about 1 run in 15.)
+    expect(data.source).toMatch(/^enc:v1:/);
     const job: any = {
       id: '1', name: POSTGRES_JOB_NAME, data,
       updateProgress: jest.fn(async () => undefined),
