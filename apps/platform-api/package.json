@@ -165,6 +165,9 @@
     },
     "@nestjs/cli": {
       "webpack": "^5.104.1"
+    },
+    "openai": {
+      "zod": "$zod"
     }
   }
 }
