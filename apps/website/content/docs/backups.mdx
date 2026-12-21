@@ -54,6 +54,10 @@ An off-site copy is a second copy of your backups in an S3-compatible bucket som
 
 Self-hosting: set `BACKUP_ENC_KEY`, `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY` and `BACKUP_S3_SECRET_KEY` on the API. The full variable list, bucket examples and how to decrypt a copy are in [docs/ops/backup-offsite-and-verification.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/backup-offsite-and-verification.md).
 
+## Is a backup encrypted?
+
+Each entry returned by `GET /api/projects/{id}/backups` has an `encrypted` flag. It is `true` when basefyio itself encrypted that backup file (AES-256-GCM) before storing it. That happens to nightly archives on servers where the operator has set a backup key and switched on local encryption; manual exports are always plain zip files you download, so `false` is normal for them. The flag does not describe encryption of the disk or object store underneath, and basefyio does not report on it. Off-site copies are a separate setting and are encrypted as described above.
+
 ## Restore verification
 
 A backup nobody has restored is a hope, so the platform restores one for you, as long as the restore check is switched on for the platform (see **SKIPPED** below). Every day at 05:00 UTC it picks the four projects that have gone longest without a check, restores each one's newest nightly archive into a throwaway database, compares the table row counts with the ones recorded when the backup was made, deletes the throwaway database and records the result. It rotates through projects, four per run, so every project with a recent backup is checked within days.

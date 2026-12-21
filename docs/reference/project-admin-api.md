@@ -1354,7 +1354,11 @@ then. The [CLI](./cli.md) wraps these routes as `basefyio backup create|status|d
 
 **Stored backups.** `GET …/backups` lists `{ objectKey, filename, size, lastModified, kind:
 "manual"|"auto", encrypted }`, newest first. Nightly backups (`auto`, 03:00 UTC, database, auth and
-configuration — not storage objects) are kept 14 days. Restore with
+configuration — not storage objects) are kept 14 days. `encrypted` says whether basefyio itself encrypted
+that object (AES-256-GCM, file name ending `.enc`): true only for nightly archives on a server that has
+both a backup key and local encryption switched on; manual exports are always plain zips, so `false`
+there is normal. It says nothing about disk or object-store encryption underneath, which basefyio does not
+report. The project's `GET …/backups/health` shows `localEncryption` for the server. Restore with
 
 ```json
 POST /api/projects/:id/backups/restore
