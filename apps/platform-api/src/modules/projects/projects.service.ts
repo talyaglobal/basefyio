@@ -1705,7 +1705,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   async update(
     id: string,
     userId: string,
-    data: { folderId?: string | null; tags?: string[]; name?: string; description?: string; base?: ProjectUpdateBase },
+    data: { folderId?: string | null; tags?: string[]; name?: string; description?: string; maxRowsPerTable?: number; base?: ProjectUpdateBase },
     precondition: UpdatePrecondition = {},
   ) {
     const project = await this.prisma.project.findFirst({
@@ -1755,6 +1755,11 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
 
     const updateData: any = {};
+    if (data.maxRowsPerTable !== undefined) {
+      // Same rule as PATCH /:id/max-rows: never accepted and then silently ignored (#627).
+      await this.assertRowLimitAllowed(project.teamId, Number(data.maxRowsPerTable));
+      updateData.maxRowsPerTable = Number(data.maxRowsPerTable);
+    }
     if (data.folderId !== undefined) {
       // A folder and its tags belong to one team; a project may only use its own team's (SEC-1218-17).
       if (data.folderId !== null) {
@@ -2738,14 +2743,17 @@ export class ProjectsService implements OnApplicationBootstrap {
     return { autoSleep: enabled };
   }
 
-  async setMaxRowsPerTable(projectId: string, userId: string, value: number) {
-    const project = await this.findOne(projectId, userId);
+  /**
+   * Checks a per-table row limit against the allowed sizes and the team's plan ceiling; throws a
+   * 400 for an unknown size and a 403 naming the plan limit for one above the ceiling (#627).
+   */
+  private async assertRowLimitAllowed(teamId: string, value: number): Promise<number> {
     const ALLOWED = [1000, 10000, 100000];
     if (!ALLOWED.includes(value)) {
       throw new BadRequestException('Page size must be 1,000, 10,000, or 100,000 rows');
     }
     const sub = await this.prisma.subscription.findUnique({
-      where: { teamId: project.teamId },
+      where: { teamId },
       include: { plan: true },
     });
     const planFeatures = (sub?.plan?.features ?? null) as Record<string, unknown> | null;
@@ -2753,11 +2761,18 @@ export class ProjectsService implements OnApplicationBootstrap {
       planFeatures && planFeatures.enterprise === true ? 'enterprise' : (sub?.plan?.name || 'free').toLowerCase();
     const ceiling = ProjectsService.ROW_LIMIT_CEILINGS[planName] ?? 1000;
     if (value > ceiling) {
+      const label = planName.charAt(0).toUpperCase() + planName.slice(1);
       throw new ForbiddenException(
-        `Your current plan allows up to ${ceiling.toLocaleString()} rows per page. ` +
-          `Upgrade your plan to raise this limit.`,
+        `${value.toLocaleString('en-US')} rows per page is above the ${label} plan limit of ` +
+          `${ceiling.toLocaleString('en-US')} rows per page. Upgrade your plan to raise this limit.`,
       );
     }
+    return ceiling;
+  }
+
+  async setMaxRowsPerTable(projectId: string, userId: string, value: number) {
+    const project = await this.findOne(projectId, userId);
+    const ceiling = await this.assertRowLimitAllowed(project.teamId, value);
     await this.prisma.project.update({
       where: { id: projectId },
       data: { maxRowsPerTable: value },

@@ -498,6 +498,8 @@ export class ProjectsController {
       tags?: string[];
       name?: string;
       description?: string;
+      /** Rows per page in the Data grid; limited by the plan (#627). */
+      maxRowsPerTable?: number;
       /** The form's loaded values; a sent field that changed since is refused with 409 (#73). */
       base?: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null };
       /** The project's `updatedAt` the client loaded; a newer one on the server is refused with 409 (#590). */
