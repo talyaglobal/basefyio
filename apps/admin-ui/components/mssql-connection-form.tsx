@@ -72,8 +72,8 @@ export function MssqlConnectionForm({
           />
           <p id="mssql-connection-hint" className="text-xs text-muted-foreground">
             An ADO.NET string (Server=...;Database=...), a JDBC sqlserver:// string or an mssql:// URL. Without a
-            database name in it, Test connection lists the databases on the server to pick one (one database per
-            migration). It carries the password, so it is masked, sent once over TLS and not saved. Encryption is always on;
+            database name in it, Test connection lists the databases on the server to pick one or several (one new
+            project each). It carries the password, so it is masked, sent once over TLS and not saved. Encryption is always on;
             SQL Server logins only, and give the port rather than an instance name.
           </p>
         </div>

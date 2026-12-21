@@ -64,6 +64,7 @@ describe('a list answer', () => {
       { name: 'c', sizeBytes: null },
     ]);
     expect(choice.picked).toBeNull();
+    expect(choice.pickedMany).toEqual([]);
     expect(choice.allowAll).toBe(false);
     expect(listChoice('postgres', list({ databases: [{ name: 'd', sizeBytes: 4, label: 'Orders' }] })).databases[0].label).toBe('Orders');
   });
@@ -73,7 +74,11 @@ describe('a list answer', () => {
       .map((l) => `${l.level}:${l.text}`)
       .join('\n');
     expect(text).toContain('success:Connected to reader@db.example.com: PostgreSQL 16.4');
-    expect(text).toContain('2+ databases on the server; pick one to migrate (one database per migration)');
+    expect(text).toContain('2+ databases on the server; pick one to migrate, or several (one new project each)');
+    // MongoDB and Couchbase need a proposal per database: one per migration.
+    expect(databaseListLines(list(), { product: 'MongoDB', source: 'mongodb' }).map((l) => l.text).join('\n')).toContain(
+      '2 databases on the server; pick one to migrate (one database per migration)',
+    );
     expect(text).toContain('warn:More than 200.');
     const empty = databaseListLines(list({ databases: [], user: undefined, version: undefined, tls: { verified: false } }), {
       product: 'Couchbase',
@@ -133,7 +138,10 @@ describe('the choice', () => {
   });
 
   it('has the field hints', () => {
-    expect(DATABASE_FIELD_HINT).toBe('Leave empty to list the databases on the server. Pick one database per migration.');
+    // PostgreSQL, MySQL and SQL Server: one database, or several into one new project each.
+    expect(DATABASE_FIELD_HINT).toBe(
+      'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.',
+    );
     expect(BUCKET_FIELD_HINT).toMatch(/buckets on the cluster/);
   });
 });

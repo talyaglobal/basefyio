@@ -4,8 +4,10 @@
  * Picking fills the database and tests again with it, so the tables or the proposal show as usual; "Change database"
  * goes back to the list (kept from the first answer, not asked again). Any edit of the connection drops the list.
  *
- * One database per migration: the list is a choice, never a run over several. Appwrite is the exception that keeps
- * its own default: without a database ID every database of the project is copied, and its list offers one instead.
+ * PostgreSQL, MySQL/MariaDB and SQL Server can also tick several databases: each becomes its own new project, and the
+ * dialog starts them one after the other (lib/migration-batch.ts). MongoDB and Couchbase need an approved proposal per
+ * database, so their list stays one choice. Appwrite keeps its own default: without a database ID every database of
+ * the project is copied, and its list offers one instead.
  */
 import type { ConsoleEntry } from './migration-console';
 import type { DatabaseListResult, ListedDatabase } from './types';
@@ -24,14 +26,25 @@ export interface DatabaseChoice {
   warnings: string[];
   /** The database picked from the list; null while the list waits for a choice (Appwrite: all databases). */
   picked: string | null;
+  /** The databases ticked for a run over several (PostgreSQL, MySQL, SQL Server); see lib/migration-batch.ts. */
+  pickedMany: string[];
   /** Appwrite: "All databases" is a choice of its own (the default). */
   allowAll: boolean;
 }
 
-export const DATABASE_FIELD_HINT = 'Leave empty to list the databases on the server. Pick one database per migration.';
+/** The database field of PostgreSQL, MySQL/MariaDB and SQL Server: several databases can be ticked, one new project each. */
+export const DATABASE_FIELD_HINT =
+  'Leave empty to list the databases on the server. Pick one database, or several: each becomes its own new project.';
 export const BUCKET_FIELD_HINT = 'Leave empty to list the buckets on the cluster. Pick one bucket per migration.';
 export const APPWRITE_DATABASE_HINT =
   'Leave empty to copy every database of the project; after Test connection you can pick one of them instead.';
+
+/** The sources whose list can tick several databases: their default copy is every table, with nothing to approve. */
+export type BatchSource = 'postgres' | 'mysql' | 'mssql';
+
+export function supportsBatch(source: DatabaseListSource): source is BatchSource {
+  return source === 'postgres' || source === 'mysql' || source === 'mssql';
+}
 
 /** The start blocker while a list waits for a choice. */
 export function chooseDatabaseBlocker(source: DatabaseListSource): string {
@@ -83,6 +96,7 @@ export function listChoice(source: DatabaseListSource, result: DatabaseListResul
     databaseLimit: limit,
     warnings: Array.isArray(result.warnings) ? result.warnings.filter((w) => typeof w === 'string') : [],
     picked: null,
+    pickedMany: [],
     allowAll: false,
   };
 }
@@ -102,6 +116,7 @@ export function appwriteChoice(result: { host?: string; databases?: ListedDataba
     databaseLimit: DEFAULT_LIMIT,
     warnings: [],
     picked: null,
+    pickedMany: [],
     allowAll: true,
   };
 }
@@ -117,7 +132,7 @@ export function pickDatabase(choice: DatabaseChoice, name: string | null): Datab
   return choice.databases.some((d) => d.name === name) ? { ...choice, picked: name } : choice;
 }
 
-/** "Change database": back to the list, the same entries, nothing picked. */
+/** "Change database": back to the list, the same entries, nothing picked (the ticks of a run over several stay). */
 export function changeDatabase(choice: DatabaseChoice): DatabaseChoice {
   return { ...choice, picked: null };
 }
@@ -148,7 +163,12 @@ export function databaseListLines(result: DatabaseListResult, opts: { product: s
       : { level: 'warn', text: 'The connection is encrypted, but the server certificate was not verified (trusted by your choice)' },
     count === 0
       ? { level: 'warn', text: `This login can see no ${noun}s on the server. Type the ${noun} name instead.` }
-      : { level: 'info', text: `${count}${result.moreDatabases ? '+' : ''} ${noun}${count === 1 ? '' : 's'} on the server; pick one to migrate (one ${noun} per migration)` },
+      : {
+          level: 'info',
+          text: `${count}${result.moreDatabases ? '+' : ''} ${noun}${count === 1 ? '' : 's'} on the server; ${
+            supportsBatch(opts.source) ? 'pick one to migrate, or several (one new project each)' : `pick one to migrate (one ${noun} per migration)`
+          }`,
+        },
   ];
   for (const w of Array.isArray(result.warnings) ? result.warnings : []) out.push({ level: 'warn', text: w });
   return out;

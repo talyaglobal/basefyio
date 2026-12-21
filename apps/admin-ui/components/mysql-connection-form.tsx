@@ -72,7 +72,7 @@ export function MysqlConnectionForm({
           />
           <p id="mysql-connection-hint" className="text-xs text-muted-foreground">
             A mysql:// or mariadb:// string. Without a database name in it, Test connection lists the databases on the
-            server to pick one (one database per migration). It carries the password, so it is masked, sent once over TLS
+            server to pick one or several (one new project each). It carries the password, so it is masked, sent once over TLS
             and not saved. Percent-encode special characters in the password.
           </p>
         </div>

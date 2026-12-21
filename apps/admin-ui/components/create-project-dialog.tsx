@@ -75,7 +75,25 @@ import { projectLimitReached, resolvePlanLimits, type PlanLimits } from '@/lib/p
 import { MigrationPanes } from '@/components/migration-panes';
 import { MigrationConsoleLog } from '@/components/migration-console-log';
 import { MigrationTablePicker } from '@/components/migration-table-picker';
-import { MigrationDatabaseList } from '@/components/migration-database-list';
+import { MigrationDatabaseList, type MultiPick } from '@/components/migration-database-list';
+import { MigrationBatchPlan, MigrationBatchProgress } from '@/components/migration-batch-progress';
+import {
+  batchCounts,
+  batchDatabases,
+  batchEstimate,
+  batchProgressText,
+  batchPickBlocker,
+  batchProjectNames,
+  interruptibleSleep,
+  newBatch,
+  runMigrationBatch,
+  setPickedMany,
+  supportsBatch,
+  togglePicked,
+  type BatchJobEnd,
+  type BatchSource,
+  type BatchState,
+} from '@/lib/migration-batch';
 import {
   appwriteChoice,
   awaitingDatabase,
@@ -731,6 +749,23 @@ export function CreateProjectDialog({
    * its source; any edit of that source's connection drops it.
    */
   const [dbChoice, setDbChoice] = useState<DatabaseChoice | null>(null);
+  /** A run over several databases (lib/migration-batch.ts): null for a single migration. */
+  const [batch, setBatch] = useState<BatchState | null>(null);
+  /** Set when the person stops the run (or closes the dialog during it): no further database is started. */
+  const batchStopRef = useRef(false);
+  /** Ends the wait on the job being followed when the run is stopped. */
+  const batchFollowEndRef = useRef<((end: BatchJobEnd) => void) | null>(null);
+  const batchRunning = !!batch && !batch.finished;
+  // The next database of a run over several starts from this page: leaving it would leave the rest unstarted.
+  useEffect(() => {
+    if (!batchRunning) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [batchRunning]);
   const [proposalApproved, setProposalApproved] = useState(false);
   /** The last run failed: the start control reads "Retry". */
   const [lastRunFailed, setLastRunFailed] = useState(false);
@@ -1240,6 +1275,8 @@ export function CreateProjectDialog({
   ]);
 
   function resetState() {
+    setBatch(null);
+    batchStopRef.current = false;
     setView('db-type');
     setDatabaseType(null);
     setAdvisorTemplate(null);
@@ -1391,7 +1428,7 @@ export function CreateProjectDialog({
     const n = result.databases.length;
     const noun = source === 'couchbase' ? 'bucket' : 'database';
     if (n === 0) toast.warning(`Connected, but this login can see no ${noun}s.`);
-    else toast.success(`Connected. Pick one of ${n}${result.moreDatabases ? '+' : ''} ${noun}${n === 1 ? '' : 's'}.`);
+    else toast.success(`Connected. Pick ${supportsBatch(source) && n > 1 ? 'one or more' : 'one'} of ${n}${result.moreDatabases ? '+' : ''} ${noun}${n === 1 ? '' : 's'}.`);
   }
 
   /** A database picked from the list: it fills the form and the connection is tested again for it. */
@@ -1465,6 +1502,24 @@ export function CreateProjectDialog({
       case 'appwrite':
         break;
     }
+  }
+
+  /** Tick or untick databases of a list that can run several (PostgreSQL, MySQL, SQL Server). */
+  function tickSourceDatabases(names: string[], on: boolean) {
+    if (!dbChoice) return;
+    const next = names.length === 1 ? togglePicked(dbChoice, names[0], on) : setPickedMany(dbChoice, names, on);
+    setDbChoice(next);
+    // Two or more: the name field becomes an optional prefix, so a name filled in from an earlier pick goes.
+    if (next.pickedMany.length >= 2 && !importNameManual) setImportName('');
+  }
+
+  /** The list's checkboxes for a source that can run several databases. */
+  function multiPick(source: BatchSource): MultiPick {
+    return {
+      onToggle: (name, on) => tickSourceDatabases([name], on),
+      onSetMany: (names, on) => tickSourceDatabases(names, on),
+      onContinue: (name) => pickSourceDatabase(source, name),
+    };
   }
 
   async function handleValidatePostgres(formArg?: PostgresForm) {
@@ -1751,6 +1806,11 @@ export function CreateProjectDialog({
 
   async function handleOpenChange(isOpen: boolean) {
     if (!isOpen) {
+      // A run over several databases is driven from this window: it closes once the run ends or is stopped.
+      if (batchRunning) {
+        toast.info('Stop the migrations first, or wait until the last database ends.');
+        return;
+      }
       if (view === 'importing') {
         dismissedDuringImportRef.current = true;
         eventSourceRef.current?.close();
@@ -1890,6 +1950,10 @@ export function CreateProjectDialog({
   async function handleImport(e: React.FormEvent) {
     e.preventDefault();
     if (!canStart) return;
+    if (batchSource && batchDbs) {
+      await handleImportBatch(batchSource, batchDbs.map((d) => d.name), batchNames);
+      return;
+    }
     if (migrationSource === 'firestore') {
       await handleImportFirestore();
       return;
@@ -2056,6 +2120,148 @@ export function CreateProjectDialog({
       setLastRunFailed(true);
       setView('import');
     }
+  }
+
+  /**
+   * Start a run over several databases (lib/migration-batch.ts): one new project per database, every table, started
+   * one after the other from this window because the server runs one migration per team at a time. Each database is
+   * tested with its name, started, and followed until its job ends; a failure is recorded and the next one starts.
+   */
+  async function handleImportBatch(source: BatchSource, databases: string[], projectNames: string[]) {
+    // The run keeps its own copy of the connection; the dialog's copy is cleared now, the run's when it ends.
+    const pg = pgForm;
+    const my = mysqlForm;
+    const ms = mssqlForm;
+    const choice = schemaChoice;
+    const teamId = targetTeamId;
+    const product = source === 'postgres' ? 'PostgreSQL' : source === 'mssql' ? 'SQL Server' : migrationSource === 'mariadb' ? 'MariaDB' : 'MySQL';
+    const secrets = source === 'postgres' ? connectionSecrets(pg) : source === 'mysql' ? mysqlConnectionSecrets(my) : mssqlConnectionSecrets(ms);
+    clearSourceSecrets();
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = secrets;
+    batchStopRef.current = false;
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    setSourceFailure('');
+    setLastRunFailed(false);
+    setImportResult(null);
+    setImportProjectId(null);
+    setImportProjectName('');
+    const initial = newBatch(databases, projectNames);
+    setBatch(initial);
+    setView('importing');
+    log([
+      { level: 'step', text: 'Plan' },
+      {
+        level: 'info',
+        text: `${databases.length} ${product} databases, every table of each, into ${databases.length} new projects, one after the other`,
+      },
+      ...databases.map((d, i): ConsoleEntry => ({ level: 'info', text: `${d} → new project "${projectNames[i]}"` })),
+    ]);
+
+    let projectId = '';
+    const resultLinesOf = (p: ImportProgressData) =>
+      source === 'postgres' ? postgresResultLines(p) : source === 'mysql' ? mysqlResultLines(p) : mssqlResultLines(p);
+
+    const final = await runMigrationBatch(initial, {
+      validate: async (database) => {
+        log([{ level: 'step', text: `Database ${database}` }, { level: 'info', text: `Testing the connection to ${database}` }]);
+        const r =
+          source === 'postgres'
+            ? await api.projects.validatePostgres(connectionInput({ ...pg, database }), teamId)
+            : source === 'mysql'
+              ? await api.projects.validateMysql(mysqlConnectionInput({ ...my, database }), teamId)
+              : await api.projects.validateMssql(mssqlConnectionInput({ ...ms, database }), teamId);
+        if (isDatabaseList(r)) throw new Error('The server listed its databases instead of testing this one.');
+        log([{ level: 'success', text: `Connected to ${database}: ${r.tableCount} table${r.tableCount === 1 ? '' : 's'}` }]);
+        return { tables: r.tableCount };
+      },
+      start: async (database, name) => {
+        const opts = { teamId, name, schemaChoice: choice };
+        const result =
+          source === 'postgres'
+            ? await api.projects.importFromPostgres(importBody({ ...pg, database }, opts))
+            : source === 'mysql'
+              ? await api.projects.importFromMysql(mysqlImportBody({ ...my, database }, opts))
+              : await api.projects.importFromMssql(mssqlImportBody({ ...ms, database }, opts));
+        projectId = result.project.id;
+        log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+        startTracking(result.jobId, result.project.name, onCreated, Date.now(), result.project.id);
+        setModalShowingImport(true);
+        return { jobId: result.jobId, projectId: result.project.id, projectName: result.project.name };
+      },
+      follow: (jobId, _index, onPercent) =>
+        new Promise<BatchJobEnd>((resolve) => {
+          progressCursorRef.current = null;
+          let settled = false;
+          const end = (e: BatchJobEnd) => {
+            if (settled) return;
+            settled = true;
+            batchFollowEndRef.current = null;
+            eventSourceRef.current?.close();
+            eventSourceRef.current = null;
+            resolve(e);
+          };
+          batchFollowEndRef.current = end;
+          eventSourceRef.current = api.projects.streamImportProgress(jobId, {
+            onState: (state) => {
+              const line = queueStateLine(state);
+              if (line) log([line]);
+            },
+            onProgress: (data) => {
+              onPercent(data.percent || 0);
+              logProgress(data);
+            },
+            onCompleted: (data) => {
+              const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+              const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+              if (projectId) {
+                try {
+                  saveProjectSupabaseImportLog(projectId, progress);
+                } catch {}
+              }
+              log(resultLinesOf(progress));
+              onCreated();
+              end({ kind: 'completed', issues: progress.warnings.length + progress.database.failedTables.length });
+            },
+            onFailed: (error) => {
+              const message = redact(error);
+              logProgress({ step: 'failed', detail: '', error: message });
+              // A job that ends because the person stopped the run was cancelled, not failed.
+              end(batchStopRef.current ? { kind: 'stopped' } : { kind: 'failed', error: message });
+            },
+            // A 4xx ends the stream for good (drops and 5xx reconnect): the run cannot see this job end, so it moves on.
+            onError: (err: Error & { status?: number }) => {
+              if (err.status && err.status >= 400 && err.status < 500) {
+                end({ kind: 'failed', error: `The progress of this migration could not be followed (${err.status}). Open its project to check it.` });
+              }
+            },
+          });
+          // Stopped while the start was on its way: that job is cancelled too (its new project is deleted).
+          if (batchStopRef.current) {
+            void api.projects.cancelImport(jobId).catch(() => undefined);
+            end({ kind: 'stopped' });
+          }
+        }),
+      onChange: setBatch,
+      stopped: () => batchStopRef.current,
+      sleep: (ms) => interruptibleSleep(ms, () => batchStopRef.current),
+      redact,
+    });
+
+    clearSourceSecrets();
+    const c = batchCounts(final);
+    log([
+      { level: 'step', text: 'Summary' },
+      {
+        level: c.failed || c.cancelled ? 'warn' : 'success',
+        text: `${c.done} of ${c.total} databases migrated${c.failed ? `, ${c.failed} failed` : ''}${c.cancelled ? `, ${c.cancelled} not run` : ''}`,
+      },
+    ]);
+    if (c.failed || c.cancelled) toast.warning(`${c.done} of ${c.total} databases migrated. The list shows the rest.`, { duration: 8000 });
+    else toast.success(`${c.total} databases migrated, each into its own project`);
+    onCreated();
+    setView('result');
   }
 
   /** Start a Firestore run: the approved proposal and the key file go to the shared import queue. */
@@ -2888,6 +3094,34 @@ export function CreateProjectDialog({
   }
 
   async function handleCancelRun() {
+    if (batchRunning) {
+      if (
+        !(await confirmDialog({
+          title: 'Stop the migrations',
+          description:
+            'Stop now? The database being migrated is cancelled and its new project deleted. Databases already migrated keep their projects; the rest are not started.',
+          confirmText: 'Yes, stop',
+          cancelText: 'Keep running',
+          destructive: true,
+        }))
+      )
+        return;
+      batchStopRef.current = true;
+      const current = batch?.items.find((it) => it.status === 'running' && it.jobId);
+      if (current?.jobId) {
+        setCancelling(true);
+        try {
+          await api.projects.cancelImport(current.jobId);
+        } catch {
+          log([{ level: 'error', text: 'The cancel request failed; the running migration may go on' }]);
+        } finally {
+          setCancelling(false);
+        }
+      }
+      // The run records the stop and shows what was migrated.
+      batchFollowEndRef.current?.({ kind: 'stopped' });
+      return;
+    }
     if (
       !(await confirmDialog({
         title: reimportJobRef.current ? 'Cancel re-import' : 'Cancel migration',
@@ -2979,6 +3213,15 @@ export function CreateProjectDialog({
   }, [open, view, targetTeamId]);
 
   function handleResultDone() {
+    if (batch) {
+      // A run over several databases: the projects page lists every new project.
+      setModalShowingImport(false);
+      resetState();
+      onCreated();
+      onOpenChange(false);
+      router.push('/dashboard/projects');
+      return;
+    }
     const targetId = importProjectId || activeImport?.projectId || null;
     const result = importResult;
 
@@ -3041,6 +3284,12 @@ export function CreateProjectDialog({
   }, [cutsKey, view]);
 
   const targetName = (reimportTarget?.projectName ?? importName).trim();
+  // A run over several databases: two or more ticked in the list of PostgreSQL, MySQL/MariaDB or SQL Server.
+  const batchSource: BatchSource | null = reimportTarget ? null : isPostgres ? 'postgres' : isMysql ? 'mysql' : isMssql ? 'mssql' : null;
+  const batchDbs = batchSource && view === 'import' ? batchDatabases(dbChoice, batchSource) : null;
+  /** The name field is an optional prefix for a run over several: `<prefix>-<database>`, or the database name. */
+  const batchPrefix = importNameManual ? importName.trim() : '';
+  const batchNames = batchDbs ? batchProjectNames(batchPrefix, batchDbs.map((d) => d.name), teamProjects.map((p) => p.name)) : [];
   const firestoreSummary = useMemo(
     () =>
       firestoreSource ? summarizeProposal(firestoreSource.proposal, firestoreSource.collections, selectedUnits) : null,
@@ -3064,7 +3313,7 @@ export function CreateProjectDialog({
     : validating
       ? 'Testing the connection…'
       : awaitingDatabase(dbChoice, 'postgres')
-        ? chooseDatabaseBlocker('postgres')
+        ? batchPickBlocker(choiceFor(dbChoice, 'postgres')!, batchPrefix)
         : !pgSource
           ? 'Test the connection first.'
           : selectedTables.size === 0
@@ -3077,7 +3326,7 @@ export function CreateProjectDialog({
     : validating
       ? 'Testing the connection…'
       : awaitingDatabase(dbChoice, 'mysql')
-        ? chooseDatabaseBlocker('mysql')
+        ? batchPickBlocker(choiceFor(dbChoice, 'mysql')!, batchPrefix)
         : !mysqlSource
           ? 'Test the connection first.'
           : selectedTables.size === 0
@@ -3090,7 +3339,7 @@ export function CreateProjectDialog({
     : validating
       ? 'Testing the connection…'
       : awaitingDatabase(dbChoice, 'mssql')
-        ? chooseDatabaseBlocker('mssql')
+        ? batchPickBlocker(choiceFor(dbChoice, 'mssql')!, batchPrefix)
         : !mssqlSource
           ? 'Test the connection first.'
           : selectedTables.size === 0
@@ -3175,7 +3424,21 @@ export function CreateProjectDialog({
   const canStart = view === 'import' && !startBlocker;
   // The picked data: how much, how big, and about how long, shown before Start.
   const documentSummary = migrationSource === 'firestore' ? firestoreSummary : isMongo ? mongoSummary : isCouchbase ? couchbaseSummary : null;
-  const pickedEstimate: { count: string; bytes: number | null; seconds: number | null } | null = documentSummary
+  const batchSize = batchDbs ? batchEstimate(batchDbs) : null;
+  // In place of the table pick while two or more databases are ticked: what the run creates, and the schema choice.
+  const batchPlan = batchDbs ? (
+    <>
+      <MigrationBatchPlan databases={batchDbs} projectNames={batchNames} />
+      <MigrationSchemaOptions value={schemaChoice} onChange={setSchemaChoice} passwordGiven disabled={view !== 'import'} />
+    </>
+  ) : null;
+  const pickedEstimate: { count: string; bytes: number | null; seconds: number | null } | null = batchDbs && batchSize
+    ? {
+        count: `${batchDbs.length} databases`,
+        bytes: batchSize.unknown === 0 && batchSize.bytes > 0 ? batchSize.bytes : null,
+        seconds: batchSize.unknown === 0 && batchSize.seconds > 0 ? batchSize.seconds : null,
+      }
+    : documentSummary
     ? {
         count: `${documentSummary.collections} collection${documentSummary.collections === 1 ? '' : 's'}`,
         bytes: documentSummary.bytes,
@@ -3190,8 +3453,10 @@ export function CreateProjectDialog({
       : null;
   const stepsConnected =
     migrationSource === 'supabase' ? validated : !!(firestoreSource && migrationSource === 'firestore') || !!(pgSource && isPostgres) || !!(mysqlSource && isMysql) || !!(mssqlSource && isMssql) || !!(pocketbaseSource && isPocketbase) || !!(appwriteSource && isAppwrite) || !!(mongoSource && isMongo) || !!(couchbaseSource && isCouchbase);
-  const stepsPicked = documentSummary ? documentSummary.collections > 0 : sourceTables ? selectedTables.size > 0 : stepsConnected;
-  const startLabel = lastRunFailed
+  const stepsPicked = batchDbs ? true : documentSummary ? documentSummary.collections > 0 : sourceTables ? selectedTables.size > 0 : stepsConnected;
+  const startLabel = batchDbs
+    ? `Start ${batchDbs.length} migrations`
+    : lastRunFailed
     ? 'Retry'
     : reimportMode === 'sync'
       ? 'Start sync'
@@ -3656,13 +3921,19 @@ export function CreateProjectDialog({
                   </Button>
                 )}
                 {view === 'result' &&
-                  (importResultHasIssues ? (
+                  ((batch ? batchCounts(batch).done < batch.items.length : importResultHasIssues) ? (
                     <AlertTriangle className="h-5 w-5 text-warning-text" aria-hidden />
                   ) : (
                     <CheckCircle2 className="h-5 w-5 text-success-text" aria-hidden />
                   ))}
                 <DialogTitle>
-                  {view === 'result'
+                  {batch && view === 'result'
+                    ? batchCounts(batch).done < batch.items.length
+                      ? 'Migrations finished with failures'
+                      : 'Migrations complete'
+                    : batch && view === 'importing'
+                      ? `Migrating ${batch.items.length} databases`
+                    : view === 'result'
                     ? importResultHasIssues
                       ? `${runNoun} finished with issues`
                       : `${runNoun} complete`
@@ -3680,7 +3951,11 @@ export function CreateProjectDialog({
                 </DialogTitle>
               </div>
               <DialogDescription>
-                {view === 'result' ? (
+                {batch && view === 'result' ? (
+                  `${batchCounts(batch).done} of ${batch.items.length} databases migrated, each into its own new project. The list links to them and says why any did not finish.`
+                ) : batch && view === 'importing' ? (
+                  'One database at a time, each into its own new project. Every step is written to the console. Keep this window open until the last one ends.'
+                ) : view === 'result' ? (
                   <>
                     Project &ldquo;{importProjectName}&rdquo;{' '}
                     {importResultHasIssues
@@ -3706,7 +3981,7 @@ export function CreateProjectDialog({
                 )}
               </DialogDescription>
             </DialogHeader>
-            {view === 'importing' && (
+            {view === 'importing' && !batch && (
               <Button
                 aria-label="Minimize"
                 title="Minimize: the migration keeps running"
@@ -3831,7 +4106,7 @@ export function CreateProjectDialog({
                               />
                               <p id="pg-connection-hint" className="text-xs text-muted-foreground">
                                 Without a database name in it, Test connection lists the databases on the server to pick
-                                one (one database per migration). It carries the password, so it is masked, sent once over
+                                one or several (one new project each). It carries the password, so it is masked, sent once over
                                 TLS and not saved. Percent-encode special characters in the password.
                               </p>
                             </div>
@@ -4048,8 +4323,11 @@ export function CreateProjectDialog({
                               onPick={(name) => pickSourceDatabase('postgres', name)}
                               onChange={() => changeSourceDatabase('postgres')}
                               disabled={validating || view !== 'import'}
+                              multi={multiPick('postgres')}
                             />
                           )}
+
+                          {batchPlan}
 
                           {pgSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -4177,8 +4455,11 @@ export function CreateProjectDialog({
                               onPick={(name) => pickSourceDatabase('mysql', name)}
                               onChange={() => changeSourceDatabase('mysql')}
                               disabled={validating || view !== 'import'}
+                              multi={multiPick('mysql')}
                             />
                           )}
+
+                          {batchPlan}
 
                           {mysqlSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -4306,8 +4587,11 @@ export function CreateProjectDialog({
                               onPick={(name) => pickSourceDatabase('mssql', name)}
                               onChange={() => changeSourceDatabase('mssql')}
                               disabled={validating || view !== 'import'}
+                              multi={multiPick('mssql')}
                             />
                           )}
+
+                          {batchPlan}
 
                           {mssqlSource && (
                             <div className="space-y-2" aria-live="polite">
@@ -5246,21 +5530,23 @@ export function CreateProjectDialog({
                         className="w-full mig:w-auto"
                       >
                         {cancelling ? <Loader2 className="animate-spin" aria-hidden /> : <Square aria-hidden />}
-                        {cancelling ? 'Cancelling…' : 'Cancel'}
+                        {cancelling ? 'Cancelling…' : batch ? 'Stop' : 'Cancel'}
                       </Button>
                     )}
                     {view === 'result' && (
                       <Button type="button" size="lg" onClick={handleResultDone} className="w-full mig:w-auto">
                         <ExternalLink aria-hidden />
-                        Open project
+                        {batch ? 'Open projects' : 'Open project'}
                       </Button>
                     )}
                     <p id="mig-start-hint" className="text-xs text-muted-foreground mig:max-w-36">
                       {view === 'import'
                         ? startBlocker || 'Ready to start.'
-                        : view === 'importing'
-                          ? `${importPercent}% done`
-                          : 'Finished.'}
+                        : batch
+                          ? batchProgressText(batch)
+                          : view === 'importing'
+                            ? `${importPercent}% done`
+                            : 'Finished.'}
                     </p>
                     {view === 'import' && pickedEstimate && (
                       <p className="text-xs text-foreground mig:max-w-36" aria-live="polite">
@@ -5293,7 +5579,15 @@ export function CreateProjectDialog({
                         <>
                           {teamPicker}
                           <div className="space-y-2">
-                            <Label htmlFor="import-name">Project name</Label>
+                            <Label htmlFor="import-name">
+                              {batchDbs ? (
+                                <>
+                                  Project name prefix <span className="font-normal text-muted-foreground">(optional)</span>
+                                </>
+                              ) : (
+                                'Project name'
+                              )}
+                            </Label>
                             <Input
                               id="import-name"
                               value={importName}
@@ -5301,11 +5595,18 @@ export function CreateProjectDialog({
                                 setImportName(e.target.value);
                                 setImportNameManual(true);
                               }}
-                              placeholder={validated ? 'Filled in from the source' : 'my-project'}
-                              required
+                              placeholder={batchDbs ? 'acme' : validated ? 'Filled in from the source' : 'my-project'}
+                              required={!batchDbs}
                               minLength={2}
                               maxLength={64}
+                              aria-describedby={batchDbs ? 'import-name-batch-hint' : undefined}
                             />
+                            {batchDbs && (
+                              <p id="import-name-batch-hint" className="text-xs text-muted-foreground">
+                                Each database becomes its own project, named prefix-database (the database name when
+                                the prefix is empty). The Source section lists every name.
+                              </p>
+                            )}
                           </div>
                           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                             <dt className="text-muted-foreground">Database</dt>
@@ -5700,7 +6001,10 @@ export function CreateProjectDialog({
                       busy={view === 'importing'}
                       className="flex-1"
                     >
-                      {(view === 'importing' || view === 'result') && (
+                      {batch && (view === 'importing' || view === 'result') && (
+                        <MigrationBatchProgress state={batch} running={view === 'importing'} />
+                      )}
+                      {!batch && (view === 'importing' || view === 'result') && (
                         <div className="space-y-1">
                           <div
                             role="progressbar"
@@ -5728,7 +6032,7 @@ export function CreateProjectDialog({
                           </div>
                         </div>
                       )}
-                      {view === 'result' && importResult && (
+                      {!batch && view === 'result' && importResult && (
                         <div className="max-h-56 space-y-2 overflow-y-auto">
                           {importResult.tables && importResult.tables.length > 0 && (
                             <div className="space-y-1.5">
