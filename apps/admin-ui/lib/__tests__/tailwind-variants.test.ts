@@ -21,6 +21,14 @@ describe('tailwind variants the layout depends on', () => {
     expect(css).toMatch(/@media not all and \(min-width: 768px\)|@media \(max-width: 767/);
   });
 
+  it('writes the 44 px touch-target rules of the Data grid below 768 px (#569)', async () => {
+    const css = await cssFor('max-md:h-11 max-md:w-11 max-md:min-h-11 max-md:!w-11 max-md:!w-[92px] max-md:-my-3 max-md:px-0 max-md:-mr-2');
+    for (const c of ['max-md\\:h-11', 'max-md\\:w-11', 'max-md\\:min-h-11', 'max-md\\:\\!w-11', 'max-md\\:-my-3', 'max-md\\:px-0', 'max-md\\:-mr-2']) {
+      expect(css).toContain('.' + c);
+    }
+    expect(css).toContain('.max-md\\:\\!w-\\[92px\\]');
+  });
+
   it('writes mig: rules for the migration screen behind its width and height condition', async () => {
     const css = await cssFor('mig:flex');
     expect(css).toContain('html .mig\\:flex');

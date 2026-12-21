@@ -1768,14 +1768,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   placeholder="Search tables & collections…"
                   value={tableSearch}
                   onChange={(e) => setTableSearch(e.target.value)}
-                  className="h-9 bg-background pl-8 pr-8 text-sm"
+                  className="h-9 bg-background pl-8 pr-8 text-sm max-md:h-11"
                   aria-label="Search tables and collections by name"
                 />
                 {tableSearch.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={() => setTableSearch('')}
-                    className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="absolute right-0 top-1/2 flex h-6 w-6 max-md:h-11 max-md:w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     aria-label="Clear table search"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -1792,7 +1792,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     aria-checked={kindFilter === chip.value}
                     onClick={() => setKindFilter(chip.value)}
                     className={cn(
-                      'rounded-xs border px-2 py-0.5 text-xs font-medium transition-colors',
+                      'rounded-xs border px-2 py-0.5 text-xs font-medium transition-colors max-md:min-h-11',
                       kindFilter === chip.value
                         ? 'border-primary/40 bg-selected text-primary'
                         : 'border-transparent bg-background/70 text-muted-foreground hover:bg-accent',
@@ -1832,7 +1832,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <button
                       onClick={() => openItem(keyOf(t.kind, t.name))}
                       className={cn(
-                        'flex w-full items-center justify-between gap-1.5 rounded-md px-3 py-2 text-sm transition-colors pr-9',
+                        'flex w-full items-center justify-between gap-1.5 rounded-md px-3 py-2 text-sm transition-colors pr-9 max-md:min-h-11',
                         selectedKey === keyOf(t.kind, t.name)
                           ? 'bg-selected font-medium text-primary'
                           : 'text-muted-foreground hover:bg-accent',
@@ -1879,7 +1879,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       <DropdownMenuTrigger asChild>
                         <button
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
+                          className="absolute right-0 top-1/2 -translate-y-1/2 flex h-6 w-6 max-md:h-11 max-md:w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
                           title={t.kind === 'sql' ? 'Table options' : t.kind === 'nosql' ? 'Collection options' : 'Entity options'}
                           aria-label={`Options for ${t.label}`}
                         >
@@ -1978,7 +1978,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           key={tab}
                           onClick={() => selectItem(tab)}
                           className={cn(
-                            'inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs transition-colors',
+                            'inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs transition-colors max-md:py-0',
                             active
                               ? 'border-primary/40 bg-selected text-primary'
                               : 'border-transparent bg-background/70 text-muted-foreground hover:bg-accent',
@@ -1999,7 +1999,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               e.stopPropagation();
                               closeTab(tab);
                             }}
-                            className="-m-1 rounded p-2 hover:bg-muted"
+                            className="-m-1 rounded p-2 hover:bg-muted max-md:m-0 max-md:-mr-2 max-md:p-4"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -2008,19 +2008,19 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     })}
                   </div>
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:ml-2 md:shrink-0">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { void loadTables(); void reloadTableData(); }} title="Refresh">
+                    <Button variant="ghost" size="icon" className="h-7 w-7 max-md:h-11 max-md:w-11" onClick={() => { void loadTables(); void reloadTableData(); }} title="Refresh">
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>
                     {selKind === 'sql' && (
                       <>
-                        <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setImportOpen(true)} data-tour="project-tables-import">
+                        <Button variant="ghost" size="sm" className="h-7 text-xs max-md:h-11" onClick={() => setImportOpen(true)} data-tour="project-tables-import">
                           <ImportIcon className="mr-1.5 h-3.5 w-3.5" />
                           Import Data
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 text-xs"
+                          className="h-7 text-xs max-md:h-11"
                           onClick={() => setDedupeOpen(true)}
                           disabled={!selected || tables.length === 0}
                           title={
@@ -2035,7 +2035,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       </>
                     )}
                     <div className="relative">
-                      <Button size="sm" className="h-7 text-xs" onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
+                      <Button size="sm" className="h-7 text-xs max-md:h-11" onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
                         <Plus className="mr-1.5 h-3.5 w-3.5" />
                         New
                       </Button>
@@ -2102,13 +2102,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <Input
                       placeholder="Filter rows..."
                       aria-label="Filter rows"
-                      className="h-8 w-full text-xs sm:w-48"
+                      className="h-8 w-full text-xs max-md:h-11 sm:w-48"
                       value={filterText}
                       onChange={(e) => setFilterText(e.target.value)}
                     />
                     <Button
                       size="sm"
                       variant="outline"
+                      className="max-md:h-11"
                       onClick={() => setAddColumnOpen(true)}
                     >
                       <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -2116,7 +2117,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button size="sm" variant="outline" disabled={exporting}>
+                        <Button size="sm" variant="outline" className="max-md:h-11" disabled={exporting}>
                           <Download className="mr-1.5 h-3.5 w-3.5" />
                           Export
                         </Button>
@@ -2129,6 +2130,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <Button
                       size="sm"
                       variant="outline"
+                      className="max-md:h-11"
                       onClick={startAddRow}
                       disabled={addingRow}
                     >
@@ -2138,7 +2140,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <Button aria-label="Reload table data"
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8"
+                      className="h-8 w-8 max-md:h-11 max-md:w-11"
                       onClick={reloadTableData}
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
@@ -2175,11 +2177,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         {selectedRows.size > 0 && (
                           <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-selected px-4 py-2">
                             <span className="text-sm font-medium">{countOf(selectedRows.size, 'row')} selected</span>
-                            <Button size="sm" variant="destructive" onClick={handleDeleteSelectedRows}>
+                            <Button size="sm" variant="destructive" className="max-md:h-11" onClick={handleDeleteSelectedRows}>
                               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                               Delete selected
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setSelectedRows(new Set())}>
+                            <Button size="sm" variant="ghost" className="max-md:h-11" onClick={() => setSelectedRows(new Set())}>
                               Clear
                             </Button>
                           </div>
@@ -2192,16 +2194,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           style={{ width: gridWidth, minWidth: '100%' }}
                         >
                           <colgroup>
-                            <col style={{ width: 40 }} />
+                            <col style={{ width: 40 }} className="max-md:!w-11" />
                             <col style={{ width: 56 }} />
                             {data?.fields?.map((f, i) => <col key={f.name} style={{ width: columnWidths[i] }} />)}
-                            <col style={{ width: 44 }} />
+                            <col style={{ width: 44 }} className={cn(addingRow && 'max-md:!w-[92px]')} />
                           </colgroup>
                           <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
                             <tr className="border-b bg-muted/50">
-                              <th className="sticky left-0 z-[11] w-10 bg-subtle px-2 py-2 text-center">
+                              <th className="sticky left-0 z-[11] w-10 bg-subtle px-2 py-2 text-center max-md:px-0">
                                 {/* The label gives the box a 24 px touch target (WCAG 2.2) without growing the row. */}
-                                <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
+                                <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center max-md:-my-3 max-md:h-11 max-md:w-11">
                                   <input
                                     type="checkbox"
                                     className="h-3.5 w-3.5 rounded"
@@ -2229,7 +2231,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         type="button"
                                         onClick={() => toggleSort(f.name)}
                                         className={cn(
-                                          'inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded px-0.5 hover:bg-accent transition-colors',
+                                          'inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded px-0.5 hover:bg-accent transition-colors max-md:-my-2 max-md:min-h-11',
                                           sortBy === f.name && 'text-primary',
                                         )}
                                         title={
@@ -2252,7 +2254,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       </span>
                                       <button
                                         onClick={() => setColumnPanelOpen(true)}
-                                        className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded opacity-0 group-hover/th:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-accent"
+                                        className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded max-md:-my-2 max-md:h-11 max-md:w-11 opacity-0 group-hover/th:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-accent"
                                         title={`Edit columns`}
                                       >
                                         <Pencil className="h-3 w-3 text-muted-foreground" />
@@ -2291,7 +2293,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                           setNewRow((prev) => ({ ...prev, [f.name]: e.target.value }))
                                         }
                                         placeholder={hasDefault ? `(${col?.defaultValue})` : autoIdentity ? 'auto' : col?.nullable ? 'NULL' : ''}
-                                        className="h-7 text-xs font-mono"
+                                        className="h-7 text-xs font-mono max-md:h-11"
                                         onKeyDown={(e) => {
                                           if (e.key === 'Enter') commitNewRow();
                                           if (e.key === 'Escape') {
@@ -2303,12 +2305,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     </td>
                                   );
                                 })}
-                                <td className="sticky right-0 z-[1] bg-success-subtle px-1 py-1">
+                                <td className="sticky right-0 z-[1] bg-success-subtle px-1 py-1 max-md:px-0">
                                   <div className="flex gap-0.5">
                                     <Button aria-label="Save new row"
                                       variant="ghost"
                                       size="icon"
-                                      className="h-7 w-7 text-success-text"
+                                      className="h-7 w-7 text-success-text max-md:h-11 max-md:w-11"
                                       onClick={commitNewRow}
                                     >
                                       <Check className="h-3.5 w-3.5" />
@@ -2316,7 +2318,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     <Button aria-label="Cancel new row"
                                       variant="ghost"
                                       size="icon"
-                                      className="h-7 w-7"
+                                      className="h-7 w-7 max-md:h-11 max-md:w-11"
                                       onClick={() => {
                                         setAddingRow(false);
                                         setNewRow({});
@@ -2343,14 +2345,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     )}
                                   >
                                     <td className={cn(
-                                      'sticky left-0 z-[1] px-2 py-1.5 text-center',
+                                      'sticky left-0 z-[1] px-2 py-1.5 text-center max-md:px-0',
                                       // Opaque, so cells scrolled underneath never show through.
                                       'bg-card',
                                       isRowSelected
                                         ? 'bg-selected'
                                         : 'group-hover:bg-hover',
                                     )}>
-                                      <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
+                                      <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center max-md:-my-3 max-md:h-11 max-md:w-11">
                                         <input
                                           type="checkbox"
                                           className="h-3.5 w-3.5 rounded"
@@ -2389,7 +2391,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                               aria-label={`Edit ${f.name}`}
                                               aria-invalid={!!editError}
                                               aria-describedby={editError ? 'cell-edit-error' : undefined}
-                                              className={cn('h-7 text-xs font-mono', editError && 'border-destructive focus-visible:ring-destructive')}
+                                              className={cn('h-7 text-xs font-mono max-md:h-11', editError && 'border-destructive focus-visible:ring-destructive')}
                                             />
                                             {editError && (
                                               <p id="cell-edit-error" role="alert" className="mt-0.5 whitespace-normal text-xs leading-tight text-destructive">
@@ -2404,7 +2406,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         <td
                                           key={f.name}
                                           className={cn(
-                                            'truncate whitespace-nowrap px-3 py-1.5 font-mono text-xs scroll-mx-12 scroll-my-12 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
+                                            'truncate whitespace-nowrap px-3 py-1.5 font-mono text-xs max-md:h-11 scroll-mx-12 scroll-my-12 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                                             !isPk && !isGen && 'cursor-pointer hover:bg-primary/5',
                                             (isPk || isGen) && 'text-muted-foreground',
                                           )}
@@ -2429,7 +2431,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       );
                                     })}
                                     <td className={cn(
-                                      'sticky right-0 z-[1] px-1 py-0.5 text-right',
+                                      'sticky right-0 z-[1] px-1 py-0.5 text-right max-md:px-0',
                                       // Opaque, so cells scrolled underneath never show through.
                                       'bg-card',
                                       isRowSelected
@@ -2440,7 +2442,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          className="h-6 w-6 text-destructive/70 hover:text-destructive"
+                                          className="h-6 w-6 text-destructive/70 hover:text-destructive max-md:h-11 max-md:w-11"
                                           onClick={() => handleDeleteRow(row)}
                                           aria-label="Delete row"
                                         >
@@ -2504,7 +2506,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           {pageSizeOptions(pageSizeCap).length > 1 && (
                             <FormSelect
                               aria-label="Rows per page"
-                              className="mr-1 h-8 w-auto text-xs"
+                              className="mr-1 h-8 w-auto text-xs max-md:h-11"
                               value={String(pageSize)}
                               onChange={(e) => {
                                 const next = Number(e.target.value);
@@ -2520,7 +2522,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           <Button aria-label="Previous page"
                             variant="outline"
                             size="icon"
-                            className="h-8 w-8"
+                            className="h-8 w-8 max-md:h-11 max-md:w-11"
                             disabled={page <= 1}
                             onClick={() => loadPage(page - 1)}
                           >
@@ -2529,7 +2531,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           <Button aria-label="Next page"
                             variant="outline"
                             size="icon"
-                            className="h-8 w-8"
+                            className="h-8 w-8 max-md:h-11 max-md:w-11"
                             disabled={page >= (data.totalPages || 1)}
                             onClick={() => loadPage(page + 1)}
                           >
