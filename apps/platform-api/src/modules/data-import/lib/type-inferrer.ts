@@ -44,6 +44,19 @@ export interface ValueFormat {
   emptyAsNull: boolean;
   /** Text columns only: strip leading/trailing whitespace. Other types are always trimmed to parse. */
   trimText: boolean;
+  /**
+   * Text columns only (#625): drop the apostrophe the dashboard CSV export puts in front of a cell
+   * that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (formula guard), so a file
+   * exported from basefyio imports back unchanged. Default on.
+   */
+  stripFormulaGuard: boolean;
+}
+
+const FORMULA_GUARD_APOSTROPHE = /^'(?=[=+\-@\t\r])/;
+
+/** `'=x` becomes `=x`; any other text, including a lone `'`, is returned unchanged. */
+export function stripFormulaGuardApostrophe(text: string): string {
+  return text.replace(FORMULA_GUARD_APOSTROPHE, '');
 }
 
 export const DEFAULT_VALUE_FORMAT: ValueFormat = {
@@ -51,6 +64,7 @@ export const DEFAULT_VALUE_FORMAT: ValueFormat = {
   dateOrder: 'DMY',
   emptyAsNull: true,
   trimText: true,
+  stripFormulaGuard: true,
 };
 
 export function resolveValueFormat(partial?: Partial<ValueFormat> | null): ValueFormat {
@@ -60,6 +74,7 @@ export function resolveValueFormat(partial?: Partial<ValueFormat> | null): Value
     dateOrder: partial?.dateOrder === 'MDY' ? 'MDY' : DEFAULT_VALUE_FORMAT.dateOrder,
     emptyAsNull: partial?.emptyAsNull ?? DEFAULT_VALUE_FORMAT.emptyAsNull,
     trimText: partial?.trimText ?? DEFAULT_VALUE_FORMAT.trimText,
+    stripFormulaGuard: partial?.stripFormulaGuard ?? DEFAULT_VALUE_FORMAT.stripFormulaGuard,
   };
 }
 
@@ -454,6 +469,7 @@ export function castValue(
 
   // Text keeps the user's choice about empty cells and surrounding spaces.
   if (type === 'text' && typeof raw === 'string') {
+    if (format.stripFormulaGuard) raw = stripFormulaGuardApostrophe(raw);
     const trimmed = raw.trim();
     if (trimmed.toLowerCase() === 'null') return nullResult();
     if (trimmed === '') {

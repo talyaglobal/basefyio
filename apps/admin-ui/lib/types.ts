@@ -2170,6 +2170,8 @@ export interface DataImportValueFormat {
   emptyAsNull?: boolean;
   /** Text columns: strip surrounding spaces (true, default) or keep them. */
   trimText?: boolean;
+  /** Text columns: remove the apostrophe a basefyio CSV export puts before =, +, -, @ cells (true, default). */
+  stripFormulaGuard?: boolean;
 }
 
 export interface DataImportInferredColumn {

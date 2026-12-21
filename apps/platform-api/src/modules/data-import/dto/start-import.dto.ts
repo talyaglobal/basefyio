@@ -69,6 +69,11 @@ export class ValueFormatDto {
   @IsOptional()
   @IsBoolean()
   trimText?: boolean;
+
+  /** Text columns: remove the formula-guard apostrophe a basefyio CSV export adds (default on). */
+  @IsOptional()
+  @IsBoolean()
+  stripFormulaGuard?: boolean;
 }
 
 export class StartImportDto {

@@ -155,6 +155,24 @@ describe('type-inferrer — Turkish data', () => {
     });
   });
 
+  describe('formula-guard apostrophe (#625)', () => {
+    it("strips the apostrophe an export puts before =, +, -, @, tab and CR by default", () => {
+      for (const lead of ['=', '+', '-', '@']) {
+        expect(castValue(`'${lead}x`, 'text', true)).toEqual({ ok: true, value: `${lead}x` });
+      }
+      expect(castValue(`'=HYPERLINK("a","b")`, 'text', true)).toEqual({ ok: true, value: '=HYPERLINK("a","b")' });
+      expect(castValue("'\tcell", 'text', true)).toEqual({ ok: true, value: 'cell' });
+    });
+    it('leaves ordinary apostrophes alone', () => {
+      expect(castValue("'quoted'", 'text', true)).toEqual({ ok: true, value: "'quoted'" });
+      expect(castValue("it's", 'text', true)).toEqual({ ok: true, value: "it's" });
+      expect(castValue("'", 'text', true)).toEqual({ ok: true, value: "'" });
+    });
+    it('keeps the apostrophe when the option is off', () => {
+      expect(castValue("'=x", 'text', true, { stripFormulaGuard: false })).toEqual({ ok: true, value: "'=x" });
+    });
+  });
+
   it('sends jsonb as validated text so arrays are not turned into Postgres arrays', () => {
     expect(castValue('[1,2]', 'jsonb', true)).toEqual({ ok: true, value: '[1,2]' });
     expect(castValue('{bad', 'jsonb', true).ok).toBe(false);
