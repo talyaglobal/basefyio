@@ -2,10 +2,12 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GoneException,
   Injectable,
   Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Readable } from 'stream';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -37,6 +39,17 @@ import { acquireRestoreLease, restoreLeaseKey } from './restore-lease';
 
 const EXPORT_BUCKET = 'bf-platform-exports';
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Object-store errors that mean "this object is not there (any more)". */
+function isMissingObject(err: unknown): boolean {
+  const e = err as { code?: string; statusCode?: number } | null;
+  return (
+    e?.code === 'NotFound' ||
+    e?.code === 'NoSuchKey' ||
+    e?.code === 'NoSuchBucket' ||
+    e?.statusCode === 404
+  );
+}
 
 /** Daily auto-backups live in their own bucket with a longer retention. */
 const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
@@ -138,19 +151,37 @@ export class ProjectExportService {
     }
 
     const state = await job.getState();
+    const result = state === 'completed' ? (job.returnvalue as ExportJobResult | undefined) : undefined;
+    // Manual exports are deleted 24 hours after they were made (hourly sweep), while the
+    // job record can outlive the file for a while: say whether the file can still be downloaded.
+    const fileAvailable = result?.bucket && result?.objectKey ? await this.exportFileExists(result) : false;
     return {
       id: job.id,
       state,
       progress: job.progress,
-      result: state === 'completed' ? (job.returnvalue as ExportJobResult) : undefined,
+      result,
+      fileAvailable,
       failedReason: state === 'failed' ? job.failedReason : undefined,
     };
+  }
+
+  private async exportFileExists(result: ExportJobResult): Promise<boolean> {
+    try {
+      const objects = await this.storage.listPlatformObjects(result.bucket, result.objectKey);
+      return objects.some((o) => o.name === result.objectKey);
+    } catch {
+      return false;
+    }
   }
 
   async getExportFile(projectId: string, jobId: string, userId: string) {
     await this.projectsService.findOne(projectId, userId);
     const job = await this.exportQueue.getJob(jobId);
-    if (!job) throw new NotFoundException('Export job not found');
+    if (!job) {
+      throw new NotFoundException(
+        'Export job not found. Manual exports are kept for 24 hours and then removed; start a new export.',
+      );
+    }
 
     const data = job.data as ExportJobData;
     if (data.projectId !== projectId) {
@@ -167,7 +198,19 @@ export class ProjectExportService {
       throw new NotFoundException('Export file not found');
     }
 
-    const file = await this.storage.getPlatformObject(result.bucket, result.objectKey);
+    let file: Awaited<ReturnType<StorageService['getPlatformObject']>>;
+    try {
+      file = await this.storage.getPlatformObject(result.bucket, result.objectKey);
+    } catch (err) {
+      if (isMissingObject(err)) {
+        // The job record outlives the file: the hourly sweep removes manual exports after 24 hours.
+        throw new GoneException(
+          'This export file has expired. Manual exports are kept for 24 hours and then removed; start a new export.',
+        );
+      }
+      this.logger.error(`Export download failed for job ${jobId}: ${(err as Error)?.message}`);
+      throw new ServiceUnavailableException('The export file cannot be read right now. Please try again shortly.');
+    }
     return {
       ...file,
       filename: result.filename,

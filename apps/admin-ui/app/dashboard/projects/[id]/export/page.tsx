@@ -538,6 +538,10 @@ export default function ProjectExportPage() {
             {loadingBackups ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Refresh'}
           </Button>
         </div>
+        <p className="text-sm text-muted-foreground">
+          A manual export is kept for 24 hours and then removed automatically; download it before then.
+          Daily backups are kept for 14 days.
+        </p>
         <div className="space-y-2">
           {cloudBackups.length === 0 && (
             <p className="text-sm text-muted-foreground">No cloud backups found for this project.</p>
@@ -596,6 +600,7 @@ export default function ProjectExportPage() {
                     taken {formatDateTime(b.takenAt ?? b.lastModified)}
                   </span>
                   {b.kind === 'auto' && ' • daily backup, kept 14 days'}
+                  {b.kind !== 'auto' && ' • manual export, kept 24 hours'}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">

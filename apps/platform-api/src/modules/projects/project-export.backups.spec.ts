@@ -1,7 +1,7 @@
 jest.mock('./projects.service', () => ({ ProjectsService: class {} }));
 jest.mock('./project-archive-import.service', () => ({ ProjectArchiveImportService: class {} }));
 jest.mock('../storage/storage.service', () => ({ StorageService: class {} }));
-import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, GoneException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { Readable } from 'stream';
 import { QuotaExceededException } from '../billing/quota.service';
 import { AUTO_BACKUP_RETENTION_DAYS, ProjectExportService } from './project-export.service';
@@ -259,5 +259,58 @@ describe('ProjectExportService restore across replicas (#529)', () => {
     await new Promise((r) => setImmediate(r));
     a.gate.finish!();
     await expect(run).resolves.toBeDefined();
+  });
+});
+
+/** #624: downloading an export job whose file the hourly sweep already removed must not answer 500. */
+describe('ProjectExportService export job download', () => {
+  const job = (over: Record<string, unknown> = {}) => ({
+    id: '1687',
+    data: { projectId: 'p1' },
+    getState: async () => 'completed',
+    returnvalue: { bucket: 'bf-platform-exports', objectKey: 'p1/1687-project-export.zip', filename: 'project-export.zip', size: 3 },
+    progress: 100,
+    ...over,
+  });
+  function make(getJob: any, storage: any) {
+    const projects = { findOne: jest.fn(async () => ({ id: 'p1', teamId: 't1' })) };
+    return new ProjectExportService({} as any, storage, projects as any, {} as any, { getJob } as any, {} as any);
+  }
+
+  it('answers 410 with an explanation when the stored file is gone but the job record remains', async () => {
+    const err = Object.assign(new Error('Not Found'), { code: 'NotFound' });
+    const svc = make(async () => job(), { getPlatformObject: jest.fn(async () => { throw err; }) });
+    await expect(svc.getExportFile('p1', '1687', 'u1')).rejects.toBeInstanceOf(GoneException);
+    await expect(svc.getExportFile('p1', '1687', 'u1')).rejects.toThrow(/24 hours/);
+  });
+
+  it('answers 503, not 500, when the object store fails for another reason', async () => {
+    const svc = make(async () => job(), { getPlatformObject: jest.fn(async () => { throw new Error('connect ECONNREFUSED'); }) });
+    await expect(svc.getExportFile('p1', '1687', 'u1')).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('answers 404 with an explanation when the job record is gone', async () => {
+    const svc = make(async () => null, {});
+    await expect(svc.getExportFile('p1', '1687', 'u1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(svc.getExportFile('p1', '1687', 'u1')).rejects.toThrow(/24 hours/);
+  });
+
+  it('serves the file while it is there', async () => {
+    const svc = make(async () => job(), {
+      getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })),
+    });
+    const f = await svc.getExportFile('p1', '1687', 'u1');
+    expect(f.filename).toBe('project-export.zip');
+  });
+
+  it('status says whether the file is still available', async () => {
+    const present = make(async () => job(), {
+      listPlatformObjects: jest.fn(async () => [{ name: 'p1/1687-project-export.zip' }]),
+    });
+    await expect(present.getJobStatus('p1', '1687', 'u1')).resolves.toMatchObject({ state: 'completed', fileAvailable: true });
+    const gone = make(async () => job(), { listPlatformObjects: jest.fn(async () => []) });
+    await expect(gone.getJobStatus('p1', '1687', 'u1')).resolves.toMatchObject({ state: 'completed', fileAvailable: false });
+    const queued = make(async () => job({ getState: async () => 'active', returnvalue: undefined }), {});
+    await expect(queued.getJobStatus('p1', '1687', 'u1')).resolves.toMatchObject({ state: 'active', fileAvailable: false });
   });
 });

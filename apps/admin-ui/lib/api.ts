@@ -1931,6 +1931,7 @@ export const api = {
         state: string;
         progress?: ExportJobProgressEvent;
         result?: ExportJobResult;
+        fileAvailable?: boolean;
         failedReason?: string;
       }>(`/projects/${projectId}/export/jobs/${jobId}/status`);
     },

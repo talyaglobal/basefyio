@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  NotFoundException,
   Controller,
   Get,
   Headers,
@@ -790,6 +791,23 @@ export class ProjectsController {
     return status;
   }
 
+  /** One export job: `{ id, state, progress, result?, fileAvailable, failedReason? }`; 404 once the job is gone. */
+  @Scopes('backups:read')
+  @Get(':id/export/jobs/:jobId')
+  async getExportJob(
+    @Param('id') id: string,
+    @Param('jobId') jobId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const status = await this.projectExport.getJobStatus(id, jobId, user.sub);
+    if (!status) {
+      throw new NotFoundException(
+        'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.',
+      );
+    }
+    return status;
+  }
+
   @Scopes('backups:read')
   @Get(':id/export/jobs/:jobId/events')
   async streamExportEvents(
@@ -887,6 +905,7 @@ export class ProjectsController {
     if (file.stat?.size != null) {
       res.setHeader('Content-Length', String(file.stat.size));
     }
+    file.stream.on('error', () => res.destroy());
     file.stream.pipe(res);
   }
 

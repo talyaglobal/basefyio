@@ -1652,9 +1652,10 @@ belongs to the project and that the caller is a member of it.
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | POST | `/api/projects/:id/export` | session · token `backups:write` | `{ includeDatabase?, includeAuth?, includeStorage?, includeConfig? }` → `{ jobId }` |
-| GET | `/api/projects/:id/export/jobs/:jobId/status` | session · token `backups:read` | `{ id, state, progress, result?, failedReason? }` |
+| GET | `/api/projects/:id/export/jobs/:jobId` | session · token `backups:read` | one export job: `{ id, state, progress, result?, fileAvailable, failedReason? }`; 404 once the job record is gone |
+| GET | `/api/projects/:id/export/jobs/:jobId/status` | session · token `backups:read` | the same body (200 `{ error }` when the job is gone) |
 | GET | `/api/projects/:id/export/jobs/:jobId/events` | session · token `backups:read` | the same as a server-sent event stream |
-| GET | `/api/projects/:id/export/jobs/:jobId/download` | session · token `backups:read` | the finished archive (`application/zip`) |
+| GET | `/api/projects/:id/export/jobs/:jobId/download` | session · token `backups:read` | the finished archive (`application/zip`); 404 when the job is gone, 410 when the file has expired |
 | GET | `/api/projects/:id/backups` | session · token `backups:read` | stored archives: manual exports and nightly backups |
 | POST | `/api/projects/:id/backups/restore` | session · token `backups:write` | restore a stored archive into this or a new project (the dashboard defaults to a new project; overwriting asks for the project name) |
 | GET | `/api/projects/:id/backups/download?objectKey=&kind=manual\|auto` | session · token `backups:read` | download one cloud backup as a zip, decrypted when it is stored encrypted |
@@ -1665,8 +1666,12 @@ belongs to the project and that the caller is a member of it.
 | GET | `/api/projects/:id/pitr/status` | session · token `backups:read` | the project's newest restore job, `{ job: … \| null }` |
 | POST | `/api/projects/pitr/run-base-backup` | root | take a physical base backup of the whole cluster now |
 
-**Export.** Each part defaults to included. The archive is kept for 24 hours; download it before
-then. The [CLI](./cli.md) wraps these routes as `basefyio backup create|status|download`.
+**Export.** Each part defaults to included. A manual export is kept for 24 hours and then removed
+automatically (an hourly sweep); taking a new export does not delete the previous one, but an export older
+than 24 hours is gone by then. Download it before then. A job `state` is `waiting`, `active`, `completed`
+or `failed`; `fileAvailable` says whether the archive of a completed job can still be downloaded. After the
+file has been removed the download answers 410 `This export file has expired`, and once the job record is
+gone too, 404 `Export job not found`. The [CLI](./cli.md) wraps these routes as `basefyio backup create|status|download`.
 
 **Stored backups.** `GET …/backups` lists `{ objectKey, filename, size, lastModified, kind:
 "manual"|"auto", encrypted }`, newest first. Nightly backups (`auto`, 03:00 UTC, database, auth and
