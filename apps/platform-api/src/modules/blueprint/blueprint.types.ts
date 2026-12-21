@@ -5,6 +5,8 @@ export interface BlueprintSheet {
   name: string;
   headers: string[];
   rows: unknown[][];
+  /** Data rows the source file holds, when `rows` was cut to the import limit (#628). */
+  totalRows?: number;
 }
 
 export interface AnalyzeBlueprintInput {

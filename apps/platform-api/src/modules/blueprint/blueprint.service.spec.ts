@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { BlueprintService, importSummary, rowsForTable, sanitizeDataModel } from './blueprint.service';
+import { BlueprintService, importSummary, rowsForTable, sanitizeDataModel, sourceRowCount } from './blueprint.service';
 
 const col = (name: string, type = 'text') => ({ name, originalName: name, type, nullable: true, sampleValues: [] });
 const model = (tables: unknown) => ({ tables }) as never;
@@ -146,5 +146,23 @@ describe('importSummary (#611)', () => {
   });
   it('is short when every row landed', () => {
     expect(importSummary('big', 10, 10)).toBe('big: 10 of 10 row(s) imported');
+  });
+});
+
+describe('sourceRowCount (#628)', () => {
+  const sheet = (rows: number, totalRows?: number) => ({
+    name: 's',
+    headers: ['a'],
+    rows: Array.from({ length: rows }, () => ['x']),
+    ...(totalRows === undefined ? {} : { totalRows }),
+  });
+  it('uses the real row count of the file when the sheet was cut', () => {
+    expect(sourceRowCount(sheet(3, 25))).toBe(25);
+    expect(importSummary('qa3_25k', 20000, sourceRowCount(sheet(3, 25000)))).toContain('imported, 5000 not imported');
+  });
+  it('falls back to the rows sent, and ignores a total that is not larger or not a number', () => {
+    expect(sourceRowCount(sheet(5))).toBe(5);
+    expect(sourceRowCount(sheet(5, 2))).toBe(5);
+    expect(sourceRowCount({ ...sheet(5), totalRows: 'x' as never })).toBe(5);
   });
 });

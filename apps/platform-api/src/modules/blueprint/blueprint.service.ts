@@ -107,6 +107,16 @@ export function importSummary(table: string, imported: number, total: number): s
     : `${table}: ${imported} of ${total} row(s) imported`;
 }
 
+/**
+ * Rows the source file holds for a sheet: the client cuts `rows` to the import limit and sends the real
+ * count as `totalRows`, so the note says "20000 of 25000", not "20000 of 20000" (#628).
+ */
+export function sourceRowCount(sheet: BlueprintSheet): number {
+  const sent = sheet.rows?.length ?? 0;
+  const total = Number(sheet.totalRows);
+  return Number.isFinite(total) && total > sent ? Math.floor(total) : sent;
+}
+
 /** The sheet a table came from (by its label, or by the name the sheet would get). */
 function sheetFor(table: DataModelTable, sheets: BlueprintSheet[]): BlueprintSheet | undefined {
   return sheets.find((s) => s.name === table.label || sanitizeColumnName(s.name, 0) === table.name);
@@ -367,7 +377,7 @@ export class BlueprintService {
           const { columns, rows, skipped } = rowsForTable(t, sheet);
           if (skipped) notes.push(`${t.name}: ${skipped} row(s) did not fit the column types and were skipped`);
           toFill.push({ name: t.name, columns, rows });
-          sheetRowCounts.set(t.name, sheet.rows?.length ?? 0);
+          sheetRowCounts.set(t.name, sourceRowCount(sheet));
         }
       }
       const links = (dataModel.relations ?? []).filter(

@@ -110,7 +110,7 @@ async function parseSheets(file: File, maxRows = MAX_SAMPLE_ROWS): Promise<{ she
     const split = splitSheet(rows as unknown[][], maxRows);
     if (split.rows.length === 0) continue;
     const dataRows = split.rows.map((r) => r.map(dateCell));
-    sheets.push({ name, headers: split.headers, rows: dataRows });
+    sheets.push({ name, headers: split.headers, rows: dataRows, ...(split.total > dataRows.length ? { totalRows: split.total } : {}) });
     counts.push({ name, total: split.total, kept: dataRows.length });
   }
   return { sheets, counts };
