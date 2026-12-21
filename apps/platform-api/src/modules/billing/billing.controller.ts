@@ -215,7 +215,7 @@ export class BillingController {
   async getBillingAccount(@Req() req: any, @Query('teamId') teamId?: string) {
     const userId = req.user.sub;
     if (!teamId) teamId = await this.billing.getUserActiveTeamId(userId);
-    await this.billing.verifyTeamMembership(teamId, userId);
+    await this.billing.verifyCanViewBilling(teamId, userId);
     return this.billing.getBillingAccount(teamId);
   }
 

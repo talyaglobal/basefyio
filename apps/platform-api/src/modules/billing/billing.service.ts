@@ -33,6 +33,7 @@ import {
   planMustKeepCard,
 } from './billing-plan-rules';
 import { grantedByRole, requireRolePermission } from '../teams/role-permissions';
+import type { TeamMemberRole } from '@prisma/client';
 import PDFDocument = require('pdfkit');
 import { limitsForPlan } from '../edge-functions/function-limits';
 import { EMBEDDING_PLAN_NAMES } from '../entitlement/entitlement.service';
@@ -45,6 +46,22 @@ import {
   nextBillingDateAfter,
   renewalDueDate,
 } from './billing-cycle';
+
+/**
+ * The subscription as a member may read it. The joined `team` row never leaves the server (it
+ * holds the organization's integration tokens); the payment processor's customer and subscription
+ * ids are kept for the OWNER and ADMIN roles only; other roles get `'redacted'` where an id exists
+ * (the dashboard only tests them for presence), null where none does.
+ */
+export function redactSubscriptionForRole<T extends Record<string, any>>(sub: T, role: TeamMemberRole): Omit<T, 'team'> {
+  const { team: _team, ...rest } = sub;
+  if (role === 'OWNER' || role === 'ADMIN') return rest;
+  const out: Record<string, any> = { ...rest };
+  for (const key of ['stripeCustomerId', 'stripeSubscriptionId']) {
+    if (key in out) out[key] = out[key] ? 'redacted' : null;
+  }
+  return out as Omit<T, 'team'>;
+}
 
 /** Remembers a renewal the processor charged, so a lost DB write can never lead to a second charge. */
 const CHARGED_MARKER_TTL_SECONDS = 45 * 24 * 60 * 60;
@@ -660,7 +677,7 @@ export class BillingService implements OnModuleInit {
     invoiceId: string,
     kind: 'invoice' | 'receipt' = 'invoice',
   ): Promise<Buffer> {
-    await this.assertTeamMember(teamId, userId);
+    await this.assertCanViewBilling(teamId, userId);
     const invoice = await this.prisma.invoice.findFirst({
       where: { id: invoiceId, teamId },
       include: { team: true, lineItems: true },
@@ -1194,11 +1211,11 @@ export class BillingService implements OnModuleInit {
 
   /** Get subscription with membership check */
   async getTeamSubscriptionForUser(teamId: string, userId: string) {
-    await this.assertCanViewBilling(teamId, userId);
+    const role = await this.assertCanViewBilling(teamId, userId);
     const sub = await this.getTeamSubscription(teamId);
     // The UI shows billing forms read-only for callers the server would answer with 403.
     const canManage = await this.assertTeamOwner(teamId, userId).then(() => true, () => false);
-    return sub ? { ...sub, canManage } : sub;
+    return sub ? { ...redactSubscriptionForRole(sub, role), canManage } : sub;
   }
 
   /** Assert caller is team member (public wrapper) */
@@ -1232,12 +1249,15 @@ export class BillingService implements OnModuleInit {
    * off for members. The flag is applied as far as ORG_PERMISSIONS_ENFORCED
    * allows: logged first, denied once the operator switches to enforce.
    */
-  private async assertCanViewBilling(teamId: string, userId: string) {
+  private async assertCanViewBilling(teamId: string, userId: string): Promise<TeamMemberRole> {
+    // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
     if (!m) throw new ForbiddenException('Not a member of this team');
     await requireRolePermission(this.prisma, this.logger, { teamId, userId, role: m.role, key: 'canViewBilling' });
+    return m.role;
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
@@ -3587,7 +3607,7 @@ export class BillingService implements OnModuleInit {
   }
 
   async getPaymentMethod(teamId: string, userId: string) {
-    await this.assertTeamMember(teamId, userId);
+    await this.assertCanViewBilling(teamId, userId);
 
     const sub = await this.prisma.subscription.findUnique({ where: { teamId } });
     if (!sub?.stripeCustomerId || !this.stripe.isEnabled()) return null;
