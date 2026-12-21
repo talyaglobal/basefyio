@@ -13,7 +13,7 @@ process.env.DB_CRED_ENC_KEY = process.env.DB_CRED_ENC_KEY || Buffer.alloc(32, 5)
 import { EnvMigrationFeatureGate, setMigrationFeatureGate } from '../../features';
 import { SafeDialer } from '../../net/safe-dial';
 import { collectionsOn, freshDatabase } from '../../targets/pg-test-db.testing-spec';
-import { COUCHBASE_JOB_NAME, CouchbaseMigrationService, type CouchbaseJobData } from './couchbase-migration.service';
+import { COUCHBASE_JOB_NAME, CouchbaseMigrationService, type CouchbaseBucketValidation, type CouchbaseJobData } from './couchbase-migration.service';
 import { fakeCluster } from './fake-couchbase.testing-spec';
 
 const pgUrl = process.env.MIGRATION_PG_TEST_URL;
@@ -69,7 +69,7 @@ d('Couchbase migration into PostgreSQL, read back through the SDK query', () => 
     (svc as any).targetPool = () => ({ query: db.pool.query.bind(db.pool), connect: db.pool.connect.bind(db.pool), end: async () => undefined });
 
     const conn = { connectionString: 'couchbases://cb.example.com', bucket: 'travel-sample', username: 'reader', password: 'pw-secret-1' };
-    const checked = await svc.validate({ teamId: 't1', ...conn } as any, 'user-1');
+    const checked = (await svc.validate({ teamId: 't1', ...conn } as any, 'user-1')) as CouchbaseBucketValidation;
     expect(checked.proposal.units.map((x) => x.target)).toEqual(['travel_sample', 'inventory_hotel']);
 
     await svc.start({ teamId: 't1', ...conn, name: 'app', proposal: checked.proposal as any } as any, 'user-1');

@@ -41,6 +41,7 @@ import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../.
 import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
+import { CHOOSE_DATABASE, databaseListAnswer, TRUSTED_CERTIFICATE_WARNING, type DatabaseListAnswer } from '../../database-list';
 import { applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables } from '../../targets/relational-target';
 import { failedStatementRecorder } from '../postgres/postgres-migration.service';
 import { quoteIdent } from '../postgres/postgres-source';
@@ -64,7 +65,7 @@ import {
   REPLACE_IF_EQUAL,
   type RedisLike,
 } from './mysql-run-keys';
-import { MAX_SOURCE_TABLES, NON_TRANSACTIONAL_ENGINES } from './mysql-catalog';
+import { MAX_SOURCE_TABLES, NON_TRANSACTIONAL_ENGINES, SYSTEM_SCHEMAS } from './mysql-catalog';
 import { booleanCandidates, buildSchema } from './mysql-schema';
 import { MysqlValueError } from './mysql-types';
 import {
@@ -197,6 +198,9 @@ function unseal(value: string | undefined): string {
   return isEncrypted(value) ? decryptRequired(value) : value;
 }
 
+/** A validate answer for a named database (the list answer for none is DatabaseListAnswer). */
+export type MysqlValidation = Awaited<ReturnType<MysqlMigrationService['validateDatabaseInSlot']>>;
+
 @Injectable()
 export class MysqlMigrationService {
   private readonly logger = new Logger(MysqlMigrationService.name);
@@ -328,9 +332,9 @@ export class MysqlMigrationService {
     return Math.min(planLimit, cap);
   }
 
-  private parseCredentials(dto: ValidateMysqlDto): MysqlCredentials {
+  private parseCredentials(dto: ValidateMysqlDto, opts: { allowNoDatabase?: boolean } = {}): MysqlCredentials {
     try {
-      return credentialsFromInput(dto);
+      return credentialsFromInput(dto, opts);
     } catch (err) {
       if (err instanceof MysqlCredentialsError) throw new BadRequestException(err.message);
       throw err;
@@ -363,7 +367,8 @@ export class MysqlMigrationService {
     if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/mysql/validate');
-    const creds = this.parseCredentials(dto);
+    // No database: the answer lists the server's databases to pick from (database-list.ts).
+    const creds = this.parseCredentials(dto, { allowNoDatabase: true });
     const users = MysqlMigrationService.validatingUsers;
     if (users.has(userId)) throw new HttpException(MysqlMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
@@ -376,7 +381,7 @@ export class MysqlMigrationService {
       // MIGRATION_WORKER=off: the check runs in the migration worker (job/remote-probe.ts), never in this process.
       if (usesRemoteProbe()) {
         if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
-        return await this.probe.run<Awaited<ReturnType<MysqlMigrationService['validateInSlot']>>>('mysql-validate', {
+        return await this.probe.run<MysqlValidation | DatabaseListAnswer>('mysql-validate', {
           teamId: dto.teamId,
           source: serializeCredentials(creds),
         });
@@ -390,10 +395,43 @@ export class MysqlMigrationService {
 
   /** Worker side of a `mysql-validate` probe. */
   async probeValidate(input: Record<string, unknown>) {
-    return this.validateInSlot(String(input.teamId ?? ''), deserializeCredentials(String(input.source ?? '')));
+    return this.validateInSlot(String(input.teamId ?? ''), deserializeCredentials(String(input.source ?? ''), { allowNoDatabase: true }));
   }
 
-  private async validateInSlot(teamId: string, creds: MysqlCredentials) {
+  private async validateInSlot(teamId: string, creds: MysqlCredentials): Promise<MysqlValidation | DatabaseListAnswer> {
+    if (!creds.database) return this.listDatabasesInSlot(creds);
+    return this.validateDatabaseInSlot(teamId, creds);
+  }
+
+  /**
+   * A validate without a database: the session signs in without selecting one (the version is checked as always)
+   * and lists the databases this login can see. The same uniform connect failure and fixed messages as a validate.
+   */
+  private async listDatabasesInSlot(creds: MysqlCredentials): Promise<DatabaseListAnswer> {
+    let session: MysqlSession | null = null;
+    try {
+      session = await this.openForUser(creds);
+      const { rows, more } = await session.databases();
+      return databaseListAnswer({
+        host: creds.host,
+        user: creds.user,
+        version: session.serverVersion?.label,
+        rows,
+        exclude: SYSTEM_SCHEMAS,
+        sourceCut: more,
+        warnings: creds.tls.trustCertificate === true ? [TRUSTED_CERTIFICATE_WARNING] : [],
+        verified: creds.tls.trustCertificate !== true,
+      });
+    } catch (err) {
+      this.logFailure(`MySQL database list for ${describeCredentials(creds)}`, err, [creds.password]);
+      if (err instanceof HttpException) throw err;
+      throw new BadRequestException(err instanceof SourceError ? err.message : MYSQL_ERROR_MESSAGES.unreachable);
+    } finally {
+      await session?.close().catch(() => undefined);
+    }
+  }
+
+  private async validateDatabaseInSlot(teamId: string, creds: MysqlCredentials) {
     let session: MysqlSession | null = null;
     try {
       session = await this.openForUser(creds);
@@ -450,7 +488,9 @@ export class MysqlMigrationService {
     if (!userId) throw new ForbiddenException('A migration can only be started by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/mysql');
-    const creds = this.parseCredentials(dto);
+    const creds = this.parseCredentials(dto, { allowNoDatabase: true });
+    // The list is a choice: a run copies one database, named.
+    if (!creds.database) throw new BadRequestException(CHOOSE_DATABASE);
     let selection: Set<string> | null;
     try {
       selection = parseMysqlTableSelection(dto.tables);

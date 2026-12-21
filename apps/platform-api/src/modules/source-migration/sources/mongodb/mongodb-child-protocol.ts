@@ -47,6 +47,7 @@ export interface ChildOpenConfig {
 export type ChildOp =
   | { op: 'command'; cmd: Record<string, unknown> }
   | { op: 'listCollections' }
+  | { op: 'listDatabases' }
   | { op: 'listIndexes'; collection: string }
   | { op: 'estimatedCount'; collection: string }
   | { op: 'find'; collection: string; filter: Uint8Array; opts: FindOptions };

@@ -133,6 +133,27 @@ d('over HTTPS, through the safe dialer', () => {
     });
   });
 
+  it('the database list comes from the GET at connect, through the dialer; no extra request; none with a database ID', async () => {
+    const two = DB({ databases: [...DB().databases, { id: 'blog', name: 'Blog posts', collections: [] }] });
+    await withServer(two, async (server) => {
+      const dialer = loopbackDialer();
+      const session = await AppwriteSession.open(creds(server.port), dialer);
+      const before = server.requests.length;
+      expect(session.listedDatabases()).toEqual([
+        { name: 'main', label: 'main', bytes: null },
+        { name: 'blog', label: 'Blog posts', bytes: null },
+      ]);
+      expect(server.requests.length).toBe(before);
+      expect(server.requests.map((r) => `${r.method} ${r.path}`)).toEqual(['GET /v1/health/version', 'GET /v1/databases']);
+      expect(dialer.checks).toBe(server.requests.length);
+      await session.close();
+
+      const one = await AppwriteSession.open(creds(server.port, { databaseId: 'blog' }), loopbackDialer());
+      expect(one.listedDatabases()).toBeNull();
+      await one.close();
+    });
+  });
+
   it('pages with cursorAfter: every document once, in order, at any page size', async () => {
     await withServer(DB({}, 23), async (server) => {
       const session = await AppwriteSession.open(creds(server.port), loopbackDialer(), { pageSize: 5 });

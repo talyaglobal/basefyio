@@ -470,3 +470,86 @@ describe('no password in errors or logs', () => {
     expect(job.data.dbPassword).toBe('');
   });
 });
+
+describe('the database listing (a validate without a database)', () => {
+  /** Everything a listing may send: the driver's handshake and session upkeep, buildInfo, and listDatabases. */
+  const ALLOWED = new Set(['hello', 'isMaster', 'ismaster', 'buildInfo', 'buildinfo', 'listDatabases', 'endSessions', 'ping']);
+  const DATABASES = [
+    { name: 'admin', sizeOnDisk: 40960 },
+    { name: 'config', sizeOnDisk: 12288 },
+    { name: 'local', sizeOnDisk: 8192 },
+    { name: 'shop', sizeOnDisk: 734003200 },
+    { name: 'crm', sizeOnDisk: 1024 },
+  ];
+  const noDatabase = (port: number) => mongoCredentialsFromInput({ connectionString: `mongodb://127.0.0.1:${port}/` }, { allowNoDatabase: true });
+  let wire: FakeWire;
+  afterEach(async () => wire?.close());
+
+  it('a session opened without a database reads the list on admin through the dialer, with read commands only', async () => {
+    wire = await startFakeWire({ databases: DATABASES });
+    const dialer = new LoopbackDialer(true);
+    const session = await new MongoSource({ plainForTests: true, dns: noDns() }).open(noDatabase(wire.port), dialer);
+    try {
+      const got = await session.databases();
+      expect(got.databases.map((d) => d.name)).toEqual(['shop', 'crm']);
+      expect(got.databases[0].sizeOnDisk).toBe(734003200);
+    } finally {
+      await session.close();
+    }
+    expect(dialer.checks).toBeGreaterThan(0);
+    expect(wire.commands.filter((c) => !ALLOWED.has(c))).toEqual([]);
+    const listing = wire.received.filter((c) => 'listDatabases' in c);
+    expect(listing).toEqual([expect.objectContaining({ listDatabases: 1, nameOnly: false, authorizedDatabases: true, $db: 'admin' })]);
+  });
+
+  it('a login whose sizes are refused gets the names alone', async () => {
+    wire = await startFakeWire({ databases: DATABASES, namesOnly: true });
+    const session = await new MongoSource({ plainForTests: true, dns: noDns() }).open(noDatabase(wire.port), new LoopbackDialer(true));
+    try {
+      const got = await session.databases();
+      expect(got.databases).toEqual([{ name: 'shop', sizeOnDisk: null }, { name: 'crm', sizeOnDisk: null }]);
+    } finally {
+      await session.close();
+    }
+    expect(wire.received.filter((c) => 'listDatabases' in c).map((c) => c.nameOnly)).toEqual([false, true]);
+    expect(wire.commands.filter((c) => !ALLOWED.has(c))).toEqual([]);
+  });
+
+  it('validate without a database answers the list, never reads a collection, and never echoes the password', async () => {
+    wire = await startFakeWire({ databases: DATABASES });
+    setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_MONGODB: 'on' }));
+    try {
+      const svc = new MongoMigrationService(
+        {} as any,
+        { teamMember: { findUnique: async () => ({}) } } as any,
+        { append: async () => undefined } as any,
+        { setBinding: async () => undefined } as any,
+        {} as any,
+        { getClient: () => ({ eval: async () => 1, set: async () => 'OK', get: async () => null }) } as any,
+      );
+      const dialer = new LoopbackDialer(true);
+      (svc as any).sourceOptions = { dns: noDns(), plainForTests: true };
+      (svc as any).sourceInProcess = true;
+      (svc as any).dialer = dialer;
+      const res: any = await svc.validate({ teamId: 't1', connectionString: `mongodb://127.0.0.1:${wire.port}/` }, 'user-list');
+      expect(res).toMatchObject({
+        valid: true,
+        chooseDatabase: true,
+        host: `127.0.0.1:${wire.port}`,
+        version: 'MongoDB 7.0.99',
+        databases: [
+          { name: 'crm', sizeBytes: 1024 },
+          { name: 'shop', sizeBytes: 734003200 },
+        ],
+        databaseLimit: 200,
+        moreDatabases: false,
+      });
+      expect(res.collections).toBeUndefined();
+      expect(res.proposal).toBeUndefined();
+      expect(dialer.checks).toBeGreaterThan(0);
+      expect(wire.commands.filter((c) => !ALLOWED.has(c))).toEqual([]);
+    } finally {
+      setMigrationFeatureGate(new EnvMigrationFeatureGate({}));
+    }
+  });
+});

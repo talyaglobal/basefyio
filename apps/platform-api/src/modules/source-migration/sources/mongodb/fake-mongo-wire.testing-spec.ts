@@ -13,6 +13,8 @@ export interface FakeWire {
   connections: number;
   /** Command names received, in order. */
   commands: string[];
+  /** Every command document received, in order (with its `$db`). */
+  received: Array<Record<string, unknown>>;
   close(): Promise<void>;
 }
 
@@ -22,6 +24,10 @@ export interface FakeWireOptions {
   setName?: string;
   /** Answer hello as an arbiter. */
   arbiter?: boolean;
+  /** `listDatabases` entries; without it the command is refused as unknown. */
+  databases?: Array<Record<string, unknown>>;
+  /** Refuse `listDatabases` unless it asks for names only (a login whose sizes are refused). */
+  namesOnly?: boolean;
 }
 
 const OP_REPLY = 1;
@@ -36,7 +42,7 @@ function cstringEnd(buf: Buffer, at: number): number {
 export async function startFakeWire(opts: FakeWireOptions = {}): Promise<FakeWire> {
   const sockets = new Set<Socket>();
   let nextId = 1;
-  const state: FakeWire = { port: 0, connections: 0, commands: [], close: async () => undefined };
+  const state: FakeWire = { port: 0, connections: 0, commands: [], received: [], close: async () => undefined };
   const electionId = new ObjectId();
 
   const helloDoc = (): Record<string, unknown> => {
@@ -66,7 +72,16 @@ export async function startFakeWire(opts: FakeWireOptions = {}): Promise<FakeWir
   const answer = (cmd: Record<string, unknown>): Record<string, unknown> => {
     const name = Object.keys(cmd)[0] ?? '';
     state.commands.push(name);
+    state.received.push(cmd);
     switch (name) {
+      case 'listDatabases':
+        if (!opts.databases) break;
+        if (opts.namesOnly && cmd.nameOnly !== true) return { ok: 0, errmsg: 'not authorized', code: 13, codeName: 'Unauthorized' };
+        return {
+          databases: cmd.nameOnly === true ? opts.databases.map((d) => ({ name: d.name })) : opts.databases,
+          totalSize: 0,
+          ok: 1,
+        };
       case 'isMaster':
       case 'ismaster':
       case 'hello':
@@ -78,8 +93,9 @@ export async function startFakeWire(opts: FakeWireOptions = {}): Promise<FakeWir
       case 'buildinfo':
         return { version: '7.0.99', ok: 1 };
       default:
-        return { ok: 0, errmsg: 'not supported by the fake', code: 59, codeName: 'CommandNotFound' };
+        break;
     }
+    return { ok: 0, errmsg: 'not supported by the fake', code: 59, codeName: 'CommandNotFound' };
   };
 
   const reply = (socket: Socket, responseTo: number, opCode: number, doc: Record<string, unknown>) => {

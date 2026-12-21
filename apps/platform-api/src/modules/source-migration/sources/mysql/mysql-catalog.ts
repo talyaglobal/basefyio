@@ -5,6 +5,8 @@
  * the server's sql_mode (NO_BACKSLASH_ESCAPES, ANSI_QUOTES) nor a name can change what a statement means.
  */
 
+import { MAX_LISTED_DATABASES } from '../../database-list';
+
 /** The most tables one migration copies; a source with more is refused (one row more is read to tell). */
 export const MAX_SOURCE_TABLES = 5000;
 /** Objects listed by name under "Not migrated" per kind; the rest are counted. */
@@ -28,6 +30,28 @@ export function mysqlIdent(name: string): string {
 }
 
 export const VERSION_SQL = 'SELECT VERSION() AS version, DATABASE() AS db';
+
+/** Schemas of the server itself, never offered as a database to migrate. */
+export const SYSTEM_SCHEMAS = ['mysql', 'information_schema', 'performance_schema', 'sys'] as const;
+
+/**
+ * The databases (MySQL's schemas) this login can see, without the server's own: information_schema.SCHEMATA lists
+ * only schemas the login holds some privilege on. One row past the cap is read so a longer list is told apart.
+ */
+export const DATABASES_SQL = `SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA
+   WHERE SCHEMA_NAME NOT IN (${SYSTEM_SCHEMAS.map((s) => sqlText(s)).join(', ')})
+   ORDER BY SCHEMA_NAME LIMIT ${MAX_LISTED_DATABASES + 1}`;
+
+/**
+ * The size of each listed database (data and indexes of its base tables), read apart from the names with a short
+ * timer: on a server with very many tables information_schema.TABLES can be slow, and the list must not wait on it.
+ */
+export function databaseSizesSql(names: readonly string[]): string {
+  return `SELECT TABLE_SCHEMA AS name, COALESCE(SUM(DATA_LENGTH + INDEX_LENGTH), 0) AS bytes
+            FROM information_schema.TABLES
+           WHERE TABLE_SCHEMA IN (${names.map((n) => sqlText(n)).join(', ')}) AND TABLE_TYPE = 'BASE TABLE'
+           GROUP BY TABLE_SCHEMA`;
+}
 
 export const SETTINGS_SQL = 'SELECT @@version_comment AS comment, @@global.read_only AS ro, @@character_set_database AS charset';
 

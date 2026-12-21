@@ -445,6 +445,18 @@ export class CouchbaseSession {
     }
   }
 
+  /**
+   * The buckets this login can see (a validate without a bucket), by name, at most `limit` and one more to tell that
+   * there are more. One read-only statement on the Query service's catalogue (`system:buckets`, Couchbase Server 7.0
+   * and newer; it lists only buckets the user holds a role on). Sizes are not reported by the Query service.
+   */
+  async buckets(limit: number): Promise<Array<{ name: string }>> {
+    const rows = await this.run<unknown>('SELECT RAW b.name FROM system:buckets AS b ORDER BY b.name LIMIT $1', [Math.max(1, Math.floor(limit)) + 1]).catch((err) => {
+      throw classifyCouchbaseError(err);
+    });
+    return rows.filter(isBucketName).map((name) => ({ name }));
+  }
+
   /** The collections of the bucket this user can see, with counts, and whether each can be scanned. */
   async collections(): Promise<CouchbaseUnitInfo[]> {
     if (this.units) return this.units;

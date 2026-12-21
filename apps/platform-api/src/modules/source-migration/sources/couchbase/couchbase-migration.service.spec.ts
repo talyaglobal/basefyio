@@ -21,6 +21,7 @@ import {
   CouchbaseMigrationService,
   couchbaseRowId,
   DEFAULT_COUCHBASE_MAX_SOURCE_BYTES,
+  type CouchbaseBucketValidation,
   type CouchbaseJobData,
 } from './couchbase-migration.service';
 import { CouchbaseEnabledGuard } from './couchbase-enabled.guard';
@@ -177,7 +178,7 @@ describe('CouchbaseMigrationService', () => {
   describe('validate', () => {
     it('returns the summary, the collections and the proposal, without the password', async () => {
       const b = build();
-      const res = await b.svc.validate({ teamId: 't1', ...CONN } as any, 'u1');
+      const res = (await b.svc.validate({ teamId: 't1', ...CONN } as any, 'u1')) as CouchbaseBucketValidation;
       expect(res).toMatchObject({ valid: true, bucket: 'travel', user: 'reader', collectionCount: 2, canWrite: false, tls: { verified: true } });
       expect(res.proposal.source).toBe('couchbase');
       expect(res.proposal.units.map((u) => u.target)).toEqual(['travel', 'inventory_hotel']);
@@ -187,10 +188,78 @@ describe('CouchbaseMigrationService', () => {
 
     it('warns when the user can write, and when the source is larger than the team may migrate', async () => {
       const b = build({ roles: [{ role: 'bucket_admin', bucket_name: 'travel' }] }, { plan: 10n });
-      const res = await b.svc.validate({ teamId: 't1', ...CONN } as any, 'u1');
+      const res = (await b.svc.validate({ teamId: 't1', ...CONN } as any, 'u1')) as CouchbaseBucketValidation;
       expect(res.writeWarning).toMatch(/can change data at the source/);
       expect(res.tooLarge).toBe(true);
       expect(res.warnings.join(' ')).toMatch(/this team can migrate up to/);
+    });
+
+    it('without a bucket: lists the buckets this login can see (one read-only statement), no collections or proposal', async () => {
+      const b = build({ buckets: ['travel', 'beer-sample', 'bad`name'] });
+      const res = await b.svc.validate({ teamId: 't1', ...CONN, bucket: '' } as any, 'u1');
+      expect(res).toEqual({
+        valid: true,
+        chooseDatabase: true,
+        host: 'cb.example.com:18093',
+        user: 'reader',
+        version: 'Couchbase Server 7.6.2',
+        databases: [
+          { name: 'beer-sample', sizeBytes: null },
+          { name: 'travel', sizeBytes: null },
+        ],
+        databaseLimit: 200,
+        moreDatabases: false,
+        warnings: [],
+        tls: { verified: true },
+      });
+      expect(b.fake.calls.map((c) => c.body.statement)).toEqual(['SELECT RAW DS_VERSION()', 'SELECT RAW b.name FROM system:buckets AS b ORDER BY b.name LIMIT $1']);
+      for (const call of b.fake.calls) expect(call.body.readonly).toBe(true);
+      expect(JSON.stringify(res)).not.toContain(PASSWORD);
+    });
+
+    it('the bucket list stops at 200 and says so', async () => {
+      const b = build({ buckets: Array.from({ length: 250 }, (_, i) => `b${String(i).padStart(3, '0')}`) });
+      const res = await b.svc.validate({ teamId: 't1', ...CONN, bucket: undefined } as any, 'u1');
+      expect(res).toMatchObject({ chooseDatabase: true, moreDatabases: true, databaseLimit: 200 });
+      expect((res as { databases: unknown[] }).databases).toHaveLength(200);
+      expect(b.fake.calls[1].body.args).toEqual([201]);
+      expect(res.warnings.join(' ')).toMatch(/more than 200/);
+    });
+
+    it('a bucket list keeps the fixed failures: a refused login, the rate limit counter, the target budget', async () => {
+      const refused = build({ password: 'other' });
+      await expect(refused.svc.validate({ teamId: 't1', ...CONN, bucket: '' } as any, 'u1')).rejects.toThrow(/refused the user name or password/);
+      const b = build();
+      const counted = jest.spyOn(b.svc as any, 'count');
+      const budget = jest.spyOn(b.svc as any, 'assertTargetBudget');
+      await b.svc.validate({ teamId: 't1', ...CONN, bucket: '' } as any, 'u1');
+      expect(counted).toHaveBeenCalledWith('rl:couchbase-validate:user:u1', expect.any(Number));
+      expect(budget).toHaveBeenCalled();
+    });
+
+    it('a start without a bucket answers the fixed message and dials nothing', async () => {
+      const b = build();
+      await expect(b.svc.start({ teamId: 't1', ...CONN, bucket: '', name: 'my-app', proposal: approved() } as any, 'u1')).rejects.toThrow(/Choose the bucket to migrate/);
+      expect(b.fake.calls).toHaveLength(0);
+      expect(b.projects.create).not.toHaveBeenCalled();
+    });
+
+    it('through the worker (MIGRATION_WORKER=off) the empty bucket travels in the probe and the probe lists the buckets', async () => {
+      const b = build({ buckets: ['travel'] });
+      const runs: Array<{ kind: string; input: any }> = [];
+      (b.svc as any).probe = { run: async (kind: string, input: any) => (runs.push({ kind, input }), b.svc.probeValidate(input, { remainingMs: 20_000 })) };
+      const prev = process.env.MIGRATION_WORKER;
+      process.env.MIGRATION_WORKER = 'off';
+      try {
+        const res = await b.svc.validate({ teamId: 't1', ...CONN, bucket: '' } as any, 'u1');
+        expect(res).toMatchObject({ chooseDatabase: true, databases: [{ name: 'travel', sizeBytes: null }] });
+        expect(runs.map((r) => r.kind)).toEqual(['couchbase-validate']);
+        // A start check never accepts a sealed source without a bucket.
+        await expect(b.svc.probeStartCheck({ source: runs[0].input.source })).rejects.toThrow(/Choose the bucket/);
+      } finally {
+        if (prev === undefined) delete process.env.MIGRATION_WORKER;
+        else process.env.MIGRATION_WORKER = prev;
+      }
     });
 
     it('a refused login answers the fixed message; bad input answers its own; a non-member 404', async () => {

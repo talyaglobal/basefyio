@@ -21,6 +21,8 @@ export interface FakeCollection {
 export interface FakeClusterOptions {
   version?: string;
   bucket?: string;
+  /** The buckets system:buckets lists for this user (default: the one bucket). */
+  buckets?: string[];
   /** "scope.collection" → collection. */
   collections: Record<string, FakeCollection>;
   username?: string;
@@ -80,6 +82,10 @@ export function fakeCluster(opts: FakeClusterOptions): { fetch: typeof fetch; ca
     if (hook?.error) return fail(hook.error.code, hook.error.msg);
 
     if (statement === 'SELECT RAW DS_VERSION()') return ok([JSON.stringify(opts.version ?? '7.6.2-3721-enterprise')]);
+    if (statement.includes('system:buckets')) {
+      const names = [...(opts.buckets ?? [bucket])].sort();
+      return ok(names.slice(0, Number(args[0] ?? names.length)).map((n) => JSON.stringify(n)));
+    }
     if (statement.includes('system:keyspaces')) {
       if (args[0] !== bucket) return ok([]);
       const rows = Object.keys(opts.collections).map((unit) => {

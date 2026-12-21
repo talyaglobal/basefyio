@@ -31,7 +31,6 @@ describe('MySQL connection strings', () => {
     ['postgres://u:pw@h.example.com/d', /must start with mysql:\/\//],
     ['mysql://u:pw@h.example.com:99999/d', /port/],
     ['mysql://u:pw@/d', /no host/],
-    ['mysql://u:pw@h.example.com/', /database/],
     ['mysql://u:pw@h.example.com/../etc', /database/],
     ['mysql://:pw@h.example.com/d', /user name/],
     ['mysql://u:pw@h.exa\nmple.com/d', /not valid/],
@@ -47,8 +46,27 @@ describe('MySQL credentials from a request', () => {
     });
   });
 
-  it('needs the database (there is no default like PostgreSQL has)', () => {
+  it('needs the database, unless the caller lists the databases (a validate); a start, its check and the job always need one', () => {
     expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', password: 'pw' })).toThrow(/database/);
+    expect(() => credentialsFromInput({ connectionString: 'mysql://u:pw@h.example.com/' })).toThrow(/database/);
+    expect(parseConnectionString('mysql://u:pw@h.example.com/')).toMatchObject({ database: '' });
+    expect(credentialsFromInput({ host: 'h.example.com', user: 'u', password: 'pw' }, { allowNoDatabase: true }).database).toBe('');
+    expect(credentialsFromInput({ connectionString: 'mysql://u:pw@h.example.com' }, { allowNoDatabase: true }).database).toBe('');
+    // A name the server could not have is refused either way.
+    expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'a/b' }, { allowNoDatabase: true })).toThrow(/database/);
+  });
+
+  it('a picked database may come next to a string that names none (or the same one)', () => {
+    expect(credentialsFromInput({ connectionString: 'mysql://u:pw@h.example.com', database: 'shop' })).toMatchObject({ host: 'h.example.com', database: 'shop' });
+    expect(credentialsFromInput({ connectionString: 'mysql://u:pw@h.example.com/shop', database: 'shop' }).database).toBe('shop');
+    expect(() => credentialsFromInput({ connectionString: 'mysql://u:pw@h.example.com/shop', database: 'other' })).toThrow(/already names a database/);
+  });
+
+  it('unseals an empty database only where listing is allowed', () => {
+    const c = credentialsFromInput({ host: 'h.example.com', user: 'u', password: 'pw' }, { allowNoDatabase: true });
+    expect(describeCredentials(c)).toBe('u@h.example.com:3306');
+    expect(deserializeCredentials(serializeCredentials(c), { allowNoDatabase: true })).toEqual(c);
+    expect(() => deserializeCredentials(serializeCredentials(c))).toThrow(/database/);
   });
 
   it('a string or fields, not both', () => {

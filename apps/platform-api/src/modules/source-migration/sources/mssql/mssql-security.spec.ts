@@ -19,6 +19,8 @@ import { SourceError } from '../../source';
 import { credentialsFromInput } from './mssql-credentials';
 import {
   columnsSql,
+  DATABASE_SIZES_SQL,
+  DATABASES_SQL,
   foreignKeysSql,
   INDEX_SUMMARY_SQL,
   indexesSql,
@@ -88,12 +90,15 @@ describe('the source is only dialled at checked public addresses', () => {
     expect(connectSpy).not.toHaveBeenCalled();
   });
 
-  it('every socket the driver opens comes from the dialer, at the checked address', async () => {
+  it.each([
+    ['a named database', {}],
+    ['no database (the list of databases, signed in to master)', { database: undefined }],
+  ])('every socket the driver opens comes from the dialer, at the checked address: %s', async (_what, over) => {
     const server = await startFakeTds({ encryption: 2 });
     const dialer = new MssqlLoopbackDialer();
     const tcp = jest.spyOn(dialer, 'connectTcp');
     try {
-      await MssqlSession.open(creds(server.port), dialer).catch(() => undefined);
+      await MssqlSession.open(credentialsFromInput({ host: 'sql.example.com', port: server.port, user: 'reader', password: PASSWORD, database: 'shop', ...over }, { allowNoDatabase: true }), dialer).catch(() => undefined);
       expect(tcp).toHaveBeenCalledWith('sql.example.com', server.port);
       expect(dialer.checks).toBe(tcp.mock.calls.length);
       for (const call of connectSpy.mock.calls) {
@@ -184,7 +189,7 @@ describe('errors as fixed messages', () => {
 
 describe('every catalogue statement only reads', () => {
   const all = [
-    VERSION_SQL, SNAPSHOT_SQL, SIZE_SQL, WRITE_ACCESS_SQL, TABLES_SQL, INDEX_SUMMARY_SQL, REFERENCES_SQL,
+    VERSION_SQL, SNAPSHOT_SQL, SIZE_SQL, WRITE_ACCESS_SQL, TABLES_SQL, INDEX_SUMMARY_SQL, REFERENCES_SQL, DATABASES_SQL, DATABASE_SIZES_SQL,
     columnsSql([1, 2]), indexesSql([3]), foreignKeysSql([4]),
     ...notMigratedSql().flatMap((q) => [q.names, q.count]),
   ];
@@ -194,6 +199,14 @@ describe('every catalogue statement only reads', () => {
     expect(s).toMatch(/^SELECT /);
     expect(s).not.toMatch(/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|GRANT|EXEC|EXECUTE|MERGE|TRUNCATE|INTO|OPENROWSET|OPENQUERY|xp_\w+|sp_\w+)\b/i);
     expect(s).not.toContain(';');
+  });
+
+  it('the database list offers only online databases this login may open, never the server\'s own, one row past the cap', () => {
+    const s = DATABASES_SQL.replace(/\s+/g, ' ');
+    expect(s).toMatch(/^SELECT TOP \(201\) d\.name AS name FROM sys\.databases d /);
+    expect(s).toContain('d.state = 0');
+    expect(s).toContain("d.name NOT IN (N'master', N'tempdb', N'model', N'msdb')");
+    expect(s).toContain('HAS_DBACCESS(d.name) = 1');
   });
 
   it('a table is named only by its integer object id in a catalogue query', () => {

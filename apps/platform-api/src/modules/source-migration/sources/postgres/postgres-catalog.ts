@@ -1,3 +1,5 @@
+import { MAX_LISTED_DATABASES } from '../../database-list';
+
 /**
  * Catalogue reads of a PostgreSQL source (plan: migration-sources, section 2(a)). Every query here only reads
  * system catalogues and runs inside a READ ONLY transaction. Supported servers: PostgreSQL 12 and newer
@@ -18,6 +20,40 @@ export const NOT_MIGRATED_NAMED = 200;
 /** The most sequences and extensions read from a source. */
 export const MAX_SOURCE_SEQUENCES = 10000;
 export const MAX_SOURCE_EXTENSIONS = 1000;
+
+/** The server's version alone: what a validate without a database checks before it lists the databases. */
+export const VERSION_SQL = `
+  select current_setting('server_version_num')::int as version_num,
+         current_setting('server_version') as version`;
+
+/**
+ * The databases on the server a person could migrate: ones that accept connections, are not templates, and this
+ * login may CONNECT to (so a pick never ends at "permission denied for database"). The size is read only for those
+ * (pg_database_size needs CONNECT). One row past the cap is read so a longer list is told apart.
+ */
+export const DATABASES_SQL = `
+  select d.datname as name,
+         pg_database_size(d.oid)::bigint as bytes
+    from pg_database d
+   where d.datallowconn and not d.datistemplate
+     and has_database_privilege(d.oid, 'CONNECT')
+   order by d.datname
+   limit ${MAX_LISTED_DATABASES + 1}`;
+
+/** The same list without sizes, for a server that refuses pg_database_size (a database being dropped meanwhile). */
+export const DATABASE_NAMES_SQL = `
+  select d.datname as name
+    from pg_database d
+   where d.datallowconn and not d.datistemplate
+     and has_database_privilege(d.oid, 'CONNECT')
+   order by d.datname
+   limit ${MAX_LISTED_DATABASES + 1}`;
+
+/**
+ * Databases a login can reach without naming one: `postgres` (every server has it unless it was dropped), then
+ * `template1` (accepts connections on a default install). A validate without a database tries them in order.
+ */
+export const MAINTENANCE_DATABASES = ['postgres', 'template1'] as const;
 
 export const SUMMARY_SQL = `
   select current_setting('server_version_num')::int as version_num,

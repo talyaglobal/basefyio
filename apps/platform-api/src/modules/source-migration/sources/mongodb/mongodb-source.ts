@@ -1,6 +1,6 @@
 import { promises as dnsPromises } from 'dns';
 import * as os from 'os';
-import { BSON, MongoClient, type Db, type Document, type MongoClientOptions } from 'mongodb';
+import { BSON, MongoClient, MongoServerError, type Db, type Document, type MongoClientOptions } from 'mongodb';
 import { SafeDialError, type RecordDns, type SafeDialer } from '../../net/safe-dial';
 import { connectFailure, SOURCE_CONNECT_FAILED } from '../../net/connect-failure';
 import type { NotMigratedEntry } from '../../progress';
@@ -121,8 +121,44 @@ export interface MongoReader {
   estimatedCount(collection: string): Promise<number>;
   /** Documents matching `filter`, sorted by `_id`, at most `limit` and about `maxBytes` (at least one), with sizes. */
   find(collection: string, filter: Document, opts: FindOptions): Promise<Array<{ doc: Document; size: number }>>;
+  /**
+   * The databases this login may see (`listDatabases` on admin with `authorizedDatabases`), at most
+   * MAX_RAW_LISTED_DATABASES + 1 of them: names and sizes on disk only.
+   */
+  listDatabases(): Promise<ListedMongoDatabase[]>;
   close(): Promise<void>;
 }
+
+/** One entry of a database listing as the reader passes it on: plain values only. */
+export interface ListedMongoDatabase {
+  name: string;
+  sizeOnDisk: number | null;
+}
+
+/** Entries of a `listDatabases` reply read at most (one more tells a server that has more). */
+export const MAX_RAW_LISTED_DATABASES = 1000;
+
+/** A `listDatabases` reply as plain entries: names that are strings, sizes that are finite and not negative. */
+export function listedDatabasesFrom(reply: Document | null | undefined): ListedMongoDatabase[] {
+  const list: unknown[] = Array.isArray(reply?.databases) ? reply!.databases : [];
+  const out: ListedMongoDatabase[] = [];
+  for (const d of list.slice(0, MAX_RAW_LISTED_DATABASES + 1)) {
+    const name = (d as { name?: unknown } | null)?.name;
+    if (typeof name !== 'string') continue;
+    const raw = (d as { sizeOnDisk?: unknown }).sizeOnDisk;
+    const n = raw === null || raw === undefined ? NaN : Number(typeof raw === 'object' ? String(raw) : raw);
+    out.push({ name, sizeOnDisk: Number.isFinite(n) && n >= 0 ? n : null });
+  }
+  return out;
+}
+
+/** Databases a migration never copies; left out of the listing. */
+export const SYSTEM_DATABASE_NAMES: ReadonlySet<string> = new Set(['admin', 'local', 'config']);
+
+/** The listing command: read only, on admin, only the databases this login may see. */
+export const LIST_DATABASES_CMD = { listDatabases: 1, nameOnly: false, authorizedDatabases: true } as const;
+/** The same without sizes, for a server or login that refuses the sizes. */
+export const LIST_DATABASE_NAMES_CMD = { listDatabases: 1, nameOnly: true, authorizedDatabases: true } as const;
 
 /**
  * At most `max` items of a cursor, read `batchSize` at a time; the cursor is closed early when there are more.
@@ -187,6 +223,20 @@ export class DriverReader implements MongoReader {
       await cursor.close().catch(() => undefined);
     }
     return out;
+  }
+
+  async listDatabases(): Promise<ListedMongoDatabase[]> {
+    const admin = this.client.db('admin');
+    let reply: Document;
+    try {
+      reply = await admin.command({ ...LIST_DATABASES_CMD }, { readPreference: 'primaryPreferred' });
+    } catch (err) {
+      // The server answered with a refusal (an old server, a restricted login): the names alone. A lost
+      // connection fails as it is.
+      if (!(err instanceof MongoServerError)) throw err;
+      reply = await admin.command({ ...LIST_DATABASE_NAMES_CMD }, { readPreference: 'primaryPreferred' });
+    }
+    return listedDatabasesFrom(reply);
   }
 
   async close(): Promise<void> {
@@ -483,6 +533,19 @@ export class MongoSession implements SourceSession {
       database: this.database,
       kind: this.hello?.msg === 'isdbgrid' ? 'sharded cluster router' : this.hello?.setName ? 'replica set member' : 'standalone server',
     };
+  }
+
+  /**
+   * What a validate without a database shows: the server's version and the databases this login may see, admin,
+   * local and config left out (they can never be copied). Nothing of any database is read.
+   */
+  async databases(): Promise<{ version: string; databases: ListedMongoDatabase[]; more: boolean }> {
+    const build = await this.tryCommand({ buildInfo: 1 });
+    const version = typeof build?.version === 'string' ? `MongoDB ${build.version.slice(0, 40)}` : 'MongoDB';
+    const listed = await this.reader.listDatabases();
+    const more = listed.length > MAX_RAW_LISTED_DATABASES;
+    const databases = listed.slice(0, MAX_RAW_LISTED_DATABASES).filter((d) => !SYSTEM_DATABASE_NAMES.has(d.name.toLowerCase()));
+    return { version, databases, more };
   }
 
   private async listCollections() {
@@ -827,7 +890,9 @@ export class MongoSource implements MigrationSource<MongoCredentials> {
       try {
         client = new MongoClient(seedUri(seed), mongoClientOptions(creds, seed, dial, authSource, this.opts));
         await client.connect();
-        const db = client.db(creds.database);
+        // No database (a validate that lists them): the reader sits on admin, where only hello, buildInfo and
+        // listDatabases are sent.
+        const db = client.db(creds.database || 'admin');
         let reader: MongoReader = new DriverReader(client, db);
         if (this.opts.wrapReader) reader = this.opts.wrapReader(reader);
         const hello = await reader.command({ hello: 1 });

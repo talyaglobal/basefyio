@@ -21,13 +21,17 @@ import {
 import type { SourceTableInfo } from '../../../projects/migration-table-selection.util';
 import { quoteIdent } from '../postgres/postgres-source';
 import type { MssqlCredentials } from './mssql-credentials';
+import { MAX_LISTED_DATABASES, plausibleDatabaseName } from '../../database-list';
 import {
   CATALOG_CHUNK,
   columnsSql,
+  DATABASE_SIZES_SQL,
+  DATABASES_SQL,
   foreignKeysSql,
   INDEX_SUMMARY_SQL,
   indexesSql,
   isSupportedVersion,
+  LISTING_DATABASE,
   MAX_SOURCE_TABLES,
   mssqlTable,
   NOT_MIGRATED_NAMED,
@@ -398,7 +402,8 @@ export class MssqlSession implements SourceSession {
         authentication: { type: 'default', options: { userName: this.creds.user, password: this.creds.password } },
         options: {
           port: this.creds.port,
-          database: this.creds.database,
+          // No database: a validate that lists the server's databases signs in to master (LISTING_DATABASE).
+          database: this.creds.database || LISTING_DATABASE,
           ...tls,
           connector: this.connector(() => meter) as unknown as () => Promise<Socket>,
           connectTimeout: this.opts.connectTimeoutMs ?? 15_000,
@@ -555,6 +560,27 @@ export class MssqlSession implements SourceSession {
 
   get serverVersion() {
     return this.version;
+  }
+
+  /** Our timer on the size read of the database list (the names never wait on it). */
+  static DATABASE_SIZES_TIMEOUT_MS = 15_000;
+
+  /**
+   * The databases this login may open (the server's own left out), at most MAX_LISTED_DATABASES, with their sizes
+   * when the server shows them. Reads only; nothing of any database's tables.
+   */
+  async databases(): Promise<{ rows: Array<{ name: string; bytes: unknown }>; more: boolean }> {
+    const raw = await this.run(DATABASES_SQL);
+    const names = raw.slice(0, MAX_LISTED_DATABASES).map((r) => str(r.name)).filter(plausibleDatabaseName);
+    const sizes = new Map<string, unknown>();
+    if (names.length) {
+      try {
+        for (const r of await this.run(DATABASE_SIZES_SQL, MssqlSession.DATABASE_SIZES_TIMEOUT_MS)) sizes.set(str(r.name), r.bytes);
+      } catch {
+        // Sizes are a nicety: the names are listed without them.
+      }
+    }
+    return { rows: names.map((name) => ({ name, bytes: sizes.has(name) ? sizes.get(name) : null })), more: raw.length > MAX_LISTED_DATABASES };
   }
 
   async summary(): Promise<MssqlSummary> {

@@ -5,7 +5,7 @@
  * mongodb-source.mongo.spec.ts. Named *-spec.ts so the build leaves it out and jest does not run it.
  */
 import { BSON, type Document } from 'mongodb';
-import type { FindOptions, MongoReader } from './mongodb-source';
+import { listedDatabasesFrom, type FindOptions, type MongoReader } from './mongodb-source';
 import type { MongoIndexSpec } from './mongodb-indexes';
 
 export interface FakeCollection {
@@ -28,11 +28,16 @@ export interface FakeReaderOptions {
   users?: Array<{ user: string }> | null;
   /** Throw on these `find` call numbers (1-based). */
   failFindOn?: number[];
+  /** The `listDatabases` answer (raw entries, as a server sends them), or an error to throw. */
+  databases?: Document[] | Error;
 }
 
 export interface FakeReader extends MongoReader {
   finds: Array<{ collection: string; filter: Document; opts: FindOptions }>;
+  /** Command names in order, and `listDatabases`. */
   commands: string[];
+  /** listCollections calls. */
+  listings: number;
   closed: boolean;
 }
 
@@ -116,6 +121,7 @@ export function fakeReader(collections: Record<string, FakeCollection>, opts: Fa
   const reader: FakeReader = {
     finds: [],
     commands: [],
+    listings: 0,
     closed: false,
     async command(cmd) {
       const name = Object.keys(cmd)[0];
@@ -145,7 +151,13 @@ export function fakeReader(collections: Record<string, FakeCollection>, opts: Fa
           throw new Error(`unexpected command ${name}`);
       }
     },
+    async listDatabases() {
+      reader.commands.push('listDatabases');
+      if (opts.databases instanceof Error) throw opts.databases;
+      return listedDatabasesFrom({ databases: opts.databases ?? [{ name: 'admin', sizeOnDisk: 40960 }, { name: 'app', sizeOnDisk: 1024 }] });
+    },
     async listCollections() {
+      reader.listings++;
       return Object.entries(collections).map(([name, c]) => ({ name, type: c.type ?? 'collection', ...(c.options ? { options: c.options } : {}) }));
     },
     async listIndexes(collection) {

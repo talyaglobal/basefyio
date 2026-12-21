@@ -157,21 +157,44 @@ export function parseConnectionString(raw: string): Omit<PostgresCredentials, 't
   }
 
   const dbPath = m[2] ? decode(m[2]) : '';
-  const finalUser = checkIdent(user || params.get('user'), 'user');
+  const named = dbPath || params.get('dbname') || '';
   return {
     host,
     port,
-    user: finalUser,
+    user: checkIdent(user || params.get('user'), 'user'),
     password: checkPassword(password || params.get('password') || ''),
-    // libpq's default: the database named like the user.
-    database: checkIdent(dbPath || params.get('dbname') || finalUser, 'database'),
+    // No database in the string: '' (the validate lists the server's databases; a start needs one). libpq's own
+    // default, the database named like the user, is not assumed.
+    database: named ? checkIdent(named, 'database') : '',
   };
 }
 
-/** The credentials a request describes, checked. Connection string and separate fields are exclusive. */
-export function credentialsFromInput(input: PostgresConnectionInput): PostgresCredentials {
+export interface CredentialsOptions {
+  /**
+   * A validate may name no database: it then lists the databases on the server (database '' in the result). A start,
+   * a start check and the job never do: without this an empty database is refused.
+   */
+  allowNoDatabase?: boolean;
+}
+
+/** The database to use, or '' when none is given and that is allowed. */
+function finalDatabase(raw: string | undefined, opts: CredentialsOptions): string {
+  const v = String(raw ?? '');
+  if (v === '') {
+    if (opts.allowNoDatabase) return '';
+    throw new PostgresCredentialsError('Enter the database name.');
+  }
+  return checkIdent(v, 'database');
+}
+
+/**
+ * The credentials a request describes, checked. Connection string and separate fields are exclusive, except the
+ * database: one picked from the list may come next to a string that names none (or names the same one).
+ */
+export function credentialsFromInput(input: PostgresConnectionInput, opts: CredentialsOptions = {}): PostgresCredentials {
   const hasString = typeof input.connectionString === 'string' && input.connectionString.trim() !== '';
-  const hasFields = [input.host, input.database, input.user, input.password].some((v) => typeof v === 'string' && v !== '') || input.port != null;
+  const hasFields = [input.host, input.user, input.password].some((v) => typeof v === 'string' && v !== '') || input.port != null;
+  const givenDb = typeof input.database === 'string' ? input.database : '';
   if (hasString && hasFields) {
     throw new PostgresCredentialsError('Give either a connection string or the separate fields, not both.');
   }
@@ -180,15 +203,20 @@ export function credentialsFromInput(input: PostgresConnectionInput): PostgresCr
     ...(ca ? { ca } : {}),
     ...(input.trustCertificate === true ? { trustCertificate: true } : {}),
   };
-  if (hasString) return { ...parseConnectionString(input.connectionString!), tls };
+  if (hasString) {
+    const parsed = parseConnectionString(input.connectionString!);
+    if (parsed.database && givenDb && givenDb !== parsed.database) {
+      throw new PostgresCredentialsError('The connection string already names a database; leave the database field empty or remove it from the string.');
+    }
+    return { ...parsed, database: finalDatabase(parsed.database || givenDb, opts), tls };
+  }
   if (!input.host) throw new PostgresCredentialsError('Enter a connection string, or the host, user and password.');
-  const user = checkIdent(input.user, 'user');
   return {
     host: checkHost(input.host),
     port: checkPort(input.port),
-    user,
+    user: checkIdent(input.user, 'user'),
     password: checkPassword(input.password),
-    database: checkIdent(input.database || user, 'database'),
+    database: finalDatabase(givenDb, opts),
     tls,
   };
 }
@@ -196,7 +224,7 @@ export function credentialsFromInput(input: PostgresConnectionInput): PostgresCr
 /** `user@host:port/database`: what logs and the console may show. Never the password. */
 export function describeCredentials(c: Pick<PostgresCredentials, 'user' | 'host' | 'port' | 'database'>): string {
   const host = c.host.includes(':') ? `[${c.host}]` : c.host;
-  return `${c.user}@${host}:${c.port}/${c.database}`;
+  return `${c.user}@${host}:${c.port}${c.database ? `/${c.database}` : ''}`;
 }
 
 /** Sealed form for the job (JSON, then encrypted by the caller). */
@@ -204,12 +232,12 @@ export function serializeCredentials(c: PostgresCredentials): string {
   return JSON.stringify({ h: c.host, p: c.port, d: c.database, u: c.user, w: c.password, t: c.tls });
 }
 
-export function deserializeCredentials(text: string): PostgresCredentials {
+export function deserializeCredentials(text: string, opts: CredentialsOptions = {}): PostgresCredentials {
   const o = JSON.parse(text);
   return {
     host: checkHost(String(o.h)),
     port: checkPort(o.p),
-    database: checkIdent(o.d, 'database'),
+    database: finalDatabase(o.d === undefined || o.d === null ? '' : String(o.d), opts),
     user: checkIdent(o.u, 'user'),
     password: checkPassword(o.w),
     tls: {

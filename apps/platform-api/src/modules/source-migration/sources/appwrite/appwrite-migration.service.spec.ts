@@ -121,6 +121,32 @@ describe('validate', () => {
     expect(WRITE_ACCESS_WARNING).toMatch(/only sends GET requests/);
   });
 
+  it('no database ID: every database is still copied, and the answer lists them so one can be picked instead', async () => {
+    const s = fakeSession({
+      listedDatabases: jest.fn(() => [
+        { name: 'shop', label: 'Shop', bytes: null },
+        { name: 'blog', label: 'blog', bytes: null },
+        { name: 'bad\nid', label: 'x', bytes: null },
+      ]),
+    });
+    const v = await build({ session: s }).svc.validate(CONN, 'u1');
+    expect(v).toMatchObject({
+      valid: true,
+      tableCount: 2,
+      databases: [
+        { name: 'blog', sizeBytes: null },
+        { name: 'shop', sizeBytes: null, label: 'Shop' },
+      ],
+      databaseLimit: 200,
+      moreDatabases: false,
+    });
+    // Not a "choose first" answer: an empty database ID is the valid "all databases" choice.
+    expect(v).not.toHaveProperty('chooseDatabase');
+    // With a database ID the session lists nothing and the answer has no list.
+    const one = await build({ session: fakeSession({ listedDatabases: jest.fn(() => null) }) }).svc.validate({ ...CONN, databaseId: 'shop' } as any, 'u1');
+    expect(one).not.toHaveProperty('databases');
+  });
+
   it('marks a source above the limit and a trusted certificate', async () => {
     const s = fakeSession();
     s.summary = jest.fn(async () => ({ ...(await fakeSession().summary()), bytes: 3 * GB }));

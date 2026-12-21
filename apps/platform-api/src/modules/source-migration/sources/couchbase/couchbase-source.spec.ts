@@ -20,8 +20,8 @@ import {
 } from './couchbase-source';
 import { fakeCluster, manyDocs, type FakeClusterOptions } from './fake-couchbase.testing-spec';
 
-const creds = (over: Record<string, unknown> = {}) =>
-  couchbaseCredentialsFromInput({ host: 'cb.example.com', bucket: 'travel', username: 'reader', password: 'pw-secret-1', ...over });
+const creds = (over: Record<string, unknown> = {}, allowNoBucket = false) =>
+  couchbaseCredentialsFromInput({ host: 'cb.example.com', bucket: 'travel', username: 'reader', password: 'pw-secret-1', ...over }, { allowNoBucket });
 
 const dialer = (srv?: Array<{ name: string; port: number; priority: number; weight: number }>) =>
   new SafeDialer({
@@ -109,6 +109,32 @@ describe('the Query service client', () => {
     // A target outside the seed's own domain is ignored, as for mongodb+srv; with none left, the seed itself is tried.
     const foreign = await open({ collections: {} }, capella, dialer([{ name: 'evil.example.net', port: 18093, priority: 0, weight: 1 }]));
     expect(foreign.cluster.calls[0].url).toBe('https://cb.abc.cloud.couchbase.com:18093/query/service');
+  });
+});
+
+describe('the bucket list (a validate without a bucket)', () => {
+  it("goes through the dialer's fetch with its limits and sends one read-only catalogue statement, names as data", async () => {
+    const dial = dialer();
+    const cluster = fakeCluster({ collections: {}, buckets: ['travel', 'beer-sample', 'bad`name', 'x'.repeat(101)] });
+    const viaDialer = jest.spyOn(dial, 'fetch').mockReturnValue(cluster.fetch);
+    const session = await CouchbaseSession.open(creds({ bucket: '' }, true), dial);
+    expect(viaDialer).toHaveBeenCalledWith(expect.objectContaining({ maxResponseBytes: expect.any(Number), timeoutMs: expect.any(Number) }));
+    // Names the server sends that are not bucket names never reach the answer.
+    expect(await session.buckets(200)).toEqual([{ name: 'beer-sample' }, { name: 'travel' }]);
+    expect(cluster.calls.map((c) => c.body.statement)).toEqual(['SELECT RAW DS_VERSION()', 'SELECT RAW b.name FROM system:buckets AS b ORDER BY b.name LIMIT $1']);
+    for (const call of cluster.calls) {
+      expect(call.body.readonly).toBe(true);
+      expect(call.url).toBe('https://cb.example.com:18093/query/service');
+    }
+    expect(cluster.calls[1].body.args).toEqual([201]);
+  });
+
+  it('a refused catalogue read keeps the fixed messages', async () => {
+    const { session } = await open(
+      { collections: {}, before: (s) => (s.includes('system:buckets') ? { error: { code: 13014, msg: 'User does not have credentials to run SELECT queries on system:buckets' } } : undefined) },
+      creds({ bucket: '' }, true),
+    );
+    await expect(session.buckets(200)).rejects.toMatchObject({ code: 'not_allowed', message: COUCHBASE_ERROR_MESSAGES.not_allowed });
   });
 });
 

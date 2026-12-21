@@ -22,9 +22,13 @@ import {
 import { ALLOWED_EXTENSIONS } from '../../../projects/project-database.service';
 import type { SourceTableInfo } from '../../../projects/migration-table-selection.util';
 import type { PostgresCredentials } from './postgres-credentials';
+import { MAX_LISTED_DATABASES } from '../../database-list';
 import {
   COPY_COLUMNS_SQL,
+  DATABASE_NAMES_SQL,
+  DATABASES_SQL,
   EXTENSIONS_SQL,
+  MAINTENANCE_DATABASES,
   MAX_SOURCE_TABLES,
   MIN_SOURCE_VERSION_NUM,
   NOT_MIGRATED_NAMED,
@@ -32,6 +36,7 @@ import {
   SEQUENCES_SQL,
   SUMMARY_SQL,
   TABLES_SQL,
+  VERSION_SQL,
   versionLabel,
 } from './postgres-catalog';
 
@@ -76,7 +81,10 @@ export function classifyPostgresError(err: unknown): SourceError {
   const code = typeof e?.code === 'string' ? e.code : '';
   const message = String(e?.message ?? '');
   if (code === '28P01' || code === '28000' || code === '3D000' || code === '42501' || code === '53300') {
-    return new SourceError('auth_failed', POSTGRES_ERROR_MESSAGES.auth_failed);
+    const out = new SourceError('auth_failed', POSTGRES_ERROR_MESSAGES.auth_failed);
+    // Our side only: which refusal it was (a listing tries the next maintenance database on a missing one).
+    (out as { sqlState?: string }).sqlState = code;
+    return out;
   }
   if (TLS_CODE.test(code) || /does not support SSL|certificate|self[- ]signed|Hostname\/IP does not match|SSL/i.test(message)) {
     return connectFailure('tls', err);
@@ -625,6 +633,88 @@ export class PostgresSession implements SourceSession {
     await this.holderPool.end().catch(() => undefined);
     await this.workerPool.end().catch(() => undefined);
   }
+}
+
+/** What a validate without a database reads: the version and the databases this login may connect to. */
+export interface PostgresDatabaseListing {
+  version: string;
+  versionNum: number;
+  major: number;
+  rows: Array<{ name: unknown; bytes?: unknown }>;
+  /** The server has more than MAX_LISTED_DATABASES of them (one row past the cap came back). */
+  more: boolean;
+}
+
+/** SQLSTATEs that mean "not this database" rather than "not this login": the next maintenance database is tried. */
+const TRY_NEXT_DATABASE = new Set(['3D000', '42501', '28000']);
+
+/**
+ * The databases on the server, read without naming one: one connection (through the safe dialer, metered and timed
+ * like every other) to a maintenance database (MAINTENANCE_DATABASES, in order), the session made read only, then
+ * two catalogue reads. Nothing of any database's own tables is read.
+ */
+export async function listPostgresDatabases(creds: PostgresCredentials, dial: SafeDialer, opts: PostgresOpenOptions = {}): Promise<PostgresDatabaseListing> {
+  const statementTimeoutMs = opts.statementTimeoutMs ?? 120_000;
+  const wire = pgWireLimits(
+    opts.statementTimeoutMs !== undefined && opts.queryTimeoutMs === undefined ? { ...opts, queryTimeoutMs: statementTimeoutMs + 10_000 } : opts,
+  );
+  let last: SourceError | null = null;
+  for (const database of MAINTENANCE_DATABASES) {
+    const pool = new Pool(
+      dial.pgPoolConfig(
+        {
+          host: creds.host,
+          port: creds.port,
+          user: creds.user,
+          password: creds.password,
+          database,
+          max: 1,
+          connectionTimeoutMillis: opts.connectTimeoutMs ?? 10_000,
+          idleTimeoutMillis: 10_000,
+          application_name: 'basefyio-migration',
+          statement_timeout: statementTimeoutMs,
+        } as PoolConfig & { host: string; port: number },
+        creds.tls,
+        wire,
+      ),
+    );
+    pool.on('error', () => undefined);
+    let client: PoolClient | null = null;
+    try {
+      try {
+        client = await pool.connect();
+      } catch (err) {
+        last = classifyPostgresError(err);
+        if (last.code === 'auth_failed' && TRY_NEXT_DATABASE.has(String((last as { sqlState?: string }).sqlState ?? ''))) continue;
+        throw last;
+      }
+      client.on('error', () => undefined);
+      await client.query('set default_transaction_read_only = on');
+      const { rows: v } = await client.query(VERSION_SQL);
+      const versionNum = Number(v[0]?.version_num);
+      let rows: Array<{ name: unknown; bytes?: unknown }>;
+      try {
+        rows = (await client.query(DATABASES_SQL)).rows;
+      } catch (err) {
+        // A size the server cannot read (a database dropped meanwhile) must not hide the list: the names alone.
+        if (err instanceof SourceError) throw err;
+        rows = (await client.query(DATABASE_NAMES_SQL)).rows;
+      }
+      return {
+        version: versionLabel(v[0]?.version, versionNum),
+        versionNum,
+        major: Math.floor(versionNum / 10000),
+        rows: rows.slice(0, MAX_LISTED_DATABASES),
+        more: rows.length > MAX_LISTED_DATABASES,
+      };
+    } catch (err) {
+      throw classifyPostgresError(err);
+    } finally {
+      client?.release(true);
+      await pool.end().catch(() => undefined);
+    }
+  }
+  throw last ?? new SourceError('auth_failed', POSTGRES_ERROR_MESSAGES.auth_failed);
 }
 
 /** The PostgreSQL source kind (target: the project's relational database; no proposal step). */

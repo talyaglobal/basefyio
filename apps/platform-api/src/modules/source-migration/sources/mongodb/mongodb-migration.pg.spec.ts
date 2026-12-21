@@ -112,8 +112,8 @@ d('MongoDB migration into PostgreSQL, read back through the SDK query', () => {
     (svc as any).targetPool = () => ({ query: db.pool.query.bind(db.pool), connect: db.pool.connect.bind(db.pool), end: async () => undefined });
 
     const connectionString = loopbackMongoString(mongoUrl!, SOURCE_DB);
-    const checked = await svc.validate({ teamId: 't1', connectionString }, 'user-1');
-    expect(checked.collections.map((c) => c.unit)).toEqual(['orders', 'users']);
+    const checked: any = await svc.validate({ teamId: 't1', connectionString }, 'user-1');
+    expect(checked.collections.map((c: { unit: string }) => c.unit)).toEqual(['orders', 'users']);
 
     await svc.start({ teamId: 't1', connectionString, name: 'app', proposal: checked.proposal as any }, 'user-1');
     const data = (queue.add.mock.calls[0] as unknown as [string, MongoJobData])[1];

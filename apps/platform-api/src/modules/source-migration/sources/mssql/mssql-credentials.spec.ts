@@ -46,7 +46,6 @@ describe('SQL Server connection strings', () => {
     ['mssql://u:p@a.example.com,b.example.com/shop', /one host/],
     ['postgres://u:p@sql.example.com/shop', /must start with mssql/],
     ['mssql://u:p@sql.example.com:99999/shop', /port/],
-    ['mssql://u:p@sql.example.com/', /database/],
     ['mssql://:p@sql.example.com/shop', /user name/],
     ['just text', /must start with mssql/],
   ])('refuses %s', (s, message) => {
@@ -72,6 +71,31 @@ describe('credentials from a request', () => {
     expect(() => credentialsFromInput({ host: 'h.example.com\\INST', user: 'u', database: 'd' })).toThrow(/instance name/);
     expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: ' d' })).toThrow(/database/);
     expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'd', password: 'x'.repeat(129) })).toThrow(/too long/);
+  });
+
+  it('needs the database, unless the caller lists the databases (a validate); a start, its check and the job always need one', () => {
+    expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', password: 'pw' })).toThrow(/database/);
+    expect(() => credentialsFromInput({ connectionString: 'mssql://u:p@sql.example.com/' })).toThrow(/database/);
+    expect(() => credentialsFromInput({ connectionString: 'Server=tcp:sql.example.com,1433;User ID=u;Password=p' })).toThrow(/database/);
+    for (const raw of ['mssql://u:p@sql.example.com/', 'Server=tcp:sql.example.com,1433;User ID=u;Password=p', 'jdbc:sqlserver://sql.example.com:1433;user=u;password=p']) {
+      expect(parseConnectionString(raw).database).toBe('');
+      expect(credentialsFromInput({ connectionString: raw }, { allowNoDatabase: true }).database).toBe('');
+    }
+    expect(credentialsFromInput({ host: 'h.example.com', user: 'u', password: 'pw' }, { allowNoDatabase: true }).database).toBe('');
+    expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: ' d' }, { allowNoDatabase: true })).toThrow(/database/);
+  });
+
+  it('a picked database may come next to a string that names none (or the same one)', () => {
+    expect(credentialsFromInput({ connectionString: 'Server=tcp:sql.example.com,1433;User ID=u;Password=p', database: 'shop' })).toMatchObject({ host: 'sql.example.com', database: 'shop' });
+    expect(credentialsFromInput({ connectionString: 'mssql://u:p@sql.example.com/shop', database: 'shop' }).database).toBe('shop');
+    expect(() => credentialsFromInput({ connectionString: 'mssql://u:p@sql.example.com/shop', database: 'other' })).toThrow(/already names a database/);
+  });
+
+  it('unseals an empty database only where listing is allowed', () => {
+    const c = credentialsFromInput({ host: 'sql.example.com', user: 'u', password: 'pw' }, { allowNoDatabase: true });
+    expect(describeCredentials(c)).toBe('u@sql.example.com:1433');
+    expect(deserializeCredentials(serializeCredentials(c), { allowNoDatabase: true })).toEqual(c);
+    expect(() => deserializeCredentials(serializeCredentials(c))).toThrow(/database/);
   });
 
   it('describes without the password, and survives the sealed round trip', () => {

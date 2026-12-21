@@ -34,6 +34,7 @@ import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
+import { databaseListAnswer, MAX_LISTED_DATABASES, type DatabaseListAnswer } from '../../database-list';
 import { DocumentTarget, isDatabaseUnavailable, type DocumentRecord, type PoolLike } from '../../targets/document-target';
 import {
   parseApprovedDocumentProposal,
@@ -78,6 +79,9 @@ import {
 } from './couchbase-source';
 
 export { COUCHBASE_JOB_NAME };
+
+/** A validate answer for one bucket (with a bucket given); without one the answer is a DatabaseListAnswer. */
+export type CouchbaseBucketValidation = Awaited<ReturnType<CouchbaseMigrationService['validateBucketInSlot']>>;
 
 export type ApprovedCouchbaseProposal = ApprovedDocumentProposal<'couchbase'>;
 
@@ -342,9 +346,10 @@ export class CouchbaseMigrationService {
     return Math.min(planLimit, cap);
   }
 
-  private parseCredentials(dto: ValidateCouchbaseDto | StartCouchbaseDto): CouchbaseCredentials {
+  /** `allowNoBucket`: a validate may go without a bucket (it lists them); a start always names one. */
+  private parseCredentials(dto: ValidateCouchbaseDto | StartCouchbaseDto, opts: { allowNoBucket?: boolean } = {}): CouchbaseCredentials {
     try {
-      return couchbaseCredentialsFromInput(dto);
+      return couchbaseCredentialsFromInput(dto, opts);
     } catch (err) {
       if (err instanceof CouchbaseCredentialsError) throw new BadRequestException(err.message);
       throw err;
@@ -382,7 +387,8 @@ export class CouchbaseMigrationService {
     if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/couchbase/validate');
-    const creds = this.parseCredentials(dto);
+    // No bucket: the answer lists the buckets this login can see (chooseDatabase), nothing of a bucket is read.
+    const creds = this.parseCredentials(dto, { allowNoBucket: true });
     const users = CouchbaseMigrationService.validatingUsers;
     if (users.has(userId)) throw new HttpException(CouchbaseMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
@@ -409,13 +415,62 @@ export class CouchbaseMigrationService {
 
   /** Worker side of a `couchbase-validate` probe: the same check, stopped before the api stops waiting. */
   async probeValidate(input: Record<string, unknown>, ctx: { remainingMs: number }) {
-    const creds = deserializeCouchbaseCredentials(String(input.source ?? ''));
+    const creds = deserializeCouchbaseCredentials(String(input.source ?? ''), { allowNoBucket: true });
     const dto = { teamId: String(input.teamId ?? ''), sampleSize: input.sampleSize } as ValidateCouchbaseDto;
     const deadlineMs = Math.max(1000, Math.min(CouchbaseMigrationService.VALIDATE_DEADLINE_MS, ctx.remainingMs - 1000));
     return this.validateInSlot(dto, creds, deadlineMs);
   }
 
   private async validateInSlot(dto: ValidateCouchbaseDto, creds: CouchbaseCredentials, deadlineMs = CouchbaseMigrationService.VALIDATE_DEADLINE_MS) {
+    if (!creds.bucket) return this.listBucketsInSlot(creds, deadlineMs);
+    return this.validateBucketInSlot(dto, creds, deadlineMs);
+  }
+
+  /**
+   * A validate without a bucket: sign in, then one read-only statement for the buckets this login can see (at most
+   * MAX_LISTED_DATABASES). Same dialer, limits, deadline and fixed messages as a full validate.
+   */
+  private async listBucketsInSlot(creds: CouchbaseCredentials, deadlineMs: number): Promise<DatabaseListAnswer> {
+    let session: CouchbaseSession | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timedOut = false;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        reject(new HttpException(CouchbaseMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT));
+      }, deadlineMs);
+    });
+    const work = (async () => {
+      session = await this.openForUser(creds);
+      if (timedOut) return null;
+      const s: CouchbaseSession = session;
+      return { rows: await s.buckets(MAX_LISTED_DATABASES), version: s.serverVersion?.label ?? 'Couchbase Server' };
+    })();
+    work.catch(() => undefined);
+    try {
+      const got = await Promise.race([work, deadline]);
+      if (!got) throw new HttpException(CouchbaseMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+      return databaseListAnswer({
+        host: `${creds.hosts.join(', ')}:${creds.port}`,
+        user: creds.username,
+        version: got.version,
+        rows: got.rows,
+        warnings: this.sourceWarnings(creds),
+        verified: creds.tls.trustCertificate !== true,
+      });
+    } catch (err) {
+      this.logFailure(`Couchbase bucket list for ${describeCouchbaseCredentials(creds)}`, err, [creds.password]);
+      if (err instanceof HttpException) throw err;
+      throw new BadRequestException(this.userMessage(err));
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+      const close = () => (session as CouchbaseSession | null)?.close().catch(() => undefined);
+      void work.then(close, close);
+      await close();
+    }
+  }
+
+  private async validateBucketInSlot(dto: ValidateCouchbaseDto, creds: CouchbaseCredentials, deadlineMs: number) {
     let session: CouchbaseSession | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;

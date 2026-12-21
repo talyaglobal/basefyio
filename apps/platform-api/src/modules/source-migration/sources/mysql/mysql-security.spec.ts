@@ -36,8 +36,8 @@ beforeAll(() => {
 });
 afterAll(() => quiet.mockRestore());
 
-function creds(port: number, over: Record<string, unknown> = {}) {
-  return credentialsFromInput({ host: 'db.example.com', port, user: 'reader', password: PASSWORD, database: 'shop', ...over });
+function creds(port: number, over: Record<string, unknown> = {}, allowNoDatabase = false) {
+  return credentialsFromInput({ host: 'db.example.com', port, user: 'reader', password: PASSWORD, database: 'shop', ...over }, { allowNoDatabase });
 }
 
 describe('the source is only dialled at checked public addresses', () => {
@@ -182,6 +182,69 @@ describe('against a server that speaks the protocol', () => {
     const err = await MysqlSession.open(creds(server.port), new MysqlLoopbackDialer(true)).catch((e) => e);
     expect(err.code).toBe('not_supported');
     expect(err.message).toMatch(/MySQL 5\.7 or newer/);
+  });
+});
+
+describe('the database list (a validate without a database)', () => {
+  let server: FakeMysql | null = null;
+  afterEach(async () => {
+    await server?.close();
+    server = null;
+  });
+
+  const listing = (sql: string) => {
+    const s = sql.replace(/\s+/g, ' ').trim();
+    if (s.startsWith('SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA')) {
+      return { columns: [{ name: 'name' }], rows: [['shop'], ['crm']] };
+    }
+    if (s.includes('GROUP BY TABLE_SCHEMA')) return { columns: [{ name: 'name' }, { name: 'bytes' }], rows: [['shop', '32768']] };
+    return catalogAnswer(DB, sql);
+  };
+
+  it('signs in without a database through the dialer and sends only reads; the server schemas are filtered in SQL', async () => {
+    server = await startFakeMysql({ answer: listing });
+    const dial = new MysqlLoopbackDialer(true);
+    const session = await MysqlSession.open(creds(server.port, { database: undefined }, true), dial);
+    const got = await session.databases();
+    await session.close();
+    expect(dial.checks).toBeGreaterThanOrEqual(1);
+    expect(got).toEqual({ rows: [{ name: 'shop', bytes: '32768' }, { name: 'crm', bytes: 0 }], more: false });
+    expect(server.logins[0]).toMatchObject({ user: 'reader' });
+    expect(server.logins[0].database ?? '').toBe('');
+    const q = server.queries.map((raw) => raw.replace(/\s+/g, ' ').trim());
+    const list = q.find((s) => s.includes('information_schema.SCHEMATA'))!;
+    expect(list).toMatch(/NOT IN \(CONVERT\(X'6d7973716c' USING utf8mb4\), CONVERT\(X'[0-9a-f]+' USING utf8mb4\), CONVERT\(X'[0-9a-f]+' USING utf8mb4\), CONVERT\(X'737973' USING utf8mb4\)\)/);
+    expect(list).toMatch(/LIMIT 201$/);
+    for (const raw of q) {
+      const s = raw.replace(/'[^']*'/g, "''");
+      expect(s).toMatch(/^(?:SELECT |SET SESSION (?:time_zone|net_write_timeout|TRANSACTION)|START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY$|ROLLBACK$)/);
+      expect(s).not.toMatch(/\b(?:INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|GRANT|LOAD|OUTFILE|DUMPFILE|USE)\b/i);
+    }
+  });
+
+  it('a size read the server never answers leaves the names (our own short timer)', async () => {
+    server = await startFakeMysql({ answer: (sql) => (sql.includes('GROUP BY TABLE_SCHEMA') ? { hang: true } : listing(sql)) });
+    const prev = MysqlSession.DATABASE_SIZES_TIMEOUT_MS;
+    MysqlSession.DATABASE_SIZES_TIMEOUT_MS = 300;
+    try {
+      const session = await MysqlSession.open(creds(server.port, { database: undefined }, true), new MysqlLoopbackDialer(true));
+      expect(await session.databases()).toEqual({ rows: [{ name: 'shop', bytes: null }, { name: 'crm', bytes: null }], more: false });
+      await session.close();
+    } finally {
+      MysqlSession.DATABASE_SIZES_TIMEOUT_MS = prev;
+    }
+  });
+
+  it('a list answer above the response limit ends with the fixed message', async () => {
+    server = await startFakeMysql({
+      answer: (sql) =>
+        sql.includes('information_schema.SCHEMATA') ? { raw: Buffer.concat([Buffer.from([0xff, 0xff, 0xff, 0x01]), Buffer.alloc(3 * 1024 * 1024, 0x41)]) } : listing(sql),
+    });
+    const session = await MysqlSession.open(creds(server.port, { database: undefined }, true), new MysqlLoopbackDialer(true), { limits: { maxResponseBytes: 1024 * 1024 } });
+    const err = await session.databases().catch((e) => e);
+    expect(err).toBeInstanceOf(SourceError);
+    expect(err.message).toBe(SOURCE_SENT_TOO_MUCH);
+    await session.close();
   });
 });
 

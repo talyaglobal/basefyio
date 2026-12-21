@@ -21,9 +21,12 @@ import {
 import type { SourceTableInfo } from '../../../projects/migration-table-selection.util';
 import { quoteIdent } from '../postgres/postgres-source';
 import type { MysqlCredentials } from './mysql-credentials';
+import { MAX_LISTED_DATABASES, plausibleDatabaseName } from '../../database-list';
 import {
   CATALOG_CHUNK,
   columnsSql,
+  databaseSizesSql,
+  DATABASES_SQL,
   foreignKeysSql,
   indexSummarySql,
   isSupportedVersion,
@@ -339,7 +342,8 @@ export class MysqlSession implements SourceSession {
         port: this.creds.port,
         user: this.creds.user,
         password: this.creds.password,
-        database: this.creds.database,
+        // No database: a validate that lists the server's databases signs in without selecting one.
+        ...(this.creds.database ? { database: this.creds.database } : {}),
         ...(ssl ? { ssl } : {}),
         connectTimeout: this.opts.connectTimeoutMs ?? 10_000,
         // The server may ask for a local file (LOCAL INFILE): the capability is not offered, and with no stream
@@ -484,6 +488,32 @@ export class MysqlSession implements SourceSession {
 
   get serverVersion() {
     return this.version;
+  }
+
+  /** Our timer on the size read of the database list (the names never wait on it). */
+  static DATABASE_SIZES_TIMEOUT_MS = 15_000;
+
+  /**
+   * The databases this login can see (the server's own schemas left out), at most MAX_LISTED_DATABASES, with their
+   * sizes when information_schema answers in time. Reads only; nothing of any database's tables.
+   */
+  async databases(): Promise<{ rows: Array<{ name: string; bytes: unknown }>; more: boolean }> {
+    const raw = await this.run<{ name: unknown }>(DATABASES_SQL);
+    const names = raw.slice(0, MAX_LISTED_DATABASES).map((r) => str(r.name)).filter(plausibleDatabaseName);
+    const sizes = new Map<string, unknown>();
+    let sized = false;
+    if (names.length) {
+      try {
+        for (const r of await this.run<{ name: unknown; bytes: unknown }>(databaseSizesSql(names), MysqlSession.DATABASE_SIZES_TIMEOUT_MS)) {
+          sizes.set(str(r.name), r.bytes);
+        }
+        sized = true;
+      } catch {
+        // Sizes are a nicety: the names are listed without them.
+      }
+    }
+    // A database the size read answered nothing for has no base table this login can see: 0 bytes.
+    return { rows: names.map((name) => ({ name, bytes: sizes.has(name) ? sizes.get(name) : sized ? 0 : null })), more: raw.length > MAX_LISTED_DATABASES };
   }
 
   async summary(): Promise<MysqlSummary> {

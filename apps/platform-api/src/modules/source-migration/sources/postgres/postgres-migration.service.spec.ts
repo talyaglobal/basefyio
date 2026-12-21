@@ -4,6 +4,7 @@ jest.mock('../../../auth/keycloak-admin.service', () => ({ KeycloakAdminService:
 process.env.DB_CRED_ENC_KEY = process.env.DB_CRED_ENC_KEY || Buffer.alloc(32, 9).toString('base64');
 
 import 'reflect-metadata';
+import type { PostgresValidation } from './postgres-migration.service';
 import { Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate as validateDto } from 'class-validator';
@@ -115,7 +116,7 @@ describe('validate', () => {
 
   it('returns version, size, counts, the tables, what will not be migrated, and no write warning for a reader', async () => {
     const { svc, session } = build();
-    const v = await svc.validate(CONN, 'u1');
+    const v = (await svc.validate(CONN, 'u1')) as PostgresValidation;
     expect(v).toMatchObject({
       valid: true, host: 'db.example.com', database: 'shop', user: 'reader', version: 'PostgreSQL 16.4',
       sizeBytes: 5000, maxSourceBytes: 2 * GB, tooLarge: false, tableCount: 2, estimatedRows: 20, canWrite: false,
@@ -132,7 +133,7 @@ describe('validate', () => {
     const s = fakeSession();
     s.summary = jest.fn(async () => ({ ...(await fakeSession().summary()), canWrite: true }));
     const { svc } = build({ session: s });
-    const v = await svc.validate(CONN, 'u1');
+    const v = (await svc.validate(CONN, 'u1')) as PostgresValidation;
     expect(v.canWrite).toBe(true);
     expect(v.writeWarning).toBe(WRITE_ACCESS_WARNING);
   });
@@ -141,7 +142,7 @@ describe('validate', () => {
     const s = fakeSession();
     s.summary = jest.fn(async () => ({ ...(await fakeSession().summary()), bytes: 3 * GB }));
     const { svc } = build({ session: s });
-    const v = await svc.validate(CONN, 'u1');
+    const v = (await svc.validate(CONN, 'u1')) as PostgresValidation;
     expect(v.tooLarge).toBe(true);
     expect(v.warnings.join(' ')).toMatch(/3\.0 GB.*2\.0 GB/);
   });
@@ -150,7 +151,7 @@ describe('validate', () => {
     const s = fakeSession({ snapshot: null, tables: jest.fn(async () => [table('secret', { rlsFiltered: true })]) });
     s.summary = jest.fn(async () => ({ ...(await fakeSession().summary()), encoding: 'LATIN1' }));
     const { svc } = build({ session: s });
-    const v = await svc.validate({ ...CONN, host: 'ep-x-pooler.eu.aws.neon.tech', trustCertificate: true }, 'u1');
+    const v = (await svc.validate({ ...CONN, host: 'ep-x-pooler.eu.aws.neon.tech', trustCertificate: true }, 'u1')) as PostgresValidation;
     expect(v.warnings).toHaveLength(5);
     expect(v.tls.verified).toBe(false);
   });
@@ -169,6 +170,103 @@ describe('validate', () => {
     await expect(svc.validate(CONN, 'u1')).rejects.toMatchObject({ status: 429 });
     redisClient.eval.mockImplementationOnce(async () => 1).mockImplementationOnce(async () => 0);
     await expect(svc.validate(CONN, 'u1')).rejects.toThrow(/20 different source servers/);
+  });
+});
+
+describe('validate without a database (the list to pick from)', () => {
+  beforeAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({ MIGRATION_SOURCE_POSTGRES: 'on' })));
+  afterAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({})));
+
+  const NO_DB = { teamId: 't1', host: 'db.example.com', user: 'reader', password: 'pw-123456' };
+  const listing = (rows: Array<{ name: unknown; bytes?: unknown }>, more = false) => ({
+    version: 'PostgreSQL 16.4', versionNum: 160004, major: 16, rows, more,
+  });
+
+  it('answers the databases with their sizes, flagged so the user must choose, and opens no session', async () => {
+    const { svc } = build();
+    const list = jest.fn(async (..._args: unknown[]) => listing([{ name: 'shop', bytes: '734003200' }, { name: 'analytics', bytes: null }, { name: 'bad\u0000name' }]));
+    (svc as any).listDatabases = list;
+    const v = await svc.validate(NO_DB, 'u1');
+    expect(v).toEqual({
+      valid: true, chooseDatabase: true, host: 'db.example.com', user: 'reader', version: 'PostgreSQL 16.4',
+      databases: [{ name: 'analytics', sizeBytes: null }, { name: 'shop', sizeBytes: 734003200 }],
+      databaseLimit: 200, moreDatabases: false, warnings: [], tls: { verified: true },
+    });
+    expect((svc as any).openSession).not.toHaveBeenCalled();
+    expect(list.mock.calls[0][0]).toMatchObject({ host: 'db.example.com', database: '' });
+    expect(JSON.stringify(v)).not.toContain('pw-123456');
+  });
+
+  it('a connection string that names no database lists too; one that names it validates as before', async () => {
+    const { svc } = build();
+    (svc as any).listDatabases = jest.fn(async () => listing([{ name: 'shop', bytes: 1 }]));
+    await expect(svc.validate({ teamId: 't1', connectionString: 'postgresql://reader:pw-123456@db.example.com:5432' }, 'u1')).resolves.toMatchObject({ chooseDatabase: true });
+    const named = (await svc.validate({ teamId: 't1', connectionString: 'postgresql://reader:pw-123456@db.example.com:5432', database: 'shop' }, 'u1')) as PostgresValidation;
+    expect(named).toMatchObject({ database: 'shop', tableCount: 2 });
+    expect(named).not.toHaveProperty('chooseDatabase');
+  });
+
+  it('says when the list was cut at 200', async () => {
+    const { svc } = build();
+    const rows = Array.from({ length: 200 }, (_, i) => ({ name: `db${String(i).padStart(3, '0')}`, bytes: i }));
+    (svc as any).listDatabases = jest.fn(async () => listing(rows, true));
+    const v: any = await svc.validate(NO_DB, 'u1');
+    expect(v.databases).toHaveLength(200);
+    expect(v.moreDatabases).toBe(true);
+    expect(v.warnings.join(' ')).toMatch(/more than 200 databases/);
+  });
+
+  it('keeps the version check, the fixed messages and the limits of a validate', async () => {
+    const old = build();
+    (old.svc as any).listDatabases = jest.fn(async () => ({ ...listing([]), versionNum: 110022, major: 11 }));
+    (old.svc as any).assertVersion = PostgresMigrationService.prototype['assertVersion' as keyof PostgresMigrationService];
+    (old.svc as any).pgDumps = async () => [{ major: 16, bin: '/x/16' }, { major: 17, bin: '/x/17' }];
+    await expect(old.svc.validate(NO_DB, 'u1')).rejects.toThrow('The source runs PostgreSQL 11; this server can copy from PostgreSQL 12 to 17.');
+
+    const refused = build();
+    const { SourceError } = await import('../../source');
+    (refused.svc as any).listDatabases = jest.fn(async () => {
+      throw Object.assign(new SourceError('auth_failed', 'The server refused the user name, password or database name.'), { cause: new Error('password pw-123456 wrong') });
+    });
+    await expect(refused.svc.validate(NO_DB, 'u1')).rejects.toThrow(/^The server refused the user name, password or database name\.$/);
+
+    const limited = build();
+    (limited.svc as any).listDatabases = jest.fn();
+    limited.redisClient.eval.mockImplementationOnce(async () => 11);
+    await expect(limited.svc.validate(NO_DB, 'u1')).rejects.toMatchObject({ status: 429 });
+    expect((limited.svc as any).listDatabases).not.toHaveBeenCalled();
+  });
+
+  it('a start without a database is refused before anything is dialled or created', async () => {
+    const { svc, projects } = build();
+    (svc as any).listDatabases = jest.fn();
+    await expect(svc.start({ ...NO_DB, name: 'app' }, 'u1')).rejects.toThrow(/^Choose the database to migrate/);
+    await expect(svc.start({ teamId: 't1', connectionString: 'postgresql://reader:pw-123456@db.example.com', name: 'app' }, 'u1')).rejects.toThrow(/^Choose the database to migrate/);
+    expect((svc as any).openSession).not.toHaveBeenCalled();
+    expect((svc as any).listDatabases).not.toHaveBeenCalled();
+    expect(projects.create).not.toHaveBeenCalled();
+  });
+
+  it('with MIGRATION_WORKER=off the probe carries the empty database and the worker answers the list; the start check stays strict', async () => {
+    const prev = process.env.MIGRATION_WORKER;
+    process.env.MIGRATION_WORKER = 'off';
+    try {
+      const run = jest.fn(async (_kind: string, _input: Record<string, unknown>) => ({ valid: true, chooseDatabase: true, databases: [] }));
+      const api = build();
+      (api.svc as any).probe = { run };
+      await expect(api.svc.validate(NO_DB, 'u1')).resolves.toMatchObject({ chooseDatabase: true });
+      expect(run).toHaveBeenCalledWith('postgres-validate', { teamId: 't1', source: expect.any(String) });
+      // The whole input is sealed by the probe client (remote-probe.ts); here it is the plain input.
+      const input = run.mock.calls[0][1];
+
+      const worker = build();
+      (worker.svc as any).listDatabases = jest.fn(async () => listing([{ name: 'shop', bytes: 5 }]));
+      await expect(worker.svc.probeValidate(input)).resolves.toMatchObject({ chooseDatabase: true, databases: [{ name: 'shop', sizeBytes: 5 }] });
+      await expect(worker.svc.probeStartCheck(input)).rejects.toThrow('Enter the database name.');
+    } finally {
+      if (prev === undefined) delete process.env.MIGRATION_WORKER;
+      else process.env.MIGRATION_WORKER = prev;
+    }
   });
 });
 
@@ -332,15 +430,15 @@ describe('source versions', () => {
   });
 
   it('accepts a source newer than the platform and says in plain words what may not copy', async () => {
-    const v = await withSource(17).svc.validate(CONN, 'u1');
+    const v = (await withSource(17).svc.validate(CONN, 'u1')) as PostgresValidation;
     expect(v.version).toBe('PostgreSQL 17.2');
     expect(v.warnings[0]).toBe(
       'The source runs PostgreSQL 17, which is newer than the PostgreSQL 16 of your new project. Tables and data copy as usual, ' +
         'but an object that uses a feature added after PostgreSQL 16 may not copy; each one that does not is listed by name under Not migrated.',
     );
     // Same version, or the platform version unknown: no warning.
-    expect((await withSource(16).svc.validate(CONN, 'u1')).warnings).toEqual([]);
-    expect((await withSource(17, 170002, null).svc.validate(CONN, 'u1')).warnings).toEqual([]);
+    expect(((await withSource(16).svc.validate(CONN, 'u1')) as PostgresValidation).warnings).toEqual([]);
+    expect(((await withSource(17, 170002, null).svc.validate(CONN, 'u1')) as PostgresValidation).warnings).toEqual([]);
   });
 
   it('refuses only a source outside the range the installed clients read, and names the range', async () => {

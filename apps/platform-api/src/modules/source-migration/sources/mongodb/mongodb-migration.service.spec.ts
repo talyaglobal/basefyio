@@ -202,7 +202,7 @@ describe('MongoMigrationService', () => {
   describe('validate', () => {
     it('returns the summary, the collections and the proposal, without the password', async () => {
       const b = build();
-      const res = await b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1');
+      const res: any = await b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1');
       expect(res).toMatchObject({ valid: true, database: 'app', user: 'reader', member: 'db.example.com:27017', kind: 'replica set member', collectionCount: 2 });
       expect(res.proposal.source).toBe('mongodb');
       expect(res.tls).toEqual({ verified: true });
@@ -214,14 +214,14 @@ describe('MongoMigrationService', () => {
       const b = build(undefined, {
         connectionStatus: { authInfo: { authenticatedUsers: [{ user: 'r' }], authenticatedUserPrivileges: [{ resource: { db: 'app', collection: '' }, actions: ['insert'] }] } },
       });
-      const res = await b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1');
+      const res: any = await b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1');
       expect(res.canWrite).toBe(true);
       expect(res.writeWarning).toMatch(/can change data at the source/);
     });
 
     it('says when the source is larger than the team may migrate', async () => {
       const b = build(undefined, { dbStats: { dataSize: 5_000_000 } }, { plan: 1_000_000n });
-      const res = await b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1');
+      const res: any = await b.svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1');
       expect(res.tooLarge).toBe(true);
       expect(res.maxSourceBytes).toBe(1_000_000);
       expect(res.warnings.join(' ')).toMatch(/this team can migrate up to/);
@@ -234,6 +234,101 @@ describe('MongoMigrationService', () => {
       await expect(build(undefined, {}, { member: false }).svc.validate({ teamId: 't1', connectionString: CONN, database: 'app' }, 'u1')).rejects.toBeInstanceOf(
         NotFoundException,
       );
+    });
+  });
+
+  describe('validate without a database: the list to pick from', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `db${String(i).padStart(3, '0')}`, sizeOnDisk: i * 10 }));
+
+    it('answers the databases (system ones left out) with sizes, and reads nothing of any database', async () => {
+      const b = build(undefined, {
+        databases: [
+          { name: 'admin', sizeOnDisk: 40960 },
+          { name: 'local', sizeOnDisk: 1 },
+          { name: 'config', sizeOnDisk: 1 },
+          { name: 'shop', sizeOnDisk: 734003200 },
+          { name: 'crm' },
+          { name: 'bad\u0000name', sizeOnDisk: 5 },
+        ],
+      });
+      const res: any = await b.svc.validate({ teamId: 't1', connectionString: CONN }, 'u1');
+      expect(res).toEqual({
+        valid: true,
+        chooseDatabase: true,
+        host: 'db.example.com:27017',
+        user: 'reader',
+        version: 'MongoDB 7.0.14',
+        databases: [
+          { name: 'crm', sizeBytes: null },
+          { name: 'shop', sizeBytes: 734003200 },
+        ],
+        databaseLimit: 200,
+        moreDatabases: false,
+        warnings: [],
+        tls: { verified: true },
+      });
+      expect(b.readers[0].listings).toBe(0);
+      expect(b.readers[0].finds).toEqual([]);
+      expect(b.readers[0].commands).toEqual(['buildInfo', 'listDatabases']);
+      expect(b.readers[0].closed).toBe(true);
+      expect(JSON.stringify(res)).not.toContain(PASSWORD);
+    });
+
+    it('a path of admin is the sign-in database only: the answer is the list', async () => {
+      const b = build();
+      const res: any = await b.svc.validate({ teamId: 't1', connectionString: CONN.replace(/\/$/, '/admin') }, 'u1');
+      expect(res.chooseDatabase).toBe(true);
+      expect(res.databases).toEqual([{ name: 'app', sizeBytes: 1024 }]);
+    });
+
+    it('cuts the list at 200 and says so', async () => {
+      const b = build(undefined, { databases: many(250) });
+      const res: any = await b.svc.validate({ teamId: 't1', connectionString: CONN, trustCertificate: true }, 'u1');
+      expect(res.databases).toHaveLength(200);
+      expect(res.databases[0]).toEqual({ name: 'db000', sizeBytes: 0 });
+      expect(res.moreDatabases).toBe(true);
+      expect(res.tls).toEqual({ verified: false });
+      expect(res.warnings.join(' ')).toMatch(/more than 200 databases/);
+      expect(res.warnings.join(' ')).toMatch(/certificate was not verified/);
+    });
+
+    it('a refused listing reads as the fixed sign-in message, never server text', async () => {
+      const b = build(undefined, { databases: Object.assign(new Error(`not authorized ${PASSWORD}`), { code: 13, codeName: 'Unauthorized' }) });
+      const err: any = await b.svc.validate({ teamId: 't1', connectionString: CONN }, 'u1').catch((e) => e);
+      expect(err.getStatus()).toBe(400);
+      expect(err.message).not.toContain(PASSWORD);
+      expect(err.message).not.toMatch(/not authorized/);
+    });
+
+    it('a start still needs the database, and dials nothing without one', async () => {
+      const b = build();
+      await expect(b.svc.start({ teamId: 't1', connectionString: CONN, name: 'my-app', proposal: approved() }, 'u1')).rejects.toMatchObject({
+        status: 400,
+        message: 'Enter the database to copy.',
+      });
+      expect(b.open).not.toHaveBeenCalled();
+      expect(b.projects.create).not.toHaveBeenCalled();
+    });
+
+    it('through the worker (MIGRATION_WORKER=off): the probe carries the empty database and the worker answers the list', async () => {
+      const b = build();
+      const runs: Array<{ kind: string; input: any }> = [];
+      (b.svc as any).probe = { run: jest.fn(async (kind: string, input: any) => (runs.push({ kind, input }), b.svc.probeValidate(input, { remainingMs: 20_000 }))) };
+      const saved = process.env.MIGRATION_WORKER;
+      process.env.MIGRATION_WORKER = 'off';
+      try {
+        const res: any = await b.svc.validate({ teamId: 't1', connectionString: CONN }, 'u1');
+        expect(res.chooseDatabase).toBe(true);
+        expect(res.databases).toEqual([{ name: 'app', sizeBytes: 1024 }]);
+        expect(runs.map((r) => r.kind)).toEqual(['mongodb-validate']);
+        expect(JSON.parse(runs[0].input.source).d).toBe('');
+        // The start check stays strict: a sealed source without a database is refused before any dial.
+        await expect(b.svc.probeStartCheck({ source: runs[0].input.source })).rejects.toThrow('Enter the database to copy.');
+        expect(b.open).toHaveBeenCalledTimes(1);
+      } finally {
+        if (saved === undefined) delete process.env.MIGRATION_WORKER;
+        else process.env.MIGRATION_WORKER = saved;
+      }
     });
   });
 

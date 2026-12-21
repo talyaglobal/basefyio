@@ -196,6 +196,24 @@ describe('the child process', () => {
     await expect(session.reader.command({ ping: 1 })).rejects.toMatchObject({ message: SOURCE_CONNECT_FAILED });
   });
 
+  it('lists the databases through the child with one read command on admin, sizes as plain numbers', async () => {
+    const dbWire = await startFakeWire({ databases: [{ name: 'admin', sizeOnDisk: 4096 }, { name: 'shop', sizeOnDisk: Long.fromNumber(2048) }, { name: 'crm' }] });
+    try {
+      const session = await openMongoInChild({ ...creds(dbWire.port, false), database: '' } as MongoCredentials, { entry: LOOPBACK_CHILD, source: { plainForTests: true } });
+      try {
+        const got = await session.databases();
+        expect(got).toEqual({ version: 'MongoDB 7.0.99', databases: [{ name: 'shop', sizeOnDisk: 2048 }, { name: 'crm', sizeOnDisk: null }], more: false });
+        const listing = dbWire.received.filter((c) => 'listDatabases' in c);
+        expect(listing).toHaveLength(1);
+        expect(listing[0]).toMatchObject({ listDatabases: 1, nameOnly: false, authorizedDatabases: true, $db: 'admin' });
+      } finally {
+        await session.close();
+      }
+    } finally {
+      await dbWire.close();
+    }
+  });
+
   it('the production child runs the dialer: a loopback address is refused inside the child', async () => {
     const err: any = await openMongoInChild(creds(wire.port), { entry: defaultChildEntry() }).catch((e) => e);
     expect(err).toBeInstanceOf(SourceError);

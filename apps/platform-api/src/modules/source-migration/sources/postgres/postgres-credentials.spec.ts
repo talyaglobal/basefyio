@@ -19,14 +19,15 @@ describe('parseConnectionString', () => {
     });
   });
 
-  it('decodes a URL-encoded password and defaults the port and database like libpq', () => {
+  it('decodes a URL-encoded password, defaults the port, and leaves the database empty when the string names none', () => {
     expect(parseConnectionString('postgres://neo:p%40ss%2Fw%3Ard@ep-cool.eu-central-1.aws.neon.tech')).toEqual({
       host: 'ep-cool.eu-central-1.aws.neon.tech',
       port: 5432,
       user: 'neo',
       password: 'p@ss/w:rd',
-      database: 'neo',
+      database: '',
     });
+    expect(parseConnectionString('postgres://neo:pw@db.example.com/?dbname=shop')).toMatchObject({ database: 'shop' });
   });
 
   it('reads an IPv6 literal in brackets', () => {
@@ -75,16 +76,46 @@ describe('credentialsFromInput', () => {
   });
 
   it('carries the explicit trust and a pinned CA, nothing implicit', () => {
-    expect(credentialsFromInput({ host: 'h.example.com', user: 'u', trustCertificate: true, caCertificate: PEM }).tls).toEqual({
+    expect(credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'd', trustCertificate: true, caCertificate: PEM }).tls).toEqual({
       trustCertificate: true,
       ca: [PEM],
     });
-    expect(credentialsFromInput({ host: 'h.example.com', user: 'u', trustCertificate: 'yes' as any }).tls).toEqual({});
+    expect(credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'd', trustCertificate: 'yes' as any }).tls).toEqual({});
+  });
+
+  describe('no database', () => {
+    it('is refused unless the caller lists databases (a start, a start check and the job always need one)', () => {
+      expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u' })).toThrow('Enter the database name.');
+      expect(() => credentialsFromInput({ connectionString: 'postgresql://u:p@h.example.com' })).toThrow('Enter the database name.');
+      expect(credentialsFromInput({ host: 'h.example.com', user: 'u' }, { allowNoDatabase: true }).database).toBe('');
+      expect(credentialsFromInput({ connectionString: 'postgresql://u:p@h.example.com/' }, { allowNoDatabase: true }).database).toBe('');
+    });
+
+    it('takes a picked database next to a connection string that names none, or the same one', () => {
+      expect(credentialsFromInput({ connectionString: 'postgresql://u:p@h.example.com', database: 'shop' })).toMatchObject({ database: 'shop', host: 'h.example.com' });
+      expect(credentialsFromInput({ connectionString: 'postgresql://u:p@h.example.com/shop', database: 'shop' }).database).toBe('shop');
+      expect(() => credentialsFromInput({ connectionString: 'postgresql://u:p@h.example.com/shop', database: 'other' })).toThrow(/already names a database/);
+      // The database alone never makes a string and fields "both"; a host still does.
+      expect(() => credentialsFromInput({ connectionString: 'postgresql://u:p@h.example.com', database: 'shop', host: 'x.example.com' })).toThrow(/not both/);
+    });
+
+    it('checks a picked name like a typed one', () => {
+      expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'a'.repeat(64) })).toThrow('Enter the database name.');
+      expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'bad\nname' })).toThrow('Enter the database name.');
+    });
+
+    it('unseals an empty database only where listing is allowed', () => {
+      const c = credentialsFromInput({ host: 'h.example.com', user: 'u', password: 'pw' }, { allowNoDatabase: true });
+      const sealed = serializeCredentials(c);
+      expect(deserializeCredentials(sealed, { allowNoDatabase: true })).toEqual(c);
+      expect(() => deserializeCredentials(sealed)).toThrow('Enter the database name.');
+      expect(describeCredentials(c)).toBe('u@h.example.com:5432');
+    });
   });
 
   it('refuses a CA that is not PEM', () => {
-    expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', caCertificate: 'not a cert' })).toThrow(/PEM/);
-    expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', caCertificate: `${PEM}\n/etc/passwd` })).toThrow(/PEM/);
+    expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'd', caCertificate: 'not a cert' })).toThrow(/PEM/);
+    expect(() => credentialsFromInput({ host: 'h.example.com', user: 'u', database: 'd', caCertificate: `${PEM}\n/etc/passwd` })).toThrow(/PEM/);
   });
 });
 

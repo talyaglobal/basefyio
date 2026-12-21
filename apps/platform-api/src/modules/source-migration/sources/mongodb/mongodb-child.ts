@@ -93,6 +93,8 @@ export function runMongoChild(dial: (log: (text: string) => void) => ChildDial):
           return send({ t: 'ok', id: msg.id, value: encodeValue(await reader.command(msg.cmd)) });
         case 'listCollections':
           return send({ t: 'ok', id: msg.id, value: encodeValue(await reader.listCollections()) });
+        case 'listDatabases':
+          return send({ t: 'ok', id: msg.id, value: encodeValue(await reader.listDatabases()) });
         case 'listIndexes':
           return send({ t: 'ok', id: msg.id, value: encodeValue(await reader.listIndexes(msg.collection)) });
         case 'estimatedCount':

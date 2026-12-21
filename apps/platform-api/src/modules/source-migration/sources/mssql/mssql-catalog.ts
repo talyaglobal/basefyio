@@ -5,6 +5,8 @@
  * mssqlIdent (a closing bracket doubled), so neither a name nor a server setting can change what a statement means.
  */
 
+import { MAX_LISTED_DATABASES } from '../../database-list';
+
 /** The most tables one migration copies; a source with more is refused (one row more is read to tell). */
 export const MAX_SOURCE_TABLES = 5000;
 /** Objects listed by name under "Not migrated" per kind; the rest are counted. */
@@ -40,6 +42,31 @@ export const VERSION_SQL = `SELECT CAST(SERVERPROPERTY('ProductVersion') AS nvar
        DB_NAME() AS db,
        CAST(DATABASEPROPERTYEX(DB_NAME(), 'Updateability') AS nvarchar(32)) AS updateability,
        CAST(DATABASEPROPERTYEX(DB_NAME(), 'Collation') AS nvarchar(128)) AS collation`;
+
+/** The server's own databases, never offered as a database to migrate. */
+export const SYSTEM_DATABASES = ['master', 'tempdb', 'model', 'msdb'] as const;
+
+/** Where a validate without a database signs in: every login may open master (as guest), and from there sys.databases lists the server's databases. */
+export const LISTING_DATABASE = 'master';
+
+/**
+ * The databases a person could migrate: online, not the server's own, and ones this login may open (HAS_DBACCESS),
+ * so a pick never ends at "cannot open database". One row past the cap is read so a longer list is told apart.
+ */
+export const DATABASES_SQL = `SELECT TOP (${MAX_LISTED_DATABASES + 1}) d.name AS name
+  FROM sys.databases d
+ WHERE d.state = 0 AND d.name NOT IN (${SYSTEM_DATABASES.map((n) => `N'${n}'`).join(', ')}) AND HAS_DBACCESS(d.name) = 1
+ ORDER BY d.name`;
+
+/**
+ * The size of each database (its data and log files, 8 KB pages), read apart from the names: sys.master_files needs a
+ * server permission many logins lack (it then answers no rows) and does not exist on Azure SQL Database (an error).
+ * Either way the names are listed without sizes.
+ */
+export const DATABASE_SIZES_SQL = `SELECT d.name AS name, CAST(SUM(CAST(f.size AS bigint)) * 8192 AS bigint) AS bytes
+  FROM sys.master_files f JOIN sys.databases d ON d.database_id = f.database_id
+ WHERE d.state = 0
+ GROUP BY d.name`;
 
 /** Whether the database keeps row versions for SNAPSHOT (and for READ COMMITTED). */
 export const SNAPSHOT_SQL = `SELECT snapshot_isolation_state AS si, CAST(is_read_committed_snapshot_on AS int) AS rcsi

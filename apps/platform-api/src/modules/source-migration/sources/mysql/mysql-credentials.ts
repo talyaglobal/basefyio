@@ -163,19 +163,40 @@ export function parseConnectionString(raw: string): Omit<MysqlCredentials, 'tls'
   }
 
   const dbPath = m[2] ? decode(m[2]) : '';
+  const named = dbPath || params.get('database') || params.get('dbname') || '';
   return {
     host,
     port,
     user: checkUser(user || params.get('user')),
     password: checkPassword(password || params.get('password') || ''),
-    database: checkDatabase(dbPath || params.get('database') || params.get('dbname')),
+    // No database in the string: '' (the validate lists the server's databases; a start needs one).
+    database: named ? checkDatabase(named) : '',
   };
 }
 
-/** The credentials a request describes, checked. Connection string and separate fields are exclusive. */
-export function credentialsFromInput(input: MysqlConnectionInput): MysqlCredentials {
+export interface CredentialsOptions {
+  /**
+   * A validate may name no database: it then lists the databases on the server (database '' in the result). A start,
+   * a start check and the job never do: without this an empty database is refused.
+   */
+  allowNoDatabase?: boolean;
+}
+
+/** The database to use, or '' when none is given and that is allowed. */
+function finalDatabase(raw: string | undefined, opts: CredentialsOptions): string {
+  const v = String(raw ?? '');
+  if (v === '' && opts.allowNoDatabase) return '';
+  return checkDatabase(v);
+}
+
+/**
+ * The credentials a request describes, checked. Connection string and separate fields are exclusive, except the
+ * database: one picked from the list may come next to a string that names none (or names the same one).
+ */
+export function credentialsFromInput(input: MysqlConnectionInput, opts: CredentialsOptions = {}): MysqlCredentials {
   const hasString = typeof input.connectionString === 'string' && input.connectionString.trim() !== '';
-  const hasFields = [input.host, input.database, input.user, input.password].some((v) => typeof v === 'string' && v !== '') || input.port != null;
+  const hasFields = [input.host, input.user, input.password].some((v) => typeof v === 'string' && v !== '') || input.port != null;
+  const givenDb = typeof input.database === 'string' ? input.database : '';
   if (hasString && hasFields) {
     throw new MysqlCredentialsError('Give either a connection string or the separate fields, not both.');
   }
@@ -184,14 +205,20 @@ export function credentialsFromInput(input: MysqlConnectionInput): MysqlCredenti
     ...(ca ? { ca } : {}),
     ...(input.trustCertificate === true ? { trustCertificate: true } : {}),
   };
-  if (hasString) return { ...parseConnectionString(input.connectionString!), tls };
-  if (!input.host) throw new MysqlCredentialsError('Enter a connection string, or the host, user, password and database.');
+  if (hasString) {
+    const parsed = parseConnectionString(input.connectionString!);
+    if (parsed.database && givenDb && givenDb !== parsed.database) {
+      throw new MysqlCredentialsError('The connection string already names a database; leave the database field empty or remove it from the string.');
+    }
+    return { ...parsed, database: finalDatabase(parsed.database || givenDb, opts), tls };
+  }
+  if (!input.host) throw new MysqlCredentialsError('Enter a connection string, or the host, user and password.');
   return {
     host: checkHost(input.host),
     port: checkPort(input.port),
     user: checkUser(input.user),
     password: checkPassword(input.password),
-    database: checkDatabase(input.database),
+    database: finalDatabase(givenDb, opts),
     tls,
   };
 }
@@ -199,7 +226,7 @@ export function credentialsFromInput(input: MysqlConnectionInput): MysqlCredenti
 /** `user@host:port/database`: what logs and the console may show. Never the password. */
 export function describeCredentials(c: Pick<MysqlCredentials, 'user' | 'host' | 'port' | 'database'>): string {
   const host = c.host.includes(':') ? `[${c.host}]` : c.host;
-  return `${c.user}@${host}:${c.port}/${c.database}`;
+  return `${c.user}@${host}:${c.port}${c.database ? `/${c.database}` : ''}`;
 }
 
 /** Sealed form for the job and the probe queue (JSON, then encrypted by the caller). */
@@ -207,12 +234,12 @@ export function serializeCredentials(c: MysqlCredentials): string {
   return JSON.stringify({ h: c.host, p: c.port, d: c.database, u: c.user, w: c.password, t: c.tls });
 }
 
-export function deserializeCredentials(text: string): MysqlCredentials {
+export function deserializeCredentials(text: string, opts: CredentialsOptions = {}): MysqlCredentials {
   const o = JSON.parse(text);
   return {
     host: checkHost(String(o.h)),
     port: checkPort(o.p),
-    database: checkDatabase(o.d),
+    database: finalDatabase(o.d === undefined || o.d === null ? '' : String(o.d), opts),
     user: checkUser(o.u),
     password: checkPassword(o.w),
     tls: {

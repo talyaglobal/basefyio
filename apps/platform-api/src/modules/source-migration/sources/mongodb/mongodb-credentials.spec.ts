@@ -134,6 +134,18 @@ describe('mongoCredentialsFromInput', () => {
     expect(() => mongoCredentialsFromInput({ connectionString: 'mongodb://h.example.com/', database: 'd', caCertificate: '/etc/ssl/ca.pem' })).toThrow('PEM');
   });
 
+  it('a validate may leave the database out (it then lists them); a start may not', () => {
+    const list = { allowNoDatabase: true };
+    expect(mongoCredentialsFromInput({ connectionString: 'mongodb://u:p@h.example.com/' }, list).database).toBe('');
+    expect(mongoCredentialsFromInput({ connectionString: 'mongodb://u:p@h.example.com' }, list).database).toBe('');
+    expect(mongoCredentialsFromInput({ connectionString: 'mongodb://u:p@h.example.com/admin', database: '  ' }, list).database).toBe('');
+    // A database in the field or the path is used as before; a bad one is still refused.
+    expect(mongoCredentialsFromInput({ connectionString: 'mongodb://u:p@h.example.com/shop' }, list).database).toBe('shop');
+    expect(mongoCredentialsFromInput({ connectionString: 'mongodb://u:p@h.example.com/', database: 'crm' }, list).database).toBe('crm');
+    expect(() => mongoCredentialsFromInput({ connectionString: 'mongodb://h.example.com/', database: 'local' }, list)).toThrow(MongoCredentialsError);
+    expect(() => mongoCredentialsFromInput({ connectionString: 'mongodb://u:p@h.example.com/' })).toThrow('Enter the database to copy.');
+  });
+
   it('needs a connection string', () => {
     expect(() => mongoCredentialsFromInput({ database: 'd' })).toThrow('Enter the connection string.');
   });
@@ -162,6 +174,12 @@ describe('auth source, description, sealing', () => {
     const bad = JSON.parse(serializeMongoCredentials(c));
     bad.h = [{ host: 'h.example.com/../x', port: 27017 }];
     expect(() => deserializeMongoCredentials(JSON.stringify(bad))).toThrow(MongoCredentialsError);
+  });
+
+  it('an empty database unseals only where a listing is allowed', () => {
+    const sealed = serializeMongoCredentials(mongoCredentialsFromInput({ connectionString: 'mongodb://u:p@h.example.com/' }, { allowNoDatabase: true }));
+    expect(deserializeMongoCredentials(sealed, { allowNoDatabase: true }).database).toBe('');
+    expect(() => deserializeMongoCredentials(sealed)).toThrow('Enter the database to copy.');
   });
 
   it('checkDatabaseName trims and accepts a normal name', () => {

@@ -191,6 +191,15 @@ export class AppwriteSession implements RestCollectionSession {
     this.databases = out;
   }
 
+  /**
+   * The databases of the project when the request named none (every one is copied then), as the listing at connect
+   * read them: the ID is what a request names, the name is shown beside it. Null when one database was named.
+   */
+  listedDatabases(): Array<{ name: string; label: string; bytes: null }> | null {
+    if (this.creds.databaseId) return null;
+    return this.databases.map((d) => ({ name: d.id, label: d.name, bytes: null }));
+  }
+
   /** The attributes of a collection whose listing did not carry them. */
   private async attributes(databaseId: string, collectionId: string): Promise<AwAttribute[]> {
     const out: AwAttribute[] = [];

@@ -34,6 +34,7 @@ import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
+import { databaseListAnswer } from '../../database-list';
 import {
   DocumentTarget,
   indexStatementTimeoutMs,
@@ -78,6 +79,7 @@ import {
   type MongoOpenOptions,
   type MongoPage,
   type MongoSession,
+  SYSTEM_DATABASE_NAMES,
 } from './mongodb-source';
 import { openMongoInChild, type ChildEntry } from './mongodb-child-session';
 import { isOverLimit, SOURCE_SENT_TOO_MUCH } from './mongodb-child-protocol';
@@ -326,9 +328,10 @@ export class MongoMigrationService {
     return Math.min(planLimit, cap);
   }
 
-  private parseCredentials(dto: ValidateMongoDto | StartMongoDto): MongoCredentials {
+  /** `allowNoDatabase`: a validate only, which then lists the server's databases; a start always needs one. */
+  private parseCredentials(dto: ValidateMongoDto | StartMongoDto, opts: { allowNoDatabase?: boolean } = {}): MongoCredentials {
     try {
-      return mongoCredentialsFromInput(dto);
+      return mongoCredentialsFromInput(dto, opts);
     } catch (err) {
       if (err instanceof MongoCredentialsError) throw new BadRequestException(err.message);
       throw err;
@@ -368,7 +371,8 @@ export class MongoMigrationService {
     if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/mongodb/validate');
-    const creds = this.parseCredentials(dto);
+    // No database named: the check lists the server's databases for the user to pick one (database-list.ts).
+    const creds = this.parseCredentials(dto, { allowNoDatabase: true });
     const users = MongoMigrationService.validatingUsers;
     if (users.has(userId)) throw new HttpException(MongoMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
@@ -395,7 +399,8 @@ export class MongoMigrationService {
 
   /** Worker side of a `mongodb-validate` probe: the same check, stopped before the api stops waiting. */
   async probeValidate(input: Record<string, unknown>, ctx: { remainingMs: number }) {
-    const creds = deserializeMongoCredentials(String(input.source ?? ''));
+    // An empty database is the listing of a validate; the start check and the job read the credentials strictly.
+    const creds = deserializeMongoCredentials(String(input.source ?? ''), { allowNoDatabase: true });
     const dto = { teamId: String(input.teamId ?? ''), sampleSize: input.sampleSize } as ValidateMongoDto;
     // A second ahead of the api's own timeout, so the "took too long" answer still reaches the user.
     const deadlineMs = Math.max(1000, Math.min(MongoMigrationService.VALIDATE_DEADLINE_MS, ctx.remainingMs - 1000));
@@ -416,6 +421,7 @@ export class MongoMigrationService {
       session = await this.openForUser(creds);
       if (timedOut) return null;
       const s: MongoSession = session;
+      if (!creds.database) return { list: await s.databases() };
       const summary = await s.summary();
       const catalog = await s.introspect();
       const proposal = await s.propose({ sampleSize: dto.sampleSize });
@@ -426,6 +432,19 @@ export class MongoMigrationService {
     try {
       const got = await Promise.race([work, deadline]);
       if (!got) throw new HttpException(MongoMigrationService.VALIDATE_TOO_SLOW, HttpStatus.GATEWAY_TIMEOUT);
+      const host = describeMongoCredentials(creds).replace(/\/[^/]*$/, '').replace(/^[^@]*@/, '');
+      if ('list' in got && got.list) {
+        return databaseListAnswer({
+          host,
+          user: creds.username,
+          version: got.list.version,
+          rows: got.list.databases.map((d) => ({ name: d.name, bytes: d.sizeOnDisk })),
+          exclude: SYSTEM_DATABASE_NAMES,
+          sourceCut: got.list.more,
+          warnings: this.sourceWarnings(creds),
+          verified: creds.tls.trustCertificate !== true,
+        });
+      }
       const { summary, catalog, proposal, maxSourceBytes } = got;
       const warnings = this.sourceWarnings(creds);
       const tooLarge = maxSourceBytes !== null && summary.bytes !== null && summary.bytes > maxSourceBytes;
@@ -436,7 +455,7 @@ export class MongoMigrationService {
       }
       return {
         valid: true as const,
-        host: describeMongoCredentials(creds).replace(/\/[^/]*$/, '').replace(/^[^@]*@/, ''),
+        host,
         database: summary.database,
         user: creds.username,
         member: summary.member,

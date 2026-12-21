@@ -30,7 +30,7 @@ export interface MongoCredentials {
   authMechanism?: MongoAuthMechanism;
   /** The database named in the string's path, if any (the default `authSource`). */
   pathDatabase?: string;
-  /** The database to copy. */
+  /** The database to copy; `''` only on a validate that lists the server's databases (allowNoDatabase). */
   database: string;
   tls: SourceTls;
 }
@@ -316,14 +316,25 @@ export function parseMongoConnectionString(raw: string): Omit<MongoCredentials, 
   };
 }
 
-/** The credentials a request describes, checked: the string, the database (or the string's path), TLS choices. */
-export function mongoCredentialsFromInput(input: MongoConnectionInput): MongoCredentials {
+/** How credentials are read: a validate may leave the database out (it then lists the server's databases). */
+export interface MongoCredentialsOptions {
+  /** No database (empty field, and the string's path empty or `admin`) gives `database: ''` instead of an error. */
+  allowNoDatabase?: boolean;
+}
+
+/**
+ * The credentials a request describes, checked: the string, the database (or the string's path), TLS choices.
+ * Without `allowNoDatabase` a database is required (start, the job); with it an empty one is `''`, which only the
+ * database listing of a validate reads.
+ */
+export function mongoCredentialsFromInput(input: MongoConnectionInput, opts: MongoCredentialsOptions = {}): MongoCredentials {
   if (typeof input.connectionString !== 'string' || input.connectionString.trim() === '') {
     throw new MongoCredentialsError('Enter the connection string.');
   }
   const parsed = parseMongoConnectionString(input.connectionString);
   const given = typeof input.database === 'string' ? input.database.trim() : '';
-  const database = checkDatabaseName(given || (parsed.pathDatabase !== 'admin' ? parsed.pathDatabase : '') || '');
+  const named = given || (parsed.pathDatabase !== 'admin' ? parsed.pathDatabase : '') || '';
+  const database = !named && opts.allowNoDatabase === true ? '' : checkDatabaseName(named);
   const ca = checkCa(input.caCertificate);
   return {
     ...parsed,
@@ -372,7 +383,7 @@ export function serializeMongoCredentials(c: MongoCredentials): string {
   });
 }
 
-export function deserializeMongoCredentials(text: string): MongoCredentials {
+export function deserializeMongoCredentials(text: string, opts: MongoCredentialsOptions = {}): MongoCredentials {
   const o = JSON.parse(text);
   const srv = o.s === true;
   const hosts: MongoHost[] = (Array.isArray(o.h) ? o.h : []).slice(0, MAX_MONGO_SEEDS).map((h: any) => ({
@@ -389,7 +400,7 @@ export function deserializeMongoCredentials(text: string): MongoCredentials {
     ...(typeof o.a === 'string' ? { authSource: checkAuthSource(o.a) } : {}),
     ...(mech ? { authMechanism: mech } : {}),
     ...(typeof o.p === 'string' ? { pathDatabase: o.p } : {}),
-    database: checkDatabaseName(o.d),
+    database: opts.allowNoDatabase === true && (o.d === '' || o.d === null || o.d === undefined) ? '' : checkDatabaseName(o.d),
     tls: {
       ...(Array.isArray(o.t?.ca) ? { ca: o.t.ca.map(String) } : {}),
       ...(o.t?.trustCertificate === true ? { trustCertificate: true } : {}),

@@ -20,7 +20,7 @@ import {
 } from './mongodb-child-protocol';
 import type { MongoCredentials } from './mongodb-credentials';
 import type { MongoIndexSpec } from './mongodb-indexes';
-import { MongoSession, type FindOptions, type MongoOpenOptions, type MongoReader } from './mongodb-source';
+import { listedDatabasesFrom, MongoSession, type FindOptions, type ListedMongoDatabase, type MongoOpenOptions, type MongoReader } from './mongodb-source';
 
 /** How the child is started: the entry file and the runtime flags it needs. */
 export interface ChildEntry {
@@ -160,6 +160,12 @@ export class ChildReader implements MongoReader {
 
   listCollections(): Promise<Array<{ name: string; type?: string; options?: Document }>> {
     return this.call({ op: 'listCollections' });
+  }
+
+  async listDatabases(): Promise<ListedMongoDatabase[]> {
+    // Plain values again on this side: what the child sends is checked as a reply from the server would be.
+    const value = await this.call<unknown>({ op: 'listDatabases' });
+    return listedDatabasesFrom({ databases: Array.isArray(value) ? value : [] });
   }
 
   listIndexes(collection: string): Promise<MongoIndexSpec[]> {

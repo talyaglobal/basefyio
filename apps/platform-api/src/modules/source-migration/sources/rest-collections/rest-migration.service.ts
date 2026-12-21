@@ -38,6 +38,7 @@ import { MIGRATIONS_UNAVAILABLE, usesRemoteProbe, type ProbeKind, type SourcePro
 import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type NotMigratedEntry, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError, type MigrationSourceKind, type SourceSummary } from '../../source';
+import { shapeDatabaseList, MAX_LISTED_DATABASES, type RawListedDatabase } from '../../database-list';
 import { applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables } from '../../targets/relational-target';
 import { failedStatementRecorder } from '../postgres/postgres-migration.service';
 import { quoteIdent } from '../postgres/postgres-source';
@@ -75,6 +76,11 @@ export interface RestCollectionSession {
   notMigrated(): Promise<NotMigratedEntry[]>;
   /** Remarks about the connection and the catalogue, shown at validate and in the report. */
   warnings(): string[];
+  /**
+   * The databases the source holds when the request named none and the source copies all of them (Appwrite), read
+   * with the catalogue (no extra request); null when one database was named or the source has only one.
+   */
+  listedDatabases?(): RawListedDatabase[] | null;
   /** The schema of `names` (target names). */
   catalog(names: readonly string[]): Promise<RestTable[]>;
   copyTable(name: string, columns: readonly RestColumn[], target: { query: (...args: any[]) => any }, opts: RestCopyOptions): Promise<RestCopyResult>;
@@ -439,6 +445,9 @@ export abstract class RestCollectionMigrationService<C> {
       const maxSourceBytes = await this.maxSourceBytes(teamId);
       const warnings = [...session.warnings()];
       if (codec.trusted(creds)) warnings.push('The connection is encrypted, but the certificate was not verified because you chose to trust it.');
+      // No database named: every database is copied (as before), and the list lets the user pick one instead.
+      const listedRows = session.listedDatabases?.() ?? null;
+      const listed = listedRows ? shapeDatabaseList(listedRows) : null;
       const tooLarge = maxSourceBytes !== null && summary.bytes !== null && summary.bytes > maxSourceBytes;
       if (tooLarge) {
         warnings.push(
@@ -468,6 +477,7 @@ export abstract class RestCollectionMigrationService<C> {
           source: t.source,
         })),
         notMigrated,
+        ...(listed ? { databases: listed.databases, databaseLimit: MAX_LISTED_DATABASES, moreDatabases: listed.moreDatabases } : {}),
         canWrite: summary.canWrite,
         ...(summary.canWrite ? { writeWarning: this.profile.writeWarning } : {}),
         warnings,

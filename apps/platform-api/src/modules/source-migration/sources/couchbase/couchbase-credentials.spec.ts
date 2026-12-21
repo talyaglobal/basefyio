@@ -1,4 +1,5 @@
 import {
+  CHOOSE_BUCKET,
   COUCHBASE_QUERY_TLS_PORT,
   couchbaseCredentialsFromInput,
   CouchbaseCredentialsError,
@@ -77,5 +78,18 @@ describe('Couchbase credentials', () => {
     const raw = JSON.parse(serializeCouchbaseCredentials(c));
     expect(() => deserializeCouchbaseCredentials(JSON.stringify({ ...raw, b: 'x`; DROP' }))).toThrow(CouchbaseCredentialsError);
     expect(() => deserializeCouchbaseCredentials(JSON.stringify({ ...raw, h: [] }))).toThrow(CouchbaseCredentialsError);
+  });
+
+  it('a bucket is required, except for a validate that lists the buckets (and only there)', () => {
+    expect(() => couchbaseCredentialsFromInput({ ...base, host: 'cb.example.com', bucket: '' })).toThrow(CHOOSE_BUCKET);
+    expect(() => couchbaseCredentialsFromInput({ ...base, host: 'cb.example.com', bucket: undefined })).toThrow(CHOOSE_BUCKET);
+    const listing = couchbaseCredentialsFromInput({ ...base, host: 'cb.example.com', bucket: '  ' }, { allowNoBucket: true });
+    expect(listing.bucket).toBe('');
+    // A bad name is still refused when the bucket may be left out.
+    expect(() => couchbaseCredentialsFromInput({ ...base, host: 'cb.example.com', bucket: 'a`b' }, { allowNoBucket: true })).toThrow(/bucket/);
+    const sealed = serializeCouchbaseCredentials(listing);
+    // Read back strictly (start checks, the job) it needs a bucket; only the validate probe may go without.
+    expect(() => deserializeCouchbaseCredentials(sealed)).toThrow(CHOOSE_BUCKET);
+    expect(deserializeCouchbaseCredentials(sealed, { allowNoBucket: true })).toEqual(listing);
   });
 });

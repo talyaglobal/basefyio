@@ -18,7 +18,7 @@ import { freshDatabase } from '../../targets/pg-test-db.testing-spec';
 import { LoopbackDialer, testDumper } from './loopback-dialer.testing-spec';
 import { localPgDumpMajor } from '../../schema/pg-dump-child';
 import { PostgresSession } from './postgres-source';
-import { POSTGRES_JOB_NAME, PostgresMigrationService, REFUSED_BY_PROJECT, type PostgresJobData } from './postgres-migration.service';
+import { POSTGRES_JOB_NAME, PostgresMigrationService, REFUSED_BY_PROJECT, type PostgresJobData, type PostgresValidation } from './postgres-migration.service';
 
 const url = process.env.MIGRATION_PG_TEST_URL;
 const d = url ? describe : describe.skip;
@@ -151,7 +151,7 @@ d('PostgreSQL migration from one database into another', () => {
   it('validates, then copies schema and rows; counts and checksums match', async () => {
     const { svc, queue, activity, dialer } = service();
 
-    const v = await svc.validate(input(), 'user-1');
+    const v = (await svc.validate(input(), 'user-1')) as PostgresValidation;
     expect(v.version).toMatch(/^PostgreSQL \d+/);
     expect(v.tables.map((t) => t.name).sort()).toEqual(['customers', 'events', 'left_behind', 'orders']);
     expect(v.tables.find((t) => t.name === 'events')!.rows).not.toBeUndefined();

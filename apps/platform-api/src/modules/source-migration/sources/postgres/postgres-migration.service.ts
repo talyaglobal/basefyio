@@ -45,6 +45,7 @@ import { installedPgDumps, MIN_SOURCE_MAJOR, pickPgDump, type PgDumpBinary } fro
 import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
+import { CHOOSE_DATABASE, databaseListAnswer, type DatabaseListAnswer } from '../../database-list';
 import { applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables } from '../../targets/relational-target';
 import {
   credentialsFromInput,
@@ -70,6 +71,7 @@ import { MAX_SOURCE_TABLES } from './postgres-catalog';
 import {
   CopyStopped,
   isSupportedVersion,
+  listPostgresDatabases,
   POSTGRES_ERROR_MESSAGES,
   PostgresSource,
   quoteIdent,
@@ -287,6 +289,9 @@ function unseal(value: string | undefined): string {
   return isEncrypted(value) ? decryptRequired(value) : value;
 }
 
+/** A validate answer for a named database (the list answer for none is DatabaseListAnswer). */
+export type PostgresValidation = Awaited<ReturnType<PostgresMigrationService['validateDatabaseInSlot']>>;
+
 @Injectable()
 export class PostgresMigrationService {
   private readonly logger = new Logger(PostgresMigrationService.name);
@@ -295,6 +300,8 @@ export class PostgresMigrationService {
   protected sourceOptions: PostgresOpenOptions = {};
   /** Test seam: the pg_dump clients of this process. */
   protected pgDumps: () => Promise<PgDumpBinary[]> = installedPgDumps;
+  /** Test seam: the read behind a validate without a database. */
+  protected listDatabases: typeof listPostgresDatabases = listPostgresDatabases;
 
   /** Validate calls: per user per minute (plan, section 3). */
   static readonly VALIDATE_WINDOW_S = 60;
@@ -431,9 +438,9 @@ export class PostgresMigrationService {
     return Math.min(planLimit, cap);
   }
 
-  private parseCredentials(dto: ValidatePostgresDto): PostgresCredentials {
+  private parseCredentials(dto: ValidatePostgresDto, opts: { allowNoDatabase?: boolean } = {}): PostgresCredentials {
     try {
-      return credentialsFromInput(dto);
+      return credentialsFromInput(dto, opts);
     } catch (err) {
       if (err instanceof PostgresCredentialsError) throw new BadRequestException(err.message);
       throw err;
@@ -503,7 +510,8 @@ export class PostgresMigrationService {
     if (!userId) throw new ForbiddenException('A connection can only be checked by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/postgres/validate');
-    const creds = this.parseCredentials(dto);
+    // No database: the answer lists the server's databases to pick from (database-list.ts).
+    const creds = this.parseCredentials(dto, { allowNoDatabase: true });
     const users = PostgresMigrationService.validatingUsers;
     if (users.has(userId)) throw new HttpException(PostgresMigrationService.VALIDATE_BUSY, HttpStatus.TOO_MANY_REQUESTS);
     const release = this.takeSessionSlot(dto.teamId, 'The connection cannot be checked right now. Try again shortly.');
@@ -516,7 +524,7 @@ export class PostgresMigrationService {
       // MIGRATION_WORKER=off: the check runs in the migration worker (job/remote-probe.ts), never in this process.
       if (usesRemoteProbe()) {
         if (!this.probe) throw new ServiceUnavailableException(MIGRATIONS_UNAVAILABLE);
-        return await this.probe.run<Awaited<ReturnType<PostgresMigrationService['validateInSlot']>>>('postgres-validate', { teamId: dto.teamId, source: serializeCredentials(creds) });
+        return await this.probe.run<PostgresValidation | DatabaseListAnswer>('postgres-validate', { teamId: dto.teamId, source: serializeCredentials(creds) });
       }
       return await this.validateInSlot(dto.teamId, creds);
     } finally {
@@ -527,10 +535,46 @@ export class PostgresMigrationService {
 
   /** Worker side of a `postgres-validate` probe. */
   async probeValidate(input: Record<string, unknown>) {
-    return this.validateInSlot(String(input.teamId ?? ''), deserializeCredentials(String(input.source ?? '')));
+    return this.validateInSlot(String(input.teamId ?? ''), deserializeCredentials(String(input.source ?? ''), { allowNoDatabase: true }));
   }
 
-  private async validateInSlot(teamId: string, creds: PostgresCredentials) {
+  private async validateInSlot(teamId: string, creds: PostgresCredentials): Promise<PostgresValidation | DatabaseListAnswer> {
+    if (!creds.database) return this.listDatabasesInSlot(creds);
+    return this.validateDatabaseInSlot(teamId, creds);
+  }
+
+  /**
+   * A validate without a database: the databases this login may connect to, read from a maintenance database
+   * (listPostgresDatabases). The same uniform connect failure, fixed messages and version check as a validate.
+   */
+  private async listDatabasesInSlot(creds: PostgresCredentials): Promise<DatabaseListAnswer> {
+    try {
+      const listing = await openWithUniformFailure(() => this.listDatabases(creds, this.sourceDialer, this.sourceOptions), {
+        totalMs: PostgresMigrationService.CONNECT_FAILURE_MS,
+      });
+      await this.assertVersion(listing.major, listing.versionNum);
+      const warnings: string[] = [];
+      if (creds.tls.trustCertificate === true) {
+        warnings.push('The connection is encrypted, but the certificate was not verified because you chose to trust it.');
+      }
+      return databaseListAnswer({
+        host: creds.host,
+        user: creds.user,
+        version: listing.version,
+        rows: listing.rows,
+        sourceCut: listing.more,
+        warnings,
+        verified: creds.tls.trustCertificate !== true,
+      });
+    } catch (err) {
+      this.logFailure(`PostgreSQL database list for ${describeCredentials(creds)}`, err, [creds.password]);
+      if (err instanceof HttpException) throw err;
+      const code = err instanceof SourceError ? err : null;
+      throw new BadRequestException(code ? code.message : POSTGRES_ERROR_MESSAGES.unreachable);
+    }
+  }
+
+  private async validateDatabaseInSlot(teamId: string, creds: PostgresCredentials) {
     let session: PostgresSession | null = null;
     try {
       session = await this.openForUser(creds);
@@ -614,7 +658,9 @@ export class PostgresMigrationService {
     if (!userId) throw new ForbiddenException('A migration can only be started by a signed-in user');
     await this.assertMember(dto.teamId, userId);
     await this.assertEnabled(dto.teamId, userId, '/projects/migrate/postgres');
-    const creds = this.parseCredentials(dto);
+    const creds = this.parseCredentials(dto, { allowNoDatabase: true });
+    // The list is a choice: a run copies one database, named.
+    if (!creds.database) throw new BadRequestException(CHOOSE_DATABASE);
     let selection: Set<string> | null;
     try {
       selection = parseTableSelection(dto.tables);

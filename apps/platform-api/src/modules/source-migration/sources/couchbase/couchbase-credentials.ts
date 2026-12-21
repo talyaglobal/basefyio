@@ -94,8 +94,18 @@ function checkPassword(raw: string | undefined): string {
   return v;
 }
 
-function checkBucket(raw: string | undefined): string {
+/** A start without a bucket: the list is only a choice, a run copies one bucket. */
+export const CHOOSE_BUCKET = 'Choose the bucket to migrate: test the connection to list the buckets on the cluster, then pick one.';
+
+/** Options of a read: `allowNoBucket` lets a validate go without a bucket (it then lists the buckets). */
+export interface CouchbaseCredentialsOptions {
+  allowNoBucket?: boolean;
+}
+
+function checkBucket(raw: string | undefined, opts: CouchbaseCredentialsOptions = {}): string {
   const v = String(raw ?? '').trim();
+  if (!v && opts.allowNoBucket === true) return '';
+  if (!v) throw new CouchbaseCredentialsError(CHOOSE_BUCKET);
   if (!isBucketName(v)) throw new CouchbaseCredentialsError('Enter the name of the bucket to copy (letters, digits, ".", "_", "-" and "%").');
   return v;
 }
@@ -160,8 +170,11 @@ export function parseConnectionString(raw: string): { hosts: string[]; port: num
   return { hosts: [...new Set(hosts)], port };
 }
 
-/** The credentials a request describes, checked. Connection string and host are exclusive. */
-export function couchbaseCredentialsFromInput(input: CouchbaseConnectionInput): CouchbaseCredentials {
+/**
+ * The credentials a request describes, checked. Connection string and host are exclusive. With `allowNoBucket` an
+ * empty bucket reads as '' (a validate that lists the buckets); otherwise a bucket is required.
+ */
+export function couchbaseCredentialsFromInput(input: CouchbaseConnectionInput, opts: CouchbaseCredentialsOptions = {}): CouchbaseCredentials {
   const hasString = typeof input.connectionString === 'string' && input.connectionString.trim() !== '';
   const hasHost = typeof input.host === 'string' && input.host.trim() !== '';
   if (hasString && hasHost) throw new CouchbaseCredentialsError('Give either a connection string or a host, not both.');
@@ -175,7 +188,7 @@ export function couchbaseCredentialsFromInput(input: CouchbaseConnectionInput): 
   const where = hasString ? parseConnectionString(input.connectionString!) : { hosts: [checkHost(input.host!)], port: checkPort(input.port) };
   return {
     ...where,
-    bucket: checkBucket(input.bucket),
+    bucket: checkBucket(input.bucket, opts),
     username: checkUser(input.username),
     password: checkPassword(input.password),
     tls,
@@ -193,14 +206,15 @@ export function serializeCouchbaseCredentials(c: CouchbaseCredentials): string {
   return JSON.stringify({ h: c.hosts, p: c.port, b: c.bucket, u: c.username, w: c.password, t: c.tls });
 }
 
-export function deserializeCouchbaseCredentials(text: string): CouchbaseCredentials {
+/** The sealed form read back; `allowNoBucket` only for a validate probe (start checks and the job need a bucket). */
+export function deserializeCouchbaseCredentials(text: string, opts: CouchbaseCredentialsOptions = {}): CouchbaseCredentials {
   const o = JSON.parse(text);
   const hosts = Array.isArray(o.h) ? o.h.slice(0, MAX_HOSTS).map((h: unknown) => checkHost(String(h))) : [];
   if (!hosts.length) throw new CouchbaseCredentialsError('Enter the cluster host name or address.');
   return {
     hosts,
     port: checkPort(o.p),
-    bucket: checkBucket(o.b),
+    bucket: checkBucket(o.b, opts),
     username: checkUser(o.u),
     password: checkPassword(o.w),
     tls: {

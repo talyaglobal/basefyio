@@ -24,10 +24,11 @@ export class CouchbaseConnectionDto {
   @Max(65535)
   port?: number;
 
+  /** The bucket to copy. Empty on validate: the answer lists the buckets this login can see (one is then picked). */
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(100)
-  bucket: string;
+  bucket?: string;
 
   @IsString()
   @IsNotEmpty()

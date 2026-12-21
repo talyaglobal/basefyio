@@ -14,7 +14,7 @@ import { Logger } from '@nestjs/common';
 import { Pool } from 'pg';
 import { EnvMigrationFeatureGate, setMigrationFeatureGate } from '../../features';
 import { freshDatabase } from '../../targets/pg-test-db.testing-spec';
-import { MysqlMigrationService, type MysqlJobData } from './mysql-migration.service';
+import { MysqlMigrationService, type MysqlJobData, type MysqlValidation } from './mysql-migration.service';
 import { MYSQL_JOB_NAME } from './mysql-run-keys';
 import { MysqlLoopbackDialer, quietMysql2Warnings, startFakeMysql, catalogAnswer, type FakeDatabase, type FakeMysql } from './fake-mysql.testing-spec';
 
@@ -141,7 +141,7 @@ d('MySQL migration into PostgreSQL', () => {
   it('validates, then copies schema and rows with every value intact', async () => {
     const { svc, queue, activity, update } = service();
 
-    const v = await svc.validate(input(), 'user-1');
+    const v = (await svc.validate(input(), 'user-1')) as MysqlValidation;
     expect(v.version).toBe('MySQL 8.0.36');
     expect(v.tables.map((t) => t.name).sort()).toEqual(['customers', 'left_behind', 'orders']);
     expect(v.tables.find((t) => t.name === 'orders')).toMatchObject({ primaryKey: true, indexes: 1, references: ['public.customers'] });

@@ -4,6 +4,7 @@ jest.mock('../../../auth/keycloak-admin.service', () => ({ KeycloakAdminService:
 process.env.DB_CRED_ENC_KEY = process.env.DB_CRED_ENC_KEY || Buffer.alloc(32, 9).toString('base64');
 
 import 'reflect-metadata';
+import type { MssqlValidation } from './mssql-migration.service';
 import { Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate as validateDto } from 'class-validator';
@@ -118,7 +119,7 @@ describe('validate', () => {
 
   it('returns version, size, counts, the tables with where they come from, what will not be migrated, and no write warning for a reader', async () => {
     const { svc, session } = build();
-    const v = await svc.validate(CONN, 'u1');
+    const v = (await svc.validate(CONN, 'u1')) as MssqlValidation;
     expect(v).toMatchObject({
       valid: true, host: 'sql.example.com', database: 'shop', user: 'reader', version: 'SQL Server 2022 (16.0.4135)',
       sizeBytes: 5000, maxSourceBytes: 2 * GB, tooLarge: false, tableCount: 2, estimatedRows: 20, canWrite: false,
@@ -135,7 +136,7 @@ describe('validate', () => {
   it('warns (and does not refuse) when the login can write', async () => {
     const s = fakeSession();
     s.summary = jest.fn(async () => ({ ...(await fakeSession().summary()), canWrite: true }));
-    const v = await build({ session: s }).svc.validate(CONN, 'u1');
+    const v = (await build({ session: s }).svc.validate(CONN, 'u1')) as MssqlValidation;
     expect(v.canWrite).toBe(true);
     expect(v.writeWarning).toBe(WRITE_ACCESS_WARNING);
     expect(WRITE_ACCESS_WARNING).toMatch(/db_datareader/);
@@ -144,14 +145,14 @@ describe('validate', () => {
   it('marks a source above the limit and says so', async () => {
     const s = fakeSession();
     s.summary = jest.fn(async () => ({ ...(await fakeSession().summary()), bytes: 3 * GB }));
-    const v = await build({ session: s }).svc.validate(CONN, 'u1');
+    const v = (await build({ session: s }).svc.validate(CONN, 'u1')) as MssqlValidation;
     expect(v.tooLarge).toBe(true);
     expect(v.warnings.join(' ')).toMatch(/3\.0 GB.*2\.0 GB/);
   });
 
   it('names a missing snapshot, renamed tables and a trusted certificate', async () => {
     const s = fakeSession({ snapshot: false, tables: jest.fn(async () => [table('sales_customers', { sourceSchema: 'sales', sourceName: 'customers' }), table('customers')]) });
-    const v = await build({ session: s }).svc.validate({ ...CONN, trustCertificate: true }, 'u1');
+    const v = (await build({ session: s }).svc.validate({ ...CONN, trustCertificate: true }, 'u1')) as MssqlValidation;
     expect(v.warnings).toHaveLength(3);
     expect(v.warnings[0]).toMatch(/READ COMMITTED/);
     expect(v.warnings[1]).toMatch(/sales\.customers → sales_customers/);
@@ -162,7 +163,7 @@ describe('validate', () => {
     const { svc } = build({ member: false });
     await expect(svc.validate(CONN, 'u1')).rejects.toBeInstanceOf(NotFoundException);
     const ok = build();
-    await expect(ok.svc.validate({ ...CONN, database: '' }, 'u1')).rejects.toMatchObject({ status: 400 });
+    await expect(ok.svc.validate({ ...CONN, database: ' shop' }, 'u1')).rejects.toMatchObject({ status: 400 });
     await expect(ok.svc.validate({ teamId: 't1', connectionString: 'Server=tcp:sql.example.com,1433;Database=shop;User ID=u;Password=p;Encrypt=False' }, 'u1')).rejects.toMatchObject({ status: 400 });
     await expect(ok.svc.validate({ teamId: 't1', connectionString: 'postgres://u:p@sql.example.com/shop' }, 'u1')).rejects.toMatchObject({ status: 400 });
     expect((ok.svc as any).openSession).not.toHaveBeenCalled();
@@ -193,6 +194,68 @@ describe('validate', () => {
     (svc as any).redis = undefined;
     await expect(svc.validate(CONN, 'u1')).rejects.toMatchObject({ status: 503 });
     expect((svc as any).openSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('validate without a database (the list to pick from)', () => {
+  beforeAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate(ON)));
+  afterAll(() => setMigrationFeatureGate(new EnvMigrationFeatureGate({})));
+
+  const NO_DB = { teamId: 't1', host: 'sql.example.com', user: 'reader', password: 'pw-123456' };
+  const listingSession = (rows: Array<{ name: string; bytes: unknown }>, more = false): any =>
+    fakeSession({
+      serverVersion: { label: 'SQL Server 2022 (16.0.4135)', major: 16, edition: 3, azure: false },
+      databases: jest.fn(async () => ({ rows, more })),
+    });
+
+  it('answers the databases with their sizes, the server databases left out, and reads no table', async () => {
+    const s = listingSession([{ name: 'shop', bytes: 8388608 }, { name: 'msdb', bytes: 1 }, { name: 'crm', bytes: null }]);
+    const { svc } = build({ session: s });
+    const v = await svc.validate(NO_DB, 'u1');
+    expect(v).toEqual({
+      valid: true, chooseDatabase: true, host: 'sql.example.com', user: 'reader', version: 'SQL Server 2022 (16.0.4135)',
+      databases: [{ name: 'crm', sizeBytes: null }, { name: 'shop', sizeBytes: 8388608 }],
+      databaseLimit: 200, moreDatabases: false, warnings: [], tls: { verified: true },
+    });
+    expect((svc as any).openSession.mock.calls[0][0]).toMatchObject({ database: '' });
+    expect(s.tables).not.toHaveBeenCalled();
+    expect(s.summary).not.toHaveBeenCalled();
+    expect(s.close).toHaveBeenCalled();
+  });
+
+  it('an ADO.NET string without a database lists; the cap is said', async () => {
+    const rows = Array.from({ length: 200 }, (_, i) => ({ name: `db${String(i).padStart(3, '0')}`, bytes: null }));
+    const { svc } = build({ session: listingSession(rows, true) });
+    const v: any = await svc.validate({ teamId: 't1', connectionString: 'Server=tcp:sql.example.com,1433;User ID=reader;Password=pw-123456;Encrypt=True' }, 'u1');
+    expect(v.chooseDatabase).toBe(true);
+    expect(v.databases).toHaveLength(200);
+    expect(v.moreDatabases).toBe(true);
+  });
+
+  it('a start without a database is refused before anything is dialled or created', async () => {
+    const { svc, projects } = build();
+    await expect(svc.start({ ...NO_DB, name: 'app' }, 'u1')).rejects.toThrow(/^Choose the database to migrate/);
+    expect((svc as any).openSession).not.toHaveBeenCalled();
+    expect(projects.create).not.toHaveBeenCalled();
+  });
+
+  it('with MIGRATION_WORKER=off the probe carries the empty database and the worker lists; the start check stays strict', async () => {
+    const prev = process.env.MIGRATION_WORKER;
+    process.env.MIGRATION_WORKER = 'off';
+    try {
+      const run = jest.fn(async (_kind: string, _input: Record<string, unknown>) => ({ valid: true, chooseDatabase: true, databases: [] }));
+      const api = build();
+      (api.svc as any).probe = { run };
+      await expect(api.svc.validate(NO_DB, 'u1')).resolves.toMatchObject({ chooseDatabase: true });
+      expect(run).toHaveBeenCalledWith('mssql-validate', { teamId: 't1', source: expect.any(String) });
+      const input = run.mock.calls[0][1];
+      const worker = build({ session: listingSession([{ name: 'shop', bytes: 1 }]) });
+      await expect(worker.svc.probeValidate(input)).resolves.toMatchObject({ chooseDatabase: true, databases: [{ name: 'shop', sizeBytes: 1 }] });
+      await expect(worker.svc.probeStartCheck(input)).rejects.toThrow(/database/);
+    } finally {
+      if (prev === undefined) delete process.env.MIGRATION_WORKER;
+      else process.env.MIGRATION_WORKER = prev;
+    }
   });
 });
 
