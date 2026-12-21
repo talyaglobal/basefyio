@@ -102,6 +102,9 @@ import type {
   MysqlConnectionInput,
   MysqlValidateResult,
   MysqlImportRequest,
+  MssqlConnectionInput,
+  MssqlValidateResult,
+  MssqlImportRequest,
   MongoConnectionInput,
   MongoValidateResult,
   MongoImportRequest,
@@ -1815,6 +1818,20 @@ export const api = {
     /** Start a MySQL copy; status, events and cancel are the import-job routes. */
     importFromMysql(data: MysqlImportRequest) {
       return request<SupabaseImportJobResponse>('/projects/migrate/mysql', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a SQL Server connection (held in memory only) and get the tables. */
+    validateMssql(input: MssqlConnectionInput, teamId: string) {
+      return request<MssqlValidateResult>('/projects/migrate/mssql/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start a SQL Server copy; status, events and cancel are the import-job routes. */
+    importFromMssql(data: MssqlImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/mssql', {
         method: 'POST',
         body: JSON.stringify(data),
       });

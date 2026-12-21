@@ -60,6 +60,7 @@ import {
   type MongoValidateResult,
   type CouchbaseValidateResult,
   type MysqlValidateResult,
+  type MssqlValidateResult,
 } from '@/lib/types';
 import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
@@ -167,6 +168,19 @@ import {
   type MysqlForm,
 } from '@/lib/mysql-migration';
 import { MysqlConnectionForm } from '@/components/mysql-connection-form';
+import {
+  EMPTY_MSSQL_FORM,
+  mssqlConnectionDisplay,
+  mssqlConnectionInput,
+  mssqlConnectionProblem,
+  mssqlConnectionSecrets,
+  mssqlImportBody,
+  mssqlPlanLines,
+  mssqlResultLines,
+  mssqlValidationLines,
+  type MssqlForm,
+} from '@/lib/mssql-migration';
+import { MssqlConnectionForm } from '@/components/mssql-connection-form';
 import { FormSelect } from '@/components/ui/form-select';
 import { CouchbaseLogo, FirestoreLogo, MongoDbLogo, MySqlLogo, PostgreSqlLogo } from '@/components/migration-source-logos';
 
@@ -193,7 +207,7 @@ interface CreateProjectDialogProps {
  * Sources that connect directly to another server. Supabase works today; the rest follow.
  * Document sources ('document') will get a reviewed mapping proposal between validation and start.
  */
-type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql' | 'mariadb';
+type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql' | 'mariadb' | 'mssql';
 interface MigrationSource {
   id: MigrationSourceId;
   name: string;
@@ -208,13 +222,14 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   // Selectable only when the server switches it on for the team; until then it stays in the "More sources soon" line.
   { id: 'postgresql', name: 'PostgreSQL', hint: 'Connection string or host and credentials: tables, keys and indexes', kind: 'relational', available: false },
   // Selectable only when the server switches it on for the team (MIGRATION_SOURCE_MONGODB, MIGRATION_SOURCE_MYSQL,
-  // MIGRATION_SOURCE_COUCHBASE); until then
+  // MIGRATION_SOURCE_COUCHBASE, MIGRATION_SOURCE_MSSQL); until then
   // each stays in the "soon" line.
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string, bucket and login: scopes and collections', kind: 'document', available: false },
   { id: 'mysql', name: 'MySQL', hint: 'MySQL, MariaDB or PlanetScale: tables, keys and indexes', kind: 'relational', available: false },
   // MariaDB (and a MariaDB or MySQL server behind phpMyAdmin) runs through the MySQL source: same switch, same routes.
   { id: 'mariadb', name: 'MariaDB', hint: 'MariaDB, or the MySQL or MariaDB server behind phpMyAdmin: tables, keys and indexes', kind: 'relational', available: false },
+  { id: 'mssql', name: 'SQL Server', hint: 'SQL Server 2016 or newer, or Azure SQL Database: tables, keys and indexes', kind: 'relational', available: false },
 ];
 /** The source chosen when the screen opens. */
 const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
@@ -533,9 +548,11 @@ export function CreateProjectDialog({
   const isPostgres = migrationSource === 'postgresql';
   const isMongo = migrationSource === 'mongodb';
   const isMysql = migrationSource === 'mysql' || migrationSource === 'mariadb';
+  const isMssql = migrationSource === 'mssql';
   const isCouchbase = migrationSource === 'couchbase';
-  // A PostgreSQL or MySQL source is always a direct connection, so the schema copy (indexes, foreign keys) always applies.
-  const passwordGiven = isPostgres || isMysql || !!databasePassword.trim();
+  // A PostgreSQL, MySQL or SQL Server source is always a direct connection, so the schema copy (indexes, foreign keys)
+  // always applies.
+  const passwordGiven = isPostgres || isMysql || isMssql || !!databasePassword.trim();
   // A sync copies rows only, so the choice does not apply to it.
   const schemaChoiceApplies = passwordGiven && reimportMode !== 'sync';
   const activeSchemaChoice = useMemo<SchemaObjectChoice>(
@@ -611,6 +628,13 @@ export function CreateProjectDialog({
   const [mysqlSource, setMysqlSource] = useState<MysqlValidateResult | null>(null);
   const mysqlTrustLoggedRef = useRef(false);
   const mysqlProblem = mysqlConnectionProblem(mysqlForm);
+  /** Whether the server offers SQL Server to this team; it is not selectable while this is false. */
+  const [mssqlAvailable, setMssqlAvailable] = useState(false);
+  /** The SQL Server connection as typed: in memory only, never stored, cleared with the other source credentials. */
+  const [mssqlForm, setMssqlForm] = useState<MssqlForm>(EMPTY_MSSQL_FORM);
+  const [mssqlSource, setMssqlSource] = useState<MssqlValidateResult | null>(null);
+  const mssqlTrustLoggedRef = useRef(false);
+  const mssqlProblem = mssqlConnectionProblem(mssqlForm);
   /** Whether the server offers Couchbase to this team; it is not selectable while this is false. */
   const [couchbaseAvailable, setCouchbaseAvailable] = useState(false);
   /** The Couchbase connection as typed: in memory only, never stored, cleared with the other source credentials. */
@@ -637,6 +661,7 @@ export function CreateProjectDialog({
     ...connectionSecrets(pgForm),
     ...mongoConnectionSecrets(mongoForm),
     ...mysqlConnectionSecrets(mysqlForm),
+    ...mssqlConnectionSecrets(mssqlForm),
     ...couchbaseConnectionSecrets(couchbaseForm),
   ];
   const [importPercent, setImportPercent] = useState(0);
@@ -705,6 +730,7 @@ export function CreateProjectDialog({
     setPgForm((f) => ({ ...f, connectionString: '', password: '' }));
     setMongoForm((f) => ({ ...f, connectionString: '' }));
     setMysqlForm((f) => ({ ...f, connectionString: '', password: '' }));
+    setMssqlForm((f) => ({ ...f, connectionString: '', password: '' }));
     setCouchbaseForm((f) => ({ ...f, password: '' }));
     if (keyInputRef.current) keyInputRef.current.value = '';
     runSecretsRef.current = [];
@@ -741,6 +767,19 @@ export function CreateProjectDialog({
   function updateMysql(patch: Partial<MysqlForm>) {
     setMysqlForm((prev) => ({ ...prev, ...patch }));
     invalidateMysql();
+  }
+
+  /** The SQL Server connection changed (or the source type): the tested listing and the pick no longer describe it. */
+  function invalidateMssql() {
+    invalidateSource();
+    setMssqlSource(null);
+    setSourceFailure('');
+  }
+
+  /** Edit the SQL Server connection; whatever was tested no longer applies. */
+  function updateMssql(patch: Partial<MssqlForm>) {
+    setMssqlForm((prev) => ({ ...prev, ...patch }));
+    invalidateMssql();
   }
 
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
@@ -811,6 +850,7 @@ export function CreateProjectDialog({
         setPostgresAvailable(r?.postgres === true);
         setMongoAvailable(r?.mongodb === true);
         setMysqlAvailable(r?.mysql === true);
+        setMssqlAvailable(r?.mssql === true);
         setCouchbaseAvailable(r?.couchbase === true);
       })
       .catch(() => {
@@ -819,6 +859,7 @@ export function CreateProjectDialog({
         setPostgresAvailable(false);
         setMongoAvailable(false);
         setMysqlAvailable(false);
+        setMssqlAvailable(false);
         setCouchbaseAvailable(false);
       });
     return () => {
@@ -829,6 +870,7 @@ export function CreateProjectDialog({
   const postgresShown = postgresAvailable && !reimportTarget;
   const mongoShown = mongoAvailable && !reimportTarget;
   const mysqlShown = mysqlAvailable && !reimportTarget;
+  const mssqlShown = mssqlAvailable && !reimportTarget;
   const couchbaseShown = couchbaseAvailable && !reimportTarget;
   useEffect(() => {
     if (view !== 'import') return;
@@ -837,11 +879,12 @@ export function CreateProjectDialog({
       (!postgresShown && migrationSource === 'postgresql') ||
       (!mongoShown && migrationSource === 'mongodb') ||
       (!mysqlShown && (migrationSource === 'mysql' || migrationSource === 'mariadb')) ||
+      (!mssqlShown && migrationSource === 'mssql') ||
       (!couchbaseShown && migrationSource === 'couchbase')
     ) {
       setMigrationSource('supabase');
     }
-  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, couchbaseShown, migrationSource, view]);
+  }, [firestoreShown, postgresShown, mongoShown, mysqlShown, mssqlShown, couchbaseShown, migrationSource, view]);
 
   const redact = (text: string) => redactSecrets(text, [...secretsRef.current, ...runSecretsRef.current]);
 
@@ -1020,7 +1063,9 @@ export function CreateProjectDialog({
               ? postgresResultLines(progress)
               : isMysql
                 ? mysqlResultLines(progress)
-                : resultLines(progress, { sync: reimportMode === 'sync' }),
+                : isMssql
+                  ? mssqlResultLines(progress)
+                  : resultLines(progress, { sync: reimportMode === 'sync' }),
       );
       setImportResult(progress);
       setImportProjectName(activeImport.projectName);
@@ -1084,6 +1129,9 @@ export function CreateProjectDialog({
     setMysqlForm(EMPTY_MYSQL_FORM);
     setMysqlSource(null);
     mysqlTrustLoggedRef.current = false;
+    setMssqlForm(EMPTY_MSSQL_FORM);
+    setMssqlSource(null);
+    mssqlTrustLoggedRef.current = false;
     setCouchbaseForm(EMPTY_COUCHBASE_FORM);
     setCouchbaseSource(null);
     couchbaseTrustLoggedRef.current = false;
@@ -1241,6 +1289,39 @@ export function CreateProjectDialog({
       setSelectedTables(new Set(result.tables.map(tableKey)));
       if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
       log(mysqlValidationLines(result));
+      toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
+    } catch (err: any) {
+      const message = redact(err?.message || 'Connection failed');
+      log([{ level: 'error', text: `Validation failed: ${message}` }]);
+      toast.error(message);
+      setSourceFailure(message);
+    } finally {
+      setValidating(false);
+    }
+  }
+
+  async function handleValidateMssql() {
+    if (mssqlProblem) return;
+    const display = mssqlConnectionDisplay(mssqlForm);
+    setValidating(true);
+    invalidateMssql();
+    log([
+      { level: 'step', text: 'Source' },
+      {
+        level: 'info',
+        text: `Connecting to SQL Server${display ? ` at ${display}` : ''}${mssqlForm.trustCertificate ? ', trusting the server certificate' : ''}`,
+      },
+    ]);
+    try {
+      const result = await api.projects.validateMssql(mssqlConnectionInput(mssqlForm), targetTeamId);
+      setMssqlSource(result);
+      setValidated(true);
+      setTableCount(result.tableCount);
+      setSourceTables(result.tables);
+      // Default: everything, so nothing is left behind unless someone unticks it.
+      setSelectedTables(new Set(result.tables.map(tableKey)));
+      if (!importNameManual && result.database) setImportName(result.database.slice(0, 64));
+      log(mssqlValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
       const message = redact(err?.message || 'Connection failed');
@@ -1492,6 +1573,10 @@ export function CreateProjectDialog({
     }
     if (isMysql) {
       await handleImportMysql();
+      return;
+    }
+    if (isMssql) {
+      await handleImportMssql();
       return;
     }
     if (isMongo) {
@@ -1944,6 +2029,111 @@ export function CreateProjectDialog({
     }
   }
 
+  /** Start a SQL Server run: the connection and the picked tables go to the shared import queue. */
+  async function handleImportMssql() {
+    setSourceFailure('');
+    if (!mssqlSource || mssqlProblem || !sourceTables || !selectionSummary) return;
+    const form = mssqlForm;
+    const tables = selectionForApi(sourceTables, selectedTables);
+    dismissedDuringImportRef.current = false;
+    reimportJobRef.current = false;
+    // Kept only to redact this run's lines; emptied when it ends or the dialog closes.
+    runSecretsRef.current = mssqlConnectionSecrets(form);
+    progressCursorRef.current = null;
+    setLastRunFailed(false);
+    setView('importing');
+    log(
+      mssqlPlanLines({
+        display: mssqlConnectionDisplay(form),
+        version: mssqlSource.version,
+        targetName: importName.trim(),
+        selection: selectionSummary,
+        tableTotal: sourceTables.length,
+        cuts,
+        trusted: form.trustCertificate,
+      }),
+    );
+    log([{ level: 'step', text: 'Start' }, { level: 'info', text: 'Sending the migration request over TLS' }]);
+    importStartRef.current = Date.now();
+    updatePercentAndEta(0);
+
+    try {
+      const result = await api.projects.importFromMssql(
+        mssqlImportBody(form, { teamId: targetTeamId, name: importName.trim(), tables, schemaChoice }),
+      );
+      // The job holds the connection (sealed); this dialog no longer needs its copy.
+      setMssqlForm((f) => ({ ...f, connectionString: '', password: '' }));
+
+      setImportProjectName(result.project.name);
+      setImportProjectId(result.project.id);
+      log([{ level: 'success', text: `Job ${result.jobId} queued for the new project "${result.project.name}"` }]);
+      startTracking(result.jobId, result.project.name, onCreated, importStartRef.current, result.project.id);
+      if (!dismissedDuringImportRef.current) setModalShowingImport(true);
+      if (dismissedDuringImportRef.current) return;
+
+      const es = api.projects.streamImportProgress(result.jobId, {
+        onState: (state) => {
+          const line = queueStateLine(state);
+          if (line) log([line]);
+        },
+        onProgress: (data) => {
+          updatePercentAndEta(data.percent || 0);
+          if (data.strategy) setImportStrategy(data.strategy);
+          logProgress(data);
+        },
+        onCompleted: (data) => {
+          const normalized = normalizeImportProgressData(data?.progress ?? data?.result ?? data);
+          const progress = { ...normalized, warnings: normalized.warnings.map(redact) };
+          if (result.project.id) {
+            try {
+              saveProjectSupabaseImportLog(result.project.id, progress);
+            } catch {}
+          }
+          log(mssqlResultLines(progress));
+          eventSourceRef.current = null;
+          updatePercentAndEta(100);
+          setImportResult(progress);
+          clearSourceSecrets();
+          setView('result');
+          const issues = progress.warnings.length + progress.database.failedTables.length;
+          if (issues > 0) {
+            toast.warning(
+              `Migration finished with ${issues} message${issues === 1 ? '' : 's'}. See the console.`,
+              { duration: 8000 },
+            );
+          } else {
+            toast.success(`Project "${result.project.name}" migrated from SQL Server`);
+          }
+          onCreated();
+        },
+        onFailed: (error) => {
+          stopEtaAnimation();
+          setImportEta('');
+          importPercentRef.current = 0;
+          eventSourceRef.current = null;
+          const message = redact(error);
+          logProgress({ step: 'failed', detail: '', error: message });
+          toast.error(`Migration failed: ${message}`);
+          clearSourceSecrets();
+          setSourceFailure(message);
+          setLastRunFailed(true);
+          setView('import');
+        },
+      });
+      eventSourceRef.current = es;
+    } catch (err: any) {
+      stopEtaAnimation();
+      setImportEta('');
+      importPercentRef.current = 0;
+      const message = redact(err?.message || 'The request was refused');
+      log([{ level: 'error', text: `Could not start: ${message}` }]);
+      toast.error(`Migration failed: ${message}`);
+      setSourceFailure(message);
+      setLastRunFailed(true);
+      setView('import');
+    }
+  }
+
   /** Start a MongoDB run: the connection and the approved proposal go to the shared import queue. */
   async function handleImportMongo() {
     setSourceFailure('');
@@ -2346,6 +2536,17 @@ export function CreateProjectDialog({
           : targetName.length < 2
             ? 'Name the target project.'
             : '';
+  const mssqlBlocker = mssqlProblem
+    ? mssqlProblem
+    : validating
+      ? 'Testing the connection…'
+      : !mssqlSource
+        ? 'Test the connection first.'
+        : selectedTables.size === 0
+          ? 'Select at least one table.'
+          : targetName.length < 2
+            ? 'Name the target project.'
+            : '';
   const mongoBlocker = mongoProblem
     ? mongoProblem
     : validating
@@ -2380,7 +2581,7 @@ export function CreateProjectDialog({
     () => (mongoSource ? summarizeProposal(mongoSource.proposal, mongoSource.collections, selectedUnits) : null),
     [mongoSource, selectedUnits],
   );
-  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
+  const startBlocker = migrationSource === 'firestore' ? firestoreBlocker : isPostgres ? pgBlocker : isMysql ? mysqlBlocker : isMssql ? mssqlBlocker : isMongo ? mongoBlocker : isCouchbase ? couchbaseBlocker :
     !supabaseUrl.trim() || urlInvalid || !serviceRoleKey.trim()
       ? 'Enter the source connection.'
       : validating
@@ -2413,9 +2614,11 @@ export function CreateProjectDialog({
         ? { ...src, available: mongoShown }
         : src.id === 'mysql' || src.id === 'mariadb'
           ? { ...src, available: mysqlShown }
-          : src.id === 'couchbase'
-            ? { ...src, available: couchbaseShown }
-            : src,
+          : src.id === 'mssql'
+            ? { ...src, available: mssqlShown }
+            : src.id === 'couchbase'
+              ? { ...src, available: couchbaseShown }
+              : src,
   );
   // The proposal under review, for the document source on screen.
   const documentSource = migrationSource === 'firestore' ? firestoreSource : isMongo ? mongoSource : isCouchbase ? couchbaseSource : null;
@@ -2946,6 +3149,7 @@ export function CreateProjectDialog({
                                 // The tested listing and the pick belong to one source; PostgreSQL has its own.
                                 if (src.id === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
                                 if (src.id === 'mysql' || src.id === 'mariadb' || isMysql) invalidateMysql();
+                                if (src.id === 'mssql' || isMssql) invalidateMssql();
                                 // The document sources share the collection pick and the approval.
                                 if (src.id === 'mongodb' || migrationSource === 'mongodb') {
                                   invalidateMongo();
@@ -3411,6 +3615,126 @@ export function CreateProjectDialog({
                           {mysqlSource && cutNotice}
 
                           {mysqlSource && sourceTables && (
+                            <MigrationSchemaOptions
+                              value={schemaChoice}
+                              onChange={setSchemaChoice}
+                              passwordGiven
+                              disabled={view !== 'import'}
+                            />
+                          )}
+                        </>
+                      ) : isMssql ? (
+                        <>
+                          <p className="text-xs text-muted-foreground">
+                            Copy a SQL Server database into a new basefyio project: SQL Server 2016 or newer, Azure SQL
+                            Database and Azure SQL Managed Instance. The source is only read; every table lands in the
+                            public schema.
+                          </p>
+
+                          <MssqlConnectionForm
+                            form={mssqlForm}
+                            onChange={updateMssql}
+                            onTrustChecked={() => {
+                              if (mssqlTrustLoggedRef.current) return;
+                              mssqlTrustLoggedRef.current = true;
+                              log([
+                                {
+                                  level: 'warn',
+                                  text: "The server's certificate will not be checked for this connection. It stays encrypted, but the server's identity is not verified.",
+                                },
+                              ]);
+                            }}
+                          />
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!mssqlProblem || validating}
+                              title={mssqlProblem || undefined}
+                              onClick={handleValidateMssql}
+                            >
+                              {validating ? (
+                                <>
+                                  <Loader2 className="animate-spin" aria-hidden />
+                                  Checking…
+                                </>
+                              ) : mssqlSource ? (
+                                <>
+                                  <CheckCircle2 className="text-success-text" aria-hidden />
+                                  Connected · test again
+                                </>
+                              ) : (
+                                'Test connection'
+                              )}
+                            </Button>
+                            {mssqlProblem && !validating && <p className="text-xs text-muted-foreground">{mssqlProblem}</p>}
+                          </div>
+
+                          {connectFailureHint(sourceFailure) && (
+                            <div
+                              className="space-y-1 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs"
+                              data-testid="mssql-connect-failure"
+                            >
+                              <p className="text-destructive">{sourceFailure}</p>
+                              <p className="text-muted-foreground">{connectFailureHint(sourceFailure)}</p>
+                            </div>
+                          )}
+
+                          <div
+                            role="note"
+                            className="flex gap-2 rounded-md border border-info-border bg-info-subtle px-3 py-2 text-xs text-info-text"
+                          >
+                            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <p>{SOURCE_CREDENTIALS_STATEMENT}</p>
+                          </div>
+
+                          {mssqlSource && (
+                            <div className="space-y-2" aria-live="polite">
+                              <div className="rounded-md border border-success-border bg-success-subtle px-3 py-2 text-xs text-success-text">
+                                <p className="flex items-center gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                                  <span className="min-w-0 break-words">
+                                    Connection successful. <strong>{mssqlSource.version}</strong>
+                                    {mssqlSource.sizeBytes != null ? `, ${formatBytes(mssqlSource.sizeBytes)}` : ''},{' '}
+                                    <strong>{mssqlSource.tableCount}</strong> table{mssqlSource.tableCount === 1 ? '' : 's'}.
+                                  </span>
+                                </p>
+                              </div>
+                              {mssqlSource.writeWarning && <SourceWarning>{mssqlSource.writeWarning}</SourceWarning>}
+                              {!mssqlSource.tls.verified && (
+                                <SourceWarning>
+                                  The server&apos;s certificate was not verified. The connection is encrypted.
+                                </SourceWarning>
+                              )}
+                              {mssqlSource.warnings.map((w, i) => (
+                                <SourceWarning key={i}>{w}</SourceWarning>
+                              ))}
+                              {mssqlSource.tooLarge && mssqlSource.sizeBytes != null && mssqlSource.maxSourceBytes != null && (
+                                <SourceWarning>
+                                  The database is {formatBytes(mssqlSource.sizeBytes)}, above the limit of{' '}
+                                  {formatBytes(mssqlSource.maxSourceBytes)}. Pick fewer tables: Start checks the picked
+                                  tables against the limit.
+                                </SourceWarning>
+                              )}
+                            </div>
+                          )}
+
+                          {mssqlSource && sourceTables && (
+                            <MigrationTablePicker
+                              tables={sourceTables}
+                              selected={selectedTables}
+                              onChange={setSelectedTables}
+                              databaseName={mssqlSource.database}
+                              disabled={view !== 'import'}
+                              emptyText="This database has no tables."
+                            />
+                          )}
+
+                          {mssqlSource && cutNotice}
+
+                          {mssqlSource && sourceTables && (
                             <MigrationSchemaOptions
                               value={schemaChoice}
                               onChange={setSchemaChoice}
@@ -4297,7 +4621,40 @@ export function CreateProjectDialog({
                       </div>
                     )}
 
-                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMongo && !isCouchbase && (
+                    {view === 'import' && isMssql && (
+                      <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
+                        <p className="text-sm font-medium">What will be created</p>
+                        <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
+                          <li>
+                            Project <span className="font-medium text-foreground">{targetName || '(no name yet)'}</span>
+                            {teamName ? ` in ${teamName}` : ''}, with a relational database (PostgreSQL)
+                          </li>
+                          {!mssqlSource || !selectionSummary ? (
+                            <li>Test the connection to see the tables, indexes and foreign keys that come across.</li>
+                          ) : (
+                            <li>
+                              <span className="font-medium text-foreground">{createdSummary}</span> will be created
+                              {selectionSummary.rowsUnknown < selectionSummary.tables
+                                ? `, about ${selectionSummary.rows.toLocaleString('en-US')} rows`
+                                : ''}
+                              .
+                            </li>
+                          )}
+                          <li>Every table lands in the public schema; a name two schemas share becomes schema_table.</li>
+                          <li>Column types follow the SQL Server to PostgreSQL mapping; a type it does not know becomes text, with a warning.</li>
+                          {mssqlSource && mssqlSource.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {mssqlSource.notMigrated.map((e) => `${e.kind}${e.count > 0 ? ` (${e.count})` : ''}`).join(', ')}.
+                              The console lists the reasons.
+                            </li>
+                          )}
+                          <li>Users, logins and files are not part of a SQL Server migration.</li>
+                        </ul>
+                      </div>
+                    )}
+
+                    {view === 'import' && migrationSource !== 'firestore' && !isPostgres && !isMysql && !isMssql && !isMongo && !isCouchbase && (
                     <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
                       <p className="text-sm font-medium">{reimportTarget ? 'What this run does' : 'What will be created'}</p>
                       <ul className="list-disc space-y-1 pl-4 text-muted-foreground">
@@ -4431,7 +4788,7 @@ export function CreateProjectDialog({
                               </Badge>
                             )}
                           </div>
-                          ) : isPostgres || isMysql ? (
+                          ) : isPostgres || isMysql || isMssql ? (
                           <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="secondary">
                               <Database className="mr-1 h-3 w-3" aria-hidden />

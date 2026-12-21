@@ -1800,6 +1800,8 @@ export interface MigrationSourcesAvailability {
   mysql?: boolean;
   /** Present (true) only while the Couchbase source is on. */
   couchbase?: boolean;
+  /** Present (true) only while the SQL Server source is on. */
+  mssql?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1920,6 +1922,24 @@ export type MysqlConnectionInput = PostgresConnectionInput;
 export type MysqlValidateResult = PostgresValidateResult;
 
 export type MysqlImportRequest = PostgresImportRequest;
+
+/* ─────────────────── SQL Server migration ─────────────────── */
+
+/**
+ * A SQL Server (or Azure SQL Database) connection: an mssql:// / sqlserver:// URL, a JDBC string or an ADO.NET
+ * string (Server=...;Database=...), or the separate fields (never both). The database is required.
+ */
+export type MssqlConnectionInput = PostgresConnectionInput;
+
+/**
+ * The answer of POST /projects/migrate/mssql/validate: the PostgreSQL shape; `version` is e.g. "SQL Server 2022
+ * (16.0.4135)". Every table lands in `public`; `source` is where a table comes from ("sales.customers").
+ */
+export type MssqlValidateResult = Omit<PostgresValidateResult, 'tables'> & {
+  tables: Array<PostgresValidateResult['tables'][number] & { source?: string }>;
+};
+
+export type MssqlImportRequest = PostgresImportRequest;
 
 export interface FirestoreImportRequest {
   serviceAccount: string;
