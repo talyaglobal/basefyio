@@ -18,7 +18,7 @@ import { StorageService } from '../storage/storage.service';
 import { ProjectsService } from './projects.service';
 import { ProjectArchiveImportService } from './project-archive-import.service';
 import { EXPORT_QUEUE } from '../queue/queue.module';
-import { grantedByRole } from '../teams/role-permissions';
+import { grantedByRole, requireProjectAdmin } from '../teams/role-permissions';
 import { backupTakenAt } from './backups/backup-taken-at';
 import type {
   ExportJobData,
@@ -92,7 +92,20 @@ export class ProjectExportService {
       throw new NotFoundException('Project not found');
     }
 
-    await this.projectsService.findOne(projectId, userId);
+    const loaded = await this.projectsService.findOne(projectId, userId);
+    // A whole-project export carries the database, the users and the files: a project-administrator
+    // action like deleting a backup (#635), as far as PROJECT_ADMIN_ACTIONS_ENFORCED reaches (off by default).
+    const membership = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: loaded.teamId, userId } },
+    });
+    if (!membership) throw new ForbiddenException('Not a member of this team');
+    await requireProjectAdmin(this.prisma, this.logger, {
+      teamId: loaded.teamId,
+      userId,
+      role: membership.role,
+      createdBy: (loaded as { createdBy?: string | null }).createdBy ?? null,
+      action: 'Exporting a whole project',
+    });
 
     // Some production Redis/BullMQ setups can keep a queue paused after restarts.
     // Ensure export queue is resumed before enqueueing a new job.

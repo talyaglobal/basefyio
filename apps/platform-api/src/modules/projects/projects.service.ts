@@ -113,6 +113,7 @@ import { S3KeysService } from '../storage/s3-keys.service';
 import { BootTaskService } from '../cluster/boot-task.service';
 import {
   grantedByRole,
+  requireProjectAdmin,
   requireRolePermission,
   roleAllows,
   type PermissionKey,
@@ -1711,7 +1712,18 @@ export class ProjectsService implements OnApplicationBootstrap {
       where: { id, status: { not: 'DELETED' } },
     });
     if (!project) throw new NotFoundException('Project not found');
-    await this.assertTeamMember(project.teamId, userId);
+    const role = await this.assertTeamMember(project.teamId, userId);
+    // Renaming and describing a project are project-administrator actions (#634), as far as
+    // PROJECT_ADMIN_ACTIONS_ENFORCED reaches (off by default). Folders and tags stay with every member.
+    if (data.name !== undefined || data.description !== undefined) {
+      await requireProjectAdmin(this.prisma, this.logger, {
+        teamId: project.teamId,
+        userId,
+        role,
+        createdBy: project.createdBy,
+        action: "Changing a project's name or description",
+      });
+    }
 
     // Whole-record check for clients that sent the updatedAt they loaded (#590); none sent: unchanged behaviour.
     const guarded = !!(precondition.version || precondition.unmodifiedSince);
