@@ -36,7 +36,7 @@ COPY apps/admin-ui/ .
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 # Which stage the product is in; "beta" shows the badge next to every mark.
-ARG NEXT_PUBLIC_RELEASE_STAGE=beta
+ARG NEXT_PUBLIC_RELEASE_STAGE=ga
 ENV NEXT_PUBLIC_RELEASE_STAGE=$NEXT_PUBLIC_RELEASE_STAGE
 ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 # The commit being built: becomes the Next.js build id and what /api/version reports.

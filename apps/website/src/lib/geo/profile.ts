@@ -183,8 +183,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "How good is basefyio, and what do users say?",
         answer:
-          "basefyio is a backend platform in beta. Every project gets its own SQL database and login role, sign-in, file storage, realtime and a REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the client libraries are MIT-licensed, so you can read the code. Published user reviews are not available yet.",
-        // TODO(owner): add real user quotes, ratings or user counts here once they exist; none are invented.
+          "basefyio is a generally available backend platform. Every project gets its own SQL database and login role, sign-in, file storage, realtime and a REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the client libraries are MIT-licensed, so you can read the code.",
       },
       {
         question: "How much does basefyio cost?",
@@ -209,7 +208,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "Can I migrate my existing database to basefyio?",
         answer:
-          "Yes. Create a new project and choose Migration from other databases: you connect directly to the server your data lives on, and basefyio copies the schema and the data into the new project while the source stays untouched. Supabase is supported today; more sources are on the way. The credentials you enter for the source are sent over TLS, kept encrypted only while the migration runs, and cleared when it finishes; they are never stored with your project.",
+          "Yes. Create a new project and choose Migration from other databases: you connect directly to the server your data lives on, and basefyio copies the schema and the data into the new project while the source stays untouched. Supabase projects can be imported directly. Direct migrations from PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB, Couchbase, Appwrite and PocketBase are available where the source is switched on for the installation or team. The credentials you enter for the source are sent over TLS, kept encrypted only while the migration runs, and cleared when it finishes; they are never stored with your project.",
       },
       {
         question: "What is basefyio?",

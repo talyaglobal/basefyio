@@ -37,7 +37,7 @@ const FAQS = [
   {
     question: "Where does basefyio fit?",
     answer:
-      "basefyio suits teams that want its own SQL database per project, a self-hostable stack, and built-in AI search and automation. It is newer than the big names and currently in beta, so weigh that against your risk tolerance.",
+      "basefyio suits teams that want its own SQL database per project, a self-hostable stack, and built-in AI search and automation. It is newer than the big names, so weigh the smaller community against your risk tolerance.",
   },
 ];
 
@@ -233,8 +233,7 @@ export default async function StartupBackendGuide() {
                 an existing Supabase project.
               </p>
               <p>
-                It is not the right pick if you need the largest community and ecosystem today, native mobile SDKs, or
-                a platform that is already out of beta. See the head-to-head pages:{" "}
+                It is not the right pick if you need the largest community and ecosystem today, or native mobile SDKs. See the head-to-head pages:{" "}
                 <Link href="/compare/basefyio-vs-supabase">basefyio vs. Supabase</Link>,{" "}
                 <Link href="/compare/basefyio-vs-firebase">basefyio vs. Firebase</Link> and{" "}
                 <Link href="/compare/basefyio-vs-appwrite">basefyio vs. Appwrite</Link>, or browse{" "}

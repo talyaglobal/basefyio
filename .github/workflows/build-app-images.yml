@@ -20,7 +20,7 @@
 # on one side only: when the secret key changes, update this secret in the same
 # change and rebuild the ui image. The ui job refuses to build without a pk_
 # key, because such an image cannot take a card; it prints only the key's mode.
-# The release stage comes from the RELEASE_STAGE variable (default beta).
+# The release stage comes from the RELEASE_STAGE variable (default ga).
 #
 # Run it by hand once the file is on main (GitHub registers dispatchable
 # workflows from the default branch only); ref picks what is built, images an
@@ -185,13 +185,13 @@ jobs:
             # The publishable key is added in the build step: the secrets
             # context is not available inside strategy.matrix.
             build_args: |
-              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'beta' }}
+              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'ga' }}
           - name: website
             context: .
             file: apps/website/Dockerfile
             build_args: |
               NEXT_PUBLIC_SITE_URL=https://basefyio.com
-              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'beta' }}
+              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'ga' }}
           # Functions: built only when named in images (see the header).
           - name: fn-runtime
             context: apps/fn-runtime

@@ -74,7 +74,7 @@ export const GUIDES: Guide[] = [
         heading: "Where basefyio fits",
         paragraphs: [
           "basefyio is built to be self-hosted. The repository ships Compose files that start the platform API, the dashboard, a database per project, authentication and S3-compatible storage together. The server and dashboard are AGPL-3.0-or-later; the client SDK and CLI are MIT, so installing them in your own app does not make your app AGPL.",
-          "Each project gets its own SQL database and its own authentication realm. Nightly backups are part of the platform; restoring to an exact second is currently paused on the hosted service. basefyio is currently in beta and does not have native mobile SDKs.",
+          "Each project gets its own SQL database and its own authentication realm. Nightly backups are part of the platform and are kept for 14 days; a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations. basefyio does not have native mobile SDKs.",
         ],
       },
       {
@@ -295,7 +295,7 @@ export const GUIDES: Guide[] = [
       "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio lets you rewind a project database to an exact moment.",
     updated: UPDATED,
     answer:
-      "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly. Restoring to an exact second is currently paused on the hosted service; self-hosted Docker Compose installations are not affected.",
+      "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly and keeps each backup for 14 days; on the hosted service a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations.",
     sections: [
       {
         heading: "Backups versus PITR",
@@ -334,7 +334,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Can I trigger a recovery from code?",
         answer:
-          "Yes. The platform API exposes a restore endpoint that starts a job and a second endpoint to poll its progress. See the backups documentation for the request format.",
+          "Yes, where exact recovery is available (self-hosted Docker Compose installations). The platform API exposes a restore endpoint that starts a job and a second endpoint to poll its progress. See the backups documentation for the request format.",
       },
     ],
     related: [
@@ -616,7 +616,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Where basefyio fits",
         paragraphs: [
-          "basefyio provisions its own SQL database and an isolated authentication realm for every project, plus S3-compatible storage and an auto-generated REST API. It is in beta, has no native mobile SDKs, and can be self-hosted. Supabase is more established; the detailed comparison is linked below.",
+          "basefyio provisions its own SQL database and an isolated authentication realm for every project, plus S3-compatible storage and an auto-generated REST API. It has no native mobile SDKs and can be self-hosted. Supabase is more established; the detailed comparison is linked below.",
         ],
       },
     ],

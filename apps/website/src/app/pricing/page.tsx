@@ -373,7 +373,7 @@ export default async function PricingPage() {
                   </TBody>
                 </TableFrame>
                 <TableFrame
-                  caption="Compute sizes: not available yet"
+                  caption="Planned dedicated compute sizes"
                   source={ratesSource}
                   sourceDate={rates.readAt}
                   minWidth="min-w-[32rem]"
@@ -410,8 +410,8 @@ export default async function PricingPage() {
               </div>
               <p className="max-w-3xl text-prose text-foreground">
                 Today every project runs on the shared database server, and no
-                CPU or memory is reserved for a single project. The sizes above
-                cannot be chosen yet.
+                CPU or memory is reserved for a single project. The dedicated
+                sizes above are planned and cannot be selected yet.
               </p>
             </>
           ) : (

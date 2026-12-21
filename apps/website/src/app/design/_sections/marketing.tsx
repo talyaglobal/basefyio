@@ -252,7 +252,7 @@ export function MarketingControlsSection() {
                 {(["tag", "pill"] as const).map((shape) => (
                   <div key={shape} className="flex flex-wrap items-center gap-2">
                     <Badge shape={shape} tone="neutral">Draft</Badge>
-                    <Badge shape={shape} tone="brand">Beta</Badge>
+                    <Badge shape={shape} tone="brand">New</Badge>
                     <Badge shape={shape} tone="gold">Hiring</Badge>
                     <Badge shape={shape} tone="success">Active</Badge>
                     <Badge shape={shape} tone="warning">Paused</Badge>

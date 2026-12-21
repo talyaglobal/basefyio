@@ -26,7 +26,7 @@ export interface SiteHeaderProps {
 /**
  * The one header of the public site (home, content pages, docs, status): 64px from lg (56px
  * below, and on the docs), sticky, solid, with a hairline that appears once the page scrolls.
- * Wordmark (with the release-stage label while in beta), the menus (Product, Developers, Pricing,
+ * Wordmark (with a release-stage label only when the stage is explicitly beta), the menus (Product, Developers, Pricing,
  * Docs, Company), then GitHub, Sign in and the one cobalt button. A signed-in visitor sees
  * "Dashboard" instead of Sign in and Start a project.
  *

@@ -48,7 +48,7 @@ export default async function AboutPage() {
       "Paid plans",
       `Pro ${PLAN.pro.perMonth}, Business ${PLAN.business.perMonth}`,
     ],
-    ["Status", "Beta"],
+    ["Status", "Generally available"],
   ];
 
   return (
@@ -103,7 +103,7 @@ export default async function AboutPage() {
                 change events, automation flows, AI search (embeddings and RAG
                 queries), an App Builder that turns a spreadsheet into tables, a
                 dashboard with a SQL editor, a JavaScript/TypeScript SDK and a
-                command-line tool. The product is currently in beta.
+                command-line tool. The product is generally available.
               </p>
             </Prose>
           </Measure>

@@ -15,7 +15,7 @@ curl -s https://api.<your-domain>/api/health
 ```json
 {
   "status": "ok",
-  "release": { "stage": "beta", "version": "4.1.9" },
+  "release": { "stage": "ga", "version": "4.1.9" },
   "checks": {
     "email": { "state": "ok" },
     "database": { "state": "ok" },
@@ -52,7 +52,7 @@ user; anyone else gets 401 or 403):
 ```json
 {
   "status": "degraded",
-  "release": { "stage": "beta", "version": "4.1.9" },
+  "release": { "stage": "ga", "version": "4.1.9" },
   "checks": {
     "email": { "state": "failing", "detail": "invalid_from_address", "checkedAt": "2026-10-20T11:58:00.000Z" },
     "database": { "state": "ok", "latencyMs": 2 },
