@@ -34,7 +34,7 @@ const ON = new Set(['on', 'true', '1', 'yes']);
  * or behind it (MIGRATION_WORKER=off, checks through the probe queue). With MIGRATION_WORKER unset in production
  * (NODE_ENV=production) they stay off whatever their switch says (security review 2026-12-19).
  */
-const NEEDS_WORKER_IN_PRODUCTION: readonly MigrationSourceKind[] = ['mongodb', 'postgres', 'mysql', 'mssql', 'couchbase', 'pocketbase'];
+const NEEDS_WORKER_IN_PRODUCTION: readonly MigrationSourceKind[] = ['mongodb', 'postgres', 'mysql', 'mssql', 'couchbase', 'pocketbase', 'appwrite'];
 
 function heldOffInProduction(source: MigrationSourceKind, env: NodeJS.ProcessEnv): boolean {
   return (

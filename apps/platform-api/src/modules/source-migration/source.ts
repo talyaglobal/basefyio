@@ -17,6 +17,7 @@ export type MigrationSourceKind =
   | 'mysql'
   | 'mssql'
   | 'pocketbase'
+  | 'appwrite'
   | 'mongodb'
   | 'couchbase'
   | 'firestore'

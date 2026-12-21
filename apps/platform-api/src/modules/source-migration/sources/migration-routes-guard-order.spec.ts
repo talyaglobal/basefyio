@@ -4,6 +4,7 @@ jest.mock('./mysql/mysql-migration.service', () => ({ MysqlMigrationService: cla
 jest.mock('./couchbase/couchbase-migration.service', () => ({ CouchbaseMigrationService: class {} }));
 jest.mock('./mssql/mssql-migration.service', () => ({ MssqlMigrationService: class {} }));
 jest.mock('./pocketbase/pocketbase-migration.service', () => ({ PocketbaseMigrationService: class {} }));
+jest.mock('./appwrite/appwrite-migration.service', () => ({ AppwriteMigrationService: class {} }));
 
 import { CanActivate, ExecutionContext, INestApplication, UnauthorizedException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -22,6 +23,8 @@ import { MssqlMigrationController } from './mssql/mssql-migration.controller';
 import { MssqlMigrationService } from './mssql/mssql-migration.service';
 import { PocketbaseMigrationController } from './pocketbase/pocketbase-migration.controller';
 import { PocketbaseMigrationService } from './pocketbase/pocketbase-migration.service';
+import { AppwriteMigrationController } from './appwrite/appwrite-migration.controller';
+import { AppwriteMigrationService } from './appwrite/appwrite-migration.service';
 
 /**
  * The switch of an optional source is the first guard of its routes: while it is off a route answers 404 to
@@ -47,10 +50,11 @@ describe('optional migration source routes: the switch answers before the sign-i
   const couchbase = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
   const mssql = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
   const pocketbase = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
+  const appwrite = { enabled: jest.fn(async () => on), validate: jest.fn(async () => ({ valid: true })), start: jest.fn(async () => ({})) };
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      controllers: [MongoMigrationController, PostgresMigrationController, MysqlMigrationController, CouchbaseMigrationController, MssqlMigrationController, PocketbaseMigrationController],
+      controllers: [MongoMigrationController, PostgresMigrationController, MysqlMigrationController, CouchbaseMigrationController, MssqlMigrationController, PocketbaseMigrationController, AppwriteMigrationController],
       providers: [
         { provide: MongoMigrationService, useValue: mongodb },
         { provide: PostgresMigrationService, useValue: postgres },
@@ -58,6 +62,7 @@ describe('optional migration source routes: the switch answers before the sign-i
         { provide: CouchbaseMigrationService, useValue: couchbase },
         { provide: MssqlMigrationService, useValue: mssql },
         { provide: PocketbaseMigrationService, useValue: pocketbase },
+        { provide: AppwriteMigrationService, useValue: appwrite },
       ],
     })
       .overrideGuard(JwtOrPlatformTokenGuard)
@@ -84,6 +89,8 @@ describe('optional migration source routes: the switch answers before the sign-i
     '/api/projects/migrate/mssql',
     '/api/projects/migrate/pocketbase/validate',
     '/api/projects/migrate/pocketbase',
+    '/api/projects/migrate/appwrite/validate',
+    '/api/projects/migrate/appwrite',
   ];
 
   it.each(routes)('POST %s without sign-in: 404 while the source is off', async (route) => {
@@ -99,6 +106,8 @@ describe('optional migration source routes: the switch answers before the sign-i
     expect(mssql.start).not.toHaveBeenCalled();
     expect(pocketbase.validate).not.toHaveBeenCalled();
     expect(pocketbase.start).not.toHaveBeenCalled();
+    expect(appwrite.validate).not.toHaveBeenCalled();
+    expect(appwrite.start).not.toHaveBeenCalled();
   });
 
   it.each(routes)('POST %s signed in: still 404 while the source is off', async (route) => {

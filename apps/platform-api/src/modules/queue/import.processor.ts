@@ -42,6 +42,11 @@ import {
   type PocketbaseJobData,
 } from '../source-migration/sources/pocketbase/pocketbase-migration.service';
 import {
+  APPWRITE_JOB_NAME,
+  AppwriteMigrationService,
+  type AppwriteJobData,
+} from '../source-migration/sources/appwrite/appwrite-migration.service';
+import {
   COUCHBASE_JOB_NAME,
   CouchbaseMigrationService,
   type CouchbaseJobData,
@@ -132,6 +137,7 @@ export class ImportProcessor extends WorkerHost {
     @Optional() private readonly couchbase?: CouchbaseMigrationService,
     @Optional() private readonly mssql?: MssqlMigrationService,
     @Optional() private readonly pocketbase?: PocketbaseMigrationService,
+    @Optional() private readonly appwrite?: AppwriteMigrationService,
   ) {
     super();
   }
@@ -187,6 +193,11 @@ export class ImportProcessor extends WorkerHost {
       if (!this.pocketbase) throw new Error('PocketBase migrations are not available on this worker');
       const jobId = String(job.id);
       return this.pocketbase.process(job as unknown as Job<PocketbaseJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === APPWRITE_JOB_NAME) {
+      if (!this.appwrite) throw new Error('Appwrite migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.appwrite.process(job as unknown as Job<AppwriteJobData>, () => this.importService.isJobCancelled(jobId));
     }
     if (job.name === COUCHBASE_JOB_NAME) {
       if (!this.couchbase) throw new Error('Couchbase migrations are not available on this worker');
