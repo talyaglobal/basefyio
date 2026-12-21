@@ -47,6 +47,8 @@ import { MysqlMigrationController } from '../source-migration/sources/mysql/mysq
 import { MysqlMigrationService } from '../source-migration/sources/mysql/mysql-migration.service';
 import { MssqlMigrationController } from '../source-migration/sources/mssql/mssql-migration.controller';
 import { MssqlMigrationService } from '../source-migration/sources/mssql/mssql-migration.service';
+import { PocketbaseMigrationController } from '../source-migration/sources/pocketbase/pocketbase-migration.controller';
+import { PocketbaseMigrationService } from '../source-migration/sources/pocketbase/pocketbase-migration.service';
 import { CouchbaseMigrationController } from '../source-migration/sources/couchbase/couchbase-migration.controller';
 import { CouchbaseMigrationService } from '../source-migration/sources/couchbase/couchbase-migration.service';
 import { MongoMigrationService } from '../source-migration/sources/mongodb/mongodb-migration.service';
@@ -101,6 +103,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     MongoMigrationController,
     MysqlMigrationController,
     MssqlMigrationController,
+    PocketbaseMigrationController,
     CouchbaseMigrationController,
     ProjectsController,
     ProjectDataController,
@@ -161,6 +164,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     MongoMigrationService,
     MysqlMigrationService,
     MssqlMigrationService,
+    PocketbaseMigrationService,
     CouchbaseMigrationService,
     // Hands source checks to the migration worker when this api runs with MIGRATION_WORKER=off.
     SourceProbeClient,

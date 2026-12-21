@@ -7,6 +7,7 @@ import { PostgresMigrationService } from '../sources/postgres/postgres-migration
 import { CouchbaseMigrationService } from '../sources/couchbase/couchbase-migration.service';
 import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
 import { MssqlMigrationService } from '../sources/mssql/mssql-migration.service';
+import { PocketbaseMigrationService } from '../sources/pocketbase/pocketbase-migration.service';
 import {
   MIGRATIONS_UNAVAILABLE,
   PROBE_ALIVE_S,
@@ -44,6 +45,7 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
     @Optional() private readonly mysql?: MysqlMigrationService,
     @Optional() private readonly couchbase?: CouchbaseMigrationService,
     @Optional() private readonly mssql?: MssqlMigrationService,
+    @Optional() private readonly pocketbase?: PocketbaseMigrationService,
   ) {
     super();
   }
@@ -115,6 +117,10 @@ export class SourceProbeProcessor extends WorkerHost implements OnApplicationBoo
         return this.couchbase ? this.couchbase.probeValidate(input, ctx) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       case 'couchbase-start-check':
         return this.couchbase ? this.couchbase.probeStartCheck(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
+      case 'pocketbase-validate':
+        return this.pocketbase ? this.pocketbase.probeValidate(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
+      case 'pocketbase-start-check':
+        return this.pocketbase ? this.pocketbase.probeStartCheck(input) : Promise.reject(new Error(MIGRATIONS_UNAVAILABLE));
       default:
         return Promise.reject(Object.assign(new Error(MIGRATIONS_UNAVAILABLE), { probeKind: String(kind).slice(0, 40) }));
     }

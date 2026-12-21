@@ -30,6 +30,7 @@ import { MONGODB_JOB_NAME, mongodbJobNeverRan } from '../source-migration/source
 import { MYSQL_JOB_NAME, mysqlJobNeverRan } from '../source-migration/sources/mysql/mysql-run-keys';
 import { COUCHBASE_JOB_NAME, couchbaseJobNeverRan } from '../source-migration/sources/couchbase/couchbase-run-keys';
 import { MSSQL_JOB_NAME, mssqlJobNeverRan } from '../source-migration/sources/mssql/mssql-run-keys';
+import { POCKETBASE_JOB_NAME, pocketbaseJobNeverRan } from '../source-migration/sources/pocketbase/pocketbase-run-keys';
 import { migrationTeamLockKey } from '../source-migration/job/team-lock';
 import { COUNT_HIT } from '../../common/guards/rate-limit.guard';
 import { BootTaskService } from '../cluster/boot-task.service';
@@ -413,6 +414,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const d = job.data as { teamId?: string; lockToken?: string } | undefined;
       await this.releaseSourceTeamLock(d?.teamId, d?.lockToken);
     }
+    // And PocketBase migrations.
+    const pocketbase = (job as { name?: string }).name === POCKETBASE_JOB_NAME;
+    if (pocketbase && pocketbaseJobNeverRan(job as { processedOn?: number })) {
+      const d = job.data as { teamId?: string; lockToken?: string } | undefined;
+      await this.releaseSourceTeamLock(d?.teamId, d?.lockToken);
+    }
     // And Couchbase migrations.
     const couchbase = (job as { name?: string }).name === COUCHBASE_JOB_NAME;
     if (couchbase && couchbaseJobNeverRan(job as { processedOn?: number })) {
@@ -431,9 +438,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               ? ProjectActivityKind.MYSQL_MIGRATION_CANCELLED
               : mssql
                 ? ProjectActivityKind.MSSQL_MIGRATION_CANCELLED
-                : couchbase
-                  ? ProjectActivityKind.COUCHBASE_MIGRATION_CANCELLED
-                  : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
+                : pocketbase
+                  ? ProjectActivityKind.POCKETBASE_MIGRATION_CANCELLED
+                  : couchbase
+                    ? ProjectActivityKind.COUCHBASE_MIGRATION_CANCELLED
+                    : ProjectActivityKind.SUPABASE_IMPORT_CANCELLED,
       title: firestore
         ? 'Firestore migration auto-cancelled'
         : postgres
@@ -444,9 +453,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               ? 'MySQL migration auto-cancelled'
               : mssql
                 ? 'SQL Server migration auto-cancelled'
-                : couchbase
-                  ? 'Couchbase migration auto-cancelled'
-                  : 'Supabase import auto-cancelled',
+                : pocketbase
+                  ? 'PocketBase migration auto-cancelled'
+                  : couchbase
+                    ? 'Couchbase migration auto-cancelled'
+                    : 'Supabase import auto-cancelled',
       detail: reason,
       metadata: {
         reason,
@@ -990,12 +1001,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         .set(firestoreCancelKey(String(jobId)), '1', 'EX', FIRESTORE_CANCEL_TTL_S)
         .catch(() => undefined);
     }
-    // A PostgreSQL, MongoDB, MySQL, SQL Server or Couchbase run reads only the shared flag set above (job/cancel-flags.ts), wherever it runs.
+    // A PostgreSQL, MongoDB, MySQL, SQL Server, PocketBase or Couchbase run reads only the shared flag set above (job/cancel-flags.ts), wherever it runs.
     const postgresJob = job.name === POSTGRES_JOB_NAME;
     const mongodbJob = job.name === MONGODB_JOB_NAME;
     const mysqlJob = job.name === MYSQL_JOB_NAME;
     const couchbaseJob = job.name === COUCHBASE_JOB_NAME;
     const mssqlJob = job.name === MSSQL_JOB_NAME;
+    const pocketbaseJob = job.name === POCKETBASE_JOB_NAME;
 
     // A waiting job is removed; an active one gets 3 s to notice the flag, then is failed.
     const stopped = await stopJob(job, 3000);
@@ -1009,7 +1021,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const d = job.data as { teamId?: string; lockToken?: string };
       await releasePostgresTeamLock(this.redis?.getClient() as unknown as RedisLike, d.teamId, d.lockToken);
     }
-    if ((mongodbJob || mysqlJob || mssqlJob || couchbaseJob) && stopped === 'removed') {
+    if ((mongodbJob || mysqlJob || mssqlJob || pocketbaseJob || couchbaseJob) && stopped === 'removed') {
       const d = job.data as { teamId?: string; lockToken?: string };
       await this.releaseSourceTeamLock(d.teamId, d.lockToken);
     }

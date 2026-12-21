@@ -37,6 +37,11 @@ import {
   type MssqlJobData,
 } from '../source-migration/sources/mssql/mssql-migration.service';
 import {
+  POCKETBASE_JOB_NAME,
+  PocketbaseMigrationService,
+  type PocketbaseJobData,
+} from '../source-migration/sources/pocketbase/pocketbase-migration.service';
+import {
   COUCHBASE_JOB_NAME,
   CouchbaseMigrationService,
   type CouchbaseJobData,
@@ -126,6 +131,7 @@ export class ImportProcessor extends WorkerHost {
     @Optional() private readonly mysql?: MysqlMigrationService,
     @Optional() private readonly couchbase?: CouchbaseMigrationService,
     @Optional() private readonly mssql?: MssqlMigrationService,
+    @Optional() private readonly pocketbase?: PocketbaseMigrationService,
   ) {
     super();
   }
@@ -176,6 +182,11 @@ export class ImportProcessor extends WorkerHost {
       if (!this.mssql) throw new Error('SQL Server migrations are not available on this worker');
       const jobId = String(job.id);
       return this.mssql.process(job as unknown as Job<MssqlJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === POCKETBASE_JOB_NAME) {
+      if (!this.pocketbase) throw new Error('PocketBase migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.pocketbase.process(job as unknown as Job<PocketbaseJobData>, () => this.importService.isJobCancelled(jobId));
     }
     if (job.name === COUCHBASE_JOB_NAME) {
       if (!this.couchbase) throw new Error('Couchbase migrations are not available on this worker');

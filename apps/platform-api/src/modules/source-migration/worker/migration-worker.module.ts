@@ -20,6 +20,7 @@ import { MongoMigrationService } from '../sources/mongodb/mongodb-migration.serv
 import { MysqlMigrationService } from '../sources/mysql/mysql-migration.service';
 import { CouchbaseMigrationService } from '../sources/couchbase/couchbase-migration.service';
 import { MssqlMigrationService } from '../sources/mssql/mssql-migration.service';
+import { PocketbaseMigrationService } from '../sources/pocketbase/pocketbase-migration.service';
 import { KeycloakAdminService } from '../../auth/keycloak-admin.service';
 import { StorageService } from '../../storage/storage.service';
 import { StorageCatalogService } from '../../storage/storage-catalog.service';
@@ -92,6 +93,8 @@ import { SourceProbeProcessor } from '../job/source-probe.processor';
     MysqlMigrationService,
     // SQL Server source (job name mssql-import): the same providers as the PostgreSQL source. No start-up hook.
     MssqlMigrationService,
+    // PocketBase source (job name pocketbase-import): the same providers as the PostgreSQL source. No start-up hook.
+    PocketbaseMigrationService,
     // Couchbase source (job name couchbase-import): the MongoDB source's providers. No start-up hook.
     CouchbaseMigrationService,
     // Destination writers: project database, auth realm, object store, activity log.

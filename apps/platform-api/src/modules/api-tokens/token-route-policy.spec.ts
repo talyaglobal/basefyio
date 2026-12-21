@@ -28,6 +28,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/source-migration/sources/mongodb/mongodb-migration.controller.ts': ['token', 'migration sources: MongoDB validate and start (projects:write); same guards as the other migration routes'],
   'modules/source-migration/sources/mysql/mysql-migration.controller.ts': ['token', 'migration sources: MySQL validate and start (projects:write), 404 while MIGRATION_SOURCE_MYSQL is off; same guards as the other migration routes'],
   'modules/source-migration/sources/mssql/mssql-migration.controller.ts': ['token', 'migration sources: SQL Server validate and start (projects:write), 404 while MIGRATION_SOURCE_MSSQL is off; same guards as the other migration routes'],
+  'modules/source-migration/sources/pocketbase/pocketbase-migration.controller.ts': ['token', 'migration sources: PocketBase validate and start (projects:write), 404 while MIGRATION_SOURCE_POCKETBASE is off; same guards as the other migration routes'],
   'modules/source-migration/sources/couchbase/couchbase-migration.controller.ts': ['token', 'migration sources: Couchbase validate and start (projects:write), 404 while MIGRATION_SOURCE_COUCHBASE is off; same guards as the other migration routes'],
   'modules/projects/project-database.controller.ts': ['token', 'indexes, triggers, functions, extensions (schema:*)'],
   'modules/projects/project-policies.controller.ts': ['token', 'RLS policies (schema:*)'],
