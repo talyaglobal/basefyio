@@ -84,7 +84,11 @@ const REPLAY_ROLE_RE = /^[a-z_][a-z0-9_]{0,62}$/;
  * event trigger (the platform's own table-security trigger is in every project dump). They are left out of
  * the count; the extensions a dump needs are created by the admin login beforehand (preCreateExtensions).
  */
-export const EXPECTED_REPLAY_ERRORS: RegExp[] = [/permission denied to create event trigger/i];
+export const EXPECTED_REPLAY_ERRORS: RegExp[] = [
+  /permission denied to create event trigger/i,
+  // COMMENT ON EXTENSION / ALTER EXTENSION on an extension the admin login pre-created (owner is the admin, not the replay role).
+  /must be owner of extension/i,
+];
 
 export function isExpectedReplayError(line: string): boolean {
   return EXPECTED_REPLAY_ERRORS.some((re) => re.test(line));

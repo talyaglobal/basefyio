@@ -27,6 +27,7 @@ describe('restore drill: extensions and expected errors', () => {
 
   it('ignores only the event-trigger permission error', () => {
     expect(isExpectedReplayError('psql:/tmp/x.sql:3432: ERROR:  permission denied to create event trigger "bf_rls_on_new_tables"')).toBe(true);
+    expect(isExpectedReplayError('psql:/tmp/x.sql:41: ERROR:  must be owner of extension unaccent')).toBe(true);
     expect(isExpectedReplayError('psql:/tmp/x.sql:9: ERROR:  relation "t" does not exist')).toBe(false);
     expect(isExpectedReplayError('psql:/tmp/x.sql:9: ERROR:  permission denied to create extension "vector"')).toBe(false);
   });
