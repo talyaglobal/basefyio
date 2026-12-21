@@ -80,7 +80,7 @@
     "ioredis": "^5.9.3",
     "jwks-rsa": "^3.0.0",
     "minio": "^8.0.6",
-    "mongodb": "~7.8.0",
+    "mongodb": "~7.9.0",
     "mysql2": "3.26.1",
     "nodemailer": "^10.6.6",
     "openai": "^4.0.0",
@@ -98,10 +98,10 @@
     "sharp": "^0.35.5",
     "stripe": "^17.0.0",
     "tedious": "20.4.4",
-    "uuid": "^9.0.0",
+    "uuid": "^11.1.1",
     "xlsx": "^0.18.5",
     "yauzl": "^3.4.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",
@@ -134,6 +134,25 @@
     "typescript": "^5.3.0"
   },
   "overrides": {
-    "lodash": "4.18.1"
+    "lodash": "4.18.1",
+    "multer": "2.5.0",
+    "qs": "^6.17.1",
+    "file-type": "21.3.4",
+    "uuid": "^11.1.1",
+    "@nestjs/platform-express": {
+      "body-parser": "1.20.9"
+    },
+    "bullmq": {
+      "semver": "^7.8.6"
+    },
+    "archiver-utils": {
+      "glob": {
+        ".": "^10.5.0",
+        "minimatch": "^11.0.20"
+      }
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.20"
+    }
   }
 }

@@ -68,7 +68,7 @@ export interface McpToolDefinition {
   /** Further scopes the token must hold, on top of `scope`, to see and call the tool. */
   alsoRequires?: readonly string[];
   description: string;
-  input: z.ZodRawShape;
+  input: Record<string, z.ZodType>;
   annotations: ToolAnnotations;
   run: (args: Record<string, any>, caller: McpCaller) => Promise<unknown>;
 }
@@ -123,7 +123,7 @@ const schema = z
   .optional()
   .describe('Postgres schema of the table. Only needed when the table name exists in more than one schema.');
 const rowValues = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .refine((v) => Object.keys(v).length > 0, 'give at least one column');
 const page = z.number().int().min(1).optional().describe('Page number, starting at 1. Default 1.');
 const sqlInput = {

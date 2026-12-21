@@ -254,8 +254,8 @@ export const FUNCTIONS_TOOLS: McpToolDefinition[] = [
       slug,
       method: z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']).optional().describe('HTTP method. Default POST.'),
       path: z.string().max(512).optional().describe('Sub-path after the function name, e.g. "/items/42".'),
-      query: z.record(z.string().max(1024)).optional().describe('Query string parameters.'),
-      headers: z.record(z.string().max(1024)).optional().describe('Extra request headers (at most 20). Credentials and routing headers are set by the platform and refused here.'),
+      query: z.record(z.string(), z.string().max(1024)).optional().describe('Query string parameters.'),
+      headers: z.record(z.string(), z.string().max(1024)).optional().describe('Extra request headers (at most 20). Credentials and routing headers are set by the platform and refused here.'),
       body: z.unknown().optional().describe('Request body: a string is sent as text, anything else as JSON. At most 256 KB.'),
       key: z.enum(['anon', 'service']).optional().describe('Which project key to call with. Default anon.'),
     },
@@ -388,7 +388,7 @@ export const FUNCTIONS_TOOLS: McpToolDefinition[] = [
     input: {
       projectId,
       secrets: z
-        .record(z.string().max(MAX_SECRET_VALUE_BYTES))
+        .record(z.string(), z.string().max(MAX_SECRET_VALUE_BYTES))
         .refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= MAX_SECRETS_PER_PROJECT, `give 1 to ${MAX_SECRETS_PER_PROJECT} secrets`)
         .refine((v) => Object.keys(v).every((k) => SECRET_NAME_RE.test(k)), 'secret names are upper-case letters, digits and "_"')
         .describe('Name to value, e.g. {"STRIPE_KEY": "..."}.'),
