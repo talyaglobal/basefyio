@@ -105,6 +105,12 @@ Headers:
   Prefer: return=representation   # optional
 ```
 
+### Conditional requests (ETag)
+
+Every read answers with an `ETag` that a browser can read. Send it back as `If-None-Match` on the next read of the same URL and, while the rows are unchanged, you get `304 Not Modified` with no body (`If-None-Match` and `If-Modified-Since` are allowed in cross-origin requests; there is no `Last-Modified`, so `If-Modified-Since` has no effect on its own).
+
+To avoid overwriting someone else's change, send the ETag of your read as `If-Match` on a `PATCH` or `DELETE` with the same filter. If the rows changed since, the answer is `412 Precondition Failed` and nothing is written. The check re-reads the rows just before the write and compares tags weakly. Without `If-Match` (or with `If-Match: *`) writes run as before.
+
 ### Call a database function (rpc)
 
 ```http

@@ -250,7 +250,7 @@
         "primary key"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-21"
     },
     "data-engine": {
       "title": "Data Engine",
@@ -309,7 +309,7 @@
         "session"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-20"
     },
     "storage": {
       "title": "Storage",
@@ -331,7 +331,7 @@
         "assets"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "realtime": {
       "title": "Realtime",
@@ -350,7 +350,7 @@
         "sse"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "ai": {
       "title": "AI / Embeddings",
@@ -942,7 +942,7 @@
         "query"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "sdk": {
       "title": "SDK Reference",
@@ -959,7 +959,7 @@
         "storage"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "kotlin": {
       "title": "Kotlin client",

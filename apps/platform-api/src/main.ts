@@ -109,6 +109,9 @@ async function bootstrap() {
       'x-metadata',
       // data engine optimistic concurrency (#173)
       'if-match',
+      // REST reads: conditional GET, answered 304 when the ETag still matches (#577)
+      'if-none-match',
+      'if-modified-since',
       // Functions (client contract v1): region hint (accepted, ignored) and trace context
       'x-region',
       'traceparent',

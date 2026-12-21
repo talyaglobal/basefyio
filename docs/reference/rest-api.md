@@ -297,6 +297,19 @@ DELETE /api/rest/v1/todos?id=eq.7
   rows like a read, embedded resources included.
 - An unfiltered `PATCH`/`DELETE` is still refused, as `{ "code": "21000", … }`.
 
+## Conditional requests (ETag)
+
+Every read answers with an `ETag`, which a browser can read (it is in `Access-Control-Expose-Headers`).
+
+- **Conditional GET.** Send it back as `If-None-Match` on the next read of the same URL: while the rows are
+  unchanged the answer is `304 Not Modified` with no body. `If-None-Match` and `If-Modified-Since` are
+  allowed in cross-origin requests. The answer carries no `Last-Modified`, so `If-Modified-Since` has no effect on its own.
+- **Optimistic concurrency.** Send the ETag of a read as `If-Match` on a `PATCH` or `DELETE` with the same
+  filter. The write runs only while the rows still read as that ETag says; otherwise it answers
+  `412 Precondition Failed` and changes nothing (the PostgREST dialect gets
+  `{ "code": "PRECONDITION_FAILED", … }`). The check re-reads the rows just before the write, and the tag is
+  compared weakly. Requests without `If-Match` (or with `If-Match: *`) are not checked.
+
 ## Functions (`rpc`)
 
 `POST /api/rest/v1/rpc/<fn>` with a JSON object whose keys are the function's argument names:

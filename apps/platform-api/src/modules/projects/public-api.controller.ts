@@ -16,6 +16,7 @@ import {
   BadRequestException,
   ForbiddenException,
   NotAcceptableException,
+  PreconditionFailedException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
@@ -41,6 +42,7 @@ import { PostgrestHttpError, notAcceptableObject, postgrestBody } from './postgr
 import { MAX_REST_ROWS } from './postgrest/parser';
 import { chooseProfile, exposedProfiles } from './postgrest/exposed-schemas';
 import { buildOpenApi } from './postgrest/openapi';
+import { etagOfJson, etagOfText, ifMatchSatisfied, ifNoneMatchHit, parseIfMatchTags } from './postgrest/etag';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
 
 /** Query keys of a GET rpc that are never function arguments. */
@@ -128,9 +130,10 @@ export class PublicApiController {
       // `Prefer: count=none` skips the total, which on a large table costs more than the page (#186).
       const skipCount = /(^|[\s,;])count=none\b/i.test(prefer ?? '') || csv;
       const out = await this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, false, req), skipCount);
-      if (!csv) return out;
+      if (!csv) return this.notModified(req, res, out) ? undefined : out;
       res.type('text/csv; charset=utf-8');
-      return rowsToCsv(out.data);
+      const text = rowsToCsv(out.data);
+      return this.notModified(req, res, text) ? undefined : text;
     }
 
     this.assertCompatHeaders(req, accept, { csv: true });
@@ -151,9 +154,26 @@ export class PublicApiController {
     res.status(single ? 200 : rangeStatus(r.offset, n, r.total));
     if (csv) {
       res.type('text/csv; charset=utf-8');
-      return rowsToCsv(r.rows);
+      const text = rowsToCsv(r.rows);
+      return !head && this.notModified(req, res, text) ? undefined : text;
     }
-    return single ? r.rows[0] : r.rows;
+    const body = single ? r.rows[0] : r.rows;
+    return !head && this.notModified(req, res, body) ? undefined : body;
+  }
+
+  /**
+   * A conditional GET (#577): when `If-None-Match` names the ETag of the answer, send 304 and no body.
+   * Only a 200 is answered this way; the ETag is the one Express would have set, so a client can pass it
+   * back on the next read whether or not it ever saw a 304.
+   */
+  private notModified(req: Request, res: Response, body: unknown): boolean {
+    const header = req.headers['if-none-match'] as string | undefined;
+    if (!header || res.statusCode !== 200) return false;
+    const etag = typeof body === 'string' ? etagOfText(req.app, body) : etagOfJson(req.app, body);
+    if (!etag || !ifNoneMatchHit(header, etag)) return false;
+    res.setHeader('ETag', etag);
+    res.status(304);
+    return true;
   }
 
   /** PostgREST-style RPC: POST body's JSON keys map to named function args. A call, not a create: 200. */
@@ -298,6 +318,7 @@ export class PublicApiController {
     @Headers('accept') accept?: string,
   ) {
     const payload = this.getPayload(req);
+    await this.assertIfMatch(req, table, payload);
     if (!this.compat(req)) {
       const returnRep = prefer?.includes('return=representation') ?? false;
       const r = await this.publicApi.update(
@@ -332,6 +353,7 @@ export class PublicApiController {
     @Headers('accept') accept?: string,
   ) {
     const payload = this.getPayload(req);
+    await this.assertIfMatch(req, table, payload);
     if (!this.compat(req)) {
       const returnRep = prefer?.includes('return=representation') ?? false;
       const r = await this.publicApi.delete(
@@ -353,6 +375,38 @@ export class PublicApiController {
       { prefer: parsePrefer(prefer), wantsObject: wantsObject(accept) },
     );
     return this.replyWrite(res, r, 200, accept);
+  }
+
+  /**
+   * `If-Match` on a PATCH or DELETE (#577): the write runs only while the rows its filter selects still
+   * read as the ETag the client holds; a stale tag answers 412 and nothing is written. Without the header
+   * (or with `*`) this does nothing, so such requests behave as they always did. The rows are re-read
+   * just before the write, as a GET with the same query would render them, so the tag a GET returned is
+   * the tag that matches (the JSON body, the one-object body of a PostgREST client, or CSV).
+   */
+  private async assertIfMatch(req: Request, table: string, payload: ApiKeyPayload): Promise<void> {
+    const sent = parseIfMatchTags(req.headers['if-match'] as string | undefined);
+    if (!sent) return;
+    const app = req.app;
+    const current: Array<string | null> = [];
+    if (!this.compat(req)) {
+      const out = await this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, false, req), false);
+      current.push(etagOfJson(app, out), etagOfJson(app, { data: out.data, count: null }), etagOfText(app, rowsToCsv(out.data)));
+    } else {
+      const r = await this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, true, req), {
+        count: null,
+        head: false,
+        wantsObject: false,
+      });
+      current.push(etagOfJson(app, r.rows), etagOfText(app, rowsToCsv(r.rows)));
+      if (r.rows.length === 1) current.push(etagOfJson(app, r.rows[0]));
+    }
+    if (ifMatchSatisfied(sent, current)) return;
+    const message = 'The rows changed since the ETag you sent in If-Match was issued. Read them again and retry.';
+    if (this.compat(req)) {
+      throw new PostgrestHttpError(412, postgrestBody('PRECONDITION_FAILED', message, null, 'Send the ETag of a fresh read as If-Match.'));
+    }
+    throw new PreconditionFailedException(message);
   }
 
   /**
