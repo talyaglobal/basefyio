@@ -1312,9 +1312,9 @@ Every request goes through the migration's address checks (public addresses only
 on every request, the refused ports of the PostgreSQL migration) and verified TLS; `caCertificate` (PEM,
 at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the explicit opt-in for a
 self-signed server (`tls.verified: false`). Redirects are not followed. Each check and each run signs in
-once (`POST /api/collections/_superusers/auth-with-password`, or `POST /api/admins/auth-with-password` on
-a server older than 0.23; none with a token) and then sends only `GET` requests: the collection list and
-the records. Answers are
+once (a `POST` to PocketBase's `/api/collections/_superusers/auth-with-password`, or to
+`/api/admins/auth-with-password` on a server older than 0.23; none with a token) and then sends only `GET`
+requests: the collection list and the records. Answers are
 capped (`MIGRATION_POCKETBASE_*` limits). Errors are fixed messages, never the server's text: a refused
 login reads "PocketBase refused the superuser email and password, or the token."; anything that is not a
 PocketBase answer reads as the single connection failure of the PostgreSQL migration.
