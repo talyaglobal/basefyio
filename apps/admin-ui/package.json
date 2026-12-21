@@ -70,5 +70,10 @@
     "tailwindcss": "^3.4.0",
     "typescript": "^5.3.0",
     "vitest": "4.1.12"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "2.0.3"
+    }
   }
 }
