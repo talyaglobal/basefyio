@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
 import config from '../../tailwind.config';
+import { GUIDE_PANEL_OPEN_CLASSES } from '../guide-panel';
 
 /** The utilities Tailwind writes for these class names with the dashboard's real config. */
 async function cssFor(classes: string): Promise<string> {
@@ -35,5 +36,13 @@ describe('tailwind variants the layout depends on', () => {
     const css = await cssFor('md:block mig:flex');
     expect(css).toMatch(/html \.mig\\:flex\s*\{/);
     expect(css).toMatch(/(^|[\s}{])\.md\\:block\s*\{/);
+  });
+
+  it('writes the dock rules of the page guide: lg: docked, max-[1023px]: drawer', async () => {
+    const css = await cssFor(GUIDE_PANEL_OPEN_CLASSES);
+    expect(css).toContain('.lg\\:relative');
+    expect(css).toContain('.lg\\:w-\\[var\\(--guide-w\\)\\]');
+    expect(css).toContain('.max-\\[1023px\\]\\:fixed');
+    expect(css).toContain('(max-width: 1023px)');
   });
 });

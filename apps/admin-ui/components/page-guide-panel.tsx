@@ -4,7 +4,17 @@ import { useEffect, useState } from 'react';
 import { BookOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PageGuide } from '@/components/page-guide';
-import { GUIDE_DOCK_VAR, GUIDE_PANEL_PX, setGuideWidth, useGuidePanelOpen, useGuideWidth } from '@/lib/guide-panel';
+import { SidePanelBackdrop } from '@/components/side-panel-backdrop';
+import {
+  dockedGuideWidthPx,
+  GUIDE_DOCK_VAR,
+  GUIDE_PANEL_OPEN_CLASSES,
+  GUIDE_PANEL_PX,
+  isGuideDocked,
+  setGuideWidth,
+  useGuidePanelOpen,
+  useGuideWidth,
+} from '@/lib/guide-panel';
 
 /** The closed-rail entry: "Guide" written vertically above the "AI" one, in the same strip. */
 export function GuideRailButton() {
@@ -49,37 +59,36 @@ export function GuideHeaderButton() {
 export function PageGuidePanel() {
   const [open, setOpen] = useGuidePanelOpen();
   const width = useGuideWidth();
-  const [docked, setDocked] = useState(false);
+  const [viewport, setViewport] = useState(0);
 
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1440px)');
-    const sync = () => setDocked(mq.matches);
+    const sync = () => setViewport(window.innerWidth);
     sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    window.addEventListener('resize', sync);
+    return () => window.removeEventListener('resize', sync);
   }, []);
+  const docked = viewport > 0 && isGuideDocked(viewport);
 
   // Fixed elements elsewhere (the What's New card) stay clear of a docked guide, like they do for the AI panel.
   useEffect(() => {
     const root = document.documentElement;
-    if (open && docked) root.style.setProperty(GUIDE_DOCK_VAR, `${width}px`);
+    if (open && docked) root.style.setProperty(GUIDE_DOCK_VAR, `${dockedGuideWidthPx(width, viewport)}px`);
     else root.style.removeProperty(GUIDE_DOCK_VAR);
     return () => {
       root.style.removeProperty(GUIDE_DOCK_VAR);
     };
-  }, [open, docked, width]);
+  }, [open, docked, width, viewport]);
 
   if (!open) return null;
   return (
+    <>
+      {/* Below 1024 px the guide is a drawer over the page: the backdrop shows that and closes it (the guide is hidden below md). */}
+      <SidePanelBackdrop onClose={() => setOpen(false)} className="z-30 max-md:hidden" />
     <aside
       data-tour="shell-guide"
       aria-label="Page guide"
-      style={{ width: `min(100vw, ${width}px)` }}
-      className={
-        docked
-          ? 'relative hidden shrink-0 flex-col border-l bg-card md:flex'
-          : 'fixed bottom-0 right-0 top-[var(--header-h,3.5rem)] z-30 hidden flex-col border-l bg-card shadow-float md:flex'
-      }
+      style={{ '--guide-w': `${width}px` } as React.CSSProperties}
+      className={GUIDE_PANEL_OPEN_CLASSES}
     >
       <div
         role="separator"
@@ -115,5 +124,6 @@ export function PageGuidePanel() {
       </div>
       <PageGuide asTab />
     </aside>
+    </>
   );
 }
