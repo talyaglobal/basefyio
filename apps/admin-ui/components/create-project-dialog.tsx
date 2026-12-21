@@ -193,7 +193,7 @@ interface CreateProjectDialogProps {
  * Sources that connect directly to another server. Supabase works today; the rest follow.
  * Document sources ('document') will get a reviewed mapping proposal between validation and start.
  */
-type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql';
+type MigrationSourceId = 'supabase' | 'firestore' | 'postgresql' | 'mongodb' | 'couchbase' | 'mysql' | 'mariadb';
 interface MigrationSource {
   id: MigrationSourceId;
   name: string;
@@ -213,6 +213,8 @@ const MIGRATION_SOURCES: MigrationSource[] = [
   { id: 'mongodb', name: 'MongoDB', hint: 'Connection string and database: collections and their indexes', kind: 'document', available: false },
   { id: 'couchbase', name: 'Couchbase', hint: 'Connection string, bucket and login: scopes and collections', kind: 'document', available: false },
   { id: 'mysql', name: 'MySQL', hint: 'MySQL, MariaDB or PlanetScale: tables, keys and indexes', kind: 'relational', available: false },
+  // MariaDB (and a MariaDB or MySQL server behind phpMyAdmin) runs through the MySQL source: same switch, same routes.
+  { id: 'mariadb', name: 'MariaDB', hint: 'MariaDB, or the MySQL or MariaDB server behind phpMyAdmin: tables, keys and indexes', kind: 'relational', available: false },
 ];
 /** The source chosen when the screen opens. */
 const DEFAULT_MIGRATION_SOURCE: MigrationSourceId = 'supabase';
@@ -530,7 +532,7 @@ export function CreateProjectDialog({
   const [migrationSource, setMigrationSource] = useState<MigrationSourceId>(DEFAULT_MIGRATION_SOURCE);
   const isPostgres = migrationSource === 'postgresql';
   const isMongo = migrationSource === 'mongodb';
-  const isMysql = migrationSource === 'mysql';
+  const isMysql = migrationSource === 'mysql' || migrationSource === 'mariadb';
   const isCouchbase = migrationSource === 'couchbase';
   // A PostgreSQL or MySQL source is always a direct connection, so the schema copy (indexes, foreign keys) always applies.
   const passwordGiven = isPostgres || isMysql || !!databasePassword.trim();
@@ -834,7 +836,7 @@ export function CreateProjectDialog({
       (!firestoreShown && migrationSource === 'firestore') ||
       (!postgresShown && migrationSource === 'postgresql') ||
       (!mongoShown && migrationSource === 'mongodb') ||
-      (!mysqlShown && migrationSource === 'mysql') ||
+      (!mysqlShown && (migrationSource === 'mysql' || migrationSource === 'mariadb')) ||
       (!couchbaseShown && migrationSource === 'couchbase')
     ) {
       setMigrationSource('supabase');
@@ -2409,7 +2411,7 @@ export function CreateProjectDialog({
       ? { ...src, available: postgresShown }
       : src.id === 'mongodb'
         ? { ...src, available: mongoShown }
-        : src.id === 'mysql'
+        : src.id === 'mysql' || src.id === 'mariadb'
           ? { ...src, available: mysqlShown }
           : src.id === 'couchbase'
             ? { ...src, available: couchbaseShown }
@@ -2943,7 +2945,7 @@ export function CreateProjectDialog({
                                 if (src.id === migrationSource) return;
                                 // The tested listing and the pick belong to one source; PostgreSQL has its own.
                                 if (src.id === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
-                                if (src.id === 'mysql' || migrationSource === 'mysql') invalidateMysql();
+                                if (src.id === 'mysql' || src.id === 'mariadb' || isMysql) invalidateMysql();
                                 // The document sources share the collection pick and the approval.
                                 if (src.id === 'mongodb' || migrationSource === 'mongodb') {
                                   invalidateMongo();
@@ -2966,6 +2968,8 @@ export function CreateProjectDialog({
                               <MongoDbLogo className="h-4 w-4 shrink-0" />
                             ) : src.id === 'mysql' ? (
                               <MySqlLogo className="h-4 w-4 shrink-0" />
+                            ) : src.id === 'mariadb' ? (
+                              <Database className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                             ) : src.id === 'couchbase' ? (
                               <CouchbaseLogo className="h-4 w-4 shrink-0" />
                             ) : (
@@ -3298,8 +3302,9 @@ export function CreateProjectDialog({
                       ) : isMysql ? (
                         <>
                           <p className="text-xs text-muted-foreground">
-                            Copy a MySQL database into a new basefyio project: MySQL 5.7 or newer, MariaDB 10.3 or newer,
-                            PlanetScale and other MySQL-compatible servers. The source is only read.
+                            {migrationSource === 'mariadb'
+                              ? 'Copy a MariaDB database into a new basefyio project (MariaDB 10.3 or newer). The source is only read. phpMyAdmin is only a window onto the database server: use the server host, port and login it connects with, not the phpMyAdmin address.'
+                              : 'Copy a MySQL database into a new basefyio project: MySQL 5.7 or newer, MariaDB 10.3 or newer, PlanetScale and other MySQL-compatible servers. The source is only read.'}
                           </p>
 
                           <MysqlConnectionForm
