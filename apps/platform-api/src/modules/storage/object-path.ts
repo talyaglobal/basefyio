@@ -6,7 +6,8 @@ export const MAX_OBJECT_PATH_BYTES = 1024;
 /** The rule every object path entry point states when it refuses one. */
 export const OBJECT_PATH_RULE =
   `An object path must not be empty, contain NUL characters or "." or ".." segments (a backslash counts as a separator), ` +
-  `or be longer than ${MAX_OBJECT_PATH_BYTES} bytes; the path of a new object must not contain backslashes`;
+  `or be longer than ${MAX_OBJECT_PATH_BYTES} bytes; the path of a new object must not contain backslashes ` +
+  `or percent-encoded "." / ".." segments (such as %2e%2e) or backslashes (%5c)`;
 
 /**
  * Whether a caller may name this existing object path (leading slashes ignored; a trailing "/" names a folder).
@@ -23,6 +24,32 @@ export function isSafeObjectPath(p: unknown): boolean {
   if (clean.trim() === '' || clean.includes('\0')) return false;
   if (Buffer.byteLength(clean, 'utf8') > MAX_OBJECT_PATH_BYTES) return false;
   return !clean.split(/[/\\]/).some((s) => s.trim() === '..' || s.trim() === '.');
+}
+
+const MAX_DECODE_ROUNDS = 5;
+
+/** Decodes every well-formed %XX once; a malformed sequence is left as it is (never throws). */
+function decodePercentOnce(s: string): string {
+  return s.replace(/%([0-9a-fA-F]{2})/g, (_m, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+}
+
+/**
+ * True when the percent-decoded form of `p` (decoded repeatedly, so `%252e` counts too) holds a "." or ".." segment, a
+ * backslash or a NUL: a client or proxy that decodes the key later would turn `%2e%2e/x` into `../x` (#575). Malformed
+ * sequences are tolerated and left as they are. Applied to NEW keys only: an existing key that happens to spell such a
+ * name stays readable, movable and deletable.
+ */
+export function hasEncodedTraversal(p: unknown): boolean {
+  if (typeof p !== 'string' || !p.includes('%')) return false;
+  let cur = p;
+  for (let i = 0; i < MAX_DECODE_ROUNDS; i++) {
+    const next = decodePercentOnce(cur);
+    if (next === cur) return false;
+    cur = next;
+    if (cur.includes('\\') || cur.includes('\0')) return true;
+    if (cur.split('/').some((s) => s.trim() === '..' || s.trim() === '.')) return true;
+  }
+  return true; // still decoding after the cap: more nesting than any real name has
 }
 
 /**
@@ -52,7 +79,7 @@ export function objectPathRule(): string {
 
 /** A path a new object may be written to: {@link isSafeObjectPath}, no backslash, and (when switched on) no reserved character. */
 export function isWritableObjectPath(p: unknown): boolean {
-  if (!isSafeObjectPath(p) || (p as string).includes('\\')) return false;
+  if (!isSafeObjectPath(p) || (p as string).includes('\\') || hasEncodedTraversal(p)) return false;
   return !(strictObjectNames() && hasReservedNameChar(p));
 }
 

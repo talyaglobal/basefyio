@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import { StorageFacadeError } from './storage-facade.errors';
 import type { FileObject } from './storage-list.sql';
 import type { ImageTransformOptions } from '../storage/image-transform.service';
+import { hasEncodedTraversal } from '../storage/object-path';
 import { signedCacheControl } from '../storage/storage-public-safety';
 
 /** Longest object key accepted, in bytes. */
@@ -30,11 +31,14 @@ export function normaliseKey(raw: unknown): string {
 }
 
 /**
- * A key a new object is written to: {@link normaliseKey}, and no backslash (#552). A key that already holds one stays
+ * A key a new object is written to: {@link normaliseKey}, no backslash (#552), no percent-encoded dot segment (#575). A key that already holds one stays
  * readable through normaliseKey; the store refuses new ones with an error that would surface as a 500.
  */
 export function newObjectKey(key: string): string {
   if (key.includes('\\')) throw StorageFacadeError.invalid('Invalid object key: a new object key must not contain backslashes');
+  if (hasEncodedTraversal(key)) {
+    throw StorageFacadeError.invalid('Invalid object key: a new object key must not contain percent-encoded "." or ".." segments (such as %2e%2e) or backslashes (%5c)');
+  }
   return key;
 }
 
