@@ -38,6 +38,26 @@ jobs:
       # Fails when a capability the scoreboard credits is removed. The floor rises with `--ratchet`, never by hand.
       - run: node tools/scoreboard/full.mjs --check
 
+  # Non-blocking for now: the job is allowed to fail so a new advisory never
+  # blocks a merge. To make it a gate, delete `continue-on-error: true` below.
+  dependency-audit:
+    name: Dependency audit (npm audit, high+, non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [apps/platform-api, apps/admin-ui, apps/website, packages/cli, packages/data-engine, packages/geo, packages/sdk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm audit ${{ matrix.dir }} (production dependencies, high and critical)
+        working-directory: ${{ matrix.dir }}
+        run: npm audit --omit=dev --audit-level=high
+
   test-api:
     name: Platform API — lint + test
     runs-on: ubuntu-latest
