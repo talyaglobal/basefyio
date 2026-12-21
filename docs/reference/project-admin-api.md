@@ -860,8 +860,11 @@ POST /api/projects/migrate/postgres/validate
 { "teamId": "…", "connectionString": "postgresql://reader:…@db.example.com:5432/shop" }
 ```
 
-Instead of `connectionString`, give the separate fields `host`, `port` (default 5432), `database`
-(default: the user name), `user` and `password`; sending both forms is a 400. Only host, port,
+Instead of `connectionString`, give the separate fields `host`, `port` (default 5432), `database`,
+`user` and `password`; sending both forms is a 400, except `database` next to a string that names no
+database (or the same one). Leave the database out (no `database` field, no path or `dbname` in the
+string) and validate lists the databases on the server instead: see
+[Picking the database](#picking-the-database). Only host, port,
 database, user, password and `sslmode` are read from a connection string; other parameters
 (`sslrootcert`, `passfile`, `options`) are ignored, a `host` or `port` parameter and lists of hosts are
 refused, and `sslmode=disable` is refused.
@@ -913,6 +916,41 @@ Check the address, that it accepts connections from basefyio, and its certificat
 the same time (20 s); otherwise the server refused the login, or its version is not supported. Host
 names are resolved through public DNS servers only (`MIGRATION_DNS_SERVERS`).
 
+#### Picking the database
+
+PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB and Couchbase (a bucket) validate a connection without
+a database too: the answer then lists the databases on the server, and nothing of any database is read.
+Validate again with one of them to get its tables (or the proposal), then start with it. One database per
+migration: the list is a choice, never a run over several. A start without a database answers 400
+`Choose the database to migrate: …` (Couchbase: `Choose the bucket to migrate: …`).
+
+```json
+{
+  "valid": true, "chooseDatabase": true, "host": "db.example.com", "user": "reader", "version": "PostgreSQL 16.4",
+  "databases": [{ "name": "shop", "sizeBytes": 734003200 }, { "name": "analytics", "sizeBytes": null }],
+  "databaseLimit": 200, "moreDatabases": false, "warnings": [], "tls": { "verified": true }
+}
+```
+
+`databases` holds at most 200 entries, sorted by name; `moreDatabases` (and a warning) says the server has
+more, and another one can still be typed. `sizeBytes` is null where the server does not say. The check
+counts against the same limits as any validate (10 per user per minute, 20 servers per team per day),
+runs where a validate runs (the migration worker with `MIGRATION_WORKER=off`), uses the same address and
+TLS rules and the same fixed messages, and sends only reads:
+
+| Source | Signs in to | Lists | Size |
+|---|---|---|---|
+| PostgreSQL | `postgres`, else `template1` | `pg_database`: accepts connections, not a template, `CONNECT` granted to the login | `pg_database_size` |
+| MySQL, MariaDB | no database | `information_schema.SCHEMATA` (the schemas the login holds a privilege on) without `mysql`, `information_schema`, `performance_schema`, `sys` | data and index length of the base tables, when `information_schema.TABLES` answers within 15 s |
+| SQL Server | `master` | `sys.databases`: online, `HAS_DBACCESS`, without `master`, `tempdb`, `model`, `msdb` | data and log files (`sys.master_files`), when the login may see them; none on Azure SQL Database |
+| MongoDB | `admin` | `listDatabases` with `authorizedDatabases: true` (names only when the server refuses sizes), without `admin`, `local`, `config` | `sizeOnDisk` |
+| Couchbase | the Query service | `system:buckets` (the buckets the login holds a role on) | none |
+
+A login that cannot open the sign-in database (an Azure SQL Database user contained in one database, a
+PostgreSQL server without `postgres` and `template1` open to it) cannot list: give the database name.
+PocketBase has a single database. Appwrite keeps its own default (every database of the project, see
+below); its validate answer lists the databases so one can be picked instead.
+
 ```json
 POST /api/projects/migrate/postgres
 { "teamId": "…", "connectionString": "…", "name": "shop",
@@ -962,7 +1000,9 @@ POST /api/projects/migrate/mongodb/validate
 ```
 
 `connectionString` is a `mongodb://` or `mongodb+srv://` string (at most 4096 characters, at most 16
-hosts); `database` is the database to copy (default: the database in the string's path; `admin`,
+hosts); `database` is the database to copy (default: the database in the string's path; without either,
+or with only `admin` in the path, validate lists the databases instead, see
+[Picking the database](#picking-the-database); `admin`,
 `local` and `config` are refused). Only the hosts, the user name and password, `authSource` and
 `authMechanism` (`SCRAM-SHA-1`, `SCRAM-SHA-256`) are read from the string; client tuning such as
 `retryWrites`, `w`, `appName` or `readPreference` is ignored. Refused with a message: `tls=false` or
@@ -1066,7 +1106,9 @@ POST /api/projects/migrate/mysql/validate
 ```
 
 Instead of `connectionString` (`mysql://` or `mariadb://`), give the separate fields `host`, `port`
-(default 3306), `database` (required), `user` and `password`; sending both forms is a 400. Only host,
+(default 3306), `database`, `user` and `password`; sending both forms is a 400, except `database` next to
+a string that names none. Without a database, validate lists the databases on the server
+([Picking the database](#picking-the-database)); a start needs one. Only host,
 port, user, password and database are read from a connection string. A parameter that turns TLS off
 (`ssl-mode=DISABLED`, `sslmode=disable`, `ssl=false`, …) is refused, as are `host`, `port` or `socket`
 parameters and lists of hosts.
@@ -1179,7 +1221,9 @@ POST /api/projects/migrate/mssql/validate
 `Password`/`PWD`, values in `{…}` when they hold `;`), a JDBC string
 (`[jdbc:]sqlserver://host:port;databaseName=…;user=…;password=…`) or a URL
 (`mssql://user:password@host:port/database`, also `sqlserver://`). Instead, give the separate fields
-`host`, `port` (default 1433), `database` (required), `user` and `password`; sending both forms is a 400.
+`host`, `port` (default 1433), `database`, `user` and `password`; sending both forms is a 400, except
+`database` next to a string that names none. Without a database, validate signs in to `master` and lists
+the databases ([Picking the database](#picking-the-database)); a start needs one.
 Only host, port, user, password and database are read from a string. Refused: a setting that turns
 encryption off or makes it optional (`Encrypt=False`, `Encrypt=Optional`, …), Windows and Microsoft Entra
 ID sign-in (`Integrated Security`, an `Authentication` other than `SqlPassword`; only SQL Server logins), named instances
@@ -1396,7 +1440,9 @@ POST /api/projects/migrate/appwrite/validate
 `endpoint` is the project's API endpoint (`https://` only, at most 512 characters, port 443 or 1024 to
 65535, no login, query or fragment; the trailing `/v1` may be left out). `projectId` and `databaseId` are
 Appwrite IDs (up to 36 of `a-z A-Z 0-9 . - _`). Without `databaseId` every database of the project is
-copied (at most 100). `apiKey` is an API key of the project; the migration needs the read scopes
+copied (at most 100), and the validate answer adds `databases` (`[{ "name": "<database ID>", "label":
+"<its name>", "sizeBytes": null }]`, read from the same databases request, at most 200) with
+`databaseLimit` and `moreDatabases`, so one database can be picked instead: validate again with its ID. `apiKey` is an API key of the project; the migration needs the read scopes
 `databases.read`, `collections.read`, `attributes.read` and `documents.read` and nothing more. basefyio
 cannot read a key's scopes, so `canWrite` is always true and `writeWarning` asks for a read-only key.
 
@@ -1498,7 +1544,9 @@ the string is refused (they are their own fields), and the string's parameters a
 with a single name is looked up as the `_couchbases._tcp.<name>` SRV record (Capella publishes one);
 its targets (only those inside the name's own domain, as for `mongodb+srv://`) are the nodes tried,
 lowest priority first, always on the Query service port. `bucket` is
-the bucket to copy (letters, digits, `.`, `_`, `-`, `%`). `sampleSize` (1 to 1000, default 100) is the
+the bucket to copy (letters, digits, `.`, `_`, `-`, `%`); without it, validate lists the buckets the
+login can see (`SELECT RAW b.name FROM system:buckets`, no sizes; see
+[Picking the database](#picking-the-database)), and a start needs one. `sampleSize` (1 to 1000, default 100) is the
 number of documents per collection read for the proposal (64 MB of samples in all).
 
 The connection is always TLS 1.2 or newer, verified against the host name with the system's trust
