@@ -96,3 +96,22 @@ export function assertObjectPath(p: unknown, what = 'object path'): void {
 export function assertWritableObjectPath(p: unknown, what = 'object path'): void {
   if (!isWritableObjectPath(p)) refuse(what);
 }
+
+/**
+ * Can this key travel in a multi-object delete? That request is an XML body, and XML 1.0 cannot
+ * carry most control characters (U+0000–U+001F) or a lone surrogate: the client refused to build
+ * it and the delete answered 500 (#629). Tab, line feed and carriage return are legal XML but
+ * may be normalised by the server's parser, so every control character goes the other way: one
+ * DELETE per key, the key percent-encoded in the URL.
+ */
+export function deletableInBatch(key: string): boolean {
+  return !/[\u0000-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]|[￾￿]/.test(key);
+}
+
+/** Split keys into those a multi-object delete can carry and those deleted one by one. */
+export function splitForDelete(keys: readonly string[]): { batch: string[]; single: string[] } {
+  const batch: string[] = [];
+  const single: string[] = [];
+  for (const k of keys) (deletableInBatch(k) ? batch : single).push(k);
+  return { batch, single };
+}

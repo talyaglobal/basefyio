@@ -1012,7 +1012,8 @@ describe('deleteObjects', () => {
   it('reports zero for an empty selection', async () => {
     const { svc, client } = build();
     await expect(svc.deleteObjects('p1', undefined, 'docs', [])).resolves.toEqual({ message: 'Deleted 0 object(s)' });
-    expect(client.removeObjects).toHaveBeenCalledWith(BUCKET, []);
+    // Nothing to remove: no request to the store at all.
+    expect(client.removeObjects).not.toHaveBeenCalled();
   });
 });
 
@@ -1253,5 +1254,49 @@ describe('reading a path with a dot segment', () => {
     }
     expect(svc.client.statObject).not.toHaveBeenCalled();
     await expect(svc.getObject('p1', undefined, 'docs', 'release-v1..2.txt')).resolves.toMatchObject({ stream: 'stream' });
+  });
+});
+
+describe('keys with control characters (#629)', () => {
+  // The client library builds the multi-object delete as XML; xml2js refuses a control
+  // character, which is what turned these deletes into 500s. The fake does the same.
+  const { Builder } = require('xml2js');
+  const xmlDelete = async (_bucket: string, keys: string[]) => {
+    new Builder({ headless: true }).buildObject({ Delete: { Quiet: true, Object: keys.map((Key) => ({ Key })) } });
+  };
+
+  it('the fake reproduces the 500: a control character cannot be put in the XML body', async () => {
+    await expect(xmlDelete(BUCKET, ['a\u0001b.png'])).rejects.toThrow(/Invalid character/);
+  });
+
+  it('DELETE objects removes such a key on its own, the others in one batch', async () => {
+    const { svc, client } = build();
+    client.removeObjects.mockImplementation(xmlDelete);
+    await expect(svc.deleteObjects('p1', undefined, 'docs', ['a\u0001b.png', 'ok.png'])).resolves.toEqual({ message: 'Deleted 2 object(s)' });
+    expect(client.removeObjects).toHaveBeenCalledWith(BUCKET, ['ok.png']);
+    expect(client.removeObject).toHaveBeenCalledWith(BUCKET, 'a\u0001b.png');
+  });
+
+  it('a forced bucket delete empties a bucket holding such a key and removes it', async () => {
+    const { svc, client } = build();
+    client.removeObjects.mockImplementation(xmlDelete);
+    client.listObjectsV2.mockImplementation(() => listing([{ name: 'a\u0001b.png', size: 1 }, { name: 'tab\there.txt', size: 1 }]));
+    await expect(svc.deleteBucket('p1', undefined, 'docs', { force: true })).resolves.toEqual({ message: 'Bucket "docs" deleted' });
+    expect(client.removeObjects).not.toHaveBeenCalled();
+    expect(client.removeObject.mock.calls).toEqual([[BUCKET, 'a\u0001b.png'], [BUCKET, 'tab\there.txt']]);
+    expect(client.removeBucket).toHaveBeenCalledWith(BUCKET);
+  });
+
+  it('works without STORAGE_STRICT_OBJECT_NAMES', async () => {
+    const prev = process.env.STORAGE_STRICT_OBJECT_NAMES;
+    delete process.env.STORAGE_STRICT_OBJECT_NAMES;
+    try {
+      const { svc, client } = build();
+      client.removeObjects.mockImplementation(xmlDelete);
+      await expect(svc.removeObjectsIn(BUCKET, ['x\u001fy'])).resolves.toBeUndefined();
+      expect(client.removeObject).toHaveBeenCalledWith(BUCKET, 'x\u001fy');
+    } finally {
+      if (prev !== undefined) process.env.STORAGE_STRICT_OBJECT_NAMES = prev;
+    }
   });
 });

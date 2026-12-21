@@ -38,7 +38,7 @@ function buildProjects(role: string, opts: { canDeleteProjects?: boolean } = {})
   svc.realtime = { publish: jest.fn() };
   svc.uniqueSlug = jest.fn(async () => 'new');
   svc.toSlug = (s: string) => s.toLowerCase();
-  return svc as ProjectsService & { prisma: any; logger: any };
+  return svc as any;
 }
 
 function buildExport(role: string, createdBy = 'creator') {

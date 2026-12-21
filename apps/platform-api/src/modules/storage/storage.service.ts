@@ -22,7 +22,7 @@ import { QuotaService } from '../billing/quota.service';
 import { StorageCatalogService } from './storage-catalog.service';
 import { BucketLimitsService } from './bucket-limits.service';
 import { downloadOnlyHeaders, signedCacheControl, withoutAnonymousListing } from './storage-public-safety';
-import { assertObjectPath, assertWritableObjectPath } from './object-path';
+import { assertObjectPath, assertWritableObjectPath, splitForDelete } from './object-path';
 import { StorageAccessService } from './storage-access.service';
 import {
   PLATFORM_BUCKETS as PLATFORM_BUCKET_NAMES,
@@ -397,7 +397,7 @@ export class StorageService {
 
     // Remove all objects first (force only)
     if (objects.length > 0) {
-      await this.client.removeObjects(minioBucket, objects.map((o) => o.name));
+      await this.removeKeys(minioBucket, objects.map((o) => o.name));
     }
 
     await this.client.removeBucket(minioBucket);
@@ -1232,8 +1232,20 @@ export class StorageService {
 
   /** Remove exact keys from a physical bucket; nothing is expanded. */
   async removeObjectsIn(minioBucket: string, keys: readonly string[]): Promise<void> {
+    await this.removeKeys(minioBucket, keys);
+  }
+
+  /**
+   * Every key removal goes through here. Keys an XML body can carry go in multi-object deletes;
+   * a key with a control character (an object named `a\u0001b.png` can be uploaded) is deleted on
+   * its own, because the multi-object request could not be built and the whole delete, and a
+   * forced bucket delete, answered 500 (#629).
+   */
+  private async removeKeys(minioBucket: string, keys: readonly string[]): Promise<void> {
     if (keys.length === 0) return;
-    await this.client.removeObjects(minioBucket, [...keys]);
+    const { batch, single } = splitForDelete(keys);
+    if (batch.length > 0) await this.client.removeObjects(minioBucket, batch);
+    for (const key of single) await this.client.removeObject(minioBucket, key);
   }
 
   async deleteObjects(
@@ -1265,7 +1277,7 @@ export class StorageService {
     }
 
     const all = Array.from(keys);
-    await this.client.removeObjects(minioBucket, all);
+    await this.removeKeys(minioBucket, all);
     this.logger.log(`Deleted ${all.length} object(s) from "${minioBucket}"`);
     await this.catalog?.deleteObjects(projectId, bucketName, all);
     return { message: `Deleted ${all.length} object(s)` };
