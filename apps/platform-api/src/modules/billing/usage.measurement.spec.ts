@@ -1,5 +1,6 @@
 import { UsageService, monthStartUtc } from './usage.service';
 import { normalizeApiPath, UsageTrackingMiddleware } from '../../common/middleware/usage-tracking.middleware';
+import { rewriteSupabasePaths } from '../../common/middleware/supabase-paths.middleware';
 
 function makeUsage(overrides: { prisma?: any; counters?: any; mau?: any } = {}) {
   const counters = {
@@ -246,7 +247,7 @@ describe('normalizeApiPath (what the usage middleware counts)', () => {
     const usage = { trackApiRequest: jest.fn().mockResolvedValue(undefined), trackBandwidth: jest.fn().mockResolvedValue(undefined) } as any;
     const mw = new UsageTrackingMiddleware(prisma, usage);
     clearInterval((mw as any).evictionTimer);
-    const req = { originalUrl: '/storage/v1/object/public/b/x.png', url: '/api/storage/v1/object/public/b/x.png', headers: { 'x-project-id': 'p1' } } as any;
+    const req = { originalUrl: '/storage/v1/object/public/b/x.png', url: '/api/storage/v1/object/public/b/x.png', headers: {}, bfPathProjectId: 'p1' } as any;
     const res = { write: jest.fn(), end: jest.fn() } as any;
     const next = jest.fn();
     await mw.use(req, res, next);
@@ -270,6 +271,40 @@ describe('normalizeApiPath (what the usage middleware counts)', () => {
     expect(prisma.project.findUnique).not.toHaveBeenCalled();
   });
 
+  it('never charges a key-less request to the project a client names in x-project-id (N5)', async () => {
+    const prisma = { project: { findUnique: jest.fn().mockResolvedValue({ id: 'victim', teamId: 't-victim' }) } } as any;
+    const usage = { trackApiRequest: jest.fn().mockResolvedValue(undefined), trackBandwidth: jest.fn().mockResolvedValue(undefined) } as any;
+    const enforcement = { checkTraffic: jest.fn().mockResolvedValue(null) } as any;
+    const mw = new UsageTrackingMiddleware(prisma, usage, enforcement);
+    clearInterval((mw as any).evictionTimer);
+    const req = { originalUrl: '/api/rest/v1/t', url: '/api/rest/v1/t', headers: { 'x-project-id': 'victim' } } as any;
+    const res = { write: jest.fn(), end: jest.fn() } as any;
+    const next = jest.fn();
+    await mw.use(req, res, next);
+    res.end('{"big":"response"}');
+    expect(next).toHaveBeenCalled();
+    expect(prisma.project.findUnique).not.toHaveBeenCalled();
+    expect(enforcement.checkTraffic).not.toHaveBeenCalled();
+    expect(usage.trackApiRequest).not.toHaveBeenCalled();
+    expect(usage.trackBandwidth).not.toHaveBeenCalled();
+  });
+
+  it('a forged x-project-id on a plain path is not taken for the path project; /api/p/<id>/ still counts', async () => {
+    const prisma = { project: { findUnique: jest.fn().mockResolvedValue({ id: 'p1', teamId: 't1' }) } } as any;
+    const usage = { trackApiRequest: jest.fn().mockResolvedValue(undefined), trackBandwidth: jest.fn().mockResolvedValue(undefined) } as any;
+    const mw = new UsageTrackingMiddleware(prisma, usage);
+    clearInterval((mw as any).evictionTimer);
+    const forged: any = { url: '/rest/v1/t', originalUrl: '/rest/v1/t', method: 'GET', headers: { 'x-project-id': 'p1', 'x-bf-project': 'p1' }, complete: true };
+    rewriteSupabasePaths(forged, {}, () => undefined);
+    await mw.use(forged, { write: jest.fn(), end: jest.fn() } as any, jest.fn());
+    expect(usage.trackApiRequest).not.toHaveBeenCalled();
+
+    const scoped: any = { url: '/api/p/p1/storage/v1/object/public/b/x.png', originalUrl: '/api/p/p1/storage/v1/object/public/b/x.png', method: 'GET', headers: {}, complete: true };
+    rewriteSupabasePaths(scoped, {}, () => undefined);
+    await mw.use(scoped, { write: jest.fn(), end: jest.fn() } as any, jest.fn());
+    expect(usage.trackApiRequest).toHaveBeenCalledWith('t1', 'p1');
+  });
+
   function egressHarness() {
     const prisma = { project: { findUnique: jest.fn().mockResolvedValue({ id: 'p1', teamId: 't1' }) } } as any;
     const usage = { trackApiRequest: jest.fn().mockResolvedValue(undefined), trackBandwidth: jest.fn().mockResolvedValue(undefined) } as any;
@@ -280,7 +315,7 @@ describe('normalizeApiPath (what the usage middleware counts)', () => {
 
   it('counts only response bytes as egress: an upload body is ingress (#179)', async () => {
     const { mw, usage } = egressHarness();
-    const req = { originalUrl: '/api/storage/v1/object/b/x.bin', url: '/api/storage/v1/object/b/x.bin', headers: { 'x-project-id': 'p1', 'content-length': String(2 * 1024 * 1024) } } as any;
+    const req = { originalUrl: '/api/storage/v1/object/b/x.bin', url: '/api/storage/v1/object/b/x.bin', headers: { 'content-length': String(2 * 1024 * 1024) }, bfPathProjectId: 'p1' } as any;
     const res = { write: jest.fn(), end: jest.fn() } as any;
     await mw.use(req, res, jest.fn());
     res.end('{"Key":"b/x.bin"}');
@@ -290,7 +325,7 @@ describe('normalizeApiPath (what the usage middleware counts)', () => {
 
   it('counts a streamed download in full', async () => {
     const { mw, usage } = egressHarness();
-    const req = { originalUrl: '/api/storage/v1/object/b/x.bin', url: '/api/storage/v1/object/b/x.bin', headers: { 'x-project-id': 'p1' } } as any;
+    const req = { originalUrl: '/api/storage/v1/object/b/x.bin', url: '/api/storage/v1/object/b/x.bin', headers: {}, bfPathProjectId: 'p1' } as any;
     const res = { write: jest.fn(), end: jest.fn() } as any;
     await mw.use(req, res, jest.fn());
     res.write(Buffer.alloc(1000));
@@ -301,7 +336,7 @@ describe('normalizeApiPath (what the usage middleware counts)', () => {
 
   it('records no egress for an upload answered with an empty body', async () => {
     const { mw, usage } = egressHarness();
-    const req = { originalUrl: '/api/rest/v1/t', url: '/api/rest/v1/t', headers: { 'x-project-id': 'p1', 'content-length': '4096' } } as any;
+    const req = { originalUrl: '/api/rest/v1/t', url: '/api/rest/v1/t', headers: { 'content-length': '4096' }, bfPathProjectId: 'p1' } as any;
     const res = { write: jest.fn(), end: jest.fn() } as any;
     await mw.use(req, res, jest.fn());
     res.end();

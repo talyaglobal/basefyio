@@ -36,6 +36,13 @@ describe('rewriteSupabasePaths', () => {
     expect(req.url).toBe('/api/auth/v1/authorize?provider=google');
     expect(req.headers['x-bf-project']).toBe('proj_123');
     expect(req.headers['x-project-id']).toBe('proj_123');
+    expect(req.bfPathProjectId).toBe('proj_123');
+  });
+
+  it('never records a path project from client headers alone', () => {
+    const req: any = { url: '/rest/v1/t', method: 'GET', headers: { 'x-project-id': 'victim', 'x-bf-project': 'victim' }, complete: true };
+    rewriteSupabasePaths(req, {}, () => undefined);
+    expect(req.bfPathProjectId).toBeUndefined();
   });
 
   it('accepts the project-scoped base without the prefix too', () => {
