@@ -40,6 +40,18 @@ function inviteValidSince(now = Date.now()): Date {
   return new Date(now - INVITE_TTL_MS);
 }
 
+/** One text whether or not the address has an account, so the answer does not tell (#632). */
+const INVITE_ALREADY_PENDING = 'Invite already pending for this email';
+
+/**
+ * The answer to a sent invite: the address as typed (trimmed, lower case), never the stored
+ * account's spelling, and the same sentence whether or not the address has an account (#632).
+ */
+export function inviteSentMessage(input: string): { message: string } {
+  const email = input.trim().toLowerCase();
+  return { message: `Invite sent to ${email}. They can accept it from their dashboard once signed in.` };
+}
+
 /**
  * Two simultaneous invites to the same address both find none and both create one; the second
  * hits the unique index. That is the same "already pending" as a sequential repeat: 409, not 500.
@@ -290,7 +302,7 @@ export class TeamsService {
         where: { teamId_invitedUserId: { teamId, invitedUserId: targetUser.id } },
       });
       if (existingInvite?.status === 'PENDING' && !isInviteExpired(existingInvite.createdAt)) {
-        throw new ConflictException('Invite already pending');
+        throw new ConflictException(INVITE_ALREADY_PENDING);
       }
 
       if (existingInvite) {
@@ -301,7 +313,7 @@ export class TeamsService {
       } else {
         await this.prisma.teamInvite
           .create({ data: { teamId, invitedUserId: targetUser.id, invitedById: ownerUserId } })
-          .catch(inviteRaceToConflict('Invite already pending'));
+          .catch(inviteRaceToConflict(INVITE_ALREADY_PENDING));
       }
 
       if (targetUser.email && team && inviter) {
@@ -322,20 +334,21 @@ export class TeamsService {
       await this.realtime.publish({
         entityType: 'team_invite',
         action: 'invite_sent',
-        entityId: `${teamId}:${targetUser.id}`,
+        // Keyed and worded as for an address without an account: the team sees this event too (#632).
+        entityId: `${teamId}:${usernameOrEmail.trim().toLowerCase()}`,
         actorUserId: ownerUserId,
         teamId,
         userIds: [targetUser.id, ...(await this.teamUserIds(teamId))],
-        payload: { usernameOrEmail: targetUser.email },
+        payload: { usernameOrEmail: usernameOrEmail.trim().toLowerCase() },
       });
-      return { message: `Invite sent to ${targetUser.email}` };
+      return inviteSentMessage(usernameOrEmail);
     }
 
+    // Invites go to an email address; nothing else is looked up, so a name that is not one is
+    // refused the same way whether or not anyone uses it (#632).
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(usernameOrEmail);
     if (!isEmail) {
-      throw new NotFoundException(
-        `No account found with that email. Please enter a valid email address.`,
-      );
+      throw new BadRequestException('Invites are sent by email address. Enter the email address of the person to invite.');
     }
 
     const email = usernameOrEmail.trim().toLowerCase();
@@ -344,7 +357,7 @@ export class TeamsService {
       where: { teamId_invitedEmail: { teamId, invitedEmail: email } },
     });
     if (existingEmailInvite?.status === 'PENDING' && !isInviteExpired(existingEmailInvite.createdAt)) {
-      throw new ConflictException('Invite already pending for this email');
+      throw new ConflictException(INVITE_ALREADY_PENDING);
     }
 
     if (existingEmailInvite) {
@@ -355,7 +368,7 @@ export class TeamsService {
     } else {
       await this.prisma.teamInvite
         .create({ data: { teamId, invitedEmail: email, invitedById: ownerUserId } })
-        .catch(inviteRaceToConflict('Invite already pending for this email'));
+        .catch(inviteRaceToConflict(INVITE_ALREADY_PENDING));
     }
 
     if (team && inviter) {
@@ -380,7 +393,7 @@ export class TeamsService {
       userIds: await this.teamUserIds(teamId),
       payload: { usernameOrEmail: email },
     });
-    return { message: `Invite sent to ${email}. They will see the invite after signing up.` };
+    return inviteSentMessage(email);
   }
 
   /**
@@ -565,9 +578,11 @@ export class TeamsService {
   async cancelInvite(teamId: string, inviteId: string, ownerUserId: string) {
     await this.assertPermission(teamId, ownerUserId, 'canInviteMembers');
 
-    await this.prisma.teamInvite.deleteMany({
+    const { count } = await this.prisma.teamInvite.deleteMany({
       where: { id: inviteId, teamId, status: 'PENDING' },
     });
+    // An id that names no pending invite of this team is a 404, not a quiet success (#632).
+    if (count === 0) throw new NotFoundException('Pending invite not found');
     await this.realtime.publish({
       entityType: 'team_invite',
       action: 'deleted',
