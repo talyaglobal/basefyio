@@ -188,6 +188,11 @@ export class ApiTokensService {
     });
     if (!t || t.status !== 'active') throw new Error('invalid token');
     if (t.expiresAt && t.expiresAt.getTime() <= Date.now()) throw new Error('expired token');
+    // The owner's account must still exist and be active: a token outlives neither a deleted
+    // account nor a ROOT deactivation. Fails closed: no users row, no access.
+    const owner = await this.prisma.user.findUnique({ where: { id: t.userId }, select: { disabledAt: true } });
+    if (!owner) throw new Error('token owner not found');
+    if (owner.disabledAt) throw new Error('token owner deactivated');
     // Throttle lastUsedAt writes to at most once per minute.
     if (!t.lastUsedAt || Date.now() - t.lastUsedAt.getTime() > 60_000) {
       this.prisma.platformApiToken

@@ -2908,7 +2908,20 @@ return 0
     if (!target) {
       throw new BadRequestException('User not found');
     }
+    // The platform row first when deactivating, so the user's API tokens stop at once even if
+    // the Keycloak call fails; when activating, Keycloak first, so a failure leaves them refused.
+    if (!isActive) await this.prisma.user.update({ where: { id: targetUserId }, data: { disabledAt: new Date() } });
     await this.keycloak.setPlatformUserEnabledById(targetUserId, isActive);
+    if (isActive) await this.prisma.user.update({ where: { id: targetUserId }, data: { disabledAt: null } });
+    if (!isActive) {
+      // Access tokens already issued stay valid until they expire unless their sessions are ended
+      // and recorded (SEC-61). Best effort: the account is disabled either way.
+      try {
+        await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email });
+      } catch (err: any) {
+        this.logger.warn(`Could not end the sessions of deactivated user ${targetUserId}: ${err?.message ?? err}`);
+      }
+    }
     return { id: target.id, email: target.email, isActive };
   }
 

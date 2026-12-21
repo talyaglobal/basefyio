@@ -35,6 +35,7 @@ function makePrisma(overrides: any = {}) {
       ...overrides.platformApiToken,
     },
     teamMember: { findUnique: jest.fn().mockResolvedValue({ id: 'm1' }) },
+    user: { findUnique: jest.fn().mockResolvedValue({ disabledAt: null }), ...overrides.user },
   } as any;
 }
 
@@ -69,6 +70,23 @@ describe('ApiTokensService', () => {
     const svc = new ApiTokensService(prisma);
     const v = await svc.verify('bf_pat_whatever');
     expect(v).toMatchObject({ userId: 'u1', scopes: ['sql:run'] });
+  });
+
+  it('refuses the token of a deactivated or deleted account, and does not bump lastUsedAt', async () => {
+    const row = { id: 't1', userId: 'u1', teamId: null, scopes: ['sql:run'], status: 'active', expiresAt: null, lastUsedAt: null };
+    const prisma = makePrisma();
+    prisma.platformApiToken.findUnique.mockResolvedValue(row);
+    const svc = new ApiTokensService(prisma);
+    prisma.user.findUnique.mockResolvedValueOnce({ disabledAt: new Date() });
+    await expect(svc.verify('bf_pat_x')).rejects.toThrow('deactivated');
+    prisma.user.findUnique.mockResolvedValueOnce(null);
+    await expect(svc.verify('bf_pat_x')).rejects.toThrow('not found');
+    prisma.user.findUnique.mockRejectedValueOnce(new Error('db down'));
+    await expect(svc.verify('bf_pat_x')).rejects.toThrow('db down');
+    expect(prisma.platformApiToken.update).not.toHaveBeenCalled();
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 'u1' }, select: { disabledAt: true } });
+    // Active again: the same token works.
+    await expect(svc.verify('bf_pat_x')).resolves.toMatchObject({ userId: 'u1' });
   });
 
   it('rejects a revoked or expired token', async () => {

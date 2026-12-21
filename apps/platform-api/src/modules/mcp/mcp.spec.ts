@@ -49,6 +49,7 @@ function harness(members: [string, string][] = [['team-a', 'u1']], tokenRow: any
     auditLog: { create: jest.fn().mockResolvedValue({}) },
     sqlAuditLog: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
     platformApiToken: { findUnique: jest.fn().mockResolvedValue(tokenRow), update: jest.fn().mockResolvedValue({}) },
+    user: { findUnique: jest.fn().mockResolvedValue({ disabledAt: null, email: 'u1@example.com' }) },
   };
   const activity = { append: jest.fn().mockResolvedValue(undefined) };
   const sql = new SqlService(prisma, {} as any, activity as any, { enqueueJob: jest.fn() } as any, {} as any);
@@ -202,6 +203,12 @@ describe('MCP: the token is verified on every request', () => {
   it('accepts an active token', async () => {
     const { svc } = harness([], row());
     await expect(svc.authenticate('Bearer bf_pat_live')).resolves.toMatchObject({ id: 't1', userId: 'u1' });
+  });
+
+  it('refuses an active token whose owner was deactivated', async () => {
+    const { svc, prisma } = harness([], row());
+    (prisma as any).user.findUnique.mockResolvedValue({ disabledAt: new Date() });
+    await expect(svc.authenticate('Bearer bf_pat_live')).rejects.toThrow(/Invalid, revoked or expired/);
   });
 
   it('denies a revoked token', async () => {
