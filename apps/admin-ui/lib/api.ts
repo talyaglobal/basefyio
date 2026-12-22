@@ -831,10 +831,11 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
-    verifySignupOtp(email: string, otp: string) {
+    /** `password` is the one typed on the sign-up form: the code completes only the request it belongs to. */
+    verifySignupOtp(email: string, otp: string, password: string) {
       return request<AuthTokens>('/auth/signup/verify-otp', {
         method: 'POST',
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({ email, otp, password }),
       });
     },
     resendSignupOtp(email: string) {

@@ -15,7 +15,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import { createHash, randomBytes, randomInt } from 'crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import * as Minio from 'minio';
 import { PassThrough } from 'stream';
 import { KeycloakAdminService } from './keycloak-admin.service';
@@ -62,6 +62,13 @@ const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
 export const PROFILE_IDENTITY_DEADLINE_MS = 4_000;
 
 /** `p`, or a rejection after `ms`; the slow call itself is left to finish in the background. */
+/** Equal strings, compared in constant time (hashes first, so lengths do not leak). */
+function sameSecret(a: string, b: string): boolean {
+  const ha = createHash('sha256').update(a, 'utf8').digest();
+  const hb = createHash('sha256').update(b, 'utf8').digest();
+  return timingSafeEqual(ha, hb);
+}
+
 export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -145,6 +152,10 @@ export class AuthService {
   private readonly SIGNUP_RATE_PREFIX = 'platform_signup_rate';
   private readonly SIGNUP_OTP_TTL = 600;   // 10 minutes
   private readonly SIGNUP_RATE_TTL = 60;   // 1 resend per 60 seconds
+  // Wrong sign-up codes per address; the window starts at the first wrong code and a new
+  // sign-up request for the address does not reset it.
+  private readonly SIGNUP_OTP_ATTEMPTS_PREFIX = 'platform_signup_otp_attempts';
+  private static readonly SIGNUP_OTP_MAX_ATTEMPTS = 5;
 
   // Current-password checks of the self-service password change, per account
   private static readonly PASSWORD_CHANGE_ATTEMPTS_PREFIX = 'platform_pwchange_attempts';
@@ -572,10 +583,25 @@ return 0
 
     const otp = this.generateOtp();
 
+    // A second request for an address with a pending sign-up replaces it and its code (the earlier
+    // code stops working). When the password differs, the pending sign-up is marked contested: from
+    // then on the code completes it only together with the password it was requested with, so the
+    // owner of the mailbox cannot be handed an account that carries someone else's password.
+    const earlierStr = await this.redis.get(`${this.SIGNUP_DATA_PREFIX}:${data.email}`);
+    let contested = false;
+    if (earlierStr) {
+      try {
+        const earlier = JSON.parse(earlierStr) as { password?: string; contested?: boolean };
+        contested = !!earlier.contested || !sameSecret(String(earlier.password ?? ''), data.password);
+      } catch {
+        contested = true;
+      }
+    }
+
     // Store pending signup data (no Keycloak/Prisma records created yet)
     await this.redis.set(
       `${this.SIGNUP_DATA_PREFIX}:${data.email}`,
-      JSON.stringify(data),
+      JSON.stringify(contested ? { ...data, contested: true } : data),
       this.SIGNUP_OTP_TTL,
     );
     await this.redis.set(`${this.SIGNUP_OTP_PREFIX}:${data.email}`, otp, this.SIGNUP_OTP_TTL);
@@ -587,16 +613,39 @@ return 0
   }
 
   // Step 2: Verify OTP and complete registration
-  async verifySignupOtp(email: string, otp: string) {
-    const storedOtp = await this.redis.get(`${this.SIGNUP_OTP_PREFIX}:${email}`);
+  async verifySignupOtp(email: string, otp: string, password?: string) {
+    const otpKey = `${this.SIGNUP_OTP_PREFIX}:${email}`;
+    const dataKey = `${this.SIGNUP_DATA_PREFIX}:${email}`;
+    const attemptsKey = `${this.SIGNUP_OTP_ATTEMPTS_PREFIX}:${email}`;
+    const storedOtp = await this.redis.get(otpKey);
     if (!storedOtp) {
       throw new BadRequestException('Verification code expired or not found. Please sign up again.');
     }
-    if (storedOtp !== otp) {
-      throw new BadRequestException('Invalid verification code');
+
+    // Every check counts, so parallel guesses cannot slip past the cap. Past it the pending
+    // sign-up is gone and the address waits for the window to end.
+    const attempts = await this.redis.incr(attemptsKey);
+    if (attempts === 1) await this.redis.expire(attemptsKey, this.SIGNUP_OTP_TTL);
+    const lockedOut = () =>
+      new BadRequestException({
+        code: 'SIGNUP_OTP_LOCKED',
+        message: 'Too many wrong codes. Wait 10 minutes, then sign up again.',
+      });
+    if (attempts > AuthService.SIGNUP_OTP_MAX_ATTEMPTS) {
+      await this.redis.del(otpKey);
+      await this.redis.del(dataKey);
+      throw lockedOut();
+    }
+    if (!sameSecret(storedOtp, String(otp ?? ''))) {
+      if (attempts >= AuthService.SIGNUP_OTP_MAX_ATTEMPTS) {
+        await this.redis.del(otpKey);
+        await this.redis.del(dataKey);
+        throw lockedOut();
+      }
+      throw new BadRequestException({ code: 'SIGNUP_OTP_INVALID', message: 'Invalid verification code' });
     }
 
-    const signupDataStr = await this.redis.get(`${this.SIGNUP_DATA_PREFIX}:${email}`);
+    const signupDataStr = await this.redis.get(dataKey);
     if (!signupDataStr) {
       throw new BadRequestException('Signup session expired. Please sign up again.');
     }
@@ -608,7 +657,29 @@ return 0
       planName?: string;
       acceptedTerms?: boolean;
       marketingConsent?: boolean;
+      contested?: boolean;
     };
+
+    // The code proves the mailbox; the password proves this browser made the request the code
+    // belongs to. A dashboard older than this check sends no password: accepted only while no
+    // second request with another password has touched the pending sign-up.
+    if (password !== undefined && password !== null) {
+      if (!sameSecret(data.password, String(password))) {
+        await this.redis.del(otpKey);
+        await this.redis.del(dataKey);
+        throw new BadRequestException({
+          code: 'SIGNUP_REQUEST_REPLACED',
+          message: 'This code belongs to a different sign-up request for this address. Please sign up again.',
+        });
+      }
+    } else if (data.contested) {
+      throw new BadRequestException({
+        code: 'SIGNUP_REQUEST_REPLACED',
+        message: 'This sign-up request was replaced. Reload the page and sign up again.',
+      });
+    }
+    const { contested: _contested, ...signup } = data;
+    void _contested;
 
     // Block only if a real (DB-backed) account exists; if it's a Keycloak orphan
     // from a prior failed signup, this clears it so creation below can proceed.
@@ -625,8 +696,8 @@ return 0
       // Keycloak requires a username — use email since it's already unique
       const consentAt = new Date().toISOString();
       keycloakId = await this.keycloak.createPlatformUser({
-        ...data,
-        username: data.email,
+        ...signup,
+        username: signup.email,
         ...(data.acceptedTerms
           ? { termsAcceptedAt: consentAt, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION }
           : {}),
@@ -684,6 +755,7 @@ return 0
     await this.redis.del(`${this.SIGNUP_OTP_PREFIX}:${email}`);
     await this.redis.del(`${this.SIGNUP_DATA_PREFIX}:${email}`);
     await this.redis.del(`${this.SIGNUP_RATE_PREFIX}:${email}`);
+    await this.redis.del(attemptsKey);
 
     this.email.sendWelcome(data.email, displayName).catch(() => {});
 

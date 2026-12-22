@@ -248,7 +248,7 @@ function SignupForm() {
     verifyOtpInFlight.current = true;
     setLoading(true);
     try {
-      const result = await api.auth.verifySignupOtp(form.email, otp);
+      const result = await api.auth.verifySignupOtp(form.email, otp, form.password);
       if (!result?.accessToken) {
         throw new Error('Invalid response from server. Please try again.');
       }

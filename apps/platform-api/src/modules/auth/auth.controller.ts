@@ -54,11 +54,15 @@ export class AuthController {
   }
 
   @Post('signup/verify-otp')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 60) // per IP; the service also caps wrong codes per address
   async verifySignupOtp(@Body() dto: VerifySignupOtpDto) {
-    return this.authService.verifySignupOtp(dto.email, dto.otp);
+    return this.authService.verifySignupOtp(dto.email, dto.otp, dto.password);
   }
 
   @Post('signup/resend-otp')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(5, 60)
   async resendSignupOtp(@Body() dto: ResendSignupOtpDto) {
     return this.authService.resendSignupOtp(dto.email);
   }
