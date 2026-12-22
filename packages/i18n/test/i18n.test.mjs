@@ -2,12 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {
   LOCALES, LOCALE_CODES, PSEUDO_LOCALE, isLocale, getLocale, localeForPrefix, parseLocaleList, enabledLocales,
   matchLocale, parseAcceptLanguage, negotiate, cookieDomain, serializeLocaleCookie, parseLocaleCookie, localeCookieOptions,
+  ZONE_HINT_COOKIE, parseZoneHint,
 } from '@basefyio/i18n';
 import { countryForTimeZone, localeForCountry } from '@basefyio/i18n/zones';
 import { ZONE_LOCALES, zoneLocalesFor, lookupZoneLocale, localeForTimeZone } from '@basefyio/i18n/zone-locales';
+import { zoneHintScript } from '@basefyio/i18n/zone-hint';
 
 const ALL = LOCALE_CODES;
 
@@ -160,4 +163,134 @@ test('cookie: serialise and parse', () => {
   assert.equal(parseLocaleCookie('a=1; bf_locale=zh-Hans; b=2'), 'zh-Hans');
   assert.equal(parseLocaleCookie('bf_locale=junk; bf_locale=TR'), 'tr');
   for (const h of ['xbf_locale=tr', 'bf_locale=', 'bf_locale', '', undefined]) assert.equal(parseLocaleCookie(h), undefined);
+});
+
+test('negotiate: the time zone hint comes after Accept-Language and before the default', () => {
+  const hint = (more) => negotiate({ zoneLocale: 'tr', enabled: ALL, ...more });
+  assert.deepEqual(hint({}), { locale: 'tr', source: 'time-zone' });
+  assert.deepEqual(hint({ acceptLanguage: 'pl' }), { locale: 'tr', source: 'time-zone' });
+  assert.deepEqual(hint({ acceptLanguage: 'pl,en;q=0.5' }), { locale: 'en', source: 'accept-language' });
+  assert.deepEqual(hint({ acceptLanguage: 'de' }), { locale: 'de', source: 'accept-language' });
+  assert.deepEqual(hint({ userLocale: 'fr' }), { locale: 'fr', source: 'user' });
+  assert.deepEqual(hint({ cookie: 'en' }), { locale: 'en', source: 'cookie' });
+  assert.deepEqual(hint({ prefix: 'es' }), { locale: 'es', source: 'prefix' });
+  assert.deepEqual(hint({ enabled: ['en', 'de'] }), { locale: 'en', source: 'default' });
+  for (const zoneLocale of ['-', 'xx', '', null, undefined]) assert.deepEqual(hint({ zoneLocale }), { locale: 'en', source: 'default' });
+});
+
+test('parseZoneHint: header or bare value, enabled codes only, never throws', () => {
+  assert.equal(ZONE_HINT_COOKIE, 'bf_tz_locale');
+  assert.equal(parseZoneHint('tr', ALL), 'tr');
+  assert.equal(parseZoneHint('a=1; bf_tz_locale=zh-Hans; bf_locale=de', ALL), 'zh-Hans');
+  assert.equal(parseZoneHint('bf_tz_locale=-; bf_tz_locale=pt-BR', ALL), 'pt-BR');
+  assert.equal(parseZoneHint('bf_tz_locale=tr', ['en', 'de']), undefined);
+  assert.equal(parseZoneHint('tr', ['en', 'de']), undefined);
+  for (const bad of ['-', 'bf_tz_locale=-', 'bf_tz_locale=', 'bf_tz_locale', 'xbf_tz_locale=tr', 'bf_locale=tr', 'tr; de', 'a=b=tr', 'xx', '__proto__', '%E0%A4%A', ';;==', '', null, undefined, 7, {}, Symbol('tr')]) {
+    assert.equal(parseZoneHint(bad, ALL), undefined, String(bad));
+  }
+  assert.equal(parseZoneHint('tr', undefined), undefined);
+});
+
+/** Runs the emitted script in a fake browser. `jar` outlives one page load, like a browser session. */
+function runHint({ enabled = ALL, script = zoneHintScript({ enabled }), source = 'default', zone, jar = new Map(), url = 'https://app.basefyio.com/', dropWrites = false, ...navigator }) {
+  const { hostname, protocol } = new URL(url);
+  const writes = [];
+  let reloads = 0;
+  vm.runInNewContext(script, {
+    document: {
+      documentElement: { getAttribute: (name) => (name === 'data-locale-source' ? source : null) },
+      get cookie() { return [...jar].map(([k, v]) => `${k}=${v}`).join('; '); },
+      set cookie(text) {
+        writes.push(text);
+        const [name, value] = text.split(';')[0].split('=');
+        if (!dropWrites) jar.set(name, value);
+      },
+    },
+    navigator: { cookieEnabled: true, language: 'pl', languages: ['pl'], ...navigator },
+    location: { hostname, protocol, reload: () => { reloads += 1; } },
+    Intl: { DateTimeFormat() { if (zone instanceof Error) throw zone; return { resolvedOptions: () => ({ timeZone: zone }) }; } },
+  });
+  return { writes, reloads, value: jar.get(ZONE_HINT_COOKIE), jar };
+}
+
+test('hint script: a mapped zone stores the locale and reloads once per session', () => {
+  const first = runHint({ zone: 'Europe/Istanbul' });
+  assert.deepEqual(first.writes, ['bf_tz_locale=tr; Path=/; SameSite=Lax; Domain=.basefyio.com; Secure']);
+  assert.equal(first.reloads, 1);
+  // Worst case: the server ignored the hint and still says "default".
+  const second = runHint({ zone: 'Europe/Istanbul', jar: first.jar });
+  assert.deepEqual([second.writes, second.reloads], [[], 0]);
+  assert.equal(runHint({ zone: 'Asia/Istanbul' }).value, 'tr');
+  // Other cookies, one with a similar name, neither block the script nor confuse the read-back.
+  const others = runHint({ zone: 'Europe/Istanbul', jar: new Map([['xbf_tz_locale', 'tr'], ['a', '1']]) });
+  assert.deepEqual([others.value, others.reloads], ['tr', 1]);
+});
+
+test('hint script: every reason not to reload', () => {
+  for (const source of ['prefix', 'cookie', 'user', 'accept-language', 'time-zone', null]) {
+    const r = runHint({ zone: 'Europe/Istanbul', source });
+    assert.deepEqual([r.writes, r.reloads], [[], 0], String(source));
+  }
+  for (const value of ['-', '', 'junk', 'de']) {
+    const r = runHint({ zone: 'Europe/Istanbul', jar: new Map([['a', '1'], [ZONE_HINT_COOKIE, value]]) });
+    assert.deepEqual([r.writes, r.reloads], [[], 0], `cookie "${value}"`);
+  }
+  const off = runHint({ zone: 'Europe/Istanbul', cookieEnabled: false });
+  assert.deepEqual([off.writes, off.reloads], [[], 0]);
+  const dropped = runHint({ zone: 'Europe/Istanbul', dropWrites: true });
+  assert.deepEqual([dropped.writes.length, dropped.value, dropped.reloads], [1, undefined, 0]);
+  const similar = runHint({ zone: 'Europe/Istanbul', dropWrites: true, jar: new Map([['xbf_tz_locale', 'tr']]) });
+  assert.equal(similar.reloads, 0);
+  for (const zone of ['America/New_York', 'UTC', '', undefined, new Error('no Intl')]) {
+    const r = runHint({ zone });
+    assert.deepEqual([r.value, r.reloads], ['-', 0], String(zone));
+  }
+  const disabled = runHint({ zone: 'Europe/Istanbul', enabled: ['en', 'de'] });
+  assert.deepEqual([disabled.value, disabled.reloads], ['-', 0]);
+  // document.cookie throws in a sandboxed frame; the script must stay silent.
+  const context = {
+    document: { documentElement: { getAttribute: () => 'default' }, get cookie() { throw new Error('SecurityError'); } },
+    navigator: {}, location: { hostname: 'localhost', protocol: 'http:', reload: () => assert.fail('reloaded') },
+  };
+  assert.doesNotThrow(() => vm.runInNewContext(zoneHintScript({ enabled: ALL }), context));
+});
+
+test('hint script: Traditional Chinese readers are not sent to Simplified Chinese', () => {
+  const zone = 'Asia/Shanghai';
+  for (const languages of [['zh-TW', 'zh'], ['pl', 'ZH-hk'], ['zh-MO'], ['zh-Hant'], ['zh-hant-CN']]) {
+    const r = runHint({ zone, languages });
+    assert.deepEqual([r.value, r.reloads], ['-', 0], languages.join());
+  }
+  assert.equal(runHint({ zone, languages: undefined, language: 'zh-TW' }).value, '-');
+  for (const languages of [['pl'], ['zh-Hans-HK'], undefined]) {
+    const r = runHint({ zone, languages });
+    assert.deepEqual([r.value, r.reloads], ['zh-Hans', 1], String(languages));
+  }
+  assert.equal(runHint({ zone: 'Europe/Istanbul', languages: ['zh-TW'] }).value, 'tr');
+});
+
+test('hint script: cookie attributes follow the bf_locale rules', () => {
+  const written = (url) => runHint({ zone: 'Europe/Istanbul', url }).writes[0];
+  assert.equal(written('http://localhost:3000/'), 'bf_tz_locale=tr; Path=/; SameSite=Lax');
+  assert.equal(written('http://app.basefyio.com/'), 'bf_tz_locale=tr; Path=/; SameSite=Lax; Domain=.basefyio.com');
+  for (const host of ['basefyio.com', 'www.basefyio.com', 'a.b.basefyio.com', 'localhost', 'intranet', '127.0.0.1', '192.168.1.5', '[::1]', '[::ffff:1.2.3.4]']) {
+    const domain = cookieDomain(host);
+    assert.equal(written(`https://${host}/`), `bf_tz_locale=tr; Path=/; SameSite=Lax${domain ? `; Domain=${domain}` : ''}; Secure`, host);
+  }
+});
+
+test('hint script: same lookup as the package, safe to inline, small, empty when pointless', () => {
+  const script = zoneHintScript({ enabled: ALL });
+  for (const zone of [...Intl.supportedValuesOf('timeZone'), 'Turkey', 'PRC', 'Istanbul', 'Europe/', 'America/Argentina/Ushuaia']) {
+    assert.equal(runHint({ zone, script }).value, localeForTimeZone(zone, ALL) ?? '-', zone);
+  }
+  for (const enabled of [ALL, ['en', 'tr', 'de']]) {
+    const text = zoneHintScript({ enabled });
+    assert.doesNotMatch(text, /<\/|<!--|-->|<script|[^\x20-\x7e]/i);
+    assert.doesNotMatch(text, /=>|`|\b(?:let|const)\b|\?\.|\?\?/);
+  }
+  assert.ok(script.length < 3500, `${script.length} bytes`);
+  assert.doesNotMatch(zoneHintScript({ enabled: ['en', 'tr'] }), /Berlin|Shanghai/);
+  // Hindi is enabled but no zone leads to it (India stays English), so there is nothing to look up.
+  for (const enabled of [['en'], [], ['en', 'en-XA'], ['en', 'hi']]) assert.equal(zoneHintScript({ enabled }), '', enabled.join());
 });

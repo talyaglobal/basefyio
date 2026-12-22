@@ -20,6 +20,10 @@
       "types": "./zone-locales.d.ts",
       "default": "./zone-locales.cjs"
     },
+    "./zone-hint": {
+      "types": "./zone-hint.d.ts",
+      "default": "./zone-hint.cjs"
+    },
     "./locales.json": "./data/locales.json",
     "./glossary.json": "./glossary.json",
     "./style/*": "./style/*",

@@ -46,7 +46,7 @@ export declare function enabledLocales(
   options?: LocaleListOptions,
 ): AnyLocaleCode[];
 
-export type LocaleSource = 'prefix' | 'cookie' | 'user' | 'accept-language' | 'default';
+export type LocaleSource = 'prefix' | 'cookie' | 'user' | 'accept-language' | 'time-zone' | 'default';
 export interface NegotiateInput {
   /** First path segment of the URL, without slashes. */
   prefix?: string | null;
@@ -56,6 +56,8 @@ export interface NegotiateInput {
   userLocale?: string | null;
   /** The raw Accept-Language header. */
   acceptLanguage?: string | null;
+  /** What parseZoneHint() returned; used only when nothing above it gives an enabled locale. */
+  zoneLocale?: string | null;
   enabled: ReadonlyArray<string>;
 }
 export declare function negotiate(input: NegotiateInput): { locale: AnyLocaleCode; source: LocaleSource };
@@ -80,3 +82,11 @@ export declare function localeCookieOptions(target: CookieTarget): {
 };
 export declare function serializeLocaleCookie(code: AnyLocaleCode, target: CookieTarget): string;
 export declare function parseLocaleCookie(header: string | null | undefined): AnyLocaleCode | undefined;
+
+/** Session cookie of the time zone fallback: a locale code, or "-" for "looked, nothing found". Never delete it from a server. */
+export declare const ZONE_HINT_COOKIE: 'bf_tz_locale';
+/** Takes a Cookie header or the bare cookie value; undefined unless it names an enabled locale. Never throws. */
+export declare function parseZoneHint(
+  cookieHeaderOrValue: string | null | undefined,
+  enabled: ReadonlyArray<string>,
+): AnyLocaleCode | undefined;

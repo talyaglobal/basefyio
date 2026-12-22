@@ -115,13 +115,15 @@ function parseAcceptLanguage(header) {
 
 /**
  * The language of one request, in the fixed order: URL prefix, cookie, signed-in user,
- * Accept-Language, English. Only an enabled language can win; anything else falls through.
+ * Accept-Language, time zone hint, English. Only an enabled language can win; anything else falls
+ * through.
  * In Accept-Language, a bare "zh" after a Traditional Chinese tag is skipped: it is that browser's
  * generic fallback, not a request for Simplified Chinese.
- * `source: 'default'` is the only result the client-side time zone fallback may replace.
+ * `zoneLocale` is what parseZoneHint() read. `source: 'default'` is the only result the <head> script
+ * of ./zone-hint acts on.
  */
 function negotiate(input) {
-  const { prefix, cookie, userLocale, acceptLanguage, enabled } = input;
+  const { prefix, cookie, userLocale, acceptLanguage, zoneLocale, enabled } = input;
   const on = (code) => code !== undefined && (code === DEFAULT_LOCALE || enabled.includes(code));
 
   const fromPrefix = localeForPrefix(prefix);
@@ -140,6 +142,10 @@ function negotiate(input) {
     const code = matchLocale(tag);
     if (on(code)) return { locale: code, source: 'accept-language' };
   }
+
+  const fromZone = getLocale(zoneLocale)?.code;
+  if (on(fromZone)) return { locale: fromZone, source: 'time-zone' };
+
   return { locale: DEFAULT_LOCALE, source: 'default' };
 }
 
@@ -199,6 +205,30 @@ function parseLocaleCookie(header) {
   return undefined;
 }
 
+// ---------- time zone hint ----------
+
+/**
+ * Session cookie written only by the script of ./zone-hint: a locale code, or "-" for "looked,
+ * nothing found". It is that script's loop guard, so a server reads it and never deletes it.
+ */
+const ZONE_HINT_COOKIE = 'bf_tz_locale';
+
+/**
+ * The enabled locale in a Cookie header (or document.cookie), or in the bare cookie value.
+ * "-", unknown or disabled codes and garbage give undefined; it never throws.
+ */
+function parseZoneHint(cookieHeaderOrValue, enabled) {
+  if (typeof cookieHeaderOrValue !== 'string' || !Array.isArray(enabled)) return undefined;
+  const bare = !/[=;]/.test(cookieHeaderOrValue);
+  for (const pair of cookieHeaderOrValue.split(';')) {
+    const eq = pair.indexOf('=');
+    if (!bare && (eq === -1 || pair.slice(0, eq).trim() !== ZONE_HINT_COOKIE)) continue;
+    const code = getLocale(pair.slice(eq + 1).trim().replace(/^"(.*)"$/, '$1'))?.code;
+    if (code && enabled.includes(code)) return code;
+  }
+  return undefined;
+}
+
 module.exports = {
   LOCALES,
   PSEUDO_LOCALE,
@@ -207,6 +237,7 @@ module.exports = {
   ENABLED_ENV,
   LOCALE_COOKIE,
   LOCALE_COOKIE_MAX_AGE,
+  ZONE_HINT_COOKIE,
   isLocale,
   getLocale,
   localeForPrefix,
@@ -219,4 +250,5 @@ module.exports = {
   localeCookieOptions,
   serializeLocaleCookie,
   parseLocaleCookie,
+  parseZoneHint,
 };
