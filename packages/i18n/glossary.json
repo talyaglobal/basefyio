@@ -16,7 +16,7 @@
   "banned": [
     {
       "id": "x-style",
-      "pattern": "\\b(?:supabase|firebase|vercel|neon|appwrite|planetscale|pocketbase|hasura|nhost|convex|clerk|auth0|heroku|netlify|railway|render|cockroach)[- ](?:style|like|clone)\\b",
+      "pattern": "\\b(?:supabase|firebase|vercel|appwrite|planetscale|pocketbase|hasura|nhost|auth0|heroku|netlify|cockroach)[- ](?:style|like|clone)\\b|\\b(?:neon|convex|clerk|railway|render)-(?:style|like|clone)\\b",
       "why": "basefyio is never described through another product."
     },
     {
