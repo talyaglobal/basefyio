@@ -1,7 +1,7 @@
 # Build from the repository root (context "."), like the website and the API:
 #   docker build -f apps/admin-ui/Dockerfile .
-# The dashboard depends on packages/ui through "file:../../packages/ui", and a file
-# outside the build context cannot be copied.
+# The dashboard depends on packages/ui and packages/i18n through "file:../../packages/*",
+# and a file outside the build context cannot be copied.
 #
 # The image this release follows (normally :latest pinned by digest, passed by
 # .github/workflows/build-app-images.yml). Its .next/static, which already holds the
@@ -20,16 +20,18 @@ FROM ${PREVIOUS_IMAGE} AS previous
 
 FROM base AS deps
 # Install exactly what package-lock.json pins (npm ci, no fallback to npm install).
-# The stage mirrors the repo layout so the lockfile's "file:../../packages/ui" entry
-# matches; npm links it, and the link is replaced by a real copy so the next stage does
-# not carry a dangling symlink. packages/ui is plain CSS, JSON and CommonJS: no build step.
+# The stage mirrors the repo layout so the lockfile's "file:../../packages/*" entries
+# match; npm links them, and the links are replaced by real copies so the next stage does
+# not carry dangling symlinks. Both are plain CSS, JSON and CommonJS: no build step.
 WORKDIR /repo/apps/admin-ui
 COPY packages/ui /repo/packages/ui
+COPY packages/i18n /repo/packages/i18n
 COPY vendor /repo/vendor
 COPY apps/admin-ui/package.json apps/admin-ui/package-lock.json ./
 RUN npm ci \
-  && rm -rf node_modules/@basefyio/ui \
-  && cp -R /repo/packages/ui node_modules/@basefyio/ui
+  && rm -rf node_modules/@basefyio/ui node_modules/@basefyio/i18n \
+  && cp -R /repo/packages/ui node_modules/@basefyio/ui \
+  && cp -R /repo/packages/i18n node_modules/@basefyio/i18n
 
 FROM base AS build
 COPY --from=deps /repo/apps/admin-ui/node_modules ./node_modules
