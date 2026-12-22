@@ -232,6 +232,7 @@ model TeamMember {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, userId])
+  @@index([userId])
   @@map("team_members")
 }
 
@@ -480,6 +481,11 @@ model Project {
 
   @@unique([parentProjectId, branchName])
   @@index([parentProjectId])
+  @@index([teamId, status])
+  @@index([status])
+  @@index([anonKey])
+  @@index([serviceKey])
+  @@index([folderId])
   @@map("projects")
 }
 
@@ -588,6 +594,7 @@ model ProjectFolder {
   team     Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
   projects Project[]
 
+  @@index([teamId])
   @@map("project_folders")
 }
 
@@ -1110,6 +1117,7 @@ model Subscription {
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
   plan Plan @relation(fields: [planId], references: [id])
 
+  @@index([planId])
   @@map("subscriptions")
 }
 
@@ -1132,6 +1140,7 @@ model Invoice {
   team      Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
   lineItems InvoiceLineItem[]
 
+  @@index([teamId, createdAt])
   @@map("invoices")
 }
 
@@ -3214,4 +3223,47 @@ model JobApplicationEvent {
 
   @@index([applicationId, createdAt])
   @@map("job_application_events")
+}
+
+/// One run of the platform's own test suites (tools/testlab/run.mjs, the Functions acceptance
+/// suite, production checks). Written by the operator's sync script, read by the root console.
+model TestRun {
+  id          String   @id @default(uuid())
+  label       String   @db.VarChar(200)
+  /// Where it ran: 'local' | 'ci' | 'production'.
+  environment String   @default("local") @db.VarChar(20)
+  /// 'passed' | 'failed'
+  status      String   @db.VarChar(20)
+  version     String?  @db.VarChar(20)
+  commitSha   String?  @map("commit_sha") @db.VarChar(40)
+  branch      String?  @db.VarChar(200)
+  passed      Int      @default(0)
+  failed      Int      @default(0)
+  skipped     Int      @default(0)
+  startedAt   DateTime @map("started_at")
+  finishedAt  DateTime @map("finished_at")
+  /// [{ id, title, kind, status, durationMs, passed, failed, skipped, failures: [{ name, message }] }]
+  suites      Json     @default("[]")
+
+  @@index([startedAt(sort: Desc)])
+  @@map("test_runs")
+}
+
+/// A planned check: which sprint it belongs to, what it proves and where it stands.
+model TestCase {
+  /// Short stable code, e.g. SEC-04.
+  id        String   @id @db.VarChar(40)
+  sprint    String   @db.VarChar(80)
+  sortOrder Int      @default(0) @map("sort_order")
+  area      String   @db.VarChar(40)
+  title     String   @db.VarChar(300)
+  expected  String   @default("")
+  /// 'planned' | 'running' | 'passed' | 'failed' | 'fixed' | 'blocked'
+  status    String   @default("planned") @db.VarChar(20)
+  note      String   @default("")
+  commitSha String?  @map("commit_sha") @db.VarChar(40)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([sprint, sortOrder])
+  @@map("test_cases")
 }

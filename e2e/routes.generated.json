@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17",
+  "generatedAt": "2026-12-22",
   "dashboard": [
     "/",
     "/%5Fmd",
@@ -82,6 +82,7 @@
     "/console/reliability",
     "/console/seo",
     "/console/storage",
-    "/console/techdocs"
+    "/console/techdocs",
+    "/console/tests"
   ]
 }

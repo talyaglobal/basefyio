@@ -1,3 +1,4 @@
+import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './network-error';
@@ -4730,6 +4731,13 @@ export const api = {
     },
     techDoc(slug: string) {
       return request<TechDocPage>(`/admin/console/techdocs/${encodeURIComponent(slug)}`);
+    },
+    /** The Tests page: planned checks and the latest runs. */
+    tests() {
+      return request<TestLabOverview>('/admin/console/tests');
+    },
+    testRun(id: string) {
+      return request<TestRunDetail>(`/admin/console/tests/runs/${encodeURIComponent(id)}`);
     },
     /** Launch pricing window the website pricing page reads (ROOT only). */
     launchPricing() {

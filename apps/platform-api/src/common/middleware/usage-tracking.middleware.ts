@@ -205,7 +205,9 @@ export class UsageTrackingMiddleware implements NestMiddleware {
   }
 
   private async getOwnerByApiKey(apiKey: string): Promise<ResolvedOwner | null> {
-    const cacheKey = `key:${apiKey.slice(0, 20)}`;
+    // The whole key, hashed: a prefix also matched a made-up or rotated key that starts the same, and
+    // charged its requests to the project for as long as the entry lived.
+    const cacheKey = `key:${hashSecretKey(apiKey)}`;
     const cached = this.ownerCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.owner;
