@@ -845,7 +845,7 @@
         "team restriction"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "pricing-and-limits": {
       "title": "Pricing & Limits",
@@ -897,7 +897,7 @@
         "api keys"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "account-data-export": {
       "title": "Download my data",
@@ -1037,7 +1037,7 @@
         "bf_pat"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "self-hosting": {
       "title": "Self-Hosting Guide",

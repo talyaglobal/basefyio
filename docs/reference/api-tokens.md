@@ -126,7 +126,7 @@ narrowed by the team restriction.
 
 The **MCP server** (`POST /api/mcp`) takes tokens only, and its tools need the scopes
 `team:read`, `projects:read`, `schema:read`, `data:read`, `data:write`, `sql:read`, `sql:run`,
-`storage:read` and `auth:read`; see [reference/mcp.md](./mcp.md). It enforces the
+`storage:read`, `auth:read`, `logs:read` and others; the full list is in [reference/mcp.md](./mcp.md). It enforces the
 team restriction the same way.
 
 ## Using a token

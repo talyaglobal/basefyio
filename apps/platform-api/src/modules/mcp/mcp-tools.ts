@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { ALL_SCOPES } from '../api-tokens/api-tokens.constants';
@@ -13,6 +14,8 @@ import {
   type ProjectActivityService,
 } from '../projects/project-activity.service';
 import { FUNCTIONS_TOOLS, type McpFunctionsDeps } from './mcp-functions-tools';
+import { MIGRATION_TOOLS } from './mcp-migration-tools';
+import type { DocsSearch } from './mcp-docs-search';
 
 /**
  * The MCP tool catalogue.
@@ -47,6 +50,7 @@ export interface McpDeps {
   keycloak: KeycloakAdminService;
   activity: ProjectActivityService;
   s3Keys: S3KeysService;
+  docs: DocsSearch;
   fn: McpFunctionsDeps;
 }
 
@@ -147,7 +151,7 @@ function parseLogDate(v: string | undefined, which: 'from' | 'to'): Date | undef
   if (!v) return undefined;
   const bare = /^\d{4}-\d{2}-\d{2}$/.test(v);
   const d = new Date(bare ? `${v}T00:00:00Z` : v);
-  if (Number.isNaN(d.getTime())) throw new Error(`Invalid date for ${which}: ${v}`);
+  if (Number.isNaN(d.getTime())) throw new BadRequestException(`Invalid date for ${which}: ${v}`);
   if (bare && which === 'to') d.setUTCHours(23, 59, 59, 999);
   return d;
 }
@@ -593,6 +597,20 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       };
     },
   },
+  {
+    name: 'search_docs',
+    title: 'Search the basefyio docs',
+    scope: 'projects:read',
+    description:
+      'Search the public basefyio documentation and return the best matching sections: page, heading, link and text (cut to 1,200 characters). Fetch `markdownUrl` for the whole page. Use it before guessing how a feature, SDK call or limit works.',
+    input: {
+      query: z.string().min(2).max(200).describe('What to look for, e.g. "storage signed url".'),
+      limit: z.number().int().min(1).max(20).optional().describe('Sections to return, 1-20. Default 6.'),
+    },
+    annotations: READ,
+    run: async (args, c) => ({ results: await c.deps.docs.search(args.query, args.limit ?? 6) }),
+  },
+  ...MIGRATION_TOOLS,
   ...FUNCTIONS_TOOLS,
 ];
 

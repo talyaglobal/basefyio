@@ -315,9 +315,9 @@ MFA and anonymous sign-in need `basefyio-js` 2.3.0 or later.
 basefyio ships a Model Context Protocol server (Streamable HTTP, stateless). An AI agent
 authenticates with a platform API token (`bf_pat_...`, created in the dashboard) and sees only the
 tools that token's scopes allow: list projects, inspect schemas, read and write rows, run read-only
-or full SQL, manage buckets. Keys and passwords are never returned. Reference:
+or full SQL, apply migrations, read logs, search the docs, manage buckets. Keys and passwords are never returned. Reference:
 [`docs/reference/mcp.md`](docs/reference/mcp.md) and the **MCP Server** docs page
-(`apps/website/src/app/docs/mcp`). Registry name: `com.basefyio/basefyio`.
+(`apps/website/content/docs/mcp.mdx`). Registry name: `com.basefyio/basefyio`.
 
 Endpoint: `https://api.basefyio.com/api/mcp`, header `Authorization: Bearer <your bf_pat_ token>`.
 Give the token only the scopes the agent needs (`schema:read`, `sql:read` for a read-only agent).
@@ -326,7 +326,7 @@ Give the token only the scopes the agent needs (`schema:read`, `sql:read` for a 
 
 ```bash
 claude mcp add --transport http basefyio https://api.basefyio.com/api/mcp \
-  --header "Authorization: Bearer $BASEFYIO_TOKEN"
+  --header "Authorization: Bearer $BASEFYIO_MCP_TOKEN"
 ```
 
 **Cursor** (`~/.cursor/mcp.json` or `.cursor/mcp.json`)
@@ -336,7 +336,7 @@ claude mcp add --transport http basefyio https://api.basefyio.com/api/mcp \
   "mcpServers": {
     "basefyio": {
       "url": "https://api.basefyio.com/api/mcp",
-      "headers": { "Authorization": "Bearer ${env:BASEFYIO_TOKEN}" }
+      "headers": { "Authorization": "Bearer ${env:BASEFYIO_MCP_TOKEN}" }
     }
   }
 }
@@ -360,7 +360,7 @@ claude mcp add --transport http basefyio https://api.basefyio.com/api/mcp \
 ```
 
 **Claude Desktop** and other clients without custom headers can bridge with
-`npx mcp-remote https://api.basefyio.com/api/mcp --header "Authorization: Bearer ${BASEFYIO_TOKEN}"`.
+`npx mcp-remote https://api.basefyio.com/api/mcp --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"`.
 
 ---
 

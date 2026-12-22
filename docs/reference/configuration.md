@@ -85,6 +85,7 @@ are off unless set to exactly `true`.
 | `ADMIN_URL` | unset | no / derived | A second dashboard origin allowed as a sign-in return target (prod: `https://admin.${DOMAIN}`, the admin console host). |
 | `PUBLIC_API_URL` | `http://localhost:4000` | yes / derived | Public origin of the API: mail links, the platform OAuth callback (`<PUBLIC_API_URL>/api/auth/oauth/callback`), connection details shown to customers. |
 | `WEBSITE_URL` | `http://localhost:3002` | no / derived | Public website origin; the CLI's browser login sends the user to `<WEBSITE_URL>/cli-connect`. |
+| `DOCS_URL` | `https://docs.basefyio.com` | no / no | Site whose search index (`<DOCS_URL>/api/docs-search`) the MCP tool `search_docs` reads and links to. |
 | `CORS_ORIGIN` | `http://localhost:3000,http://localhost:3002` | fixed `*` / fixed `*` | Static origin allowlist. The API accepts requests from every origin anyway (credentials are off, see [docs/README.md](../README.md)), so this changes nothing today. |
 | `NODE_ENV` | unset (`development` in audit records) | no / fixed `production` | Environment label on audit records; standard Node meaning. |
 
@@ -456,6 +457,7 @@ pool global takes effect on the next API restart.
 |---|---|---|---|
 | `DB_CRED_ENC_KEY` | unset | yes / yes | **Required to create projects.** Encrypts project database passwords (and second-factor secrets) at rest with AES-256-GCM: 32 random bytes as base64 or 64 hex characters (`openssl rand -base64 32`). Without it the API refuses to store a project credential. Losing it makes stored credentials unreadable; rotating it needs a re-encryption, not a swap. |
 | `SERVICE_KEY_PROJECT_BINDING` | refuse | no / yes | A service key aimed at another project is refused (403). `log` records the call and lets it through instead. |
+| `SQL_PUBLIC_KEYS_BLOCKED` | `off` | no / no | `on` refuses the anon key, with or without a user token, on `POST /api/sql/execute` (403). The JavaScript SDK's query builder and `sql()` use that route with the anon key, so apps built on them stop working. What the key can run while it is off: [sql-api.md](sql-api.md#statements-that-are-refused). |
 | `ANON_WRITE_BINDING` | refuse | no / yes | A bare anon key on a route that needs a signed-in user is refused. `log` records and allows it. |
 | `EMAIL_VERIFIED_TOKEN_CHECK` | enforce | no / yes | On a project that requires email confirmation, a user token whose address is not confirmed (`email_verified` not true) counts as the anon key alone on the data API, storage, realtime, functions and `/auth/v1`; the server-side `getUser(jwt)` answers 403 `email_not_confirmed`. The native SDK's own-account routes (`/rest/v1/auth/*`: verify-email, resend, sign-out) still see the session. Anonymous users and tokens without an address are not affected. `log` records and allows such tokens instead. |
 | `JWT_EMAIL_FALLBACK` | verified | no / no | A dashboard token whose subject is not a known account is matched to an existing account by address only when its `email` claim is verified. `any` restores the former rule (any `email`, or an address-shaped username); `off` disables the match. |

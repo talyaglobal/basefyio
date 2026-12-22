@@ -1,14 +1,14 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.basefyio/basefyio",
-  "title": "Basefyio",
-  "description": "Manage Basefyio projects, Postgres tables, SQL and storage.",
+  "title": "basefyio",
+  "description": "Manage basefyio projects: Postgres tables, SQL, migrations, storage and functions.",
   "websiteUrl": "https://basefyio.com",
   "repository": {
     "url": "https://github.com/talyaglobal/basefyio",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.0.1",
   "remotes": [
     {
       "type": "streamable-http",

@@ -220,8 +220,8 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                   <Bot className="h-4 w-4 text-primary" /> MCP (read-only)
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  For an AI agent on the MCP server: reads teams, projects, tables, rows, storage listings and
-                  auth users, and runs read-only SQL. Nothing that can change data.
+                  For an AI agent on the MCP server: reads teams, projects, tables, rows, storage listings,
+                  auth users, functions and logs, and runs read-only SQL. Nothing that can change data.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">

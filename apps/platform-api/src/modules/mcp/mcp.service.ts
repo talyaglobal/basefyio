@@ -29,6 +29,7 @@ import { FunctionSchedulesService } from '../edge-functions/function-schedules.s
 import { FunctionTriggersService } from '../edge-functions/function-triggers.service';
 import { FunctionsGatewayService } from '../edge-functions/functions-gateway.service';
 import { McpDeps, McpToolDefinition, MCP_TOOL_SCOPES, requiredScopes, toolsForScopes } from './mcp-tools';
+import { DocsSearch } from './mcp-docs-search';
 import { invokeThroughGateway } from './mcp-functions-invoke';
 
 const PLATFORM_VERSION: string = require('../../../package.json').version;
@@ -71,6 +72,7 @@ export class McpService {
       keycloak,
       activity,
       s3Keys,
+      docs: new DocsSearch(),
       fn: {
         functions,
         secrets: functionSecrets,
