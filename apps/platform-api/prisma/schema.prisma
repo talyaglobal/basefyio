@@ -2164,6 +2164,7 @@ model FlowRun {
   flow Flow @relation(fields: [flowId], references: [id], onDelete: Cascade)
 
   @@index([flowId])
+  @@index([flowId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([projectId])
   @@map("flow_run")
 }

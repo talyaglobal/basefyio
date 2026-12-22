@@ -37,7 +37,8 @@ export class FlowSchedulerService {
         nextRunAt: { lte: now },
         // Only flows with a schedule trigger have nextRunAt populated.
       },
-      select: { id: true, projectId: true, trigger: true },
+      select: { id: true, projectId: true, trigger: true, nextRunAt: true },
+      orderBy: { nextRunAt: 'asc' },
       // Safety cap: at most 100 due flows per tick to avoid a backlog storm.
       take: 100,
     });
@@ -45,17 +46,30 @@ export class FlowSchedulerService {
     if (due.length === 0) return;
     this.logger.log(`Firing ${due.length} scheduled flow(s)`);
 
+    // Flow rows have no foreign key to the project: they outlive it.
+    const projects = await this.prisma.project.findMany({
+      where: { id: { in: [...new Set(due.map((f) => f.projectId))] } },
+      select: { id: true, status: true },
+    });
+    const status = new Map<string, string>(projects.map((p) => [p.id, p.status]));
+
     const results: PromiseSettledResult<void>[] = await Promise.allSettled(
       due.map(async (flow): Promise<void> => {
         const trigger = flow.trigger as unknown as FlowTrigger;
         if (trigger.type !== 'schedule' || !trigger.cron) return;
         try {
-          const runId = await this.flows.triggerScheduled(
-            flow.id,
-            flow.projectId,
-            trigger.cron,
-          );
-          this.logger.debug(`Scheduled flow ${flow.id} -> run ${runId}`);
+          const projectStatus = status.get(flow.projectId);
+          if (!projectStatus) {
+            await this.prisma.flow.updateMany({ where: { id: flow.id, nextRunAt: flow.nextRunAt }, data: { nextRunAt: null } });
+            return;
+          }
+          // In the trash: the slot passes without a run, so a restored project resumes on schedule.
+          if (projectStatus === 'DELETED') {
+            await this.flows.advanceSchedule(flow, trigger.cron);
+            return;
+          }
+          const runId = await this.flows.triggerScheduled(flow, trigger.cron);
+          if (runId) this.logger.debug(`Scheduled flow ${flow.id} -> run ${runId}`);
         } catch (err: unknown) {
           this.logger.warn(`Failed to fire scheduled flow ${flow.id}: ${(err as Error)?.message}`);
         }

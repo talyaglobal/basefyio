@@ -71,6 +71,7 @@ describe('FlowsService.execute with templates and the project log (#165)', () =>
   it('passes input and earlier step results to later actions and logs the run end', async () => {
     (axios.request as jest.Mock).mockResolvedValue({ status: 200 });
     const prisma = {
+      project: { findUnique: jest.fn().mockResolvedValue({ status: 'ACTIVE' }) },
       flowRun: {
         findUnique: jest.fn().mockResolvedValue({
           id: 'r1',
