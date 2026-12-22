@@ -146,7 +146,7 @@ function encryptExtraRolePassword(obj: any) {
   }
 }
 
-/** Secrets a customer gives us. Every version since v5.18.1 reads these encrypted or not. */
+/** Secrets a customer gives us. Every version since v5.17.2 reads these encrypted or not. */
 const CUSTOMER_SECRET_FIELDS: Partial<Record<string, readonly string[]>> = {
   Project: PROJECT_TOKEN_FIELDS,
   Team: TEAM_TOKEN_FIELDS,
