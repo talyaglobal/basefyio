@@ -10,8 +10,13 @@ describe('oauth error messages (#309)', () => {
     expect(integrationErrorMessage('GitHub', 'cancelled').cancelled).toBe(true);
   });
 
-  it('keeps any other message as it came', () => {
-    expect(oauthLoginErrorMessage('OAuth authentication failed')).toEqual({ message: 'OAuth authentication failed', cancelled: false });
+  it('maps known codes to fixed sentences and ignores arbitrary text from the URL', () => {
+    const generic = 'Sign-in failed. Please try again or choose another sign-in method.';
+    expect(oauthLoginErrorMessage('OAuth authentication failed')).toEqual({ message: generic, cancelled: false });
+    expect(oauthLoginErrorMessage('The sign-in link expired. Please try again.').message).toBe('The sign-in link expired. Please try again.');
+    expect(oauthLoginErrorMessage('login_required').message).toBe('Please sign in to continue.');
+    expect(oauthLoginErrorMessage('Your account is locked, call 555-0100')).toEqual({ message: generic, cancelled: false });
+    expect(oauthLoginErrorMessage('')).toEqual({ message: generic, cancelled: false });
   });
 
   it('explains an expired or foreign connect link', () => {

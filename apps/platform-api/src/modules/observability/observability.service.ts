@@ -12,6 +12,7 @@ import { EmailService } from '../email/email.service';
 import { AuditLog, Prisma, User, UserRole } from '@prisma/client';
 import { AuditSinkService } from '../../common/audit/audit-sink.service';
 import { toAuditEvent } from '../../common/audit/audit-event';
+import { escapeHtml } from '../email/html-to-text';
 
 type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -110,10 +111,10 @@ export class ObservabilityService {
       select: { email: true },
     });
     const html = `
-      <h2>${title}</h2>
-      <p>${message}</p>
-      <p><strong>Severity:</strong> ${severity}</p>
-      <p><strong>Alert Id:</strong> ${alert.id}</p>
+      <h2>${escapeHtml(title)}</h2>
+      <p>${escapeHtml(message)}</p>
+      <p><strong>Severity:</strong> ${escapeHtml(severity)}</p>
+      <p><strong>Alert Id:</strong> ${escapeHtml(alert.id)}</p>
       <p><strong>Time:</strong> ${new Date(alert.createdAt).toISOString()}</p>
     `;
     await Promise.all(
@@ -121,7 +122,10 @@ export class ObservabilityService {
         .map((u) => u.email)
         .filter((v): v is string => !!v)
         .map((to) =>
-          this.email.sendRawHtml(to, `[ROOT Alert] ${title}`, html).catch(() => null),
+          this.email.sendRawHtml(to, `[ROOT Alert] ${title}`, html).catch((err) => {
+            this.logger.warn(`ROOT alert mail to a ROOT user failed (${kind}): ${err?.message ?? err}`);
+            return null;
+          }),
         ),
     );
   }
@@ -141,6 +145,7 @@ export class ObservabilityService {
 
   private static readonly FAILED_ACTIONS_WINDOW_MS = 10 * 60 * 1000;
   private static readonly FAILED_ACTIONS_THRESHOLD = 3;
+  private static readonly HIGH_RISK_COOLDOWN_MS = 60 * 60 * 1000;
 
   private async evaluateAlertRules(params: CaptureRootActionParams, auditLogId: string) {
     if (!params.success) {
@@ -193,13 +198,31 @@ export class ObservabilityService {
         params.resourceType?.toLowerCase() === 'user' && params.resourceId
           ? `${formatUserLabel(byId.get(params.resourceId))} (${params.resourceId})`
           : `${params.resourceType}:${params.resourceId || '-'}`;
-      await this.createRootAlert(
-        'HIGH_RISK_ROOT_ACTION',
-        'CRITICAL',
-        'High-risk ROOT action detected',
-        `${params.action} — by ${actorLabel} (${params.actorUserId}) on ${resourcePart}`,
-        auditLogId,
-      );
+      const message =
+        `${params.action} — by ${actorLabel} (${params.actorUserId}) on ${resourcePart}. ` +
+        'If this was not planned, open the audit log entry and review the actor\'s role and sessions.';
+      // The actor is a ROOT user doing their own work, so repeats of one action by one actor
+      // (a bulk deactivation) share a single open alert for an hour instead of mailing every ROOT
+      // user per row. The first one is still CRITICAL and mailed; the audit log keeps every row.
+      const since = new Date(Date.now() - ObservabilityService.HIGH_RISK_COOLDOWN_MS);
+      const open = await this.prisma.rootAlert.findFirst({
+        where: {
+          kind: 'HIGH_RISK_ROOT_ACTION',
+          isRead: false,
+          createdAt: { gte: since },
+          message: { startsWith: `${params.action} — by ${actorLabel} (${params.actorUserId})` },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+      if (open) {
+        await this.prisma.rootAlert.update({
+          where: { id: open.id },
+          data: { message: `${message} Repeated within the last hour; every action is in the audit log.` },
+        });
+        return;
+      }
+      await this.createRootAlert('HIGH_RISK_ROOT_ACTION', 'CRITICAL', 'High-risk ROOT action detected', message, auditLogId);
     }
   }
 

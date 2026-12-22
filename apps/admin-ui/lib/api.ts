@@ -1,6 +1,6 @@
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
-import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
+import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './network-error';
 import { createSseParser } from './sse-parser';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
@@ -402,7 +402,7 @@ async function requestOnce<T>(
       try {
         body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
       } catch {
-        body = { message: errText.slice(0, 200) };
+        body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
       }
     }
     const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {

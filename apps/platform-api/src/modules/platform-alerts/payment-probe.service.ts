@@ -41,6 +41,10 @@ export class PaymentProbeService {
 
     if (problems.length === 0) {
       this.failingRuns = 0;
+      // Recovered: close the red alert so the console does not send the operator
+      // chasing a payment problem that no longer exists. Always called (not only
+      // after an in-memory failure streak) so it also heals after a restart.
+      await this.alerts.resolve('payment_probe_failed');
       return;
     }
     this.failingRuns += 1;

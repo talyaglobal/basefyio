@@ -22,6 +22,15 @@ export function auditAlertFor(event: string | null): { kind: string; severity: A
 }
 
 /**
+ * Event id of an audit alert: kind + the resource it concerns + the hour. The alert service stores an
+ * event id once, so repeats on one resource within the hour are one alert while another resource (or
+ * the same one an hour later) raises its own. `subject` is the resource id, or the actor when none.
+ */
+export function auditAlertEventId(kind: string, subject: string, now: number = Date.now()): string {
+  return `${kind}:${subject}:${Math.floor(now / 3_600_000)}`.slice(0, 120);
+}
+
+/**
  * A successful plain read (GET/HEAD, no domain event, LOW) says almost nothing and made up most of the audit
  * table. Each actor keeps at most `perMinute` of them per minute; the rest are counted, not stored. Failed,
  * refused and every non-GET request is never limited.

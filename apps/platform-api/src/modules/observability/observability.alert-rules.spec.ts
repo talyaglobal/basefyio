@@ -55,7 +55,7 @@ function build() {
               a.kind === where.kind &&
               a.isRead === where.isRead &&
               a.createdAt >= where.createdAt.gte &&
-              a.message.includes(where.message.contains),
+              (where.message.contains ? a.message.includes(where.message.contains) : a.message.startsWith(where.message.startsWith)),
           )
           .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
         return hit ? { id: hit.id } : null;
@@ -226,5 +226,37 @@ describe('ObservabilityService REPEATED_FAILED_PRIVILEGED_ACTIONS rule', () => {
     }
     await (t.svc as any).evaluateAlertRules({ traceId: 't', actorUserId: other, action: 'x', resourceType: 'x', success: false, latencyMs: 1 }, 'o-2');
     expect(t.kindAlerts()).toHaveLength(2);
+  });
+});
+
+describe('ObservabilityService HIGH_RISK_ROOT_ACTION and the alert mail', () => {
+  const deactivate = (t: ReturnType<typeof build>, target: string) =>
+    (t.svc as any).evaluateAlertRules(
+      { traceId: 't', actorUserId: ACTOR, action: 'AUTH_USER_DEACTIVATED', resourceType: 'user', resourceId: target, success: true, latencyMs: 5 },
+      'row-x',
+    );
+  const highRisk = (t: ReturnType<typeof build>) => t.alerts.filter((a) => a.kind === 'HIGH_RISK_ROOT_ACTION');
+
+  it('one open alert and one mail per actor and action within the hour, not one per row', async () => {
+    const t = build();
+    for (const target of ['u1', 'u2', 'u3']) await deactivate(t, target);
+    expect(highRisk(t)).toHaveLength(1);
+    expect(highRisk(t)[0].severity).toBe('CRITICAL');
+    expect(highRisk(t)[0].message).toContain('Repeated within the last hour');
+    expect(t.email.sendRawHtml).toHaveBeenCalledTimes(1);
+  });
+
+  it('escapes user-chosen names in the mail html', async () => {
+    const t = build();
+    (t.prisma.user.findUnique as jest.Mock).mockResolvedValue({ id: ACTOR, role: 'ROOT', email: 'qa@example.test', firstName: '<a href="https://evil.test">click</a>', lastName: '' });
+    (t.prisma.user.findMany as jest.Mock).mockImplementation(async (args: any) =>
+      args?.where?.role
+        ? [{ email: 'root@example.test' }]
+        : [{ id: ACTOR, email: 'qa@example.test', firstName: '<b>x</b>', lastName: '' }],
+    );
+    await deactivate(t, ACTOR);
+    const html = (t.email.sendRawHtml as jest.Mock).mock.calls[0][2] as string;
+    expect(html).not.toContain('<b>x</b>');
+    expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 });

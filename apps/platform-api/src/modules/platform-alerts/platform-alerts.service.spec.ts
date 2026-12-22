@@ -183,4 +183,33 @@ describe('PlatformAlertsService', () => {
     const open = (await svc.getFeed([])).alerts.map((a) => a.kind);
     expect(open).toEqual(['payment_probe_failed']);
   });
+
+  it('lets a critical of the same kind replace an open warning instead of being absorbed', async () => {
+    const { dir, prisma, svc } = setup(false);
+    dirs.push(dir);
+    await svc.raise({ kind: 'capacity_headroom', severity: 'warning', title: 'Headroom is 10 %' });
+    await svc.raise({ kind: 'capacity_headroom', severity: 'critical', title: 'Headroom is 4 %', detail: 'add a node' });
+    expect(prisma.rows.size).toBe(1);
+    expect([...prisma.rows.values()][0]).toMatchObject({ severity: 'critical', title: 'Headroom is 4 %', detail: 'add a node' });
+  });
+
+  it('does not downgrade an open critical, and absorbs an identical repeat', async () => {
+    const { dir, prisma, svc } = setup(false);
+    dirs.push(dir);
+    await svc.raise({ kind: 'capacity_headroom', severity: 'critical', title: 'Headroom is 4 %' });
+    await svc.raise({ kind: 'capacity_headroom', severity: 'warning', title: 'Headroom is 9 %' });
+    await svc.raise({ kind: 'capacity_headroom', severity: 'critical', title: 'Headroom is 4 %' });
+    expect(prisma.rows.size).toBe(1);
+    expect([...prisma.rows.values()][0]).toMatchObject({ severity: 'critical', title: 'Headroom is 4 %' });
+  });
+
+  it('updates an open alert whose content changed (a second project went missing)', async () => {
+    const { dir, prisma, svc } = setup(false);
+    dirs.push(dir);
+    const base = { kind: 'project_database_missing', severity: 'critical' as const };
+    await svc.raise({ ...base, title: '1 live project has no database: a', metadata: { n: 1 } });
+    await svc.raise({ ...base, title: '2 live projects have no database: a, b', metadata: { n: 2 } });
+    expect(prisma.rows.size).toBe(1);
+    expect([...prisma.rows.values()][0]).toMatchObject({ title: '2 live projects have no database: a, b', metadata: { n: 2 } });
+  });
 });

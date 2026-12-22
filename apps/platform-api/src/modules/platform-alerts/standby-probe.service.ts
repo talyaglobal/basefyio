@@ -86,6 +86,8 @@ export class StandbyProbeService {
 
     if (problems.length === 0) {
       this.failingRuns = 0;
+      // Healthy again: close the open alert instead of leaving it until someone acknowledges it.
+      await this.alerts.resolve('pg_standby_unhealthy');
       return [];
     }
     this.failingRuns += 1;

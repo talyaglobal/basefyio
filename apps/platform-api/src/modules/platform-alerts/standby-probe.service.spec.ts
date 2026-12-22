@@ -29,7 +29,7 @@ describe('standbyProblems', () => {
 describe('StandbyProbeService', () => {
   function build(rows: unknown[], slots = 'bf_standby_1') {
     const prisma = { $queryRaw: jest.fn(async () => rows) };
-    const alerts = { raise: jest.fn(async () => undefined) };
+    const alerts = { raise: jest.fn(async () => undefined), resolve: jest.fn(async () => ({ resolved: 0 })) };
     const svc = new StandbyProbeService(prisma as any, { get: () => slots } as any, alerts as any);
     return { svc, prisma, alerts };
   }
@@ -49,5 +49,11 @@ describe('StandbyProbeService', () => {
     expect(alerts.raise).not.toHaveBeenCalled();
     await svc.run();
     expect(alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ kind: 'pg_standby_unhealthy', severity: 'critical' }));
+    expect(alerts.resolve).not.toHaveBeenCalled();
+  });
+  it('resolves the alert once the standby is healthy again', async () => {
+    const { svc, alerts } = build([{ slot_name: 'bf_standby_1', active: true, wal_status: 'reserved', retained_bytes: '0' }]);
+    await svc.run();
+    expect(alerts.resolve).toHaveBeenCalledWith('pg_standby_unhealthy');
   });
 });

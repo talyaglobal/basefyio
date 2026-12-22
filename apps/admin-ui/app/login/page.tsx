@@ -475,14 +475,13 @@ function LoginForm() {
             </div>
           )}
 
+          {/* A real submit button: without one the browser does not submit the form on Enter in the
+              email or password field. handleSubmit (the form's onSubmit) holds the double-submit guard. */}
           <Button
-            type="button"
+            type="submit"
             className="w-full"
             disabled={loading || (totpRequired && !totp.trim()) || (!!turnstileSiteKey && !turnstileToken)}
             aria-describedby={turnstileSiteKey && turnstileFailed ? 'login-human-check-error' : undefined}
-            onClick={() => {
-              void submitLogin();
-            }}
           >
             {loading ? 'Signing in...' : totpRequired ? 'Verify and sign in' : 'Sign in'}
           </Button>

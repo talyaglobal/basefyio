@@ -8,8 +8,12 @@ function setup(results: Array<{ check: string; problem?: string }>[]) {
     probeChannels: async () => results[Math.min(i++, results.length - 1)],
   };
   const config = { get: () => 'pk_live_x' };
-  const alerts = { raise: async (a: any) => void raised.push(a) };
-  return { svc: new PaymentProbeService(stripe as any, config as any, alerts as any), raised };
+  const resolved: string[] = [];
+  const alerts = {
+    raise: async (a: any) => void raised.push(a),
+    resolve: async (k: string) => void resolved.push(k),
+  };
+  return { svc: new PaymentProbeService(stripe as any, config as any, alerts as any), raised, resolved };
 }
 
 const bad = [{ check: 'card-form', problem: 'HTTP 401' }];
@@ -37,5 +41,14 @@ describe('PaymentProbeService', () => {
     await svc.run();
     expect(raised).toHaveLength(1);
     expect(raised[0]).toMatchObject({ kind: 'payment_probe_failed', severity: 'critical' });
+  });
+
+  it('resolves the alert when the probe passes again, not while it fails', async () => {
+    const { svc, resolved } = setup([bad, bad, good]);
+    await svc.run();
+    await svc.run();
+    expect(resolved).toHaveLength(0);
+    await svc.run();
+    expect(resolved).toEqual(['payment_probe_failed']);
   });
 });
