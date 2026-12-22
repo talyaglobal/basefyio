@@ -10,7 +10,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { TeamOAuthCompletion } from '@/components/team-oauth-completion';
 import { getDisplayName } from '@/lib/display-name';
-import { CONNECT_GITHUB_ASK_NOTE, canManageIntegrations } from '@/lib/integration-access';
+import { CONNECT_GITHUB_ASK_NOTE, GITHUB_INTEGRATION_ANCHOR, INTEGRATIONS_ANCHOR, RECONNECT_GITHUB_ASK_NOTE, canManageIntegrations, integrationAnchor } from '@/lib/integration-access';
 import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
 import { useActiveTeam, useOrgNoun, orgPath, billingPlansPath } from '../layout';
 import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } from '@/components/organization-chooser';
@@ -68,7 +68,7 @@ function VercelLogo({ className }: { className?: string }) {
 
 // ── Team Integrations Section ─────────────────────────────────
 
-function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: string; canManage: boolean; refreshKey?: number }) {
+function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: { teamId: string; canManage: boolean; pageReady: boolean; refreshKey?: number }) {
   const [githubStatus, setGithubStatus] = useState<TeamGitHubStatus | null>(null);
   const [vercelStatus, setVercelStatus] = useState<TeamVercelStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,13 +104,16 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
     loadStatuses();
   }, [teamId, refreshKey]);
 
-  // /dashboard/team#integrations: the section mounts after the page, so the
-  // browser's own hash scroll misses it.
+  // …#integrations and …#integrations-github: the section mounts after the page, so the browser's
+  // own hash scroll misses it. Wait for the members above it too, or they push it out of view.
+  const landed = useRef(false);
   useEffect(() => {
-    if (!loading && window.location.hash === '#integrations') {
-      document.getElementById('integrations')?.scrollIntoView({ block: 'start' });
-    }
-  }, [loading]);
+    if (loading || !pageReady || landed.current) return;
+    const anchor = integrationAnchor(window.location.hash);
+    if (!anchor) return;
+    landed.current = true;
+    document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+  }, [loading, pageReady]);
 
   async function handleConnectGitHub() {
     setConnectingGitHub(true);
@@ -249,7 +252,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
   );
 
   return (
-    <div id="integrations" className="space-y-4 scroll-mt-4" data-tour="team-integrations">
+    <div id={INTEGRATIONS_ANCHOR} className="space-y-4 scroll-mt-4" data-tour="team-integrations">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold">Integrations</h2>
@@ -269,7 +272,7 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
       ) : (
         <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2">
           {/* GitHub Card */}
-          <div className="rounded-md border bg-card p-5 space-y-4">
+          <div id={GITHUB_INTEGRATION_ANCHOR} className="rounded-md border bg-card p-5 space-y-4 scroll-mt-20">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-subtle shrink-0">
                 <Github className="h-5 w-5 text-white" />
@@ -321,8 +324,8 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                 )}
               </Button>
             ))}
-            {!canManage && (!githubStatus?.connected || githubStatus.expired) && (
-              <p className="text-xs text-muted-foreground">{CONNECT_GITHUB_ASK_NOTE}</p>
+            {pageReady && !canManage && (!githubStatus?.connected || githubStatus.expired) && (
+              <p className="text-xs text-muted-foreground">{githubStatus?.expired ? RECONNECT_GITHUB_ASK_NOTE : CONNECT_GITHUB_ASK_NOTE}</p>
             )}
           </div>
 
@@ -493,13 +496,13 @@ function TeamSettingsContent() {
   const currentUserId = parseJwt(getAccessToken() ?? '')?.sub ?? '';
 
   // Once the organization pages are on, /dashboard/team is the old address of
-  // the active organization's members page: forward there, query string and
-  // all (the same component also renders under /dashboard/org/…/members).
+  // the active organization's members page: forward there, query string,
+  // hash and all (the same component also renders under /dashboard/org/…/members).
   useEffect(() => {
     if (!orgUi || !featuresLoaded || pathname !== '/dashboard/team') return;
     const team = allTeams.find((t) => t.id === activeTeamId);
     if (!team?.publicId) return;
-    router.replace(orgPath(team, '/members') + window.location.search);
+    router.replace(orgPath(team, '/members') + window.location.search + window.location.hash);
   }, [orgUi, featuresLoaded, pathname, allTeams, activeTeamId, router]);
   const [members, setMembers] = useState<TeamMember[]>([]);
   const loadSeq = useRef(0);
@@ -1388,6 +1391,7 @@ function TeamSettingsContent() {
         <TeamIntegrationsSection
           teamId={activeTeamId}
           canManage={canManageIntegrations(currentUserRole, rolePermissions)}
+          pageReady={!loading}
           refreshKey={refreshKey}
         />
       )}

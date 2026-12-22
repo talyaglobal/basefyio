@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONNECT_GITHUB_ASK_NOTE, canManageIntegrations } from './integration-access';
+import { CONNECT_GITHUB_ASK_NOTE, RECONNECT_GITHUB_ASK_NOTE, canManageIntegrations, integrationAnchor } from './integration-access';
 
 describe('canManageIntegrations', () => {
   const perms = { ADMIN: { canManageIntegrations: true }, MEMBER: { canManageIntegrations: false } };
@@ -22,5 +22,18 @@ describe('canManageIntegrations', () => {
 
   it('names who to ask', () => {
     expect(CONNECT_GITHUB_ASK_NOTE).toContain('Manage integrations');
+  });
+});
+
+describe('landing on the integrations section (#380)', () => {
+  it('knows the section and the GitHub card, and ignores any other hash', () => {
+    expect(integrationAnchor('#integrations')).toBe('integrations');
+    expect(integrationAnchor('#integrations-github')).toBe('integrations-github');
+    expect(integrationAnchor('')).toBeNull();
+    expect(integrationAnchor('#provider_token=x')).toBeNull();
+  });
+
+  it('names the owner as the one who can reconnect', () => {
+    expect(RECONNECT_GITHUB_ASK_NOTE).toMatch(/organization owner.*reconnect GitHub/);
   });
 });
