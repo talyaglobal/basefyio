@@ -2,8 +2,9 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Terminal, CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { Terminal, CheckCircle, XCircle, Loader2, RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
+import { classifyCliStateError } from '@/lib/cli-authorize-error';
 import { getAccessToken, getRefreshToken, clearTokens } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { CliPasswordConfirm } from './cli-password-confirm';
@@ -24,7 +25,9 @@ function CliAuthorizeContent() {
   const cliState = searchParams.get('cli_state');
 
   const [port, setPort] = useState<number | null>(null);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'unreachable'>('loading');
+  // Bumped by the retry button to read the CLI link again.
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [actionLoading, setActionLoading] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
 
@@ -46,12 +49,20 @@ function CliAuthorizeContent() {
         setStatus('ready');
         api.auth.getProfile().then((p) => setEmail(p.email ?? null)).catch(() => {});
       })
-      .catch(() => {
-        // Any failure (expired token, invalid/expired cli_state, network
-        // error) → clear tokens and redirect to login so the user
-        // re-authenticates automatically instead of seeing a dead-end error.
-        // The `retried=1` flag prevents an infinite redirect loop: if we
-        // already retried once and still failed, show the error page.
+      .catch((err) => {
+        const failure = classifyCliStateError(err);
+        // 5xx, timeouts and network errors keep the session: offer a retry.
+        if (failure === 'retry') {
+          setStatus('unreachable');
+          return;
+        }
+        // The CLI link is unknown or expired: the session is fine, the link is not.
+        if (failure === 'expired') {
+          setStatus('error');
+          return;
+        }
+        // Only a rejected refresh (or a 401 with a fresh token) signs in again, back to this
+        // link. The `retried=1` flag prevents a redirect loop.
         const alreadyRetried = new URLSearchParams(window.location.search).get('retried') === '1';
         if (alreadyRetried) {
           setStatus('error');
@@ -62,7 +73,7 @@ function CliAuthorizeContent() {
           `/login?cli_state=${encodeURIComponent(cliState ?? '')}&retried=1`,
         );
       });
-  }, [cliState]);
+  }, [cliState, loadAttempt]);
 
   async function handleAllow() {
     if (!cliState || port === null) return;
@@ -100,6 +111,30 @@ function CliAuthorizeContent() {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (status === 'unreachable') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
+        <div className="max-w-sm w-full text-center space-y-4 rounded-lg border bg-card p-8">
+          <XCircle className="mx-auto h-10 w-10 text-destructive" />
+          <h1 className="text-lg font-semibold">Could not reach basefyio</h1>
+          <p className="text-sm text-muted-foreground">
+            The connection failed for a moment. You are still signed in; try again.
+          </p>
+          <Button
+            className="w-full"
+            onClick={() => {
+              setStatus('loading');
+              setLoadAttempt((n) => n + 1);
+            }}
+          >
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Try again
+          </Button>
+        </div>
       </div>
     );
   }

@@ -1,9 +1,17 @@
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, Matches, MinLength } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class ChangePasswordDto {
+  /** Required when the account has a password; checked against Keycloak. */
   @IsOptional()
   @IsString()
+  @MaxLength(256)
   currentPassword?: string;
+
+  /** The authenticator code, required when the account has two-factor authentication. */
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{6,8}$/, { message: 'totp must be the 6 to 8 digit code from your authenticator' })
+  totp?: string;
 
   @IsNotEmpty()
   @IsString()

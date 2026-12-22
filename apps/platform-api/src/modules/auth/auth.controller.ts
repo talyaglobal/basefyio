@@ -54,11 +54,15 @@ export class AuthController {
   }
 
   @Post('signup/verify-otp')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 60) // per IP; the service also caps wrong codes per address
   async verifySignupOtp(@Body() dto: VerifySignupOtpDto) {
-    return this.authService.verifySignupOtp(dto.email, dto.otp);
+    return this.authService.verifySignupOtp(dto.email, dto.otp, dto.password);
   }
 
   @Post('signup/resend-otp')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(5, 60)
   async resendSignupOtp(@Body() dto: ResendSignupOtpDto) {
     return this.authService.resendSignupOtp(dto.email);
   }
@@ -171,7 +175,8 @@ export class AuthController {
     return this.tourPreferences.update(user.sub, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(10, 60) // per IP; the service also caps wrong current passwords per account
   @Post('change-password')
   async changePassword(
     @CurrentUser() user: JwtPayload,
@@ -183,6 +188,7 @@ export class AuthController {
       body.newPassword,
       !!body.allowIdentityEdit,
       user.sid,
+      { currentPassword: body.currentPassword, totp: body.totp },
     );
   }
 

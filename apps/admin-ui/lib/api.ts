@@ -831,10 +831,11 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
-    verifySignupOtp(email: string, otp: string) {
+    /** `password` is the one typed on the sign-up form: the code completes only the request it belongs to. */
+    verifySignupOtp(email: string, otp: string, password: string) {
       return request<AuthTokens>('/auth/signup/verify-otp', {
         method: 'POST',
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({ email, otp, password }),
       });
     },
     resendSignupOtp(email: string) {
@@ -967,13 +968,23 @@ export const api = {
         keepalive: true,
       });
     },
+    /**
+     * `currentPassword` (and `totp` when two-factor authentication is on) prove the account; a wrong
+     * one answers 400 CURRENT_PASSWORD_INVALID. Accounts without a password set their first one without it.
+     */
     changePassword(
       newPassword: string,
       allowIdentityEdit = false,
+      proof: { currentPassword?: string; totp?: string } = {},
     ) {
       return request<{ message: string } & PasswordChangeSessions>('/auth/change-password', {
         method: 'POST',
-        body: JSON.stringify({ newPassword, allowIdentityEdit }),
+        body: JSON.stringify({
+          newPassword,
+          allowIdentityEdit,
+          ...(proof.currentPassword ? { currentPassword: proof.currentPassword } : {}),
+          ...(proof.totp ? { totp: proof.totp } : {}),
+        }),
       });
     },
     completeForcedPasswordChange(newPassword: string) {
