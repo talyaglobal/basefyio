@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { clampDescription, RSS_ALTERNATE } from "./seo/metadata";
-import { SITE } from "./seo/site";
+import { ogLocale, SITE } from "./seo/site";
+import { pageAddresses } from "./i18n/alternates";
+import { getSiteLocale } from "./i18n/server";
 import { apexOf, isLocalHostname, stripDocsPrefix } from "./public-hosts";
 
 /**
@@ -36,7 +38,8 @@ export async function withAbsoluteSiteUrls(
 ): Promise<Metadata> {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const path = pathname.startsWith("/") ? pathname : `/${pathname}`;
-  const absolute = canonicalFor(base, path);
+  const { locale, enabled } = await getSiteLocale();
+  const { canonical: absolute, languages, contentLocale } = pageAddresses({ url: canonicalFor(base, path), path, locale, enabled });
 
   // A page-level openGraph replaces the layout's whole object, so type and image are set here too.
   const image = `${base}${SITE.defaultOgImage}`;
@@ -47,10 +50,13 @@ export async function withAbsoluteSiteUrls(
       types: RSS_ALTERNATE,
       ...meta.alternates,
       canonical: absolute,
+      ...(languages ? { languages } : {}),
     },
     openGraph: {
       type: "website",
       siteName: SITE.name,
+      // English pages have never named their locale here; it is the default of og:locale.
+      ...(contentLocale === "en" ? {} : { locale: ogLocale(contentLocale) }),
       images: [{ url: image }],
       ...meta.openGraph,
       url: absolute,
