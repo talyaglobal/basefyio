@@ -1,19 +1,20 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const createNextIntlPlugin = require('next-intl/plugin');
 const { version: RELEASE_VERSION } = require('./package.json');
 
-// @basefyio/ui is a "file:../../packages/ui" dependency. A local `npm install` links it
-// (a symlink to the repository's packages/ui), and Turbopack only reads files under its
-// root, so a linked install moves the root up to the repository. The Docker image
-// replaces the link with a real copy and keeps the default root, so its standalone
+// @basefyio/ui and @basefyio/i18n are "file:../../packages/*" dependencies. A local
+// `npm install` links them (symlinks into the repository), and Turbopack only reads files
+// under its root, so a linked install moves the root up to the repository. The Docker image
+// replaces the links with real copies and keeps the default root, so its standalone
 // output stays at .next/standalone/server.js.
-const uiIsLinked = (() => {
+const hasLinkedPackages = ['ui', 'i18n'].some((name) => {
   try {
-    return fs.lstatSync(path.join(__dirname, 'node_modules/@basefyio/ui')).isSymbolicLink();
+    return fs.lstatSync(path.join(__dirname, 'node_modules/@basefyio', name)).isSymbolicLink();
   } catch {
     return false;
   }
-})();
+});
 
 // One id per build, shared by Next.js (generateBuildId: the App Router hard-navigates
 // when the server's id differs from the page's) and by the version check
@@ -48,7 +49,7 @@ const nextConfig = {
   // Do not announce the framework in an x-powered-by response header.
   poweredByHeader: false,
   output: 'standalone',
-  ...(uiIsLinked ? { turbopack: { root: path.join(__dirname, '../..') } } : {}),
+  ...(hasLinkedPackages ? { turbopack: { root: path.join(__dirname, '../..') } } : {}),
   generateBuildId: async () => BUILD_ID,
   env: {
     NEXT_PUBLIC_BUILD_ID: BUILD_ID,
@@ -110,4 +111,5 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+// next-intl only needs to know where the per-request configuration is; URLs carry no language.
+module.exports = createNextIntlPlugin('./i18n/request.ts')(nextConfig);
