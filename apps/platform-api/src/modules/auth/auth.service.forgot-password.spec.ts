@@ -7,6 +7,7 @@ jest.mock('../redis/redis.service', () => ({ RedisService: class {} }));
 jest.mock('./keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
 jest.mock('../organizations/organizations-core.service', () => ({ OrganizationsCoreService: class {} }));
 
+import { createHash } from 'crypto';
 import { AuthService } from './auth.service';
 
 function build(signOnMethod: 'local' | 'google' | 'github') {
@@ -37,9 +38,14 @@ describe('AuthService.forgotPassword', () => {
   });
 
   it('a password account still gets the reset link', async () => {
-    const { svc, email } = build('local');
+    const { svc, email, prisma } = build('local');
     await svc.forgotPassword('a@example.test');
     expect(email.sendPasswordResetLink).toHaveBeenCalled();
+    // The mail carries the token, the table only its digest.
+    const mailed = email.sendPasswordResetLink.mock.calls[0][2];
+    const stored = prisma.passwordResetToken.create.mock.calls[0][0].data.token;
+    expect(mailed).toMatch(/^[0-9a-f]{64}$/);
+    expect(stored).toBe('sha256:' + createHash('sha256').update(mailed).digest('hex'));
     expect(email.sendSocialAccountResetNotice).not.toHaveBeenCalled();
   });
 
