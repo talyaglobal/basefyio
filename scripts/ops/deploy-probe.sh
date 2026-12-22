@@ -3,7 +3,7 @@
 # route and the website are requested; every answer is logged with its time.
 #
 #   scripts/ops/deploy-probe.sh start <logfile> [seconds]   run it in the background BEFORE pushing to production
-#   scripts/ops/deploy-probe.sh report <logfile>            count the answers; list every one that is not 2xx/3xx
+#   scripts/ops/deploy-probe.sh report <logfile>            count the answers; list every failure and slow answer, and where it was lost
 #
 # The uptime target is 99.99% (docs/ops/zero-downtime-deploys.md): any answer in the report is an
 # incident to explain. Hosts default to basefyio.com; set DOMAIN for another install.
@@ -17,8 +17,11 @@ case "${1:-}" in
     while [ "$SECONDS" -lt "$end" ]; do
       for t in "app https://app.$DOMAIN/login" "dash https://app.$DOMAIN/dashboard" "api https://api.$DOMAIN/api/health" "site https://$DOMAIN/"; do
         set -- $t
-        code=$(curl -s -o /dev/null -m 4 -w '%{http_code}' "$2" 2>/dev/null)
-        echo "$(date +%s) ${code:-000} $1" >> "$out"
+        # time sent, code, host, seconds to connect, seconds in all, curl exit code
+        at=$(date +%s)
+        r=$(curl -s -o /dev/null -m 10 -w '%{http_code} %{time_connect} %{time_total}' "$2" 2>/dev/null); rc=$?
+        set -- "$1" ${r:-000 0 0}
+        echo "$at $2 $1 $3 $4 $rc" >> "$out"
       done
       sleep 0.6
     done
@@ -27,18 +30,33 @@ case "${1:-}" in
     out="${2:?logfile}"
     python3 - "$out" <<'PY'
 import collections, datetime, sys
-rows = [l.split() for l in open(sys.argv[1]) if len(l.split()) == 3]
+rows = [r for r in (l.split() for l in open(sys.argv[1])) if len(r) in (3, 6)]  # 3: logs of the older format
 if not rows:
     sys.exit("no answers logged")
 t = lambda e: datetime.datetime.fromtimestamp(int(e), datetime.timezone.utc).strftime('%H:%M:%S')
-print(f"{len(rows)} answers, {t(rows[0][0])} to {t(rows[-1][0])} UTC")
+print(f"{len(rows)} requests, {t(rows[0][0])} to {t(rows[-1][0])} UTC")
 c = collections.Counter((r[2], r[1]) for r in rows)
 for k in sorted(c):
     print(f"  {k[0]:5} {k[1]} x{c[k]}")
+
+def why(r):
+    if len(r) == 3:
+        return ''
+    connect, total, rc = float(r[3]), float(r[4]), r[5]
+    if r[1] == '000':
+        # curl reports a connect time of 0 when the TCP connection never opened: no pod was involved yet.
+        where = 'no TCP connection (network or load balancer)' if connect == 0 else f'connected in {connect:.1f}s, then no answer (ingress or pod)'
+        return f'  after {total:.1f}s, curl {rc}: {where}'
+    return f'  {total:.1f}s in all, {connect:.1f}s to connect'
+
 bad = [r for r in rows if r[1][0] not in '23']
 print(f"not 2xx/3xx: {len(bad)}")
 for r in bad:
-    print(f"  {t(r[0])} {r[1]} {r[2]}")
+    print(f"  {t(r[0])} {r[1]} {r[2]}{why(r)}")
+slow = [r for r in rows if r not in bad and len(r) == 6 and float(r[4]) > 2]
+print(f"answered, but slower than 2s: {len(slow)}")
+for r in slow:
+    print(f"  {t(r[0])} {r[1]} {r[2]}{why(r)}")
 PY
     ;;
   *)
