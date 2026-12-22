@@ -77,22 +77,22 @@ export function ConsoleAlertBar() {
       <div className="fixed left-60 right-0 top-0 z-20">
         <div
           className={cn(
-            'flex h-11 items-center gap-3 px-6 text-sm text-white shadow-md',
-            critical ? 'bg-red-600' : 'bg-amber-700',
+            'flex h-11 items-center gap-3 px-6 text-sm shadow-md',
+            critical ? 'bg-red-600 text-white' : 'bg-warning text-warning-foreground',
           )}
         >
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span
             className={cn(
-              'shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-bold',
-              critical ? 'text-red-700' : 'text-amber-800',
+              'shrink-0 rounded-full px-2 py-0.5 text-xs font-bold',
+              critical ? 'bg-white text-red-700' : 'bg-warning-foreground text-warning',
             )}
           >
             {count} {count === 1 ? 'alert' : 'alerts'}
           </span>
           <span className="min-w-0 flex-1 truncate font-medium">
             {headline}
-            {headlineAt && <span className={cn('ml-2 font-normal', critical ? 'text-red-100' : 'text-amber-100')}>{timeAgo(headlineAt)}</span>}
+            {headlineAt && <span className={cn('ml-2 font-normal', critical ? 'text-red-100' : 'opacity-80')}>{timeAgo(headlineAt)}</span>}
           </span>
           {alerts.length > 1 && (
             <button
@@ -116,7 +116,7 @@ export function ConsoleAlertBar() {
           <div
             className={cn(
               'max-h-[70vh] overflow-y-auto border-b bg-background shadow-lg',
-              critical ? 'border-red-200 dark:border-red-900' : 'border-amber-200 dark:border-amber-900',
+              critical ? 'border-red-200 dark:border-red-900' : 'border-warning-border',
             )}
           >
             <ul className="divide-y">
@@ -137,7 +137,7 @@ export function ConsoleAlertBar() {
                   <span
                     className={cn(
                       'mt-1.5 h-2 w-2 shrink-0 rounded-full',
-                      a.severity === 'critical' ? 'bg-red-600' : 'bg-amber-500',
+                      a.severity === 'critical' ? 'bg-red-600' : 'bg-warning',
                     )}
                   />
                   <div className="min-w-0 flex-1">
