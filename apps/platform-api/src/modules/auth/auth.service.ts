@@ -55,8 +55,9 @@ import {
 } from '../../common/auth/platform-session-revocation';
 import { sessionIdOf } from '../../common/auth/session-revocation';
 
-/** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
+/** Marks a stored password reset token that is a digest, not the token itself. */
 const RESET_DIGEST_PREFIX = 'sha256:';
+/** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
 
 /** How long GET /auth/profile waits for the identity server's extra details. */
