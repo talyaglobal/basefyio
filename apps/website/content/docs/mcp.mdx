@@ -89,6 +89,7 @@ A tool appears in the agent's tool list only when the token holds its permission
 | `reset_db_role_password` | `secrets:write` | New generated password for a login role, in this answer only |
 | `drop_db_role` | `secrets:write` | Remove an extra database role; what it owns goes to the project owner |
 | `list_auth_users` | `auth:read` | End users of the project's authentication, 100 per page |
+| `get_project_logs` | `logs:read` | The project's activity history, newest first; filter by text, kind and dates, up to 200 entries a page |
 
 ### Functions
 
