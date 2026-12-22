@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// Same options as lib/format.ts before it followed the interface language.
+const DATE = { year: 'numeric', month: 'short', day: 'numeric' } as const;
+const TIME = { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' } as const;
+const AT = '2026-12-13T23:10:05.000Z';
+
+/** lib/format.ts as a browser loads it, on a page whose <html lang> is `lang`. */
+async function onPage(lang: string) {
+  vi.resetModules();
+  vi.stubGlobal('document', { documentElement: { lang } });
+  return import('@/lib/format');
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('lib/format in English', () => {
+  it('prints exactly what the fixed en-US version printed', async () => {
+    for (const f of [await onPage('en'), await onPage(''), await onPage('xx')]) {
+      expect(f.formatDate(AT)).toBe(new Intl.DateTimeFormat('en-US', DATE).format(new Date(AT)));
+      expect(f.formatDateTime(AT)).toBe(new Intl.DateTimeFormat('en-US', { ...DATE, ...TIME }).format(new Date(AT)));
+      expect(f.formatInstant(AT, 'UTC')).toBe('Dec 13, 2026, 23:10 UTC');
+      expect(f.formatDateInputValue('2026-12-19')).toBe('Dec 19, 2026');
+      expect(f.formatNumber(1234567.891)).toBe('1,234,567.891');
+      expect(f.formatNumber(0)).toBe('0');
+      expect(f.formatBytes(0)).toBe('0 B');
+      expect(f.formatBytes(2480)).toBe('2.42 KB');
+      expect(f.formatBytes(9_610_000_000)).toBe('8.95 GB');
+      expect(f.formatBytes(5_000 * 1024 ** 4)).toBe('5,000 TB');
+      expect(f.formatDate(null)).toBe('—');
+      expect(f.formatNumber(undefined)).toBe('—');
+    }
+  });
+});
+
+describe('lib/format in other languages', () => {
+  it('follows the language on <html>', async () => {
+    const tr = await onPage('tr');
+    expect(tr.formatInstant(AT, 'UTC')).toBe('13 Ara 2026 23:10 UTC');
+    expect(tr.formatDateInputValue('2026-12-19')).toBe('19 Ara 2026');
+    expect(tr.formatNumber(1234567.891)).toBe('1.234.567,891');
+    expect(tr.formatBytes(2480)).toBe('2,42 KB');
+
+    const de = await onPage('de');
+    expect(de.formatDateInputValue('2026-12-19')).toBe('19. Dez. 2026');
+    expect(de.formatNumber(1234567.891)).toBe('1.234.567,891');
+    expect(de.formatBytes(9_610_000_000)).toBe('8,95 GB');
+  });
+
+  it('switches with the provider, the cached date formatters included', async () => {
+    const f = await onPage('en');
+    const noon = '2026-12-19T12:00:00.000Z';
+    expect(f.formatDate(noon)).toBe('Dec 19, 2026');
+    f.setUiLocale('de');
+    expect(f.formatDate(noon)).toBe('19. Dez. 2026');
+    f.setUiLocale('en');
+    expect(f.formatDate(noon)).toBe('Dec 19, 2026');
+  });
+
+  it('stays English on a server, where one process renders many visitors', async () => {
+    vi.resetModules();
+    const f = await import('@/lib/format');
+    f.setUiLocale('de');
+    expect(f.uiLocale()).toBe('en-US');
+    expect(f.formatNumber(1000)).toBe('1,000');
+  });
+});
