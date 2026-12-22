@@ -238,11 +238,11 @@ export function QuickbooksTab() {
                 {suspect.rows.map((r) => (
                   <tr key={r.id} className="border-b border-warning/20 last:border-0">
                     <td className="px-4 py-2">{fmtDate(r.createdAt)}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{r.invoiceId}</td>
+                    <td className="px-4 py-2 text-xs tabular-nums">{r.invoiceId}</td>
                     <td className="px-4 py-2">{r.customerName || '—'}</td>
                     <td className="px-4 py-2 text-right font-medium">{money(r.amountCents, r.currency)}</td>
                     <td className="px-4 py-2 text-xs text-muted-foreground">{r.hasReceiptElsewhere ? 'Another log row has a receipt for this invoice' : 'No receipt on record'}</td>
-                    <td className="px-4 py-2 font-mono text-xs">{r.intuitTid || '—'}</td>
+                    <td className="px-4 py-2 text-xs tabular-nums">{r.intuitTid || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -289,7 +289,7 @@ export function QuickbooksTab() {
                         </div>
                       )}
                     </td>
-                    <td className="px-4 py-2 font-mono text-xs">{l.intuitTid || '—'}</td>
+                    <td className="px-4 py-2 text-xs tabular-nums">{l.intuitTid || '—'}</td>
                   </tr>
                 ))}
               </tbody>

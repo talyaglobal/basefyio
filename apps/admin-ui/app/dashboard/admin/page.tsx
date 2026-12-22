@@ -2811,7 +2811,7 @@ export default function ManagementPage() {
                       {t.name}
                       {t.isInternal && (
                         <span
-                          className="ml-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400"
+                          className="ml-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400"
                           title="Internal organization: left out of the customer KPIs (MRR, paying teams, customer counts, capacity profile)"
                           data-testid={`internal-badge-${t.id}`}
                         >

@@ -3,6 +3,7 @@
 import type { ElementType, ReactNode } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -205,13 +206,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
             <p className="mt-1 text-sm text-muted-foreground">Your session is still signed in.</p>
             <div className="mt-4 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => void loadProfile()}
-                className="rounded-md bg-foreground px-3 py-1.5 text-sm font-medium text-background hover:opacity-90"
-              >
+              <Button type="button" size="sm" onClick={() => void loadProfile()}>
                 Retry
-              </button>
+              </Button>
               <Link href="/login" className="text-sm text-muted-foreground hover:text-foreground">
                 Sign in again
               </Link>
@@ -297,13 +294,14 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               Open the app
             </a>
             <ThemeToggle withLabel className="text-zinc-300 hover:bg-white/5 hover:text-white" />
-            <button
+            <Button
+              variant="ghost"
               onClick={signOut}
-              className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-white/5 hover:text-white"
+              className="h-auto w-full justify-start gap-2.5 px-2 py-1.5 font-normal hover:bg-white/5 hover:text-white"
             >
               <LogOut className="h-4 w-4" />
               Sign out
-            </button>
+            </Button>
           </div>
         </aside>
 

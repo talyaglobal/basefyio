@@ -7,6 +7,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   draftFromSettings,
@@ -108,16 +109,15 @@ export function LaunchPricingCard() {
                 onChange={(e) => edit({ endsAtUtc: e.target.value })}
                 className="w-[240px]"
               />
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2 text-sm">
+                <Switch
+                  id="launch-pricing-no-end"
                   checked={draft.noEndDate}
                   disabled={saving}
-                  onChange={(e) => edit({ noEndDate: e.target.checked })}
-                  className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
+                  onCheckedChange={(v) => edit({ noEndDate: v })}
                 />
-                No end date
-              </label>
+                <Label htmlFor="launch-pricing-no-end">No end date</Label>
+              </div>
               {errors.endsAt && (
                 <p id="launch-pricing-ends-at-error" className="text-xs text-destructive">{errors.endsAt}</p>
               )}
