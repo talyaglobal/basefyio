@@ -10,7 +10,7 @@ import { createHash } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SqlService } from '../sql/sql.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
-import { GitHubService } from './github.service';
+import { GitHubService, isRepoName } from './github.service';
 
 export const DEFAULT_MIGRATIONS_PATH = 'supabase/migrations';
 /** One file at most; the largest real migration reported (#330) was ~400 KB. */
@@ -20,7 +20,6 @@ export const MAX_BATCH_FILES = 100;
 export const MAX_BATCH_BYTES = 8 * 1024 * 1024;
 
 const SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
-const OWNER_REPO_RE = /^[A-Za-z0-9._-]{1,100}$/;
 
 /**
  * A repository folder path a user typed, as clean segments: letters, digits, dot,
@@ -78,7 +77,7 @@ export class RepoMigrationsService {
     if (!project.githubToken || !project.githubOwner || !project.githubRepo) {
       throw new BadRequestException('Connect a GitHub repository to this project first (Integrations → GitHub).');
     }
-    if (!OWNER_REPO_RE.test(project.githubOwner) || !OWNER_REPO_RE.test(project.githubRepo)) {
+    if (!isRepoName(project.githubOwner, project.githubRepo)) {
       throw new BadRequestException('The connected repository name is not valid; reconnect GitHub.');
     }
     return {
