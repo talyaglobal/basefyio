@@ -2,8 +2,8 @@
 
 import * as NavigationMenu from "@radix-ui/react-navigation-menu";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useSitePathname } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
 import { Glyph, GithubMark } from "@/ui/glyph";
 import { NavLink } from "./nav-link";
@@ -43,7 +43,7 @@ const triggerClass = cx(
  * Escape and a click outside close it; arrow keys move between triggers and through a menu.
  */
 export function DesktopNav({ nav, release, releaseDate, status, openRoles = 0, selfHostCommand, selfHostHref }: DesktopNavProps) {
-  const pathname = usePathname();
+  const pathname = useSitePathname();
   const [value, setValue] = useState("");
   const [x, setX] = useState(0);
   const [instant, setInstant] = useState(true);

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import type { MDXComponents } from "mdx/types";
@@ -48,9 +48,9 @@ const components: MDXComponents = {
     const isInternal = href.startsWith("/") || href.startsWith("#");
     if (isInternal) {
       return (
-        <Link href={href} {...props}>
+        <LocaleLink href={href} {...props}>
           {children}
-        </Link>
+        </LocaleLink>
       );
     }
     return (
