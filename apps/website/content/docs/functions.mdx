@@ -67,6 +67,34 @@ Each function has an auth mode, set when you create or deploy it and changeable 
 
 A dashboard session token or an API token (`bf_pat_...`) is never accepted on the call path and never forwarded to your code. Deploy with `--auth user` or `--auth public` to choose the mode: `basefyio functions deploy <name> --auth user`.
 
+## Reading data as the caller
+
+A function receives both the anon key and the service key. **The service key bypasses row-level security**: a query made with it returns every row, whoever called the function. When a function reads or writes data on behalf of the user who called it, use the caller's own access token instead, so your row-level security policies decide what that user may see.
+
+`ctx.asUser(req)` gives you exactly that: the project's address, the anon key and the caller's token from the request's `Authorization: Bearer ...` header, ready for a client library.
+
+```ts title="index.ts"
+import { createClient } from 'npm:basefyio-js'
+
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req) // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers })
+    const { data, error } = await bf.from('todos').select('*') // only the caller's rows, as your policies allow
+    if (error) return Response.json({ error: error.message }, { status: 400 })
+    return Response.json(data)
+  },
+}
+```
+
+- `asUser(req)` returns `{ url, projectId, apiKey, accessToken, headers, fetch }`. `headers` is `{ apikey, Authorization }`; pass it to any client library (with `@supabase/supabase-js`: `createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`).
+- `fetch(path, init)` calls the project's API with those headers, for example `caller.fetch('/api/rest/v1/todos?select=*')`. It only reaches the project's own API, so the caller's token is never sent to another host.
+- A call without a token, or with the anon key as its token, runs as **anon**, never as the service role. The API checks the token, so a forged one gets nothing. A caller that sent the service key keeps the service role it already holds (a schedule is called this way).
+- To require a signed-in caller, deploy the function with `--auth user`.
+- In the `Deno.serve(handler)` and `(req) => Response` forms, which get no `ctx`, use the global `basefyio.asUser(req)`.
+
+`ctx.asService()` (and `basefyio.asService()`) gives the same shape with the service key. Use it, or `BASEFYIO_SERVICE_ROLE_KEY`, only for work that is not done on a caller's behalf: a webhook from a payment provider, a scheduled clean-up, an admin task. Never return its results to a caller unfiltered.
+
 ## Environment variables and secrets
 
 A function sees the project's secrets plus these variables, which a secret cannot override:
@@ -75,7 +103,7 @@ A function sees the project's secrets plus these variables, which a secret canno
 | --- | --- |
 | `BASEFYIO_URL` | the project's API base URL |
 | `BASEFYIO_ANON_KEY` | the anon key |
-| `BASEFYIO_SERVICE_ROLE_KEY` | the service key: server side only, never return it |
+| `BASEFYIO_SERVICE_ROLE_KEY` | the service key: server side only, never return it. It **bypasses row-level security**; for data read on a caller's behalf use [`ctx.asUser(req)`](#reading-data-as-the-caller) |
 | `BASEFYIO_PROJECT_ID` | the project id |
 | `BASEFYIO_FUNCTION_NAME` | the function's name |
 
