@@ -183,6 +183,9 @@ describe('sign out of all devices (SEC-61)', () => {
       { sub: 'u-1', email: 'a@example.test', sid: 'sid-current' } as any,
       { newPassword: STRONG } as any,
     );
-    expect(authService.changePassword).toHaveBeenCalledWith('u-1', 'a@example.test', STRONG, false, 'sid-current');
+    expect(authService.changePassword).toHaveBeenCalledWith('u-1', 'a@example.test', STRONG, false, 'sid-current', {
+      currentPassword: undefined,
+      totp: undefined,
+    });
   });
 });

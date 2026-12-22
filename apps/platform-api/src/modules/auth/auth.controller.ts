@@ -171,7 +171,8 @@ export class AuthController {
     return this.tourPreferences.update(user.sub, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(10, 60) // per IP; the service also caps wrong current passwords per account
   @Post('change-password')
   async changePassword(
     @CurrentUser() user: JwtPayload,
@@ -183,6 +184,7 @@ export class AuthController {
       body.newPassword,
       !!body.allowIdentityEdit,
       user.sid,
+      { currentPassword: body.currentPassword, totp: body.totp },
     );
   }
 

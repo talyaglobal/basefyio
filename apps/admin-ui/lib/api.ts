@@ -967,13 +967,23 @@ export const api = {
         keepalive: true,
       });
     },
+    /**
+     * `currentPassword` (and `totp` when two-factor authentication is on) prove the account; a wrong
+     * one answers 400 CURRENT_PASSWORD_INVALID. Accounts without a password set their first one without it.
+     */
     changePassword(
       newPassword: string,
       allowIdentityEdit = false,
+      proof: { currentPassword?: string; totp?: string } = {},
     ) {
       return request<{ message: string } & PasswordChangeSessions>('/auth/change-password', {
         method: 'POST',
-        body: JSON.stringify({ newPassword, allowIdentityEdit }),
+        body: JSON.stringify({
+          newPassword,
+          allowIdentityEdit,
+          ...(proof.currentPassword ? { currentPassword: proof.currentPassword } : {}),
+          ...(proof.totp ? { totp: proof.totp } : {}),
+        }),
       });
     },
     completeForcedPasswordChange(newPassword: string) {

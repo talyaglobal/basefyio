@@ -81,6 +81,10 @@ export default function AccountPage() {
   const [showNewPw, setShowNewPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
+  // Set when the server asks for a proof the loaded profile did not announce.
+  const [askCurrentPassword, setAskCurrentPassword] = useState(false);
+  const [askTotp, setAskTotp] = useState(false);
   const [signingOutEverywhere, setSigningOutEverywhere] = useState(false);
   const forcePasswordChange = searchParams.get('forcePasswordChange') === '1';
 
@@ -301,9 +305,22 @@ export default function AccountPage() {
     toast.success('Test browser notification sent');
   };
 
+  // An administrator's forced reset and an account without a password need no current password.
+  const needsCurrentPassword =
+    askCurrentPassword || (profile?.forcePasswordChange !== true && profile?.hasPassword !== false);
+  const needsTotp = needsCurrentPassword && (askTotp || profile?.mfaEnrolled === true);
+
   const handleChangePassword = async () => {
     if (isExternalAuth) {
       toast.error(`This account signs in with ${providerLabel}. Password change is disabled.`);
+      return;
+    }
+    if (needsCurrentPassword && !currentPassword) {
+      toast.error('Enter your current password');
+      return;
+    }
+    if (needsTotp && !/^\d{6,8}$/.test(totpCode.trim())) {
+      toast.error('Enter the code from your authenticator app');
       return;
     }
     if (newPassword.length < 8) {
@@ -316,10 +333,10 @@ export default function AccountPage() {
     }
     setChangingPassword(true);
     try {
-      const result = await api.auth.changePassword(
-        newPassword,
-        isExternalAuth && canEditIdentity,
-      );
+      const result = await api.auth.changePassword(newPassword, isExternalAuth && canEditIdentity, {
+        currentPassword: needsCurrentPassword ? currentPassword : undefined,
+        totp: needsTotp ? totpCode.trim() : undefined,
+      });
       Cookies.remove('basefyio_force_password_change', { path: '/' });
       const next = passwordChangeFollowUp(result);
       if (next.signOut) {
@@ -333,12 +350,15 @@ export default function AccountPage() {
         toast.success('Password changed. Your other devices are signed out.');
       }
       setCurrentPassword('');
+      setTotpCode('');
       setNewPassword('');
       setConfirmPassword('');
       if (forcePasswordChange) {
         router.replace('/dashboard');
       }
     } catch (err: any) {
+      if (err?.code === 'CURRENT_PASSWORD_REQUIRED') setAskCurrentPassword(true);
+      if (err?.code === 'TOTP_REQUIRED') setAskTotp(true);
       toast.error(err.message || 'Failed to change password');
     } finally {
       setChangingPassword(false);
@@ -847,10 +867,49 @@ export default function AccountPage() {
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          Set a new password (minimum 8 characters, with uppercase, lowercase, number, and special character).
+          {needsCurrentPassword ? 'Enter your current password, then set a new one' : 'Set a new password'} (minimum 8
+          characters, with uppercase, lowercase, number, and special character).
         </p>
 
         <div className="space-y-4">
+          {needsCurrentPassword && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="account-current-pw">Current password</Label>
+                <div className="relative">
+                  <Input
+                    id="account-current-pw"
+                    type={showCurrentPw ? 'text' : 'password'}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                    className="pr-10"
+                    autoComplete="current-password"
+                  />
+                  <button aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
+                    type="button"
+                    onClick={() => setShowCurrentPw(!showCurrentPw)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showCurrentPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+              {needsTotp && (
+                <div className="space-y-2">
+                  <Label htmlFor="account-pw-totp">Authenticator code</Label>
+                  <Input
+                    id="account-pw-totp"
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                    placeholder="6-digit code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                  />
+                </div>
+              )}
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="account-new-pw">New password</Label>
@@ -905,6 +964,7 @@ export default function AccountPage() {
             onClick={handleChangePassword}
             disabled={
               changingPassword ||
+              (needsCurrentPassword && !currentPassword) ||
               newPassword.length < 8 ||
               newPassword !== confirmPassword
             }

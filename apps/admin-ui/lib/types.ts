@@ -543,6 +543,10 @@ export interface UserProfile {
   canEditIdentityFields?: boolean;
   canChangePassword?: boolean;
   forcePasswordChange?: boolean;
+  /** False for an account that signed up with Google or GitHub and never set a password. */
+  hasPassword?: boolean;
+  /** Two-factor authentication is on: a password change also asks for the authenticator code. */
+  mfaEnrolled?: boolean;
   /** Guided-tour preferences; absent when the API is older than this dashboard (then no automatic tours). */
   tours?: TourPreferences;
 }

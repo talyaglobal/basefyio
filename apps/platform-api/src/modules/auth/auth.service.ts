@@ -146,6 +146,11 @@ export class AuthService {
   private readonly SIGNUP_OTP_TTL = 600;   // 10 minutes
   private readonly SIGNUP_RATE_TTL = 60;   // 1 resend per 60 seconds
 
+  // Current-password checks of the self-service password change, per account
+  private static readonly PASSWORD_CHANGE_ATTEMPTS_PREFIX = 'platform_pwchange_attempts';
+  private static readonly PASSWORD_CHANGE_MAX_ATTEMPTS = 10;
+  private static readonly PASSWORD_CHANGE_WINDOW_S = 15 * 60;
+
   // Redis key prefixes for CLI browser-based login flow
   private readonly CLI_LOGIN_STATE_PREFIX = 'platform_cli_login_state';
   private readonly CLI_LOGIN_EXCHANGE_PREFIX = 'platform_cli_login_exchange';
@@ -1087,7 +1092,7 @@ return 0
    * Validate user password by attempting Keycloak authentication
    * Returns true if password is correct, false otherwise
    */
-  private async validatePassword(email: string, password: string): Promise<boolean> {
+  private async validatePassword(email: string, password: string, totp?: string): Promise<boolean> {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const clientId = this.config.get<string>('keycloak.adminClientId');
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
@@ -1098,6 +1103,7 @@ return 0
       username: email,
       password,
     });
+    if (totp) params.set('totp', totp);
 
     try {
       await firstValueFrom(
@@ -1112,12 +1118,57 @@ return 0
     }
   }
 
+  /**
+   * Proves the person changing the password knows the current one (and the authenticator code when
+   * the account has one). Failures answer 400 with a code, never 401, so the dashboard does not take
+   * them for an expired session. At most PASSWORD_CHANGE_MAX_ATTEMPTS tries per window per account.
+   */
+  private async assertCurrentPassword(
+    userId: string,
+    email: string,
+    proof: { currentPassword?: string; totp?: string },
+  ): Promise<void> {
+    const attemptsKey = `${AuthService.PASSWORD_CHANGE_ATTEMPTS_PREFIX}:${userId}`;
+    const attempts = await this.redis.incr(attemptsKey);
+    if (attempts === 1) await this.redis.expire(attemptsKey, AuthService.PASSWORD_CHANGE_WINDOW_S);
+    if (attempts > AuthService.PASSWORD_CHANGE_MAX_ATTEMPTS) {
+      throw new HttpException(
+        {
+          code: 'PASSWORD_CHANGE_RATE_LIMITED',
+          message: 'Too many attempts. Wait 15 minutes, then try again.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const currentPassword = proof.currentPassword ?? '';
+    if (!currentPassword) {
+      throw new BadRequestException({ code: 'CURRENT_PASSWORD_REQUIRED', message: 'Enter your current password.' });
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnrolledAt: true } });
+    const totp = (proof.totp ?? '').trim();
+    if (user?.mfaEnrolledAt && !totp) {
+      throw new BadRequestException({
+        code: 'TOTP_REQUIRED',
+        message: 'Enter the code from your authenticator app.',
+      });
+    }
+    if (!(await this.validatePassword(email, currentPassword, totp || undefined))) {
+      throw new BadRequestException({
+        code: 'CURRENT_PASSWORD_INVALID',
+        message: user?.mfaEnrolledAt
+          ? 'Your current password or authenticator code is incorrect.'
+          : 'Your current password is incorrect.',
+      });
+    }
+  }
+
   async changePassword(
     userId: string,
     email: string,
     newPassword: string,
     allowIdentityEdit = false,
     currentSessionId?: string,
+    proof: { currentPassword?: string; totp?: string } = {},
   ) {
     this.ensureStrongPassword(newPassword);
     let methods: {
@@ -1145,6 +1196,16 @@ return 0
       throw new BadRequestException(
         `SOCIAL_PASSWORD_DISABLED:${methods.signOnMethod.toUpperCase()}`,
       );
+    }
+
+    // An account with a password proves it first. Without one (signed up with Google or GitHub) the
+    // first password is set on the session alone, as before. A password an administrator reset with
+    // "change on next sign-in" is replaced here too, like completeForcedPasswordChange allows.
+    if (methods.hasPasswordAuth !== false) {
+      const forced = await this.keycloak
+        .getPlatformUserForcePasswordChangeById(userId, email)
+        .catch(() => false);
+      if (!forced) await this.assertCurrentPassword(userId, email, proof);
     }
 
     try {
@@ -2331,6 +2392,7 @@ return 0
     let authProvider: 'local' | 'google' | 'github' = 'local';
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
     let forcePasswordChange = false;
+    let hasPassword = true;
     try {
       // Both lookups run side by side and are bounded: a slow identity server held this
       // request ~20 s while every dashboard page waited on the profile (#338). Past the
@@ -2345,6 +2407,7 @@ return 0
       authProvider = methods.authProvider;
       signOnMethod = methods.signOnMethod;
       forcePasswordChange = force;
+      hasPassword = methods.hasPasswordAuth !== false;
     } catch (err: any) {
       this.logger.warn(`Profile of ${userId}: sign-in methods unavailable (${err?.message ?? err}); using defaults`);
       authProvider = 'local';
@@ -2371,6 +2434,9 @@ return 0
       canEditIdentityFields: authProvider === 'local',
       canChangePassword: signOnMethod === 'local',
       forcePasswordChange,
+      // The password form asks for the current password (and the authenticator code) only when needed.
+      hasPassword,
+      mfaEnrolled: !!user.mfaEnrolledAt,
     };
   }
 
@@ -2393,10 +2459,12 @@ return 0
     let authProvider: 'local' | 'google' | 'github' = 'local';
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
     let forcePasswordChange = false;
+    let hasPassword = true;
     try {
       const methods = await this.keycloak.getPlatformUserSignInMethodsById(userId);
       authProvider = methods.authProvider;
       signOnMethod = methods.signOnMethod;
+      hasPassword = methods.hasPasswordAuth !== false;
       forcePasswordChange = await this.keycloak.getPlatformUserForcePasswordChangeById(
         userId,
         data.email,
@@ -2487,6 +2555,8 @@ return 0
       canEditIdentityFields: authProvider === 'local',
       canChangePassword: signOnMethod === 'local',
       forcePasswordChange,
+      hasPassword,
+      mfaEnrolled: !!user.mfaEnrolledAt,
     };
   }
 

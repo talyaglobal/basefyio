@@ -65,6 +65,8 @@ export default function ProfilePage() {
   const [showNewPw, setShowNewPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
+  const [askTotp, setAskTotp] = useState(false);
   const [notifTab, setNotifTab] = useState<'email' | 'browser'>('email');
   const {
     permission,
@@ -203,9 +205,16 @@ export default function ProfilePage() {
     }
   };
 
+  const needsCurrentPassword = profile?.forcePasswordChange !== true && profile?.hasPassword !== false;
+  const needsTotp = needsCurrentPassword && (askTotp || profile?.mfaEnrolled === true);
+
   const handleChangePassword = async () => {
-    if (!currentPassword) {
+    if (needsCurrentPassword && !currentPassword) {
       toast.error('Enter your current password');
+      return;
+    }
+    if (needsTotp && !/^\d{6,8}$/.test(totpCode.trim())) {
+      toast.error('Enter the code from your authenticator app');
       return;
     }
     if (newPassword.length < 8) {
@@ -218,7 +227,12 @@ export default function ProfilePage() {
     }
     setChangingPassword(true);
     try {
-      const next = passwordChangeFollowUp(await api.auth.changePassword(newPassword));
+      const next = passwordChangeFollowUp(
+        await api.auth.changePassword(newPassword, false, {
+          currentPassword: needsCurrentPassword ? currentPassword : undefined,
+          totp: needsTotp ? totpCode.trim() : undefined,
+        }),
+      );
       if (next.signOut) {
         signOutThisTab(LOGIN_NOTICE.passwordChanged);
         return;
@@ -230,9 +244,11 @@ export default function ProfilePage() {
         toast.success('Password changed. Your other devices are signed out.');
       }
       setCurrentPassword('');
+      setTotpCode('');
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: any) {
+      if (err?.code === 'TOTP_REQUIRED') setAskTotp(true);
       toast.error(err.message || 'Failed to change password');
     } finally {
       setChangingPassword(false);
@@ -575,6 +591,19 @@ export default function ProfilePage() {
               </button>
             </div>
           </div>
+          {needsTotp && (
+            <div className="space-y-2">
+              <Label htmlFor="current-pw-totp">Authenticator code</Label>
+              <Input
+                id="current-pw-totp"
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                placeholder="6-digit code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+              />
+            </div>
+          )}
 
           <Separator />
 
@@ -628,7 +657,12 @@ export default function ProfilePage() {
         <div className="flex justify-end">
           <Button
             onClick={handleChangePassword}
-            disabled={changingPassword || !currentPassword || newPassword.length < 8 || newPassword !== confirmPassword}
+            disabled={
+              changingPassword ||
+              (needsCurrentPassword && !currentPassword) ||
+              newPassword.length < 8 ||
+              newPassword !== confirmPassword
+            }
             size="sm"
           >
             {changingPassword ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <KeyRound className="mr-1.5 h-3.5 w-3.5" />}
