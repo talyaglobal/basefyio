@@ -730,6 +730,25 @@ function dispositionFilename(res: Response, fallback: string): string {
   return match?.[1] || fallback;
 }
 
+/** One "Download my data" export of the signed-in user (GET /auth/me/export/:id). */
+export type AccountExportStatus = {
+  id: string;
+  state: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
+  requestedAt: string;
+  readyAt?: string;
+  expiresAt?: string;
+  size?: number;
+  error?: string;
+};
+
+export type AccountExportOverview = {
+  /** Accounts with a basefyio password confirm it; Google/GitHub accounts get a mailed code. */
+  reauth: 'password' | 'email_code';
+  twoFactor: boolean;
+  nextAllowedAt: string | null;
+  latest: AccountExportStatus | null;
+};
+
 export type ApiNotification = {
   id: string;
   type: string;
@@ -996,6 +1015,28 @@ export const api = {
     /** End every session of the account: other browsers, the CLI, and this one. */
     logoutAll() {
       return request<{ message: string }>('/auth/logout-all', { method: 'POST' });
+    },
+    /** "Download my data": how to confirm, when the next export is allowed, the latest export. */
+    accountExportOverview() {
+      return request<AccountExportOverview>('/auth/me/export');
+    },
+    /** Starts an export after re-authentication: password (+ authenticator code) or a mailed code. */
+    requestAccountExport(creds: { password?: string; code?: string; emailCode?: string }) {
+      return request<AccountExportStatus>('/auth/me/export', { method: 'POST', body: JSON.stringify(creds) });
+    },
+    sendAccountExportEmailCode() {
+      return request<{ sent: true; expiresInSeconds: number }>('/auth/me/export/email-code', { method: 'POST' });
+    },
+    accountExportStatus(id: string) {
+      return request<AccountExportStatus>(`/auth/me/export/${encodeURIComponent(id)}`);
+    },
+    async downloadAccountExport(id: string): Promise<{ blob: Blob; filename: string }> {
+      const res = await authorizedFetch(`/api/proxy/auth/me/export/${encodeURIComponent(id)}/download`);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { message?: string };
+        throw new Error(body.message || `Download failed: ${res.status}`);
+      }
+      return { blob: await res.blob(), filename: dispositionFilename(res, 'basefyio-account-data.zip') };
     },
     async uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
       const token = getAccessToken();
