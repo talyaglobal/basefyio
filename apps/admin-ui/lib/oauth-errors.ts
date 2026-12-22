@@ -8,8 +8,21 @@ export function oauthLoginErrorMessage(raw: string): { message: string; cancelle
   if (/^access_denied$/i.test(v) || /access denied|cancel/i.test(v)) {
     return { message: 'Sign-in was cancelled. Choose a sign-in method to try again.', cancelled: true };
   }
-  return { message: v || 'Sign-in failed', cancelled: false };
+  // `/login?error=` is a public URL: anyone can put text there. Only sentences we know are shown;
+  // anything else (a provider's own description, attacker-chosen text) becomes the generic one.
+  const known = KNOWN_LOGIN_ERRORS[v.toLowerCase()];
+  return { message: known ?? GENERIC_LOGIN_ERROR, cancelled: false };
 }
+
+const GENERIC_LOGIN_ERROR = 'Sign-in failed. Please try again or choose another sign-in method.';
+
+const KNOWN_LOGIN_ERRORS: Record<string, string> = {
+  'oauth authentication failed': GENERIC_LOGIN_ERROR,
+  'the sign-in link expired. please try again.': 'The sign-in link expired. Please try again.',
+  login_required: 'Please sign in to continue.',
+  temporarily_unavailable: 'Sign-in is temporarily unavailable. Please try again in a moment.',
+  server_error: 'Sign-in is temporarily unavailable. Please try again in a moment.',
+};
 
 /** `github_error=` / `vercel_error=` / `buildfyio_error=` codes from the team integrations callback. */
 export function integrationErrorMessage(
