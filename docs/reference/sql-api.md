@@ -130,6 +130,31 @@ that bounds it (disable RLS, rewrite a policy, or define a `SECURITY DEFINER` fu
 call it back through `rpc`). Postgres grants already prevent most of this; the guard is the
 second layer.
 
+**Cluster-wide catalogs a public key cannot read.** Project databases share one Postgres
+cluster, and some catalogs cover the whole cluster, not one database. The anon key, with or
+without an end-user token, is refused with `400` when a statement names any of these
+(schema-qualified, quoted, Unicode-escaped or in any letter case):
+
+- Relations: `pg_database`, `pg_roles`, `pg_user`, `pg_group`, `pg_shadow`, `pg_authid`,
+  `pg_auth_members`, `pg_db_role_setting`, `pg_tablespace`, `pg_shdescription`,
+  `pg_shseclabel`, `pg_seclabels`, `pg_shdepend`, `pg_user_mapping(s)`, `pg_subscription`,
+  `pg_replication_origin(_status)`, `pg_stat_activity`, `pg_stat_ssl`, `pg_stat_gssapi`,
+  `pg_stat_database(_conflicts)`, `pg_stat_replication(_slots)`, `pg_stat_wal_receiver`,
+  `pg_stat_subscription(_stats)`, `pg_stat_progress_*`, `pg_stat_statements(_info)`,
+  `pg_replication_slots`, `pg_prepared_xacts`, `pg_locks`, `pg_hba_file_rules`,
+  `pg_ident_file_mappings`, `pg_file_settings`, `pg_settings`.
+- Functions and types that return the same rows: `pg_get_userbyid()`, `to_regrole()`, the
+  `regrole` type, `shobj_description()`, `pg_identify_object()`,
+  `pg_identify_object_as_address()`, `pg_describe_object()`, `pg_tablespace_databases()`,
+  `pg_stat_get_activity()`, `pg_stat_get_backend_*()`, `pg_lock_status()`,
+  `pg_prepared_xact()`, the functions behind the replication and file-settings views, and
+  `table_to_xml()`, `schema_to_xml()`, `database_to_xml()` with their `*xmlschema` variants.
+
+The project's own catalogs stay readable on every key: `information_schema`, `pg_class`,
+`pg_namespace`, `pg_attribute`, `pg_type`, `pg_tables`, `pg_views`, `pg_proc`, `pg_indexes`,
+`pg_policies` and the rest of the per-database catalogs. The service key and the dashboard
+keep access to everything above.
+
 Extensions are not created through SQL on any path; use the dashboard's Database → Extensions
 page or `PUT /api/projects/:projectId/database/extensions` (see
 [project-admin-api.md](./project-admin-api.md)).

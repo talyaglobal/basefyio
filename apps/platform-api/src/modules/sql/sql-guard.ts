@@ -625,13 +625,134 @@ const PUBLIC_KEY_FORBIDDEN_CALLS = new Set([
  */
 const PUBLIC_KEY_FORBIDDEN_RELATIONS = new Set(['PG_SETTINGS']);
 
+/**
+ * Cluster-wide catalogs and statistics views a public key may not name
+ * (feedback #241, #339).
+ *
+ * Every project database lives in one shared Postgres cluster, and these
+ * relations are not per database: pg_database listed all ~300 tenant database
+ * names (plus keycloak and the platform's own), pg_roles / pg_user / pg_group
+ * every tenant's login role, pg_stat_activity and pg_stat_ssl every backend of
+ * every tenant. Postgres cannot filter a shared catalog by row, and revoking
+ * SELECT from PUBLIC would break psql and ORM introspection on the dashboard
+ * and the service key, so the anon and authenticated keys are refused instead:
+ * a browser has no use for any of them.
+ *
+ * Only cluster-wide relations are listed. The per-database catalogs
+ * (pg_class, pg_namespace, pg_attribute, pg_type, pg_tables, pg_proc, …) and
+ * information_schema describe the project's own database and stay readable.
+ */
+const PUBLIC_KEY_CLUSTER_RELATIONS = new Set([
+  // Shared catalogs: databases, roles, memberships, tablespaces, shared comments.
+  'PG_DATABASE',
+  'PG_ROLES',
+  'PG_USER',
+  'PG_GROUP',
+  'PG_SHADOW',
+  'PG_AUTHID',
+  'PG_AUTH_MEMBERS',
+  'PG_DB_ROLE_SETTING',
+  'PG_TABLESPACE',
+  'PG_SHDESCRIPTION',
+  'PG_SHSECLABEL',
+  'PG_SECLABELS',
+  'PG_SHDEPEND',
+  'PG_USER_MAPPING',
+  'PG_USER_MAPPINGS',
+  'PG_SUBSCRIPTION',
+  'PG_REPLICATION_ORIGIN',
+  'PG_REPLICATION_ORIGIN_STATUS',
+  // Server-wide activity: every backend, database name and user name.
+  'PG_STAT_ACTIVITY',
+  'PG_STAT_SSL',
+  'PG_STAT_GSSAPI',
+  'PG_STAT_DATABASE',
+  'PG_STAT_DATABASE_CONFLICTS',
+  'PG_STAT_REPLICATION',
+  'PG_STAT_REPLICATION_SLOTS',
+  'PG_STAT_WAL_RECEIVER',
+  'PG_STAT_SUBSCRIPTION',
+  'PG_STAT_SUBSCRIPTION_STATS',
+  'PG_STAT_STATEMENTS',
+  'PG_STAT_STATEMENTS_INFO',
+  'PG_REPLICATION_SLOTS',
+  'PG_PREPARED_XACTS',
+  'PG_LOCKS',
+  // Server configuration files.
+  'PG_HBA_FILE_RULES',
+  'PG_IDENT_FILE_MAPPINGS',
+  'PG_FILE_SETTINGS',
+]);
+
+/** pg_stat_progress_vacuum, _analyze, _create_index, _copy, … all carry datname. */
+const PUBLIC_KEY_CLUSTER_RELATION_PREFIXES = ['PG_STAT_PROGRESS_'];
+
+/**
+ * The same disclosure without naming a relation, matched only as a call:
+ * `SELECT pg_get_userbyid(g) FROM generate_series(1, 100000) g` lists every role
+ * as well as pg_roles does, pg_identify_object('pg_database'::regclass, oid, 0)
+ * names databases, the functions behind the views above return their rows, and
+ * table_to_xml('pg_catalog.pg_database'::regclass, …) / schema_to_xml('pg_catalog',
+ * …) dump a catalog the guard only sees as a string.
+ */
+const PUBLIC_KEY_CLUSTER_CALLS = new Set([
+  'PG_GET_USERBYID',
+  'TO_REGROLE',
+  'SHOBJ_DESCRIPTION',
+  'PG_IDENTIFY_OBJECT',
+  'PG_IDENTIFY_OBJECT_AS_ADDRESS',
+  'PG_DESCRIBE_OBJECT',
+  'PG_TABLESPACE_DATABASES',
+  'PG_STAT_GET_ACTIVITY',
+  'PG_STAT_GET_PROGRESS_INFO',
+  'PG_STAT_GET_WAL_RECEIVER',
+  'PG_STAT_GET_WAL_SENDERS',
+  'PG_STAT_GET_SUBSCRIPTION',
+  'PG_STAT_GET_SUBSCRIPTION_STATS',
+  'PG_STAT_GET_REPLICATION_SLOT',
+  'PG_GET_REPLICATION_SLOTS',
+  'PG_PREPARED_XACT',
+  'PG_LOCK_STATUS',
+  'PG_SHOW_ALL_FILE_SETTINGS',
+  'TABLE_TO_XML',
+  'TABLE_TO_XMLSCHEMA',
+  'TABLE_TO_XML_AND_XMLSCHEMA',
+  'SCHEMA_TO_XML',
+  'SCHEMA_TO_XMLSCHEMA',
+  'SCHEMA_TO_XML_AND_XMLSCHEMA',
+  'DATABASE_TO_XML',
+  'DATABASE_TO_XMLSCHEMA',
+  'DATABASE_TO_XML_AND_XMLSCHEMA',
+]);
+
+/** pg_stat_get_backend_userid / _dbid / _activity / _client_addr, … */
+const PUBLIC_KEY_CLUSTER_CALL_PREFIXES = ['PG_STAT_GET_BACKEND_'];
+
+/** The regrole type turns any role oid into its name: `g::regrole`, `cast(g as regrole)`. */
+const PUBLIC_KEY_CLUSTER_TYPES = new Set(['REGROLE']);
+
+function clusterCatalogReference(symbols: string[], i: number): string | null {
+  const name = bareName(symbols[i]);
+  if (PUBLIC_KEY_CLUSTER_RELATIONS.has(name) || PUBLIC_KEY_CLUSTER_RELATION_PREFIXES.some((p) => name.startsWith(p))) {
+    return `${name.toLowerCase()} (a cluster-wide catalog)`;
+  }
+  if (PUBLIC_KEY_CLUSTER_TYPES.has(name)) return `${name.toLowerCase()} (a cluster-wide catalog)`;
+  if (
+    symbols[i + 1] === '(' &&
+    (PUBLIC_KEY_CLUSTER_CALLS.has(name) || PUBLIC_KEY_CLUSTER_CALL_PREFIXES.some((p) => name.startsWith(p)))
+  ) {
+    return `${name.toLowerCase()}() (reads a cluster-wide catalog)`;
+  }
+  return null;
+}
+
 function publicKeyForbiddenFunction(symbols: string[], i: number): string | null {
   const name = bareName(symbols[i]);
   if (PUBLIC_KEY_FORBIDDEN_FUNCTIONS.has(name)) return `${name.toLowerCase()}()`;
   if (name.startsWith('DBLINK')) return 'dblink()';
   if (PUBLIC_KEY_FORBIDDEN_CALLS.has(name) && symbols[i + 1] === '(') return `${name.toLowerCase()}()`;
   if (PUBLIC_KEY_FORBIDDEN_RELATIONS.has(name)) return name.toLowerCase();
-  return null;
+  return clusterCatalogReference(symbols, i);
 }
 
 function checkOwnerOnly(stream: Stream): string | null {

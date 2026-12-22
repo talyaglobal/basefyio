@@ -545,3 +545,134 @@ describe('findForbiddenSqlPattern — a CR ends a -- comment, as in Postgres', (
     expect(findForbiddenSqlPattern("SELECT '--\r SET ROLE x' FROM notes", 'anon')).toBeNull();
   });
 });
+
+/**
+ * Feedback #241 / #339: every project database shares one Postgres cluster, so
+ * the shared catalogs listed every tenant's database and login role to anyone
+ * holding a project's anon key. Public keys may no longer name them; the
+ * project's own catalogs stay readable.
+ */
+describe('public keys cannot read cluster-wide catalogs', () => {
+  const disclosures = [
+    'select datname from pg_database',
+    'select count(*) from pg_database',
+    'SELECT DATNAME FROM PG_DATABASE',
+    'select datname from pg_catalog.pg_database',
+    'select datname from "pg_catalog"."pg_database"',
+    'select datname from pg_catalog . pg_database',
+    'select datname from pg_catalog./* hidden */pg_database',
+    'select datname from pg_catalog.pg_database -- comment\n',
+    'select d.datname from pg_database as d',
+    'select x from (select datname as x from pg_database) innocent',
+    'with t as (select * from pg_database) select * from t',
+    'table pg_database',
+    'TABLE pg_catalog.pg_database',
+    '(select datname from pg_database) union (select 1)',
+    'select 1 from notes union all select datname from pg_database',
+    'select * from notes where exists (select 1 from pg_database)',
+    'explain select * from pg_database',
+    'select (pg_database.*)::text from pg_database',
+    'select null::pg_database',
+    'select datname from U&"pg_d\\0061tabase"',
+    "select datname from U&\"!0070g_database\" UESCAPE '!'",
+    'select rolname from pg_roles',
+    'select usename from pg_user',
+    'select groname from pg_group',
+    'select * from pg_shadow',
+    'select * from pg_authid',
+    'select * from pg_auth_members',
+    'select * from pg_db_role_setting',
+    'select spcname from pg_tablespace',
+    'select * from pg_shdescription',
+    'select * from pg_shdepend',
+    'select * from pg_seclabels',
+    'select * from pg_user_mappings',
+    'select datname, usename from pg_stat_activity',
+    'select * from pg_catalog."pg_stat_activity"',
+    'select * from pg_stat_ssl',
+    'select * from pg_stat_gssapi',
+    'select datname from pg_stat_database',
+    'select * from pg_stat_database_conflicts',
+    'select * from pg_stat_replication',
+    'select * from pg_stat_wal_receiver',
+    'select * from pg_replication_slots',
+    'select * from pg_prepared_xacts',
+    'select * from pg_locks',
+    'select datname from pg_stat_progress_vacuum',
+    'select * from pg_stat_progress_create_index',
+    'select * from pg_stat_statements',
+    'select * from pg_hba_file_rules',
+    'select * from pg_file_settings',
+    'select pg_get_userbyid(g) from generate_series(1, 100000) g',
+    'select pg_catalog.pg_get_userbyid(10)',
+    'select "pg_get_userbyid"(10)',
+    'select g::oid::regrole from generate_series(1, 100000) g',
+    'select cast(10 as pg_catalog.regrole)',
+    "select to_regrole('postgres')",
+    "select pg_identify_object('pg_database'::regclass, g, 0) from generate_series(1, 100000) g",
+    "select pg_describe_object('pg_authid'::regclass, 10, 0)",
+    "select shobj_description(1, 'pg_database')",
+    'select * from pg_stat_get_activity(null)',
+    'select pg_stat_get_backend_userid(s) from pg_stat_get_backend_idset() s',
+    'select pg_stat_get_backend_dbid(1)',
+    "select table_to_xml('pg_catalog.pg_database'::regclass, true, false, '')",
+    "select schema_to_xml('pg_catalog', true, false, '')",
+    "select database_to_xml(true, false, '')",
+    'select * from pg_lock_status()',
+    'select * from pg_prepared_xact()',
+    'insert into notes(body) select datname from pg_database',
+    "update notes set body = (select string_agg(rolname, ',') from pg_roles)",
+    'DELETE FROM notes where body in (select datname from pg_database)',
+  ];
+  for (const role of ['anon', 'authenticated'] as const) {
+    it.each(disclosures)(`refuses for ${role}: %s`, (q) => {
+      expect(findForbiddenSqlPattern(q, role)).not.toBeNull();
+    });
+  }
+
+  it('names the catalog in the refusal', () => {
+    expect(findForbiddenSqlPattern('select datname from pg_catalog.pg_database', 'anon')).toMatch(/pg_database/);
+    expect(findForbiddenSqlPattern('select pg_get_userbyid(10)', 'anon')).toMatch(/pg_get_userbyid\(\)/);
+  });
+
+  it("keeps the project's own catalogs and information_schema readable", () => {
+    const own = [
+      "select table_name from information_schema.tables where table_schema = 'public'",
+      "select column_name, data_type from information_schema.columns where table_name = 'todos'",
+      "select * from information_schema.table_constraints where table_schema = 'public'",
+      "select tablename from pg_catalog.pg_tables where schemaname = 'public'",
+      'select viewname from pg_views',
+      "select c.relname, a.attname, t.typname from pg_class c join pg_namespace n on n.oid = c.relnamespace join pg_attribute a on a.attrelid = c.oid join pg_type t on t.oid = a.atttypid where n.nspname = 'public'",
+      'select proname from pg_proc',
+      'select * from pg_indexes',
+      'select * from pg_policies',
+      'select * from pg_enum',
+      'select * from pg_constraint',
+      'select extname from pg_extension',
+      'select current_database(), current_user',
+      "select 'pg_database'::text as label from notes",
+      "insert into notes(body) values ('see pg_database and pg_roles')",
+    ];
+    for (const role of ['anon', 'authenticated'] as const) {
+      for (const q of own) expect(findForbiddenSqlPattern(q, role)).toBeNull();
+    }
+  });
+
+  it('keeps columns that share a name with one of the functions', () => {
+    expect(findForbiddenSqlPattern('select pg_get_userbyid, table_to_xml from audit_rows', 'anon')).toBeNull();
+  });
+
+  it('leaves them to the service key and the dashboard', () => {
+    const q = [
+      'select datname from pg_database',
+      'select rolname from pg_roles',
+      'select * from pg_stat_activity',
+      'select pg_get_userbyid(relowner) from pg_class',
+      'select relowner::regrole from pg_class',
+      'select * from pg_stat_statements',
+    ];
+    for (const role of ['service_role', 'owner'] as const) {
+      for (const s of q) expect(findForbiddenSqlPattern(s, role)).toBeNull();
+    }
+  });
+});
