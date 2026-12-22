@@ -54,6 +54,7 @@ session id is issued; every request stands alone. `GET /api/mcp` answers 405.
 | `reset_db_role_password` | `secrets:write` | `ProjectsService.rotateExtraRolePassword`, generated password, in that answer only |
 | `drop_db_role` | `secrets:write` | `ProjectsService.dropExtraRole`; what the role owns goes to the project owner first |
 | `list_auth_users` | `auth:read` | `KeycloakAdminService.listUsers`, at most 100 a page |
+| `get_project_logs` | `logs:read` | `ProjectActivityService.listForProject`, newest first; filters `q`, `kind`, `from`, `to`; `limit` at most 200; no metadata, detail cut to 500 characters |
 
 ### Functions tools
 

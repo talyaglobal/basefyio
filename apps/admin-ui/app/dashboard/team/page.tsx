@@ -10,6 +10,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import { TeamOAuthCompletion } from '@/components/team-oauth-completion';
 import { getDisplayName } from '@/lib/display-name';
+import { CONNECT_GITHUB_ASK_NOTE, canManageIntegrations } from '@/lib/integration-access';
 import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
 import { useActiveTeam, useOrgNoun, orgPath, billingPlansPath } from '../layout';
 import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } from '@/components/organization-chooser';
@@ -320,6 +321,9 @@ function TeamIntegrationsSection({ teamId, canManage, refreshKey }: { teamId: st
                 )}
               </Button>
             ))}
+            {!canManage && (!githubStatus?.connected || githubStatus.expired) && (
+              <p className="text-xs text-muted-foreground">{CONNECT_GITHUB_ASK_NOTE}</p>
+            )}
           </div>
 
           {/* Vercel Card */}
@@ -1383,7 +1387,7 @@ function TeamSettingsContent() {
       {activeTeamId && (
         <TeamIntegrationsSection
           teamId={activeTeamId}
-          canManage={hasPermission('canManageIntegrations')}
+          canManage={canManageIntegrations(currentUserRole, rolePermissions)}
           refreshKey={refreshKey}
         />
       )}
