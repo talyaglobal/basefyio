@@ -2370,6 +2370,8 @@ export interface DataModelTable {
   name: string;
   label: string;
   columns: InferredColumn[];
+  /** The column chosen as primary key; absent: a generated `id`. */
+  primaryKey?: string;
 }
 
 export interface DataModel {
@@ -2438,7 +2440,10 @@ export type MigrationChangeKind =
   | 'drop_table'
   | 'add_column'
   | 'drop_column'
-  | 'alter_column_type';
+  | 'alter_column_type'
+  | 'change_primary_key'
+  | 'add_foreign_key'
+  | 'drop_foreign_key';
 
 export type MigrationSafety = 'safe' | 'review' | 'destructive';
 

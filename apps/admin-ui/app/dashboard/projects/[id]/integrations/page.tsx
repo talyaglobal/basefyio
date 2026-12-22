@@ -6,7 +6,15 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { useActiveTeam } from '@/app/dashboard/layout';
+import { parseJwt, getAccessToken } from '@/lib/auth';
+import {
+  CONNECT_GITHUB_ASK_NOTE,
+  GITHUB_INTEGRATION_ANCHOR,
+  INTEGRATIONS_ANCHOR,
+  RECONNECT_GITHUB_ASK_NOTE,
+  canManageIntegrations,
+} from '@/lib/integration-access';
+import { orgPath, useActiveTeam } from '@/app/dashboard/layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -123,18 +131,35 @@ function timeAgo(dateStr: string) {
   return `${days}d ago`;
 }
 
+/**
+ * Opens the integrations of the project's own organization, at the given section. The project may
+ * belong to another organization than the one picked in the top bar, or none may be picked (#380).
+ */
+function useOpenTeamIntegrations(teamId: string | null) {
+  const router = useRouter();
+  const { teams, features, setViewTeamId } = useActiveTeam();
+  return (anchor: string) => {
+    const team = teams.find((t) => t.id === teamId);
+    if (team) setViewTeamId(team.id);
+    const page = team && features.organizations_ui ? orgPath(team, '/members') : '/dashboard/team';
+    router.push(`${page}#${anchor}`);
+  };
+}
+
 // ── GitHub Card ──────────────────────────────────
 
 function GitHubCard({
   projectId,
   teamId,
   teamGitHub,
+  canManage,
 }: {
   projectId: string;
   teamId: string;
   teamGitHub: TeamGitHubStatus | null;
+  canManage: boolean;
 }) {
-  const router = useRouter();
+  const openTeamIntegrations = useOpenTeamIntegrations(teamId);
   const [status, setStatus] = useState<GitHubIntegration | null>(null);
   const [commits, setCommits] = useState<GitHubCommit[]>([]);
   const [branches, setBranches] = useState<GitHubBranch[]>([]);
@@ -530,18 +555,22 @@ function GitHubCard({
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {tokenExpired
-                    ? 'GitHub rejected the team token. Reconnect GitHub at the team level to link repositories.'
+                    ? 'GitHub rejected the organization connection. It has to be reconnected before repositories can be linked.'
                     : 'Connect GitHub at the team level to link repositories to this project.'}
                 </p>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push('/dashboard/team#integrations')}
-              >
-                <Settings className="h-3.5 w-3.5 mr-1.5" />
-                {tokenExpired ? 'Reconnect GitHub' : 'Connect GitHub in organization settings'}
-              </Button>
+              {canManage ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openTeamIntegrations(GITHUB_INTEGRATION_ANCHOR)}
+                >
+                  <Settings className="h-3.5 w-3.5 mr-1.5" />
+                  {tokenExpired ? 'Reconnect GitHub' : 'Connect GitHub in organization settings'}
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground max-w-xs">{tokenExpired ? RECONNECT_GITHUB_ASK_NOTE : CONNECT_GITHUB_ASK_NOTE}</p>
+              )}
             </div>
           )}
         </div>
@@ -561,7 +590,7 @@ function VercelCard({
   teamId: string;
   teamVercel: TeamVercelStatus | null;
 }) {
-  const router = useRouter();
+  const openTeamIntegrations = useOpenTeamIntegrations(teamId);
   const [status, setStatus] = useState<VercelIntegration | null>(null);
   const [deployments, setDeployments] = useState<VercelDeployment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -899,7 +928,7 @@ function VercelCard({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => router.push('/dashboard/team#integrations')}
+                onClick={() => openTeamIntegrations(INTEGRATIONS_ANCHOR)}
               >
                 <Settings className="h-3.5 w-3.5 mr-1.5" />
                 Connect Vercel in organization settings
@@ -1433,7 +1462,6 @@ function BuildfyioCard({
 
 export default function IntegrationsPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const { activeTeamId } = useActiveTeam();
   // The team connection belongs to the project's own team, which can differ
   // from the team currently selected in the dashboard switcher.
@@ -1442,6 +1470,8 @@ export default function IntegrationsPage() {
   const [teamVercel, setTeamVercel] = useState<TeamVercelStatus | null>(null);
   const [teamBuildfyio, setTeamBuildfyio] = useState<TeamBuildfyioStatus | null>(null);
   const [loadingTeam, setLoadingTeam] = useState(true);
+  // Defaults to true so a failed lookup never hides the button from a manager.
+  const [canManageTeamIntegrations, setCanManageTeamIntegrations] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -1459,6 +1489,7 @@ export default function IntegrationsPage() {
   }, [id, activeTeamId]);
 
   const effectiveTeamId = projectTeamId;
+  const openTeamIntegrations = useOpenTeamIntegrations(effectiveTeamId);
 
   useEffect(() => {
     if (!effectiveTeamId) return;
@@ -1481,6 +1512,21 @@ export default function IntegrationsPage() {
         setTeamBuildfyio({ connected: false });
       })
       .finally(() => setLoadingTeam(false));
+  }, [effectiveTeamId]);
+
+  useEffect(() => {
+    if (!effectiveTeamId) return;
+    let cancelled = false;
+    const userId = parseJwt(getAccessToken() ?? '')?.sub ?? '';
+    Promise.all([api.teams.listMembers(effectiveTeamId), api.teams.getRolePermissions(effectiveTeamId)])
+      .then(([members, perms]) => {
+        const role = members.find((m) => m.id === userId)?.role;
+        if (!cancelled && role) setCanManageTeamIntegrations(canManageIntegrations(role, perms));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [effectiveTeamId]);
 
   return (
@@ -1515,7 +1561,7 @@ export default function IntegrationsPage() {
             variant="ghost"
             size="sm"
             className="h-7 text-xs shrink-0"
-            onClick={() => router.push('/dashboard/team#integrations')}
+            onClick={() => openTeamIntegrations(GITHUB_INTEGRATION_ANCHOR)}
             data-tour="project-integrations-manage"
           >
             <Settings className="h-3 w-3 mr-1" />
@@ -1534,6 +1580,7 @@ export default function IntegrationsPage() {
             projectId={id}
             teamId={effectiveTeamId || ''}
             teamGitHub={teamGitHub}
+            canManage={canManageTeamIntegrations}
           />
           <VercelCard
             projectId={id}

@@ -38,8 +38,44 @@ describe('relations in an edited model', () => {
   it('keeps a link whose columns still exist', () => {
     expect(sanitizeDataModel({ tables: tables(), relations: [rel] } as never).relations).toEqual([rel]);
   });
-  it('drops a link when a column was renamed', () => {
-    expect(sanitizeDataModel({ tables: tables('buyer'), relations: [rel] } as never).relations).toBeUndefined();
+  it('refuses a link to a column that is gone instead of dropping it silently', () => {
+    expect(() => sanitizeDataModel({ tables: tables('buyer'), relations: [rel] } as never)).toThrow(/no column "orders.customer_id"/);
+  });
+  it('accepts the generated id as a target for a uuid column only', () => {
+    const toId = { ...rel, toColumn: 'id' };
+    const dm = (type: string) =>
+      ({ tables: [tables()[0], { name: 'orders', columns: [col('customer_id', type)] }], relations: [toId] }) as never;
+    expect(sanitizeDataModel(dm('uuid')).relations).toEqual([toId]);
+    expect(() => sanitizeDataModel(dm('text'))).toThrow(/types do not match \(text and uuid\)/);
+  });
+  it('refuses two links on one column, a link to itself and a list that is not one', () => {
+    const at = (relations: unknown) => () => sanitizeDataModel({ tables: tables(), relations } as never);
+    expect(at([rel, rel])).toThrow(/more than one link/);
+    expect(at([{ ...rel, toTable: 'orders' }])).toThrow(/cannot link to itself/);
+    expect(at('x')).toThrow(BadRequestException);
+  });
+  it('lets an integer column point at a bigint one', () => {
+    const dm = { tables: [{ name: 'a', columns: [col('k', 'bigint')] }, { name: 'b', columns: [col('a_k', 'integer')] }],
+      relations: [{ fromTable: 'b', fromColumn: 'a_k', toTable: 'a', toColumn: 'k' }] };
+    expect(sanitizeDataModel(dm as never).relations).toHaveLength(1);
+  });
+});
+
+describe('primary key in an edited model (#111)', () => {
+  const one = (primaryKey: unknown, columns: unknown[]) => sanitizeDataModel(model([{ name: 't', primaryKey, columns }])).tables[0];
+  it('keeps the chosen column and makes it required', () => {
+    const t = one('code', [col('code'), col('note')]);
+    expect(t.primaryKey).toBe('code');
+    expect(t.columns.map((c) => c.nullable)).toEqual([false, true]);
+  });
+  it('treats "id" as the generated key unless the table has its own id column', () => {
+    expect(one('id', [col('note')])).not.toHaveProperty('primaryKey');
+    expect(one('id', [col('id', 'integer')]).primaryKey).toBe('id');
+  });
+  it('refuses a missing column, a jsonb column and an own id next to the generated one', () => {
+    expect(() => one('nope', [col('a')])).toThrow(/not a column/);
+    expect(() => one('a', [col('a', 'jsonb')])).toThrow(/cannot be the primary key/);
+    expect(() => one(undefined, [col('id')])).toThrow(/added automatically/);
   });
 });
 
@@ -118,6 +154,34 @@ describe('generate keeps the migration snapshot', () => {
     expect(res.skipped).toBe(1);
     expect(res.pendingChanges).toBe(true);
     expect(updates.at(-1).generatedDataModel.tables).toEqual(generatedBefore.tables);
+  });
+});
+
+describe('generate with keys and links (#111)', () => {
+  it('passes the key on and records only the links that were really added', async () => {
+    const link = (fromColumn: string) => ({ fromTable: 'orders', fromColumn, toTable: 'clients', toColumn: 'code' });
+    const bp = {
+      id: 'b', teamId: 't', projectId: 'p', status: 'APPROVED', generatedDataModel: null,
+      dataModel: {
+        tables: [
+          { name: 'clients', label: 'clients', columns: [col('code')], primaryKey: 'code' },
+          { name: 'orders', label: 'orders', columns: [col('client'), col('payer')] },
+        ],
+        relations: [link('client'), link('payer')],
+      },
+    };
+    const updates: any[] = [];
+    const prisma = {
+      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp) },
+      teamMember: { findUnique: async () => ({ id: 'm' }) },
+    };
+    const createRelationalTable = jest.fn(async () => ({ created: true }));
+    const populateGeneratedTables = jest.fn(async () => ({ inserted: {}, linked: [link('client')], notes: ['Link failed'] }));
+    const svc = new BlueprintService(prisma as never, { createRelationalTable, populateGeneratedTables } as never);
+    const res = await svc.generate('b', undefined, 'u');
+    expect((createRelationalTable.mock.calls as unknown[][]).map((c) => c[4])).toEqual(['code', undefined]);
+    expect(updates.at(-1).generatedDataModel.relations).toEqual([link('client')]);
+    expect(res.pendingChanges).toBe(true);
   });
 });
 

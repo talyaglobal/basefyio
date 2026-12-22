@@ -149,7 +149,7 @@ export const DEFINITIONS: TourDef[] = [
       {
         anchor: 'blueprint-detail-edit',
         title: 'Edit',
-        text: 'Rename tables and columns, or change their types and whether they are required.',
+        text: 'Rename, add or remove columns, change types, and choose the primary key and links.',
         align: 'end',
       },
       {

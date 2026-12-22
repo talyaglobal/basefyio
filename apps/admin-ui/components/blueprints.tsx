@@ -12,12 +12,20 @@ import type {
   BlueprintSummary,
   BlueprintDetail,
   BlueprintSheet,
-  DataModel,
-  DataModelTable,
-  InferredColumn,
   ProjectListItem,
   MigrationRun,
 } from '@/lib/types';
+import {
+  addColumn,
+  editColumn,
+  fromDraft,
+  linkOptions,
+  removeColumn,
+  renameTable,
+  setPrimaryKey,
+  toDraft,
+  type BlueprintDraft,
+} from '@/lib/blueprint-draft';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +41,7 @@ import {
   Database,
   Download,
   Pencil,
+  Plus,
 } from 'lucide-react';
 import { formatDate } from '@/lib/format';
 import { FormSelect } from '@/components/ui/form-select';
@@ -296,7 +305,7 @@ export function BlueprintDetailView({
   const [busy, setBusy] = useState(false);
   const [plan, setPlan] = useState<MigrationRun | null>(null);
   const resyncRef = useRef<HTMLInputElement>(null);
-  const [draft, setDraft] = useState<DataModel | null>(null);
+  const [draft, setDraft] = useState<BlueprintDraft | null>(null);
   const [importData, setImportData] = useState(false);
   const [dataSheets, setDataSheets] = useState<BlueprintSheet[] | null>(null);
   const [rowLimitNote, setRowLimitNote] = useState('');
@@ -405,25 +414,13 @@ export function BlueprintDetailView({
     }
   };
 
-  const editTable = (ti: number, patch: Partial<DataModelTable>) =>
-    setDraft((d) => d && { ...d, tables: d.tables.map((t, i) => (i === ti ? { ...t, ...patch } : t)) });
-
-  const editColumn = (ti: number, ci: number, patch: Partial<InferredColumn>) =>
-    setDraft(
-      (d) =>
-        d && {
-          ...d,
-          tables: d.tables.map((t, i) =>
-            i === ti ? { ...t, columns: t.columns.map((c, j) => (j === ci ? { ...c, ...patch } : c)) } : t,
-          ),
-        },
-    );
+  const edit = (change: (d: BlueprintDraft) => BlueprintDraft) => setDraft((d) => d && change(d));
 
   const saveDraft = async () => {
     if (!draft) return;
     setBusy(true);
     try {
-      await api.blueprints.update(id, { dataModel: draft });
+      await api.blueprints.update(id, { dataModel: fromDraft(draft) });
       setDraft(null);
       setPlan(null);
       toast.success('Data model saved');
@@ -560,7 +557,7 @@ export function BlueprintDetailView({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setDraft(structuredClone(bp.dataModel))}
+                onClick={() => setDraft(toDraft(bp.dataModel))}
                 disabled={busy}
                 data-tour="blueprint-detail-edit"
               >
@@ -578,35 +575,53 @@ export function BlueprintDetailView({
         )}
         {!draft && bp.dataModel.relations && bp.dataModel.relations.length > 0 && (
           <div className="rounded-lg border bg-card p-3 text-xs text-muted-foreground">
-            Links found: {bp.dataModel.relations.map((r) => `${r.fromTable}.${r.fromColumn} → ${r.toTable}.${r.toColumn}`).join(', ')}
+            Links: {bp.dataModel.relations.map((r) => `${r.fromTable}.${r.fromColumn} → ${r.toTable}.${r.toColumn}`).join(', ')}
           </div>
         )}
         {draft
           ? draft.tables.map((t, ti) => (
-              <div key={ti} className="space-y-2 rounded-lg border bg-card p-4" data-tour={ti === 0 ? 'blueprint-detail-table' : undefined}>
-                <div className="flex items-center gap-2">
+              <div key={t.key} className="space-y-2 rounded-lg border bg-card p-4" data-tour={ti === 0 ? 'blueprint-detail-table' : undefined}>
+                <div className="flex flex-wrap items-center gap-2">
                   <Table2 className="h-4 w-4 text-primary" />
                   <Input
                     aria-label="Table name"
                     value={t.name}
                     className="h-8 max-w-xs font-medium"
-                    onChange={(e) => editTable(ti, { name: e.target.value })}
+                    onChange={(e) => edit((d) => renameTable(d, t.key, e.target.value))}
                   />
+                  <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    Primary key
+                    <FormSelect
+                      aria-label={`Primary key of ${t.name}`}
+                      value={t.primaryKey}
+                      className="h-8"
+                      onChange={(e) => edit((d) => setPrimaryKey(d, t.key, e.target.value))}
+                    >
+                      <option value="">id (generated)</option>
+                      {t.columns
+                        .filter((c) => c.type !== 'jsonb' || c.key === t.primaryKey)
+                        .map((c) => (
+                          <option key={c.key} value={c.key}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </FormSelect>
+                  </label>
                 </div>
-                {t.columns.map((c, ci) => (
-                  <div key={ci} className="flex flex-wrap items-center gap-2">
+                {t.columns.map((c) => (
+                  <div key={c.key} className="flex flex-wrap items-center gap-2">
                     <Input
                       aria-label="Column name"
                       value={c.name}
                       className="h-8 w-48"
-                      onChange={(e) => editColumn(ti, ci, { name: e.target.value })}
+                      onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { name: e.target.value }))}
                     />
                     <FormSelect
                       aria-label="Column type"
                       value={c.type}
                       className="h-8"
-                      onChange={(e) => editColumn(ti, ci, { type: e.target.value as InferredColumn['type'] })}
->
+                      onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { type: e.target.value }))}
+                    >
                       {COLUMN_TYPES.map((ty) => (
                         <option key={ty} value={ty}>
                           {ty}
@@ -617,10 +632,34 @@ export function BlueprintDetailView({
                       <input
                         type="checkbox"
                         checked={c.nullable}
-                        onChange={(e) => editColumn(ti, ci, { nullable: e.target.checked })}
+                        disabled={c.key === t.primaryKey}
+                        onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { nullable: e.target.checked }))}
                       />
                       nullable
                     </label>
+                    <FormSelect
+                      aria-label={`Link of ${t.name}.${c.name}`}
+                      value={c.link ?? ''}
+                      className="h-8 max-w-56"
+                      onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { link: e.target.value || undefined }))}
+                    >
+                      <option value="">No link</option>
+                      {linkOptions(draft, c).map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {`→ ${o.label}`}
+                        </option>
+                      ))}
+                    </FormSelect>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Remove column ${c.name}`}
+                      title={t.columns.length === 1 ? 'A table needs at least one column' : 'Remove column'}
+                      disabled={t.columns.length === 1}
+                      onClick={() => edit((d) => removeColumn(d, t.key, c.key))}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                     {c.sampleValues[0] && (
                       <span className="text-xs text-muted-foreground">
                         e.g. {c.sampleValues.slice(0, 2).join(', ')}
@@ -628,6 +667,9 @@ export function BlueprintDetailView({
                     )}
                   </div>
                 ))}
+                <Button variant="outline" size="sm" onClick={() => edit((d) => addColumn(d, t.key))}>
+                  <Plus className="mr-1 h-3.5 w-3.5" /> Add column
+                </Button>
               </div>
             ))
           : bp.dataModel.tables.map((t, ti) => (
@@ -639,10 +681,15 @@ export function BlueprintDetailView({
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
+                  {!t.primaryKey && (
+                    <Badge variant="secondary" className="text-xs font-normal">
+                      id: uuid (primary key, generated)
+                    </Badge>
+                  )}
                   {t.columns.map((c) => (
                     <Badge key={c.name} variant="secondary" className="text-xs font-normal">
                       {c.name}: {c.type}
-                      {c.nullable ? '' : ' (required)'}
+                      {c.name === t.primaryKey ? ' (primary key)' : c.nullable ? '' : ' (required)'}
                     </Badge>
                   ))}
                 </div>
@@ -718,8 +765,8 @@ export function BlueprintDetailView({
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Use “Sync from Excel” to update the model, then plan a migration to apply the diff to the
-            generated tables.
+            Edit the model or use “Sync from Excel”, then plan a migration to apply the difference to the
+            generated tables. A renamed column counts as a removed and a new one, so its values are not kept.
           </p>
 
           {plan && (

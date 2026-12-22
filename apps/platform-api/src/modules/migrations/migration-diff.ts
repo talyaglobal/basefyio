@@ -1,5 +1,12 @@
 import { InferredType } from '../data-import/lib/type-inferrer';
-import { DataModel, DataModelTable } from '../blueprint/blueprint.types';
+import { DataModel, DataModelRelation, DataModelTable } from '../blueprint/blueprint.types';
+import {
+  addForeignKeySql,
+  addPrimaryKeySql,
+  dropForeignKeySql,
+  dropPrimaryKeySql,
+  ensureUniqueSql,
+} from '../projects/relational-ddl';
 
 const PG_TYPE: Record<InferredType, string> = {
   boolean: 'BOOLEAN',
@@ -22,7 +29,10 @@ export type ChangeKind =
   | 'drop_table'
   | 'add_column'
   | 'drop_column'
-  | 'alter_column_type';
+  | 'alter_column_type'
+  | 'change_primary_key'
+  | 'add_foreign_key'
+  | 'drop_foreign_key';
 
 export type Safety = 'safe' | 'review' | 'destructive';
 
@@ -51,6 +61,59 @@ function tableMap(m: DataModel): Map<string, DataModelTable> {
   return new Map((m.tables ?? []).map((t) => [t.name, t]));
 }
 
+const linkKey = (r: DataModelRelation) => `${r.fromTable}.${r.fromColumn} -> ${r.toTable}.${r.toColumn}`;
+
+/**
+ * Foreign keys to remove before and add after the table changes. A link that stays is rebuilt when
+ * the key or a column type under it changes, because Postgres refuses to change those in place.
+ */
+function diffLinks(from: DataModel, to: DataModel) {
+  const fromTables = tableMap(from);
+  const toTables = tableMap(to);
+  const before = new Map((from.relations ?? []).map((r) => [linkKey(r), r]));
+  const after = new Map((to.relations ?? []).map((r) => [linkKey(r), r]));
+  const typeOf = (tables: Map<string, DataModelTable>, table: string, column: string) =>
+    tables.get(table)?.columns.find((c) => c.name === column)?.type;
+  const mustRebuild = (r: DataModelRelation) =>
+    fromTables.get(r.toTable)?.primaryKey !== toTables.get(r.toTable)?.primaryKey ||
+    typeOf(fromTables, r.fromTable, r.fromColumn) !== typeOf(toTables, r.fromTable, r.fromColumn) ||
+    typeOf(fromTables, r.toTable, r.toColumn) !== typeOf(toTables, r.toTable, r.toColumn);
+
+  const changes: MigrationChange[] = [];
+  const drops: string[] = [];
+  const adds: string[] = [];
+  const add = (r: DataModelRelation) => adds.push(ensureUniqueSql(r.toTable, r.toColumn), addForeignKeySql(r));
+  for (const [key, r] of before) {
+    // Dropping a table takes its own links with it.
+    if (!toTables.has(r.fromTable)) continue;
+    if (!after.has(key)) {
+      drops.push(dropForeignKeySql(r));
+      changes.push({
+        kind: 'drop_foreign_key',
+        table: r.fromTable,
+        column: r.fromColumn,
+        detail: `Remove link ${key}`,
+        safety: 'safe',
+      });
+    } else if (mustRebuild(r)) {
+      drops.push(dropForeignKeySql(r));
+      add(r);
+    }
+  }
+  for (const [key, r] of after) {
+    if (before.has(key)) continue;
+    add(r);
+    changes.push({
+      kind: 'add_foreign_key',
+      table: r.fromTable,
+      column: r.fromColumn,
+      detail: `Add link ${key} (existing rows must match, and ${r.toTable}.${r.toColumn} must be unique)`,
+      safety: 'safe',
+    });
+  }
+  return { changes, drops, adds };
+}
+
 /** Compute the schema diff from one data model to another. */
 export function diffDataModels(from: DataModel, to: DataModel): MigrationPlan {
   const fromTables = tableMap(from);
@@ -58,6 +121,10 @@ export function diffDataModels(from: DataModel, to: DataModel): MigrationPlan {
   const changes: MigrationChange[] = [];
   const statements: string[] = [];
   const newTables: DataModelTable[] = [];
+  // Order matters: links go first, then the old keys, then tables and columns, the new keys, the links.
+  const links = diffLinks(from, to);
+  const keyDrops: string[] = [];
+  const keyAdds: string[] = [];
 
   // New tables.
   for (const [name, table] of toTables) {
@@ -91,6 +158,26 @@ export function diffDataModels(from: DataModel, to: DataModel): MigrationPlan {
     if (!fromTable) continue;
     const fromCols = new Map(fromTable.columns.map((c) => [c.name, c]));
     const toCols = new Map(toTable.columns.map((c) => [c.name, c]));
+
+    if (fromTable.primaryKey !== toTable.primaryKey) {
+      keyDrops.push(dropPrimaryKeySql(name, fromTable.primaryKey));
+      // A former key keeps its NOT NULL unless the model says otherwise.
+      if (fromTable.primaryKey && toCols.get(fromTable.primaryKey)?.nullable) {
+        keyDrops.push(`ALTER TABLE "public".${q(name)} ALTER COLUMN ${q(fromTable.primaryKey)} DROP NOT NULL`);
+      }
+      keyAdds.push(addPrimaryKeySql(name, toTable.primaryKey));
+      changes.push({
+        kind: 'change_primary_key',
+        table: name,
+        column: toTable.primaryKey,
+        detail: toTable.primaryKey
+          ? `Make "${toTable.primaryKey}" the primary key of "${name}" (its values must be unique and not empty)${
+              fromTable.primaryKey ? '' : ' and drop the generated "id" column (data loss)'
+            }`
+          : `Add a generated "id" column to "${name}" as its primary key`,
+        safety: fromTable.primaryKey ? 'review' : 'destructive',
+      });
+    }
 
     for (const [col, c] of toCols) {
       if (!fromCols.has(col)) {
@@ -140,9 +227,10 @@ export function diffDataModels(from: DataModel, to: DataModel): MigrationPlan {
     }
   }
 
+  changes.push(...links.changes);
   return {
     changes,
-    statements,
+    statements: [...links.drops, ...keyDrops, ...statements, ...keyAdds, ...links.adds],
     newTables,
     hasDestructive: changes.some((c) => c.safety !== 'safe'),
   };
