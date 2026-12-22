@@ -90,6 +90,7 @@ export class MigrationService {
           table.name,
           columns.map((c) => ({ name: c.name, type: mapType(c.type), nullable: c.nullable })),
           userId,
+          table.primaryKey,
         );
         if (res.created) applied++;
       }

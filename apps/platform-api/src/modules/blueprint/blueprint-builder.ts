@@ -13,6 +13,7 @@ import {
   DataModelRelation,
   DataModelTable,
 } from './blueprint.types';
+import { SYSTEM_KEY } from '../projects/relational-ddl';
 
 /** Keyword → domain heuristics applied to sheet/table names. */
 const DOMAIN_KEYWORDS: Record<Exclude<BlueprintDomain, 'generic'>, string[]> = {
@@ -30,7 +31,7 @@ const DOMAIN_KPIS: Record<BlueprintDomain, string[]> = {
   generic: ['Total records', 'Recently added'],
 };
 
-/** Added automatically to every generated table (see createRelationalTable). */
+/** Added automatically to every generated table; `id` only while no other primary key is chosen. */
 export const RESERVED_COLUMNS = new Set(['id', 'created_at', 'updated_at']);
 
 /** Build the inferred DataModel from raw sheets (reuses data-import inference). */
@@ -93,6 +94,58 @@ export function detectRelations(tables: DataModelTable[]): DataModelRelation[] {
     }
   }
   return relations;
+}
+
+/**
+ * The logical type of a column a link can use, or undefined when the table has no such column.
+ * The generated `id` is a real target too, although it is not listed among the columns.
+ */
+export function linkColumnType(table: DataModelTable | undefined, column: string): string | undefined {
+  if (!table) return undefined;
+  if (column === SYSTEM_KEY && !table.primaryKey) return 'uuid';
+  return table.columns.find((c) => c.name === column)?.type;
+}
+
+/** Postgres can compare the two sides of the link; jsonb is no key. */
+export function linkTypesFit(from: string, to: string): boolean {
+  const whole = (t: string) => t === 'integer' || t === 'bigint';
+  return from !== 'jsonb' && (from === to || (whole(from) && whole(to)));
+}
+
+/**
+ * A re-read file knows nothing about the keys and links set by hand: keep them while their columns
+ * are still in the file. Links between columns the model already had stay as they were (a removed
+ * one does not come back); a new column brings the link detected for it.
+ */
+export function carryOverKeys(previous: DataModel, next: DataModel): DataModel {
+  const before = new Map(previous.tables.map((t) => [t.name, t]));
+  const tables = next.tables.map((t) => {
+    const old = before.get(t.name);
+    const key = old?.columns.find((c) => c.name === old.primaryKey);
+    if (!key) return t;
+    // The key may have been renamed by hand (source_id -> id); the file still has its own header.
+    const same =
+      t.columns.find((c) => c.name === key.name) ?? t.columns.find((c) => c.originalName === key.originalName);
+    if (!same || same.type === 'jsonb') return t;
+    return {
+      ...t,
+      primaryKey: key.name,
+      columns: t.columns.map((c) => (c === same ? { ...c, name: key.name, nullable: false } : c)),
+    };
+  });
+  const find = (name: string) => tables.find((t) => t.name === name);
+  const fits = (r: DataModelRelation) => {
+    const from = linkColumnType(find(r.fromTable), r.fromColumn);
+    const to = linkColumnType(find(r.toTable), r.toColumn);
+    return !!from && !!to && linkTypesFit(from, to);
+  };
+  const known = (table: string, column: string) => !!linkColumnType(before.get(table), column);
+  const relations = [
+    ...(previous.relations ?? []),
+    ...detectRelations(tables).filter((r) => !known(r.fromTable, r.fromColumn) || !known(r.toTable, r.toColumn)),
+  ].filter(fits);
+  const { relations: _detected, ...rest } = next;
+  return { ...rest, tables, ...(relations.length ? { relations } : {}) };
 }
 
 export function detectDomain(dataModel: DataModel): BlueprintDomain {

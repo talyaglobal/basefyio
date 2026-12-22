@@ -42,6 +42,6 @@ export function collectionsOn(dbUrl: string): CollectionService {
     dbPassword: decodeURIComponent(u.password),
     dbName: u.pathname.slice(1),
   };
-  const prisma = { project: { findFirst: async () => project } } as any;
+  const prisma = { project: { findFirst: async () => project }, teamMember: { findUnique: async () => ({ id: 'm' }) } } as any;
   return new CollectionService(prisma, {} as any, { publishChange: () => undefined } as any);
 }
