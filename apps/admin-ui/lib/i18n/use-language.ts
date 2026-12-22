@@ -9,7 +9,12 @@ import { EnabledLocalesContext } from '@/components/i18n-provider';
 import { api } from '@/lib/api';
 import { hasSession } from '@/lib/auth';
 import type { UserProfile } from '@/lib/types';
-import { localeSyncAction } from '@/lib/i18n/profile-sync';
+import {
+  clearPendingLocale,
+  localeSyncAction,
+  rememberPendingLocale,
+  takePendingLocale,
+} from '@/lib/i18n/profile-sync';
 
 /** The language's own name, from the registry: never write one in this app. */
 export const nativeName = (code: string) => getLocale(code)?.nativeName ?? code;
@@ -40,7 +45,11 @@ export function useLanguage() {
     async (code: AnyLocaleCode) => {
       writeLocaleCookie(code);
       if (code !== locale) startTransition(() => router.refresh());
-      if (!hasSession() || !isLocale(code)) return;
+      // Signed out: remember it, so that the language saved on the account does not undo it after sign-in.
+      if (!hasSession()) return rememberPendingLocale(code);
+      // Signed in: this choice is newer than anything pending.
+      clearPendingLocale();
+      if (!isLocale(code)) return;
       settled = true;
       try {
         await api.auth.updateProfile({ locale: code });
@@ -66,13 +75,14 @@ export function useLocaleProfileSync(profile: UserProfile | null) {
     const action = localeSyncAction({
       profileLocale: profile.locale,
       cookieLocale: parseLocaleCookie(document.cookie),
+      pendingLocale: takePendingLocale(),
       enabled,
     });
-    if (action.type === 'write-cookie') {
-      writeLocaleCookie(action.locale);
-      if (action.locale !== locale) router.refresh();
-    } else if (action.type === 'save-profile') {
-      // In the background: the next page load tries again.
+    if (action.type === 'none') return;
+    writeLocaleCookie(action.locale);
+    if (action.locale !== locale) router.refresh();
+    if (action.type === 'save-profile') {
+      // In the background. After a failure the next page load follows whatever the account holds.
       api.auth.updateProfile({ locale: action.locale }).catch(() => {});
     }
   }, [profile, enabled, locale, router]);

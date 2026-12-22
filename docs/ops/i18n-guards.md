@@ -135,6 +135,7 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 - **Nonce**: an inline script needs the request's CSP nonce (`NONCE_HEADER`), or the browser blocks it.
 - **Hint cookie**: the server never deletes or expires `bf_tz_locale`; it is the loop guard of the time zone script. `bf_locale` holds explicit choices only, so a detected language is never written to it or to the profile.
 - **Font constants**: `Inter`, `Manrope` and `SourceCodePro` in `app/layout.tsx` keep their names, and `.bf-scope` stays on `<html>` (`packages/ui/scripts/check-fonts.mjs`).
+- **Saved language**: after sign-in the account's saved language wins over the cookie, except when the language was chosen in this tab while signed out (`bf_locale_pending` in `sessionStorage`): that choice wins and is saved. The rules and the no-loop invariant are in `lib/i18n/profile-sync.ts`.
 - **Native names**: language names come from the registry (`nativeName()` in `lib/i18n/use-language.ts`), never from a literal, and the list is rendered only while its menu is open. A name on screen downloads the font of its script.
 
 ## Website
