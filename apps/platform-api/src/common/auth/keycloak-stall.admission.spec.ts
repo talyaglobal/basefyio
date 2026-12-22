@@ -166,12 +166,14 @@ describe('API under a Keycloak stall (admission gate enforced)', () => {
   }
 
   it('300 concurrent auth requests: REST keeps answering, auth fails fast with 503, in flight stays bounded', async () => {
-    // Opened in groups of 10, 5 ms apart: the local listen backlog (128 on macOS) would otherwise
-    // refuse part of 300 simultaneous connects. All 300 are in flight together either way (each
-    // one waits up to the 3 s timeout).
+    // Opened in groups of 10, the next one once the server has accepted the last: on a busy machine the
+    // local listen backlog (128 on macOS) would otherwise refuse part of 300 simultaneous connects. All 300
+    // are in flight together either way (each one waits up to the 3 s timeout).
+    let accepted = 0;
+    app.getHttpServer().on('connection', () => accepted++);
     const auth: Array<ReturnType<typeof call>> = [];
     for (let i = 0; i < 300; i++) {
-      if (i > 0 && i % 10 === 0) await new Promise((r) => setTimeout(r, 5));
+      while (i % 10 === 0 && accepted < i) await new Promise((r) => setTimeout(r, 1));
       auth.push(call('POST', '/rest/v1/auth/refresh', `p-auth-${i}`));
     }
 

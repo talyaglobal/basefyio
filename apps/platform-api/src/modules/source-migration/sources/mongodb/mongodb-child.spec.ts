@@ -151,8 +151,9 @@ describe('the child process', () => {
         expect(err).toBeInstanceOf(SourceError);
         expect(err.message).toBe(SOURCE_SENT_TOO_MUCH);
         expect(isOverLimit(err)).toBe(true);
-        // The server got to send more than the ceiling; none of it reached this process.
-        expect(flood.sent()).toBeGreaterThan(limit / 2);
+        // The server got to send a lot; none of it reached this process. How much depends on timing: the ceiling
+        // is on memory, which also holds the child itself and copies of the reply.
+        expect(flood.sent()).toBeGreaterThan(limit / 4);
         expect(process.memoryUsage().rss - before).toBeLessThan(150 * 1024 * 1024);
         // The other session (its own child) still answers.
         await expect(other.reader.command({ buildInfo: 1 })).resolves.toEqual(expect.objectContaining({ version: expect.any(String) }));
