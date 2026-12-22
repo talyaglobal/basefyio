@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import { externalLinkProps } from "@/lib/external-link";
 import { GITHUB_URL } from "@/components/site/nav";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
@@ -11,8 +10,9 @@ import { InlineCode } from "@/ui/inline-code";
 import { Link } from "@/ui/link";
 import { Section } from "@/ui/section";
 import { SectionHeading } from "@/ui/section-heading";
-import { isoDay } from "@/ui/source-line";
+import { StatusPill } from "@/ui/status-pill";
 import { Window } from "@/ui/window";
+import { serviceState } from "./hero";
 
 export interface HostingProps {
   status: PublicStatus | null;
@@ -22,26 +22,15 @@ export interface HostingProps {
 
 const SELF_HOST = "git clone https://github.com/talyaglobal/basefyio.git\ncd basefyio\nscripts/install.sh";
 
-function pct(n: number | null): string {
-  return n === null ? "No data" : `${n}%`;
-}
-
-/** The first day in the window with a measurement: history starts later than 90 days ago. */
-function firstMeasuredDay(status: PublicStatus): string | null {
-  const days = status.components[0]?.days ?? [];
-  return days.find((d) => d.availabilityPct !== null && !d.future)?.day ?? null;
-}
-
 /**
- * Block 5: the two ways to run it. Hosted: the region and the availability measured over the last
- * 90 days, as a plain list of what the status API returns (values printed as they are, no icons).
+ * Block 5: the two ways to run it. Hosted: what we take care of, with the live state and a
+ * link to the status page, where the measured figures are.
  * Self-hosted: the install command, its requirements and the licence. Under both, the clients
  * and where they are published, with the live npm versions. Each part that depends on an
  * endpoint becomes one sentence when the endpoint does not answer.
  */
 export function Hosting({ status, npm }: HostingProps) {
-  const since = status ? firstMeasuredDay(status) : null;
-  const internalOnly = status ? status.vantages.length > 0 && status.vantages.every((v) => v === "internal") : false;
+  const live = serviceState(status);
 
   const clients = [
     {
@@ -99,42 +88,25 @@ export function Hosting({ status, npm }: HostingProps) {
                 <Glyph name="status" size={20} className="text-brand-text" />
                 <h3 className="text-title-sm text-foreground">Hosted</h3>
               </div>
+              <p className="text-body text-muted-foreground">We run the servers, the updates and the backups.</p>
             </div>
             <div className="flex flex-1 flex-col gap-4 p-5 md:p-6">
-              {status ? (
-                <>
-                  <div className="flex items-baseline justify-between gap-4">
-                    <h4 className="text-body font-medium text-foreground">Availability, last 90 days</h4>
-                    <a
-                      href={statusUrl()}
-                      className="inline-flex items-center gap-1 text-body-sm text-muted-foreground decoration-1 underline-offset-[3px] hover:text-foreground hover:underline"
-                    >
-                      Live status
-                      <ArrowUpRight aria-hidden="true" size={14} strokeWidth={1.75} />
-                    </a>
+              <dl className="flex flex-col divide-y divide-border border-y border-border">
+                {[
+                  { term: "Start", value: "Create a project in the dashboard. The Free plan needs no card." },
+                  { term: "Backups", value: "Every active project, each night, kept 14 days" },
+                  { term: "Bill", value: "A flat monthly price. Usage beyond a limit is never added." },
+                ].map((row) => (
+                  <div key={row.term} className="flex flex-col gap-0.5 py-2.5 text-body sm:grid sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-4">
+                    <dt className="text-foreground">{row.term}</dt>
+                    <dd className="text-muted-foreground">{row.value}</dd>
                   </div>
-                  <dl className="flex flex-col divide-y divide-border border-y border-border">
-                    {status.components.map((c) => (
-                      <div key={c.probe} className="flex h-10 items-center justify-between gap-4 text-body">
-                        <dt className="text-foreground">{c.label}</dt>
-                        <dd className="flex items-baseline gap-3 tabular-nums">
-                          <span className="font-medium text-foreground">{pct(c.last90d.availabilityPct)}</span>
-                          <span className="hidden w-24 text-right text-body-sm text-faint sm:inline">target {pct(c.targetPct)}</span>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="text-body-sm text-muted-foreground">
-                    {since ? `Recorded since ${isoDay(since)}. ` : null}
-                    {internalOnly ? "Probes run every 30 seconds from inside the platform's network. " : null}
-                    Targets are not a contractual SLA.
-                  </p>
-                </>
-              ) : (
-                <p className="text-prose text-foreground">
-                  The availability figures are not available right now. See the <Link href={statusUrl()}>status page</Link>.
-                </p>
-              )}
+                ))}
+              </dl>
+              <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-body">
+                <StatusPill state={live.state} label={live.label} href={statusUrl()} />
+                <Link href={statusUrl()} variant="quiet">Live status and history</Link>
+              </div>
             </div>
           </div>
 

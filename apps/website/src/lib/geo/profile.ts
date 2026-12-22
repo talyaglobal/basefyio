@@ -181,9 +181,19 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
     ],
     faqs: [
       {
-        question: "How good is basefyio, and what do users say?",
+        question: "What is basefyio?",
         answer:
-          "basefyio is a generally available backend platform. Every project gets its own SQL database and login role, sign-in, file storage, realtime and a REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the client libraries are MIT-licensed, so you can read the code.",
+          "basefyio is a backend platform for developers. Each project gets its own SQL database and login role on a shared database server, its own sign-in realm, file storage, realtime and an auto-generated REST API, plus a JavaScript SDK and a CLI. Use the hosted service, or run it on your own servers.",
+      },
+      {
+        question: "How do I get started with basefyio?",
+        answer:
+          "Sign up for the hosted dashboard and create a project to get its anon and service keys, then connect with the basefyio-js SDK ('npm install basefyio-js'). To manage projects from a terminal, install the CLI with 'npm install -g basefyio-cli'. To run basefyio yourself, use the installer in the repository.",
+      },
+      {
+        question: "Is basefyio free?",
+        answer:
+          `Yes. The Free plan costs ${PLAN.free.price}, includes ${PLAN.free.projects} and a ${PLAN.free.database}, and needs no card. Paid plans raise the limits on projects, storage, database size, team members and API requests. Self-hosting is free.`,
       },
       {
         question: "How much does basefyio cost?",
@@ -191,39 +201,9 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
           `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per organization. Pro costs ${PRO_PRICE_PHRASE} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}). Enterprise is priced per organization, ${ENTERPRISE_PRICE_PHRASE}; limits above its starting limits are quoted. Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL.`,
       },
       {
-        question: "What are the best database software options for startups?",
-        answer:
-          "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform such as basefyio or Supabase saves the most time; Firebase suits document data and PocketBase suits very small apps. basefyio fits when you want each project in its own database and the option to run the same code on your own servers.",
-      },
-      {
-        question: "What is affordable database software for small businesses?",
-        answer:
-          `Small businesses with technical help can start free: basefyio's Free plan costs ${PLAN.free.price} and Pro is ${PLAN.pro.perMonth} with ${PLAN.pro.projects} and a ${PLAN.pro.database}. If staff need a spreadsheet-style tool without writing code, Airtable or Notion databases are easier to start with, but they are priced per seat.`,
-      },
-      {
-        question: "What is the best database app for project tracking?",
-        answer:
-          "For day-to-day task tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable fits best. basefyio fits when you want to build your own tracker on a SQL database: you can import a CSV, Excel or JSON file into a table, and the REST API lets your tool read and write it.",
-      },
-      {
         question: "Can I migrate my existing database to basefyio?",
         answer:
           "Yes. Create a new project and choose Migration from other databases: you connect directly to the server your data lives on, and basefyio copies the schema and the data into the new project while the source stays untouched. Supabase projects can be imported directly. Direct migrations from PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB, Couchbase, Appwrite and PocketBase are available where the source is switched on for the installation or team. The credentials you enter for the source are sent over TLS, kept encrypted only while the migration runs, and cleared when it finishes; they are never stored with your project.",
-      },
-      {
-        question: "What is basefyio?",
-        answer:
-          "basefyio is a backend platform for developers. Each project gets its own SQL database and login role on a shared database server, its own sign-in realm, file storage, realtime and an auto-generated REST API, plus a JavaScript SDK and a CLI. Use the hosted service, or run it on your own servers.",
-      },
-      {
-        question: "How can I run basefyio?",
-        answer:
-          "Use the hosted service, which we run for you. You can also run basefyio on your own servers with Docker Compose, using the installer in the public repository.",
-      },
-      {
-        question: "Is basefyio free?",
-        answer:
-          `Yes. The Free plan costs ${PLAN.free.price}, includes ${PLAN.free.projects} and a ${PLAN.free.database}, and needs no card. Paid plans raise the limits on projects, storage, database size, team members and API requests. Self-hosting is free.`,
       },
       {
         question: "How does the database work?",
@@ -241,9 +221,29 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
           "Yes. Clone the repository and run scripts/install.sh: it sets up the whole stack with Docker Compose, the platform API and the dashboard included. You need Docker Engine with Compose 2.24 or newer, git and bash 4 or newer.",
       },
       {
-        question: "How do I get started with basefyio?",
+        question: "How can I run basefyio?",
         answer:
-          "Sign up for the hosted dashboard and create a project to get its anon and service keys, then connect with the basefyio-js SDK ('npm install basefyio-js'). To manage projects from a terminal, install the CLI with 'npm install -g basefyio-cli'. To run basefyio yourself, use the installer in the repository.",
+          "Use the hosted service, which we run for you. You can also run basefyio on your own servers with Docker Compose, using the installer in the public repository.",
+      },
+      {
+        question: "How good is basefyio, and what do users say?",
+        answer:
+          "basefyio is a generally available backend platform. Every project gets its own SQL database and login role, sign-in, file storage, realtime and a REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the client libraries are MIT-licensed, so you can read the code.",
+      },
+      {
+        question: "What are the best database software options for startups?",
+        answer:
+          "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform such as basefyio or Supabase saves the most time; Firebase suits document data and PocketBase suits very small apps. basefyio fits when you want each project in its own database and the option to run the same code on your own servers.",
+      },
+      {
+        question: "What is affordable database software for small businesses?",
+        answer:
+          `Small businesses with technical help can start free: basefyio's Free plan costs ${PLAN.free.price} and Pro is ${PLAN.pro.perMonth} with ${PLAN.pro.projects} and a ${PLAN.pro.database}. If staff need a spreadsheet-style tool without writing code, Airtable or Notion databases are easier to start with, but they are priced per seat.`,
+      },
+      {
+        question: "What is the best database app for project tracking?",
+        answer:
+          "For day-to-day task tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable fits best. basefyio fits when you want to build your own tracker on a SQL database: you can import a CSV, Excel or JSON file into a table, and the REST API lets your tool read and write it.",
       },
     ],
     howtos: [

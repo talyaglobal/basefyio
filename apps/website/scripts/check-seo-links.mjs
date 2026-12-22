@@ -126,6 +126,9 @@ for (const [file, base] of Object.entries(registries)) {
   }
 }
 
+// Guides link out as [label, href] pairs, so only their slugs are read here.
+for (const e of readRegistry("guides.ts")) valid.add(`/guides/${e.slug}`);
+
 // `related` must point at a real sibling term, never at itself.
 for (const [file, entries] of Object.entries(entriesByFile)) {
   const slugs = new Set(entries.map((e) => e.slug));

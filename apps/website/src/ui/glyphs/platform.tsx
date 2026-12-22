@@ -53,6 +53,12 @@ export const PLATFORM_GLYPHS = {
       <path d={`${arc(RT[0], RT[1], 6, -RT_SPAN, RT_SPAN)}${arc(RT[0], RT[1], 11.5, -RT_SPAN, RT_SPAN)}`} />
     </>
   ),
+  functions: (
+    <>
+      <circle {...TONE} cx="12" cy="12" r="8.5" />
+      <path d="M8.5 6.5 4 12l4.5 5.5M15.5 6.5 20 12l-4.5 5.5M13.5 8.5l-3 7" />
+    </>
+  ),
   documents: (
     <>
       <rect {...TONE} x="9" y="7.5" width="6.5" height="3.5" rx="1.5" />

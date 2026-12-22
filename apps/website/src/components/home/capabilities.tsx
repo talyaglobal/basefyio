@@ -14,6 +14,7 @@ import {
   DatabaseSnippet,
   DocumentSnippet,
   FlowSnippet,
+  FunctionSnippet,
   RealtimeSnippet,
   StorageSnippet,
   VectorSnippet,
@@ -50,6 +51,12 @@ const CAPABILITIES: Capability[] = [
     worthKnowing: "Each OAuth provider and passkeys are switched on per project.",
     docs: "/docs/auth",
   }, // auth.methods-list, auth.oauth-providers, auth.passkeys, auth.mfa
+  {
+    name: "Functions",
+    does: "Your own TypeScript on the server: webhooks, scheduled jobs, triggers and calls that need a secret key.",
+    worthKnowing: "Being opened project by project. Included on every plan, up to its limits.",
+    docs: "/docs/functions",
+  }, // content/docs/functions.mdx
   {
     name: "Storage",
     does: "Public and private buckets, signed URLs, image transformations, resumable uploads.",
@@ -88,8 +95,8 @@ const CAPABILITIES: Capability[] = [
   }, // backups.auto, backup.restore-self-service, backups.trash
 ];
 
-/** abs.edge-functions, abs.graphql-cron, auth (no SAML), auth (no SMS codes). */
-const NOT_INCLUDED = "Edge functions, GraphQL, database cron, SAML single sign-on, SMS sign-in codes.";
+/** abs.graphql-cron, auth (no SAML), auth (no SMS codes). */
+const NOT_INCLUDED = "GraphQL, database cron, SAML single sign-on, SMS sign-in codes.";
 
 
 const byName = (name: string) => {
@@ -137,12 +144,21 @@ export async function Capabilities() {
       artefact: <AuthSnippet />,
     },
     {
+      name: "Functions",
+      glyph: "functions",
+      text: `${byName("Functions").does} Being opened project by project.`,
+      docs: byName("Functions").docs,
+      span: "lg:col-span-7",
+      art: "min-h-[17rem]",
+      artefact: await FunctionSnippet(),
+    },
+    {
       name: "Storage",
       glyph: "storage",
       text: byName("Storage").does,
       docs: byName("Storage").docs,
-      span: "lg:col-span-4",
-      art: "min-h-[15rem]",
+      span: "lg:col-span-5",
+      art: "min-h-[17rem]",
       artefact: await StorageSnippet(),
     },
     {
@@ -164,11 +180,20 @@ export async function Capabilities() {
       artefact: await DocumentSnippet(),
     },
     {
+      name: "Backups",
+      glyph: "backups",
+      text: byName("Backups").does,
+      docs: byName("Backups").docs,
+      span: "lg:col-span-4",
+      art: "min-h-[15rem]",
+      artefact: <BackupSnippet />,
+    },
+    {
       name: "AI and vectors",
       glyph: "vectors",
       text: byName("AI and vectors").does,
       docs: byName("AI and vectors").docs,
-      span: "lg:col-span-5",
+      span: "lg:col-span-7",
       art: "min-h-[14rem]",
       artefact: <VectorSnippet />,
     },
@@ -177,18 +202,9 @@ export async function Capabilities() {
       glyph: "flows",
       text: byName("Flows").does,
       docs: byName("Flows").docs,
-      span: "lg:col-span-4",
+      span: "lg:col-span-5",
       art: "min-h-[14rem]",
       artefact: <FlowSnippet />,
-    },
-    {
-      name: "Backups",
-      glyph: "backups",
-      text: byName("Backups").does,
-      docs: byName("Backups").docs,
-      span: "lg:col-span-3",
-      art: "min-h-[14rem]",
-      artefact: <BackupSnippet />,
     },
   ];
 
@@ -205,7 +221,7 @@ export async function Capabilities() {
           id="included-title"
           layout="split"
           title="One project, every part of a backend"
-          lead="The parts of a project, what each one does, and where its docs are. The limits of each part are in the table below the cells."
+          lead="Use the parts you need, from one dashboard, one SDK and one set of keys."
         />
 
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">

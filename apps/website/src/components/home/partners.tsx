@@ -37,7 +37,7 @@ function Group({ hidden }: { hidden?: boolean }) {
   );
 }
 
-/** A quiet grey strip of the other products, between the hero text and the product window. */
+/** A quiet grey strip of the other products, under the product window. */
 export function Partners() {
   return (
     <Container className="mt-10 md:mt-14">

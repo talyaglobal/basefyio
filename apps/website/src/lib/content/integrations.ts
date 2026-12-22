@@ -48,7 +48,7 @@ export const INTEGRATIONS: Integration[] = [
     setup: `// lib/basefyio.ts
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: process.env.NEXT_PUBLIC_BASEFYIO_PROJECT_ID!,
   apiKey: process.env.NEXT_PUBLIC_BASEFYIO_ANON_KEY!,
 });`,
@@ -107,7 +107,7 @@ export default async function Posts() {
     setup: `// src/basefyio.ts
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: import.meta.env.VITE_BASEFYIO_PROJECT_ID,
   apiKey: import.meta.env.VITE_BASEFYIO_ANON_KEY,
 });`,
@@ -165,7 +165,7 @@ export function Posts() {
     setup: `// src/basefyio.ts
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: import.meta.env.VITE_BASEFYIO_PROJECT_ID,
   apiKey: import.meta.env.VITE_BASEFYIO_ANON_KEY,
 });`,
@@ -226,7 +226,7 @@ export function usePosts() {
 import { createClient } from "basefyio-js";
 import { PUBLIC_BASEFYIO_PROJECT_ID, PUBLIC_BASEFYIO_ANON_KEY } from "$env/static/public";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: PUBLIC_BASEFYIO_PROJECT_ID,
   apiKey: PUBLIC_BASEFYIO_ANON_KEY,
 });`,
@@ -281,7 +281,7 @@ export async function load() {
     setup: `// basefyio.ts
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: process.env.EXPO_PUBLIC_BASEFYIO_PROJECT_ID!,
   apiKey: process.env.EXPO_PUBLIC_BASEFYIO_ANON_KEY!,
 });`,
@@ -337,7 +337,7 @@ const { data } = await bf
     setup: `// basefyio.js
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: process.env.BASEFYIO_PROJECT_ID,
   apiKey: process.env.BASEFYIO_SERVICE_KEY, // server-only
 });`,
@@ -394,7 +394,7 @@ const { data: stats } = await bf.sql(
     setup: `// src/lib/basefyio.ts
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: import.meta.env.PUBLIC_BASEFYIO_PROJECT_ID,
   apiKey: import.meta.env.PUBLIC_BASEFYIO_ANON_KEY,
 });`,
@@ -448,7 +448,7 @@ const { data: posts } = await bf.from("posts").select("id, title");
     setup: `// app/basefyio.server.ts
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: process.env.BASEFYIO_PROJECT_ID!,
   apiKey: process.env.BASEFYIO_ANON_KEY!,
 });`,
@@ -510,7 +510,7 @@ export default function Posts() {
 import { createClient } from "basefyio-js";
 
 const config = useRuntimeConfig();
-export const bf =createClient({
+export const bf = createClient({
   projectId: config.public.basefyioProjectId,
   apiKey: config.public.basefyioAnonKey,
 });`,
@@ -632,7 +632,7 @@ export class PostsComponent {
     setup: `// src/basefyio.ts
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: import.meta.env.VITE_BASEFYIO_PROJECT_ID,
   apiKey: import.meta.env.VITE_BASEFYIO_ANON_KEY,
 });`,
@@ -690,7 +690,7 @@ export function Posts() {
     setup: `// basefyio.js
 import { createClient } from "basefyio-js";
 
-export const bf =createClient({
+export const bf = createClient({
   projectId: process.env.BASEFYIO_PROJECT_ID,
   apiKey: process.env.BASEFYIO_SERVICE_KEY, // server-only
 });`,
