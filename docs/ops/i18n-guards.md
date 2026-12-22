@@ -6,7 +6,7 @@ Automated checks that keep the interface translatable. English is the source lan
 
 | Command | What it does | CI job |
 | --- | --- | --- |
-| `node scripts/i18n-lint.mjs` | Counts hardcoded user-visible text. The number only goes down. | Admin UI — typecheck |
+| `node scripts/i18n-lint.mjs` | Counts hardcoded user-visible text. In an armed bucket the number only goes down. | Admin UI — typecheck |
 | `node scripts/i18n-verify.mjs --structure-only` | Compares every translation with the English catalog. | Design guards |
 | `node packages/i18n/scripts/build-zones.mjs --check-locales` | The time zone table matches its inputs. | Design guards |
 | `node scripts/i18n/pseudo.mjs` | Builds the `en-XA` pseudo-locale from the English catalogs. | not run |
@@ -21,9 +21,10 @@ It reports, in `apps/admin-ui/{app,components,lib,contexts}` and `apps/website/s
 
 - `jsx-text`: text between tags.
 - `jsx-expression`: strings an expression in JSX can evaluate to (`{busy ? 'Saving…' : 'Save'}`). Conditions and call arguments are not results.
-- `attribute`: `placeholder`, `title`, `aria-label`, `alt`, `label`, `description`, `text`, `message`, `heading`.
+- `attribute`: `aria-label`, `alt` and the text fields: `label`, `title`, `description`, `placeholder`, `text`, `message`, `heading`, `confirmText`, `confirmLabel`, `cancelText`, `cancelLabel`, `summary`, `desc`, `hint`, `caption`, `note`, `tooltip`, `helperText`, `emptyText`, `subtitle`.
 - `toast`: the first argument of `toast(...)` and `toast.*(...)`.
-- `field`: object fields named `label`, `title`, `description`, `placeholder`, `text`, `message`, `heading`.
+- `setter`: the first argument of a call named `set…Error`, `set…Message` or `set…Notice` (`setError`, `setFormMessage`), fallbacks and both sides of a condition included. Lone lower-case words are not counted: `form.setError('email', …)` names a field.
+- `field`: object fields with one of the text field names above.
 
 It skips tests, code elements (`<code>`, `<pre>`, `<kbd>`), class names, ids, URLs, SQL and shell samples, strings made only of never-translate terms (the `error` list of `packages/i18n/glossary.json`), and everything inside `t(...)`, `t.rich(...)` or a function made by `useTranslations` / `getTranslations`.
 
@@ -33,23 +34,34 @@ A language is switched on for a surface only when its buckets are at zero.
 
 | Bucket | Files |
 | --- | --- |
-| `site` | `apps/website/src`, without `/design` (internal) and `/kvkk` (a Turkish document) |
+| `site-content` | `apps/website/src/lib/content`: the English source of the marketing content, exported to the catalogs later |
+| `site-legal` | the pages `privacy`, `terms`, `subprocessors` and `careers/privacy`, the regional privacy components (`components/regional-privacy*.tsx`) and `lib/subprocessors.ts` |
+| `site` | the rest of `apps/website/src` (the cookie consent banner included), without `/design` (internal) and `/kvkk` (a Turkish document) |
 | `app-auth` | login, signup, password flows, `cli-authorize`, `unsubscribe`, the auth shell |
 | `app-console` | `app/console`, `app/dashboard/admin`, `components/console`, `lib/decks`, components only the console imports |
 | `app-lib` | the rest of `lib`, and `contexts` |
 | `app-dashboard` | everything else in the dashboard |
 
-`lib/tours/definitions` (the deliberate source of the tours) and the `%5Fmd` preview are not scanned. Globs live in `scripts/i18n-lint.config.mjs`.
+`lib/tours/definitions` (the deliberate source of the tours) and the `%5Fmd` preview are not scanned. Globs live in `scripts/i18n-lint.config.mjs`; the first bucket that matches a file owns it.
 
 ### The ratchet
 
-`scripts/i18n-lint.baseline.json` holds one count per file. The run fails when a bucket total rises, and also when any file differs from the baseline, so the baseline follows every drop. Text may move between files of one bucket. After moving text into a catalog:
+`scripts/i18n-lint.baseline.json` holds one count per file. What a difference from it means depends on whether the bucket is armed (`ARMED` in `scripts/i18n-lint.config.mjs`):
+
+| Bucket | Total rises | A file differs from the baseline |
+| --- | --- | --- |
+| armed | the run fails | the run fails, so the baseline follows every drop |
+| not armed | warning | warning |
+
+`ARMED` starts empty: until there is a translation mechanism, new interface text on other branches must not fail CI. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
+
+Text may move between files of one bucket. After moving text into a catalog:
 
 ```
 node scripts/i18n-lint.mjs --update-baseline
 ```
 
-It refuses to raise a bucket. `--force-raise <bucket>` does it on purpose; give the reason in the commit message. Once a folder is at zero, add its glob to `STRICT_PATHS`. After a merge conflict in the baseline, take either side and run the command again.
+It refuses to raise an armed bucket (with `--strict`, any bucket). `--force-raise <bucket>` does it on purpose; give the reason in the commit message. Once a folder is at zero, add its glob to `STRICT_PATHS`. After a merge conflict in the baseline, take either side and run the command again.
 
 `--list` prints the strings, `--files` the count per file, `--bucket <name>` and `--path <glob>` narrow the run, `--json` prints everything.
 
@@ -65,7 +77,7 @@ The reason after `--` is mandatory.
 
 ### Limits
 
-It favours precision, so zero does not prove that nothing is left. It does not see text in other fields and attributes (`confirmText`, `summary`, `desc`, `hint`, `caption`, `note`), in `setError('…')`, in `throw new Error('…')`, or strings returned from functions. Lone lower-case words in fields and attributes are taken for ids. The `en-XA` pseudo-locale shows those on screen.
+It favours precision, so zero does not prove that nothing is left. It does not see text in fields and attributes outside the list above, in `throw new Error('…')`, in other calls, or strings returned from functions. Lone lower-case words in fields and attributes are taken for ids. The `en-XA` pseudo-locale shows those on screen.
 
 ## Catalogs: `i18n-verify`
 

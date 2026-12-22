@@ -34,6 +34,18 @@ export const EXCLUDE = [
  * bucket with a matching glob owns the file, so the order matters.
  */
 export const BUCKETS = {
+  // The English source of the marketing content; it is exported to the catalogs later.
+  'site-content': ['apps/website/src/lib/content/**'],
+  // Legal pages and notices. The cookie consent banner is interface chrome and stays in `site`.
+  'site-legal': [
+    'apps/website/src/app/privacy/**',
+    'apps/website/src/app/terms/**',
+    'apps/website/src/app/subprocessors/**',
+    'apps/website/src/app/careers/privacy/**',
+    'apps/website/src/components/regional-privacy*.tsx',
+    // The rows of the subprocessors page.
+    'apps/website/src/lib/subprocessors.ts',
+  ],
   site: ['apps/website/src/**'],
   'app-auth': [
     'apps/admin-ui/app/login/**',
@@ -62,14 +74,27 @@ export const BUCKETS = {
   'app-dashboard': ['apps/admin-ui/app/**', 'apps/admin-ui/components/**'],
 };
 
+/**
+ * Buckets whose ratchet fails the run. An unarmed bucket is counted and reported, and an increase or
+ * a stale baseline only warns. Arm a bucket in the same change that starts extracting its text.
+ * `--strict` arms every bucket for one run.
+ */
+export const ARMED = [];
+
 /** Zero tolerance, no baseline. Add a glob here once its text has moved into the catalogs. */
 export const STRICT_PATHS = [];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
-export const TEXT_FIELDS = ['label', 'title', 'description', 'placeholder', 'text', 'message', 'heading'];
+export const TEXT_FIELDS = [
+  'label', 'title', 'description', 'placeholder', 'text', 'message', 'heading',
+  'confirmText', 'confirmLabel', 'cancelText', 'cancelLabel', 'summary', 'desc', 'hint', 'caption', 'note', 'tooltip', 'helperText', 'emptyText', 'subtitle',
+];
 
 /** Text only as JSX attributes. */
 export const TEXT_ATTRIBUTES = ['aria-label', 'alt'];
+
+/** State setters whose first argument is shown to the user: setError, setFormMessage, setNotice. */
+export const TEXT_SETTERS = /^set(?:[A-Z]\w*)?(?:Error|Message|Notice)$/;
 
 /** Elements and components whose text is code. */
 export const CODE_ELEMENTS = /^(?:code|pre|kbd|samp|style|script|Code|InlineCode|CodeBlock|CodeWindow|CodeSnippet|Kbd|Pre)$/;

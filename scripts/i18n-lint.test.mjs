@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as config from './i18n-lint.config.mjs';
-import { scanText, bucketOf, bucketTotals, compareToBaseline, countFiles, main, nextBaseline, strictViolations } from './i18n-lint.mjs';
+import { scanText, bucketOf, armedBuckets, bucketTotals, compareToBaseline, countFiles, main, nextBaseline, strictViolations } from './i18n-lint.mjs';
 
 const DASH = 'apps/admin-ui/components/example.tsx';
 const scan = (src, file = DASH, cfg = config) => scanText(file, src, cfg);
@@ -52,6 +52,21 @@ test('object fields', () => {
   none("const a = { text: 'text-red-500 font-medium', label: 'orders', title: 'camelCase', message: 'snake_case', heading: 'NULL' };");
 });
 
+test('dialog and help text fields, as attributes and object fields', () => {
+  for (const name of ['confirmText', 'confirmLabel', 'cancelText', 'cancelLabel', 'summary', 'desc', 'hint', 'caption', 'note', 'tooltip', 'helperText', 'emptyText', 'subtitle']) {
+    assert.deepEqual(texts(jsx(`<Field ${name}="Shown to people" />`)), ['attribute:Shown to people'], name);
+    assert.deepEqual(texts(`const a = { ${name}: 'Shown to people' };`), ['field:Shown to people'], name);
+  }
+});
+
+test('error, message and notice setters', () => {
+  assert.deepEqual(
+    texts("setError('Name is required'); setMessage('Saved'); setFormNotice(`Sent to ${x}`); setLoadError(e instanceof Error ? e.message : 'Could not load'); form.setError('Try again');"),
+    ['setter:Name is required', 'setter:Saved', 'setter:Sent to 0', 'setter:Could not load', 'setter:Try again'],
+  );
+  none("setError(null); setError(''); form.setError('email', { type: 'manual' }); setErrors('Not one'); setName('Some name'); resetError('Not one'); setError(t('Some key')); throw new Error('Not counted here');");
+});
+
 test('code is skipped', () => {
   none(jsx('<div><code>npm run build it</code><pre>Some code here</pre><kbd>Enter key</kbd></div>'));
   none("const a = { text: 'SELECT id FROM users', description: 'GET /api/things', title: 'curl -X get it', message: '{\"a\": \"some value\"}', placeholder: 'x => x.a b' };");
@@ -79,7 +94,12 @@ test('opt-outs need a reason and must be real comments', () => {
 
 test('buckets and exclusions', () => {
   const cases = {
-    'apps/website/src/ui/a.tsx': 'site', 'apps/website/src/app/design/page.tsx': null, 'apps/website/src/app/kvkk/page.tsx': null,
+    'apps/website/src/ui/a.tsx': 'site', 'apps/website/src/components/cookie-consent.tsx': 'site', 'apps/website/src/app/careers/page.tsx': 'site',
+    'apps/website/src/lib/content/blog.ts': 'site-content', 'apps/website/src/lib/content/plan-facts.ts': 'site-content',
+    'apps/website/src/app/privacy/page.tsx': 'site-legal', 'apps/website/src/app/terms/page.tsx': 'site-legal', 'apps/website/src/app/subprocessors/page.tsx': 'site-legal',
+    'apps/website/src/app/careers/privacy/page.tsx': 'site-legal', 'apps/website/src/components/regional-privacy.tsx': 'site-legal',
+    'apps/website/src/components/regional-privacy-link.tsx': 'site-legal', 'apps/website/src/lib/subprocessors.ts': 'site-legal',
+    'apps/website/src/app/design/page.tsx': null, 'apps/website/src/app/kvkk/page.tsx': null,
     'apps/admin-ui/app/login/page.tsx': 'app-auth', 'apps/admin-ui/components/auth-shell.tsx': 'app-auth',
     'apps/admin-ui/app/console/page.tsx': 'app-console', 'apps/admin-ui/app/dashboard/admin/page.tsx': 'app-console',
     'apps/admin-ui/components/console/x.tsx': 'app-console', 'apps/admin-ui/lib/decks/product.ts': 'app-console',
@@ -93,6 +113,7 @@ test('buckets and exclusions', () => {
 const A = 'apps/admin-ui/components/a.tsx';
 const B = 'apps/admin-ui/components/b.tsx';
 const L = 'apps/admin-ui/lib/c.ts';
+const armedAll = { ...config, ARMED: Object.keys(config.BUCKETS) };
 
 test('ratchet: totals only go down, moves inside a bucket are allowed but need a new baseline', () => {
   const base = { files: { [A]: 3, [L]: 1 } };
@@ -102,10 +123,11 @@ test('ratchet: totals only go down, moves inside a bucket are allowed but need a
   assert.deepEqual(moved.changed.map((c) => c.file), [A, B]);
   // A drop in one bucket does not pay for a rise in another.
   assert.deepEqual(compareToBaseline({ [A]: 1, [L]: 2 }, base).raised.map((r) => r.bucket), ['app-lib']);
-  assert.equal(nextBaseline({ [A]: 4, [L]: 1 }, base).refused[0].bucket, 'app-dashboard');
-  assert.equal(nextBaseline({ [A]: 4, [L]: 1 }, base).baseline, base);
-  assert.deepEqual(nextBaseline({ [A]: 4 }, base, ['app-dashboard']).baseline.files, { [A]: 4 });
-  assert.deepEqual(bucketTotals({ [A]: 2, [B]: 1, [L]: 5 }), { site: 0, 'app-auth': 0, 'app-console': 0, 'app-lib': 5, 'app-dashboard': 3 });
+  assert.equal(nextBaseline({ [A]: 4, [L]: 1 }, base, [], armedAll).refused[0].bucket, 'app-dashboard');
+  assert.equal(nextBaseline({ [A]: 4, [L]: 1 }, base, [], armedAll).baseline, base);
+  assert.deepEqual(nextBaseline({ [A]: 4 }, base).baseline.files, { [A]: 4 }, 'an unarmed bucket may rise');
+  assert.deepEqual(nextBaseline({ [A]: 4 }, base, ['app-dashboard'], armedAll).baseline.files, { [A]: 4 });
+  assert.deepEqual(bucketTotals({ [A]: 2, [B]: 1, [L]: 5 }), { 'site-content': 0, 'site-legal': 0, site: 0, 'app-auth': 0, 'app-console': 0, 'app-lib': 5, 'app-dashboard': 3 });
 });
 
 test('strict paths have no baseline', () => {
@@ -115,29 +137,77 @@ test('strict paths have no baseline', () => {
   assert.deepEqual(countFiles(hits, strict), {});
 });
 
-test('command line: create, pass, fail on a rise, fail on a stale baseline, refuse, force', (t) => {
+test('ARMED: empty by default, --strict arms everything, a typo is refused', () => {
+  assert.deepEqual(config.ARMED.filter((b) => !config.BUCKETS[b]), []);
+  assert.deepEqual([...armedBuckets({ ...config, ARMED: [] })], []);
+  assert.deepEqual([...armedBuckets({ ...config, ARMED: [] }, true)], Object.keys(config.BUCKETS));
+  assert.throws(() => armedBuckets({ ...config, ARMED: ['app-dashbord'] }), /unknown bucket in ARMED/);
+});
+
+/** A throwaway repository whose one file holds the given titles. */
+function fixture(t, cfg) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-lint-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const out = [];
-  const run = (...argv) => main(argv, { root, log: (s) => out.push(s), err: (s) => out.push(s) });
-  const write = (...titles) => {
-    fs.mkdirSync(path.join(root, path.dirname(A)), { recursive: true });
-    fs.writeFileSync(path.join(root, A), titles.map((x, i) => `export const a${i} = { title: '${x}' };`).join('\n'));
+  return {
+    out,
+    run: (...argv) => main(argv, { root, config: cfg, log: (s) => out.push(s), err: (s) => out.push(s) }),
+    write: (...titles) => {
+      fs.mkdirSync(path.join(root, path.dirname(A)), { recursive: true });
+      fs.writeFileSync(path.join(root, A), titles.map((x, i) => `export const a${i} = { title: '${x}' };`).join('\n'));
+    },
   };
+}
+
+for (const [mode, cfg, flags] of [
+  ['armed bucket', { ...config, ARMED: ['app-dashboard'] }, []],
+  ['--strict', { ...config, ARMED: [] }, ['--strict']],
+]) {
+  test(`command line, ${mode}: create, pass, fail on a rise, fail on a stale baseline, refuse, force`, (t) => {
+    const { out, write, run: cli } = fixture(t, cfg);
+    const run = (...argv) => cli(...flags, ...argv);
+    write('First title', 'Second title');
+    assert.equal(run(), 1, 'no baseline');
+    assert.equal(run('--update-baseline'), 0);
+    assert.equal(run(), 0);
+    write('First title', 'Second title', 'Third title');
+    assert.equal(run(), 1);
+    assert.ok(out.join('\n').includes(`${A}: 3 > 2`));
+    assert.equal(run('--update-baseline'), 1, 'refused');
+    assert.equal(run('--update-baseline', '--force-raise', 'app-dashboard'), 0);
+    write('First title');
+    assert.equal(run(), 1, 'stale');
+    assert.equal(run('--update-baseline'), 0);
+    assert.equal(run('--json'), 0);
+    assert.equal(JSON.parse(out.at(-1)).buckets.find((b) => b.bucket === 'app-dashboard').count, 1);
+    assert.equal(run('--update-baseline', '--path', A), 1);
+    assert.equal(run('--bucket', 'nope'), 1);
+  });
+}
+
+test('command line, unarmed bucket: a rise and a stale baseline only warn', (t) => {
+  const { out, write, run } = fixture(t, { ...config, ARMED: ['app-lib'] });
   write('First title', 'Second title');
-  assert.equal(run(), 1, 'no baseline');
+  assert.equal(run(), 1, 'no baseline still fails');
   assert.equal(run('--update-baseline'), 0);
-  assert.equal(run(), 0);
   write('First title', 'Second title', 'Third title');
-  assert.equal(run(), 1);
+  out.length = 0;
+  assert.equal(run(), 0);
+  assert.match(out.join('\n'), /WARNING[^\n]*more hardcoded text/);
   assert.ok(out.join('\n').includes(`${A}: 3 > 2`));
-  assert.equal(run('--update-baseline'), 1, 'refused');
-  assert.equal(run('--update-baseline', '--force-raise', 'app-dashboard'), 0);
+  assert.match(out.join('\n'), /app-dashboard\s+3\s+2\s+\+1/);
   write('First title');
-  assert.equal(run(), 1, 'stale');
-  assert.equal(run('--update-baseline'), 0);
-  assert.equal(run('--json'), 0);
-  assert.equal(JSON.parse(out.at(-1)).buckets.find((b) => b.bucket === 'app-dashboard').count, 1);
-  assert.equal(run('--update-baseline', '--path', A), 1);
-  assert.equal(run('--bucket', 'nope'), 1);
+  out.length = 0;
+  assert.equal(run(), 0);
+  assert.match(out.join('\n'), /WARNING[^\n]*out of date/);
+  assert.equal(run('--strict'), 1);
+  write('First title', 'Second title', 'Third title');
+  assert.equal(run('--update-baseline'), 0, 'may rise without --force-raise');
+  assert.equal(run('--strict'), 0);
+});
+
+test('command line: an unknown name in ARMED fails the run', (t) => {
+  const { out, run } = fixture(t, { ...config, ARMED: ['nope'] });
+  assert.equal(run(), 1);
+  assert.match(out.join('\n'), /unknown bucket in ARMED/);
 });

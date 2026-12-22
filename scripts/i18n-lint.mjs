@@ -2,10 +2,11 @@
 // i18n-lint: counts hardcoded user-visible English text in the dashboard and the website.
 // Node 20+. It needs the `typescript` package of apps/admin-ui or apps/website (npm ci there first):
 // JSX text cannot be told from generics and comparisons reliably without a parser.
-//   node scripts/i18n-lint.mjs [--json] [--files] [--list] [--bucket <name>] [--path <glob>]
+//   node scripts/i18n-lint.mjs [--strict] [--json] [--files] [--list] [--bucket <name>] [--path <glob>]
 //   node scripts/i18n-lint.mjs --update-baseline [--force-raise <bucket>]...
-// A ratchet against scripts/i18n-lint.baseline.json: the numbers only go down. STRICT_PATHS in
-// scripts/i18n-lint.config.mjs have zero tolerance. See docs/ops/i18n-guards.md.
+// A ratchet against scripts/i18n-lint.baseline.json: in the buckets listed in ARMED in
+// scripts/i18n-lint.config.mjs (all of them with --strict) the numbers only go down; the others only
+// warn. STRICT_PATHS in the same file have zero tolerance. See docs/ops/i18n-guards.md.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +18,7 @@ import { globToRegExp } from './design-lint.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
 
-export const KINDS = ['jsx-text', 'jsx-expression', 'attribute', 'toast', 'field'];
+export const KINDS = ['jsx-text', 'jsx-expression', 'attribute', 'toast', 'setter', 'field'];
 
 let tsModule;
 function loadTypescript() {
@@ -151,6 +152,7 @@ export function scanText(file, source, config = defaultConfig) {
     ts.isPropertyAccessExpression(callee)
       ? ts.isIdentifier(callee.expression) && translators.has(callee.expression.text) && ['rich', 'markup', 'raw'].includes(callee.name.text)
       : ts.isIdentifier(callee) && translators.has(callee.text);
+  const calleeName = (callee) => (ts.isPropertyAccessExpression(callee) ? callee.name.text : ts.isIdentifier(callee) ? callee.text : '');
   const fieldName = (name) => (ts.isIdentifier(name) || ts.isStringLiteral(name) ? name.text : null);
 
   const visit = (node, inCode) => {
@@ -160,6 +162,8 @@ export function scanText(file, source, config = defaultConfig) {
     if (ts.isCallExpression(node)) {
       if (isTranslation(node.expression)) return;
       if (rootName(node.expression) === 'toast' && node.arguments.length) results(node.arguments[0], (n, text) => add('toast', n, text, true));
+      // Not loose: form.setError('email', …) names a field.
+      else if (config.TEXT_SETTERS.test(calleeName(node.expression))) results(node.arguments[0], (n, text) => add('setter', n, text, false));
     } else if (ts.isJsxElement(node)) {
       code = inCode || config.CODE_ELEMENTS.test(node.openingElement.tagName.getText(sf));
     } else if (ts.isJsxText(node)) {
@@ -264,16 +268,23 @@ export function compareToBaseline(files, baseline, config = defaultConfig) {
   return { rows, raised: rows.filter((r) => r.delta > 0), changed };
 }
 
-/** The next baseline, or a refusal: a bucket total never rises unless it is in `forceRaise`. */
-export function nextBaseline(files, previous, forceRaise = [], config = defaultConfig) {
-  const refused = previous ? compareToBaseline(files, previous, config).raised.filter((r) => !forceRaise.includes(r.bucket)) : [];
+/** The buckets whose ratchet fails the run: ARMED, or every bucket with `strict`. */
+export function armedBuckets(config = defaultConfig, strict = false) {
+  const unknown = config.ARMED.filter((b) => !config.BUCKETS[b]);
+  if (unknown.length) throw new Error(`unknown bucket in ARMED: ${unknown.join(', ')}`);
+  return new Set(strict ? Object.keys(config.BUCKETS) : config.ARMED);
+}
+
+/** The next baseline, or a refusal: an armed bucket total never rises unless it is in `forceRaise`. */
+export function nextBaseline(files, previous, forceRaise = [], config = defaultConfig, armed = armedBuckets(config)) {
+  const refused = previous ? compareToBaseline(files, previous, config).raised.filter((r) => armed.has(r.bucket) && !forceRaise.includes(r.bucket)) : [];
   return { baseline: refused.length ? previous : { version: 1, files }, refused };
 }
 
 // ---------- CLI ----------
 
 function parseArgs(argv, config) {
-  const args = { json: false, list: false, files: false, update: false, bucket: null, path: null, forceRaise: [] };
+  const args = { json: false, list: false, files: false, update: false, bucket: null, path: null, forceRaise: [], strict: false };
   const value = (i, name) => {
     if (argv[i] === undefined) throw new Error(`${name} needs a value`);
     return argv[i];
@@ -282,6 +293,7 @@ function parseArgs(argv, config) {
     const a = argv[i];
     if (a === '--json') args.json = true;
     else if (a === '--list') args.list = true;
+    else if (a === '--strict') args.strict = true;
     else if (a === '--files') args.files = true;
     else if (a === '--update-baseline') args.update = true;
     else if (a === '--bucket') args.bucket = value(++i, a);
@@ -298,9 +310,11 @@ function parseArgs(argv, config) {
 export function main(argv = process.argv.slice(2), { root = REPO, config = defaultConfig, log = console.log, err = console.error } = {}) {
   let args;
   let all;
+  let armed;
   try {
     args = parseArgs(argv, config);
     if (args.update && (args.path || args.bucket)) throw new Error('--update-baseline needs a full run; drop --path and --bucket');
+    armed = armedBuckets(config, args.strict);
     all = scanTree({ root, config, pathGlob: args.path });
   } catch (e) {
     err(`i18n-lint: ${e.message}`);
@@ -311,9 +325,12 @@ export function main(argv = process.argv.slice(2), { root = REPO, config = defau
   const files = countFiles(all, config);
 
   if (args.update) {
-    const { baseline, refused } = nextBaseline(files, previous, args.forceRaise, config);
+    const { baseline, refused } = nextBaseline(files, previous, args.forceRaise, config, armed);
     for (const r of refused) err(`i18n-lint: refused to raise ${r.bucket} from ${r.baseline} to ${r.count}; move the text into the catalog, or pass --force-raise ${r.bucket}.`);
     if (refused.length) return 1;
+    for (const r of previous ? compareToBaseline(files, previous, config).raised : []) {
+      if (!armed.has(r.bucket)) err(`i18n-lint: warning: ${r.bucket} is not armed; its baseline goes up from ${r.baseline} to ${r.count}.`);
+    }
     fs.mkdirSync(path.dirname(baselinePath), { recursive: true });
     fs.writeFileSync(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
     log(`i18n-lint: baseline written: ${config.BASELINE_FILE}`);
@@ -323,12 +340,15 @@ export function main(argv = process.argv.slice(2), { root = REPO, config = defau
   const inScope = (r) => !args.bucket || r.bucket === args.bucket;
   const cmp = compareToBaseline(files, previous, config);
   // A --path run sees part of the tree, so its counts cannot be compared.
-  const rows = cmp.rows.filter(inScope);
+  const rows = cmp.rows.filter(inScope).map((r) => ({ ...r, armed: armed.has(r.bucket) }));
   const raised = args.path ? [] : cmp.raised.filter(inScope);
   const changed = args.path ? [] : cmp.changed.filter(inScope);
   const violations = all.filter((v) => inScope({ bucket: bucketOf(v.file, config) }));
   const strict = strictViolations(violations, config);
-  const failed = !previous || strict.length > 0 || raised.length > 0 || changed.length > 0;
+  // Only armed buckets fail the run; what happens in the others is a warning.
+  const failing = { raised: raised.filter((r) => armed.has(r.bucket)), changed: changed.filter((r) => armed.has(r.bucket)) };
+  const warning = { raised: raised.filter((r) => !armed.has(r.bucket)), changed: changed.filter((r) => !armed.has(r.bucket)) };
+  const failed = !previous || strict.length > 0 || failing.raised.length > 0 || failing.changed.length > 0;
   const kinds = Object.fromEntries(KINDS.map((k) => [k, violations.filter((v) => v.kind === k).length]));
 
   if (args.json) {
@@ -337,7 +357,7 @@ export function main(argv = process.argv.slice(2), { root = REPO, config = defau
   }
 
   log('i18n-lint: hardcoded text (count, baseline, delta)');
-  for (const r of rows) log(`  ${r.bucket.padEnd(16)} ${String(r.count).padStart(6)} ${String(r.baseline).padStart(6)} ${String(r.delta > 0 ? `+${r.delta}` : r.delta).padStart(6)}`);
+  for (const r of rows) log(`  ${r.bucket.padEnd(16)} ${String(r.count).padStart(6)} ${String(r.baseline).padStart(6)} ${String(r.delta > 0 ? `+${r.delta}` : r.delta).padStart(6)}${r.armed ? '  armed' : ''}`);
   log(`  by kind: ${KINDS.map((k) => `${k} ${kinds[k]}`).join(', ')}`);
   if (args.files) for (const [f, n] of Object.entries(files)) if (inScope({ bucket: bucketOf(f, config) })) log(`  ${String(n).padStart(5)}  ${f}`);
   if (args.list) for (const v of violations) log(`  ${v.file}:${v.line}  ${v.kind}  ${v.text}`);
@@ -347,17 +367,26 @@ export function main(argv = process.argv.slice(2), { root = REPO, config = defau
     err(`\nZero tolerance (${strict.length}):`);
     for (const v of strict) err(`  ${v.file}:${v.line}  ${v.kind}  ${v.text}`);
   }
-  if (previous && raised.length) {
-    err('\nMore hardcoded text than the baseline allows:');
-    for (const r of raised) err(`  ${r.bucket}: ${r.count} > ${r.baseline}`);
-    for (const c of changed.filter((x) => x.count > x.baseline && raised.some((r) => r.bucket === x.bucket))) {
+  const listRises = (part) => {
+    for (const r of part.raised) err(`  ${r.bucket}: ${r.count} > ${r.baseline}`);
+    for (const c of part.changed.filter((x) => x.count > x.baseline && part.raised.some((r) => r.bucket === x.bucket))) {
       err(`  ${c.file}: ${c.count} > ${c.baseline}`);
     }
+  };
+  if (previous && failing.raised.length) {
+    err('\nMore hardcoded text than the baseline allows:');
+    listRises(failing);
     err('See the strings with --path <file> --list. Move them into the catalog, or opt out with "i18n-lint-disable-line -- <reason>".');
-  } else if (previous && changed.length) {
-    err(`\nThe baseline is out of date for ${changed.length} file(s); it must follow every drop and move, or it leaves room for new text:`);
-    for (const c of changed.slice(0, 20)) err(`  ${c.file}: ${c.count}, baseline ${c.baseline}`);
+  } else if (previous && failing.changed.length) {
+    err(`\nThe baseline is out of date for ${failing.changed.length} file(s); it must follow every drop and move, or it leaves room for new text:`);
+    for (const c of failing.changed.slice(0, 20)) err(`  ${c.file}: ${c.count}, baseline ${c.baseline}`);
     err('Run "node scripts/i18n-lint.mjs --update-baseline" and commit the baseline.');
+  }
+  if (previous && warning.raised.length) {
+    err('\nWARNING (not failing, bucket not armed): more hardcoded text than the baseline records:');
+    listRises(warning);
+  } else if (previous && warning.changed.length) {
+    err(`\nWARNING (not failing, bucket not armed): the baseline is out of date for ${warning.changed.length} file(s).`);
   }
   if (args.path) log('(--path given: no comparison with the baseline; strict paths still apply.)');
   if (!failed) log('i18n-lint: ok');

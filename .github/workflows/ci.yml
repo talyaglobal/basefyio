@@ -232,7 +232,7 @@ jobs:
         run: node --test scripts/check-tours.test.mjs
       # Hardcoded user-visible text (docs/ops/i18n-guards.md). It parses JSX with this app's typescript
       # package, so it runs here and not in the "Design guards" job, which installs nothing.
-      - name: i18n lint (hardcoded text only goes down)
+      - name: i18n lint (hardcoded text; only armed buckets fail)
         run: node ../../scripts/i18n-lint.mjs
       - name: i18n lint tests
         run: node --test ../../scripts/i18n-lint.test.mjs
