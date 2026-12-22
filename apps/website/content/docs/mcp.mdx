@@ -60,6 +60,24 @@ For example a `.mcp.json` at the root of your project. The `${BASEFYIO_MCP_TOKEN
 }
 ```
 
+### Clients that start a local command
+
+Some clients, such as Claude Desktop, start an MCP server as a command and cannot send a header. For them the npm package `basefyio-mcp` passes messages between the client and the hosted server (Node.js 18.17 or newer):
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+This file holds the token itself, so keep it out of version control. On a self-hosted installation also set `BASEFYIO_MCP_URL` to `https://<your API host>/api/mcp`.
+
 ## Tools and the permission each needs
 
 A tool appears in the agent's tool list only when the token holds its permission, and the permission is checked again on every call.
