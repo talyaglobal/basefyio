@@ -1,6 +1,6 @@
 # Design guards
 
-Automated checks that keep the old visual patterns out of the code. They run in `.github/workflows/ci.yml` on every push and pull request. The design lint, the token checks and the evidence redaction tests run in the `Design guards` job, from the repository root, with no install. The guided tours check and its tests run in the `Admin UI — typecheck` job, because the check transpiles the tour files with the dashboard's `typescript` package.
+Automated checks that keep the old visual patterns out of the code. They run in `.github/workflows/ci.yml` on every push and pull request. The design lint, the token and font checks and the evidence redaction tests run in the `Design guards` job, from the repository root, with no install. The guided tours check and its tests run in the `Admin UI — typecheck` job, because the check transpiles the tour files with the dashboard's `typescript` package.
 
 The checks for hardcoded text and translations are described in [i18n-guards.md](i18n-guards.md).
 
@@ -12,6 +12,7 @@ The checks for hardcoded text and translations are described in [i18n-guards.md]
 | `node --test scripts/design-lint.test.mjs` | The linter's own tests (one match and one near miss per rule, plus the ratchet logic). |
 | `node packages/ui/scripts/check-contrast.mjs` | Every text/ground pair of the design tokens against its WCAG minimum, in both themes. |
 | `node packages/ui/scripts/build-tokens.mjs --check` | The generated token files match `packages/ui/tokens.json`. |
+| `node packages/ui/scripts/check-fonts.mjs` | The shipped fonts hold every letter of the supported languages, and the extra subsets do not load on English pages. |
 | `node apps/admin-ui/scripts/check-tours.js` | Every anchor a guided-tour step targets exists in `app/` or `components/` (also part of the dashboard prebuild). Anchors that survive only inside a comment do not count. Tests: `node --test apps/admin-ui/scripts/check-tours.test.mjs`. |
 
 ## Lint rules

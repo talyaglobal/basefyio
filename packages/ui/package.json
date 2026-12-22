@@ -20,6 +20,7 @@
     "./tokens-scoped.css": "./tokens-scoped.css",
     "./base.css": "./base.css",
     "./fonts.css": "./fonts.css",
+    "./fonts-i18n.css": "./fonts-i18n.css",
     "./tailwind-preset": {
       "types": "./tailwind-preset.d.ts",
       "default": "./tailwind-preset.cjs"
@@ -33,7 +34,7 @@
   },
   "scripts": {
     "build:tokens": "node scripts/build-tokens.mjs",
-    "check": "node scripts/build-tokens.mjs --check && node scripts/check-contrast.mjs"
+    "check": "node scripts/build-tokens.mjs --check && node scripts/check-contrast.mjs && node scripts/check-fonts.mjs"
   },
   "repository": {
     "type": "git",
