@@ -120,7 +120,14 @@ const fakeCollection = {
   },
   updateMany: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
     record('updateMany', { filter, update });
-    return { modifiedCount: 0 };
+    const hit = store.filter((d) => matches(d, filter));
+    const set = (update.$set ?? {}) as Record<string, unknown>;
+    for (const d of hit) {
+      for (const [path, value] of Object.entries(set)) {
+        if (path.startsWith('envelope.')) d.envelope[path.slice(9)] = value;
+      }
+    }
+    return { modifiedCount: Object.keys(set).length ? hit.length : 0 };
   },
   aggregate: (pipeline: Record<string, unknown>[]) => {
     record('aggregate', pipeline);
@@ -247,6 +254,27 @@ describe('MongoDataEngine contract', () => {
     const f = calls.deleteOne![2] as Record<string, unknown>;
     expect(f['envelope.projectId']).toBe('p1');
     expect(f['envelope.entity']).toBe('orders');
+  });
+
+  it('renameEntity moves every record of the entity (soft-deleted too) inside its project only', async () => {
+    const orders = engine.collection('p1', 'orders');
+    const a = await orders.insert({ x: 1 });
+    const b = await orders.insert({ x: 2 });
+    await orders.delete(b._id);
+    const sameNameOtherProject = await engine.collection('p2', 'orders').insert({ x: 3 });
+    const otherEntity = await engine.collection('p1', 'invoices').insert({ y: 4 });
+
+    expect(await engine.renameEntity!('p1', 'orders', 'purchases')).toBe(2);
+
+    const moved = await engine.collection('p1', 'purchases').get(a._id);
+    expect(moved?._entity).toBe('purchases');
+    expect(moved?.x).toBe(1);
+    expect(await engine.collection('p1', 'orders').get(a._id)).toBeNull();
+    expect(store.find((d) => d._id === b._id)?.envelope.entity).toBe('purchases');
+    expect(store.find((d) => d._id === sameNameOtherProject._id)?.envelope.entity).toBe('orders');
+    expect(store.find((d) => d._id === otherEntity._id)?.envelope.entity).toBe('invoices');
+    // a repeat finds nothing left to move
+    expect(await engine.renameEntity!('p1', 'orders', 'purchases')).toBe(0);
   });
 
   it('restore brings a soft-deleted document back and bumps its version (#173)', async () => {

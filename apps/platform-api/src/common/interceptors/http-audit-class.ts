@@ -69,6 +69,8 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
   { method: 'POST', match: (p) => p[0] === 'admin' && p[1] === 'careers' && p[2] === 'postings' && p[4] === 'publish', event: 'careers.posting.published', severity: 'MEDIUM', resourceType: 'job_posting' },
   // Data Engine: a hard delete of one document (`?purge=true`), vector included. `/v1/projects/:id/data/:entity/:docId`.
   { method: 'DELETE', match: (p, q) => p[0] === 'v1' && p[1] === 'projects' && p[3] === 'data' && p.length === 6 && q.get('purge') === 'true', event: 'data.document.purged', severity: 'HIGH', resourceType: 'data_document' },
+  // Data Engine: renaming an entity changes the API path of its documents. `/v1/projects/:id/entities/:entity/rename`.
+  { method: 'POST', match: (p) => p[0] === 'v1' && p[1] === 'projects' && p[3] === 'entities' && p.length === 6 && p[5] === 'rename', event: 'data.entity.renamed', severity: 'MEDIUM', resourceType: 'data_entity' },
 ];
 
 export function classifyHttpAudit(input: {

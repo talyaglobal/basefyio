@@ -439,5 +439,28 @@ export function providerContractSuite(
         expect(scores).toEqual([...scores].sort((a, b) => b - a));
       });
     });
+
+    // ── Rename entity ────────────────────────────────────
+
+    describe('renameEntity', () => {
+      it('moves the entity\'s documents, soft-deleted ones included, and leaves other entities and projects alone', async () => {
+        if (!engine.renameEntity) return; // optional capability
+        const from = engine.collection(PROJECT_A, 'rn_from');
+        const kept = await from.insert({ n: 1 }, { userId: USER_ID });
+        const gone = await from.insert({ n: 2 }, { userId: USER_ID });
+        await from.delete(gone._id, { userId: USER_ID });
+        const otherProject = await engine.collection(PROJECT_B, 'rn_from').insert({ n: 3 }, { userId: USER_ID });
+
+        expect(await engine.renameEntity(PROJECT_A, 'rn_from', 'rn_to')).toBe(2);
+
+        const to = engine.collection(PROJECT_A, 'rn_to');
+        const moved = await to.get(kept._id);
+        expect(moved?._entity).toBe('rn_to');
+        expect(moved?.n).toBe(1);
+        expect(await from.get(kept._id)).toBeNull();
+        expect(await engine.collection(PROJECT_B, 'rn_from').get(otherProject._id)).not.toBeNull();
+        expect(await engine.renameEntity(PROJECT_A, 'rn_from', 'rn_to')).toBe(0);
+      });
+    });
   });
 }

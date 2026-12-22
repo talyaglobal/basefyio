@@ -136,6 +136,16 @@ export class PostgresDataEngine implements DataEngine {
     return new PgEntityCollection(this, projectId, entity, this.config);
   }
 
+  /** One UPDATE: every record of the entity changes its key in a single statement, or none does. */
+  async renameEntity(projectId: string, from: string, to: string): Promise<number> {
+    const pool = await this.getPool(projectId);
+    const res = await pool.query(
+      `UPDATE ${SCHEMA}.${RECORDS_TABLE} SET entity = $3 WHERE project_id = $1 AND entity = $2`,
+      [projectId, from, to],
+    );
+    return res.rowCount ?? 0;
+  }
+
   capabilities(): ProviderCapabilities {
     return {
       transactions: true,

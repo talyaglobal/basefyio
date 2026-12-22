@@ -2386,6 +2386,13 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
+    /** Rename an entity: its documents move with it. 409 when the name is taken or a re-embed runs. */
+    renameEntityDefinition(projectId: string, entityName: string, name: string) {
+      return request<import('./types').EntityDefinitionInfo>(
+        `/v1/projects/${projectId}/entities/${encodeURIComponent(entityName)}/rename`,
+        { method: 'POST', body: JSON.stringify({ name }) },
+      );
+    },
     /** Delete an empty entity definition; 409 while it still holds documents (#355). */
     deleteEntityDefinition(projectId: string, entityName: string) {
       return request<void>(`/v1/projects/${projectId}/entities/${encodeURIComponent(entityName)}`, {

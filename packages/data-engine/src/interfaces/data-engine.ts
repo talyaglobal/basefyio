@@ -156,6 +156,14 @@ export interface DataEngine {
    */
   collection(projectId: string, entity: string): EntityCollection;
 
+  /**
+   * Move every record of an entity (soft-deleted ones included, vectors with them) to a new entity
+   * name inside one project, and return how many records moved. Only the entity key of each record
+   * changes: ids, versions, data and vectors stay as they are. Idempotent, so a repeat finishes
+   * what an interrupted call left behind. The caller guarantees `to` holds no records.
+   */
+  renameEntity?(projectId: string, from: string, to: string): Promise<number>;
+
   /** Report what this provider supports. Callers branch on capabilities, never on provider name. */
   capabilities(): ProviderCapabilities;
 

@@ -151,7 +151,7 @@ export class DataEngineController {
 
   /**
    * Change an entity's display name or description. The logical name (the API path) and the field
-   * list stay as they are here: renaming would move the entity's documents, which this route never does.
+   * list stay as they are here; the logical name changes through `POST entities/:entity/rename`.
    */
   @PlanGate('db_write')
   @Patch('entities/:entity')
@@ -165,7 +165,7 @@ export class DataEngineController {
     if (unknownKeys.length) {
       throw new BadRequestException(
         `Only displayName and description can be changed (got: ${unknownKeys.join(', ')}). ` +
-          'To rename an entity, create a new one and copy its documents with the bulk insert.',
+          'To rename an entity, POST { "name": "<new name>" } to entities/:entity/rename.',
       );
     }
     const patch: { displayName?: string; description?: string | null } = {};
@@ -185,6 +185,29 @@ export class DataEngineController {
       throw new BadRequestException('Send displayName and/or description');
     }
     return this.dataEngine.updateEntityDefinition(projectId, entity, patch);
+  }
+
+  /**
+   * Rename an entity: `{ "name": "<new logical name>" }`. The documents, vectors and fields move with it; the
+   * API path changes to `data/<new name>`, so callers using the old name get 404 afterwards. 409 when the
+   * name is taken, a vector re-embed is running or the store holds leftover documents under the new name.
+   * 403 unless `DATA_ENGINE_ENTITY_RENAME=on` (off by default: not atomic on MongoDB and CouchDB).
+   */
+  @PlanGate('db_write')
+  @Post('entities/:entity/rename')
+  @HttpCode(HttpStatus.OK)
+  async renameEntity(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Body() body: { name?: unknown },
+  ) {
+    this.dataEngine.assertEntityRenameEnabled();
+    this.assertEngineAvailable();
+    try {
+      return await this.dataEngine.renameEntityDefinition(projectId, entity, body?.name);
+    } catch (err) {
+      throw toHttpError(err);
+    }
   }
 
   /** Add optional fields: `{ "fields": [ ... ] }`. Existing fields stay as they are. */

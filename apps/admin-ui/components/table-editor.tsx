@@ -782,6 +782,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [renaming, setRenaming] = useState(false);
+  const [renameEntityTarget, setRenameEntityTarget] = useState<string | null>(null);
+  const [renameEntityValue, setRenameEntityValue] = useState('');
+  const [renamingEntity, setRenamingEntity] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   const [editingCell, setEditingCell] = useState<{ rowIdx: number; field: string } | null>(null);
@@ -1706,6 +1709,44 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     }
   }
 
+  async function handleRenameEntity() {
+    if (!renameEntityTarget) return;
+    const from = renameEntityTarget;
+    const next = renameEntityValue.trim();
+    if (!next) {
+      toast.error('Entity name is required');
+      return;
+    }
+    if (next.length > 100) {
+      toast.error('Entity name must be at most 100 characters');
+      return;
+    }
+    if (next === from) {
+      setRenameEntityTarget(null);
+      return;
+    }
+    if (entities.some((e) => e.logicalName === next)) {
+      toast.error(`An entity named "${next}" already exists`);
+      return;
+    }
+    setRenamingEntity(true);
+    try {
+      const renamed = await api.projects.renameEntityDefinition(projectId, from, next);
+      const logicalName = renamed?.logicalName ?? next;
+      toast.success(`Entity "${from}" renamed to "${logicalName}"`);
+      const oldKey = keyOf('entity', from);
+      const newKey = keyOf('entity', logicalName);
+      setEntities((prev) => prev.map((e) => (e.logicalName === from ? { ...e, logicalName } : e)));
+      setOpenTabs((prev) => prev.map((k) => (k === oldKey ? newKey : k)));
+      setSelectedKey((prev) => (prev === oldKey ? newKey : prev));
+      setRenameEntityTarget(null);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setRenamingEntity(false);
+    }
+  }
+
   function downloadCsvTemplate() {
     if (!columns.length || !selected) return;
     // Header plus one example row so the expected format of every column is visible.
@@ -1892,6 +1933,15 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                             <DropdownMenuItem onClick={() => setVectorsEntity(t.name)}>
                               <Sparkles className="mr-2 h-3.5 w-3.5" />
                               Vectors
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setRenameEntityTarget(t.name);
+                                setRenameEntityValue(t.name);
+                              }}
+                            >
+                              <Pencil className="mr-2 h-3.5 w-3.5" />
+                              Rename entity
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               className="text-destructive focus:text-destructive"
@@ -2661,6 +2711,39 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
               </Button>
               <Button type="submit" disabled={renaming}>
                 {renaming ? 'Renaming...' : 'Rename'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={renameEntityTarget !== null} onOpenChange={(o) => !o && setRenameEntityTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rename entity</DialogTitle>
+            <DialogDescription>
+              Rename <span className="font-mono font-semibold">{renameEntityTarget}</span>. Its documents, vectors and
+              fields move with it; the API path changes to the new name, so calls that use the old name need updating.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleRenameEntity();
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="rename-entity">New name</Label>
+              <Input id="rename-entity" value={renameEntityValue} onChange={(e) => setRenameEntityValue(e.target.value)} autoFocus />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setRenameEntityTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={renamingEntity}>
+                {renamingEntity ? 'Renaming...' : 'Rename'}
               </Button>
             </DialogFooter>
           </form>

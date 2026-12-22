@@ -41,6 +41,7 @@ after about 300; use `POST data/:entity/bulk` (500 per request) instead.
 | GET | `/api/v1/projects/:projectId/entities/:entity` | service | one definition (404 `Entity "<name>" not found`) |
 | PATCH | `/api/v1/projects/:projectId/entities/:entity` | service | change `displayName` and/or `description` (other keys 400) |
 | POST | `/api/v1/projects/:projectId/entities/:entity/fields` | service | add optional fields (the next schema version) |
+| POST | `/api/v1/projects/:projectId/entities/:entity/rename` | service | rename the entity: `{ "name": "<new name>" }` (409 name taken, re-embed running or leftover documents under the new name; 422 over 100,000 documents; 403 unless `DATA_ENGINE_ENTITY_RENAME=on`) |
 | DELETE | `/api/v1/projects/:projectId/entities/:entity` | service | delete an empty entity (204; 409 while it holds documents) |
 | POST | `/api/v1/projects/:projectId/data/:entity` | service | create a record |
 | POST | `/api/v1/projects/:projectId/data/:entity/bulk` | service | insert 1 to 500 records |

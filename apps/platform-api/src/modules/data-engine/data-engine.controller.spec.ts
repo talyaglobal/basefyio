@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, NotImplementedException } from '@nestjs/common';
 import { DocumentNotFoundError, ConcurrencyError, EntityNotFoundError } from '@basefyio/data-engine';
 import { DataEngineController, parseIfMatch, toHttpError } from './data-engine.controller';
 
@@ -365,5 +365,46 @@ describe('DataEngineController soft-deleted documents (#581)', () => {
   it('rejects a purgeDeleted value that is not true or false', async () => {
     const { ctrl } = build({});
     await expect(ctrl.deleteEntity('p', 'note', 'yes')).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('DataEngineController.renameEntity', () => {
+  it('passes the new name to the service and returns the renamed entity', async () => {
+    const renameEntityDefinition = jest.fn(async () => ({ logicalName: 'purchases' }));
+    const ctrl = new DataEngineController({ isAvailable: () => true, assertEntityRenameEnabled: jest.fn(), renameEntityDefinition } as any, {} as any);
+    await expect(ctrl.renameEntity('p1', 'orders', { name: 'purchases' })).resolves.toEqual({ logicalName: 'purchases' });
+    expect(renameEntityDefinition).toHaveBeenCalledWith('p1', 'orders', 'purchases');
+  });
+
+  it('answers 503 while the engine is down, and keeps a 409 from the service', async () => {
+    const down = new DataEngineController({ isAvailable: () => false, assertEntityRenameEnabled: jest.fn() } as any, {} as any);
+    expect(((await down.renameEntity('p1', 'orders', { name: 'x' }).catch((e) => e)) as any).getStatus()).toBe(503);
+    const taken = new DataEngineController(
+      { isAvailable: () => true, assertEntityRenameEnabled: jest.fn(), renameEntityDefinition: jest.fn().mockRejectedValue(new ConflictException('taken')) } as any,
+      {} as any,
+    );
+    expect(((await taken.renameEntity('p1', 'orders', { name: 'x' }).catch((e) => e)) as any).getStatus()).toBe(409);
+  });
+
+  it('answers 403 before anything else while the switch is off', async () => {
+    const renameEntityDefinition = jest.fn();
+    const ctrl = new DataEngineController(
+      {
+        isAvailable: () => false,
+        assertEntityRenameEnabled: () => { throw new ForbiddenException('Entity rename is not enabled for this installation yet.'); },
+        renameEntityDefinition,
+      } as any,
+      {} as any,
+    );
+    const err: any = await ctrl.renameEntity('p1', 'orders', { name: 'x' }).catch((e) => e);
+    expect(err.getStatus()).toBe(403);
+    expect(err.message).toBe('Entity rename is not enabled for this installation yet.');
+    expect(renameEntityDefinition).not.toHaveBeenCalled();
+  });
+
+  it('points the PATCH refusal of a logicalName change to the rename route', async () => {
+    const ctrl = new DataEngineController({} as any, {} as any);
+    const err: any = await ctrl.updateEntity('p1', 'orders', { logicalName: 'x' }).catch((e) => e);
+    expect(err.message).toContain('entities/:entity/rename');
   });
 });

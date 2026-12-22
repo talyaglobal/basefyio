@@ -25,6 +25,7 @@ at its root as the entrypoint, first match wins: `index.ts`, `index.js`, `index.
 ```ts
 // 1. An object with fetch(request, env, ctx) — the form `basefyio functions new` writes
 export default {
+  // ctx also has asUser(req) and asService(); see "As the caller, or as the service role" below
   async fetch(req: Request, env: Record<string, string>, ctx: { waitUntil(p: Promise<unknown>): void }) {
     return Response.json({ hello: env.BASEFYIO_FUNCTION_NAME });
   },
@@ -61,7 +62,41 @@ export default {
 project's public API address. A `fetch` from a function to that address is carried inside the
 platform rather than out to the internet and back, so it works whatever the egress list says;
 the client libraries use `fetch` and need nothing extra. Other HTTP clients go out through the
-egress proxy like any other call. A function that exports no handler answers 500 `no_handler`; one that throws answers
+egress proxy like any other call.
+
+**As the caller, or as the service role.** A function receives both the anon key and the
+service key, and **the service key bypasses row-level security**: a query made with it returns
+every row, whoever called the function. For data read or written on a caller's behalf use
+`ctx.asUser(req)` (in the `Deno.serve` and `(req) => Response` forms, which get no `ctx`, the
+global `basefyio.asUser(req)`):
+
+```ts
+import { createClient } from 'npm:basefyio-js';
+export default {
+  async fetch(req: Request, env: Record<string, string>, ctx: any) {
+    const caller = ctx.asUser(req); // anon key + the caller's token: row-level security applies
+    const bf = createClient({ apiUrl: caller.url, projectId: caller.projectId, apiKey: caller.apiKey, headers: caller.headers });
+    const { data, error } = await bf.from('todos').select('*');
+    return error ? Response.json({ error: error.message }, { status: 400 }) : Response.json(data);
+  },
+};
+```
+
+| Helper | Key | Token in `Authorization` | Row-level security |
+|---|---|---|---|
+| `ctx.asUser(req)` | anon key | the caller's `Authorization: Bearer …` token; the anon key when there is none (or it is the anon key) | applies, as the caller |
+| `ctx.asService()` | service key | the service key | **bypassed** |
+
+Both return `{ url, projectId, apiKey, accessToken, headers, fetch }`: `url` is `BASEFYIO_URL`,
+`headers` is `{ apikey, Authorization }` for any client library (`@supabase/supabase-js`:
+`createClient(caller.url, caller.apiKey, { global: { headers: caller.headers } })`), and
+`fetch(pathOrUrl, init)` calls the project's API with those headers (a relative path is resolved
+against `url`). That `fetch` refuses any other host, so the caller's token never leaves the
+platform. The API verifies the token: a forged or expired one is refused there. A caller that
+sent the service key as its token (a schedule does) keeps the service role through `asUser`.
+To accept only signed-in callers, use the `user` [auth mode](#auth-modes). Keep `asService()`
+and `BASEFYIO_SERVICE_ROLE_KEY` for work not done on a caller's behalf (webhooks, schedules,
+admin tasks), and never return their results to a caller unfiltered. A function that exports no handler answers 500 `no_handler`; one that throws answers
 500 `function_error` and the error goes to its logs. `console.log`, `info`, `warn`, `error` and
 `debug` are collected as the function's logs.
 
@@ -376,7 +411,7 @@ A function sees the project's secrets plus these variables, which a secret canno
 |---|---|
 | `BASEFYIO_URL` | the project's API base URL |
 | `BASEFYIO_ANON_KEY` | the anon key |
-| `BASEFYIO_SERVICE_ROLE_KEY` | the service key: server side only, never return it |
+| `BASEFYIO_SERVICE_ROLE_KEY` | the service key: server side only, never return it; it **bypasses row-level security** (see [As the caller, or as the service role](#writing-a-function)) |
 | `BASEFYIO_PROJECT_ID` | the project id |
 | `BASEFYIO_FUNCTION_NAME` | the function's slug |
 | `BASEFYIO_REGION` | the region |

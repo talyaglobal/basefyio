@@ -149,6 +149,19 @@ export class NoSqlDataEngine implements DataEngine {
     }
   }
 
+  /** One N1QL UPDATE changing the entity key of every record of the entity. */
+  async renameEntity(projectId: string, from: string, to: string): Promise<number> {
+    const cluster = await this.getCluster();
+    const res = await cluster.query(
+      `UPDATE \`${this.bucketName}\`.\`${SHARED_NAMESPACE}\`.\`${SHARED_RECORDS_COLLECTION}\`
+       SET _entity = $3
+       WHERE _projectId = $1 AND _entity = $2
+       RETURNING 1`,
+      { parameters: [projectId, from, to] },
+    );
+    return Array.isArray((res as any)?.rows) ? (res as any).rows.length : 0;
+  }
+
   collection(projectId: string, entity: string): EntityCollection {
     return new CbEntityCollection(this, projectId, entity, this.config, this.bucketName);
   }

@@ -114,3 +114,22 @@ describe('DataEngineClient vector setup', () => {
     ]);
   });
 });
+
+describe('DataEngineClient.renameEntity', () => {
+  it('posts the new name to the entity rename route', async () => {
+    answer.body = { logicalName: 'clients' };
+    const { data: out, error } = await data().renameEntity('my patients', 'clients');
+    expect(error).toBeNull();
+    expect(out!.logicalName).toBe('clients');
+    expect(calls).toEqual([
+      { url: `${BASE}/v1/projects/p1/entities/my%20patients/rename`, method: 'POST', body: { name: 'clients' } },
+    ]);
+  });
+
+  it('returns the error instead of throwing when the name is taken', async () => {
+    answer = { status: 409, body: { message: 'taken' } };
+    const { data: out, error } = await data().renameEntity('patients', 'clients');
+    expect(out).toBeNull();
+    expect(error).toBeTruthy();
+  });
+});
