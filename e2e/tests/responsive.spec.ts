@@ -6,8 +6,6 @@ import { test, expect } from '@playwright/test';
  * tablet and small-laptop widths.
  */
 test.skip(() => process.env.E2E_NO_AUTH === '1', 'no e2e credentials');
-// CI runs against the deployed site, which only carries this change after the release: run with E2E_RESPONSIVE=1.
-test.skip(() => process.env.E2E_RESPONSIVE !== '1', 'set E2E_RESPONSIVE=1 against a build that has the change');
 
 const project = () => process.env.E2E_PROJECT_ID as string;
 
@@ -29,7 +27,9 @@ for (const width of [390, 768, 1024]) {
 
     test('a project page does not scroll sideways', async ({ page }) => {
       await page.goto(`/dashboard/projects/${project()}`);
-      await expect(page.getByText(process.env.E2E_PROJECT_NAME || 'e2e-nav-v2').first()).toBeVisible({ timeout: 30_000 });
+      // The header hides the project name on phones, so any visible one counts.
+      const name = page.getByText(process.env.E2E_PROJECT_NAME || 'e2e-nav-v2').filter({ visible: true });
+      await expect(name.first()).toBeVisible({ timeout: 30_000 });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );

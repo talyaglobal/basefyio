@@ -25,6 +25,7 @@ FROM base AS deps
 # not carry a dangling symlink. packages/ui is plain CSS, JSON and CommonJS: no build step.
 WORKDIR /repo/apps/admin-ui
 COPY packages/ui /repo/packages/ui
+COPY vendor /repo/vendor
 COPY apps/admin-ui/package.json apps/admin-ui/package-lock.json ./
 RUN npm ci \
   && rm -rf node_modules/@basefyio/ui \

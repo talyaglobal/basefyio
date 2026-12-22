@@ -15,6 +15,7 @@ import {
   Presentation,
   Box,
   ExternalLink,
+  FlaskConical,
   HardDrive,
   LayoutDashboard,
   LogOut,
@@ -59,6 +60,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: '/console/reliability', label: 'Reliability', icon: Activity },
       { href: '/console/capacity', label: 'Capacity', icon: Gauge },
       { href: '/console/functions', label: 'Functions', icon: Zap },
+      { href: '/console/tests', label: 'Tests', icon: FlaskConical },
       { href: '/console/techdocs', label: 'Technical docs', icon: BookOpen },
     ],
   },
@@ -95,7 +97,16 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
     const item = NAV.flatMap((g) => g.items)
       .filter((i) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href}/`)))
       .sort((a, b) => b.href.length - a.href.length)[0];
-    document.title = item ? `${item.label} · basefyio console` : 'basefyio console';
+    const wanted = item ? `${item.label} · basefyio console` : 'basefyio console';
+    document.title = wanted;
+    // Next re-applies the static metadata title after hydration, as in the dashboard layout.
+    const el = document.querySelector('title');
+    if (!el) return;
+    const observer = new MutationObserver(() => {
+      if (document.title !== wanted) document.title = wanted;
+    });
+    observer.observe(el, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
   }, [pathname]);
 
   useEffect(() => {

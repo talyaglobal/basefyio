@@ -152,6 +152,7 @@ import {
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
+import { DbSizeCache } from './db-size-cache';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE' | 'POSTGRES' | 'MONGODB' | 'MYSQL' | 'MSSQL' | 'COUCHBASE' | 'POCKETBASE' | 'APPWRITE';
 
@@ -1666,32 +1667,12 @@ export class ProjectsService implements OnApplicationBootstrap {
       }),
     );
 
-    const dbSizeByName = new Map<string, number>();
+    let dbSizeByName = new Map<string, number>();
     const dbNames = Array.from(new Set(projects.map((project) => project.dbName)));
     if (withSizes && dbNames.length > 0) {
       const startedAt = Date.now();
       try {
-        const pool = this.getAdminPool();
-        const client = await pool.connect();
-        try {
-          const result = await client.query<{
-            datname: string;
-            size_bytes: string;
-          }>(
-            `
-              SELECT datname, pg_database_size(datname)::bigint AS size_bytes
-              FROM pg_database
-              WHERE datname = ANY($1::text[])
-            `,
-            [dbNames],
-          );
-          for (const row of result.rows) {
-            dbSizeByName.set(row.datname, Number(row.size_bytes));
-          }
-        } finally {
-          client.release();
-          await pool.end();
-        }
+        dbSizeByName = await this.dbSizes.get(dbNames);
       } catch (err: any) {
         this.logger.warn(`Failed to resolve project DB sizes: ${err.message}`);
       }
@@ -3956,6 +3937,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     // Read before the delete: the activity rows cascade away with the project.
     const reason = await lastTrashReason(this.prisma, project.id);
     await this.prisma.project.delete({ where: { id: project.id } });
+    await this.removeFlows(project.id);
     await recordProjectDeletion(this.prisma, this.logger, {
       kind: 'permanent',
       project,
@@ -4025,6 +4007,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         this.logger.warn(`Purge of "${fresh.name}": the row was no longer in the trash; left in place`);
         return 'not-in-trash' as const;
       }
+      await this.removeFlows(fresh.id);
       if (opts.record) {
         await recordProjectDeletion(this.prisma, this.logger, {
           kind: 'permanent',
@@ -4237,6 +4220,18 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /**
+   * Flows (webhook secrets, request headers) have no foreign key to the project; their runs go with them. Called once
+   * the project row is gone. Best effort: a flow left behind never runs, the scheduler and the webhook check the project.
+   */
+  private async removeFlows(projectId: string): Promise<void> {
+    try {
+      await this.prisma.flow.deleteMany({ where: { projectId } });
+    } catch (err: any) {
+      this.logger.warn(`Flows of deleted project ${projectId} not removed: ${err?.message ?? err}`);
+    }
+  }
+
+  /**
    * Delete a project's Keycloak realm, tolerating legacy trash rows whose
    * column carries an "_del" archived suffix the realm itself never had —
    * those rows must still delete the realm under its real (stripped) name,
@@ -4286,6 +4281,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     await this.removeFunctionsData(id);
 
     await this.prisma.project.delete({ where: { id } });
+    await this.removeFlows(id);
 
     this.logger.log(`Project "${project.name}" force-deleted (cancelled import)`);
 
@@ -4337,6 +4333,7 @@ export class ProjectsService implements OnApplicationBootstrap {
 
         const reason = await lastTrashReason(this.prisma, project.id);
         await this.prisma.project.delete({ where: { id: project.id } });
+        await this.removeFlows(project.id);
         // No actor: the retention purge did it.
         await recordProjectDeletion(this.prisma, this.logger, { kind: 'permanent', project, reason });
 
@@ -4698,6 +4695,23 @@ export class ProjectsService implements OnApplicationBootstrap {
       );
     } finally {
       client.release();
+      await pool.end();
+    }
+  }
+
+  private readonly dbSizes = new DbSizeCache((names) => this.measureDbSizes(names));
+
+  private async measureDbSizes(names: string[]): Promise<Map<string, number>> {
+    const pool = this.getAdminPool();
+    try {
+      const { rows } = await pool.query<{ datname: string; size_bytes: string }>(
+        `SELECT datname, pg_database_size(datname)::bigint AS size_bytes
+           FROM pg_database
+          WHERE datname = ANY($1::text[])`,
+        [names],
+      );
+      return new Map(rows.map((r) => [r.datname, Number(r.size_bytes)]));
+    } finally {
       await pool.end();
     }
   }

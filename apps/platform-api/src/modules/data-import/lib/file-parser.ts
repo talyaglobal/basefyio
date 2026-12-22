@@ -313,6 +313,8 @@ function normalizeXlsxDates(sheet: XLSX.WorkSheet, wb: XLSX.WorkBook): void {
     cell.t = 's';
     cell.v = text;
     delete cell.w;
+    // The date format goes too: with it, sheet_to_json reads the text as a serial number again.
+    delete cell.z;
   }
 }
 

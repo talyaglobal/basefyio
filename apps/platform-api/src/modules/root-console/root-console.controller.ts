@@ -9,6 +9,7 @@ import { DiskUsageService } from './disk-usage.service';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
 import { TechDocsService } from './tech-docs.service';
+import { TestLabService } from './test-lab.service';
 import { AuthUsersExportService, toCsv } from './auth-users-export.service';
 
 /** The root console on admin.<domain>: platform-wide figures, root only. */
@@ -23,6 +24,7 @@ export class RootConsoleController {
     private readonly sleep: ProjectSleepService,
     private readonly techDocs: TechDocsService,
     private readonly authUsers: AuthUsersExportService,
+    private readonly testLab: TestLabService,
   ) {}
 
   @Get('overview')
@@ -139,5 +141,17 @@ export class RootConsoleController {
   @Get('techdocs/:slug')
   getTechDoc(@Param('slug') slug: string) {
     return this.techDocs.get(slug);
+  }
+
+  /** The Tests page: planned checks by sprint and the latest runs, without their failure texts. */
+  @Get('tests')
+  tests() {
+    return this.testLab.overview();
+  }
+
+  /** One run with every suite and its failures. */
+  @Get('tests/runs/:id')
+  testRun(@Param('id', ParseUUIDPipe) id: string) {
+    return this.testLab.run(id);
   }
 }

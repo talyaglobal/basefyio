@@ -1,6 +1,6 @@
 {
   "name": "@basefyio/platform-api",
-  "version": "5.16.1",
+  "version": "5.17.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -84,7 +84,7 @@
     "mysql2": "3.26.1",
     "nodemailer": "^10.6.6",
     "openai": "^4.0.0",
-    "papaparse": "^5.4.1",
+    "papaparse": "^5.7.2",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.0",
     "pdfkit": "^0.15.2",
@@ -99,7 +99,7 @@
     "stripe": "^17.0.0",
     "tedious": "20.4.4",
     "uuid": "^11.1.1",
-    "xlsx": "^0.18.5",
+    "xlsx": "file:../../vendor/xlsx-0.20.3.tgz",
     "yauzl": "^3.4.0",
     "zod": "4.6.7"
   },

@@ -79,7 +79,8 @@ export class StatusSubscriptionsService {
     await this.prisma.platformStatusSubscriber.upsert({
       where: { email },
       create: { email, token },
-      update: { token, unsubscribedAt: null },
+      // Confirmed again from scratch: an address that unsubscribed must not come back because somebody typed it in.
+      update: { token, confirmedAt: null, unsubscribedAt: null },
     });
     const confirmUrl = this.apiUrl(`confirm?token=${token}`);
     const html = baseLayout(
@@ -93,8 +94,13 @@ export class StatusSubscriptionsService {
     return { state: 'pending' };
   }
 
+  /** A repeated query parameter arrives as an array: not a token, so not found instead of a 500. */
+  private async byToken(token: unknown) {
+    return typeof token === 'string' && token ? this.prisma.platformStatusSubscriber.findUnique({ where: { token } }) : null;
+  }
+
   async confirm(token: string | undefined): Promise<boolean> {
-    const row = token ? await this.prisma.platformStatusSubscriber.findUnique({ where: { token } }) : null;
+    const row = await this.byToken(token);
     if (!row) return false;
     await this.prisma.platformStatusSubscriber.update({
       where: { id: row.id },
@@ -105,7 +111,7 @@ export class StatusSubscriptionsService {
   }
 
   async unsubscribe(token: string | undefined): Promise<boolean> {
-    const row = token ? await this.prisma.platformStatusSubscriber.findUnique({ where: { token } }) : null;
+    const row = await this.byToken(token);
     if (!row) return false;
     await this.prisma.platformStatusSubscriber.update({ where: { id: row.id }, data: { unsubscribedAt: new Date() } });
     this.logger.log(`Status subscription ended: ${row.email}`);

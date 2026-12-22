@@ -8,6 +8,7 @@ import { integrationErrorMessage } from '@/lib/oauth-errors';
 import { PageHeader } from '@/components/ui/page-header';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
+import { GitHubTokenConnect } from '@/components/github-token-connect';
 import { TeamOAuthCompletion } from '@/components/team-oauth-completion';
 import { getDisplayName } from '@/lib/display-name';
 import { CONNECT_GITHUB_ASK_NOTE, GITHUB_INTEGRATION_ANCHOR, INTEGRATIONS_ANCHOR, RECONNECT_GITHUB_ASK_NOTE, canManageIntegrations, integrationAnchor } from '@/lib/integration-access';
@@ -324,6 +325,9 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 )}
               </Button>
             ))}
+            {canManage && (!githubStatus?.connected || githubStatus.expired) && (
+              <GitHubTokenConnect teamId={teamId} onConnected={loadStatuses} />
+            )}
             {pageReady && !canManage && (!githubStatus?.connected || githubStatus.expired) && (
               <p className="text-xs text-muted-foreground">{githubStatus?.expired ? RECONNECT_GITHUB_ASK_NOTE : CONNECT_GITHUB_ASK_NOTE}</p>
             )}
