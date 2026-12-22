@@ -52,6 +52,14 @@ const INCLUDES: Record<string, string> = {
   enterprise: "Everything on the Pro plan, plus priority support.",
 };
 
+/** Where to go when a plan's limits are not enough. Usage past a limit is never billed (docs/pricing-and-limits). */
+const NEED_MORE: Record<string, string> = {
+  free: "Need more than these limits? Move up to Pro whenever you are ready. Usage beyond a limit is never added to the bill.",
+  pro: "Need more than these limits? Choose Enterprise, or request an assessment and we quote what you need. Usage beyond a limit is never added to the bill.",
+  enterprise:
+    "Need more than these limits? Request an assessment and we quote the difference. Higher usage can mean a higher price, never automatically.",
+};
+
 /** Who a plan is for, one line per card. */
 const AUDIENCE: Record<string, string> = {
   free: "For trying things out and small projects.",
@@ -79,15 +87,17 @@ export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: Laun
             )}
           >
             <CardHead name={p.displayName} audience={AUDIENCE[p.name]} launch={pro && launch.active} />
-            <p className="mt-5 flex items-baseline gap-1.5">
+            <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
               <Price>{formatPlanPrice(p.priceMonthly)}</Price>
+              {pro && launch.active ? <RegularPrice label="Regular price" usdPerMonth={launch.proRegularUsd} /> : null}
               <span className="text-body text-muted-foreground">per month</span>
             </p>
             <p className="mt-1 text-body text-muted-foreground">
-              {free ? "No credit card needed" : pro && launch.active ? `Regular price ${usd(launch.proRegularUsd)} per month` : "Flat monthly price"}
+              {free ? "No credit card needed" : pro && launch.active ? "With the starting limits below" : "Flat monthly price"}
             </p>
             <Limits rows={keyLimits(p)} />
             {INCLUDES[p.name] ? <p className="mt-4 text-body text-foreground">{INCLUDES[p.name]}</p> : null}
+            {NEED_MORE[p.name] ? <p className="mt-2 text-body text-muted-foreground">{NEED_MORE[p.name]}</p> : null}
             <div className="mt-auto pt-6">
               <Button href={signupUrl(p.name)} variant={pro ? "primary" : "secondary"} size="lg" className="w-full">
                 {free ? "Start a project" : `Choose ${p.displayName}`}
@@ -117,6 +127,16 @@ function Price({ children }: { children: ReactNode }) {
   return <span className="text-site-h1 font-semibold tabular-nums text-foreground">{children}</span>;
 }
 
+/** The price after the launch, struck through beside the launch price. */
+function RegularPrice({ label, usdPerMonth }: { label: string; usdPerMonth: number }) {
+  return (
+    <s className="text-prose font-normal tabular-nums text-faint" title={`${label} after the launch`}>
+      <span className="sr-only">{label} </span>
+      {usd(usdPerMonth)}
+    </s>
+  );
+}
+
 function Limits({ rows }: { rows: readonly LimitRow[] }) {
   return (
     <dl className="mt-6 border-t border-border">
@@ -143,10 +163,7 @@ export function EnterpriseCard({ launch }: { launch: LaunchView }) {
         <span className="text-body text-muted-foreground">Starting at</span>
         <Price>{usd(launch.enterpriseFromUsd)}</Price>
         {launch.active ? (
-          <s className="text-prose font-normal tabular-nums text-faint" title="Regular starting price after the launch">
-            <span className="sr-only">Regular starting price </span>
-            {usd(launch.enterpriseRegularFromUsd)}
-          </s>
+          <RegularPrice label="Regular starting price" usdPerMonth={launch.enterpriseRegularFromUsd} />
         ) : null}
         <span className="text-body text-muted-foreground">/ month</span>
       </p>
@@ -154,8 +171,7 @@ export function EnterpriseCard({ launch }: { launch: LaunchView }) {
       <Limits rows={ENTERPRISE_STARTING_LIMITS} />
       <p className="mt-4 text-body text-foreground">{INCLUDES.enterprise}</p>
       <p className="mt-2 text-body text-muted-foreground">
-        Need more than these limits? Request an assessment and we quote the difference. Higher usage can mean a higher
-        price, never automatically.
+        {NEED_MORE.enterprise}
       </p>
       <div className="mt-auto flex flex-col gap-3 pt-6">
         <Button href={signupUrl("enterprise")} variant="primary" size="lg" className="w-full">

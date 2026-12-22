@@ -4,7 +4,7 @@ import { Partners } from "./partners";
 import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
 import { GITHUB_URL } from "@/components/site/nav";
-import { docsUrl, statusUrl } from "@/lib/public-hosts";
+import { statusUrl } from "@/lib/public-hosts";
 import { formatPlanBytes, formatPlanCount, formatPlanPrice, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
 import type { PublicStatus } from "@/lib/status-types";
@@ -196,43 +196,22 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               service, or run the same code on your own servers.
             </p>
           </div>
-          {/* Right column: what the Free plan gives, then the two actions, then the install command at the same width. */}
-          <div className="flex flex-col gap-5 lg:col-span-5 lg:justify-end lg:pb-1">
-            {freePlan ? (
-              <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-background text-body shadow-soft-sm">
-                <div className="px-4 py-3">
-                  <dt className="text-body-sm text-muted-foreground">Free plan</dt>
-                  <dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatPlanPrice(freePlan.priceMonthly)}</dd>
-                </div>
-                <div className="px-4 py-3">
-                  <dt className="text-body-sm text-muted-foreground">Includes</dt>
-                  <dd className="mt-0.5 font-semibold text-foreground">
-                    {formatPlanCount(freePlan.maxProjects)} projects
-                    <span className="block text-body-sm font-normal text-muted-foreground">{formatPlanBytes(freePlan.maxDbSizeBytes)} database</span>
-                  </dd>
-                </div>
-                <div className="px-4 py-3">
-                  <dt className="text-body-sm text-muted-foreground">Card</dt>
-                  <dd className="mt-0.5 font-semibold text-foreground">Not needed</dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="rounded-lg border border-border bg-background px-4 py-3 text-body font-medium text-foreground shadow-soft-sm">The Free plan needs no card.</p>
-            )}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Button href={signupUrl} variant="primary" size="lg" className="w-full">
+          {/* Right column: the install command with the one action beside it, then the Free plan in a sentence. */}
+          <div className="flex flex-col gap-4 lg:col-span-5 lg:justify-end lg:pb-1">
+            <div className="flex flex-col gap-3 sm:flex-row lg:max-xl:flex-col">
+              <CommandPill command="npm install basefyio-js" shape="control" className="min-w-0 sm:flex-1 lg:max-xl:flex-none" />
+              <Button href={signupUrl} variant="primary" size="lg">
                 Start a project
               </Button>
-              <Button href={docsUrl()} variant="secondary" size="lg" className="w-full">
-                Read the docs
-              </Button>
             </div>
-            <CommandPill command="npm install basefyio-js" className="w-full" />
+            <p className="text-body text-muted-foreground">
+              {freePlan
+                ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
+                : "The Free plan needs no card."}
+            </p>
           </div>
         </div>
       </Container>
-
-      <Partners />
 
       <Container className="mt-8 md:mt-10">
         <Stage className="flex flex-col">
@@ -267,6 +246,8 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
           </div>
         </Stage>
       </Container>
+
+      <Partners />
     </Section>
   );
 }

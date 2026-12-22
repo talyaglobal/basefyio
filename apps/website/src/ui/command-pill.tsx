@@ -10,6 +10,8 @@ export interface CommandPillProps {
   command: string;
   /** "page" (default) on the page ground, "stage" on the cobalt stage. */
   tone?: "page" | "stage";
+  /** "pill" (default) stands alone; "control" has the height and corners of a large Button, to sit beside one. */
+  shape?: "pill" | "control";
   className?: string;
 }
 
@@ -17,7 +19,7 @@ export interface CommandPillProps {
  * One shell command in a pill: a "$" prompt (not copied, not selectable), the command in mono, and
  * a copy button at the right end. The outcome of a copy is announced through a polite status region.
  */
-export function CommandPill({ command, tone = "page", className }: CommandPillProps) {
+export function CommandPill({ command, tone = "page", shape = "pill", className }: CommandPillProps) {
   const { state, copy } = useCopy(command);
   const stage = tone === "stage";
   const Icon = state === "copied" ? Check : Copy;
@@ -30,7 +32,7 @@ export function CommandPill({ command, tone = "page", className }: CommandPillPr
         onClick={() => void copy()}
         title={word}
         className={cx(
-          cx(pill.pill, "group inline-flex h-11 w-full max-w-full cursor-pointer items-center justify-between gap-3 border pl-4 pr-3 text-left transition-colors duration-fast ease-site"),
+          cx(shape === "control" ? "h-control-lg gap-2 rounded-[10px] pl-3 pr-2.5" : cx(pill.pill, "h-11 gap-3 pl-4 pr-3"), "group inline-flex w-full max-w-full cursor-pointer items-center justify-between border text-left transition-colors duration-fast ease-site"),
           stage
             ? "border-stage-muted/30 bg-stage-chip text-stage-foreground hover:border-stage-muted/60"
             : "border-border-strong bg-background text-foreground shadow-raised hover:border-faint/60 hover:bg-subtle",
