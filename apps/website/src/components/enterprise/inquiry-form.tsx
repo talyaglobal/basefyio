@@ -238,7 +238,7 @@ export function InquiryForm({ apiUrl, contactEmail }: { apiUrl: string; contactE
           Thank you, we received your request
         </h2>
         <p className="text-prose text-foreground">
-          Your reference is <span className="font-mono">{phase.reference}</span>. A person on our team reads it and
+          Your reference is <strong>{phase.reference}</strong>. A person on our team reads it and
           answers by e-mail, with questions about your system or with a quote. We also sent a short confirmation to the
           address you gave.
         </p>

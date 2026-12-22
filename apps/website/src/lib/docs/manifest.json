@@ -79,6 +79,7 @@
             "functions-oauth-exchange",
             "functions-image-processing",
             "functions-scheduled-jobs",
+            "functions-triggers",
             "functions-account-deletion",
             "functions-in-app-purchases",
             "functions-send-mail"
@@ -87,6 +88,8 @@
         {
           "title": "Platform",
           "pages": [
+            "projects",
+            "teams",
             "integrations",
             "api-tokens",
             "pricing-and-limits"
@@ -95,7 +98,8 @@
         {
           "title": "Security",
           "pages": [
-            "security"
+            "security",
+            "account-data-export"
           ]
         },
         {
@@ -153,7 +157,7 @@
         "quickstart"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "quickstart": {
       "title": "Quickstart",
@@ -205,7 +209,7 @@
         "environment"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "backups": {
       "title": "Backups & PITR",
@@ -224,7 +228,7 @@
         "undo"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "advisors": {
       "title": "Advisors",
@@ -247,7 +251,7 @@
         "primary key"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-21"
     },
     "data-engine": {
       "title": "Data Engine",
@@ -264,7 +268,7 @@
         "sql"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-22"
     },
     "document-stores": {
       "title": "Collections vs Entities",
@@ -306,7 +310,7 @@
         "session"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-20"
     },
     "storage": {
       "title": "Storage",
@@ -328,7 +332,7 @@
         "assets"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-21"
     },
     "realtime": {
       "title": "Realtime",
@@ -347,7 +351,7 @@
         "sse"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "ai": {
       "title": "AI / Embeddings",
@@ -416,7 +420,7 @@
         "rollback"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "functions-quickstart": {
       "title": "Functions quickstart",
@@ -490,7 +494,7 @@
         "status"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "functions-limits": {
       "title": "Functions: limits",
@@ -678,6 +682,29 @@
       "appliesTo": "Hosted",
       "updated": "2026-12-17"
     },
+    "functions-triggers": {
+      "title": "Functions: event triggers",
+      "heading": "Function triggers",
+      "description": "Run a basefyio Function when a table row changes, a file is stored or deleted, or a user signs up, signs in or is deleted: the event list, the payload, the signature, retries and limits.",
+      "nav": "Triggers",
+      "icon": "radio",
+      "keywords": [
+        "functions",
+        "triggers",
+        "events",
+        "database trigger",
+        "storage events",
+        "auth events",
+        "user.created",
+        "object.created",
+        "retries",
+        "dead letter",
+        "x-bf-event-id",
+        "webhook"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-19"
+    },
     "functions-account-deletion": {
       "title": "Functions: account deletion",
       "heading": "Account deletion",
@@ -734,6 +761,53 @@
       "appliesTo": "Hosted",
       "updated": "2026-12-17"
     },
+    "projects": {
+      "title": "Projects: folders, tags, deactivation and the trash",
+      "heading": "Projects: folders, tags, deactivation and the trash",
+      "description": "Organize basefyio projects with folders and tags, pause one without deleting anything (deactivate, answers 423), restore a deleted project from the trash, and turn a spreadsheet into tables with Sheet to App.",
+      "nav": "Projects",
+      "icon": "book",
+      "keywords": [
+        "projects",
+        "folders",
+        "tags",
+        "trash",
+        "restore",
+        "deactivate",
+        "activate",
+        "423",
+        "project_deactivated",
+        "sheet to app",
+        "blueprint",
+        "excel",
+        "csv"
+      ],
+      "appliesTo": "Hosted and self-hosted",
+      "updated": "2026-12-19"
+    },
+    "teams": {
+      "title": "Team members and roles",
+      "heading": "Team members and roles",
+      "description": "Invite people to your basefyio organization, cancel or resend invites, and choose what Owners, Admins and Members may do with the role permissions table.",
+      "nav": "Team and roles",
+      "icon": "key",
+      "keywords": [
+        "team",
+        "members",
+        "invite",
+        "invitation",
+        "roles",
+        "owner",
+        "admin",
+        "member",
+        "permissions",
+        "organization",
+        "remove member",
+        "transfer ownership"
+      ],
+      "appliesTo": "Hosted and self-hosted",
+      "updated": "2026-12-21"
+    },
     "integrations": {
       "title": "Integrations",
       "heading": "Integrations",
@@ -742,6 +816,8 @@
       "icon": "link",
       "keywords": [
         "github",
+        "migrations",
+        "supabase/migrations",
         "vercel",
         "deployments",
         "commits",
@@ -750,7 +826,7 @@
         "repository"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
     },
     "api-tokens": {
       "title": "API Tokens",
@@ -769,7 +845,7 @@
         "team restriction"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "pricing-and-limits": {
       "title": "Pricing & Limits",
@@ -821,7 +897,26 @@
         "api keys"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
+    },
+    "account-data-export": {
+      "title": "Download my data",
+      "heading": "Download my data",
+      "description": "Get a copy of the personal data basefyio keeps about your account as one ZIP of JSON files: how to request it, how you confirm who you are, what is inside, and how long it stays available.",
+      "nav": "Download my data",
+      "icon": "shield",
+      "keywords": [
+        "data export",
+        "download my data",
+        "gdpr",
+        "kvkk",
+        "data portability",
+        "right of access",
+        "account data",
+        "privacy"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-22"
     },
     "errors": {
       "title": "Errors and status codes",
@@ -840,6 +935,8 @@
         "429",
         "500",
         "503",
+        "too_many_attempts",
+        "weak_password",
         "missing apikey",
         "invalid api key",
         "permission denied",
@@ -850,7 +947,7 @@
         "troubleshooting"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "api": {
       "title": "API Reference",
@@ -866,7 +963,7 @@
         "query"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "sdk": {
       "title": "SDK Reference",
@@ -883,7 +980,7 @@
         "storage"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "kotlin": {
       "title": "Kotlin client",
@@ -921,7 +1018,7 @@
         "login"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "mcp": {
       "title": "MCP Server",
@@ -956,7 +1053,7 @@
         "on premise"
       ],
       "appliesTo": "Self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     }
   }
 }
