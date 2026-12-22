@@ -1,6 +1,6 @@
 /**
  * Helpers for POST /api/csp-report (app/api/csp-report/route.ts): the browser sends a
- * Content-Security-Policy-Report-Only violation there. Reports are untrusted input from
+ * Content-Security-Policy violation there (enforced or report-only). Reports are untrusted input from
  * anyone, so everything is trimmed to a short log line: no query strings, no fragments,
  * no control characters, at most a handful of reports per request.
  */

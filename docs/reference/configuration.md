@@ -841,6 +841,8 @@ the dashboard's server routes.
 | `NEXT_PUBLIC_SITE_URL` | `https://basefyio.com` | no / no | Website URL in page metadata. |
 | `NEXT_PUBLIC_DOCS_URL` | `https://docs.basefyio.com` | no / no | Origin of the documentation site the dashboard's Docs menu links to; it reads `<value>/api/docs-nav` for the page list. |
 | `NEXT_PUBLIC_BASEFYIO_REALTIME_DISABLE` | unset | no / no | `1` turns off the dashboard's live updates in the browser. |
+| `CSP_MODE` | enforce | yes / yes | Content-Security-Policy of the dashboard pages. By default it is enforced: scripts run only with the request's nonce, and the browser may call only this installation's own hosts and the payment providers. `report-only` stops blocking and only reports what would be blocked (`[csp-report]` lines in the dashboard's log); framing, plug-in and base-address rules stay enforced. Read at run time: restart the dashboard, no rebuild. |
+| `CSP_CONNECT_SRC` | unset | yes / yes | Further origins the dashboard pages may call, separated by spaces or commas, for example `https://s3.example.net`. Allowed without it: `api.`, `storage.` and `docs.` beside `app.<domain>`, every port of the same host on any other address (`localhost:3000`), and `NEXT_PUBLIC_API_URL`. Set it when `MINIO_PUBLIC_ENDPOINT` or `PUBLIC_API_URL` is on another domain: large file imports upload straight to the store, and the function tester calls the public API. |
 | `SEO_AUDIT_SITE_URL` | `https://basefyio.com` | no / no | Site the operator's SEO audit page checks. |
 
 ## Website

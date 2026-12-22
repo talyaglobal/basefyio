@@ -8,7 +8,7 @@ import { MoveToTrashDialog, TRASH_RETENTION_HOURS } from '@/components/move-to-t
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import {

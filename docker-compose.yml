@@ -519,6 +519,9 @@ services:
     environment:
       API_INTERNAL_URL: http://platform-api:4000
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+      # Content-Security-Policy of the dashboard: empty = enforced, report-only = only report.
+      CSP_MODE: ${CSP_MODE:-}
+      CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-}
     ports:
       - "${ADMIN_UI_PORT:-3000}:3000"
     depends_on:

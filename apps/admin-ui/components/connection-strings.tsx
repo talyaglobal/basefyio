@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
 import { useProject } from '@/contexts/project-context';

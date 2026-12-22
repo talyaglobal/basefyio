@@ -73,13 +73,13 @@ describe('readCapped', () => {
 
 describe('response headers in next.config.js', () => {
   const config = createRequire(import.meta.url)('../../next.config.js');
-  it('keeps the enforced policy unchanged and adds report-only plus Permissions-Policy on every path', async () => {
+  it('sends the short policy and Permissions-Policy on every path', async () => {
     const rules = await config.headers();
     const all = rules.find((r: any) => r.source === '/(.*)');
     const h = Object.fromEntries(all.headers.map((x: any) => [x.key, x.value]));
-    expect(h['Content-Security-Policy']).toBe("frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
-    expect(h['Content-Security-Policy-Report-Only']).toContain('report-uri /api/csp-report');
-    expect(h['Content-Security-Policy-Report-Only']).toContain("default-src 'self'");
+    // Lower case, so that the middleware's policy for pages (lib/csp.ts) replaces it.
+    expect(h['content-security-policy']).toBe("frame-ancestors 'self'; object-src 'none'; base-uri 'self'");
+    expect(Object.keys(h).filter((k) => /content-security-policy/i.test(k))).toHaveLength(1);
     expect(h['Permissions-Policy']).toContain('camera=()');
     // Payment and the clipboard are not switched off.
     expect(h['Permissions-Policy']).not.toMatch(/payment|clipboard|display-capture/);
