@@ -40,7 +40,7 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('');  // shown only: the sign-in email is not changed here
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   // null: unchanged · '': remove · File: upload on save (to storage; the profile keeps only its URL, #150)
   const [pendingAvatar, setPendingAvatar] = useState<File | '' | null>(null);
@@ -120,15 +120,13 @@ export default function ProfilePage() {
 
   const hasProfileChanges =
     profile &&
-    (email !== profile.email ||
-      pendingAvatar !== null);
+    pendingAvatar !== null;
 
   const handleSaveProfile = async () => {
     if (!hasProfileChanges) return;
     setSaving(true);
     try {
       const updates: Record<string, string> = {};
-      if (email !== profile!.email) updates.email = email;
       if (pendingAvatar === '') updates.avatarUrl = '';
       if (pendingAvatar instanceof File) await api.auth.uploadAvatar(pendingAvatar);
 
@@ -328,7 +326,15 @@ export default function ProfilePage() {
         {/* Email */}
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" />
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            readOnly
+            aria-describedby="email-hint"
+            className="bg-muted/50 text-muted-foreground"
+          />
+          <p id="email-hint" className="text-xs text-muted-foreground">Your sign-in email address cannot be changed here.</p>
         </div>
 
         <div className="flex items-center justify-between">

@@ -50,7 +50,7 @@ export default function AccountPage() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('');  // shown only: the sign-in email is not changed here
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -161,8 +161,7 @@ export default function AccountPage() {
 
   const hasProfileChanges =
     profile &&
-    (email !== profile.email ||
-      firstName.trim() !== (profile.firstName ?? '') ||
+    (firstName.trim() !== (profile.firstName ?? '') ||
       lastName.trim() !== (profile.lastName ?? '') ||
       pendingAvatarDataUrl !== null);
   const authProvider = profile?.authProvider ?? 'local';
@@ -200,7 +199,6 @@ export default function AccountPage() {
     setSaving(true);
     try {
       const updates: Record<string, string | boolean> = {};
-      if (email !== profile!.email) updates.email = email;
       const fn = firstName.trim();
       const ln = lastName.trim();
       if (fn !== (profile!.firstName ?? '')) updates.firstName = fn;
@@ -460,10 +458,13 @@ export default function AccountPage() {
             id="account-email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
-            disabled={!canEditIdentity}
+            readOnly
+            aria-describedby="account-email-hint"
+            className="bg-muted/50 text-muted-foreground"
           />
+          <p id="account-email-hint" className="text-xs text-muted-foreground">
+            Your sign-in email address cannot be changed here.
+          </p>
         </div>
         {isExternalAuth && !canEditIdentity && (
           <div className="flex items-center justify-between gap-3 rounded-md border border-info-border bg-info-subtle px-3.5 py-2.5 text-xs text-info-text">

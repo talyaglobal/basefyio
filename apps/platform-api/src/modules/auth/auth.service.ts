@@ -2465,20 +2465,25 @@ return 0
       authProvider = methods.authProvider;
       signOnMethod = methods.signOnMethod;
       hasPassword = methods.hasPasswordAuth !== false;
-      forcePasswordChange = await this.keycloak.getPlatformUserForcePasswordChangeById(
-        userId,
-        data.email,
-      );
+      forcePasswordChange = await this.keycloak.getPlatformUserForcePasswordChangeById(userId);
     } catch {
       authProvider = 'local';
       signOnMethod = 'local';
       forcePasswordChange = false;
     }
-    const changingIdentityFields = data.email !== undefined;
-    if (authProvider !== 'local' && changingIdentityFields && !data.allowIdentityEdit) {
-      throw new BadRequestException(
-        `This account uses ${authProvider} sign-in. Use "Enable identity edits" first.`,
-      );
+
+    // The sign-in email is not changed here: an unverified address could claim another person's
+    // invites (they bind to User.email) or a later Google/GitHub sign-in of that address, and
+    // Keycloak would no longer match the database. The unchanged address, sent back with other
+    // edits, is accepted and ignored.
+    if (data.email !== undefined) {
+      const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+      if (this.normalizeEmail(data.email) !== this.normalizeEmail(current?.email ?? '')) {
+        throw new BadRequestException({
+          code: 'EMAIL_CHANGE_NOT_AVAILABLE',
+          message: 'Your sign-in email address cannot be changed here.',
+        });
+      }
     }
 
     if (data.firstName !== undefined) {
@@ -2487,14 +2492,6 @@ return 0
 
     if (data.lastName !== undefined) {
       updateData.lastName = data.lastName || null;
-    }
-
-    if (data.email !== undefined) {
-      const existing = await this.prisma.user.findFirst({
-        where: { email: data.email, NOT: { id: userId } },
-      });
-      if (existing) throw new ConflictException('Email already registered');
-      updateData.email = data.email;
     }
 
     if (data.githubUsername !== undefined) {
