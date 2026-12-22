@@ -78,6 +78,22 @@ function StatCard({
   );
 }
 
+// Same box model as StatCard (same padding, gaps and text line heights), so the grid keeps its height on load.
+function StatCardSkeleton() {
+  return (
+    <div className="flex w-full flex-col gap-3 rounded-md border bg-card p-4">
+      <div className="flex items-center gap-2.5">
+        <IconTile icon={Database} tone="brand" size="md" />
+        <span className="text-body-sm font-medium">&nbsp;</span>
+      </div>
+      <div className="min-w-0">
+        <p className="font-display text-title-lg">&nbsp;</p>
+        <p className="mt-0.5 text-caption font-normal">&nbsp;</p>
+      </div>
+    </div>
+  );
+}
+
 // ── Main ─────────────────────────────────────────────────────
 export default function DashboardPage() {
   const router = useRouter();
@@ -257,22 +273,44 @@ export default function DashboardPage() {
 
   const statusData = buildStatusData(projects, deactivatedCount, deletedCount);
 
+  // Static, so the loading state renders the same header and nothing below it moves when data arrives.
+  const header = (
+    <PageHeader
+      title="Overview"
+      description={<>Your team&apos;s activity at a glance.</>}
+      actions={
+        <>
+          <Hint text="Turn an Excel or CSV file into database tables for a project">
+            <Button asChild variant="outline">
+              <Link prefetch={false} href="/dashboard/blueprints" data-tour="overview-sheet-to-app">
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Sheet to App
+              </Link>
+            </Button>
+          </Hint>
+          <Button onClick={() => setDialogOpen(true)} data-tour="overview-new-project">
+            <Plus className="mr-2 h-4 w-4" />
+            New Project
+          </Button>
+        </>
+      }
+    />
+  );
+
   if (loading) {
     return (
       <div className="space-y-6">
-        {/* Same height as the real header (title + subtitle + buttons) so the page does not jump when data arrives. */}
-        <div className="flex h-[52px] items-center justify-between" aria-hidden="true">
-          <div className="space-y-2">
-            <div className="h-7 w-32 rounded bg-card" />
-            <div className="h-4 w-56 rounded bg-card" />
-          </div>
-          <div className="h-10 w-40 rounded-md bg-card" />
+        {header}
+        {/* Holds the ROOT alerts slot of the loaded page, so React reuses each node for its own counterpart. */}
+        {null}
+        {/* The team selector and search row of the real page. */}
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <div className="h-12 w-40 shrink-0 rounded-md bg-card" />
+          <div className="h-12 min-w-0 flex-1 rounded-md bg-card" />
         </div>
-        {/* The team selector row of the real page (h-12). */}
-        <div className="h-12 w-48 rounded-md bg-card" aria-hidden="true" />
-        <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 rounded-md border bg-card" />
+            <StatCardSkeleton key={i} />
           ))}
         </div>
         <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
@@ -285,26 +323,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Overview"
-        description={<>Your team&apos;s activity at a glance.</>}
-        actions={
-          <>
-            <Hint text="Turn an Excel or CSV file into database tables for a project">
-              <Button asChild variant="outline">
-                <Link prefetch={false} href="/dashboard/blueprints" data-tour="overview-sheet-to-app">
-                  <FileSpreadsheet className="mr-2 h-4 w-4" />
-                  Sheet to App
-                </Link>
-              </Button>
-            </Hint>
-            <Button onClick={() => setDialogOpen(true)} data-tour="overview-new-project">
-              <Plus className="mr-2 h-4 w-4" />
-              New Project
-            </Button>
-          </>
-        }
-      />
+      {header}
 
       {profile?.role === 'ROOT' && <RootAlertsPanel showRead={false} title="ROOT Alerts (Unread)" />}
 
