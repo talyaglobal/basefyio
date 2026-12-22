@@ -1,0 +1,18 @@
+{
+  "locales": [
+    {"code":"en","prefix":null,"nativeName":"English","englishName":"English","dir":"ltr","intl":"en-US","og":"en_US","stripe":"en","stripeCheckout":"en","font":"latin"},
+    {"code":"tr","prefix":"tr","nativeName":"Türkçe","englishName":"Turkish","dir":"ltr","intl":"tr-TR","og":"tr_TR","stripe":"tr","stripeCheckout":"tr","font":"latin"},
+    {"code":"es","prefix":"es","nativeName":"Español","englishName":"Spanish","dir":"ltr","intl":"es-ES","og":"es_ES","stripe":"es","stripeCheckout":"es","font":"latin"},
+    {"code":"pt-BR","prefix":"pt","nativeName":"Português (Brasil)","englishName":"Portuguese (Brazil)","dir":"ltr","intl":"pt-BR","og":"pt_BR","stripe":"pt-BR","stripeCheckout":"pt-BR","font":"latin"},
+    {"code":"fr","prefix":"fr","nativeName":"Français","englishName":"French","dir":"ltr","intl":"fr-FR","og":"fr_FR","stripe":"fr","stripeCheckout":"fr","font":"latin"},
+    {"code":"de","prefix":"de","nativeName":"Deutsch","englishName":"German","dir":"ltr","intl":"de-DE","og":"de_DE","stripe":"de","stripeCheckout":"de","font":"latin"},
+    {"code":"ru","prefix":"ru","nativeName":"Русский","englishName":"Russian","dir":"ltr","intl":"ru-RU","og":"ru_RU","stripe":"ru","stripeCheckout":"ru","font":"cyrillic"},
+    {"code":"zh-Hans","prefix":"zh","nativeName":"简体中文","englishName":"Chinese (Simplified)","dir":"ltr","intl":"zh-Hans-CN","og":"zh_CN","stripe":"zh","stripeCheckout":"zh","font":"cjk-sc"},
+    {"code":"ja","prefix":"ja","nativeName":"日本語","englishName":"Japanese","dir":"ltr","intl":"ja-JP","og":"ja_JP","stripe":"ja","stripeCheckout":"ja","font":"cjk-jp"},
+    {"code":"ko","prefix":"ko","nativeName":"한국어","englishName":"Korean","dir":"ltr","intl":"ko-KR","og":"ko_KR","stripe":"ko","stripeCheckout":"ko","font":"cjk-kr"},
+    {"code":"hi","prefix":"hi","nativeName":"हिन्दी","englishName":"Hindi","dir":"ltr","intl":"hi-IN","og":"hi_IN","stripe":"en","stripeCheckout":"en","font":"devanagari"},
+    {"code":"id","prefix":"id","nativeName":"Bahasa Indonesia","englishName":"Indonesian","dir":"ltr","intl":"id-ID","og":"id_ID","stripe":"id","stripeCheckout":"id","font":"latin"},
+    {"code":"ar","prefix":"ar","nativeName":"العربية","englishName":"Arabic","dir":"rtl","intl":"ar-u-nu-latn","og":"ar_AR","stripe":"ar","stripeCheckout":"en","font":"arabic"}
+  ],
+  "pseudo": {"code":"en-XA","prefix":null,"nativeName":"[Pseudo]","englishName":"Pseudo-locale (development only)","dir":"ltr","intl":"en-US","og":"en_US","stripe":"en","stripeCheckout":"en","font":"latin"}
+}

@@ -1,0 +1,206 @@
+'use strict';
+// Registry, enabled lists, negotiation and the locale cookie. Dependency-free CommonJS (like
+// packages/ui), so Next.js, vitest, jest and the NestJS build all load it without a build step.
+// The time zone tables live in ./zones and ./zone-locales, so this entry stays small.
+
+const data = require('./data/locales.json');
+
+const LOCALES = data.locales;
+const PSEUDO_LOCALE = data.pseudo;
+const DEFAULT_LOCALE = 'en';
+const LOCALE_CODES = LOCALES.map((l) => l.code);
+
+const byLowerCode = new Map(LOCALES.map((l) => [l.code.toLowerCase(), l]));
+const byPrefix = new Map(LOCALES.filter((l) => l.prefix).map((l) => [l.prefix, l]));
+
+/** True for a code a user may choose, in its exact spelling. The pseudo-locale is not one. */
+function isLocale(value) {
+  return typeof value === 'string' && LOCALE_CODES.includes(value);
+}
+
+/** The registry entry of a code (any case), the pseudo-locale included. */
+function getLocale(code) {
+  if (typeof code !== 'string') return undefined;
+  const key = code.trim().toLowerCase();
+  return key === PSEUDO_LOCALE.code.toLowerCase() ? PSEUDO_LOCALE : byLowerCode.get(key);
+}
+
+/** The locale of a URL prefix ("pt" gives pt-BR). English has no prefix. */
+function localeForPrefix(prefix) {
+  return typeof prefix === 'string' ? byPrefix.get(prefix)?.code : undefined;
+}
+
+// ---------- enabled lists ----------
+
+const ENABLED_ENV = {
+  site: 'I18N_SITE_LOCALES',
+  app: 'I18N_APP_LOCALES',
+  console: 'I18N_CONSOLE_LOCALES',
+  email: 'I18N_EMAIL_LOCALES',
+};
+
+/**
+ * Parses one comma-separated list. Unknown codes are ignored, `en` is always first, the rest keeps
+ * registry order. The pseudo-locale is dropped unless `allowPseudo` is set (development and CI).
+ */
+function parseLocaleList(value, options) {
+  const wanted = new Set(
+    String(value ?? '')
+      .split(',')
+      .map((s) => getLocale(s)?.code)
+      .filter(Boolean),
+  );
+  const out = LOCALE_CODES.filter((c) => c === DEFAULT_LOCALE || wanted.has(c));
+  if (options?.allowPseudo && wanted.has(PSEUDO_LOCALE.code)) out.push(PSEUDO_LOCALE.code);
+  return out;
+}
+
+/** The languages switched on for one surface: site, app, console or email. */
+function enabledLocales(surface, env, options) {
+  const name = Object.prototype.hasOwnProperty.call(ENABLED_ENV, surface) ? ENABLED_ENV[surface] : undefined;
+  if (!name) throw new Error(`unknown i18n surface: ${surface}`);
+  return parseLocaleList(env[name], options);
+}
+
+// ---------- negotiation ----------
+
+/**
+ * The registry code a BCP-47 tag stands for, or undefined. Traditional Chinese (zh-TW, zh-HK,
+ * zh-MO, zh-Hant) is a different written language and never becomes zh-Hans.
+ */
+function matchLocale(tag) {
+  if (typeof tag !== 'string') return undefined;
+  const parts = tag.trim().toLowerCase().replace(/_/g, '-').split('-');
+  const exact = getLocale(parts.join('-'));
+  if (exact) return exact.code;
+  const language = parts[0];
+  // Only the subtags before an extension or private-use singleton (-u-, -x-) describe the language.
+  const end = parts.findIndex((p, i) => i > 0 && p.length === 1);
+  const subtags = parts.slice(1, end === -1 ? undefined : end);
+  if (language === 'zh' || language === 'cmn') {
+    if (subtags.includes('hans')) return 'zh-Hans';
+    if (subtags.some((s) => ['hant', 'tw', 'hk', 'mo', 'yue'].includes(s))) return undefined;
+    return 'zh-Hans';
+  }
+  if (language === 'pt') return 'pt-BR';
+  if (language === 'in') return 'id'; // the pre-1989 code some Android versions still send
+  return byLowerCode.get(language)?.code;
+}
+
+/** Accept-Language as [{ tag, q }], best first, header order kept between equals. q=0 is dropped. */
+function parseAcceptLanguage(header) {
+  return String(header ?? '')
+    .split(',')
+    .map((part) => {
+      const [tag, ...params] = part.split(';').map((s) => s.trim());
+      const weight = params.find((p) => /^q\s*=/i.test(p));
+      const raw = weight === undefined ? '1' : weight.replace(/^q\s*=\s*/i, '');
+      const q = /^(?:0(?:\.\d*)?|1(?:\.0*)?|\.\d+)$/.test(raw) ? Number(raw) : 0;
+      return { tag, q };
+    })
+    .filter((e) => /^[A-Za-z]{1,8}(?:[-_][A-Za-z0-9]{1,8})*$/.test(e.tag) && e.q > 0)
+    .sort((a, b) => b.q - a.q);
+}
+
+/**
+ * The language of one request, in the fixed order: URL prefix, cookie, signed-in user,
+ * Accept-Language, English. Only an enabled language can win; anything else falls through.
+ * `source: 'default'` is the only result the client-side time zone fallback may replace.
+ */
+function negotiate(input) {
+  const { prefix, cookie, userLocale, acceptLanguage, enabled } = input;
+  const on = (code) => code !== undefined && (code === DEFAULT_LOCALE || enabled.includes(code));
+
+  const fromPrefix = localeForPrefix(prefix);
+  if (on(fromPrefix)) return { locale: fromPrefix, source: 'prefix' };
+
+  const fromCookie = getLocale(cookie)?.code;
+  if (on(fromCookie)) return { locale: fromCookie, source: 'cookie' };
+
+  const fromUser = getLocale(userLocale)?.code;
+  if (on(fromUser)) return { locale: fromUser, source: 'user' };
+
+  for (const { tag } of parseAcceptLanguage(acceptLanguage)) {
+    const code = matchLocale(tag);
+    if (on(code)) return { locale: code, source: 'accept-language' };
+  }
+  return { locale: DEFAULT_LOCALE, source: 'default' };
+}
+
+// ---------- cookie ----------
+
+const LOCALE_COOKIE = 'bf_locale';
+const LOCALE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
+
+/**
+ * The cookie domain shared by the site, docs, status, app and admin hosts (".basefyio.com").
+ * Same derivation as getRootDomain() in apps/admin-ui/lib/auth.ts (the basefyio_logged_in marker);
+ * additionally a bare IP address gets a host-only cookie, because browsers refuse a domain there.
+ */
+function cookieDomain(hostname) {
+  const host = String(hostname ?? '').trim().toLowerCase();
+  if (!host || host === 'localhost' || host.includes(':') || /^\d+(?:\.\d+){3}$/.test(host)) return undefined;
+  const parts = host.split('.');
+  if (parts.length < 2) return undefined;
+  return `.${parts.slice(-2).join('.')}`;
+}
+
+/** Attributes for a cookie library; `maxAge` is in seconds. */
+function localeCookieOptions({ hostname, secure }) {
+  const domain = cookieDomain(hostname);
+  return {
+    path: '/',
+    maxAge: LOCALE_COOKIE_MAX_AGE,
+    sameSite: 'lax',
+    ...(domain ? { domain } : {}),
+    ...(secure ? { secure: true } : {}),
+  };
+}
+
+/** A Set-Cookie value, also valid for document.cookie. Throws on a code outside the registry. */
+function serializeLocaleCookie(code, target) {
+  const locale = getLocale(code);
+  if (!locale) throw new Error(`unknown locale: ${code}`);
+  const o = localeCookieOptions(target);
+  return [
+    `${LOCALE_COOKIE}=${locale.code}`,
+    `Path=${o.path}`,
+    `Max-Age=${o.maxAge}`,
+    'SameSite=Lax',
+    ...(o.domain ? [`Domain=${o.domain}`] : []),
+    ...(o.secure ? ['Secure'] : []),
+  ].join('; ');
+}
+
+/** The first valid bf_locale in a Cookie header (or document.cookie), as a registry code. */
+function parseLocaleCookie(header) {
+  for (const pair of String(header ?? '').split(';')) {
+    const eq = pair.indexOf('=');
+    if (eq === -1 || pair.slice(0, eq).trim() !== LOCALE_COOKIE) continue;
+    const locale = getLocale(pair.slice(eq + 1).trim().replace(/^"(.*)"$/, '$1'));
+    if (locale) return locale.code;
+  }
+  return undefined;
+}
+
+module.exports = {
+  LOCALES,
+  PSEUDO_LOCALE,
+  DEFAULT_LOCALE,
+  LOCALE_CODES,
+  ENABLED_ENV,
+  LOCALE_COOKIE,
+  LOCALE_COOKIE_MAX_AGE,
+  isLocale,
+  getLocale,
+  localeForPrefix,
+  parseLocaleList,
+  enabledLocales,
+  matchLocale,
+  parseAcceptLanguage,
+  negotiate,
+  cookieDomain,
+  localeCookieOptions,
+  serializeLocaleCookie,
+  parseLocaleCookie,
+};
