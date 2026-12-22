@@ -3,7 +3,7 @@ import { ObservabilityService } from './observability.service';
 /**
  * REPEATED_FAILED_PRIVILEGED_ACTIONS: a QA tester's negative-path tests (400, 404, 409, 422 ...)
  * raised one HIGH alert per failing row. Only denials (401, 403), rate limits (429), server
- and rows without an HTTP status (root actions, MCP tools) count now (server errors are the platform's failure, not the actor's), and a
+ * errors (>= 500) and rows without an HTTP status (root actions, MCP tools) count now, and a
  * burst updates one open alert instead of adding a new one per row.
  */
 
@@ -142,11 +142,10 @@ describe('ObservabilityService REPEATED_FAILED_PRIVILEGED_ACTIONS rule', () => {
     expect(b.kindAlerts()).toHaveLength(1);
   });
 
-  it('does not alert on server errors (500, 502, 503): the platform failed, not the actor', async () => {
+  it('alerts once on three server errors (500, 502, 503)', async () => {
     const t = build();
-    for (const s of [500, 502, 503, 500, 504]) await t.failHttp(s);
-    expect(t.kindAlerts()).toHaveLength(0);
-    expect(t.email.sendRawHtml).not.toHaveBeenCalled();
+    for (const s of [500, 502, 503]) await t.failHttp(s);
+    expect(t.kindAlerts()).toHaveLength(1);
   });
 
   it('makes one alert for a burst of ten 403s and keeps its count current', async () => {
@@ -160,17 +159,14 @@ describe('ObservabilityService REPEATED_FAILED_PRIVILEGED_ACTIONS rule', () => {
     expect(t.email.sendRawHtml).toHaveBeenCalledTimes(1);
   });
 
-  it('counts only the denials and rate limits of a mixed burst', async () => {
+  it('counts only the denials, rate limits and server errors of a mixed burst', async () => {
     const t = build();
     for (const s of [400, 404, 403, 409, 422, 500]) await t.failHttp(s);
-    expect(t.kindAlerts()).toHaveLength(0); // only the 403 counts
+    expect(t.kindAlerts()).toHaveLength(0); // 403 + 500 = 2
     await t.failHttp(429);
-    expect(t.kindAlerts()).toHaveLength(0); // 403 + 429 = 2
-    await t.failHttp(401);
     expect(t.kindAlerts()).toHaveLength(1);
     expect(t.kindAlerts()[0].message).toContain('produced 3 failed privileged actions');
     await t.failHttp(404);
-    await t.failHttp(503);
     await t.failHttp(401);
     expect(t.kindAlerts()).toHaveLength(1);
     expect(t.kindAlerts()[0].message).toContain('produced 4 failed privileged actions');

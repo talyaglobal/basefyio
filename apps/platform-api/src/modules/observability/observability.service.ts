@@ -132,16 +132,15 @@ export class ObservabilityService {
 
   /**
    * Whether a failed audit row counts towards REPEATED_FAILED_PRIVILEGED_ACTIONS. Denials (401,
-   * 403) and rate limits (429) do; plain client errors (400, 404, 409, 413, 415, 422 ...) are a
-   * caller's mistake, not probing, and do not. Server errors (>= 500) are the platform's failure,
-   * not the actor's: during an outage a ROOT user who only uses the console must not be reported
-   * as probing. A row without an HTTP status (a failed root action, an MCP tool call) counts.
+   * 403), rate limits (429) and server errors (>= 500) do; plain client errors (400, 404, 409,
+   * 413, 415, 422 ...) are a caller's mistake, not probing, and do not. A row without an HTTP
+   * status (a failed root action, an MCP tool call) counts.
    */
   static countsAsPrivilegeFailure(metadataJson: unknown): boolean {
     const raw = (metadataJson as { statusCode?: unknown } | null | undefined)?.statusCode;
     const code = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
     if (!Number.isFinite(code)) return true;
-    return code === 401 || code === 403 || code === 429;
+    return code === 401 || code === 403 || code === 429 || code >= 500;
   }
 
   private static readonly FAILED_ACTIONS_WINDOW_MS = 10 * 60 * 1000;
@@ -167,7 +166,7 @@ export class ObservabilityService {
       });
       const message =
         `${formatUserLabel(actor)} (${params.actorUserId}) produced ${failedCount} failed privileged actions in the last 10 minutes ` +
-        `(denied 401/403, rate-limited 429 and failed root actions; client errors and server errors are not counted).`;
+        `(denied 401/403, rate-limited 429, server errors 5xx and failed root actions; plain client errors are not counted).`;
       // One open alert per actor and kind per window: a burst updates its count instead of
       // raising (and mailing) a new alert for every failing row.
       const open = await this.prisma.rootAlert.findFirst({
