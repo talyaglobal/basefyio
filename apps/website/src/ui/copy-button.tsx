@@ -2,6 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { trackDocsEvent } from "@/lib/analytics-events";
 import { Button } from "./button";
 
 export interface CopyButtonProps {
@@ -9,6 +10,8 @@ export interface CopyButtonProps {
   text: string;
   /** What is copied, for screen readers: "SQL" makes the button "Copy SQL". */
   subject?: string;
+  /** An analytics event to send once the text was copied (the docs use it for code blocks). Nothing is sent without the visitor's analytics consent. */
+  event?: { name: string; params?: Record<string, string> };
   className?: string;
 }
 
@@ -35,7 +38,7 @@ export function copyStatusText(state: CopyState): string {
  * Copies text to the clipboard and reports "copied" or "failed" for two seconds, then "idle".
  * Shared by CopyButton and the other copy controls (CommandPill).
  */
-export function useCopy(text: string): { state: CopyState; copy: () => Promise<void> } {
+export function useCopy(text: string, onCopied?: () => void): { state: CopyState; copy: () => Promise<void> } {
   const [state, setState] = useState<CopyState>("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -47,6 +50,7 @@ export function useCopy(text: string): { state: CopyState; copy: () => Promise<v
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
         next = "copied";
+        onCopied?.();
       }
     } catch {
       next = "failed";
@@ -59,8 +63,8 @@ export function useCopy(text: string): { state: CopyState; copy: () => Promise<v
   return { state, copy };
 }
 
-export function CopyButton({ text, subject, className }: CopyButtonProps) {
-  const { state, copy } = useCopy(text);
+export function CopyButton({ text, subject, event, className }: CopyButtonProps) {
+  const { state, copy } = useCopy(text, event ? () => trackDocsEvent(event.name, event.params) : undefined);
   const word = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy";
   return (
     <>

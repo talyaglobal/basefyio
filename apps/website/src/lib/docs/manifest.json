@@ -157,7 +157,7 @@
         "quickstart"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "quickstart": {
       "title": "Quickstart",
@@ -173,7 +173,7 @@
         "hello world"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "connect": {
       "title": "External Database Access",
@@ -191,7 +191,7 @@
         "direct"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-22"
     },
     "branches": {
       "title": "Branches",
@@ -310,7 +310,7 @@
         "session"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-20"
+      "updated": "2026-12-22"
     },
     "storage": {
       "title": "Storage",
@@ -332,7 +332,7 @@
         "assets"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-21"
+      "updated": "2026-12-22"
     },
     "realtime": {
       "title": "Realtime",
@@ -351,7 +351,7 @@
         "sse"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-21"
+      "updated": "2026-12-22"
     },
     "ai": {
       "title": "AI / Embeddings",
@@ -426,7 +426,7 @@
       "title": "Functions quickstart",
       "heading": "Functions quickstart",
       "description": "Deploy a function and call it from a web app, React Native or Expo, Flutter, iOS and Android: install the client, call it with a body, handle the three kinds of error and read a streamed answer.",
-      "nav": "Quickstart",
+      "nav": "Functions quickstart",
       "icon": "terminal",
       "keywords": [
         "functions",
@@ -494,7 +494,7 @@
         "status"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "functions-limits": {
       "title": "Functions: limits",
@@ -579,7 +579,7 @@
         "raw body"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "functions-push-notifications": {
       "title": "Functions: push notifications",
@@ -703,7 +703,7 @@
         "webhook"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "functions-account-deletion": {
       "title": "Functions: account deletion",
@@ -806,7 +806,7 @@
         "transfer ownership"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "integrations": {
       "title": "Integrations",
@@ -1018,7 +1018,7 @@
         "login"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "mcp": {
       "title": "MCP Server",

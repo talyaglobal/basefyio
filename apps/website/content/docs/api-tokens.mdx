@@ -22,7 +22,7 @@ Open **Account → API Tokens** and choose **Create Token**. Name it, turn on on
 curl -s {{API_URL}}/api/projects?teamId=<TEAM_ID> \
   -H "Authorization: Bearer $BASEFYIO_TOKEN"            # needs projects:read
 
-curl -s -X POST {{API_URL}}/api/projects/<PROJECT_ID>/database/indexes \
+curl -s -X POST {{API_URL}}/api/projects/<project-id>/database/indexes \
   -H "Authorization: Bearer $BASEFYIO_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"table":"orders","columns":["customer_id"]}'      # needs schema:write

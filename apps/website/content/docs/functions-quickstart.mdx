@@ -2,7 +2,7 @@
 title: "Functions quickstart"
 heading: "Functions quickstart"
 description: "Deploy a function and call it from a web app, React Native or Expo, Flutter, iOS and Android: install the client, call it with a body, handle the three kinds of error and read a streamed answer."
-nav: "Quickstart"
+nav: "Functions quickstart"
 icon: "terminal"
 keywords: ["functions","quickstart","invoke","stream","react native","expo","flutter","dart","swift","ios","kotlin","android","javascript","basefyio-js"]
 appliesTo: "Hosted"
@@ -47,8 +47,8 @@ import { createClient, FunctionsRelayError, FunctionsHttpError, FunctionsTranspo
 
 const bf = createClient({
   apiUrl: '{{API_URL}}',
-  projectId: 'your-project-id',
-  apiKey: 'your-anon-key',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
 })
 
 const { data, error } = await bf.functions.invoke('hello', { body: { name: 'Ada' } })
@@ -104,7 +104,7 @@ import 'package:basefyio/basefyio.dart';
 
 final bf = BasefyioClient(
   url: '{{API_URL}}',
-  key: 'your-anon-key',
+  key: '<anon-key>',
 );
 
 try {
@@ -143,7 +143,7 @@ import Basefyio
 struct HelloRequest: Encodable, Sendable { let name: String }
 struct Greeting: Decodable { let message: String }
 
-let bf = try BasefyioClient(url: "{{API_URL}}", key: "your-anon-key")
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>")
 
 do {
     let greeting: Greeting = try await bf.functions.invoke("hello", as: Greeting.self, body: .json(HelloRequest(name: "Ada")))
@@ -178,7 +178,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class HelloRequest(val name: String)
 @Serializable data class Greeting(val message: String)
 
-val bf = BasefyioClient(url = "{{API_URL}}", key = "your-anon-key")
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>")
 
 try {
     val greeting = bf.functions.invokeAs<Greeting>("hello", body = FunctionBody.json(HelloRequest("Ada")))

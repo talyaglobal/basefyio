@@ -28,8 +28,8 @@ const bf = createClient()
 // Or pass them explicitly:
 const bf2 = createClient({
   apiUrl: '{{API_URL}}',
-  projectId: 'your-project-id',
-  apiKey: 'your-anon-key',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
 })
 ```
 
@@ -69,7 +69,7 @@ The first query in each language, against a table named `todos`:
 ```python title="Python"
 # Python
 import basefyio
-bf = basefyio.create_client(url="https://api.basefyio.com", key="<anon key>", project_id="<project id>")
+bf = basefyio.create_client(url="{{API_URL}}", key="<anon-key>", project_id="<project-id>")
 res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
 print(res.data)
 ```
@@ -77,7 +77,7 @@ print(res.data)
 ```go title="Go"
 // Go
 bf, err := basefyio.NewClient(basefyio.Options{
-    URL: "https://api.basefyio.com", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project id>",
+    URL: "{{API_URL}}", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project-id>",
 })
 res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()
 ```
@@ -86,21 +86,21 @@ res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Exec
 # Dart / Flutter: dart pub add basefyio  (pubspec.yaml: basefyio: ^0.2.0)
 
 // Dart
-final bf = BasefyioClient(url: 'https://api.basefyio.com', key: '<anon key>', projectId: '<project id>');
+final bf = BasefyioClient(url: '{{API_URL}}', key: '<anon-key>', projectId: '<project-id>');
 final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();
 ```
 
 ```swift title="Swift"
 // Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
 import Basefyio
-let bf = try BasefyioClient(url: "https://api.basefyio.com", key: "<anon key>", projectId: "<project id>")
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>", projectId: "<project-id>")
 let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
 ```
 
 ```kotlin title="Kotlin"
 // Kotlin (build.gradle.kts: implementation("com.basefyio:basefyio-kotlin:0.1.0"))
 import com.basefyio.BasefyioClient
-val bf = BasefyioClient(url = "https://api.basefyio.com", key = "<anon key>", projectId = "<project id>")
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>", projectId = "<project-id>")
 val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
 ```
 
@@ -412,7 +412,7 @@ const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
 const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
 // up.signedUrl to hand out, or upload with the token:
 await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
-// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<projectId>/storage/v1),
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<project-id>/storage/v1),
 // which is off by default and enabled per project by a platform administrator. Until then these two
 // calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
 

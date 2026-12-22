@@ -32,6 +32,18 @@ const COMPONENTS = ["Callout", "Steps", "CodeTabs", "Status", "PlanLimitsTable",
 const APPLIES = ["Hosted", "Self-hosted", "Hosted and self-hosted"];
 const ICONS = ["book", "database", "link", "radio", "key", "harddrive", "server", "code", "terminal", "shield", "cloud", "bot"];
 
+/**
+ * One spelling per placeholder value. A reader pastes the real value over it, so the same thing
+ * is written the same way on every page: <project-id>, <anon-key>, <service-key>. The hosted API
+ * address is never typed: {{API_URL}} is the installation's own (a self-hosted install differs).
+ */
+const SPELLINGS = [
+  { bad: /<your-anon-key>|\byour-anon-key\b|\bYOUR_ANON_KEY\b|<anon key>|<anon_key>|<ANON_KEY>/, use: "<anon-key>" },
+  { bad: /<your-service-key>|\byour-service-key\b|\bYOUR_SERVICE_KEY\b|<service key>|<service_key>|<SERVICE_KEY>/, use: "<service-key>" },
+  { bad: /<your-project-id>|\byour-project-id\b|\bYOUR_PROJECT_ID\b|<project id>|<project_id>|<projectId>|<PROJECT_ID>/, use: "<project-id>" },
+  { bad: /api\.basefyio\.com/, use: "{{API_URL}}" },
+];
+
 const errors = [];
 const fail = (msg) => errors.push(msg);
 
@@ -85,7 +97,13 @@ for (const slug of listed) {
   if (data.appliesTo && !APPLIES.includes(data.appliesTo)) fail(`${slug}.mdx: appliesTo must be one of ${APPLIES.join(", ")}`);
   if (data.keywords && !Array.isArray(data.keywords)) fail(`${slug}.mdx: keywords must be a list`);
   for (const m of content.matchAll(/\{\{(\w+)\}\}/g)) if (!PLACEHOLDERS.includes(m[1])) fail(`${slug}.mdx: unknown placeholder {{${m[1]}}}`);
-  const withoutCode = content.replace(/^(`{3,})[^\n]*\n[\s\S]*?^\1\s*$/gm, "").replace(/`[^`\n]*`/g, "");
+  for (const { bad, use } of SPELLINGS) {
+    for (const line of content.split("\n")) {
+      const m = bad.exec(line);
+      if (m) fail(`${slug}.mdx: write ${use}, not "${m[0]}" (${line.trim().slice(0, 60)})`);
+    }
+  }
+  const withoutCode = content.replace(/^[ \t]*(`{3,})[^\n]*\n[\s\S]*?^[ \t]*\1\s*$/gm, "").replace(/`[^`\n]*`/g, "");
   for (const m of withoutCode.matchAll(/<\/?([A-Za-z][\w.]*)/g)) if (!COMPONENTS.includes(m[1])) fail(`${slug}.mdx: unknown element <${m[1]}>`);
 
   pages[slug] = {

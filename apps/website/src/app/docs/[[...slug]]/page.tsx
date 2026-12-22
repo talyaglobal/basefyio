@@ -4,9 +4,9 @@ import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/ui/breadcrumb";
 import { DocLine } from "@/ui/doc-line";
-import { Link } from "@/ui/link";
 import { Prose } from "@/ui/prose";
 import { withAbsoluteSiteUrls } from "@/lib/absolute-site-metadata";
+import { RSS_ALTERNATE } from "@/lib/seo/metadata";
 import { docsPath, docsUrl } from "@/lib/public-hosts";
 import { getAppPortalUrl } from "@/lib/site-url";
 import { getChangelog, latestRelease } from "@/lib/platform-data";
@@ -15,6 +15,7 @@ import { renderDoc } from "@/lib/docs/render";
 import { GITHUB_URL } from "@/components/site/nav";
 import { MarketingFeedback } from "@/components/marketing-feedback";
 import { CopyMarkdownButton } from "@/components/docs/copy-markdown-button";
+import { DocsTocDisclosure, DocsTocRail } from "@/components/docs/docs-toc";
 
 type Params = { slug?: string[] };
 
@@ -36,6 +37,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   return withAbsoluteSiteUrls(page.href, {
     title: page.title,
     description: page.description,
+    // The Markdown twin, for readers that are programs (llmstxt.org).
+    alternates: { types: { ...RSS_ALTERNATE, "text/markdown": docsUrl(docsMarkdownHref(page.slug)) } },
     openGraph: {
       title: `${page.title} | basefyio Docs`,
       description: page.description,
@@ -77,21 +80,19 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
         <div className="mt-3 text-prose-lg text-muted-foreground [&_a]:text-link [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[3px] [&_code]:rounded-[4px] [&_code]:bg-muted [&_code]:px-[0.3em] [&_strong]:font-medium [&_strong]:text-foreground">
           {lead ?? <p>{page.description}</p>}
         </div>
-        <DocLine
-          className="mt-4"
-          version={version}
-          updated={page.updated}
-          licence={{ label: "AGPL-3.0 server, MIT clients", href: `${GITHUB_URL}/blob/main/COPYRIGHT.md` }}
-          appliesTo={page.appliesTo}
-          since={page.since}
-          markdownHref={docsUrl(docsMarkdownHref(page.slug))}
-        />
+        {/* Only what changes a reader's decision stays under the title; version, date and the edit link are in the footer. */}
+        {page.appliesTo !== "Hosted and self-hosted" || page.since ? (
+          <DocLine
+            className="mt-4"
+            appliesTo={page.appliesTo !== "Hosted and self-hosted" ? page.appliesTo : undefined}
+            since={page.since}
+          />
+        ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
           <CopyMarkdownButton href={markdownHref} />
-          <Link href={editHref} className="text-body-sm">
-            Edit on GitHub
-          </Link>
         </div>
+
+        {toc.length > 1 ? <DocsTocDisclosure entries={toc} /> : null}
 
         <Prose className="mt-10 !max-w-none border-t border-border pt-8">{content}</Prose>
 
@@ -99,12 +100,13 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
           <p className="text-body text-muted-foreground">
             Was this page helpful? Tell us what was missing or wrong:{" "}
             <MarketingFeedback appUrl={getAppPortalUrl()} className="text-link underline decoration-1 underline-offset-[3px] hover:decoration-2" />
-            {" "}or <Link href={editHref}>edit this page on GitHub</Link>.
+            .
           </p>
+          <DocLine className="mt-3" updated={page.updated} version={version} editHref={editHref} />
           <nav aria-label="Previous and next page" className="mt-8 grid gap-4 sm:grid-cols-2">
             {previous ? (
               <NextLink href={docsPath(previous.href)} className="group flex flex-col rounded-[8px] border border-border px-4 py-3 transition-colors duration-fast hover:border-border-strong">
-                <span className="text-body-sm text-muted-foreground">Previous</span>
+                <span className="text-body-sm text-muted-foreground">Previous · {previous.group}</span>
                 <span className="text-body font-medium text-foreground group-hover:text-link">{previous.nav}</span>
               </NextLink>
             ) : (
@@ -112,7 +114,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
             )}
             {next ? (
               <NextLink href={docsPath(next.href)} className="group flex flex-col items-end rounded-[8px] border border-border px-4 py-3 text-right transition-colors duration-fast hover:border-border-strong">
-                <span className="text-body-sm text-muted-foreground">Next</span>
+                <span className="text-body-sm text-muted-foreground">Next · {next.group}</span>
                 <span className="text-body font-medium text-foreground group-hover:text-link">{next.nav}</span>
               </NextLink>
             ) : null}
@@ -120,25 +122,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
         </footer>
       </article>
 
-      {toc.length > 1 ? (
-        <aside aria-labelledby="on-this-page" className="sticky top-[8rem] hidden max-h-[calc(100vh-9rem)] w-[200px] shrink-0 self-start overflow-y-auto xl:block print:hidden">
-          <p id="on-this-page" className="text-body-sm font-medium text-foreground">
-            On this page
-          </p>
-          <ul className="mt-2 flex flex-col gap-1.5 border-l border-border">
-            {toc.map((entry) => (
-              <li key={entry.id}>
-                <a
-                  href={`#${entry.id}`}
-                  className={`-ml-px block border-l border-transparent text-body-sm text-muted-foreground transition-colors duration-fast hover:border-border-strong hover:text-foreground ${entry.depth === 3 ? "pl-6" : "pl-3"}`}
-                >
-                  {entry.title}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      ) : null}
+      {toc.length > 1 ? <DocsTocRail entries={toc} /> : null}
     </div>
   );
 }

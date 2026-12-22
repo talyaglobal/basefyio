@@ -20,6 +20,8 @@ export interface DocLineProps {
   since?: string;
   /** Docs: link to the page's Markdown source. */
   markdownHref?: string;
+  /** Docs: link to edit the page's source ("Edit this page on GitHub"). */
+  editHref?: string;
   className?: string;
 }
 
@@ -28,7 +30,7 @@ export interface DocLineProps {
  * the installation it applies to, the version it appeared in and a Markdown link. Values are
  * passed in; nothing here is hard-coded. No ground, no dots, no animation.
  */
-export function DocLine({ version, updated, dateLabel = "Updated", licence, region, appliesTo, since, markdownHref, className }: DocLineProps) {
+export function DocLine({ version, updated, dateLabel = "Updated", licence, region, appliesTo, since, markdownHref, editHref, className }: DocLineProps) {
   const items: Array<{ key: string; node: ReactNode }> = [];
   if (version)
     items.push({
@@ -60,9 +62,15 @@ export function DocLine({ version, updated, dateLabel = "Updated", licence, regi
       ),
     });
   if (region) items.push({ key: "region", node: <>Region {region}</> });
-  if (appliesTo) items.push({ key: "applies", node: <>Applies to {appliesTo.toLowerCase()}</> });
+  if (appliesTo)
+    items.push({
+      key: "applies",
+      // The default is a plain statement; a restriction reads as one ("Hosted only").
+      node: appliesTo === "Hosted and self-hosted" ? <>Applies to hosted and self-hosted</> : <>{appliesTo} only</>,
+    });
   if (since) items.push({ key: "since", node: <>Since {since}</> });
   if (markdownHref) items.push({ key: "md", node: <Link href={markdownHref}>View as Markdown</Link> });
+  if (editHref) items.push({ key: "edit", node: <Link href={editHref}>Edit this page on GitHub</Link> });
 
   if (items.length === 0) throw new Error("basefyio ui: DocLine needs at least one value.");
 
