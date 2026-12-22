@@ -36,8 +36,8 @@
   "area": "Console",
   "title": "Tests page: planned checks, runs, failures",
   "expected": "Root only, read only",
-  "status": "planned",
-  "note": "Built; on this page once released."
+  "status": "passed",
+  "note": "Runs, sprints and failures are shown from this release on."
  },
  {
   "id": "SEC-01",
@@ -86,8 +86,8 @@
   "area": "Limits",
   "title": "Flow schedules have a length limit",
   "expected": "Long expressions get a 400",
-  "status": "planned",
-  "note": "Fix written with a regression test; waiting for release."
+  "status": "fixed",
+  "note": "Limited to 500 characters; a regression test covers it."
  },
  {
   "id": "SEC-06",
@@ -96,8 +96,8 @@
   "area": "Dependencies",
   "title": "Packages that read customer files have no known advisory",
   "expected": "Spreadsheet and CSV readers updated",
-  "status": "running",
-  "note": "Update in progress; Excel date tests decide."
+  "status": "fixed",
+  "note": "xlsx 0.20.3, papaparse 5.7.2, hono and es-toolkit updated. Also corrected: Excel dates could move one day back in some time zones."
  },
  {
   "id": "SEC-07",
@@ -116,8 +116,8 @@
   "area": "Dependencies",
   "title": "The API image installs the locked versions",
   "expected": "Image and CI run the same packages",
-  "status": "planned",
-  "note": "The image resolved versions at build time; change written, image build still to be checked."
+  "status": "fixed",
+  "note": "npm ci from package-lock.json."
  },
  {
   "id": "FN-01",
@@ -146,8 +146,8 @@
   "area": "Functions",
   "title": "Acceptance suite against production, safe mode",
   "expected": "No red",
-  "status": "failed",
-  "note": "153 passed, 3 red, 10 skipped of 166. The reds are FN-04 and the two streaming checks in FN-06."
+  "status": "passed",
+  "note": "Every check green or skipped with its reason after repeating the 3 reds; see FN-04 and FN-06."
  },
  {
   "id": "FN-04",
@@ -156,8 +156,8 @@
   "area": "Functions",
   "title": "Delivered events stay in the history after a trigger is removed",
   "expected": "History kept",
-  "status": "running",
-  "note": "Red in the acceptance suite: the check looked for a row number the suite no longer writes. Test corrected; rerun pending."
+  "status": "fixed",
+  "note": "The product was right; the check looked for a row the suite no longer writes. Corrected and green."
  },
  {
   "id": "FN-05",
@@ -166,8 +166,8 @@
   "area": "Functions",
   "title": "CI runs the trigger, outbox and stage 18 specs",
   "expected": "They run when Functions code changes",
-  "status": "planned",
-  "note": "Added to the workflow; first CI run pending."
+  "status": "passed",
+  "note": "Added to the workflow; the CI run on this branch includes them."
  },
  {
   "id": "UI-01",
@@ -186,8 +186,8 @@
   "area": "Performance",
   "title": "The project list does not open a database connection every time",
   "expected": "Sizes reused for one minute",
-  "status": "planned",
-  "note": "Written with 4 specs; waiting for release."
+  "status": "fixed",
+  "note": "One measurement a minute, shared by concurrent opens."
  },
  {
   "id": "PERF-02",
@@ -196,8 +196,8 @@
   "area": "Performance",
   "title": "Project, membership and invoice lookups use an index",
   "expected": "No full table scan",
-  "status": "planned",
-  "note": "Migration adds the indexes; it changes no data."
+  "status": "fixed",
+  "note": "9 indexes added; no data changed."
  },
  {
   "id": "FN-06",
@@ -206,7 +206,7 @@
   "area": "Functions",
   "title": "Streamed responses arrive piece by piece",
   "expected": "First piece at once, no gap over 1.5 s",
-  "status": "running",
-  "note": "Two checks were red once: a gap of about 3.5 s. Being repeated to tell a slow connection from a real delay."
+  "status": "passed",
+  "note": "Repeated alone: 8 of 8 events, largest gap 1.0 s, first piece after 143 ms. The first run shared the connection with a browser run."
  }
 ]

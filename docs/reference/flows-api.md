@@ -94,7 +94,7 @@ as `input` to the flow run.
 |---|---|
 | `name` | required |
 | `trigger.type` | `manual`, `webhook` or `schedule` |
-| `trigger.cron` | required when `type` is `schedule`; standard 5-field cron |
+| `trigger.cron` | required when `type` is `schedule`; standard 5-field cron, at most 500 characters |
 | `actions` | at least one; each `type` is `log` (`message`), `http.request` (`method`, `url`, `headers?`, `body?`, `timeoutMs?`) or `sql.read` (`query`) |
 | `timeoutMs` | `http.request` only, optional: 1000 to 30000, the longest the whole call may take |
 | `continueOnError` | per action; otherwise a failing action stops the run |
