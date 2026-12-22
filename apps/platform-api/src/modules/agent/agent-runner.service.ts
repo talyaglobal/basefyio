@@ -5,6 +5,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Response } from 'express';
 import OpenAI from 'openai';
@@ -15,13 +16,16 @@ import {
 } from '../projects/project-activity.service';
 import { AgentCreationRepository } from './agent-creation.repository';
 import { AgentRepository } from './agent.repository';
-import { PolicyGatewayService, type PolicyContext } from './policy-gateway.service';
+import { PolicyGatewayService, type PolicyContext, type PolicyDecision } from './policy-gateway.service';
 import type { CreateRunDto } from './dto/create-run.dto';
 import { Inject } from '@nestjs/common';
 import {
   TOOL_ADAPTERS_TOKEN,
   type ToolAdapter,
 } from './tool-adapters/tool-adapter.interface';
+
+/** Messages of the thread that are sent to the model, newest ones. */
+const HISTORY_LIMIT = 50;
 
 export interface SseEvent {
   event: string;
@@ -33,8 +37,6 @@ function writeSse(res: Response, event: SseEvent): void {
 }
 
 /**
- * Runner execution for Module 3 Commit 2.
- *
  * Flow per run:
  *  1. Resolve agent + active version, create agent_run row.
  *  2. Optionally create / reuse a chat_thread.
@@ -49,7 +51,9 @@ function writeSse(res: Response, event: SseEvent): void {
  *     d. Append assistant + tool messages, emit step.
  *  5. Patch agent_run to completed/failed, emit done.
  *
- * Tool execution is stubbed: real tool adapters land in Module 4+.
+ * Nothing may throw between flushHeaders() and the try block: the exception filter
+ * cannot answer once the stream is open, so the request would hang and the run would
+ * stay `running` for ever.
  */
 @Injectable()
 export class AgentRunnerService {
@@ -75,7 +79,9 @@ export class AgentRunnerService {
     body: CreateRunDto,
     res: Response,
   ): Promise<void> {
-    const project = await this.assertProjectAccess(projectId, userId);
+    await this.assertProjectAccess(projectId, userId);
+    // Before anything is stored or streamed, so the caller gets a plain 503.
+    if (!aiEnabled()) throw new ServiceUnavailableException(AI_DISABLED_MESSAGE);
 
     const agent = await this.creationRepo.getAgent(projectId, agentId);
     if (!agent) throw new NotFoundException('Agent not found');
@@ -128,74 +134,79 @@ export class AgentRunnerService {
       data: { runId: run.id, agentId, threadId, versionId: version.id },
     });
 
-    // Persist user message to thread.
-    if (threadId && body.message) {
-      await this.agentRepo.addMessage({
-        threadId,
-        projectId,
-        role: 'user',
-        content: body.message,
-      });
-    }
-
-    // Build initial message array.
-    const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
-    if (version.systemPrompt) {
-      messages.push({ role: 'system', content: version.systemPrompt });
-    }
-
-    // Load thread history if available.
-    if (threadId) {
-      const history = await this.agentRepo.listMessages(projectId, threadId, {
-        limit: 50,
-        offset: 0,
-      });
-      for (const m of history) {
-        if (m.role === 'user' || m.role === 'assistant') {
-          messages.push({
-            role: m.role as 'user' | 'assistant',
-            content: m.content,
-          });
-        }
-      }
-    }
-
-    // Resolve enabled tools for this version.
-    const toolIds: string[] =
-      (version.toolsConfig as { toolIds?: string[] } | null)?.toolIds ?? [];
-    const enabledTools = await this.creationRepo.listEnabledTools();
-    const allowedTools = enabledTools.filter((t) => toolIds.includes(t.toolId));
-    const openaiTools: OpenAI.Chat.ChatCompletionTool[] = allowedTools.map(
-      (t) => ({
-        type: 'function',
-        function: {
-          name: t.toolId,
-          description: t.description ?? '',
-          parameters: (t.inputSchema as Record<string, unknown>) ?? {},
-        },
-      }),
-    );
-
-    if (!aiEnabled()) throw new Error(AI_DISABLED_MESSAGE);
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY ?? '',
-      baseURL: this.resolveBaseUrl(version.provider),
-    });
-
-    const policyCtx: PolicyContext = {
-      projectId,
-      agentId,
-      runId: run.id,
-      threadId,
-      allowMutating: body.allowMutating ?? false,
-    };
-
     let stepCount = 0;
     const maxSteps = version.maxSteps ?? 10;
     let finalContent: string | null = null;
+    let cancelled = false;
 
     try {
+      // Persist user message to thread.
+      if (threadId && body.message) {
+        await this.agentRepo.addMessage({
+          threadId,
+          projectId,
+          role: 'user',
+          content: body.message,
+        });
+      }
+
+      // Build initial message array.
+      const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
+      if (version.systemPrompt) {
+        messages.push({ role: 'system', content: version.systemPrompt });
+      }
+
+      // Load thread history if available.
+      if (threadId) {
+        const history = await this.agentRepo.listRecentMessages(projectId, threadId, HISTORY_LIMIT);
+        for (const m of history) {
+          if (m.role === 'user' || m.role === 'assistant') {
+            messages.push({
+              role: m.role as 'user' | 'assistant',
+              content: m.content,
+            });
+          }
+        }
+      } else if (body.message) {
+        // No thread: the history above is where the message normally comes from.
+        messages.push({ role: 'user', content: body.message });
+      }
+
+      // Resolve enabled tools for this version.
+      const toolIds: string[] =
+        (version.toolsConfig as { toolIds?: string[] } | null)?.toolIds ?? [];
+      const enabledTools = await this.creationRepo.listEnabledTools();
+      const allowedTools = enabledTools.filter((t) => toolIds.includes(t.toolId));
+      const grantedToolIds = new Set(allowedTools.map((t) => t.toolId));
+      const openaiTools: OpenAI.Chat.ChatCompletionTool[] = allowedTools.map(
+        (t) => ({
+          type: 'function',
+          function: {
+            name: t.toolId,
+            description: t.description ?? '',
+            parameters: (t.inputSchema as Record<string, unknown>) ?? {},
+          },
+        }),
+      );
+
+      const client = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY ?? '',
+        baseURL: this.resolveBaseUrl(version.provider),
+      });
+
+      const policyCtx: PolicyContext = {
+        projectId,
+        agentId,
+        runId: run.id,
+        threadId,
+        allowMutating: body.allowMutating ?? false,
+      };
+
       while (stepCount < maxSteps) {
+        if (await this.isCancelled(projectId, run.id)) {
+          cancelled = true;
+          break;
+        }
         const completion = await client.chat.completions.create({
           model: version.model,
           messages,
@@ -247,7 +258,14 @@ export class AgentRunnerService {
             data: { toolCallId: toolCall.id, toolId, input: toolInput },
           });
 
-          const decision = await this.policy.evaluate(toolId, policyCtx);
+          // The model names the tool, so the version's own list is checked again here.
+          const decision: PolicyDecision = grantedToolIds.has(toolId)
+            ? await this.policy.evaluate(toolId, policyCtx)
+            : {
+                allowed: false,
+                reason: `Tool "${toolId}" is not enabled for this agent version`,
+                reasonCode: 'TOOL_NOT_GRANTED',
+              };
 
           const tcStart = Date.now();
 
@@ -379,6 +397,12 @@ export class AgentRunnerService {
         }
       }
 
+      // A cancel that arrived during the last step wins too: the row keeps `cancelled`.
+      if (cancelled || (await this.isCancelled(projectId, run.id))) {
+        writeSse(res, { event: 'cancelled', data: { runId: run.id, stepCount } });
+        return;
+      }
+
       // Persist assistant reply to thread.
       if (threadId && finalContent !== null) {
         await this.agentRepo.addMessage({
@@ -429,6 +453,10 @@ export class AgentRunnerService {
       res.write('data: [DONE]\n\n');
       res.end();
     }
+  }
+
+  private async isCancelled(projectId: string, runId: string): Promise<boolean> {
+    return (await this.creationRepo.getRun(projectId, runId))?.status === 'cancelled';
   }
 
   private resolveBaseUrl(

@@ -176,6 +176,17 @@ export class AgentRepository {
       .offset(opts.offset);
   }
 
+  /** The newest `limit` messages of a thread, oldest first (what a model needs as history). */
+  async listRecentMessages(projectId: string, threadId: string, limit: number): Promise<ChatMessage[]> {
+    const rows = await this.db
+      .select()
+      .from(chatMessages)
+      .where(and(eq(chatMessages.threadId, threadId), eq(chatMessages.projectId, projectId)))
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(limit);
+    return rows.reverse();
+  }
+
   // ── Memory ────────────────────────────────────────────
 
   async listMemory(
