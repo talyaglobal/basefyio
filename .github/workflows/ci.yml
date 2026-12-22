@@ -230,6 +230,12 @@ jobs:
       # The tour guard itself: a step that loses its anchor (or keeps it only in a comment) must fail.
       - name: Guided tours check tests
         run: node --test scripts/check-tours.test.mjs
+      # Hardcoded user-visible text (docs/ops/i18n-guards.md). It parses JSX with this app's typescript
+      # package, so it runs here and not in the "Design guards" job, which installs nothing.
+      - name: i18n lint (hardcoded text only goes down)
+        run: node ../../scripts/i18n-lint.mjs
+      - name: i18n lint tests
+        run: node --test ../../scripts/i18n-lint.test.mjs
 
   # Design guards (docs/ops/design-guards.md). Plain Node scripts that read the tree from the
   # repository root and need no install, so a broken app install cannot hide them.

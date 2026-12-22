@@ -2,6 +2,8 @@
 
 Automated checks that keep the old visual patterns out of the code. They run in `.github/workflows/ci.yml` on every push and pull request. The design lint, the token checks and the evidence redaction tests run in the `Design guards` job, from the repository root, with no install. The guided tours check and its tests run in the `Admin UI — typecheck` job, because the check transpiles the tour files with the dashboard's `typescript` package.
 
+The checks for hardcoded text and translations are described in [i18n-guards.md](i18n-guards.md).
+
 ## What runs
 
 | Command | What it checks |

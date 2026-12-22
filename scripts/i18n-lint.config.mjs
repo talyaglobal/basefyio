@@ -1,0 +1,80 @@
+// Configuration of scripts/i18n-lint.mjs. Paths are repository-relative with forward slashes.
+// See docs/ops/i18n-guards.md.
+
+/** Folders that are scanned. */
+export const ROOTS = [
+  'apps/admin-ui/app',
+  'apps/admin-ui/components',
+  'apps/admin-ui/lib',
+  'apps/admin-ui/contexts',
+  'apps/website/src',
+];
+
+export const EXTENSIONS = ['.tsx', '.ts', '.jsx', '.js'];
+
+/** Never entered, at any depth. */
+export const SKIP_DIRS = ['node_modules', '.next', '.turbo', '__tests__', '__mocks__', 'fixtures'];
+
+/** Test and declaration files. */
+export const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$|\.d\.ts$/;
+
+/** Not scanned, each for a reason. */
+export const EXCLUDE = [
+  // The deliberate English source of the guided tours (checked by apps/admin-ui/scripts/check-tours.js).
+  'apps/admin-ui/lib/tours/definitions/**',
+  // Internal pages: the markdown preview and the design reference.
+  'apps/admin-ui/app/%5Fmd/**',
+  'apps/website/src/app/design/**',
+  // The Turkish privacy notice: written in Turkish and not translated.
+  'apps/website/src/app/kvkk/**',
+];
+
+/**
+ * Buckets: a language is switched on for a surface only when its buckets are at zero. The first
+ * bucket with a matching glob owns the file, so the order matters.
+ */
+export const BUCKETS = {
+  site: ['apps/website/src/**'],
+  'app-auth': [
+    'apps/admin-ui/app/login/**',
+    'apps/admin-ui/app/signup/**',
+    'apps/admin-ui/app/forgot-password/**',
+    'apps/admin-ui/app/reset-password/**',
+    'apps/admin-ui/app/set-new-password/**',
+    'apps/admin-ui/app/cli-authorize/**',
+    'apps/admin-ui/app/unsubscribe/**',
+    'apps/admin-ui/app/auth/**',
+    'apps/admin-ui/components/auth-shell.tsx',
+    'apps/admin-ui/components/turnstile-widget.tsx',
+  ],
+  'app-console': [
+    'apps/admin-ui/app/console/**',
+    'apps/admin-ui/app/dashboard/admin/**',
+    'apps/admin-ui/components/console/**',
+    // Imported by console pages only.
+    'apps/admin-ui/components/infra-costs-tab.tsx',
+    'apps/admin-ui/components/launch-pricing-card.tsx',
+    'apps/admin-ui/components/management-doc-page.tsx',
+    'apps/admin-ui/components/quickbooks-tab.tsx',
+    'apps/admin-ui/lib/decks/**',
+  ],
+  'app-lib': ['apps/admin-ui/lib/**', 'apps/admin-ui/contexts/**'],
+  'app-dashboard': ['apps/admin-ui/app/**', 'apps/admin-ui/components/**'],
+};
+
+/** Zero tolerance, no baseline. Add a glob here once its text has moved into the catalogs. */
+export const STRICT_PATHS = [];
+
+/** Names that hold user-visible text, both as JSX attributes and as object fields. */
+export const TEXT_FIELDS = ['label', 'title', 'description', 'placeholder', 'text', 'message', 'heading'];
+
+/** Text only as JSX attributes. */
+export const TEXT_ATTRIBUTES = ['aria-label', 'alt'];
+
+/** Elements and components whose text is code. */
+export const CODE_ELEMENTS = /^(?:code|pre|kbd|samp|style|script|Code|InlineCode|CodeBlock|CodeWindow|CodeSnippet|Kbd|Pre)$/;
+
+/** Words that read the same in every language, besides the glossary's never-translate terms. */
+export const NEUTRAL_WORDS = ['NULL', 'PK', 'FK', 'GET', 'POST', 'PUT', 'PATCH', 'KB', 'MB', 'GB', 'TB', 'ms', 'px', 'ID', 'UUID', 'IP', 'IPv4', 'IPv6', 'AI', 'OK', 'USD', 'UTC', 'CPU', 'RAM', 'DNS', 'SSL', 'PNG', 'PDF', 'HTML', 'CSS', 'YAML', 'XML'];
+
+export const BASELINE_FILE = 'scripts/i18n-lint.baseline.json';
