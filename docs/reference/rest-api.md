@@ -132,9 +132,8 @@ default (ASC NULLS FIRST / DESC NULLS LAST).
 A table read with `Accept: text/csv` (postgrest-js `.csv()`) answers `text/csv; charset=utf-8` in
 both dialects: a header line with the column names, then one line per row (RFC 4180 quoting). NULL
 is an empty field, `true`/`false` are written as such, timestamps as ISO 8601 and JSON or array
-columns as their JSON text. No rows, empty body. Values are written as stored, as PostgREST does: a
-text value starting with `=`, `+`, `-` or `@` is not escaped, so sanitise it before opening the file
-in a spreadsheet. The dashboard's CSV exports prefix such text values with `'` (plain numbers such as
+columns as their JSON text. No rows, empty body. By default values are written as stored, as PostgREST
+does: a text value starting with `=`, `+`, `-` or `@` is not escaped (see CSV formula protection below). The dashboard's CSV exports prefix such text values with `'` (plain numbers such as
 `-5` stay as they are). When `Accept` lists several types, the first one
 served wins (`application/json, text/csv` is JSON). `rpc` (POST and GET) answers CSV the same way:
 the rows of a set-returning or table function, one row for a composite result, and a bare value as a
@@ -153,11 +152,19 @@ value-length limit answers 400 (past 10 MB, 413), so split big imports into seve
 send very large values in a JSON body.
 Upserts (`Prefer: resolution=…`), `?columns=` and `Prefer: return=representation` work as with a JSON body, and the inserted rows go to realtime as usual.
 
-CSV values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-`
+By default CSV values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-`
 or `@` is not escaped or prefixed, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it
 as a formula when the file is opened. When the table holds text that end users can write, sanitise
 such values before opening the export in a spreadsheet (for example prefix them with a single quote
 `'`), or import the file as text instead of opening it directly.
+
+**CSV formula protection.** A project can have the REST API do this: **Settings → CSV formula
+protection** (or `PATCH /api/projects/:id/rest-csv` with `{ "formulaGuard": true }`, dashboard
+session, owners and admins). Every `Accept: text/csv` answer of the project, table reads and `rpc`,
+then puts a `'` in front of text values and column names that start with `=`, `+`, `-`, `@`, a tab or
+a carriage return. Numbers, including text that is a plain number such as `-5`, stay as they are, and
+JSON answers never change. It is off by default because a program reading the CSV gets `'=x` where the
+table holds `=x`.
 
 ### OpenAPI description
 

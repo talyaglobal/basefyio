@@ -98,6 +98,8 @@ const cacheSchemas: (string | undefined)[] = [];
 let dataApiOn = true;
 /** The project's extra exposed REST schemas, as DataApiGuard leaves them on the request (#264). */
 let exposedSchemas: string[] = [];
+/** The project's CSV formula protection, as DataApiGuard leaves it on the request (#622). */
+let csvGuard = false;
 
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
@@ -135,6 +137,7 @@ beforeAll(async () => {
           throw new ForbiddenException(DATA_API_DISABLED);
         }
         ctx.switchToHttp().getRequest().restExposedSchemas = exposedSchemas;
+        ctx.switchToHttp().getRequest().restCsvFormulaGuard = csvGuard;
         return true;
       },
     })
@@ -756,6 +759,27 @@ describe('a caller without the client’s headers keeps the platform contract', 
     expect(csv.status).toBe(200);
     expect(csv.headers.get('content-type')).toMatch(/^text\/csv/);
     expect(await csv.text()).toBe('id,title\n1,"a, b"\n2,');
+  });
+
+  it('CSV neutralises formula cells only for a project that turned it on (#622)', async () => {
+    const accept = { headers: { accept: 'text/csv' } };
+    db.fns = [{ signature: 'list()', definer: false, argnames: [], argmodes: [] }];
+    db.rows = [{ id: -1, title: '=1+1' }];
+    const read = async () => [
+      await (await raw('/posts?select=id,title', accept)).text(),
+      (await postgrest().from('posts').select('id,title').csv()).data,
+      await (await raw('/rpc/list', { method: 'POST', ...accept, body: '{}' })).text(),
+    ];
+    const rawCsv = 'id,title\n-1,=1+1';
+    expect(await read()).toEqual([rawCsv, rawCsv, rawCsv]);
+    csvGuard = true;
+    try {
+      const guarded = "id,title\n-1,'=1+1";
+      expect(await read()).toEqual([guarded, guarded, guarded]);
+      expect((await (await raw('/posts?select=id,title')).json()).data).toEqual([{ id: -1, title: '=1+1' }]);
+    } finally {
+      csvGuard = false;
+    }
   });
 
   it('answers an rpc with Accept: text/csv as CSV (#442)', async () => {

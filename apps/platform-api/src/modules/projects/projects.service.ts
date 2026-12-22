@@ -23,6 +23,7 @@ import {
   type UpdatePrecondition,
 } from './project-update-conflict';
 import { isProjectHeld } from '../../common/project-hold';
+import { csvFormulaGuardEnabled, REST_CSV_FORMULA_GUARD_KEY } from '../../common/csv/formula-guard';
 import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
 import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
 import { ConfigService } from '@nestjs/config';
@@ -3068,17 +3069,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     const before = postgrestTypesEnabled(project.modules);
     if (before !== postgrestTypes) {
-      // Only this key of `modules` is written, so a concurrent change to another switch stored there
-      // (channel access rules, functions settings) is never undone by a stale copy of the whole object.
-      await this.prisma.$executeRawUnsafe(
-        postgrestTypes
-          ? `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], 'true'::jsonb, true) WHERE "id" = $2`
-          : `UPDATE "projects" SET "modules" = CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" - $1::text ELSE "modules" END WHERE "id" = $2`,
-        REST_POSTGREST_TYPES_KEY,
-        project.id,
-      );
-      // A raw write passes the cache's Prisma hook by: drop the project's keys here.
-      this.keyCache?.invalidateProject(project.id);
+      await this.writeModuleSwitch(project.id, REST_POSTGREST_TYPES_KEY, postgrestTypes);
       await this.activity.append(project.id, {
         userId,
         kind: ProjectActivityKind.PROJECT_UPDATED,
@@ -3086,6 +3077,57 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     }
     return { postgrestTypes };
+  }
+
+  /**
+   * Turns one boolean switch stored in `Project.modules` on or off. Only this key is written, so a
+   * concurrent change to another switch stored there (channel access rules, functions settings) is
+   * never undone by a stale copy of the whole object.
+   */
+  private async writeModuleSwitch(projectId: string, key: string, on: boolean): Promise<void> {
+    await this.prisma.$executeRawUnsafe(
+      on
+        ? `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], 'true'::jsonb, true) WHERE "id" = $2`
+        : `UPDATE "projects" SET "modules" = CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" - $1::text ELSE "modules" END WHERE "id" = $2`,
+      key,
+      projectId,
+    );
+    // A raw write passes the cache's Prisma hook by: drop the project's keys here.
+    this.keyCache?.invalidateProject(projectId);
+  }
+
+  /** Settings → CSV formula protection: whether REST `Accept: text/csv` neutralises formula cells (#622). */
+  async getRestCsv(projectId: string, userId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    await this.assertTeamMember(project.teamId, userId);
+    return { formulaGuard: csvFormulaGuardEnabled(project.modules) };
+  }
+
+  /** Off by default: the guard changes the text a program reads back. Owners and admins only. */
+  async updateRestCsv(projectId: string, userId: string, formulaGuard: unknown) {
+    if (typeof formulaGuard !== 'boolean') throw new BadRequestException('formulaGuard must be true or false');
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const role = await this.assertTeamMember(project.teamId, userId);
+    if (role !== 'OWNER' && role !== 'ADMIN') {
+      throw new ForbiddenException('Only team owners and admins can change CSV formula protection');
+    }
+    if (csvFormulaGuardEnabled(project.modules) !== formulaGuard) {
+      await this.writeModuleSwitch(project.id, REST_CSV_FORMULA_GUARD_KEY, formulaGuard);
+      await this.activity.append(project.id, {
+        userId,
+        kind: ProjectActivityKind.PROJECT_UPDATED,
+        title: formulaGuard ? 'CSV formula protection turned on' : 'CSV formula protection turned off',
+      });
+    }
+    return { formulaGuard };
   }
 
   async remove(

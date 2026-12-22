@@ -1,6 +1,6 @@
 import { createRateLimiter, formatViolation, parseCspReports, readCapped } from '@/lib/csp-report';
 
-// Receives Content-Security-Policy-Report-Only violation reports (see next.config.js). The
+// Receives Content-Security-Policy violation reports (the policy: lib/csp.ts). The
 // browser posts them without credentials, so there is no session here, and middleware.ts does
 // not match /api. Whatever arrives, the answer is 204: a report endpoint must never be a source
 // of errors, and it must not tell a caller anything.

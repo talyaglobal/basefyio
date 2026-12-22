@@ -23,34 +23,6 @@ const uiIsLinked = (() => {
 if (!process.env.BUILD_SHA) process.env.BUILD_SHA = `local-${Date.now().toString(36)}`;
 const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'local';
 
-// Content-Security-Policy-Report-Only (feedback #623): REPORT-ONLY, nothing is blocked by it.
-// Violations are posted to /api/csp-report and read in the pod logs ("[csp-report]"); once they
-// stay clean the policy can be enforced. The enforced policy (frame-ancestors, object-src,
-// base-uri) is the separate header below and is not part of this one.
-// Origins, and where each one comes from:
-//  - js.stripe.com, hooks.stripe.com, m.stripe.network, api.stripe.com: card form
-//    (@stripe/stripe-js, app/dashboard/billing/page.tsx)
-//  - api.payfyio.com: hosted checkout script and its iframe (lib/payfyio-checkout.ts)
-//  - challenges.cloudflare.com: Turnstile on the signup page (components/turnstile-widget.tsx)
-//  - api.github.com: profile page avatar lookup (app/dashboard/profile/page.tsx)
-//  - api.basefyio.com, storage.basefyio.com: the platform API and storage; the app itself talks
-//    to /api/proxy on its own origin, but pages show and call these addresses directly
-//  - realtime, SSE and API calls go through /api/proxy (same origin), so 'self' covers them
-// script-src keeps 'unsafe-inline' because Next.js inlines its bootstrap scripts. The next step
-// is a per-request nonce with 'strict-dynamic' (middleware), then dropping 'unsafe-inline'.
-const CSP_REPORT_ONLY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://js.stripe.com https://api.payfyio.com https://challenges.cloudflare.com",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data:",
-  "media-src 'self' blob: data: https:",
-  "worker-src 'self' blob:",
-  "connect-src 'self' https://api.basefyio.com https://storage.basefyio.com https://api.payfyio.com https://api.stripe.com https://api.github.com wss://api.basefyio.com wss://storage.basefyio.com",
-  "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://api.payfyio.com https://challenges.cloudflare.com",
-  'report-uri /api/csp-report',
-].join('; ');
-
 // Powerful browser features the dashboard never uses are switched off, so injected code cannot
 // ask for them either. Left out on purpose: payment (card checkout is an external iframe), the
 // clipboard (copy buttons) and display-capture (the feedback form's screen capture), which keep
@@ -113,8 +85,10 @@ const nextConfig = {
         source: '/(.*)',
         headers: [
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
-          { key: 'Content-Security-Policy-Report-Only', value: CSP_REPORT_ONLY },
+          // The short policy. On pages middleware.ts replaces it with the full one, which carries a
+          // nonce per request (lib/csp.ts); the key is lower case because that is how Next.js names
+          // the middleware's header, so the two are one entry and never sent side by side.
+          { key: 'content-security-policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
           { key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

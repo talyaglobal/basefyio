@@ -1,4 +1,4 @@
-import { neutraliseCsvFormula, restCsvFormulaGuardOn } from './formula-guard';
+import { csvFormulaGuardEnabled, neutraliseCsvFormula, restCsvFormulaGuardOn } from './formula-guard';
 import { rowsToCsv } from '../../modules/projects/postgrest/compat';
 
 /** #586: CSV formula injection. */
@@ -31,6 +31,15 @@ describe('restCsvFormulaGuardOn', () => {
     expect(restCsvFormulaGuardOn(undefined)).toBe(false);
     expect(restCsvFormulaGuardOn('off')).toBe(false);
     expect(restCsvFormulaGuardOn('')).toBe(false);
+  });
+});
+
+describe('csvFormulaGuardEnabled (#622)', () => {
+  it('is on only when the project stored true', () => {
+    expect(csvFormulaGuardEnabled({ restCsvFormulaGuard: true })).toBe(true);
+    for (const m of [null, undefined, {}, 'x', { restCsvFormulaGuard: 'true' }, { restCsvFormulaGuard: false }]) {
+      expect(csvFormulaGuardEnabled(m)).toBe(false);
+    }
   });
 });
 

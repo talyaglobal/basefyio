@@ -401,6 +401,19 @@ export class ProjectsController {
     return this.projectsService.updateRestValueFormats(id, user.sub, postgrestTypes);
   }
 
+  /** Settings → CSV formula protection: neutralise spreadsheet formulas in REST CSV answers (#622). Off by default. */
+  @JwtOnly()
+  @Get(':id/rest-csv')
+  async getRestCsv(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.getRestCsv(id, user.sub);
+  }
+
+  @JwtOnly()
+  @Patch(':id/rest-csv')
+  async updateRestCsv(@Param('id') id: string, @Body('formulaGuard') formulaGuard: unknown, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.updateRestCsv(id, user.sub, formulaGuard);
+  }
+
   @Scopes('settings:write')
   @Patch(':id/auto-sleep')
   async setAutoSleep(

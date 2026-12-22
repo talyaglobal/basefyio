@@ -1636,6 +1636,16 @@ export const api = {
         body: JSON.stringify({ postgrestTypes }),
       });
     },
+    /** REST CSV answers put a ' in front of formula cells when on (#622). Off by default. */
+    restCsv(projectId: string) {
+      return request<{ formulaGuard: boolean }>(`/projects/${projectId}/rest-csv`);
+    },
+    updateRestCsv(projectId: string, formulaGuard: boolean) {
+      return request<{ formulaGuard: boolean }>(`/projects/${projectId}/rest-csv`, {
+        method: 'PATCH',
+        body: JSON.stringify({ formulaGuard }),
+      });
+    },
     updateDataAccess(projectId: string, data: Partial<ProjectDataAccess>) {
       return request<ProjectDataAccess>(`/projects/${projectId}/data-access`, {
         method: 'PATCH',

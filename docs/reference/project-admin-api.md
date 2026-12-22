@@ -208,6 +208,14 @@ admins; anything but a boolean is 400) makes the REST API return `numeric` as a 
 `date` / `timestamp` / `timestamptz` as PostgREST writes them (see the REST API reference, Value
 formats). Off by default; stored as `restPostgrestTypes` in the project's `modules`.
 
+### CSV formula protection
+
+`GET /api/projects/:id/rest-csv` (session only, any team member) answers `{ formulaGuard: false }`.
+`PATCH` with `{ "formulaGuard": true }` (session only, team owners and admins; anything but a boolean
+is 400) makes the REST API's `Accept: text/csv` answers prefix text values a spreadsheet would run as
+a formula with `'` (see the REST API reference, CSV). Off by default; stored as `restCsvFormulaGuard`
+in the project's `modules`.
+
 ### Exposed REST schemas
 
 `GET /api/projects/:id/rest-schemas` (session only, any team member) answers
