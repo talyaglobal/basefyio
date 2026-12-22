@@ -106,8 +106,22 @@ together. Without `separateStatements` one refused statement refuses the whole s
 
 ## Statements that are refused
 
-Two lists live in `apps/platform-api/src/modules/sql/sql-guard.ts`. Comments are stripped
+The lists live in `apps/platform-api/src/modules/sql/sql-guard.ts`. Comments are stripped
 before matching, so a token hidden in `/* … */` or after `--` is still found.
+
+**A public key (anon, with or without a user token) works from an allowlist** (`CALLER_STATEMENTS`):
+every statement of the script must start with `SELECT`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `VALUES`,
+`TABLE` or `EXPLAIN`. Anything else (`SET`, `RESET`, `DISCARD`, `BEGIN`, `COMMIT`, `DO`, `CALL`, all DDL, …)
+is a 400. Inside an allowed statement a public key is also refused:
+
+- `set_config()`, `query_to_xml()` and its variants, `cursor_to_xml()`, `ts_stat()`, `ts_rewrite()`,
+  `crosstab()`, `connectby()` and `dblink`: they change the caller's identity or run SQL given as text;
+- the large-object functions, `pg_sleep()` and the `pg_settings` view;
+- for `anon`, a `SECURITY DEFINER` function the owner did not open to it (403, see above).
+
+These checks are the second layer. What a public key can read or change is decided by the grants of
+`anon` / `authenticated` and by row-level security: a table `anon` may select from without row-level
+security is readable by everyone who has the key.
 
 **Refused for every caller** (`FORBIDDEN_PATTERNS`): `DROP DATABASE`, `DROP ROLE`,
 `CREATE ROLE`, `ALTER ROLE`, `CREATE DATABASE`, `COPY `, `pg_read_file`, `pg_write_file`,
@@ -117,8 +131,9 @@ before matching, so a token hidden in `/* … */` or after `--` is still found.
 `PG_READ_SERVER_FILES`, `PG_WRITE_SERVER_FILES`, `PG_EXECUTE_SERVER_PROGRAM`, `DBLINK`,
 `CREATE FOREIGN`, `CREATE SERVER`, `CREATE PUBLICATION`, `CREATE SUBSCRIPTION`.
 
-**Refused unless the caller is the owner (dashboard session) or the service key**
-(`OWNER_ONLY_PATTERNS`): `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`, `TRUNCATE`,
+**Named refusals for a public key** (`OWNER_ONLY_PATTERNS`; the owner in the dashboard and the service
+key are not bound by this list, though the service key's database role still cannot run DDL): `SET LOCAL ROLE`,
+`SET request.jwt.*`, `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`, `TRUNCATE`,
 `CREATE SCHEMA`, `DROP SCHEMA`, `ALTER SCHEMA`, `CREATE INDEX`, `DROP INDEX`, `CREATE VIEW`,
 `ALTER VIEW`, `DROP VIEW`, `CREATE MATERIALIZED VIEW`, `CREATE POLICY`, `ALTER POLICY`,
 `DROP POLICY`, `ROW LEVEL SECURITY`, `CREATE FUNCTION`, `CREATE OR REPLACE FUNCTION`,
@@ -167,7 +182,15 @@ it, and the project's roles hold no `CONNECT` on any other project's database.
 The cluster catalogs `pg_database` and `pg_roles` are shared by every database in Postgres and are
 readable by every role: a query on them lists database and role names, not their contents. Hiding
 those names is not done, because revoking read access to the catalogs breaks common drivers and
-admin tools.
+admin tools. This holds for the public anon key too: `select datname from pg_database` and
+`select rolname from pg_roles` answer with the names of every project's database and roles and of the
+platform's own (generated `kb_…` names for project databases; an extra role keeps the name its owner
+gave it). The names open nothing: there is no `CONNECT` on another project's database, `dblink` and
+foreign servers are refused, and `pg_authid` / `pg_shadow` answer `permission denied`.
+
+Within the project's own database the catalogs are readable as well: table, column and function names,
+policy expressions (`pg_policies`), and function and view source (`pg_proc.prosrc`, `pg_get_viewdef`).
+Keep secrets out of function bodies, views, policies and comments.
 
 Operators: `apps/platform-api/scripts/harden-tenant-connect.ts` audits a cluster and, with
 `--apply`, revokes any leftover `CONNECT` (project databases still open to `PUBLIC`, tenant roles
