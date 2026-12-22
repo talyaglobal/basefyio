@@ -621,7 +621,7 @@ function TeamSettingsContent() {
         api.teams.listTeamInvites(teamId),
         api.teams.myInvites(),
         api.teams.getRolePermissions(teamId),
-        api.projects.list(teamId),
+        api.projects.list(teamId, { sizes: false }),
       ]);
       if (!stillCurrent()) return; // a newer load superseded this one
       setMembers(m);
@@ -639,6 +639,8 @@ function TeamSettingsContent() {
           if (stillCurrent()) setMemberQuota(null);
         });
       setTeamProjects(projects);
+      // The sizes are slow to measure on a large account; the page does not wait for them.
+      api.projects.list(teamId).then((sized) => { if (stillCurrent()) setTeamProjects(sized); }).catch(() => {});
       setPendingInvites(pi);
       setMyInvites(mi);
       setRolePermissions(rp);
