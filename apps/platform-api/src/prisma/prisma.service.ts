@@ -66,6 +66,11 @@ export class PrismaService
       if (params.model === 'Project') decryptResult(result, PROJECT_READ_FIELDS);
       if (params.model === 'ProjectExtraRole') decryptResult(result, EXTRA_ROLE_FIELDS);
       if (params.model === 'Team') decryptResult(result, TEAM_TOKEN_FIELDS);
+      if (params.model === 'ProjectAuthConfig') decryptResult(result, AUTH_CONFIG_SECRET_FIELDS);
+      // The project export reads the settings through the project.
+      if (params.model === 'Project') {
+        for (const r of Array.isArray(result) ? result : [result]) decryptOne(r?.authConfig, AUTH_CONFIG_SECRET_FIELDS);
+      }
       return result;
     });
   }
@@ -100,6 +105,23 @@ const EXTRA_ROLE_FIELDS = ['password'] as const;
  */
 const PROJECT_READ_FIELDS = [...PROJECT_CREDENTIAL_FIELDS, 'githubToken', 'vercelToken'] as const;
 const TEAM_TOKEN_FIELDS = ['githubOAuthToken', 'vercelOAuthToken'] as const;
+/** Mail and sign-in provider secrets of a project, read in either form like the tokens above. captchaSecretKey has its own service. */
+export const AUTH_CONFIG_SECRET_FIELDS = [
+  'smtpPass',
+  'resendApiKey',
+  'tsmartsendApiKey',
+  'sendgridApiKey',
+  'sesAccessKey',
+  'sesSecretKey',
+  'googleClientSecret',
+  'githubClientSecret',
+  'microsoftClientSecret',
+  'appleClientSecret',
+  'gitlabClientSecret',
+  'linkedinClientSecret',
+  'facebookClientSecret',
+  'twitterClientSecret',
+] as const;
 
 function encryptDbPassword(obj: any) {
   if (!obj) return;

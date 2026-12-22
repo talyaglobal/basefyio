@@ -13,7 +13,9 @@ jest.mock('@prisma/client', () => ({
 }));
 
 import { isEncrypted, decryptField, encryptField } from '../common/crypto/field-crypto';
-import { PrismaService } from './prisma.service';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { AUTH_CONFIG_SECRET_FIELDS, PrismaService } from './prisma.service';
 
 /** The middleware under test, with a `next` that echoes what it was given. */
 function middleware() {
@@ -80,6 +82,24 @@ describe('PrismaService credential middleware', () => {
       { dbPassword: 'o', dbReadonlyPassword: 'r' },
       { dbPassword: 'o', dbReadonlyPassword: null },
     ]);
+  });
+
+  it('reads mail and sign-in provider secrets in either form, on their own and through the project', async () => {
+    const mw = middleware();
+    const row = () => ({ smtpPass: encryptField('mail'), googleClientSecret: 'plain', captchaSecretKey: encryptField('c'), smtpHost: 'h' });
+    const own: any = await mw({ model: 'ProjectAuthConfig', action: 'findUnique', args: {} }, async () => row());
+    expect(own).toMatchObject({ smtpPass: 'mail', googleClientSecret: 'plain', smtpHost: 'h' });
+    expect(isEncrypted(own.captchaSecretKey)).toBe(true); // decrypted by its own service
+    const nested: any = await mw({ model: 'Project', action: 'findUnique', args: {} }, async () => ({ id: 'p', authConfig: row() }));
+    expect(nested.authConfig.smtpPass).toBe('mail');
+    expect(await mw({ model: 'Project', action: 'findUnique', args: {} }, async () => null)).toBeNull();
+  });
+
+  it('covers every secret column of the project auth settings', () => {
+    const schema = readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
+    const model = /model ProjectAuthConfig \{([\s\S]*?)\n\}/.exec(schema)![1];
+    const secrets = [...model.matchAll(/^\s+(\w*(?:Secret|ApiKey|AccessKey|SecretKey|Pass))\s+String/gm)].map((m) => m[1]);
+    expect(secrets.filter((f) => f !== 'captchaSecretKey').sort()).toEqual([...AUTH_CONFIG_SECRET_FIELDS].sort());
   });
 
   it('ignores other models entirely', async () => {
