@@ -35,6 +35,7 @@ import { StorageModule } from './modules/storage/storage.module';
 import { StorageFacadeModule } from './modules/storage-facade/storage-facade.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
 import { CareersModule } from './modules/careers/careers.module';
+import { EnterpriseModule } from './modules/enterprise/enterprise.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { PgBouncerModule } from './modules/pgbouncer/pgbouncer.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
@@ -152,6 +153,7 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     StorageFacadeModule,
     FeedbackModule,
     CareersModule,
+    EnterpriseModule,
     NotificationsModule,
     PgBouncerModule,
     IntegrationsModule,

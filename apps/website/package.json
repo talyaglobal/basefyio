@@ -21,6 +21,7 @@
     "docs:manifest": "node scripts/docs-manifest.mjs",
     "docs:check": "node scripts/docs-manifest.mjs --check",
     "plans:check": "node scripts/check-plan-facts.mjs",
+    "test": "node --test src/lib/*.test.ts scripts/*.test.mjs",
     "upstream:check": "node scripts/check-upstream-json.mjs",
     "seo:new": "node scripts/new-content.mjs",
     "new:post": "node scripts/new-content.mjs blog",

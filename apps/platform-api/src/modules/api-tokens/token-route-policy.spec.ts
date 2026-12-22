@@ -54,6 +54,8 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   'modules/tenant-embedding/tenant-embedding.controller.ts': ['token', 'project embeddings setup (embeddings:*)'],
   'modules/tenant-embedding/ai-disclosure.controller.ts': ['token', 'what AI sees of a project (settings:read)'],
   'modules/notifications/notifications.controller.ts': ['token', 'your notifications (account:*)'],
+  'modules/billing/launch-pricing.controller.ts': ['no-session', 'public launch pricing read for the website pricing page'],
+  'modules/billing/launch-pricing-admin.controller.ts': ['jwt-only', 'launch pricing in the root console (JwtAuthGuard + RootRoleGuard)'],
   'modules/billing/billing.controller.ts': ['mixed', 'billing reads take billing:read; every payment, plan or account change needs a dashboard session'],
   'modules/billing/plan-limits.controller.ts': ['mixed', 'plan limit status takes billing:read; the enforcement switch is root-only on a dashboard session'],
   'modules/feedback/feedback.controller.ts': ['mixed', 'triage reads, comments and status take feedback:*; edits and deletes need a session'],
@@ -114,6 +116,7 @@ export const CONTROLLER_POLICY: Record<string, [Policy, string]> = {
   // ── No account session at all ────────────────────────────────────────────
   'codefyio/codefyio.controller.ts': ['no-session', 'Codefyio adapter session'],
   'modules/db-certificates/db-certificates-public.controller.ts': ['no-session', 'the project database CA certificate: public by nature, rate limited, 404 for unknown projects'],
+  'modules/enterprise/enterprise-inquiries.controller.ts': ['no-session', 'the anonymous Enterprise assessment form (Turnstile, per-address and per-e-mail caps)'],
   'modules/careers/careers-public.controller.ts': ['no-session', 'public careers postings and the anonymous application form (Turnstile, per-address caps)'],
   'modules/flows/flow-webhook.controller.ts': ['no-session', 'inbound webhook'],
   'modules/health/health.controller.ts': ['no-session', 'public probe'],

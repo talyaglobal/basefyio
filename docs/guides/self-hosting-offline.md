@@ -117,8 +117,8 @@ scripts/install.sh root you@example.com
 ```
 
 ROOT opens the console, where you manage users, plans and their limits. On first
-start the API creates the default plans (Free, Pro, Business, and an unlimited
-Legacy plan that is not offered at sign-up); new organizations start on Free, so
+start the API creates the default plans (Free, Pro, an Enterprise plan arranged by
+ROOT, and an unlimited Legacy plan that is not offered at sign-up); new organizations start on Free, so
 raise its limits in the console if your users need more than five projects each.
 
 ### Keycloak 26

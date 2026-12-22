@@ -140,3 +140,56 @@ describe('careers mails', () => {
     expect(sent.text).toContain('(https://example.test/careers/privacy)');
   });
 });
+
+describe('enterprise inquiry mails', () => {
+  const evil = '<img src=x onerror=alert(1)>';
+
+  it('the sales mail escapes every requester value, keeps line breaks, shows option labels', async () => {
+    const svc = service();
+    await svc.sendEnterpriseInquiryNotification('sales@example.test', {
+      reference: 'EQ-ABC123',
+      receivedAt: '22 Dec 2026, 10:00 UTC',
+      name: evil,
+      email: 'ana@example.test',
+      company: `${evil}\nAcme`,
+      building: `Line one ${evil}\nline two`,
+      stack: '<script>alert(1)</script>',
+      projects: '100+',
+      databaseSize: 'over-1tb',
+      apiRequests: null,
+      monthlyActiveUsers: 'unsure',
+      startWhen: '1-3-months',
+      compliance: 'EU only <b>now</b>',
+    });
+    const sent = resendSend.mock.calls[0][0];
+    expect(sent.subject).toBe('Enterprise inquiry: <img src=x onerror=alert(1)> Acme (EQ-ABC123)');
+    expect(sent.html).not.toContain(evil);
+    expect(sent.html).not.toContain('<img');
+    expect(sent.html).not.toContain('<script');
+    expect(sent.html).not.toContain('<b>now');
+    expect(sent.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(sent.html).toContain('line two');
+    expect(sent.html).toMatch(/&gt;<br \/>line two/);
+    expect(sent.html).toContain('More than 100');
+    expect(sent.html).toContain('Over 1 TB');
+    expect(sent.html).toContain('In 1 to 3 months');
+    expect(sent.html).not.toContain('href="mailto:');
+    expect(sent.text).toContain('EQ-ABC123');
+  });
+
+  it('the requester copy carries the reference only, and its address stays out of the logs', async () => {
+    const svc = service();
+    const logged: string[] = [];
+    jest.spyOn((svc as any).logger, 'log').mockImplementation((m: unknown) => logged.push(String(m)));
+    await svc.sendEnterpriseInquiryReceived('ana@example.test', { reference: 'EQ-XYZ789' });
+    const sent = resendSend.mock.calls[0][0];
+    expect(sent.to).toBe('ana@example.test');
+    expect(sent.subject).toBe('We received your Enterprise request (EQ-XYZ789)');
+    expect(sent.html).toContain('EQ-XYZ789');
+    expect(sent.text).toContain('Enterprise assessment');
+    expect(sent.html).not.toContain('Ana');
+    expect(sent.html).not.toContain('Acme');
+    expect(logged.join('\n')).toContain('requester EQ-XYZ789');
+    expect(logged.join('\n')).not.toContain('ana@example.test');
+  });
+});

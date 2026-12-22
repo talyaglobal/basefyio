@@ -248,7 +248,7 @@ and membership in the target team.
 ### Row limit
 
 `PATCH /api/projects/:id/max-rows` accepts `1000`, `10000` or `100000`; the plan sets the ceiling
-(free 1 000, pro 10 000, business and enterprise 100 000) and a higher value is 403. Answer:
+(pro 10 000; enterprise, and the retired business plan, 100 000; every other plan 1 000) and a higher value is 403. Answer:
 `{ maxRowsPerTable, planCeiling }`. It caps how many rows `GET …/tables/:tableName/rows` returns
 per page; it does not limit how many rows a table can hold.
 

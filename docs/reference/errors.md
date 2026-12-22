@@ -142,6 +142,19 @@ them) until they are deactivated again.
 | 429 | `too_many_attempts` | Too many failed sign-ins (brute-force protection locked the account; `Retry-After` holds the wait, 60 s by default, also for the right password), too many wrong one-time codes for one address, or too many verification mails. A sign-in challenge with too many wrong second-factor codes ends with `401` and the same code; more than 10 wrong codes in 15 minutes on `mfa/disable` or `mfa/recovery-codes` answer `403`. | Wait, then retry; the limits are under Authentication → Policies (see auth-api.md). |
 | 400 | `weak_password` | `POST /api/rest/v1/auth/signup` refused the password because it breaks the project's password policy (minimum length, uppercase, lowercase, digit, special character, history); the message names the rule. The Supabase-compatible API answers `422` with the same code. | Ask for a stronger password. |
 
+## Public website forms
+
+The Enterprise inquiry form (`POST /api/enterprise/inquiries`, no session or key, JSON body)
+answers `201` `{ "reference": "EQ-XXXXXX", "receivedAt": "<ISO time>" }` and these errors:
+
+| HTTP | `code` | Meaning | What to do |
+|---|---|---|---|
+| 400 | `validation_failed` | One or more answers are missing, too long, not text, or not one of the listed options. `details` maps each field to a sentence for the form. | Fix the named fields and send again. |
+| 400 | `captcha_required`, `captcha_failed`, `captcha_expired` | The human check (Cloudflare Turnstile, only while its keys are set) is missing or was refused. | Complete the check again and resend. |
+| 429 | `rate_limited` | More than 5 requests from one client address in an hour, or more than 3 for one e-mail address in a day. `details.retryAfterSeconds` says how long to wait. | Wait and try again. |
+| 502 | `inquiry_not_delivered` | The request could not be mailed to the sales inbox (`ENTERPRISE_NOTIFY_EMAILS`); nothing was kept. | Try again in a few minutes, or write to support@talyasmart.com. |
+| 503 | `captcha_unavailable` | The human check is misconfigured on our side. | Try again later. |
+
 ## Function relay errors
 
 A call to `/api/functions/v1/<name>` that the platform (not the function) ends answers

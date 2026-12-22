@@ -7,6 +7,9 @@ const GB = 1024 * 1024 * 1024;
  * API writes them at boot when the plans table is empty (BillingService), so a
  * new self-hosted installation can create organizations and projects without
  * anyone running the seed. Limits can be changed later in the console.
+ *
+ * No Business plan: it is no longer offered (owner, 2026-12). An installation that already
+ * has a `business` row keeps it, and every server rule that names it stays in place.
  */
 export const DEFAULT_PLANS: Prisma.PlanCreateManyInput[] = [
   {
@@ -63,31 +66,11 @@ export const DEFAULT_PLANS: Prisma.PlanCreateManyInput[] = [
     dedicatedStorage: false,
     dbMemoryMb: 1024,
     dbCpuMillis: 1000,
-    priceMonthly: 2500,
+    priceMonthly: 2000,
     stripePriceId: null,
     stripeProductId: null,
     isPublic: true,
     features: { dailyBackups: true },
-  },
-  {
-    name: 'business',
-    displayName: 'Business',
-    maxProjects: 50,
-    maxStorageBytes: BigInt(1024 * GB),
-    maxTeamMembers: 30,
-    maxDbSizeBytes: BigInt(64 * GB),
-    maxApiRequests: 20_000_000,
-    maxBandwidthBytes: BigInt(2048 * GB),
-    maxMau: null,
-    dedicatedDb: true,
-    dedicatedStorage: true,
-    dbMemoryMb: 2048,
-    dbCpuMillis: 2000,
-    priceMonthly: 9900,
-    stripePriceId: null,
-    stripeProductId: null,
-    isPublic: true,
-    features: { dailyBackups: true, prioritySupport: true },
   },
 ];
 

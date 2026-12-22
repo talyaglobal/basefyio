@@ -2,11 +2,11 @@
 
 What a project gets, what it costs, and what happens at a limit. Two short answers first.
 
-- **Is disk billed by the MB, or by package?** By package. A plan is charged at its flat
-  monthly price. Database size and file storage are not metered into the invoice: they are
+- **Is disk billed by the MB, or by package?** By package. Free and Pro are charged at their
+  flat monthly price, Enterprise at the monthly price of its quote. Database size and file storage are not metered into the invoice: they are
   covered by the plan, up to the plan's limits.
-- **Is it unlimited?** No. Free, Pro and Business each have a limit for database size and for
-  file storage. **Enterprise** limits are agreed per organization (see below).
+- **Is it unlimited?** No. Free and Pro each have a limit for database size and for file
+  storage. **Enterprise** limits are set per organization in a contract (see below).
 
 The plan catalogue is live data: `GET /api/billing/plans` (public) and the Billing page show
 the values in force. The table below lists the figures of the hosted service as of
@@ -15,28 +15,40 @@ installation starts from different defaults and its operator can change them.
 
 ## Limits per plan
 
-| | Free | Pro | Business | Enterprise |
-|---|---|---|---|---|
-| Price per month | $0 | $20 | $100 | Custom |
-| Projects | 2 | 10 | 100 | Agreed with you |
-| Database size | 1 GB | 30 GB | 300 GB | Agreed with you |
-| File storage | 1 GB | 30 GB | 300 GB | Agreed with you |
-| Team members | 2 | 10 | 100 | Agreed with you |
-| Egress per month | 1 GB | 50 GB | 500 GB | Agreed with you |
-| API requests per month | 50,000 | 1,000,000 | 10,000,000 | Agreed with you |
-| Monthly active users | 50,000 | 100,000 | Unlimited | Agreed with you |
-| Compute | Shared | Shared today (see below) | Shared today (see below) | Agreed with you |
-| Embeddings on the platform's key | — | 1,000,000 tokens per project per day | 1,000,000 tokens per project per day | 1,000,000 tokens per project per day |
+| | Free | Pro | Enterprise |
+|---|---|---|---|
+| Price per month | $0 | $20 (launch price; regular $45) | From $450 (launch price; regular from $600), quoted |
+| Projects | 2 | 10 | Set in your contract |
+| Database size | 1 GB | 30 GB | Set in your contract |
+| File storage | 1 GB | 30 GB | Set in your contract |
+| Team members | 2 | 10 | Set in your contract |
+| Egress per month | 1 GB | 50 GB | Set in your contract |
+| API requests per month | 50,000 | 1,000,000 | Set in your contract |
+| Monthly active users | 50,000 | 100,000 | Set in your contract |
+| Daily database backups | Included | Included | Included |
+| Support | — | — | Priority |
+| Compute | Shared | Shared (see below) | Shared (see below) |
+| Embeddings on the platform's key | — | 1,000,000 tokens per project per day | 1,000,000 tokens per project per day |
+
+**Launch pricing.** Pro at $20 and Enterprise from $450 are launch prices. They run until the
+end date ROOT sets in the console (default 30 June 2027; public
+`GET /api/billing/launch-pricing`, see [billing-api.md](./billing-api.md)); after it the regular
+prices apply (Pro $45 per month, Enterprise from $600 per month). The website prices come from
+`apps/website/src/lib/content/plan-facts.json`.
+
+The Business plan ($100) is no longer offered. Organizations already on it keep it; it is hidden
+from new sign-ups.
 
 **Embeddings.** Computing embeddings with the platform's key (pgvector embeddings, and Data
-Engine vectors the platform computes from your records' text) is included from the Pro plan,
-up to 1,000,000 tokens per project per UTC day; Enterprise gets the same.
+Engine vectors the platform computes from your records' text) is included on Pro and
+Enterprise, up to 1,000,000 tokens per project per UTC day.
 With the project's own embedding provider key it is available on every plan, without a limit.
 See [embeddings-api.md](./embeddings-api.md#plans-and-the-daily-limit).
 
-**Enterprise** is not bought in the dashboard: it is arranged with our team
-(support@talyasmart.com) and set up for the organization. Its limits are the ones agreed for the
-workload; a limit left empty means no cap. It is not listed in `GET /api/billing/plans`, and the
+**Enterprise** is not bought in the dashboard: you request an assessment on the website
+(`/enterprise`, which posts to `POST /api/enterprise/inquiries`), we quote, and our team sets it
+up for the organization. The price grows with the limits needed above the starting price. Its
+limits are the ones in the contract; a limit left empty means no cap. It is not listed in `GET /api/billing/plans`, and the
 Billing page does not offer a self-serve change to or from it.
 
 **Limits are per organization**, not per project: the database limit is compared with the sum
@@ -49,8 +61,8 @@ files. The project Overview shows both numbers.
 - **Compute.** Every project runs on the platform's shared PostgreSQL server, together with
   other projects. It gets a share of the server's CPU and memory; no CPU or RAM is reserved
   for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL, with a
-  stated vCPU and RAM) are part of the Pro and Business plans' design but are **not available
-  yet**: the New project dialog lists them as disabled. When they open, the Overview shows the
+  stated vCPU and RAM) are planned but **not available
+  yet** on any plan: the New project dialog lists them as disabled. When they open, the Overview shows the
   size, vCPU and RAM of the container.
 - **Connection.** The host and port on the project's Overview and Connect pages. The host is a
   DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it),

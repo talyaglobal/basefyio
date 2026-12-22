@@ -4,14 +4,14 @@ heading: "Pricing & limits"
 description: "What a basefyio project gets and what it costs: plan limits, how storage is billed, compute, region, Enterprise, and what happens at each limit and in each rollout mode."
 nav: "Pricing & Limits"
 icon: "book"
-keywords: ["pricing","price","plan","plans","limits","disk","storage","gb","mb","unlimited","ram","cpu","compute","region","location","ip","host","billing","free","pro","business","legacy","quota"]
+keywords: ["pricing","price","plan","plans","limits","disk","storage","gb","mb","unlimited","ram","cpu","compute","region","location","ip","host","billing","free","pro","enterprise","launch","legacy","quota"]
 appliesTo: "Hosted"
 ---
 
 What a project gets, what it costs, and what happens at a limit. Two short answers first.
 
 - **Is disk billed by the MB, or by package?** By package. A plan is charged at its flat monthly price. Database size and file storage are not metered into the invoice: they are covered by the plan, up to the plan's limits.
-- **Is it unlimited?** No. Free, Pro and Business each have a limit for database size and for file storage. **Enterprise** limits are agreed per organization (see below).
+- **Is it unlimited?** No. Free and Pro each have a limit for database size and for file storage. **Enterprise** limits are set per organization in a contract (see below).
 
 The values below are the figures of the hosted service as of 2026-11-23. The Billing page in the dashboard and the public `GET /api/billing/plans` route show the ones in force, and are right if they differ. A self-hosted installation starts from different defaults.
 
@@ -19,16 +19,18 @@ The values below are the figures of the hosted service as of 2026-11-23. The Bil
 
 <PlanLimitsTable />
 
-**Enterprise** is not bought in the dashboard: it is arranged with our team ([support@talyasmart.com](mailto:support@talyasmart.com?subject=basefyio%20Enterprise)) and set up for the organization. Its limits are the ones agreed for the workload; a limit left empty means no cap. It is not listed in `GET /api/billing/plans`, and the Billing page does not offer a self-serve change to or from it.
+**Launch pricing.** The Pro price in the table is its launch price; when launch pricing ends, the regular price of {{PRO_REGULAR_PER_MONTH}} applies. The pricing page shows whether launch pricing is still running and until when (public `GET /api/billing/launch-pricing`).
+
+**Enterprise** starts {{ENTERPRISE_FROM}} at launch pricing (regular price {{ENTERPRISE_REGULAR_FROM}}). It is not bought in the dashboard: you [request an assessment](https://basefyio.com/enterprise), tell us what you run and what limits you need, and we send a quote. The price grows with the limits you need above the starting point. It includes everything on Pro, limits set for your workload in the contract (a limit left empty means no cap) and priority support. It is not listed in `GET /api/billing/plans`, and the Billing page does not offer a self-serve change to or from it.
 
 **Limits are per organization**, not per project: the database limit is compared with the sum of the sizes of all the organization's projects, and the file storage limit with all of their files. The project Overview shows both numbers.
 
-**Embeddings.** Computing embeddings with the platform's key (pgvector embeddings, and Data Engine vectors the platform computes from your records' text) is included from the Pro plan, up to 1,000,000 tokens per project per UTC day; Enterprise gets the same. With the project's own embedding provider key it is available on every plan, without a limit.
+**Embeddings.** Computing embeddings with the platform's key (pgvector embeddings, and Data Engine vectors the platform computes from your records' text) is included on Pro and Enterprise, up to 1,000,000 tokens per project per UTC day. With the project's own embedding provider key it is available on every plan, without a limit.
 
 ## What a project gets
 
 - **Region** — the hosted service runs in a single default region today.
-- **Compute** — every project runs on the platform's shared database server, together with other projects. It gets a share of the server's CPU and memory; no CPU or RAM is reserved for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL, with a stated vCPU and RAM) are part of the Pro and Business plans' design but are **not available yet**; the New project dialog lists them as disabled. When they open, the Overview shows the size, vCPU and RAM of the container.
+- **Compute** — every project runs on the platform's shared database server, together with other projects. It gets a share of the server's CPU and memory; no CPU or RAM is reserved for it, so there is no per-project RAM figure to quote. Dedicated sizes (Micro to XL, with a stated vCPU and RAM) are planned but **not available yet** on any plan; the New project dialog lists them as disabled. When they open, the Overview shows the size, vCPU and RAM of the container.
 - **Connection** — the host and port on the project's Overview and Connect pages. The host is a DNS name of the connection pooler (PgBouncer, port `6432` unless the operator changed it), not a fixed IP address: use the name, because the address behind it can change.
 - **Database and file storage against the limit** — the Overview card shows this project's size, the organization's total and the plan's limit. The word *Unlimited* appears only for a plan that has no cap.
 

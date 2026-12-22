@@ -33,7 +33,7 @@ Data Engine (record jobs, text search, re-embed).
   (`POST .../embeddings/api-key`), or its own endpoint, is never gated and never limited here; its
   provider bills it directly.
 - **Platform key: Pro plan and above.** Computing embeddings with the platform's key is included
-  from the Pro plan (Business and Enterprise teams included). Below it the request answers
+  from the Pro plan (Enterprise, and teams still on the retired Business plan, included). Below it the request answers
   `403 { "code": "EMBEDDING_PLAN_REQUIRED" }` before the provider is called.
 - **Platform key: 1 000 000 tokens per project per day.** The day is the UTC day. Above it the
   request answers `429`:

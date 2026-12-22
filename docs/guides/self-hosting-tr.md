@@ -94,7 +94,7 @@ scripts/install.sh root siz@ornek.com
 ```
 
 ROOT hesabı; kullanıcıları, planları ve limitleri yönettiğiniz konsolu açar. İlk açılışta
-varsayılan planlar (Free, Pro, Business) oluşturulur; yeni organizasyonlar Free planında başlar.
+varsayılan planlar (Free, Pro, Enterprise ve Legacy) oluşturulur; yeni organizasyonlar Free planında başlar.
 
 ---
 

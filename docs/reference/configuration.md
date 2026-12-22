@@ -535,6 +535,7 @@ Details: [REALTIME_API.md](realtime-api.md).
 | `CAREERS_RETENTION_DAYS` | `180` | no / yes | Days a job application is kept when the applicant did not opt into the talent pool; sets `retain_until` at intake. Expired applications are deleted only when ROOT presses "Delete expired" in the console (`POST /api/admin/careers/applications/purge-expired`); there is no scheduled purge. |
 | `CAREERS_TALENT_POOL_DAYS` | `730` | no / yes | Days a job application is kept when the applicant consented to the talent pool. |
 | `CAREERS_IP_HASH_SECRET` | unset (derived from `DB_CRED_ENC_KEY`) | no / yes | HMAC key of the client-address hash stored with an application (the raw address is never stored). With neither set, no hash is stored. |
+| `ENTERPRISE_NOTIFY_EMAILS` | `support@talyasmart.com` | no / yes | Comma-separated recipients of the Enterprise inquiry mail sent by the public website form (`POST /api/enterprise/inquiries`: name, e-mail, company, what they are building, stack, sizing answers, compliance needs, reference). Nothing is stored; the request answers `502` `inquiry_not_delivered` when none of the recipients got the mail. The requester gets a copy with the reference only. |
 | `BILLING_SUMMARY_RECIPIENT` | `support@talyasmart.com` | no / no | Recipient of the scheduled billing summary mail. |
 
 Every platform mail is sent with an HTML part and a plain-text part made from it (links keep

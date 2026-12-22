@@ -397,6 +397,20 @@ export interface FeatureFlagManagement {
   users: Record<keyof FeatureFlags, string[]>;
 }
 
+/** Launch pricing window (`pricing.launch`): public read, ROOT write in the console. */
+export interface LaunchPricingSettings {
+  /** ISO time in UTC, or null for no end date. */
+  endsAt: string | null;
+  proRegularUsd: number;
+  enterpriseLaunchFromUsd: number;
+  enterpriseRegularFromUsd: number;
+}
+
+export interface LaunchPricing extends LaunchPricingSettings {
+  /** True while endsAt is in the future. */
+  active: boolean;
+}
+
 export interface TeamMember {
   id: string;
   email: string;

@@ -12,16 +12,16 @@ Functions run your own TypeScript next to your project at `/functions/v1/<name>`
 
 ## Limits per plan
 
-| Limit | Free | Pro | Business | Enterprise |
-| --- | --- | --- | --- | --- |
-| Calls per project per month | 100,000 | 2,000,000 | 10,000,000 | 50,000,000 |
-| Functions per project | 10 | 50 | 100 | 100 |
-| Time per call (wall clock, body included) | 30 s | 150 s | 150 s | 150 s |
-| CPU time per call | 1 s | 2 s | 2 s | 2 s |
-| Memory per function | 128 MB | 256 MB | 256 MB | 256 MB |
-| Calls in flight per project | 2 | 10 | 30 | 30 |
-| Request and response body | 10 MB | 10 MB | 10 MB | 10 MB |
-| Shortest schedule interval | 5 min | 1 min | 1 min | 1 min |
+| Limit | Free | Pro | Enterprise |
+| --- | --- | --- | --- |
+| Calls per project per month | 100,000 | 2,000,000 | 50,000,000 |
+| Functions per project | 10 | 50 | 100 |
+| Time per call (wall clock, body included) | 30 s | 150 s | 150 s |
+| CPU time per call | 1 s | 2 s | 2 s |
+| Memory per function | 128 MB | 256 MB | 256 MB |
+| Calls in flight per project | 2 | 10 | 30 |
+| Request and response body | 10 MB | 10 MB | 10 MB |
+| Shortest schedule interval | 5 min | 1 min | 1 min |
 
 The grandfathered Legacy plan has the Pro limits. The Enterprise column shows the defaults, which can be agreed differently per organization. Limits that are the same on every plan (body size, deploys, archives, secrets, log retention, schedules) are on [Functions: limits](/docs/functions-limits). The project settings page and the Usage page show the limits in force for your project, and are right if they differ from this table.
 

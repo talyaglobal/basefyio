@@ -30,7 +30,7 @@ export function StatusSection() {
               <div className="flex flex-wrap items-center gap-2">
                 <StatusLabel kind="preview" />
                 <StatusLabel kind="opt-in" />
-                <StatusLabel kind="plan-bound" plans="Pro and Business" />
+                <StatusLabel kind="plan-bound" plans="Pro and Enterprise" />
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Heading level={4} size="doc-h3">

@@ -48,7 +48,7 @@ The assistant panel in the dashboard (ask, plan and agent modes) is included in 
 ### Plans and the daily limit
 
 - **Your own provider key: unlimited on every plan.** A project with its own key (or its own endpoint) is never gated or limited; its provider bills it directly.
-- **The platform's key: Pro plan and above** (Business and Enterprise teams included). Below it, requests answer `403` with `EMBEDDING_PLAN_REQUIRED` and nothing is sent to the provider.
+- **The platform's key: Pro plan and above** (Enterprise teams included). Below it, requests answer `403` with `EMBEDDING_PLAN_REQUIRED` and nothing is sent to the provider.
 - **1,000,000 tokens per project per day** on the platform's key (UTC day). Above it, requests answer `429` with `EMBEDDING_DAILY_LIMIT` and the body says how much is left (`remaining`) and when it resets (`resetsAt`).
 - This covers store, batch, search and re-embed here and the vectors the Data Engine computes for you. `GET /embeddings/status` (service key) reports `platformKeyAllowed` and `dailyTokens` (`limit`, `used`, `resetsAt`).
 

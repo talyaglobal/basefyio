@@ -796,8 +796,8 @@ function MaxRowsCard({
         <p className="text-sm text-muted-foreground">
           The largest page the Data editor can load. The editor starts at 50 rows per page and lets
           you pick any size up to this setting from the footer. It does not limit how many rows a table
-          can hold, and the REST API keeps its own ceiling of 1,000 rows per request. Larger pages
-          are available on paid plans: Free up to 1,000, Pro up to 10,000, Business up to 100,000.
+          can hold, and the REST API keeps its own ceiling of 1,000 rows per request. The plan sets
+          the largest page: Pro up to 10,000, Enterprise up to 100,000, every other plan 1,000.
         </p>
       </div>
       <div className="flex items-center gap-3">

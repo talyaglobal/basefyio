@@ -35,7 +35,7 @@ function loadScript(): Promise<void> {
 }
 
 /**
- * Cloudflare Turnstile (explicit render, action "careers"), drawn only when the API gave a site
+ * Cloudflare Turnstile (explicit render; action "careers" unless another form names its own), drawn only when the API gave a site
  * key. `onToken(null)` when the token expires or the widget fails; `onError` when it cannot load
  * (a blocked network), so the form can say what to do. Change `resetKey` to draw a fresh widget:
  * a token is good for one submission only.
@@ -45,7 +45,10 @@ export function Turnstile({
   resetKey,
   onToken,
   onError,
+  action = "careers",
 }: {
+  /** The widget action the API checks the token against ("careers", "enterprise"). */
+  action?: string;
   siteKey: string;
   resetKey: number;
   onToken: (token: string | null) => void;
@@ -65,7 +68,7 @@ export function Turnstile({
         if (cancelled || !ref.current || !window.turnstile) return;
         widgetId = window.turnstile.render(ref.current, {
           sitekey: siteKey,
-          action: "careers",
+          action,
           callback: (t: string) => onTokenRef.current(t),
           "expired-callback": () => onTokenRef.current(null),
           "error-callback": () => {
@@ -82,7 +85,7 @@ export function Turnstile({
       cancelled = true;
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
-  }, [siteKey, resetKey]);
+  }, [siteKey, resetKey, action]);
 
   return <div ref={ref} className="min-h-[65px]" aria-label="Human check" />;
 }
