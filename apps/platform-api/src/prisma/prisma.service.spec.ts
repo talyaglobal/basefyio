@@ -95,6 +95,16 @@ describe('PrismaService credential middleware', () => {
     expect(await mw({ model: 'Project', action: 'findUnique', args: {} }, async () => null)).toBeNull();
   });
 
+  it('returns a typed value that only looks encrypted as it is, and still refuses a damaged database password', async () => {
+    const mw = middleware();
+    const bad = 'enc:v1:not-ciphertext';
+    const find = (model: string, row: any) => mw({ model, action: 'findMany', args: {} }, async () => [row]);
+    expect(await find('ProjectAuthConfig', { smtpPass: bad })).toEqual([{ smtpPass: bad }]);
+    expect(await find('Team', { githubOAuthToken: bad })).toEqual([{ githubOAuthToken: bad }]);
+    expect(await find('Project', { vercelToken: bad, authConfig: { smtpPass: bad } })).toEqual([{ vercelToken: bad, authConfig: { smtpPass: bad } }]);
+    await expect(find('Project', { dbPassword: bad })).rejects.toThrow();
+  });
+
   it('covers every secret column of the project auth settings', () => {
     const schema = readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
     const model = /model ProjectAuthConfig \{([\s\S]*?)\n\}/.exec(schema)![1];

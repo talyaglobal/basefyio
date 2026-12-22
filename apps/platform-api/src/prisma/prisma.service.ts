@@ -63,13 +63,16 @@ export class PrismaService
         }
       }
       const result = await next(params);
-      if (params.model === 'Project') decryptResult(result, PROJECT_READ_FIELDS);
+      if (params.model === 'Project') {
+        decryptResult(result, PROJECT_CREDENTIAL_FIELDS);
+        decryptResult(result, PROJECT_TOKEN_FIELDS, true);
+      }
       if (params.model === 'ProjectExtraRole') decryptResult(result, EXTRA_ROLE_FIELDS);
-      if (params.model === 'Team') decryptResult(result, TEAM_TOKEN_FIELDS);
-      if (params.model === 'ProjectAuthConfig') decryptResult(result, AUTH_CONFIG_SECRET_FIELDS);
+      if (params.model === 'Team') decryptResult(result, TEAM_TOKEN_FIELDS, true);
+      if (params.model === 'ProjectAuthConfig') decryptResult(result, AUTH_CONFIG_SECRET_FIELDS, true);
       // The project export reads the settings through the project.
       if (params.model === 'Project') {
-        for (const r of Array.isArray(result) ? result : [result]) decryptOne(r?.authConfig, AUTH_CONFIG_SECRET_FIELDS);
+        for (const r of Array.isArray(result) ? result : [result]) decryptOne(r?.authConfig, AUTH_CONFIG_SECRET_FIELDS, true);
       }
       return result;
     });
@@ -103,7 +106,7 @@ const EXTRA_ROLE_FIELDS = ['password'] as const;
  * Integration tokens are read in either form; the write side follows in a later release, once every running and
  * rollback version reads both. The Buildfyio tokens are handled by their own service.
  */
-const PROJECT_READ_FIELDS = [...PROJECT_CREDENTIAL_FIELDS, 'githubToken', 'vercelToken'] as const;
+const PROJECT_TOKEN_FIELDS = ['githubToken', 'vercelToken'] as const;
 const TEAM_TOKEN_FIELDS = ['githubOAuthToken', 'vercelOAuthToken'] as const;
 /** Mail and sign-in provider secrets of a project, read in either form like the tokens above. captchaSecretKey has its own service. */
 export const AUTH_CONFIG_SECRET_FIELDS = [
@@ -141,20 +144,27 @@ function encryptExtraRolePassword(obj: any) {
   }
 }
 
-function decryptResult(result: any, fields: readonly string[]) {
+/**
+ * `customerValue`: the customer typed it, so it may start with the marker without being ciphertext. Such a value is
+ * returned as it is; throwing would fail every query that returns the row, listings of other projects included.
+ */
+function decryptResult(result: any, fields: readonly string[], customerValue = false) {
   if (!result) return;
   if (Array.isArray(result)) {
-    for (const r of result) decryptOne(r, fields);
+    for (const r of result) decryptOne(r, fields, customerValue);
   } else {
-    decryptOne(result, fields);
+    decryptOne(result, fields, customerValue);
   }
 }
 
-function decryptOne(r: any, fields: readonly string[]) {
+function decryptOne(r: any, fields: readonly string[], customerValue = false) {
   if (!r) return;
   for (const field of fields) {
-    if (typeof r[field] === 'string' && isEncrypted(r[field])) {
+    if (typeof r[field] !== 'string' || !isEncrypted(r[field])) continue;
+    try {
       r[field] = decryptField(r[field]);
+    } catch (e) {
+      if (!customerValue) throw e;
     }
   }
 }
