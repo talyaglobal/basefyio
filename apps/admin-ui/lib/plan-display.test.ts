@@ -10,7 +10,7 @@ describe('plan display', () => {
 
   it('formats sizes and missing caps', () => {
     expect(formatLimitBytes(String(30 * 1024 ** 3))).toBe('30 GB');
-    expect(formatLimitBytes(null)).toBe('No cap');
+    expect(formatLimitBytes(null)).toBe('No limit');
   });
 
   it('lists the same six limits, bandwidth included', () => {

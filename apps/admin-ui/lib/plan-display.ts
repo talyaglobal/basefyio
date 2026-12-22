@@ -22,14 +22,14 @@ export function formatPlanUsd(cents: number): string {
 }
 
 export function formatLimitBytes(v: number | string | null | undefined): string {
-  if (v === null || v === undefined) return 'No cap';
+  if (v === null || v === undefined) return 'No limit';
   const gb = Number(v) / GB;
   if (gb >= 1) return `${Number.isInteger(gb) ? gb : gb.toFixed(1)} GB`;
   return `${Math.max(1, Math.round(Number(v) / (1024 * 1024)))} MB`;
 }
 
 export function formatLimitCount(v: number | null | undefined): string {
-  return v === null || v === undefined ? 'No cap' : v.toLocaleString('en-US');
+  return v === null || v === undefined ? 'No limit' : v.toLocaleString('en-US');
 }
 
 /** The same six limits, in the same order, as the website's pricing cards. */
