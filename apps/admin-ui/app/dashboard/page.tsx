@@ -3,16 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  BarChart,
-  Bar,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import type { ProjectListItem, TeamMember } from '@/lib/types';
 import { useActiveTeam, useDashboard, useOrgNoun } from './layout';
@@ -21,7 +12,7 @@ import { IconTile, SectionHeader } from '@/components/ui/icon-tile';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/hint';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import {
   ArrowRight,
   Check,
@@ -41,10 +32,16 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { format, startOfMonth, parseISO, isWithinInterval } from 'date-fns';
-import { BRAND_BAR, buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '@/lib/overview-charts';
+import { buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '@/lib/overview-charts';
 import { PageHeader } from '@/components/ui/page-header';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { cn, projectStatusBadgeClass, projectStatusLabel } from '@/lib/utils';
+
+// The chart library is about 100 KB: it loads beside the data, not before the page can start.
+const loadCharts = () => import('@/components/overview-charts');
+const chartSpace = () => <div className="h-[200px]" />;
+const MonthlyProjectsChart = dynamic(() => loadCharts().then((m) => m.MonthlyProjectsChart), { ssr: false, loading: chartSpace });
+const ProjectStatusChart = dynamic(() => loadCharts().then((m) => m.ProjectStatusChart), { ssr: false, loading: chartSpace });
 
 // ── Stat Card ─────────────────────────────────────────────────
 function StatCard({
@@ -83,6 +80,8 @@ export default function DashboardPage() {
   const router = useRouter();
   const { activeTeamId, setActiveTeamId, viewTeamId, setViewTeamId, refreshKey, refreshTeams } = useDashboard();
   const { profile, teams } = useDashboard();
+
+  useEffect(() => { void loadCharts().catch(() => {}); }, []);
 
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
   const [members, setMembers] = useState<TeamMember[] | null>(null);
@@ -473,39 +472,7 @@ export default function DashboardPage() {
         {/* Monthly bar chart: one cobalt series, 4px top radius, no fill gradient. */}
         <div className="lg:col-span-2 rounded-md border bg-card p-5">
           <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title="Project Creation" description="Last 6 months" />
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart
-              data={monthlyData}
-              margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
-              className="cursor-pointer"
-              // The whole column answers, not only the bar: a short bar has little to aim at.
-              onClick={(state: any) => {
-                const bar = monthlyData[Number(state?.activeIndex)];
-                if (bar) toggleMonth(bar.key);
-              }}
-            >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} className="text-muted-foreground" />
-              <YAxis tick={{ fontSize: 12 }} allowDecimals={false} tickLine={false} axisLine={false} className="text-muted-foreground" />
-              <Tooltip
-                contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
-                itemStyle={{ color: 'hsl(var(--foreground))' }}
-                cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
-              />
-              <Bar
-                dataKey="count"
-                name="Projects"
-                fill={BRAND_BAR}
-                radius={[4, 4, 0, 0]}
-                maxBarSize={40}
-              >
-                {monthlyData.map((m) => (
-                  <Cell key={m.key} fill={BRAND_BAR} fillOpacity={selectedMonth && selectedMonth !== m.key ? 0.35 : 1} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <MonthlyProjectsChart data={monthlyData} selectedMonth={selectedMonth} onSelect={toggleMonth} />
           {/* Keyboard and screen-reader route to the same list the bars open. */}
           <div className="sr-only">
             {monthlyData.map((m) => (
@@ -561,38 +528,7 @@ export default function DashboardPage() {
               No projects yet
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart
-                data={statusData}
-                margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
-                className="cursor-pointer"
-                onClick={(state: any) => {
-                  const bar = statusData[Number(state?.activeIndex)];
-                  if (bar) router.push(`/dashboard/projects?${bar.query}`);
-                }}
-              >
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                  labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
-                  itemStyle={{ color: 'hsl(var(--foreground))' }}
-                  cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
-                />
-                <Bar
-                  dataKey="value"
-                  maxBarSize={56}
-                  minPointSize={4}
-                  name="Projects"
-                  radius={[4, 4, 0, 0]}
-                >
-                  {statusData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <ProjectStatusChart data={statusData} onSelect={(query) => router.push(`/dashboard/projects?${query}`)} />
           )}
           {/* Legend — click to open that status filtered in Projects */}
           <div className="mt-3 flex flex-wrap gap-3">

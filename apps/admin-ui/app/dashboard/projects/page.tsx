@@ -48,7 +48,7 @@ import { loadProjectsPageData, withProjectSizes } from '@/lib/projects-page-data
 import type { ProjectListItem, ProjectFolder, ProjectTag } from '@/lib/types';
 import { startOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { useActiveTeam } from '../layout';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/hint';
