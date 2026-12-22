@@ -84,6 +84,7 @@ Authentication is the project's **service key** (`apikey` header) or a dashboard
 | `GET` | `/entities/:entity` | Get entity definition with fields and rules |
 | `PATCH` | `/entities/:entity` | Change `displayName` and `description` |
 | `POST` | `/entities/:entity/fields` | Add optional fields (the next schema version) |
+| `POST` | `/entities/:entity/rename` | Rename an entity: `{ "name": "<new name>" }` |
 | `DELETE` | `/entities/:entity` | Delete an empty entity |
 
 Every field definition needs `name` and `validationRules` (an array, `[]` for none); a missing one is a `400` that names it, such as `fields[0].validationRules is required`. An entity also needs `logicalName` and `displayName`. A rule is `{ "type": "maxLength", "config": { "value": 5 } }`; the types are `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` and `customExpression`. An unknown type or a missing `value` is a `400` that names the rule. On entities created from 14 December 2026 every write is checked against the rules (`lookupExists` and `customExpression` excepted) and a value that breaks one is a `400` naming the field; rules on older entities are stored but not applied. Deleting an entity answers `409` while it still holds documents; purge them first with `DELETE /data/:entity/:id?purge=true`.
@@ -211,7 +212,7 @@ Add `fields=name,address.city` to `GET data/:entity` or `GET data/:entity/:id` t
 
 ### Updating and deleting an entity
 
-`PATCH /api/v1/projects/:projectId/entities/:entity` changes `displayName` and `description`; the logical name (the API path) and the field list stay as they are. To rename an entity, create a new one, copy its records with the bulk insert and delete the old one. `DELETE /api/v1/projects/:projectId/entities/:entity` answers `204` for an empty entity and `409` while it still holds documents (soft-deleted ones included): purge them first.
+`PATCH /api/v1/projects/:projectId/entities/:entity` changes `displayName` and `description`; the logical name (the API path) and the field list stay as they are. `POST /api/v1/projects/:projectId/entities/:entity/rename` with `{ "name": "orders_2026" }` changes the logical name: the records (soft-deleted ones too), vectors, fields and schema versions move with it, and the API path becomes `data/orders_2026`, so calls that use the old name answer `404` afterwards (update them, and any saved query that names the entity). It answers `409` when the name is taken, while a vector re-embed runs, or when the store still holds documents under the new name, and `422` for an entity with more than 100,000 documents (create a new entity and copy the records with the bulk insert instead). The rename is recorded in the audit log as `data.entity.renamed`. `DELETE /api/v1/projects/:projectId/entities/:entity` answers `204` for an empty entity and `409` while it still holds documents (soft-deleted ones included): purge them first.
 
 ## SDK Usage
 
@@ -272,6 +273,9 @@ await bf.data.collection('patients').restore(patient._id)
 
 // List entities
 const { data: entities } = await bf.data.listEntities()
+
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
 
 // Health check
 const { data: health } = await bf.data.health()

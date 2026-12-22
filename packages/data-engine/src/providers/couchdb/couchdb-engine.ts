@@ -319,6 +319,33 @@ export class CouchDbDataEngine implements DataEngine {
     }
   }
 
+  /** Moves the entity's records in batches by changing the entity key of each; a repeat finishes an interrupted run. */
+  async renameEntity(projectId: string, from: string, to: string): Promise<number> {
+    const db = this._dbName(projectId);
+    let moved = 0;
+    for (;;) {
+      const res = await this._request('POST', `/${db}/_find`, {
+        selector: { type: RECORD_TYPE, 'envelope.entity': from },
+        limit: SCAN_BATCH,
+      });
+      if (res.status === 404) return moved; // never provisioned: nothing to move
+      if (res.status !== 200) {
+        throw new DataEngineError(`Rename scan failed: HTTP ${res.status}`, 'RENAME_FAILED', 502);
+      }
+      const docs = (res.json?.docs ?? []) as CouchRecordDoc[];
+      if (docs.length === 0) return moved;
+      const bulk = await this._request('POST', `/${db}/_bulk_docs`, {
+        docs: docs.map((d) => ({ ...d, envelope: { ...d.envelope, entity: to } })),
+      });
+      const results: Array<{ error?: string }> = Array.isArray(bulk.json) ? bulk.json : [];
+      if ((bulk.status !== 201 && bulk.status !== 200) || results.some((r) => r?.error)) {
+        // A conflict would make the next scan return the same records again: stop instead of looping.
+        throw new DataEngineError('Rename could not update every record', 'RENAME_FAILED', 502);
+      }
+      moved += docs.length;
+    }
+  }
+
   collection(projectId: string, entity: string): EntityCollection {
     return new CouchDbEntityCollection(this, projectId, entity, this.config);
   }

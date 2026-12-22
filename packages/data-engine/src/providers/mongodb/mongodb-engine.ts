@@ -358,6 +358,16 @@ export class MongoDataEngine implements DataEngine {
     return new MongoEntityCollection(this, projectId, entity, this.config);
   }
 
+  /** Moves the entity's records by changing the entity key of each; a repeat finishes an interrupted run. */
+  async renameEntity(projectId: string, from: string, to: string): Promise<number> {
+    const col = await this.records();
+    const res = await col.updateMany(
+      { 'envelope.projectId': projectId, 'envelope.entity': from },
+      { $set: { 'envelope.entity': to } },
+    );
+    return res.modifiedCount;
+  }
+
   capabilities(): ProviderCapabilities {
     return {
       // Multi-document transactions need a replica set; report what plain

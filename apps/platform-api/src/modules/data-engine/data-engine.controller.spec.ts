@@ -367,3 +367,28 @@ describe('DataEngineController soft-deleted documents (#581)', () => {
     await expect(ctrl.deleteEntity('p', 'note', 'yes')).rejects.toBeInstanceOf(BadRequestException);
   });
 });
+
+describe('DataEngineController.renameEntity', () => {
+  it('passes the new name to the service and returns the renamed entity', async () => {
+    const renameEntityDefinition = jest.fn(async () => ({ logicalName: 'purchases' }));
+    const ctrl = new DataEngineController({ isAvailable: () => true, renameEntityDefinition } as any, {} as any);
+    await expect(ctrl.renameEntity('p1', 'orders', { name: 'purchases' })).resolves.toEqual({ logicalName: 'purchases' });
+    expect(renameEntityDefinition).toHaveBeenCalledWith('p1', 'orders', 'purchases');
+  });
+
+  it('answers 503 while the engine is down, and keeps a 409 from the service', async () => {
+    const down = new DataEngineController({ isAvailable: () => false } as any, {} as any);
+    expect(((await down.renameEntity('p1', 'orders', { name: 'x' }).catch((e) => e)) as any).getStatus()).toBe(503);
+    const taken = new DataEngineController(
+      { isAvailable: () => true, renameEntityDefinition: jest.fn().mockRejectedValue(new ConflictException('taken')) } as any,
+      {} as any,
+    );
+    expect(((await taken.renameEntity('p1', 'orders', { name: 'x' }).catch((e) => e)) as any).getStatus()).toBe(409);
+  });
+
+  it('points the PATCH refusal of a logicalName change to the rename route', async () => {
+    const ctrl = new DataEngineController({} as any, {} as any);
+    const err: any = await ctrl.updateEntity('p1', 'orders', { logicalName: 'x' }).catch((e) => e);
+    expect(err.message).toContain('entities/:entity/rename');
+  });
+});

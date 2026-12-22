@@ -534,6 +534,22 @@ export class DataEngineClient {
   }
 
   /**
+   * Rename an entity. Its documents, vectors and fields move with it; the API path becomes
+   * `data/<name>`, so `collection(oldName)` answers 404 afterwards.
+   */
+  async renameEntity(entity: string, name: string): Promise<BasefyioResponse<EntityInfo>> {
+    try {
+      const data = await this.http.json<EntityInfo>(`${this.basePath}/entities/${encodeURIComponent(entity)}/rename`, {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      });
+      return { data, error: null };
+    } catch (err: unknown) {
+      return { data: null, error: err as BasefyioError };
+    }
+  }
+
+  /**
    * Data Engine health check.
    */
   async health(): Promise<BasefyioResponse<{ available: boolean; reachable: boolean }>> {

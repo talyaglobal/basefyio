@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException,
+import { BadRequestException, ConflictException, NotImplementedException, ServiceUnavailableException,
   NotFoundException, Injectable, Logger, OnModuleInit, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
@@ -210,6 +210,12 @@ export function assertNoSystemFieldNames(fields: unknown[], path = 'fields'): vo
     }
   });
 }
+
+/** Longest entity name a rename accepts. */
+export const MAX_ENTITY_NAME_LENGTH = 100;
+
+/** Most documents (soft-deleted ones included) an entity may hold for a rename to run in one request. */
+export const MAX_RENAME_DOCUMENTS = 100_000;
 
 /** Most top-level fields an entity can grow to by adding them. */
 const MAX_ENTITY_FIELDS = 500;
@@ -551,6 +557,111 @@ export class DataEngineService implements OnModuleInit {
     const def = await this.getEntityDefinition(projectId, entityName);
     if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
     return this.prisma.entityDefinition.update({ where: { id: def.id }, data: patch });
+  }
+
+  /**
+   * Renames an entity: its logical name (the API path) changes, its documents, vectors, fields and
+   * schema versions stay. Documents are keyed by the entity name in the store, so the order is:
+   *   1. every check that can refuse (404, 409 duplicate, 409 re-embed running, 409 leftover documents
+   *      under the new name, 422 too many documents) runs before anything is written;
+   *   2. the store moves the documents to the new name (one statement on Postgres and Couchbase,
+   *      idempotent batches on MongoDB and CouchDB);
+   *   3. the definition, its outbox event and the physical name change in one transaction;
+   *   4. a second move sweeps up documents written under the old name while step 2 and 3 ran.
+   * A failure in step 2 or 3 moves the documents back and leaves the entity under its old name.
+   */
+  async renameEntityDefinition(projectId: string, entityName: string, rawNewName: unknown) {
+    if (typeof rawNewName !== 'string' || !rawNewName.trim()) {
+      throw new BadRequestException('name is required (the new logical name of the entity)');
+    }
+    const newName = rawNewName.trim();
+    if (newName.length > MAX_ENTITY_NAME_LENGTH) {
+      throw new BadRequestException(`The entity name must be at most ${MAX_ENTITY_NAME_LENGTH} characters`);
+    }
+    if (!this.engine) {
+      throw new ServiceUnavailableException(
+        'Data Engine is temporarily unavailable. The backing store may still be starting up — please try again in a moment.',
+      );
+    }
+    const engine = this.engine;
+    if (typeof engine.renameEntity !== 'function') {
+      throw new NotImplementedException('This data engine provider cannot rename an entity');
+    }
+    const def = await this.getEntityDefinition(projectId, entityName);
+    if (!def) throw new NotFoundException(`Entity "${entityName}" not found`);
+    if (newName === entityName) return def;
+    if (await this.getEntityDefinition(projectId, newName)) {
+      throw new ConflictException(`An entity named "${newName}" already exists in this project`);
+    }
+    if (reembedActive(parseReembedState(def.vectorReembedState))) {
+      throw new ConflictException(
+        `A vector re-embed of "${entityName}" is running. Rename the entity when it has finished.`,
+      );
+    }
+    await this.ensureProvisioned(projectId);
+    const scope = (entity: string) => engine.collection(projectId, entity).query({ entity, limit: 1, includeSoftDeleted: true });
+    const [target, source] = await Promise.all([scope(newName), scope(entityName)]);
+    if (target.total > 0) {
+      throw new ConflictException(
+        `The store still holds ${target.total} document(s) under the name "${newName}" (left by an earlier interrupted rename). Pick another name.`,
+      );
+    }
+    if (source.total > MAX_RENAME_DOCUMENTS) {
+      throw new UnprocessableEntityException(
+        `Entity "${entityName}" holds ${source.total} documents; a rename moves at most ${MAX_RENAME_DOCUMENTS} in one step. Create a new entity and copy the documents with the bulk insert.`,
+      );
+    }
+
+    const { sanitizeEntityName } = await import('@basefyio/data-engine');
+    const moveBack = async () => {
+      try {
+        await engine.renameEntity!(projectId, newName, entityName);
+      } catch (undoErr: any) {
+        this.logger.error(
+          `Rename ${entityName} -> ${newName} (project ${projectId}) failed and could not be undone: ${undoErr?.message}. ` +
+            `Documents may sit under "${newName}"; repeating the rename finishes the move.`,
+        );
+      }
+    };
+
+    try {
+      await engine.renameEntity(projectId, entityName, newName);
+    } catch (err) {
+      await moveBack();
+      throw err;
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // Only the row that was read, so two renames of one entity cannot both win.
+        const { count } = await tx.entityDefinition.updateMany({
+          where: { id: def.id, logicalName: entityName },
+          data: { logicalName: newName, physicalCollection: sanitizeEntityName(newName) },
+        });
+        if (count !== 1) throw new ConflictException('The entity changed while it was being renamed. Try again.');
+        await tx.dataEngineOutbox.create({
+          data: {
+            type: 'entity.renamed',
+            projectId,
+            entity: newName,
+            schemaVersion: def.schemaVersion,
+            payload: { from: entityName, to: newName },
+          },
+        });
+      });
+    } catch (err: any) {
+      await moveBack();
+      if (err?.code === 'P2002') {
+        throw new ConflictException(`An entity named "${newName}" already exists in this project`);
+      }
+      throw err;
+    }
+
+    // Documents written under the old name while the rename ran. Best effort: the entity is renamed either way.
+    await engine.renameEntity(projectId, entityName, newName).catch((err: any) => {
+      this.logger.warn(`Sweep after renaming ${entityName} -> ${newName} (project ${projectId}) failed: ${err?.message}`);
+    });
+    return this.getEntityDefinition(projectId, newName);
   }
 
   /**

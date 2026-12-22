@@ -65,6 +65,15 @@ describe('classifyHttpAudit (#188)', () => {
     expect(classifyHttpAudit({ method: 'GET', path: `${base}?purge=true`, success: true }).event).toBeNull();
   });
 
+  it('records an entity rename as its own MEDIUM event (a failed one keeps the suffix)', () => {
+    const path = `/api/v1/projects/${P}/entities/orders/rename`;
+    expect(classifyHttpAudit({ method: 'POST', path, success: true, statusCode: 200 })).toMatchObject({
+      severity: 'MEDIUM', event: 'data.entity.renamed', resourceType: 'data_entity',
+    });
+    expect(classifyHttpAudit({ method: 'POST', path, success: false, statusCode: 409 }).event).toBe('data.entity.renamed.failed');
+    expect(classifyHttpAudit({ method: 'POST', path: `/api/v1/projects/${P}/entities/orders/fields`, success: true }).event).toBeNull();
+  });
+
   it('names the resource behind a project sub-route', () => {
     expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/branches`, success: true }).resourceType).toBe('branch');
     expect(classifyHttpAudit({ method: 'POST', path: `/api/projects/${P}/storage/buckets`, success: true }).resourceType).toBe('storage');
