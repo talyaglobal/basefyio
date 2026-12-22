@@ -78,7 +78,7 @@ Routes are under `{{API_URL}}/api/projects/:projectId/integrations` and need a d
 | PUT | `/github` | Connect `{ owner, repo, branch?, token? \| useTeamToken, teamId? }` |
 | GET | `/github` | Connection status |
 | DELETE | `/github` | Disconnect |
-| GET | `/github/repos` | List the token's repositories (`?token=`) |
+| GET | `/github/repos` | List the token's repositories (token in the `x-provider-token` header) |
 | GET | `/github/commits` | Recent commits of the linked repository |
 | GET | `/github/branches` | Branches of the linked repository |
 | GET | `/github/migrations` | The `.sql` files of a folder (`?path=`, default `supabase/migrations`) in name order, with `applied` for each and a `pending` count |
@@ -87,7 +87,7 @@ Routes are under `{{API_URL}}/api/projects/:projectId/integrations` and need a d
 | PUT | `/vercel` | Connect `{ projectId, teamId?, token? \| useTeamToken, sourceTeamId? }` |
 | GET | `/vercel` | Connection status |
 | DELETE | `/vercel` | Disconnect |
-| GET | `/vercel/projects` | List Vercel projects (`?token=&teamId=`) |
+| GET | `/vercel/projects` | List Vercel projects (token in the `x-provider-token` header, optional `?teamId=`) |
 | GET | `/vercel/deployments` | Recent deployments |
 | POST | `/vercel/sync-env` | Push the variables above to the linked Vercel project |
 | PUT | `/buildfyio` | Connect `{ orgId, projectId, token? }` (without `token` the project's stored token is used, else the team's Buildfyio connection) |
