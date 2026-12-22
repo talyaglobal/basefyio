@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { LocaleAnchor, LocaleLink } from "./locale-link";
 import { cx } from "./cx";
 import pill from "./pill.module.css";
 
@@ -56,14 +56,14 @@ export function StatusPill({ state, label, href, tone = "page", className }: Sta
   if (!href) return <span className={cls}>{content}</span>;
   if (href.startsWith("/") && !href.startsWith("//")) {
     return (
-      <NextLink href={href} className={cls}>
+      <LocaleLink href={href} className={cls}>
         {content}
-      </NextLink>
+      </LocaleLink>
     );
   }
   return (
-    <a href={href} className={cls}>
+    <LocaleAnchor href={href} className={cls}>
       {content}
-    </a>
+    </LocaleAnchor>
   );
 }

@@ -7,6 +7,7 @@ import { PostingMarkdown } from "@/components/careers/markdown";
 import { KIND_LABEL, KIND_TONE } from "@/components/changelog/kind";
 import { getChangelog, getChangelogEntry } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { Badge } from "@/ui/badge";
 import { Container } from "@/ui/container";
@@ -36,6 +37,7 @@ export default async function ReleasePage({ params }: { params: Promise<Params> 
   const { slug } = await params;
   const [entry, reading, siteUrl] = await Promise.all([getChangelogEntry(slug), getChangelog(), getSiteUrlFromRequest()]);
   if (!entry) notFound();
+  const body = await bodyLanguage(`/changelog/${entry.slug}`);
   const base = siteUrl.replace(/\/$/, "");
   const entries = reading?.entries ?? [];
   const i = entries.findIndex((e) => e.slug === entry.slug);
@@ -52,7 +54,7 @@ export default async function ReleasePage({ params }: { params: Promise<Params> 
             { name: entry.title, url: `${base}/changelog/${entry.slug}` },
           ]}
         />
-        <article className="max-w-[45rem]">
+        <article {...body} className="max-w-[45rem]">
           <header className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground">
               {entry.version ? <Badge tone="brand">v{padVersion(entry.version)}</Badge> : null}

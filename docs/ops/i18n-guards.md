@@ -136,3 +136,29 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 - **Hint cookie**: the server never deletes or expires `bf_tz_locale`; it is the loop guard of the time zone script. `bf_locale` holds explicit choices only, so a detected language is never written to it or to the profile.
 - **Font constants**: `Inter`, `Manrope` and `SourceCodePro` in `app/layout.tsx` keep their names, and `.bf-scope` stays on `<html>` (`packages/ui/scripts/check-fonts.mjs`).
 - **Native names**: language names come from the registry (`nativeName()` in `lib/i18n/use-language.ts`), never from a literal, and the list is rendered only while its menu is open. A name on screen downloads the font of its script.
+
+## Website
+
+`apps/website` serves three hosts and all of its languages from one build. `I18N_SITE_LOCALES` (for example `en,tr`) is read when the server starts; without it only English is on and nothing below is visible. Set all four `I18N_*_LOCALES` lists to the same values on every deployment: the time zone hint cookie is shared by all hosts.
+
+**Addresses.** English has no prefix (`/pricing`), other languages have the registry's (`/tr/pricing`, `docs.<apex>/tr/auth`, `status.<apex>/tr`). There is no `[locale]` folder: `src/lib/i18n/routing.ts` takes the prefix off, applies the host rules and puts it back on redirects; `src/middleware.ts` turns the decision into a response and passes the language on in `x-bf-locale` and `x-bf-locale-source`.
+
+| Request | Answer |
+| --- | --- |
+| No prefix | Negotiated: `bf_locale` cookie, `Accept-Language`, time zone hint, English. Another language than English gives a 307 to its prefix |
+| Prefix of an enabled language | That language. Never redirected for language |
+| `/en/…` | 308 to the address without a prefix |
+| Prefix of a language that is off | 307 to the address without a prefix |
+| `/design`, `/kvkk` | One language, never negotiated; their prefixed forms go to the plain address (307) |
+
+Only page loads are redirected for language. A `fetch` from an open page is not, because client-side navigation keeps the root layout and its `<html lang>`. Next.js overwrites `Vary` on rendered pages, so only the redirects carry `Vary: Accept-Language, Cookie`; pages are `private, no-cache`. Do not put a shared cache in front of them.
+
+**Add a string.** Put it in `apps/website/messages/en/<namespace>.json`. For a new namespace, also add it to `ENGLISH` in `src/i18n/request.ts` and to `src/i18n/types.d.ts`. Read it with `getTranslations` (`next-intl/server`) in server components. Client components get their strings as props, or the namespace through `NextIntlClientProvider` in the root layout, which passes none today.
+
+**Add a page.** Nothing special: use `buildMetadata` with the English path, and it gets its canonical, hreflang and `og:locale`; list it in `src/app/sitemap.ts` once, and every language follows. A route folder or docs page must not be named like a language prefix (a test checks this). A page in one language goes into `EXCLUDED` in `src/lib/i18n/href.ts`.
+
+**Links.** Always write the English address. `Link`, `Button`, `NavLink` and `StatusPill` add the prefix, also on absolute links to our own three hosts; elsewhere use `LocaleLink` or `LocaleAnchor` from `src/ui/locale-link.tsx`, and `localizeHref` for `router.push`. `npm run seo:check` rejects other imports of `next/link`, `<a href="/…">` and hand-written prefixes.
+
+**Long-form pages.** `hasTranslation(kind, slug, locale)` in `src/lib/i18n/translations.ts` decides whether a blog post, release or docs page exists in a language. While it says no, the prefixed page shows the English body in the localized frame, its canonical is the English address, and it has no hreflang and no sitemap entry. `llms.txt`, `llms-full.txt`, `feed.xml`, the Open Graph images and the `.md` twins are English only.
+
+**Never** delete or expire `bf_tz_locale` on the server (it is the reload guard), and show native language names only in an open menu: a visible "Русский" makes every reader download the Cyrillic font.

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 const { version: RELEASE_VERSION } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -72,4 +73,8 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Languages: messages and the request's locale come from src/i18n/request.ts. next-intl's own
+// routing middleware is not used (src/middleware.ts routes the three hosts and the languages).
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+export default withNextIntl(nextConfig);

@@ -7,6 +7,7 @@ import { Mdx } from "@/components/mdx";
 import { Block, IndexList, PageHeader } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { articleSchema } from "@/lib/seo/json-ld";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { getAllPosts, getAllSlugs, getPostBySlug } from "@/lib/content/blog";
 import { Container } from "@/ui/container";
@@ -49,6 +50,7 @@ export default async function BlogPostPage(props: Params) {
   const params = await props.params;
   const post = getPostBySlug(params.slug);
   if (!post) notFound();
+  const body = await bodyLanguage(`/blog/${post.slug}`);
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/blog/${post.slug}`;
@@ -71,7 +73,7 @@ export default async function BlogPostPage(props: Params) {
         })}
       />
 
-      <Container as="article" className="py-10 md:py-14">
+      <Container as="article" {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },

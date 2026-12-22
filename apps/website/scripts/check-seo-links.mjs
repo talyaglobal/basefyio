@@ -15,6 +15,9 @@
  *      ("Auto-generated REST API") had no reachable page at all.
  *   3. A `related` entry pointing at its own term, which renders a link back to
  *      the page you are already on.
+ *   4. A link that loses the reader's language. Links are written with their
+ *      English address and src/ui/locale-link.tsx adds the prefix, so nothing
+ *      else may import next/link, render `<a href="/…">` or write "/tr/…".
  *
  * Non-page endpoints (feed.xml, llms.txt, robots.txt, sitemap.xml) are real
  * routes served by handlers, not missing pages — they are allowlisted so this
@@ -155,9 +158,32 @@ function walk(dir) {
   }
 }
 
+/** The one importer of next/link. */
+const LINK_WRAPPER = "src/ui/locale-link.tsx";
+/** Exists in Turkish only and stays outside the language prefixes, so its plain anchors are right. */
+const PLAIN_ANCHORS_ALLOWED = ["src/app/kvkk/page.tsx"];
+
+const registry = JSON.parse(fs.readFileSync(path.resolve(root, "../../packages/i18n/data/locales.json"), "utf8"));
+const prefixes = ["en", ...registry.locales.map((l) => l.prefix).filter(Boolean)].join("|");
+const RAW_NEXT_LINK = /(?:from|import|import\(|require\()\s*["']next\/link["']/g;
+const RAW_ANCHOR = /<a\s[^>]*?href=(?:\{\s*)?["'`]\/(?!\/)/g;
+// href="/tr", href: "/tr/pricing", push("/tr…"), ](/tr/pricing)
+const HAND_PREFIXED = new RegExp(`(?:href\\s*[:=]\\s*\\{?\\s*["'\`]|(?:push|replace|redirect)\\(\\s*["'\`]|\\]\\()/(?:${prefixes})(?=[/"'\`?#)])`, "g");
+
+/** Links that would drop or freeze the reader's language. */
+function checkLocaleLinks(rel, text) {
+  const report = (re, kind, detail) => {
+    for (const m of text.matchAll(re)) fail(kind, `${rel}:${text.slice(0, m.index).split("\n").length} ${detail}`);
+  };
+  if (rel !== LINK_WRAPPER) report(RAW_NEXT_LINK, "raw next/link", `import LocaleLink from @/ui/locale-link instead`);
+  if (!PLAIN_ANCHORS_ALLOWED.includes(rel)) report(RAW_ANCHOR, "raw internal anchor", `use Link, LocaleLink or LocaleAnchor`);
+  report(HAND_PREFIXED, "hand-written language prefix", `write the English address; the link adds the prefix`);
+}
+
 function checkFile(file) {
   const text = fs.readFileSync(file, "utf8");
   const rel = path.relative(root, file).replace(/\\/g, "/");
+  if (!/\.test\.ts$/.test(rel)) checkLocaleLinks(rel, text);
   const links = [
     ...text.matchAll(/href[:=]\s*"(\/[^"${}]*)"/g),
     ...text.matchAll(/\]\((\/[^)\s]+)\)/g),

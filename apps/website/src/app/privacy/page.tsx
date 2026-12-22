@@ -1,3 +1,4 @@
+import { LocaleAnchor } from "@/ui/locale-link";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
@@ -76,7 +77,7 @@ export default function PrivacyPage() {
           </ul>
           <p>
             The current list, with the purpose and the data of each, is on the{" "}
-            <a href="/subprocessors">sub-processors page</a>.
+            <LocaleAnchor href="/subprocessors">sub-processors page</LocaleAnchor>.
           </p>
 
           <h2>Analytics and AI providers</h2>

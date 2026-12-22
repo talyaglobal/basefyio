@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "@basefyio/i18n";
+import { zoneHintScript } from "@basefyio/i18n/zone-hint";
+import { SiteLocaleProvider } from "@/components/i18n/locale-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { VersionSkewGuard } from "@/components/version-skew-guard";
-import { SITE } from "@/lib/seo/site";
+import { allSurfaceLocales } from "@/lib/i18n/enabled";
+import { localizeAbsoluteUrl } from "@/lib/i18n/href";
+import { getSiteLocale } from "@/lib/i18n/server";
+import { ogLocale, SITE } from "@/lib/seo/site";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
@@ -67,6 +74,7 @@ function verificationMetadata(): Pick<Metadata, "verification"> {
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = await getSiteUrlFromRequest();
   const metadataBase = new URL(siteUrl);
+  const { locale } = await getSiteLocale();
 
   return {
     metadataBase,
@@ -101,9 +109,9 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: "basefyio",
     openGraph: {
       type: "website",
-      locale: "en_US",
+      locale: ogLocale(locale),
       siteName: "basefyio",
-      url: siteUrl,
+      url: localizeAbsoluteUrl(siteUrl, locale),
       title: defaultTitle,
       description: defaultDescription,
     },
@@ -124,26 +132,43 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const { locale, source, enabled } = await getSiteLocale();
+  // Looks the language up from the browser's time zone, only when nothing in the request named one.
+  // The hint cookie is shared by every basefyio host, so the languages of all of them are looked up.
+  const zoneScript = source === "default" ? zoneHintScript({ enabled: allSurfaceLocales() }) : "";
+
   return (
     // .bf-scope on <html>: every page uses the design tokens (packages/ui/tokens-scoped.css);
     // next-themes adds .dark to the same element, which the tokens read as `.bf-scope.dark`.
     <html
-      lang="en"
+      lang={locale}
+      dir={getLocale(locale)?.dir ?? "ltr"}
+      data-locale-source={source}
       suppressHydrationWarning
       className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}
     >
+      {zoneScript ? (
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: zoneScript }} />
+        </head>
+      ) : null}
       <body className="min-h-screen bg-background text-foreground antialiased">
-        <ThemeProvider>
-          <SiteJsonLd />
-          {children}
-          <VersionSkewGuard />
-          <CookieConsent />
-        </ThemeProvider>
+        {/* No client component reads a catalog yet: pass the namespaces it needs here when one does. */}
+        <NextIntlClientProvider messages={null}>
+          <SiteLocaleProvider locale={locale} reload={source === "none"} multilingual={enabled.length > 1}>
+            <ThemeProvider>
+              <SiteJsonLd />
+              {children}
+              <VersionSkewGuard />
+              <CookieConsent />
+            </ThemeProvider>
+          </SiteLocaleProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

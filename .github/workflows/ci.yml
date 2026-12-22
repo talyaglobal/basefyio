@@ -298,6 +298,17 @@ jobs:
       - name: Upstream loader
         working-directory: apps/website
         run: npm run upstream:check
+      # Dead links, raw next/link and hand-written language prefixes (docs/ops/i18n-guards.md).
+      - name: SEO links and locale-aware links
+        working-directory: apps/website
+        run: npm run seo:check
+      # The unit tests are TypeScript that Node runs as it is, which needs a newer Node than the build.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Unit tests (host and language routing, hreflang, link prefixes)
+        working-directory: apps/website
+        run: npm test
 
   test-cli:
     name: CLI — build + test

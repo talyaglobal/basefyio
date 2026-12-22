@@ -4,6 +4,8 @@ import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useSiteLocale } from "@/components/i18n/locale-provider";
+import { localizeHref } from "@/lib/i18n/href";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { Input } from "@/ui/input";
@@ -98,6 +100,7 @@ function Marked({ text, query }: { text: string; query: string }) {
  */
 export function DocsSearch({ className }: { className?: string }) {
   const router = useRouter();
+  const { locale } = useSiteLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [records, setRecords] = useState<SearchRecord[] | null>(null);
@@ -148,7 +151,7 @@ export function DocsSearch({ className }: { className?: string }) {
     const href = docsPath(hit.record.href) + (hit.record.anchor ? `#${hit.record.anchor}` : "");
     setOpen(false);
     setQuery("");
-    router.push(href);
+    router.push(localizeHref(href, locale));
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {

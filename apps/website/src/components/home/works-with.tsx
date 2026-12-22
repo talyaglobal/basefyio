@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import NextLink from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import { INTEGRATIONS } from "@/lib/content/integrations";
 import { CodeWindow, type CodeFile } from "@/ui/code-window";
 import { Container } from "@/ui/container";
@@ -48,12 +48,12 @@ export function WorksWith() {
           <ul className="flex flex-wrap gap-2" aria-label="Integration guides">
             {INTEGRATIONS.map((i) => (
               <li key={i.slug}>
-                <NextLink
+                <LocaleLink
                   href={`/integrations/${i.slug}`}
                   className="inline-flex h-9 items-center rounded-[10px] border border-border bg-background px-3 text-body font-medium text-foreground transition-colors duration-fast ease-site hover:border-border-strong hover:bg-hover"
                 >
                   {i.name}
-                </NextLink>
+                </LocaleLink>
               </li>
             ))}
           </ul>

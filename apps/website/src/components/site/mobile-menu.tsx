@@ -1,9 +1,9 @@
 "use client";
 
 import { ChevronDown, Menu, X } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/ui/button";
+import { useSitePathname } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
 import { Glyph, GithubMark } from "@/ui/glyph";
 import { Logo } from "@/ui/logo";
@@ -47,7 +47,7 @@ export function MobileMenu({ home, sections, extras, careersHref, openRoles = 0,
   const buttonId = useId();
   const titleId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
+  const pathname = useSitePathname();
 
   const close = useCallback(
     (restoreFocus = true) => {

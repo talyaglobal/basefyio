@@ -1,6 +1,6 @@
 "use client";
 
-import NextLink from "next/link";
+import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { cx } from "@/ui/cx";
 import { docsPath } from "@/lib/public-hosts";
 import { DOCS_TABS } from "@/lib/docs/tree";
@@ -25,7 +25,7 @@ export function DocsBar({ changelogUrl, statusUrl }: { changelogUrl: string; sta
           {DOCS_TABS.map((t) => {
             const selected = t.id === tab.id;
             return (
-              <NextLink
+              <LocaleLink
                 key={t.id}
                 href={docsPath(t.href)}
                 aria-current={selected ? "true" : undefined}
@@ -36,16 +36,16 @@ export function DocsBar({ changelogUrl, statusUrl }: { changelogUrl: string; sta
                 )}
               >
                 {t.label}
-              </NextLink>
+              </LocaleLink>
             );
           })}
           <span aria-hidden="true" className="h-5 border-l border-border" />
-          <a href={changelogUrl} className={cx(linkClass, "border-transparent text-muted-foreground hover:text-foreground")}>
+          <LocaleAnchor href={changelogUrl} className={cx(linkClass, "border-transparent text-muted-foreground hover:text-foreground")}>
             Changelog
-          </a>
-          <a href={statusUrl} className={cx(linkClass, "border-transparent text-muted-foreground hover:text-foreground")}>
+          </LocaleAnchor>
+          <LocaleAnchor href={statusUrl} className={cx(linkClass, "border-transparent text-muted-foreground hover:text-foreground")}>
             Status
-          </a>
+          </LocaleAnchor>
         </nav>
         <DocsSearch className="min-w-0 flex-1 sm:w-56 sm:flex-none" />
       </div>
