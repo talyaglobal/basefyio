@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import { Agents } from "@/components/home/agents";
 import { Capabilities } from "@/components/home/capabilities";
 import { Hero } from "@/components/home/hero";
 import { Hosting } from "@/components/home/hosting";
+import { MoveIn } from "@/components/home/move-in";
 import { HomePricing } from "@/components/home/pricing";
 import { getLaunchView } from "@/lib/launch-pricing";
 import { Shipped } from "@/components/home/shipped";
 import { Showcase } from "@/components/home/showcase";
 import { heroShotsReady } from "@/lib/shots";
+import { Testimonials } from "@/components/home/testimonials";
 import { WorksWith } from "@/components/home/works-with";
 import { HomeFaq } from "@/components/home-faq";
 import { SiteShell } from "@/components/site-shell";
@@ -37,8 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The home page (marketing v3, plan 5): the hero stage, the capabilities bento, the integration
- * guides, the dashboard band, hosted or self-hosted, pricing, recent releases and the questions.
+ * The home page (marketing v3, plan 5): the hero stage, the capabilities bento, coding
+ * agents, the integration guides, moving in, the dashboard band, hosted or self-hosted, pricing, recent releases and the questions.
  * The closing band and the footer come from the site shell. Every figure is read at request time
  * from a public endpoint (plans, changelog, status, npm); a block whose endpoint does not answer
  * drops to one sentence. No API response is shown until the evidence pipeline has recorded one
@@ -67,7 +70,10 @@ export default async function Home() {
         signupUrl={signupUrl}
       />
       <Capabilities />
+      <Agents />
       <WorksWith />
+      <MoveIn />
+      <Testimonials />
       {heroShotsReady() ? null : <Showcase />}
       <Hosting status={status} npm={{ js: jsVersion, cli: cliVersion }} />
       <HomePricing reading={plans} launch={launch} />

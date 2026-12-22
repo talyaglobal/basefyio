@@ -13,7 +13,7 @@ import { HiringBadge, StatusDot } from "./menu-parts";
 import styles from "./site-menu.module.css";
 
 export interface DesktopNavProps {
-  nav: Pick<SiteNav, "product" | "developers" | "company" | "pricing" | "docs" | "careers">;
+  nav: Pick<SiteNav, "product" | "developers" | "company" | "pricing" | "careers">;
   /** The newest release for the Product menu's card; null shows the self-hosting card. */
   release: ShellRelease | null;
   /** Formatted date of that release ("14 Dec 2026"). */
@@ -37,7 +37,7 @@ const triggerClass = cx(
 );
 
 /**
- * The header's navigation from lg up: Product, Developers, Pricing, Docs, Company. The three
+ * The header's navigation from lg up: Product, Developers, Pricing, Company. The three
  * menus share one panel (Radix navigation menu) that changes size and slides to sit under the
  * trigger that opened it. Opens on hover after a short intent delay and on click, Enter or Space;
  * Escape and a click outside close it; arrow keys move between triggers and through a menu.
@@ -129,14 +129,6 @@ export function DesktopNav({ nav, release, releaseDate, status, openRoles = 0, s
           <NavigationMenu.Link asChild active={isCurrent(nav.pricing.href)}>
             <NavLink href={nav.pricing.href} className={triggerClass} aria-current={isCurrent(nav.pricing.href) ? "page" : undefined}>
               {nav.pricing.label}
-            </NavLink>
-          </NavigationMenu.Link>
-        </NavigationMenu.Item>
-
-        <NavigationMenu.Item>
-          <NavigationMenu.Link asChild>
-            <NavLink href={nav.docs.href} className={triggerClass}>
-              {nav.docs.label}
             </NavLink>
           </NavigationMenu.Link>
         </NavigationMenu.Item>

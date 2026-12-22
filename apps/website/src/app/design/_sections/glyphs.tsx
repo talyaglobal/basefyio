@@ -4,7 +4,7 @@ import { Stage } from "@/ui/stage";
 import { WideSpecimen } from "../_components/theme-stack";
 
 const GROUPS: Array<{ title: string; names: GlyphName[] }> = [
-  { title: "Platform", names: ["database", "auth", "storage", "realtime", "documents", "vectors", "flows", "backups"] },
+  { title: "Platform", names: ["database", "auth", "storage", "realtime", "functions", "documents", "vectors", "flows", "backups"] },
   { title: "Developers", names: ["docs", "rest-api", "sdk", "cli", "mcp", "self-hosting", "status", "changelog"] },
   {
     title: "Resources and company",
