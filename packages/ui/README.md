@@ -1,7 +1,7 @@
 # @basefyio/ui
 
 The basefyio design foundation: tokens, a Tailwind 3.4 preset, scoped base styles and the
-two font families. No React and no build step; apps consume it as source through
+font families. No React and no build step; apps consume it as source through
 `"@basefyio/ui": "file:../../packages/ui"` (private, not published).
 
 | File | What it is |
@@ -12,6 +12,7 @@ two font families. No React and no build step; apps consume it as source through
 | `tokens.cjs`, `tokens.d.ts` | Generated. Hex constants for JavaScript (OG images, emails): `require('@basefyio/ui/tokens').colors.light.link` |
 | `base.css` | Base styles for new work, all under `.bf-scope`: fonts, mono rules, selection, focus ring, reduced motion |
 | `fonts.css`, `fonts/` | Inter, Manrope and Source Code Pro (variable woff2, OFL 1.1); see `fonts/README.md` |
+| `fonts-i18n.css` | Latin Extended, Cyrillic, Devanagari and Arabic faces, fetched only when needed, and the font stacks per language |
 | `tailwind-preset.cjs` | Tailwind preset that only adds names (see below) |
 
 ## Scope
