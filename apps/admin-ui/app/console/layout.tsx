@@ -97,7 +97,16 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
     const item = NAV.flatMap((g) => g.items)
       .filter((i) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href}/`)))
       .sort((a, b) => b.href.length - a.href.length)[0];
-    document.title = item ? `${item.label} · basefyio console` : 'basefyio console';
+    const wanted = item ? `${item.label} · basefyio console` : 'basefyio console';
+    document.title = wanted;
+    // Next re-applies the static metadata title after hydration, as in the dashboard layout.
+    const el = document.querySelector('title');
+    if (!el) return;
+    const observer = new MutationObserver(() => {
+      if (document.title !== wanted) document.title = wanted;
+    });
+    observer.observe(el, { childList: true, characterData: true, subtree: true });
+    return () => observer.disconnect();
   }, [pathname]);
 
   useEffect(() => {
