@@ -44,7 +44,7 @@ import {
 import { KeyboardSensor } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { api } from '@/lib/api';
-import { loadProjectsPageData } from '@/lib/projects-page-data';
+import { loadProjectsPageData, withProjectSizes } from '@/lib/projects-page-data';
 import type { ProjectListItem, ProjectFolder, ProjectTag } from '@/lib/types';
 import { startOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { useActiveTeam } from '../layout';
@@ -154,6 +154,11 @@ function projectSizeSortKey(bytes?: number | null): number {
   return bytes;
 }
 
+/** The sizes arrive after the list; until then the row says so instead of "N/A". */
+function sizeLabel(project: Pick<ProjectListItem, 'projectSizeBytes'>) {
+  return project.projectSizeBytes === undefined ? '…' : formatSize(project.projectSizeBytes);
+}
+
 function formatSize(bytes?: number | null) {
   if (!bytes || bytes < 0) return 'N/A';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
@@ -179,6 +184,8 @@ export default function ProjectsPage() {
   const [folders, setFolders]       = useState<ProjectFolder[]>([]);
   const [tags, setTags]             = useState<ProjectTag[]>([]);
   const [loading, setLoading]       = useState(true);
+  // A reload of the list on screen (realtime event, refresh) keeps the rows; only an empty page shows the loader.
+  const firstLoad = loading && projects.length === 0;
   const [dialogOpen, setDialogOpen] = useState(false);
 
   // URL params take precedence over saved state (dashboard card clicks always win)
@@ -319,20 +326,29 @@ export default function ProjectsPage() {
   // ── Load ─────────────────────────────────────────────────────────────────────
   const isAllTeams = viewTeamId === 'all';
 
+  const loadSeqRef = useRef(0);
   const loadAll = useCallback(async () => {
     if (!activeTeamId) return;
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     try {
       const data = await loadProjectsPageData(api, activeTeamId, isAllTeams);
+      if (seq !== loadSeqRef.current) return; // a newer load superseded this one
       setTeams(data.teams);
-      setProjects(data.projects);
+      // Sizes already on screen stay until the new ones arrive.
+      setProjects((prev) => withProjectSizes(data.projects, prev));
+      (isAllTeams ? api.projects.listAll() : api.projects.list(activeTeamId))
+        .catch(() => data.projects.map((p) => ({ ...p, projectSizeBytes: null })))
+        .then((sized) => {
+          if (seq === loadSeqRef.current) setProjects((prev) => withProjectSizes(prev, sized));
+        });
       setFolders(data.folders);
       setTags(data.tags);
       setIsOwner(data.isOwner);
     } catch (err: any) {
-      toast.error(err.message);
+      if (seq === loadSeqRef.current) toast.error(err.message);
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [activeTeamId, viewTeamId]);
 
@@ -340,7 +356,7 @@ export default function ProjectsPage() {
   const loadAllRef = useRef(loadAll);
   loadAllRef.current = loadAll;
 
-  useEffect(() => { loadAll(); setShowTrash(urlView === 'trash'); setDeletedProjects([]); setIsOwner(false); }, [loadAll]);
+  useEffect(() => { setProjects([]); loadAll(); setShowTrash(urlView === 'trash'); setDeletedProjects([]); setIsOwner(false); }, [loadAll]);
 
   // Write the selection to the URL on change (replace: no history entry per click) ...
   useEffect(() => {
@@ -1366,7 +1382,7 @@ export default function ProjectsPage() {
 
           {/* ── Main content ──────────────────────────────────────────────────── */}
           {/* projects-main marks the page as ready for its tour: only once the list has loaded. */}
-          <div className="flex-1 overflow-y-auto" data-tour={loading ? undefined : 'projects-main'}>
+          <div className="flex-1 overflow-y-auto" data-tour={firstLoad ? undefined : 'projects-main'}>
             <PageHeader className="px-6 pt-6" title="Projects" />
             {showTrash ? (
               /* ── Trash view ────────────────────────────────────────────────────── */
@@ -1614,7 +1630,7 @@ export default function ProjectsPage() {
             ) : (
             <>
             {/* Select-all bar */}
-            {!loading && filtered.length > 0 && (
+            {!firstLoad && filtered.length > 0 && (
               <div className="flex items-center gap-2.5 px-6 py-2.5 border-b bg-card/60 shrink-0 sticky top-0 z-10">
                 <input
                   type="checkbox"
@@ -1632,7 +1648,7 @@ export default function ProjectsPage() {
             )}
 
             <div className="p-6">
-              {loading ? (
+              {firstLoad ? (
                 viewMode === 'grid' ? (
                   <div className="basefyio-grid-row-hover grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
                     {Array.from({ length: 6 }).map((_, i) => (
@@ -1687,7 +1703,7 @@ export default function ProjectsPage() {
                   </div>
                 )
               )}
-              {!loading && filtered.length > shownCount && (
+              {!firstLoad && filtered.length > shownCount && (
                 <div className="mt-4 flex justify-center">
                   <Button variant="outline" size="sm" onClick={() => setShownCount((n) => n + 60)}>
                     Show {Math.min(60, filtered.length - shownCount)} more ({filtered.length - shownCount} left)
@@ -2165,7 +2181,7 @@ function ProjectListRow({
           {project.name}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          Created by {project.createdByName ?? 'Unknown'} - {formatDateTime(project.createdAt)} - Size: {formatSize(project.projectSizeBytes)}
+          Created by {project.createdByName ?? 'Unknown'} - {formatDateTime(project.createdAt)} - Size: {sizeLabel(project)}
         </p>
       </div>
       {project.parentProjectId && (
@@ -2751,7 +2767,7 @@ function DroppableProjectCard({
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Database className="h-3 w-3" />
-            <span className="whitespace-nowrap">Size: {formatSize(project.projectSizeBytes)}</span>
+            <span className="whitespace-nowrap">Size: {sizeLabel(project)}</span>
           </div>
           <div className="flex items-center gap-1">
             <Zap className="h-3 w-3" />

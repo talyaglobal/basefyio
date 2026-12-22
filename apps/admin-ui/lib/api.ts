@@ -1480,12 +1480,16 @@ export const api = {
   },
 
   projects: {
-    list(teamId: string) {
-      return request<ProjectListItem[]>(`/projects?teamId=${teamId}`);
+    /**
+     * Sizes are measured per database on every call (seconds on a large account): pass
+     * `sizes: false` unless the caller shows `projectSizeBytes`.
+     */
+    list(teamId: string, opts: { sizes?: boolean } = {}) {
+      return request<ProjectListItem[]>(`/projects?teamId=${teamId}${opts.sizes === false ? '&sizes=0' : ''}`);
     },
     /** Projects of every team the user belongs to, one request (each row has teamId and teamName). */
-    listAll() {
-      return request<ProjectListItem[]>('/projects/all');
+    listAll(opts: { sizes?: boolean } = {}) {
+      return request<ProjectListItem[]>(`/projects/all${opts.sizes === false ? '?sizes=0' : ''}`);
     },
     get(id: string) {
       return request<Project>(`/projects/${id}`);

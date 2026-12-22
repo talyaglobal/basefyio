@@ -166,7 +166,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       }
       let cancelled = false;
       setProjectsLoading(true);
-      api.projects.listAll()
+      api.projects.listAll({ sizes: false })
         .catch(() => [])
         .then((all) => {
           if (cancelled) return;
@@ -186,7 +186,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
     }
     setProjectsLoading(true);
     api.projects
-      .list(activeTeamId)
+      .list(activeTeamId, { sizes: false })
       .then((list) =>
         setTeamProjects(list.filter((p) => p.status === 'ACTIVE')),
       )
