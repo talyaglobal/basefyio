@@ -5820,6 +5820,21 @@ export function CreateProjectDialog({
                           ) : (
                             <li>Test the connection to see the collections that come across.</li>
                           )}
+                          {mongoSource && mongoSource.proposal.notMigrated.length > 0 && (
+                            <li>
+                              Not copied:{' '}
+                              {[...new Set(mongoSource.proposal.notMigrated.map((e) => e.kind))].join(', ')}. The console
+                              lists the reasons.
+                            </li>
+                          )}
+                          <li>Realtime is switched on for every migrated collection.</li>
+                          <li>
+                            Database users and roles are not migrated. Add access policies to the new collections before
+                            your app uses them.
+                          </li>
+                        </ul>
+                      </div>
+                    )}
 
                     {view === 'import' && isCouchbase && (
                       <div className="space-y-1.5 rounded-md border bg-muted/40 px-3 py-2.5 text-xs" aria-live="polite">
@@ -5854,21 +5869,6 @@ export function CreateProjectDialog({
                           <li>
                             Couchbase users, roles and indexes are not migrated. Add access policies and indexes to the
                             new collections before your app uses them.
-                          </li>
-                        </ul>
-                      </div>
-                    )}
-                          {mongoSource && mongoSource.proposal.notMigrated.length > 0 && (
-                            <li>
-                              Not copied:{' '}
-                              {[...new Set(mongoSource.proposal.notMigrated.map((e) => e.kind))].join(', ')}. The console
-                              lists the reasons.
-                            </li>
-                          )}
-                          <li>Realtime is switched on for every migrated collection.</li>
-                          <li>
-                            Database users and roles are not migrated. Add access policies to the new collections before
-                            your app uses them.
                           </li>
                         </ul>
                       </div>
