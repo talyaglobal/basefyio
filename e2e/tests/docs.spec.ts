@@ -15,7 +15,7 @@ import { join } from 'node:path';
  * answers. With SCREENSHOTS=1 (@screenshots) it also writes a picture of every combination to
  * e2e/screenshots/docs/ so a person can look at them.
  */
-const BASE = process.env.E2E_DOCS_URL || process.env.E2E_BASE_URL || 'http://localhost:3103';
+const BASE = process.env.E2E_DOCS_URL ?? '';
 const PAGES = ['/docs', '/docs/connect', '/docs/api', '/docs/sdk', '/docs/functions-send-mail', '/docs/pricing-and-limits'];
 const SIZES = [
   { width: 375, height: 812 },
@@ -34,12 +34,15 @@ const filled = (color: string) => {
   return alpha > 0;
 };
 
+// The docs are their own site: E2E_BASE_URL names the dashboard, so these run only when a docs site is named.
+test.skip(!BASE, 'E2E_DOCS_URL is not set');
+
 async function open(page: Page, path: string) {
   await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('h1').first()).toBeVisible({ timeout: 60_000 });
   // The dev server compiles on demand; wait until the client has hydrated the search button.
   await expect(page.getByRole('button', { name: /Search docs/ }).first()).toBeVisible();
-  await page.waitForLoadState('networkidle').catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
 }
 
 for (const size of SIZES) {

@@ -48,7 +48,7 @@ export default defineConfig({
     },
     {
       // The docs site in a real browser (tests/docs.spec.ts): no account; E2E_DOCS_URL names the
-      // site (default http://localhost:3103, a local `npm run dev` of apps/website).
+      // site (a local apps/website, a preview or the live docs) and without it the spec skips.
       name: 'docs',
       testMatch: /docs\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
