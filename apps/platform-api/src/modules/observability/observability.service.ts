@@ -12,6 +12,7 @@ import { EmailService } from '../email/email.service';
 import { AuditLog, Prisma, User, UserRole } from '@prisma/client';
 import { AuditSinkService } from '../../common/audit/audit-sink.service';
 import { toAuditEvent } from '../../common/audit/audit-event';
+import { escapeHtml } from '../email/html-to-text';
 
 type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
@@ -110,10 +111,10 @@ export class ObservabilityService {
       select: { email: true },
     });
     const html = `
-      <h2>${title}</h2>
-      <p>${message}</p>
-      <p><strong>Severity:</strong> ${severity}</p>
-      <p><strong>Alert Id:</strong> ${alert.id}</p>
+      <h2>${escapeHtml(title)}</h2>
+      <p>${escapeHtml(message)}</p>
+      <p><strong>Severity:</strong> ${escapeHtml(severity)}</p>
+      <p><strong>Alert Id:</strong> ${escapeHtml(alert.id)}</p>
       <p><strong>Time:</strong> ${new Date(alert.createdAt).toISOString()}</p>
     `;
     await Promise.all(
@@ -121,26 +122,31 @@ export class ObservabilityService {
         .map((u) => u.email)
         .filter((v): v is string => !!v)
         .map((to) =>
-          this.email.sendRawHtml(to, `[ROOT Alert] ${title}`, html).catch(() => null),
+          this.email.sendRawHtml(to, `[ROOT Alert] ${title}`, html).catch((err) => {
+            this.logger.warn(`ROOT alert mail to a ROOT user failed (${kind}): ${err?.message ?? err}`);
+            return null;
+          }),
         ),
     );
   }
 
   /**
    * Whether a failed audit row counts towards REPEATED_FAILED_PRIVILEGED_ACTIONS. Denials (401,
-   * 403), rate limits (429) and server errors (>= 500) do; plain client errors (400, 404, 409,
-   * 413, 415, 422 ...) are a caller's mistake, not probing, and do not. A row without an HTTP
-   * status (a failed root action, an MCP tool call) counts.
+   * 403) and rate limits (429) do; plain client errors (400, 404, 409, 413, 415, 422 ...) are a
+   * caller's mistake, not probing, and do not. Server errors (>= 500) are the platform's failure,
+   * not the actor's: during an outage a ROOT user who only uses the console must not be reported
+   * as probing. A row without an HTTP status (a failed root action, an MCP tool call) counts.
    */
   static countsAsPrivilegeFailure(metadataJson: unknown): boolean {
     const raw = (metadataJson as { statusCode?: unknown } | null | undefined)?.statusCode;
     const code = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
     if (!Number.isFinite(code)) return true;
-    return code === 401 || code === 403 || code === 429 || code >= 500;
+    return code === 401 || code === 403 || code === 429;
   }
 
   private static readonly FAILED_ACTIONS_WINDOW_MS = 10 * 60 * 1000;
   private static readonly FAILED_ACTIONS_THRESHOLD = 3;
+  private static readonly HIGH_RISK_COOLDOWN_MS = 60 * 60 * 1000;
 
   private async evaluateAlertRules(params: CaptureRootActionParams, auditLogId: string) {
     if (!params.success) {
@@ -161,7 +167,7 @@ export class ObservabilityService {
       });
       const message =
         `${formatUserLabel(actor)} (${params.actorUserId}) produced ${failedCount} failed privileged actions in the last 10 minutes ` +
-        `(denied 401/403, rate-limited 429, server errors 5xx and failed root actions; plain client errors are not counted).`;
+        `(denied 401/403, rate-limited 429 and failed root actions; client errors and server errors are not counted).`;
       // One open alert per actor and kind per window: a burst updates its count instead of
       // raising (and mailing) a new alert for every failing row.
       const open = await this.prisma.rootAlert.findFirst({
@@ -193,13 +199,31 @@ export class ObservabilityService {
         params.resourceType?.toLowerCase() === 'user' && params.resourceId
           ? `${formatUserLabel(byId.get(params.resourceId))} (${params.resourceId})`
           : `${params.resourceType}:${params.resourceId || '-'}`;
-      await this.createRootAlert(
-        'HIGH_RISK_ROOT_ACTION',
-        'CRITICAL',
-        'High-risk ROOT action detected',
-        `${params.action} — by ${actorLabel} (${params.actorUserId}) on ${resourcePart}`,
-        auditLogId,
-      );
+      const message =
+        `${params.action} — by ${actorLabel} (${params.actorUserId}) on ${resourcePart}. ` +
+        'If this was not planned, open the audit log entry and review the actor\'s role and sessions.';
+      // The actor is a ROOT user doing their own work, so repeats of one action by one actor
+      // (a bulk deactivation) share a single open alert for an hour instead of mailing every ROOT
+      // user per row. The first one is still CRITICAL and mailed; the audit log keeps every row.
+      const since = new Date(Date.now() - ObservabilityService.HIGH_RISK_COOLDOWN_MS);
+      const open = await this.prisma.rootAlert.findFirst({
+        where: {
+          kind: 'HIGH_RISK_ROOT_ACTION',
+          isRead: false,
+          createdAt: { gte: since },
+          message: { startsWith: `${params.action} — by ${actorLabel} (${params.actorUserId})` },
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { id: true },
+      });
+      if (open) {
+        await this.prisma.rootAlert.update({
+          where: { id: open.id },
+          data: { message: `${message} Repeated within the last hour; every action is in the audit log.` },
+        });
+        return;
+      }
+      await this.createRootAlert('HIGH_RISK_ROOT_ACTION', 'CRITICAL', 'High-risk ROOT action detected', message, auditLogId);
     }
   }
 
