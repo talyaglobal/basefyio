@@ -268,7 +268,7 @@
         "sql"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "document-stores": {
       "title": "Collections vs Entities",
@@ -420,7 +420,7 @@
         "rollback"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "functions-quickstart": {
       "title": "Functions quickstart",
