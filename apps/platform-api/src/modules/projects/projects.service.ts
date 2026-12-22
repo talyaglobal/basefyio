@@ -3929,6 +3929,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     // Read before the delete: the activity rows cascade away with the project.
     const reason = await lastTrashReason(this.prisma, project.id);
     await this.prisma.project.delete({ where: { id: project.id } });
+    await this.removeFlows(project.id);
     await recordProjectDeletion(this.prisma, this.logger, {
       kind: 'permanent',
       project,
@@ -3998,6 +3999,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         this.logger.warn(`Purge of "${fresh.name}": the row was no longer in the trash; left in place`);
         return 'not-in-trash' as const;
       }
+      await this.removeFlows(fresh.id);
       if (opts.record) {
         await recordProjectDeletion(this.prisma, this.logger, {
           kind: 'permanent',
@@ -4210,6 +4212,18 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /**
+   * Flows (webhook secrets, request headers) have no foreign key to the project; their runs go with them. Called once
+   * the project row is gone. Best effort: a flow left behind never runs, the scheduler and the webhook check the project.
+   */
+  private async removeFlows(projectId: string): Promise<void> {
+    try {
+      await this.prisma.flow.deleteMany({ where: { projectId } });
+    } catch (err: any) {
+      this.logger.warn(`Flows of deleted project ${projectId} not removed: ${err?.message ?? err}`);
+    }
+  }
+
+  /**
    * Delete a project's Keycloak realm, tolerating legacy trash rows whose
    * column carries an "_del" archived suffix the realm itself never had —
    * those rows must still delete the realm under its real (stripped) name,
@@ -4259,6 +4273,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     await this.removeFunctionsData(id);
 
     await this.prisma.project.delete({ where: { id } });
+    await this.removeFlows(id);
 
     this.logger.log(`Project "${project.name}" force-deleted (cancelled import)`);
 
@@ -4310,6 +4325,7 @@ export class ProjectsService implements OnApplicationBootstrap {
 
         const reason = await lastTrashReason(this.prisma, project.id);
         await this.prisma.project.delete({ where: { id: project.id } });
+        await this.removeFlows(project.id);
         // No actor: the retention purge did it.
         await recordProjectDeletion(this.prisma, this.logger, { kind: 'permanent', project, reason });
 

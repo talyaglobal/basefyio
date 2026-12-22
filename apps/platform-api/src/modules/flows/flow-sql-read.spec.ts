@@ -43,6 +43,7 @@ describe('normalizeFlowDefinition for sql.read', () => {
 describe('FlowsService sql.read step', () => {
   function build(execute: jest.Mock) {
     const prisma = {
+      project: { findUnique: jest.fn().mockResolvedValue({ status: 'ACTIVE' }) },
       flowRun: {
         findUnique: jest.fn().mockResolvedValue({
           id: 'r1',

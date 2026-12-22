@@ -565,6 +565,8 @@ export class FlowsService {
     } else if (!sigs.legacy || !verifyWebhookSignature(flow.webhookSecret, rawBody, sigs.legacy)) {
       throw new UnauthorizedException('Invalid webhook signature');
     }
+    // Asked after the signature, so only the holder of the secret learns that the project is gone.
+    if (await this.projectDeleted(flow.projectId)) throw new NotFoundException('Flow not found');
     await this.entitlement.assertCan(flow.projectId, EntitlementKey.FLOWS);
     return this.enqueue(flow.id, flow.projectId, input);
   }
@@ -586,16 +588,29 @@ export class FlowsService {
     }
   }
 
+  /** In the trash or permanently removed. A sleeping or deactivated project is not deleted. */
+  private async projectDeleted(projectId: string): Promise<boolean> {
+    const project = await this.prisma.project.findUnique({ where: { id: projectId }, select: { status: true } });
+    return !project || project.status === 'DELETED';
+  }
+
   /**
    * Internal trigger called by the scheduler; no user auth check, no entitlement
    * re-check (the scheduler only acts on existing enabled flows).
-   * Updates nextRunAt to the next occurrence after firing.
+   * Moves nextRunAt to the next occurrence first: only the caller that still sees the old
+   * slot starts the run, so two replicas never start it twice. Null when it was taken.
    */
-  async triggerScheduled(flowId: string, projectId: string, cron: string): Promise<string> {
-    const nextRunAt = this.computeNextRunAt({ type: 'schedule', cron }, new Date());
-    await this.prisma.flow.update({ where: { id: flowId }, data: { nextRunAt } });
-    const { runId } = await this.enqueue(flowId, projectId, null);
+  async triggerScheduled(flow: { id: string; projectId: string; nextRunAt: Date | null }, cron: string): Promise<string | null> {
+    if (!(await this.advanceSchedule(flow, cron))) return null;
+    const { runId } = await this.enqueue(flow.id, flow.projectId, null);
     return runId;
+  }
+
+  /** Move a due schedule to its next slot without running it. False when another replica already did. */
+  async advanceSchedule(flow: { id: string; nextRunAt: Date | null }, cron: string): Promise<boolean> {
+    const nextRunAt = this.computeNextRunAt({ type: 'schedule', cron }, new Date());
+    const { count } = await this.prisma.flow.updateMany({ where: { id: flow.id, nextRunAt: flow.nextRunAt }, data: { nextRunAt } });
+    return count === 1;
   }
 
   private async enqueue(flowId: string, projectId: string, input: unknown) {
@@ -638,6 +653,15 @@ export class FlowsService {
       include: { flow: true },
     });
     if (!run) return;
+
+    // Queued before the project went to the trash. Not thrown: a retry would not change it.
+    if (await this.projectDeleted(run.projectId)) {
+      await this.prisma.flowRun.update({
+        where: { id: run.id },
+        data: { status: 'failed', error: 'The project was deleted.', finishedAt: new Date() },
+      });
+      return;
+    }
 
     // On the first attempt set startedAt; on retries preserve the original
     // startedAt so the UI shows when the run first began.
