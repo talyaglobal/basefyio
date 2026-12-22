@@ -22,6 +22,7 @@ import { Request, Response } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { CompatWriteResult, PublicApiService, RlsContext } from './public-api.service';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
+import { restCsvFormulaGuardOn } from '../../common/csv/formula-guard';
 import { DataApiGuard } from '../../common/guards/data-api.guard';
 import {
   CsvBodyError,
@@ -132,7 +133,7 @@ export class PublicApiController {
       const out = await this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, false, req), skipCount);
       if (!csv) return this.notModified(req, res, out) ? undefined : out;
       res.type('text/csv; charset=utf-8');
-      const text = rowsToCsv(out.data);
+      const text = this.csv(req, out.data);
       return this.notModified(req, res, text) ? undefined : text;
     }
 
@@ -154,7 +155,7 @@ export class PublicApiController {
     res.status(single ? 200 : rangeStatus(r.offset, n, r.total));
     if (csv) {
       res.type('text/csv; charset=utf-8');
-      const text = rowsToCsv(r.rows);
+      const text = this.csv(req, r.rows);
       return !head && this.notModified(req, res, text) ? undefined : text;
     }
     const body = single ? r.rows[0] : r.rows;
@@ -190,16 +191,21 @@ export class PublicApiController {
     const payload = this.getPayload(req);
     if (!this.compat(req)) {
       const rows = await this.publicApi.rpc(payload.projectId, fn, args ?? {}, this.buildCtx(payload, false, req));
-      return this.rpcRowsOrCsv(res, rows, accept);
+      return this.rpcRowsOrCsv(req, res, rows, accept);
     }
     return this.rpcCompat(req, res, payload, fn, args ?? {}, prefer, accept);
   }
 
+  /** Rows as CSV; formula cells are neutralised when the project (#622) or the installation asks for it. */
+  private csv(req: Request, rows: Record<string, unknown>[]): string {
+    return rowsToCsv(rows, { neutraliseFormulas: (req as any).restCsvFormulaGuard === true || restCsvFormulaGuardOn() });
+  }
+
   /** basefyio's own rpc answer: the rows, or the same rows as CSV for `Accept: text/csv` (#442). */
-  private rpcRowsOrCsv(res: Response, rows: unknown[], accept?: string) {
+  private rpcRowsOrCsv(req: Request, res: Response, rows: unknown[], accept?: string) {
     if (!wantsCsv(accept)) return rows;
     res.type('text/csv; charset=utf-8');
-    return rowsToCsv(rows as Record<string, unknown>[]);
+    return this.csv(req, rows as Record<string, unknown>[]);
   }
 
   /**
@@ -223,7 +229,7 @@ export class PublicApiController {
     }
     if (!this.compat(req)) {
       const rows = await this.publicApi.rpc(payload.projectId, fn, args, { ...this.buildCtx(payload, false, req), readOnly: true });
-      return this.rpcRowsOrCsv(res, rows, accept);
+      return this.rpcRowsOrCsv(req, res, rows, accept);
     }
     return this.rpcCompat(req, res, payload, fn, args, prefer, accept, true);
   }
@@ -254,7 +260,7 @@ export class PublicApiController {
       res.setHeader('Content-Range', contentRange(0, r.rows, p.count ? r.rows : null));
       res.status(200);
       res.type('text/csv; charset=utf-8');
-      return rowsToCsv(rpcCsvRows(fn, r.kind, r.value));
+      return this.csv(req, rpcCsvRows(fn, r.kind, r.value));
     }
     let value = r.value;
     if (wantsObject(accept) && r.kind === 'array') {
@@ -391,14 +397,14 @@ export class PublicApiController {
     const current: Array<string | null> = [];
     if (!this.compat(req)) {
       const out = await this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, false, req), false);
-      current.push(etagOfJson(app, out), etagOfJson(app, { data: out.data, count: null }), etagOfText(app, rowsToCsv(out.data)));
+      current.push(etagOfJson(app, out), etagOfJson(app, { data: out.data, count: null }), etagOfText(app, this.csv(req, out.data)));
     } else {
       const r = await this.publicApi.select(payload.projectId, table, this.queryWithRange(req), this.buildCtx(payload, true, req), {
         count: null,
         head: false,
         wantsObject: false,
       });
-      current.push(etagOfJson(app, r.rows), etagOfText(app, rowsToCsv(r.rows)));
+      current.push(etagOfJson(app, r.rows), etagOfText(app, this.csv(req, r.rows)));
       if (r.rows.length === 1) current.push(etagOfJson(app, r.rows[0]));
     }
     if (ifMatchSatisfied(sent, current)) return;

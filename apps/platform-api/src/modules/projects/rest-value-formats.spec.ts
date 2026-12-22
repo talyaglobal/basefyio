@@ -93,3 +93,35 @@ describe('REST value formats setting', () => {
     expect(api.getPool.mock.calls).toEqual([['p1', false], ['p1', true]]);
   });
 });
+
+/** #622: the per-project switch for spreadsheet formulas in REST CSV answers. */
+describe('CSV formula protection setting', () => {
+  it('reads off until the project turns it on', async () => {
+    expect(await service({}).svc.getRestCsv('p1', 'u1')).toEqual({ formulaGuard: false });
+    expect(await service({ restCsvFormulaGuard: true }).svc.getRestCsv('p1', 'u1')).toEqual({ formulaGuard: true });
+  });
+
+  it('writes only its own key, and drops the cached keys', async () => {
+    const on = service({ restPostgrestTypes: true });
+    expect(await on.svc.updateRestCsv('p1', 'u1', true)).toEqual({ formulaGuard: true });
+    expect(on.db.stored).toEqual({ restPostgrestTypes: true, restCsvFormulaGuard: true });
+    expect(on.svc.keyCache.invalidateProject).toHaveBeenCalledWith('p1');
+    const off = service({ restPostgrestTypes: true, restCsvFormulaGuard: true });
+    await off.svc.updateRestCsv('p1', 'u1', false);
+    expect(off.db.stored).toEqual({ restPostgrestTypes: true });
+  });
+
+  it('writes nothing when the value does not change', async () => {
+    const { svc } = service({});
+    await svc.updateRestCsv('p1', 'u1', false);
+    expect(svc.prisma.$executeRawUnsafe).not.toHaveBeenCalled();
+    expect(svc.activity.append).not.toHaveBeenCalled();
+  });
+
+  it('owners and admins only; a boolean only', async () => {
+    const member = service({}, 'DEVELOPER');
+    await expect(member.svc.updateRestCsv('p1', 'u1', true)).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(service({}).svc.updateRestCsv('p1', 'u1', 'yes')).rejects.toBeInstanceOf(BadRequestException);
+    expect(member.svc.prisma.$executeRawUnsafe).not.toHaveBeenCalled();
+  });
+});

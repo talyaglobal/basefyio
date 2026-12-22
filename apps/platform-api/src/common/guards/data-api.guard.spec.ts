@@ -72,4 +72,27 @@ describe('DataApiGuard', () => {
     expect(req.restPostgrestTypes).toBe(true);
     expect(prisma.project.findUnique).toHaveBeenCalledTimes(3);
   });
+
+  it('passes the CSV formula protection on, off unless the project set it (#622)', async () => {
+    const prisma = {
+      project: {
+        findUnique: jest.fn(async ({ where }: any) => ({
+          dataApiEnabled: true,
+          modules: where.id === 'on' ? { restCsvFormulaGuard: true } : {},
+        })),
+      },
+    };
+    const g = new DataApiGuard(prisma as any);
+    for (const [id, want] of [['on', true], ['off', false]] as const) {
+      const req: Record<string, unknown> = { apiKeyPayload: { projectId: id } };
+      await g.canActivate(context(req));
+      expect(req.restCsvFormulaGuard).toBe(want);
+    }
+    const req: Record<string, unknown> = {
+      apiKeyPayload: { projectId: 'k' },
+      apiKeyProject: { id: 'k', dataApiEnabled: true, restExposedSchemas: [], restCsvFormulaGuard: true },
+    };
+    await g.canActivate(context(req));
+    expect(req.restCsvFormulaGuard).toBe(true);
+  });
 });

@@ -408,6 +408,7 @@ export function ProjectSettingsView() {
       />
 
       <RestValueFormatsCard projectId={project.id} />
+      <RestCsvCard projectId={project.id} />
 
       <FunctionsSettingsCard projectId={project.id} />
 
@@ -902,6 +903,61 @@ function RestValueFormatsCard({ projectId }: { projectId: string }) {
           onCheckedChange={(v) => void change(v)}
           disabled={saving}
           aria-label="PostgREST value formats"
+        />
+      </div>
+    </section>
+  );
+}
+
+/** #622: spreadsheet formulas in REST `Accept: text/csv` answers. Off by default. */
+function RestCsvCard({ projectId }: { projectId: string }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.projects
+      .restCsv(projectId)
+      .then((r) => setOn(r.formulaGuard))
+      .catch(() => setOn(null));
+  }, [projectId]);
+
+  async function change(checked: boolean) {
+    setSaving(true);
+    try {
+      const saved = await api.projects.updateRestCsv(projectId, checked);
+      setOn(saved.formulaGuard);
+      toast.success('CSV formula protection saved');
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not save CSV formula protection');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (on === null) return null;
+
+  return (
+    <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rest-csv">
+      <div>
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          CSV formula protection
+          {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          A spreadsheet can run a value that starts with <code>=</code>, <code>+</code>, <code>-</code> or{' '}
+          <code>@</code> as a formula. When on, the REST API&apos;s <code>text/csv</code> answers put a{' '}
+          <code>&apos;</code> in front of such text values. Off returns values exactly as stored, which programs
+          that read the CSV usually expect.
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="rest-csv-formula-guard">Neutralise formulas in REST CSV</Label>
+        <Switch
+          id="rest-csv-formula-guard"
+          checked={on}
+          onCheckedChange={(v) => void change(v)}
+          disabled={saving}
+          aria-label="Neutralise formulas in REST CSV"
         />
       </div>
     </section>

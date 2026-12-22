@@ -206,7 +206,8 @@ export function rowsToCsv(
   opts: { neutraliseFormulas?: boolean } = {},
 ): string {
   if (!rows.length) return '';
-  // #586: formula cells get a leading apostrophe when REST_CSV_FORMULA_GUARD=on (see formula-guard.ts).
+  // #586: formula cells get a leading apostrophe when the caller asks (the project's
+  // setting) or REST_CSV_FORMULA_GUARD=on (see formula-guard.ts).
   const guard = opts.neutraliseFormulas ?? restCsvFormulaGuardOn();
   const cols = Object.keys(rows[0]);
   const lines = [cols.map((c) => csvCell(c, guard)).join(',')];
