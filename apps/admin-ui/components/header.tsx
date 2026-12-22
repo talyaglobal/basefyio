@@ -57,6 +57,7 @@ import {
   Plug,
 } from 'lucide-react';
 import { FeedbackModal } from '@/components/feedback-modal';
+import { LanguageMenuItem } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { RootAlertsIndicator } from '@/components/root-alerts-indicator';
@@ -1102,6 +1103,7 @@ function UserMenu({
                 Account Settings
               </button>
             </div>
+            <LanguageMenuItem onChosen={() => onOpenChange(false)} />
             <div className="border-t p-1">
               <button
                 onClick={() => { onOpenChange(false); onLogout(); }}

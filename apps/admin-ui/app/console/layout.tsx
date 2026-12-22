@@ -38,6 +38,7 @@ import {
 import type { UserProfile } from '@/lib/types';
 import { DashboardContext, DEFAULT_FEATURES } from '@/app/dashboard/layout';
 import { ConsoleAlertBar } from '@/components/console/alert-bar';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 
@@ -259,6 +260,10 @@ export default function ConsoleLayout({ children }: { children: ReactNode }) {
               Open the app
             </a>
             <ThemeToggle withLabel className="text-zinc-300 hover:bg-white/5 hover:text-white" />
+            <LanguageSwitcher
+              align="start"
+              className="w-full justify-start gap-2.5 px-2 text-inherit hover:bg-white/5 hover:text-white"
+            />
             <button
               onClick={signOut}
               className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-white/5 hover:text-white"
