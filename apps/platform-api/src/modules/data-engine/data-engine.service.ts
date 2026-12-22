@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotImplementedException, ServiceUnavailableException,
+import { BadRequestException, ConflictException, ForbiddenException, NotImplementedException, ServiceUnavailableException,
   NotFoundException, Injectable, Logger, OnModuleInit, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Prisma } from '@prisma/client';
@@ -559,6 +559,13 @@ export class DataEngineService implements OnModuleInit {
     return this.prisma.entityDefinition.update({ where: { id: def.id }, data: patch });
   }
 
+  /** 403 unless `DATA_ENGINE_ENTITY_RENAME=on`; nothing is read or written before this check. */
+  assertEntityRenameEnabled(): void {
+    if (this.config.get<boolean>('dataEngine.entityRename') !== true) {
+      throw new ForbiddenException('Entity rename is not enabled for this installation yet.');
+    }
+  }
+
   /**
    * Renames an entity: its logical name (the API path) changes, its documents, vectors, fields and
    * schema versions stay. Documents are keyed by the entity name in the store, so the order is:
@@ -571,6 +578,7 @@ export class DataEngineService implements OnModuleInit {
    * A failure in step 2 or 3 moves the documents back and leaves the entity under its old name.
    */
   async renameEntityDefinition(projectId: string, entityName: string, rawNewName: unknown) {
+    this.assertEntityRenameEnabled();
     if (typeof rawNewName !== 'string' || !rawNewName.trim()) {
       throw new BadRequestException('name is required (the new logical name of the entity)');
     }

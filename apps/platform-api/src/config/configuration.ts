@@ -709,6 +709,8 @@ export default () => {
     // Exact vector search: most candidates one search may score, and its server-side time limit.
     vectorMaxScan: parseInt(process.env.DATA_ENGINE_VECTOR_MAX_SCAN || '10000', 10),
     vectorTimeoutMs: parseInt(process.env.DATA_ENGINE_VECTOR_TIMEOUT_MS || '5000', 10),
+    // Renaming an entity re-keys its documents; not atomic on MongoDB and CouchDB, so it is off until switched on.
+    entityRename: process.env.DATA_ENGINE_ENTITY_RENAME === 'on',
   },
 
   /**

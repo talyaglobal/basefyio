@@ -2,7 +2,7 @@ jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 import { DataEngineService, MAX_RENAME_DOCUMENTS } from './data-engine.service';
 
 /** Renaming an entity moves its documents first, then flips the definition; any refusal happens before a write. */
-function build(opts: { taken?: boolean; updated?: number; reembed?: unknown; totals?: Record<string, number>; p2002?: boolean } = {}) {
+function build(opts: { taken?: boolean; updated?: number; reembed?: unknown; totals?: Record<string, number>; p2002?: boolean; enabled?: boolean } = {}) {
   const def = { id: 'e1', logicalName: 'orders', schemaVersion: 3, vectorReembedState: opts.reembed ?? null };
   const renamed = { ...def, logicalName: 'purchases' };
   const tx = {
@@ -23,7 +23,7 @@ function build(opts: { taken?: boolean; updated?: number; reembed?: unknown; tot
       return fn(tx);
     }),
   };
-  const svc = new DataEngineService({ get: () => undefined } as any, prisma as any);
+  const svc = new DataEngineService({ get: (k: string) => (k === 'dataEngine.entityRename' ? opts.enabled !== false : undefined) } as any, prisma as any);
   const totals = opts.totals ?? {};
   const engine = {
     provisionTenant: jest.fn(async () => ({})),
@@ -49,6 +49,16 @@ describe('DataEngineService.renameEntityDefinition', () => {
       type: 'entity.renamed', projectId: 'p1', entity: 'purchases', payload: { from: 'orders', to: 'purchases' },
     });
     expect(out.logicalName).toBe('purchases');
+  });
+
+  it('answers 403 and touches nothing while DATA_ENGINE_ENTITY_RENAME is not on', async () => {
+    const { svc, engine, prisma } = build({ enabled: false });
+    const err: any = await svc.renameEntityDefinition('p1', 'orders', 'purchases').catch((e) => e);
+    expect(err.getStatus()).toBe(403);
+    expect(err.message).toBe('Entity rename is not enabled for this installation yet.');
+    expect(engine.renameEntity).not.toHaveBeenCalled();
+    expect(prisma.entityDefinition.findUnique).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it('answers 409 for a name that is taken and moves nothing', async () => {

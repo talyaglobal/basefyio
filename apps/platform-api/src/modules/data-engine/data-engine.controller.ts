@@ -191,6 +191,7 @@ export class DataEngineController {
    * Rename an entity: `{ "name": "<new logical name>" }`. The documents, vectors and fields move with it; the
    * API path changes to `data/<new name>`, so callers using the old name get 404 afterwards. 409 when the
    * name is taken, a vector re-embed is running or the store holds leftover documents under the new name.
+   * 403 unless `DATA_ENGINE_ENTITY_RENAME=on` (off by default: not atomic on MongoDB and CouchDB).
    */
   @PlanGate('db_write')
   @Post('entities/:entity/rename')
@@ -200,6 +201,7 @@ export class DataEngineController {
     @Param('entity') entity: string,
     @Body() body: { name?: unknown },
   ) {
+    this.dataEngine.assertEntityRenameEnabled();
     this.assertEngineAvailable();
     try {
       return await this.dataEngine.renameEntityDefinition(projectId, entity, body?.name);
