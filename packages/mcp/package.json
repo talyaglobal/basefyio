@@ -1,0 +1,42 @@
+{
+  "name": "basefyio-mcp",
+  "version": "1.0.0",
+  "description": "stdio bridge to the hosted basefyio MCP server, for AI clients that start MCP servers as a local command",
+  "type": "module",
+  "mcpName": "com.basefyio/basefyio",
+  "bin": {
+    "basefyio-mcp": "src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "node --check src/index.js && node --check src/bridge.js",
+    "test": "node --test test/bridge.test.js",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/talyaglobal/basefyio.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://docs.basefyio.com/mcp",
+  "bugs": {
+    "url": "https://github.com/talyaglobal/basefyio/issues"
+  },
+  "keywords": [
+    "basefyio",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agent",
+    "postgres"
+  ],
+  "license": "MIT"
+}

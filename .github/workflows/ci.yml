@@ -303,6 +303,20 @@ jobs:
       - name: Unit tests
         run: npm test
 
+  test-mcp-bridge:
+    name: basefyio-mcp (stdio bridge) — tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm run build
+      - run: npm test
+
   test-sdk-python:
     name: Python SDK — tests
     # setup-python has no 3.9 for Ubuntu 26.04, which ubuntu-latest became in 2026-10.
