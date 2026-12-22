@@ -157,7 +157,7 @@
         "quickstart"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-22"
     },
     "quickstart": {
       "title": "Quickstart",
@@ -173,7 +173,7 @@
         "hello world"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "connect": {
       "title": "External Database Access",
@@ -445,7 +445,7 @@
         "basefyio-js"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "functions-compatibility": {
       "title": "Functions: compatibility",
@@ -806,7 +806,7 @@
         "transfer ownership"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-21"
+      "updated": "2026-12-22"
     },
     "integrations": {
       "title": "Integrations",
@@ -980,7 +980,7 @@
         "storage"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-21"
+      "updated": "2026-12-22"
     },
     "kotlin": {
       "title": "Kotlin client",
@@ -1001,7 +1001,7 @@
         "stream"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "cli": {
       "title": "CLI Reference",

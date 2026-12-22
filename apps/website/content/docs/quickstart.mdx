@@ -25,15 +25,41 @@ The form asks for:
 - **Data access** — whether the Data API is on, whether new tables are granted to the API keys automatically, and whether new tables start with row-level security on. You can change these later under Settings.
 - **Advanced configuration** — an optional description and the database type you picked.
 
-## 2. Add a table
+## 2. Add a table and a policy
 
-Open **Database** in your project and create a table (for example `posts` with `id`, `title` and `status`columns), or run SQL in the SQL editor.
+Open **SQL Editor** in your project and run this. It creates the table, turns row-level security on, lets everyone read published posts, and adds two rows:
+
+```sql title="SQL Editor"
+create table public.posts (
+  id bigint generated always as identity primary key,
+  title text not null,
+  status text not null default 'draft'
+);
+
+alter table public.posts enable row level security;
+
+create policy "Published posts are public"
+  on public.posts for select
+  to anon, authenticated
+  using (status = 'published');
+
+insert into public.posts (title, status)
+values ('Hello', 'published'), ('Work in progress', 'draft');
+```
+
+The SQL Editor runs as the project owner, so the `insert` is not held back by the policy. The API keys are: they only see what a policy allows.
+
+<Callout tone="note" label="If the API answers with a permission error">
+
+Check **Settings → Data access**. **Grant API access to new tables automatically** has to be on when the table is created: it lets `anon` read and `authenticated` read and write the table, and your policies then decide which rows. A table that already exists keeps the grants it was created with, so turn the setting on and create the table again. Row-level security needs no switch: the `alter table` above does it for this table.
+
+</Callout>
 
 ## 3. Get your keys
 
 The **Connection** page shows the project ID, the anon key (safe in a browser) and the connection strings. From a terminal, `basefyio login` and `basefyio link --project-id <uuid>` write them to a `.env` for you — see the [CLI](/docs/cli) page.
 
-## 4. Query it
+## 4. Read it
 
 ```bash
 npm install basefyio-js
@@ -44,16 +70,13 @@ import { createClient } from 'basefyio-js'
 
 const bf = createClient({
   apiUrl: '{{API_URL}}',
-  projectId: 'your-project-id',
-  apiKey: 'your-anon-key',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
 })
 
-await bf.from('posts').insert({ title: 'Hello', status: 'published' })
-
 const { data, error } = await bf.from('posts').select().eq('status', 'published')
+// data: [{ id: 1, title: 'Hello', status: 'published' }]
 ```
-
-Using another language? The [Client libraries](/docs/sdk#client-libraries) section of the SDK page has the install step and a first query for Python, Go, Dart / Flutter, Swift and Kotlin.
 
 The same table is available over plain HTTP:
 
@@ -62,7 +85,32 @@ curl "{{API_URL}}/api/rest/v1/posts?select=*" \
   -H "apikey: <anon-key>"
 ```
 
-Row Level Security applies to the anon key: turn it on and add policies before you expose a table to the browser (see [Security & RLS](/docs/security)).
+Both return the `Hello` row. The draft stays hidden, because the policy only lets the anon key see published posts. Without a policy the answer would be empty, not the whole table.
+
+## 5. Write to it
+
+The anon key can read here, but nobody is signed in, so it cannot write. Let signed-in users add posts with a second policy (run it in the SQL Editor):
+
+```sql title="SQL Editor"
+create policy "Signed-in users add posts"
+  on public.posts for insert
+  to authenticated
+  with check (true);
+```
+
+Then sign in as one of your project's users and insert with the same client:
+
+```ts
+await bf.auth.signIn({ email: 'jane@example.com', password: 'a-strong-password' })
+
+const { error } = await bf.from('posts').insert({ title: 'My first post', status: 'published' })
+```
+
+Create the user with `bf.auth.signUp` (see [Authentication](/docs/auth)). A user who has not confirmed their email address counts as `anon` for your data until they do (see [Email verification](/docs/auth#email-verification)). From a server you can also write with the service key, which skips row-level security: never put it in a browser or an app (see [Security & RLS](/docs/security)).
+
+Using another language? The [Client libraries](/docs/sdk#client-libraries) section of the SDK page has the install step and a first query for Python, Go, Dart / Flutter, Swift and Kotlin.
+
+Policies that tie rows to the signed-in user (`user_id = auth.uid()`) are in [Security & RLS](/docs/security).
 
 ## Next steps
 

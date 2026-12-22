@@ -93,14 +93,10 @@ Pass `apiUrl`, `projectId` and `apiKey` to `createClient` explicitly (the enviro
 
 ## Flutter
 
-Add the Dart client to `pubspec.yaml` (it works on every Flutter platform, the web included):
+Add the Dart client from pub.dev (it works on every Flutter platform, the web included):
 
-```yaml
-dependencies:
-  basefyio:
-    git:
-      url: https://github.com/talyaglobal/basefyio
-      path: packages/sdk-dart
+```bash
+flutter pub add basefyio
 ```
 
 ```dart title="main.dart"
@@ -173,7 +169,7 @@ for try await chunk in try await bf.functions.stream("hello", body: .json(HelloR
 
 ## Android and Kotlin
 
-Add the Kotlin client as a Gradle source dependency (it is not on Maven Central yet): clone `https://github.com/talyaglobal/basefyio` next to your app, add `includeBuild("../basefyio/packages/sdk-kotlin")` to `settings.gradle.kts` and `implementation("com.basefyio:basefyio-kotlin:0.1.0")` to the module's dependencies. It works on Android and on any JVM; the [Kotlin client](/docs/kotlin) page has the details.
+Add the Kotlin client from Maven Central: `implementation("com.basefyio:basefyio-kotlin:0.1.0")` in the module's dependencies. It works on Android and on any JVM; the [Kotlin client](/docs/kotlin) page has the details.
 
 ```kotlin title="Hello.kt"
 import com.basefyio.*
