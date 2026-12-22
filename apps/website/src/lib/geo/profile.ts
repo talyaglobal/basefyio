@@ -188,7 +188,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "How much does basefyio cost?",
         answer:
-          `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per organization. Pro costs ${PRO_PRICE_PHRASE} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}). Enterprise is quoted per organization, ${ENTERPRISE_PRICE_PHRASE}. Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL.`,
+          `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per organization. Pro costs ${PRO_PRICE_PHRASE} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}). Enterprise is priced per organization, ${ENTERPRISE_PRICE_PHRASE}; limits above its starting limits are quoted. Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL.`,
       },
       {
         question: "What are the best database software options for startups?",

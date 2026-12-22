@@ -525,7 +525,7 @@ export const GUIDES: Guide[] = [
         table: {
           headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
           rows: [
-          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise ${ENTERPRISE.from} (flat, not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
+          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise starting at ${ENTERPRISE.from} (not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
@@ -551,7 +551,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Is basefyio priced per user?",
         answer:
-          `No. Pro is a flat ${PLAN.pro.perMonth} at launch pricing (the regular price of ${LAUNCH.proRegularPerMonth} applies when launch pricing ends), with team member limits per plan (${TEAM_MEMBER_LIMITS}). Enterprise is quoted per organization, ${ENTERPRISE.from}.`,
+          `No. Pro is a flat ${PLAN.pro.perMonth} at launch pricing (the regular price of ${LAUNCH.proRegularPerMonth} applies when launch pricing ends), with team member limits per plan (${TEAM_MEMBER_LIMITS}). Enterprise is priced per organization, starting at ${ENTERPRISE.from}.`,
       },
       {
         question: "Can I self-host to avoid monthly fees?",
@@ -602,7 +602,7 @@ export const GUIDES: Guide[] = [
         table: {
           headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
           rows: [
-          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise ${ENTERPRISE.from} (flat, not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
+          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise starting at ${ENTERPRISE.from} (not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
@@ -679,7 +679,7 @@ export const GUIDES: Guide[] = [
         table: {
           headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
           rows: [
-          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise ${ENTERPRISE.from} (flat, not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
+          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise starting at ${ENTERPRISE.from} (not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],

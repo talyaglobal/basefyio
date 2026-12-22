@@ -8,6 +8,7 @@
  * back to typed-in numbers.
  */
 import planFacts from "@/lib/content/plan-facts.json";
+import { offeredPlans } from "@/lib/offered-plans";
 import { fetchFirstJson } from "@/lib/upstream-json";
 import { PRODUCTION_APP_URL, getApiFetchEndpoints, getAppPortalUrl, getBillingPlansFetchEndpoints } from "@/lib/site-url";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
@@ -51,9 +52,6 @@ export type PublicPlan = {
 
 export type PlansReading = { plans: PublicPlan[]; readAt: string };
 
-/** The self-serve plans the site offers, by name (plan-facts.json). */
-const OFFERED_PLANS = new Set(Object.keys(planFacts.plans));
-
 /** Public plans, cheapest first, with the time they were read; null when no endpoint answered. */
 export async function getPublicPlans(): Promise<PlansReading | null> {
   const data = await fetchFirstJson<PublicPlan[]>(
@@ -64,11 +62,7 @@ export async function getPublicPlans(): Promise<PlansReading | null> {
     (v) => Array.isArray(v) && v.length > 0,
   );
   if (!data) return null;
-  // Only the plans the site offers (plan-facts.json): a plan kept for existing customers but no
-  // longer sold (Business) is left out even while the endpoint still lists it.
-  const plans = data
-    .filter((p) => p.isPublic && OFFERED_PLANS.has(p.name))
-    .sort((a, b) => a.priceMonthly - b.priceMonthly);
+  const plans = offeredPlans(data, Object.keys(planFacts.plans));
   return plans.length > 0 ? { plans, readAt: new Date().toISOString() } : null;
 }
 
@@ -161,7 +155,7 @@ export function planTableRows(plans: PublicPlan[]): Array<{ label: string; cells
     { label: "Database size", cells: plans.map((p) => formatPlanBytes(p.maxDbSizeBytes)) },
     { label: "File storage", cells: plans.map((p) => formatPlanBytes(p.maxStorageBytes)) },
     { label: "API requests per month", cells: plans.map((p) => formatPlanCount(p.maxApiRequests)) },
-    { label: "Egress per month", cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes)) },
+    { label: "Bandwidth per month", cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes)) },
     { label: "Monthly active users", cells: plans.map((p) => formatPlanCount(p.maxMau)) },
     { label: "Team members", cells: plans.map((p) => formatPlanCount(p.maxTeamMembers)) },
     ...functionRows,

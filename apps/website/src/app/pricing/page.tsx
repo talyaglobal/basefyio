@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { GraduationCap } from "lucide-react";
-import { PlanNotes } from "@/components/pricing/plan-notes";
+import { EducationLine, PlanBasics } from "@/components/pricing/plan-basics";
 import { PlanCards } from "@/components/pricing/plan-cards";
 import { Button } from "@/ui/button";
 import { PlanTable } from "@/components/pricing/plan-table";
@@ -19,6 +18,7 @@ import {
 } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getLaunchView } from "@/lib/launch-pricing";
+import { ENTERPRISE_LIMITS_PHRASE } from "@/lib/content/plan-facts";
 import { costSentence, usd, type LaunchView } from "@/lib/launch-pricing-core";
 import {
   getPublicApiUrl,
@@ -34,9 +34,6 @@ import { Accordion } from "@/ui/accordion";
 import { Section } from "@/ui/section";
 import { SectionHeading } from "@/ui/section-heading";
 import { TBody, THead, Td, Th, Tr } from "@/ui/table";
-
-const EDUCATION_LINE =
-  "Education discount: 90% off the Pro plan's monthly price once you verify an academic e-mail address.";
 
 const TITLE = "Pricing";
 const DESCRIPTION =
@@ -72,9 +69,9 @@ const WHAT_COUNTS: Array<{ limit: string; counts: string }> = [
     counts: "Requests to the projects of the organization, per calendar month.",
   },
   {
-    limit: "Egress",
+    limit: "Bandwidth",
     counts:
-      "The bytes of the responses the API sends, per calendar month. Uploads do not count.",
+      "Outbound traffic: the bytes of the responses the API sends, per calendar month, file downloads through the API included. Uploads do not count.",
   },
   {
     limit: "Monthly active users",
@@ -105,7 +102,7 @@ function pricingFaqs(
   }
   faqs.push({
     question: "How is the Enterprise price set?",
-    answer: `Enterprise starts at ${usd(launch.enterpriseFromUsd)} per month${launch.active ? ` (launch price until ${launch.endsOn}; the regular starting price is ${usd(launch.enterpriseRegularFromUsd)} per month)` : ""}. You request an assessment and tell us what you run and which limits you need; we answer with a quote. The price grows with the limits you need above the starting point.`,
+    answer: `Enterprise starts at ${usd(launch.enterpriseFromUsd)} per month${launch.active ? ` (launch special price; the regular starting price is ${usd(launch.enterpriseRegularFromUsd)} per month)` : ""}. That includes ${ENTERPRISE_LIMITS_PHRASE}, and you can choose it right away. If your usage goes beyond these limits, the plan can be priced higher: you request an assessment, tell us what you run, and we quote the difference. Nothing is added to the bill automatically.`,
   });
   faqs.push(
     {
@@ -116,7 +113,7 @@ function pricingFaqs(
     {
       question: "Is usage above the plan added to the bill?",
       answer:
-        "No. Free and Pro are charged at their flat monthly price, and Enterprise at the monthly price in its quote. Database size, file storage, egress and API requests are never added to the charge.",
+        "No. Every plan is charged at its monthly price, and Enterprise at its starting price unless we agreed a quote for higher limits. Database size, file storage, bandwidth and API requests are never added to the charge.",
     },
     {
       question: "Is there a free trial?",
@@ -165,13 +162,14 @@ function productSchema(base: string, reading: PlansReading, launch: LaunchView) 
       {
         "@type": "Offer",
         name: "Enterprise",
+        description: `Starting price. Includes ${ENTERPRISE_LIMITS_PHRASE}; higher limits are quoted.`,
         price: launch.enterpriseFromUsd.toFixed(2),
         priceCurrency: "USD",
         url: `${base}/enterprise`,
         availability: "https://schema.org/InStock",
         priceSpecification: {
           "@type": "UnitPriceSpecification",
-          price: launch.enterpriseFromUsd.toFixed(2),
+          name: "Starting price per month",
           minPrice: launch.enterpriseFromUsd.toFixed(2),
           priceCurrency: "USD",
           unitText: "MONTH",
@@ -231,9 +229,8 @@ export default async function PricingPage() {
               Pricing
             </Heading>
             <Lead className="max-w-[44rem]">
-              Free and Pro have a flat monthly price in US dollars and a set of
-              limits for the whole organization; Enterprise is quoted for the
-              limits you need. Prices exclude applicable taxes. Usage beyond a
+              A clear monthly price and clear limits for your whole
+              organization. Start free, move up when you grow. Usage beyond a
               limit is never added to the bill.
             </Lead>
           </div>
@@ -256,13 +253,8 @@ export default async function PricingPage() {
               </div>
             </div>
           )}
-          <div className="max-w-[44rem]">
-            <PlanNotes
-              items={[
-                { icon: GraduationCap, text: EDUCATION_LINE },
-              ]}
-            />
-          </div>
+          <EducationLine className="text-balance text-center text-prose text-foreground lg:whitespace-nowrap" />
+          <PlanBasics />
         </Container>
       </Section>
 
@@ -308,7 +300,7 @@ export default async function PricingPage() {
             </TableFrame>
           </div>
           <p className="max-w-3xl text-prose text-foreground">
-            Monthly counters (API requests, egress, monthly active users) start
+            Monthly counters (API requests, bandwidth, monthly active users) start
             again at 00:00 UTC on the 1st of each month.
           </p>
         </Container>
@@ -328,14 +320,14 @@ export default async function PricingPage() {
                 : "."}
             </p>
             <p>
-              API requests, egress, monthly active users and database size are
+              API requests, bandwidth, monthly active users and database size are
               measured continuously. For each of the four the platform has an
               enforcement setting. While it is set to warn, nothing is refused
               and the usage beyond the limit shows in Billing. Where it is set
               to enforce, the organization&apos;s owners get an e-mail at 80%
               and at 100% of the limit, and only past 110% is anything refused:
               requests with HTTP <InlineCode>429</InlineCode> until the 1st of
-              the next month (API requests, egress), new sign-ups with{" "}
+              the next month (API requests, bandwidth), new sign-ups with{" "}
               <InlineCode>402</InlineCode> while existing users can still sign
               in (monthly active users), and writes that add data with{" "}
               <InlineCode>402</InlineCode> while reads and deletes keep working
@@ -450,7 +442,7 @@ export default async function PricingPage() {
           <SectionHeading title="Billing" />
           <ul className="max-w-3xl border-t border-border text-prose text-foreground">
             {[
-              "Free and Pro are charged at their flat monthly price, in US dollars, in advance. Prices exclude applicable taxes. Enterprise is billed as agreed in its quote.",
+              "Plans are charged at their monthly price, in US dollars, in advance. Prices exclude applicable taxes. Enterprise limits above the starting limits are billed as agreed in a quote.",
               "Moving to a higher plan is charged at once, with credit for the unused part of the current period (pro rata).",
               "Cancel any time in Dashboard > Billing. A cancellation, or a move to a cheaper plan or to Free, takes effect at the end of the paid period. Moving to Free also needs any open balance paid first.",
               "A paid plan keeps a card on file. The Free plan needs no card.",

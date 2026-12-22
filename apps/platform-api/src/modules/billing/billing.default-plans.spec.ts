@@ -47,20 +47,23 @@ describe('BillingService default plans', () => {
 });
 
 describe('Enterprise plan', () => {
-  it('is not public, has no Stripe price, no caps, and is marked enterprise', () => {
+  it('is public at the starting price with the starting limits, and is marked enterprise', () => {
     expect(ENTERPRISE_PLAN).toMatchObject({
       name: 'enterprise',
-      isPublic: false,
-      priceMonthly: 0,
+      isPublic: true,
+      priceMonthly: 45000,
       stripePriceId: null,
       stripeProductId: null,
-      maxProjects: null,
-      maxDbSizeBytes: null,
-      maxApiRequests: null,
-      maxBandwidthBytes: null,
+      maxProjects: 100,
+      maxTeamMembers: 100,
+      maxDbSizeBytes: BigInt(300 * 1024 ** 3),
+      maxStorageBytes: BigInt(300 * 1024 ** 3),
+      maxApiRequests: 10_000_000,
+      maxBandwidthBytes: BigInt(500 * 1024 ** 3),
       maxMau: null,
     });
-    expect((ENTERPRISE_PLAN.features as any).enterprise).toBe(true);
+    expect(ENTERPRISE_PLAN.features).toEqual({ enterprise: true, dailyBackups: true, prioritySupport: true });
+    expect(planRequiresCard(ENTERPRISE_PLAN as any)).toBe(true);
     expect(ALL_DEFAULT_PLANS.map((p) => p.name)).toEqual(['legacy', 'free', 'pro', 'enterprise']);
   });
 
@@ -87,7 +90,7 @@ describe('Enterprise plan', () => {
     expect(prisma.plan.createMany).not.toHaveBeenCalled();
   });
 
-  it('counts as enterprise by name or by features, and is neither grandfathered nor card-bound', () => {
+  it('counts as enterprise by name or by features, and is not grandfathered; a priceless row is not card-bound', () => {
     expect(isEnterprisePlan({ name: 'enterprise' })).toBe(true);
     expect(isEnterprisePlan({ name: 'acme-contract', features: { enterprise: true } })).toBe(true);
     expect(isEnterprisePlan({ name: 'business', features: { prioritySupport: true } })).toBe(false);
@@ -100,7 +103,7 @@ describe('Enterprise plan', () => {
   });
 });
 
-describe('Enterprise is never self-serve', () => {
+describe('Enterprise self-serve', () => {
   function serviceWithPlan(plan: any) {
     const prisma = {
       plan: { findUnique: jest.fn().mockResolvedValue(plan) },
@@ -112,19 +115,38 @@ describe('Enterprise is never self-serve', () => {
   }
   const enterprise = { id: 'p-ent', name: 'enterprise', displayName: 'Enterprise', priceMonthly: 0, features: { enterprise: true } };
 
-  it('refuses a plan change to Enterprise before touching the subscription or the card', async () => {
+  it('refuses a plan change to a hidden Enterprise row before touching the subscription or the card', async () => {
     const { service, prisma } = serviceWithPlan(enterprise);
     await expect(service.changePlan('t1', 'u1', 'enterprise')).rejects.toThrow(BadRequestException);
     await expect(service.changePlan('t1', 'u1', 'enterprise')).rejects.toThrow(/arranged with our team/);
     expect(prisma.subscription.findUnique).not.toHaveBeenCalled();
   });
 
-  it('refuses a preview and a checkout for Enterprise', async () => {
+  it('refuses a preview and a checkout for a hidden Enterprise row', async () => {
     const { service } = serviceWithPlan(enterprise);
     await expect(service.previewPlanChange('t1', 'u1', 'enterprise')).rejects.toThrow(/arranged with our team/);
     await expect(service.createCheckoutSession('t1', 'u1', 'enterprise', 'https://a', 'https://b')).rejects.toThrow(
       /arranged with our team/,
     );
+  });
+
+  it('refuses an Enterprise row that is hidden though priced, or public without a price', async () => {
+    for (const plan of [
+      { ...enterprise, isPublic: false, priceMonthly: 90000 },
+      { ...enterprise, isPublic: true, priceMonthly: 0 },
+    ]) {
+      const { service } = serviceWithPlan(plan);
+      await expect(service.changePlan('t1', 'u1', 'enterprise')).rejects.toThrow(/arranged with our team/);
+    }
+  });
+
+  it('lets the public Enterprise plan with a price through change, preview and checkout', async () => {
+    const { service, prisma } = serviceWithPlan({ ...ENTERPRISE_PLAN, id: 'p-ent', stripePriceId: 'price_ent' });
+    prisma.subscription.findUnique.mockResolvedValue(null);
+    await expect(service.changePlan('t1', 'u1', 'enterprise')).rejects.toThrow(/No active subscription/);
+    await expect(service.previewPlanChange('t1', 'u1', 'enterprise')).rejects.toThrow(/No active subscription/);
+    (service as any).getTeamSubscription = jest.fn().mockRejectedValue(new Error('past the plan check'));
+    await expect(service.createCheckoutSession('t1', 'u1', 'enterprise', 'https://a', 'https://b')).rejects.toThrow('past the plan check');
   });
 
   it('still lets a public paid plan through the same check', async () => {

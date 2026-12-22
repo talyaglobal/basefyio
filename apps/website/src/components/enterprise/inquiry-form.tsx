@@ -112,7 +112,19 @@ export function validateInquiry(v: Values): Partial<Record<Name, string>> {
 type Phase = { kind: "editing" } | { kind: "sending" } | { kind: "done"; reference: string };
 type Banner = { title: string; body: string } | null;
 
-export function InquiryForm({ apiUrl, contactEmail }: { apiUrl: string; contactEmail: string }) {
+export function InquiryForm({
+  apiUrl,
+  contactEmail,
+  onSent,
+  onClose,
+}: {
+  apiUrl: string;
+  contactEmail: string;
+  /** Called once the request was accepted. */
+  onSent?: () => void;
+  /** Set when the form sits in a dialog: the thank-you message then has a Close button. */
+  onClose?: () => void;
+}) {
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Name, string>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -192,9 +204,11 @@ export function InquiryForm({ apiUrl, contactEmail }: { apiUrl: string; contactE
 
     if (status === 201 && typeof json?.reference === "string") {
       setPhase({ kind: "done", reference: json.reference });
+      onSent?.();
       requestAnimationFrame(() => {
-        window.scrollTo({ top: 0 });
-        doneRef.current?.focus({ preventScroll: true });
+        // In a dialog the page behind stays where it was.
+        if (!onClose) window.scrollTo({ top: 0 });
+        doneRef.current?.focus({ preventScroll: !onClose });
       });
       return;
     }
@@ -242,6 +256,13 @@ export function InquiryForm({ apiUrl, contactEmail }: { apiUrl: string; contactE
           answers by e-mail, with questions about your system or with a quote. We also sent a short confirmation to the
           address you gave.
         </p>
+        {onClose ? (
+          <div>
+            <Button variant="primary" size="lg" onClick={onClose}>
+              Close
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   }

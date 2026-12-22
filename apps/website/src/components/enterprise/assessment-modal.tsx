@@ -1,0 +1,120 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useEffect, useId, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { Button } from "@/ui/button";
+import { Heading } from "@/ui/heading";
+
+/** Loaded with the first opening, so a pricing view fetches neither the form nor its human check. */
+const InquiryForm = dynamic(() => import("./inquiry-form").then((m) => m.InquiryForm), {
+  ssr: false,
+  loading: () => (
+    <p className="text-body text-muted-foreground" role="status">
+      Loading the form…
+    </p>
+  ),
+});
+
+/**
+ * "Request an assessment" on the Enterprise card: a button that opens the inquiry form in a native
+ * dialog (the browser keeps focus inside, closes on Esc and makes the page behind it inert). A
+ * sheet over the whole screen on a phone, a panel from sm. Closing keeps what was typed; after a
+ * request was sent, the next opening starts with an empty form.
+ */
+export function AssessmentModal({ apiUrl, contactEmail }: { apiUrl: string; contactEmail: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLSpanElement>(null);
+  const pressedOutside = useRef(false);
+  const sent = useRef(false);
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const titleId = useId();
+  const introId = useId();
+
+  // A native dialog does not stop the page behind it from scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const { overflow, paddingRight } = root.style;
+    const scrollbar = window.innerWidth - root.clientWidth;
+    root.style.overflow = "hidden";
+    if (scrollbar > 0) root.style.paddingRight = `${scrollbar}px`;
+    return () => {
+      root.style.overflow = overflow;
+      root.style.paddingRight = paddingRight;
+    };
+  }, [open]);
+
+  function show() {
+    setMounted(true);
+    setOpen(true);
+    dialog.current?.showModal();
+  }
+
+  const close = () => dialog.current?.close();
+
+  function onClosed() {
+    setOpen(false);
+    if (sent.current) {
+      sent.current = false;
+      setFormKey((k) => k + 1);
+    }
+    // Browsers return focus themselves, except where a click does not focus a button (Safari).
+    trigger.current?.querySelector("button")?.focus();
+  }
+
+  return (
+    <>
+      <span ref={trigger} className="flex">
+        <Button variant="secondary" size="lg" className="w-full" aria-haspopup="dialog" onClick={show}>
+          Request an assessment
+        </Button>
+      </span>
+      <dialog
+        ref={dialog}
+        aria-labelledby={titleId}
+        aria-describedby={introId}
+        onClose={onClosed}
+        onMouseDown={(e) => {
+          pressedOutside.current = e.target === e.currentTarget;
+        }}
+        onClick={(e) => {
+          if (pressedOutside.current && e.target === e.currentTarget) close();
+        }}
+        className="bf-scrim fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-center justify-center p-0 text-foreground open:flex sm:p-6"
+      >
+        <div className="flex h-full w-full flex-col bg-background sm:h-auto sm:max-h-full sm:max-w-[40rem] sm:rounded-lg sm:border sm:border-border sm:shadow-float">
+          <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
+            <div className="flex min-w-0 flex-col gap-1">
+              <Heading level={2} size="title" id={titleId}>
+                Request an Enterprise assessment
+              </Heading>
+              <p id={introId} className="text-body text-muted-foreground">
+                Enterprise includes everything on Pro, higher limits and priority support. Tell us what you run and we
+                quote what you need beyond the starting limits.
+              </p>
+            </div>
+            <Button variant="ghost" size="lg" icon={X} onClick={close} className="-mr-2 -mt-1">
+              <span className="sr-only">Close</span>
+            </Button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6">
+            {mounted ? (
+              <InquiryForm
+                key={formKey}
+                apiUrl={apiUrl}
+                contactEmail={contactEmail}
+                onSent={() => {
+                  sent.current = true;
+                }}
+                onClose={close}
+              />
+            ) : null}
+          </div>
+        </div>
+      </dialog>
+    </>
+  );
+}

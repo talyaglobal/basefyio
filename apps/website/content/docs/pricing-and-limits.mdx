@@ -11,7 +11,7 @@ appliesTo: "Hosted"
 What a project gets, what it costs, and what happens at a limit. Two short answers first.
 
 - **Is disk billed by the MB, or by package?** By package. A plan is charged at its flat monthly price. Database size and file storage are not metered into the invoice: they are covered by the plan, up to the plan's limits.
-- **Is it unlimited?** No. Free and Pro each have a limit for database size and for file storage. **Enterprise** limits are set per organization in a contract (see below).
+- **Is it unlimited?** No. Free and Pro each have a limit for database size and for file storage. **Enterprise** starts with higher limits, and more than those is quoted (see below).
 
 The values below are the figures of the hosted service as of 2026-11-23. The Billing page in the dashboard and the public `GET /api/billing/plans` route show the ones in force, and are right if they differ. A self-hosted installation starts from different defaults.
 
@@ -19,9 +19,9 @@ The values below are the figures of the hosted service as of 2026-11-23. The Bil
 
 <PlanLimitsTable />
 
-**Launch pricing.** The Pro price in the table is its launch price; when launch pricing ends, the regular price of {{PRO_REGULAR_PER_MONTH}} applies. The pricing page shows whether launch pricing is still running and until when (public `GET /api/billing/launch-pricing`).
+**Launch pricing.** The Pro price in the table is its launch price; when launch pricing ends, the regular price of {{PRO_REGULAR_PER_MONTH}} applies. The pricing page shows whether launch pricing is still running; the end date is in the public `GET /api/billing/launch-pricing`.
 
-**Enterprise** starts {{ENTERPRISE_FROM}} at launch pricing (regular price {{ENTERPRISE_REGULAR_FROM}}). It is not bought in the dashboard: you [request an assessment](https://basefyio.com/enterprise), tell us what you run and what limits you need, and we send a quote. The price grows with the limits you need above the starting point. It includes everything on Pro, limits set for your workload in the contract (a limit left empty means no cap) and priority support. It is not listed in `GET /api/billing/plans`, and the Billing page does not offer a self-serve change to or from it.
+**Enterprise** starts at {{ENTERPRISE_FROM}} at launch pricing (regular starting price {{ENTERPRISE_REGULAR_FROM}}). You can choose it right away, at sign-up or in Billing, with the starting limits in the table. If your usage goes beyond them, the plan can be priced higher: [request an assessment](https://basefyio.com/enterprise), tell us what you run, and we quote the difference. Nothing is added to the bill automatically. It includes everything on Pro and priority support.
 
 **Limits are per organization**, not per project: the database limit is compared with the sum of the sizes of all the organization's projects, and the file storage limit with all of their files. The project Overview shows both numbers.
 
@@ -59,13 +59,13 @@ Each of these four limits has a rollout mode, set by the operator for the whole 
 | Limit (enforce, past the grace) | What is refused | Answer |
 | --- | --- | --- |
 | API requests per month | Every request that names a project, until the counter resets on the 1st (UTC) or you upgrade. | `429`, `Retry-After` until the 1st |
-| Egress per month | The same. | `429`, `Retry-After` until the 1st |
+| Bandwidth (egress) per month | The same. | `429`, `Retry-After` until the 1st |
 | Monthly active users | **New sign-ups** of your projects' end users (email/password sign-up, anonymous sign-in). Existing users keep signing in and refreshing their sessions. | `402` |
 | Database size | Writes that add data through the API: inserts and updates over `/rest/v1` and collections, the table editor, imports, and SQL scripts with `INSERT`, `UPDATE`, `MERGE`, `CREATE`, `ALTER` or `COPY`. Reading, `DELETE`, `TRUNCATE`, `DROP` and `VACUUM` keep working, so you can always free space. | `402` |
 
 A refusal is JSON with `code: "plan_limit_exceeded"`, the `resource`, the `current` and `limit` figures, a `message` and an `upgradeUrl`. Upgrading lifts it within a minute.
 
-Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Enterprise limits left empty, and a monthly figure that still belongs to the previous month are never enforced.
+Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Limits left empty, and a monthly figure that still belongs to the previous month are never enforced.
 
 What the database-size limit cannot stop: connections straight to the database through the connection pooler (`db.basefyio.com:6432`) do not pass through the API, so writes made that way are not refused; they still count toward the size, which is measured every hour. Database functions called over `/rest/v1/rpc` and a `SELECT` that calls a function which writes are not refused either. First sign-ins through an external identity provider (OAuth) are not counted as sign-ups for the MAU limit.
 

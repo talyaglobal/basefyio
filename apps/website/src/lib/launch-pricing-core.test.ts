@@ -12,26 +12,25 @@ const FALLBACK: LaunchPricing = {
 const BEFORE = new Date("2027-01-15T12:00:00Z");
 const AFTER = new Date("2027-07-01T00:00:00Z");
 
-test("before the end date: launch label, end date and regular prices", () => {
+test("before the end date: launch prices and regular prices, no date", () => {
   const v = launchView(FALLBACK, BEFORE);
   assert.equal(v.active, true);
-  assert.equal(v.endsOn, "30 June 2027");
   assert.equal(v.enterpriseFromUsd, 450);
   assert.equal(v.enterpriseRegularFromUsd, 600);
   const s = costSentence(v, "Free $0", 20);
-  assert.match(s, /Pro \$20 per month, the launch price until 30 June 2027; after that the regular price of \$45 per month applies/);
-  assert.match(s, /Enterprise from \$450 per month, the launch price until 30 June 2027 \(regular price from \$600 per month\)/);
+  assert.match(s, /Pro \$20 per month, a launch special price; the regular price of \$45 per month applies when the launch ends/);
+  assert.match(s, /Enterprise starting at \$450 per month, a launch special price \(regular starting price \$600 per month\)/);
+  assert.doesNotMatch(s, /2027/);
 });
 
 test("after the end date: no label, only what is charged today", () => {
   const v = launchView(FALLBACK, AFTER);
   assert.equal(v.active, false);
-  assert.equal(v.endsOn, null);
   assert.equal(v.enterpriseFromUsd, 600);
   const s = costSentence(v, "Free $0", 45);
   assert.doesNotMatch(s, /launch/i);
   assert.match(s, /Pro \$45 per month/);
-  assert.match(s, /Enterprise from \$600 per month/);
+  assert.match(s, /Enterprise starting at \$600 per month/);
 });
 
 test("one second past the end is over; the end itself is exclusive", () => {

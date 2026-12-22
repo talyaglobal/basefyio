@@ -84,6 +84,10 @@ export function LaunchPricingCard() {
           next to them. After it, the cards show the regular prices. The Pro plan price itself (what Stripe charges) is
           edited on the plan, not here.
         </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The Enterprise and Pro plan prices charged are set in the Plans tab; when the launch ends, update them there
+          to the regular prices.
+        </p>
       </div>
 
       {loadError && <Alert variant="danger" title="Could not load.">{loadError}</Alert>}

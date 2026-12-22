@@ -3,10 +3,10 @@
 What a project gets, what it costs, and what happens at a limit. Two short answers first.
 
 - **Is disk billed by the MB, or by package?** By package. Free and Pro are charged at their
-  flat monthly price, Enterprise at the monthly price of its quote. Database size and file storage are not metered into the invoice: they are
+  flat monthly price, Enterprise at its starting price or the price of its quote. Database size and file storage are not metered into the invoice: they are
   covered by the plan, up to the plan's limits.
 - **Is it unlimited?** No. Free and Pro each have a limit for database size and for file
-  storage. **Enterprise** limits are set per organization in a contract (see below).
+  storage. **Enterprise** starts with higher limits, and more than those is quoted (see below).
 
 The plan catalogue is live data: `GET /api/billing/plans` (public) and the Billing page show
 the values in force. The table below lists the figures of the hosted service as of
@@ -15,25 +15,25 @@ installation starts from different defaults and its operator can change them.
 
 ## Limits per plan
 
-| | Free | Pro | Enterprise |
+| | Free | Pro | Enterprise (starting limits) |
 |---|---|---|---|
-| Price per month | $0 | $20 (launch price; regular $45) | From $450 (launch price; regular from $600), quoted |
-| Projects | 2 | 10 | Set in your contract |
-| Database size | 1 GB | 30 GB | Set in your contract |
-| File storage | 1 GB | 30 GB | Set in your contract |
-| Team members | 2 | 10 | Set in your contract |
-| Egress per month | 1 GB | 50 GB | Set in your contract |
-| API requests per month | 50,000 | 1,000,000 | Set in your contract |
-| Monthly active users | 50,000 | 100,000 | Set in your contract |
+| Price per month | $0 | $20 (launch price; regular $45) | Starting at $450 (launch price; regular starting price $600) |
+| Projects | 2 | 10 | 100 |
+| Database size | 1 GB | 30 GB | 300 GB |
+| File storage | 1 GB | 30 GB | 300 GB |
+| Team members | 2 | 10 | 100 |
+| Bandwidth (egress) per month | 1 GB | 50 GB | 500 GB |
+| API requests per month | 50,000 | 1,000,000 | 10,000,000 |
+| Monthly active users | 50,000 | 100,000 | No limit |
 | Daily database backups | Included | Included | Included |
 | Support | — | — | Priority |
 | Compute | Shared | Shared (see below) | Shared (see below) |
 | Embeddings on the platform's key | — | 1,000,000 tokens per project per day | 1,000,000 tokens per project per day |
 
-**Launch pricing.** Pro at $20 and Enterprise from $450 are launch prices. They run until the
+**Launch pricing.** Pro at $20 and Enterprise starting at $450 are launch prices. They run until the
 end date ROOT sets in the console (default 30 June 2027; public
 `GET /api/billing/launch-pricing`, see [billing-api.md](./billing-api.md)); after it the regular
-prices apply (Pro $45 per month, Enterprise from $600 per month). The website prices come from
+prices apply (Pro $45 per month, Enterprise starting at $600 per month). The website prices come from
 `apps/website/src/lib/content/plan-facts.json`.
 
 The Business plan ($100) is no longer offered. Organizations already on it keep it; it is hidden
@@ -45,11 +45,13 @@ Enterprise, up to 1,000,000 tokens per project per UTC day.
 With the project's own embedding provider key it is available on every plan, without a limit.
 See [embeddings-api.md](./embeddings-api.md#plans-and-the-daily-limit).
 
-**Enterprise** is not bought in the dashboard: you request an assessment on the website
-(`/enterprise`, which posts to `POST /api/enterprise/inquiries`), we quote, and our team sets it
-up for the organization. The price grows with the limits needed above the starting price. Its
-limits are the ones in the contract; a limit left empty means no cap. It is not listed in `GET /api/billing/plans`, and the
-Billing page does not offer a self-serve change to or from it.
+**Enterprise** starts at $450 per month at launch pricing (regular starting price $600). It can be
+chosen at sign-up or in Billing with the starting limits in the table, once its plan row is public
+and has a price. If usage goes beyond them, the plan can be priced higher: the customer requests an
+assessment on the website (`/enterprise` or the pricing page, which post to
+`POST /api/enterprise/inquiries`), we quote the difference, and our team sets the limits. Nothing is
+added to the bill automatically; a limit left empty means no cap. An Enterprise row that is hidden or
+has no price is one organization's own terms: checkout and plan changes to it answer `400`.
 
 **Limits are per organization**, not per project: the database limit is compared with the sum
 of the sizes of all the organization's projects, and the file storage limit with all of their
@@ -116,7 +118,7 @@ shown on the Billing page next to each figure:
 
 Never refused, in any mode: health checks, the Billing and payment routes (you can always pay
 and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes.
-Enterprise limits left empty, and a monthly figure that still belongs to the
+Limits left empty, and a monthly figure that still belongs to the
 previous month are never enforced.
 
 What the database-size limit cannot stop: connections straight to PostgreSQL through the

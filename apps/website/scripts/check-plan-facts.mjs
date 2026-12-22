@@ -9,8 +9,8 @@
  * not be reached or returned something unusable. Run it before every release; if it fails,
  * update plan-facts.json (and its readAt date), never the copy that uses it.
  *
- * Only the self-serve plans (`plans`) are compared. Enterprise is not public and has no list
- * price on the endpoint; launch pricing has its own endpoint. A plan named in `retiredPlans`
+ * Enterprise is compared with its starting limits once the endpoint lists it; its price may be
+ * the launch or the regular starting price. Launch pricing has its own endpoint. A plan named in `retiredPlans`
  * (kept for existing customers, not offered any more) may still be listed as public.
  */
 import { readFile } from "node:fs/promises";
@@ -18,6 +18,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const GIB = 1024 ** 3;
 const gib = (b) => (b === null || b === undefined ? null : Number(b) / GIB);
+
+const limitsOf = (p) => ({
+  maxProjects: p.maxProjects,
+  maxTeamMembers: p.maxTeamMembers,
+  databaseGb: gib(p.maxDbSizeBytes),
+  fileStorageGb: gib(p.maxStorageBytes),
+  apiRequestsPerMonth: p.maxApiRequests,
+  egressGbPerMonth: gib(p.maxBandwidthBytes),
+  monthlyActiveUsers: p.maxMau,
+});
 
 /** The differences between the site's plan facts and a reading of the endpoint (a list of plans). */
 export function comparePlans(site, live) {
@@ -30,20 +40,25 @@ export function comparePlans(site, live) {
     }
     const got = {
       priceUsdPerMonth: p.priceMonthly / 100,
-      maxProjects: p.maxProjects,
-      maxTeamMembers: p.maxTeamMembers,
-      databaseGb: gib(p.maxDbSizeBytes),
-      fileStorageGb: gib(p.maxStorageBytes),
-      apiRequestsPerMonth: p.maxApiRequests,
-      egressGbPerMonth: gib(p.maxBandwidthBytes),
-      monthlyActiveUsers: p.maxMau,
+      ...limitsOf(p),
       prioritySupport: Boolean(p.features && p.features.prioritySupport),
     };
     for (const field of Object.keys(got)) {
       if (got[field] !== want[field]) diffs.push(`${key}.${field}: site has ${JSON.stringify(want[field])}, endpoint has ${JSON.stringify(got[field])}`);
     }
   }
-  const known = Object.keys(site.plans);
+  const ent = live.find((p) => p.name === "enterprise" && p.isPublic !== false);
+  if (ent) {
+    const got = limitsOf(ent);
+    for (const [field, want] of Object.entries(site.enterprise.startingLimits)) {
+      if (got[field] !== want) diffs.push(`enterprise.${field}: site has ${JSON.stringify(want)}, endpoint has ${JSON.stringify(got[field])}`);
+    }
+    const prices = [site.enterprise.startsAtUsdPerMonth, site.enterprise.regularStartsAtUsdPerMonth];
+    if (!prices.includes(ent.priceMonthly / 100)) {
+      diffs.push(`enterprise.priceUsdPerMonth: site has ${prices.join(" or ")}, endpoint has ${ent.priceMonthly / 100}`);
+    }
+  }
+  const known = [...Object.keys(site.plans), "enterprise"];
   const retired = (site.retiredPlans && site.retiredPlans.names) || [];
   for (const p of live) {
     if (p.isPublic !== false && !known.includes(p.name) && !retired.includes(p.name)) {

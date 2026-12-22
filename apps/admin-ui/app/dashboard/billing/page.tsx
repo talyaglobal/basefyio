@@ -968,7 +968,7 @@ function OrganizationBillingPage() {
 
   const currentPlan = subscription?.plan;
   const isLegacy = currentPlan?.name === 'legacy';
-  // Enterprise is arranged with sales: no self-serve plan changes from the Billing page.
+  // On Enterprise the plan cards give way to the way to higher limits; cancelling stays in the header.
   const isEnterprise =
     currentPlan?.name === 'enterprise' || (currentPlan as any)?.features?.enterprise === true;
   const isFree = currentPlan?.name === 'free';
@@ -1518,14 +1518,15 @@ function OrganizationBillingPage() {
             <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">
               Request an Enterprise assessment
             </a>
-            : limits set for your workload in a contract, quoted after we assess what you run.
+            : tell us what you run and we quote the difference.
           </p>
         </div>
       )}
       {isEnterprise && (
         <div className="rounded-md border bg-card p-6 text-sm text-muted-foreground">
-          Your organization is on the Enterprise plan. Its limits were agreed with our team; to change them,{' '}
-          <a href="mailto:support@talyasmart.com?subject=basefyio%20Enterprise" className="text-link underline-offset-4 hover:underline">contact us</a>.
+          Your organization is on the Enterprise plan. If you need more than its limits,{' '}
+          <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">request an assessment</a>{' '}
+          and we quote the difference.
         </div>
       )}
 

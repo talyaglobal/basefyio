@@ -37,7 +37,7 @@ export function Table({ caption, density = "default", source, sourceDate, source
   const captionId = useId();
   return (
     <figure className="flex flex-col gap-2">
-      <div className="overflow-x-auto" role="region" aria-labelledby={captionId} tabIndex={0}>
+      <div className="relative overflow-x-auto" role="region" aria-labelledby={captionId} tabIndex={0}>
         <table
           className={cx(
             "w-full border-collapse border-t-[1.5px] border-primary text-left",

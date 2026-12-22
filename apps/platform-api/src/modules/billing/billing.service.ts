@@ -201,17 +201,20 @@ export class BillingService implements OnModuleInit {
         create: { key: ENTERPRISE_SEEDED_KEY, value: { at: new Date().toISOString() } },
         update: {},
       });
-      if (count > 0) this.logger.log('Created the Enterprise plan (not public, arranged with sales)');
+      if (count > 0) this.logger.log('Created the Enterprise plan');
     } catch (err: any) {
       this.logger.error(`Could not create the Enterprise plan: ${err?.message ?? err}`);
     }
   }
 
-  /** Enterprise is arranged with sales: no checkout, no self-serve plan change. */
-  private assertSelfServePlan(plan: { name: string; features?: unknown }): void {
-    if (isEnterprisePlan(plan)) {
+  /**
+   * The public Enterprise plan with a price is bought like any other. An Enterprise row that is
+   * hidden or has no price is one organization's own terms: no checkout, no self-serve change to it.
+   */
+  private assertSelfServePlan(plan: { name: string; features?: unknown; isPublic?: boolean; priceMonthly?: number }): void {
+    if (isEnterprisePlan(plan) && !(plan.isPublic === true && (plan.priceMonthly ?? 0) > 0)) {
       throw new BadRequestException(
-        `The Enterprise plan is arranged with our team and cannot be bought here. Write to ${ENTERPRISE_CONTACT_EMAIL} and we will set it up for your organization.`,
+        `This Enterprise plan is arranged with our team and cannot be bought here. Write to ${ENTERPRISE_CONTACT_EMAIL} and we will set it up for your organization.`,
       );
     }
   }
