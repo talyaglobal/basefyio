@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { externalLinkProps } from "@/lib/external-link";
 import { GITHUB_URL } from "@/components/site/nav";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
 import type { PublicStatus } from "@/lib/status-types";
@@ -161,6 +162,7 @@ export function Hosting({ status, npm }: HostingProps) {
                 <Link href={docsUrl("/docs/self-hosting")} variant="quiet">Self-hosting docs</Link>
                 <a
                   href={GITHUB_URL}
+                  {...externalLinkProps(GITHUB_URL)}
                   className="inline-flex items-center gap-1.5 text-muted-foreground decoration-1 underline-offset-[3px] hover:text-foreground hover:underline"
                 >
                   <GithubMark size={16} />

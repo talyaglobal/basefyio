@@ -1,4 +1,5 @@
 import NextLink from "next/link";
+import { externalLinkProps } from "@/lib/external-link";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 
 export interface NavLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
@@ -20,7 +21,7 @@ export function NavLink({ href, children, ...rest }: NavLinkProps) {
     );
   }
   return (
-    <a href={href} {...rest}>
+    <a href={href} {...externalLinkProps(href)} {...rest}>
       {children}
     </a>
   );

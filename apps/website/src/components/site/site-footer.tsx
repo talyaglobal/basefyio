@@ -1,4 +1,5 @@
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
+import { externalLinkProps } from "@/lib/external-link";
 import { padVersion } from "@/lib/version-format";
 import { CompanyBlock } from "@/components/page/company-block";
 import { MarketingFeedback } from "@/components/marketing-feedback";
@@ -50,6 +51,7 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
             </p>
             <a
               href={GITHUB_URL}
+              {...externalLinkProps(GITHUB_URL)}
               className="inline-flex items-center gap-2 rounded-[6px] text-body font-medium text-foreground transition-colors duration-fast ease-site hover:text-brand-text"
             >
               <GithubMark size={18} />

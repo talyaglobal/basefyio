@@ -24,31 +24,34 @@ export function CommandPill({ command, tone = "page", className }: CommandPillPr
   const word = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy";
 
   return (
-    <div
-      className={cx(
-        cx(pill.pill, "inline-flex h-10 max-w-full items-center gap-2 border pl-4 pr-1"),
-        stage ? "border-stage-muted/30 bg-stage-chip text-stage-foreground" : "border-border-strong bg-background text-foreground shadow-raised",
-        className,
-      )}
-    >
-      <code className="min-w-0 truncate text-code">
-        <span aria-hidden="true" className={cx("select-none", stage ? "text-stage-muted" : "text-faint")}>
-          ${" "}
-        </span>
-        {command}
-      </code>
+    <div className={cx("relative inline-flex max-w-full", className)}>
       <button
         type="button"
         onClick={() => void copy()}
         title={word}
         className={cx(
-          cx(pill.pill, "inline-flex size-8 shrink-0 items-center justify-center transition-colors duration-fast ease-site"),
+          cx(pill.pill, "group inline-flex h-11 w-full max-w-full cursor-pointer items-center justify-between gap-3 border pl-4 pr-3 text-left transition-colors duration-fast ease-site"),
           stage
-            ? "text-stage-muted hover:bg-stage/60 hover:text-stage-foreground"
-            : "text-muted-foreground hover:bg-hover hover:text-foreground",
+            ? "border-stage-muted/30 bg-stage-chip text-stage-foreground hover:border-stage-muted/60"
+            : "border-border-strong bg-background text-foreground shadow-raised hover:border-faint/60 hover:bg-subtle",
         )}
       >
-        <Icon aria-hidden="true" size={16} strokeWidth={1.5} />
+        <code className="min-w-0 truncate text-code">
+          <span aria-hidden="true" className={cx("select-none", stage ? "text-stage-muted" : "text-faint")}>
+            ${" "}
+          </span>
+          {command}
+        </code>
+        <span
+          aria-hidden="true"
+          className={cx(
+            "inline-flex shrink-0 items-center gap-1.5 text-body-sm",
+            state === "copied" ? "text-brand-text" : stage ? "text-stage-muted group-hover:text-stage-foreground" : "text-muted-foreground group-hover:text-foreground",
+          )}
+        >
+          {state === "idle" ? null : <span>{state === "copied" ? "Copied" : "Copy failed"}</span>}
+          <Icon size={16} strokeWidth={1.5} />
+        </span>
         <span className="sr-only">
           {word} the command {command}
         </span>

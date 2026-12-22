@@ -1,5 +1,6 @@
 import NextLink from "next/link";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { isExternalHref } from "@/lib/external-link";
 import { cx } from "./cx";
 
 /** Shared look of every text link: cobalt, always underlined, thicker underline on hover. */
@@ -15,7 +16,7 @@ export const quietLinkClass =
 
 export interface LinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> {
   href: string;
-  /** Opens in a new tab with rel="noopener noreferrer". Off by default: links open in place. */
+  /** Opens in a new tab with rel="noopener noreferrer". Default: on for links to other sites, off for our own pages. */
   newTab?: boolean;
   /** "prose" (default): cobalt and underlined. "quiet": muted, underline on hover; for cards and list rows. */
   variant?: "prose" | "quiet";
@@ -30,7 +31,8 @@ function isInternal(href: string): boolean {
  * A text link. Paths starting with "/" go through next/link; anything else is a plain anchor.
  * Focus shows the cobalt ring from base.css.
  */
-export function Link({ href, newTab = false, variant = "prose", className, children, rel, target, ...rest }: LinkProps) {
+export function Link({ href, newTab: newTabProp,  variant = "prose", className, children, rel, target, ...rest }: LinkProps) {
+  const newTab = newTabProp ?? isExternalHref(href);
   const cls = cx(variant === "quiet" ? quietLinkClass : linkClass, className);
   const tabProps = newTab ? { target: "_blank", rel: cx(rel, "noopener noreferrer") } : { target, rel };
   if (isInternal(href) && !newTab) {

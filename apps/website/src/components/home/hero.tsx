@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import { externalLinkProps } from "@/lib/external-link";
 import { Partners } from "./partners";
 import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
@@ -195,31 +196,38 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               service, or run the same code on your own servers.
             </p>
           </div>
-          {/* Right column: the Free plan line beside the headline, the buttons beside the paragraph. */}
-          <div className="flex flex-col items-start gap-6 lg:col-span-5 lg:items-end lg:justify-between lg:pb-1 lg:pt-3">
+          {/* Right column: what the Free plan gives, then the two actions, then the install command at the same width. */}
+          <div className="flex flex-col gap-5 lg:col-span-5 lg:justify-end lg:pb-1">
             {freePlan ? (
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-y border-border py-3 text-body text-foreground sm:items-center">
-                <span className="font-semibold">Free plan</span>
-                <ul className="flex flex-col gap-y-1 font-medium sm:flex-row sm:flex-wrap sm:items-center sm:[&>li+li]:ml-4 sm:[&>li+li]:border-l sm:[&>li+li]:border-border sm:[&>li+li]:pl-4">
-                  <li>{formatPlanPrice(freePlan.priceMonthly)}</li>
-                  <li>
-                    {formatPlanCount(freePlan.maxProjects)} projects, {formatPlanBytes(freePlan.maxDbSizeBytes)} database
-                  </li>
-                  <li>No card needed</li>
-                </ul>
-              </div>
+              <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-background text-body shadow-soft-sm">
+                <div className="px-4 py-3">
+                  <dt className="text-body-sm text-muted-foreground">Free plan</dt>
+                  <dd className="mt-0.5 font-semibold tabular-nums text-foreground">{formatPlanPrice(freePlan.priceMonthly)}</dd>
+                </div>
+                <div className="px-4 py-3">
+                  <dt className="text-body-sm text-muted-foreground">Includes</dt>
+                  <dd className="mt-0.5 font-semibold text-foreground">
+                    {formatPlanCount(freePlan.maxProjects)} projects
+                    <span className="block text-body-sm font-normal text-muted-foreground">{formatPlanBytes(freePlan.maxDbSizeBytes)} database</span>
+                  </dd>
+                </div>
+                <div className="px-4 py-3">
+                  <dt className="text-body-sm text-muted-foreground">Card</dt>
+                  <dd className="mt-0.5 font-semibold text-foreground">Not needed</dd>
+                </div>
+              </dl>
             ) : (
-              <p className="border-y border-border py-3 text-body font-medium text-foreground">The Free plan needs no card.</p>
+              <p className="rounded-lg border border-border bg-background px-4 py-3 text-body font-medium text-foreground shadow-soft-sm">The Free plan needs no card.</p>
             )}
-            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-              <Button href={signupUrl} variant="primary" size="lg">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Button href={signupUrl} variant="primary" size="lg" className="w-full">
                 Start a project
               </Button>
-              <Button href={docsUrl()} variant="secondary" size="lg">
+              <Button href={docsUrl()} variant="secondary" size="lg" className="w-full">
                 Read the docs
               </Button>
-              <CommandPill command="npm install basefyio-js" />
             </div>
+            <CommandPill command="npm install basefyio-js" className="w-full" />
           </div>
         </div>
       </Container>
@@ -252,7 +260,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             ) : null}
             <span className="whitespace-nowrap">
               Licence{" "}
-              <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} className={stageLink}>
+              <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} {...externalLinkProps(GITHUB_URL)} className={stageLink}>
                 AGPL-3.0 server, MIT clients
               </a>
             </span>

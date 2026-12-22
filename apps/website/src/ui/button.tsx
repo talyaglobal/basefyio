@@ -1,6 +1,7 @@
 import NextLink from "next/link";
 import type { LucideIcon } from "lucide-react";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import { externalLinkProps } from "@/lib/external-link";
 import { cx } from "./cx";
 
 /**
@@ -100,7 +101,7 @@ export function Button(props: ButtonProps) {
       );
     }
     return (
-      <a href={href} className={cls} {...rest}>
+      <a href={href} className={cls} {...externalLinkProps(href)} {...rest}>
         {inner}
       </a>
     );

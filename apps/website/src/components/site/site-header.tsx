@@ -1,4 +1,5 @@
 import { Badge } from "@/ui/badge";
+import { externalLinkProps } from "@/lib/external-link";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { GithubMark } from "@/ui/glyph";
@@ -80,6 +81,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
         <div className="ml-auto flex items-center">
           <a
             href={nav.github.href}
+            {...externalLinkProps(nav.github.href)}
             className="hidden size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
           >
             <GithubMark size={20} title="basefyio on GitHub" />
