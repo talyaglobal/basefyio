@@ -359,8 +359,9 @@ claude mcp add --transport http basefyio https://api.basefyio.com/api/mcp \
 }
 ```
 
-**Claude Desktop** and other clients without custom headers can bridge with
-`npx mcp-remote https://api.basefyio.com/api/mcp --header "Authorization: Bearer ${BASEFYIO_MCP_TOKEN}"`.
+**Claude Desktop** and other clients that start a local command use the npm package
+[`basefyio-mcp`](packages/mcp): command `npx`, arguments `-y basefyio-mcp`, and the token in the
+environment variable `BASEFYIO_MCP_TOKEN`.
 
 ---
 
