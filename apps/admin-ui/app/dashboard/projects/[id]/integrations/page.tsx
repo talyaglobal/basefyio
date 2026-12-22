@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { parseJwt, getAccessToken } from '@/lib/auth';
+import { CONNECT_GITHUB_ASK_NOTE, canManageIntegrations } from '@/lib/integration-access';
 import { useActiveTeam } from '@/app/dashboard/layout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -129,10 +131,12 @@ function GitHubCard({
   projectId,
   teamId,
   teamGitHub,
+  canManage,
 }: {
   projectId: string;
   teamId: string;
   teamGitHub: TeamGitHubStatus | null;
+  canManage: boolean;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<GitHubIntegration | null>(null);
@@ -534,14 +538,18 @@ function GitHubCard({
                     : 'Connect GitHub at the team level to link repositories to this project.'}
                 </p>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => router.push('/dashboard/team#integrations')}
-              >
-                <Settings className="h-3.5 w-3.5 mr-1.5" />
-                {tokenExpired ? 'Reconnect GitHub' : 'Connect GitHub in organization settings'}
-              </Button>
+              {canManage ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => router.push('/dashboard/team#integrations')}
+                >
+                  <Settings className="h-3.5 w-3.5 mr-1.5" />
+                  {tokenExpired ? 'Reconnect GitHub' : 'Connect GitHub in organization settings'}
+                </Button>
+              ) : (
+                <p className="text-xs text-muted-foreground max-w-xs">{CONNECT_GITHUB_ASK_NOTE}</p>
+              )}
             </div>
           )}
         </div>
@@ -1442,6 +1450,8 @@ export default function IntegrationsPage() {
   const [teamVercel, setTeamVercel] = useState<TeamVercelStatus | null>(null);
   const [teamBuildfyio, setTeamBuildfyio] = useState<TeamBuildfyioStatus | null>(null);
   const [loadingTeam, setLoadingTeam] = useState(true);
+  // Defaults to true so a failed lookup never hides the button from a manager.
+  const [canManageTeamIntegrations, setCanManageTeamIntegrations] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
@@ -1481,6 +1491,21 @@ export default function IntegrationsPage() {
         setTeamBuildfyio({ connected: false });
       })
       .finally(() => setLoadingTeam(false));
+  }, [effectiveTeamId]);
+
+  useEffect(() => {
+    if (!effectiveTeamId) return;
+    let cancelled = false;
+    const userId = parseJwt(getAccessToken() ?? '')?.sub ?? '';
+    Promise.all([api.teams.listMembers(effectiveTeamId), api.teams.getRolePermissions(effectiveTeamId)])
+      .then(([members, perms]) => {
+        const role = members.find((m) => m.id === userId)?.role;
+        if (!cancelled && role) setCanManageTeamIntegrations(canManageIntegrations(role, perms));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [effectiveTeamId]);
 
   return (
@@ -1534,6 +1559,7 @@ export default function IntegrationsPage() {
             projectId={id}
             teamId={effectiveTeamId || ''}
             teamGitHub={teamGitHub}
+            canManage={canManageTeamIntegrations}
           />
           <VercelCard
             projectId={id}
