@@ -773,13 +773,18 @@ function OrganizationBillingPage() {
     }
   }
 
-  // Pay an unpaid invoice with the card on file; with no card, ask for one first.
-  async function payInvoiceNow() {
+  // The oldest invoice still owed; the banner buttons pay it, or the failed renewal when there is none.
+  const oldestUnpaidInvoiceId = invoices
+    .filter((inv) => inv.amountDue - inv.amountPaid > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()))
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0]?.id;
+
+  // Pay an unpaid invoice with the card on file (exactly that invoice); with no card, ask for one first.
+  async function payInvoiceNow(invoiceId?: string) {
     if (!activeTeamId) return;
     if (!paymentMethod) { setShowCardDialog(true); return; }
     setPayingInvoice(true);
     try {
-      const result = await api.billing.retryPayment(activeTeamId);
+      const result = await api.billing.retryPayment(activeTeamId, undefined, invoiceId);
       if (result.success) toast.success('Payment successful');
       else toast.error(result.message || 'Payment failed. Please check your card.');
       await loadData();
@@ -1027,7 +1032,7 @@ function OrganizationBillingPage() {
           <div className="flex flex-wrap gap-2">
             {paymentMethod && (
               <Button
-                onClick={payInvoiceNow}
+                onClick={() => payInvoiceNow(oldestUnpaidInvoiceId)}
                 disabled={payingInvoice || !canManage}
                 className="bg-danger text-white hover:bg-danger/90"
               >
@@ -1080,7 +1085,7 @@ function OrganizationBillingPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={payInvoiceNow} disabled={payingInvoice || !canManage}>
+            <Button onClick={() => payInvoiceNow(oldestUnpaidInvoiceId)} disabled={payingInvoice || !canManage}>
               {payingInvoice ? 'Paying…' : 'Pay now'}
             </Button>
             <Button
@@ -1656,7 +1661,7 @@ function OrganizationBillingPage() {
                       <td className="py-3">
                         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                           {outstanding > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()) && (
-                            <Button size="sm" disabled={payingInvoice} onClick={payInvoiceNow}>
+                            <Button size="sm" disabled={payingInvoice} onClick={() => payInvoiceNow(inv.id)}>
                               {payingInvoice ? 'Paying…' : 'Pay now'}
                             </Button>
                           )}

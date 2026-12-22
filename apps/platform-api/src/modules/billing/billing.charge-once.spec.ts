@@ -70,6 +70,7 @@ function setup(o: { plan?: string; sub?: Record<string, any>; invoices?: any[] }
   const invoices = (o.invoices ?? []).map((i) => ({ ...i }));
   const planOf = () => Object.values(PLANS).find((p: any) => p.id === sub.planId);
   const prisma: any = {
+    $transaction: jest.fn(async (fn: any) => fn(prisma)),
     subscription: {
       findUnique: jest.fn(async (args: any) => (args.include?.plan ? { ...sub, plan: planOf() } : { ...sub })),
       update: jest.fn(async ({ data }: any) => {
@@ -78,6 +79,10 @@ function setup(o: { plan?: string; sub?: Record<string, any>; invoices?: any[] }
         }
         return sub;
       }),
+      updateMany: jest.fn(async ({ data }: any) => {
+        Object.assign(sub, data);
+        return { count: 1 };
+      }),
     },
     plan: {
       findUnique: jest.fn(async ({ where }: any) =>
@@ -85,9 +90,21 @@ function setup(o: { plan?: string; sub?: Record<string, any>; invoices?: any[] }
       ),
     },
     invoice: {
-      findMany: jest.fn(async () => invoices.filter((i) => ['open', 'unpaid', 'payment_failed'].includes(i.status))),
+      findMany: jest.fn(async () =>
+        invoices
+          .filter((i) => ['open', 'unpaid', 'payment_failed'].includes(i.status))
+          .sort((a, b) => (a.createdAt?.getTime?.() ?? 0) - (b.createdAt?.getTime?.() ?? 0)),
+      ),
       findFirst: jest.fn(async () => null),
-      findUnique: jest.fn(async ({ where }: any) => invoices.find((i) => i.id === where.id) ?? null),
+      findUnique: jest.fn(async ({ where }: any) => {
+        const row = invoices.find((i) => i.id === where.id);
+        return row ? { ...row } : null;
+      }),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const rows = invoices.filter((i) => i.id === where.id && (!where.status?.in || where.status.in.includes(i.status)));
+        for (const r of rows) Object.assign(r, data);
+        return { count: rows.length };
+      }),
       deleteMany: jest.fn(async () => ({ count: 0 })),
       delete: jest.fn(async ({ where }: any) => {
         const at = invoices.findIndex((i) => i.id === where.id);
@@ -124,13 +141,14 @@ function setup(o: { plan?: string; sub?: Record<string, any>; invoices?: any[] }
       storageBytes: BigInt(0), dbSizeBytes: BigInt(0), apiRequestsMonth: 0, bandwidthMonth: BigInt(0), mauCount: 0,
     })),
   };
+  const alerts = { raise: jest.fn(async () => undefined) };
   const service = new BillingService(
     prisma, processor, { publish: jest.fn(async () => undefined) } as any, redis as any, {} as any,
-    { recordSale: jest.fn(async () => undefined) } as any, {} as any, usage,
+    { recordSale: jest.fn(async () => undefined) } as any, {} as any, usage, undefined, alerts as any,
   ) as any;
   jest.spyOn(service, 'assertTeamOwner').mockResolvedValue(undefined);
   const keys = () => processor.createPaymentIntent.mock.calls.map((c: any[]) => c[0].idempotencyKey);
-  return { service, prisma, processor, redis, sub, invoices, keys };
+  return { service, prisma, processor, redis, sub, invoices, keys, alerts };
 }
 
 const timeout = () => Object.assign(new Error('Request timed out'), { type: 'StripeConnectionError' });
@@ -308,5 +326,180 @@ describe('payment retry charge', () => {
     });
     await service.retryPayment('t1', 'u1');
     expect(keys()[0]).toMatch(new RegExp(`^retry:t1:sub-1:pend:pl-biz:${failedAt.getTime()}:[0-9a-f]{24}:a0$`));
+  });
+});
+
+describe('paying one invoice by card ("Pay now" on an invoice row)', () => {
+  const inv = (o: Record<string, any> = {}) => ({
+    id: 'inv-a', teamId: 't1', stripeInvoiceId: null, status: 'open', amountDue: 5000, amountPaid: 1500, currency: 'usd',
+    createdAt: new Date('2026-12-01T00:00:00Z'), ...o,
+  });
+  const periodStart = new Date('2026-11-01T00:00:00Z');
+
+  it('charges exactly the outstanding amount of that invoice, never the plan price, and marks it paid', async () => {
+    const { service, processor, invoices, keys, sub } = setup({ invoices: [inv()] });
+    await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).resolves.toMatchObject({ success: true });
+    expect(processor.createPaymentIntent).toHaveBeenCalledTimes(1);
+    expect(processor.createPaymentIntent.mock.calls[0][0]).toMatchObject({
+      amount: 3500, currency: 'usd', customerId: 'cus_1', paymentMethodId: 'pm_a',
+      metadata: { teamId: 't1', invoiceId: 'inv-a', type: 'invoice_payment' },
+    });
+    expect(keys()[0]).toMatch(/^invoice:t1:inv-a:[0-9a-f]{24}:a0$/);
+    expect(invoices[0]).toMatchObject({ status: 'paid', amountPaid: 5000, stripeInvoiceId: 'pi_3500' });
+    // The plan's period is not restarted by paying an invoice.
+    expect(sub.currentPeriodStart).toEqual(periodStart);
+    expect(invoices).toHaveLength(1);
+  });
+
+  it("refuses another team's invoice and charges nothing", async () => {
+    const { service, processor, invoices } = setup({ invoices: [inv({ teamId: 't2' })] });
+    await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).rejects.toMatchObject({
+      response: { code: 'invoice_not_payable', message: 'Invoice not found for this team' },
+    });
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+    expect(invoices[0].status).toBe('open');
+  });
+
+  it('refuses an unknown, paid, void or fully paid invoice and charges nothing', async () => {
+    for (const row of [null, inv({ status: 'paid', amountPaid: 5000 }), inv({ status: 'void' }), inv({ amountPaid: 5000 })]) {
+      const { service, processor } = setup({ invoices: row ? [row] : [] });
+      await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).rejects.toMatchObject({ response: { code: 'invoice_not_payable' } });
+      expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+      expect(processor.payInvoice).not.toHaveBeenCalled();
+    }
+  });
+
+  it('refuses an invoice id that is not a string', async () => {
+    const { service, processor } = setup({ invoices: [inv()] });
+    await expect(service.retryPayment('t1', 'u1', undefined, { id: 'inv-a' } as any)).rejects.toThrow(/invoiceId/);
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+  });
+
+  it('a second click after the first paid it is refused: one charge in all', async () => {
+    const { service, processor } = setup({ invoices: [inv()] });
+    await service.retryPayment('t1', 'u1', undefined, 'inv-a');
+    await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).rejects.toMatchObject({ response: { code: 'invoice_not_payable' } });
+    await expect(service.retryPayment('t1', 'u1')).rejects.toMatchObject({ response: { code: 'nothing_owed' } });
+    expect(processor.createPaymentIntent).toHaveBeenCalledTimes(1);
+  });
+
+  it('two clicks at once: one charges, the other gets 409', async () => {
+    const { service, processor } = setup({ invoices: [inv()] });
+    let release!: () => void;
+    processor.createPaymentIntent.mockImplementationOnce(
+      (args: any) => new Promise((resolve) => { release = () => resolve({ id: `pi_${args.amount}`, status: 'succeeded' }); }),
+    );
+    const first = service.retryPayment('t1', 'u1', undefined, 'inv-a');
+    await new Promise((r) => setImmediate(r));
+    await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).rejects.toBeInstanceOf(ConflictException);
+    release();
+    await first;
+    expect(processor.createPaymentIntent).toHaveBeenCalledTimes(1);
+  });
+
+  it('the key is the same on a retry after a timeout, and a new attempt only after a decline', async () => {
+    const { service, processor, keys, invoices } = setup({ invoices: [inv()] });
+    processor.createPaymentIntent.mockRejectedValueOnce(timeout());
+    await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).rejects.toThrow(/Payment failed/);
+    expect(invoices[0].status).toBe('open');
+    processor.createPaymentIntent.mockRejectedValueOnce(declined());
+    await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).rejects.toThrow(/Payment failed/);
+    await service.retryPayment('t1', 'u1', undefined, 'inv-a');
+    expect(keys()[1]).toBe(keys()[0]);
+    expect(keys()[0]).toMatch(/:a0$/);
+    expect(keys()[2]).toBe(keys()[0].replace(/a0$/, 'a1'));
+    expect(invoices[0].status).toBe('paid');
+  });
+
+  it('a charge that does not succeed leaves the invoice unpaid', async () => {
+    const { service, processor, invoices } = setup({ invoices: [inv()] });
+    processor.createPaymentIntent.mockResolvedValueOnce({ id: 'pi_x', status: 'requires_action' });
+    await expect(service.retryPayment('t1', 'u1', undefined, 'inv-a')).rejects.toThrow(/requires_action/);
+    expect(invoices[0]).toMatchObject({ status: 'open', amountPaid: 1500, stripeInvoiceId: null });
+  });
+
+  it('a processor-hosted invoice is paid on the processor, with no second charge beside it', async () => {
+    const { service, processor, invoices } = setup({ invoices: [inv({ stripeInvoiceId: 'in_123', status: 'unpaid' })] });
+    await service.retryPayment('t1', 'u1', undefined, 'inv-a');
+    expect(processor.payInvoice).toHaveBeenCalledWith('in_123', 'pm_a');
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+    expect(invoices[0]).toMatchObject({ status: 'paid', amountPaid: 5000, stripeInvoiceId: 'in_123' });
+  });
+
+  it('a card payment that lands after another route settled the invoice raises a critical alert', async () => {
+    const { service, prisma, alerts } = setup({ invoices: [inv()] });
+    prisma.invoice.updateMany.mockResolvedValueOnce({ count: 0 });
+    await service.retryPayment('t1', 'u1', undefined, 'inv-a');
+    expect(alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ severity: 'critical', kind: 'billing_double_paid:inv-a' }));
+  });
+});
+
+describe('"Pay now" without an invoice id', () => {
+  it('nothing owed: refused, nothing charged, the period does not move', async () => {
+    const { service, processor, sub, invoices } = setup();
+    await expect(service.retryPayment('t1', 'u1')).rejects.toMatchObject({ response: { code: 'nothing_owed' } });
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+    expect(sub.currentPeriodStart).toEqual(new Date('2026-11-01T00:00:00Z'));
+    expect(invoices).toHaveLength(0);
+  });
+
+  it('nothing owed with a new card passed: refused before the card is touched', async () => {
+    const { service, processor } = setup();
+    processor.retrievePaymentMethod = jest.fn();
+    await expect(service.retryPayment('t1', 'u1', 'pm_new')).rejects.toMatchObject({ response: { code: 'nothing_owed' } });
+    expect(processor.retrievePaymentMethod).not.toHaveBeenCalled();
+  });
+
+  it('pays only the oldest outstanding invoice, its exact outstanding amount', async () => {
+    const { service, processor, invoices } = setup({
+      invoices: [
+        { id: 'inv-new', teamId: 't1', stripeInvoiceId: null, status: 'open', amountDue: 9000, amountPaid: 0, currency: 'usd', createdAt: new Date('2026-12-10') },
+        { id: 'inv-old', teamId: 't1', stripeInvoiceId: null, status: 'unpaid', amountDue: 1200, amountPaid: 200, currency: 'usd', createdAt: new Date('2026-12-01') },
+      ],
+    });
+    await service.retryPayment('t1', 'u1');
+    expect(processor.createPaymentIntent).toHaveBeenCalledTimes(1);
+    expect(processor.createPaymentIntent.mock.calls[0][0]).toMatchObject({ amount: 1000, metadata: { invoiceId: 'inv-old' } });
+    expect(invoices.find((i) => i.id === 'inv-old')!.status).toBe('paid');
+    expect(invoices.find((i) => i.id === 'inv-new')!.status).toBe('open');
+  });
+
+  it('a processor subscription past due with no invoice row: refused, no plan-price charge', async () => {
+    const { service, processor } = setup({ sub: { status: 'PAST_DUE', stripeSubscriptionId: 'sub_x', firstFailureAt: new Date() } });
+    await expect(service.retryPayment('t1', 'u1')).rejects.toMatchObject({ response: { code: 'nothing_owed' } });
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+  });
+
+  it('a paid failed renewal cannot be charged again by a second call', async () => {
+    const { service, processor } = setup({ sub: { status: 'PAST_DUE', firstFailureAt: new Date() } });
+    await service.retryPayment('t1', 'u1');
+    await expect(service.retryPayment('t1', 'u1')).rejects.toMatchObject({ response: { code: 'nothing_owed' } });
+    expect(processor.createPaymentIntent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('plan change for a team billed by a processor subscription', () => {
+  it('an upgrade is refused before any charge or invoice, like a downgrade', async () => {
+    const { service, processor, prisma, sub } = setup({ sub: { stripeSubscriptionId: 'sub_x' } });
+    await expect(service.changePlan('t1', 'u1', 'business')).rejects.toMatchObject({
+      response: { code: 'processor_subscription', message: expect.stringContaining('contact support to move to Business') },
+    });
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+    expect(prisma.invoice.create).not.toHaveBeenCalled();
+    expect(sub.planId).toBe('pl-pro');
+  });
+
+  it('a downgrade is still refused, and the upgrade preview says so before the customer confirms', async () => {
+    const { service, processor } = setup({ plan: 'business', sub: { stripeSubscriptionId: 'sub_x' } });
+    await expect(service.changePlan('t1', 'u1', 'pro')).rejects.toMatchObject({ response: { code: 'processor_subscription' } });
+    const up = setup({ sub: { stripeSubscriptionId: 'sub_x' } });
+    await expect(up.service.previewPlanChange('t1', 'u1', 'business')).rejects.toMatchObject({ response: { code: 'processor_subscription' } });
+    expect(processor.createPaymentIntent).not.toHaveBeenCalled();
+  });
+
+  it('a prepaid team still upgrades as before', async () => {
+    const { service, sub } = setup();
+    await service.changePlan('t1', 'u1', 'business');
+    expect(sub.planId).toBe('pl-biz');
   });
 });

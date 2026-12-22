@@ -4258,10 +4258,11 @@ export const api = {
         body: JSON.stringify({ teamId, planName }),
       });
     },
-    retryPayment(teamId: string, paymentMethodId?: string) {
+    /** Pays the invoice `invoiceId`; without one, the oldest outstanding invoice or the failed renewal/upgrade. */
+    retryPayment(teamId: string, paymentMethodId?: string, invoiceId?: string) {
       return request<{ message: string; success: boolean }>('/billing/retry-payment', {
         method: 'POST',
-        body: JSON.stringify({ teamId, paymentMethodId }),
+        body: JSON.stringify({ teamId, paymentMethodId, invoiceId }),
       });
     },
     paypalConfig() {
