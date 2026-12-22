@@ -199,7 +199,7 @@ jobs:
           npm ci
           npx prisma generate
           npx prisma migrate deploy
-          npx jest src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/edge-functions/function-triggers.pg.spec.ts src/modules/edge-functions/function-outbox-bounds.pg.spec.ts src/modules/edge-functions/functions-stage18.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts --no-coverage --forceExit
+          npx jest src/prisma/secret-storage.pg.spec.ts src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/edge-functions/function-triggers.pg.spec.ts src/modules/edge-functions/function-outbox-bounds.pg.spec.ts src/modules/edge-functions/functions-stage18.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts --no-coverage --forceExit
 
   typecheck-admin-ui:
     name: Admin UI — typecheck
