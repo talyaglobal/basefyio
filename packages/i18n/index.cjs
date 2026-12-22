@@ -64,19 +64,30 @@ function enabledLocales(surface, env, options) {
 
 // ---------- negotiation ----------
 
+/** A tag as its language and the subtags that describe it, lower-cased. */
+function splitTag(tag) {
+  const parts = tag.trim().toLowerCase().replace(/_/g, '-').split('-');
+  // Only the subtags before an extension or private-use singleton (-u-, -x-) describe the language.
+  const end = parts.findIndex((p, i) => i > 0 && p.length === 1);
+  return { parts, language: parts[0], subtags: parts.slice(1, end === -1 ? undefined : end) };
+}
+
+/** zh-Hant in any form, and zh-TW, zh-HK, zh-MO unless they name the Simplified script. */
+function isTraditionalChinese(tag) {
+  const { language, subtags } = splitTag(tag);
+  if (subtags.includes('hant')) return true;
+  return language === 'zh' && !subtags.includes('hans') && subtags.some((s) => ['tw', 'hk', 'mo'].includes(s));
+}
+
 /**
  * The registry code a BCP-47 tag stands for, or undefined. Traditional Chinese (zh-TW, zh-HK,
  * zh-MO, zh-Hant) is a different written language and never becomes zh-Hans.
  */
 function matchLocale(tag) {
   if (typeof tag !== 'string') return undefined;
-  const parts = tag.trim().toLowerCase().replace(/_/g, '-').split('-');
+  const { parts, language, subtags } = splitTag(tag);
   const exact = getLocale(parts.join('-'));
   if (exact) return exact.code;
-  const language = parts[0];
-  // Only the subtags before an extension or private-use singleton (-u-, -x-) describe the language.
-  const end = parts.findIndex((p, i) => i > 0 && p.length === 1);
-  const subtags = parts.slice(1, end === -1 ? undefined : end);
   if (language === 'zh' || language === 'cmn') {
     if (subtags.includes('hans')) return 'zh-Hans';
     if (subtags.some((s) => ['hant', 'tw', 'hk', 'mo', 'yue'].includes(s))) return undefined;
@@ -105,6 +116,8 @@ function parseAcceptLanguage(header) {
 /**
  * The language of one request, in the fixed order: URL prefix, cookie, signed-in user,
  * Accept-Language, English. Only an enabled language can win; anything else falls through.
+ * In Accept-Language, a bare "zh" after a Traditional Chinese tag is skipped: it is that browser's
+ * generic fallback, not a request for Simplified Chinese.
  * `source: 'default'` is the only result the client-side time zone fallback may replace.
  */
 function negotiate(input) {
@@ -120,7 +133,10 @@ function negotiate(input) {
   const fromUser = getLocale(userLocale)?.code;
   if (on(fromUser)) return { locale: fromUser, source: 'user' };
 
+  let traditionalSeen = false;
   for (const { tag } of parseAcceptLanguage(acceptLanguage)) {
+    if (isTraditionalChinese(tag)) traditionalSeen = true;
+    else if (traditionalSeen && tag.toLowerCase() === 'zh') continue;
     const code = matchLocale(tag);
     if (on(code)) return { locale: code, source: 'accept-language' };
   }

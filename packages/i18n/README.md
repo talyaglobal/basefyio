@@ -13,7 +13,7 @@ Plain CommonJS, JSON and hand-written `.d.ts` files, like `packages/ui`: no depe
 
 ## Choosing a language
 
-`negotiate({ prefix, cookie, userLocale, acceptLanguage, enabled })` answers `{ locale, source }`. The order is URL prefix, cookie, signed-in user, `Accept-Language`, English. Only enabled languages can win. Traditional Chinese never becomes Simplified Chinese.
+`negotiate({ prefix, cookie, userLocale, acceptLanguage, enabled })` answers `{ locale, source }`. The order is URL prefix, cookie, signed-in user, `Accept-Language`, English. Only enabled languages can win. Traditional Chinese never becomes Simplified Chinese: browsers in Taiwan and Hong Kong send `zh-TW,zh;q=0.9,…`, so once a Traditional tag (`zh-TW`, `zh-HK`, `zh-MO`, any `Hant`) has been seen, a later bare `zh` is skipped. Explicit Simplified tags (`zh-CN`, `zh-SG`, any `Hans`) still match, and a bare `zh` with no Traditional tag before it is `zh-Hans`.
 
 When `source` is `default` the browser may still use its time zone: `localeForTimeZone(zone, enabled)`. A country is mapped only where one of our languages clearly dominates its software. Multilingual and English-first markets stay English on purpose (India, Canada, Switzerland, Belgium, Luxembourg, Singapore, Taiwan, Hong Kong, the Emirates, Qatar, Lebanon, the Maghreb, Cameroon, Ukraine, Kazakhstan). Edit `data/country-locale.json`, then run `npm run build:zones`.
 

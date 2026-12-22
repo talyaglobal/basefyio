@@ -81,10 +81,28 @@ test('negotiate: a language that is off falls through at every step', () => {
   assert.deepEqual(negotiate({ prefix: 'tr', cookie: 'de', userLocale: 'fr', acceptLanguage: 'ja,es;q=0.4', enabled }), { locale: 'es', source: 'accept-language' });
   assert.deepEqual(negotiate({ acceptLanguage: 'tr,en;q=0.5', enabled }), { locale: 'en', source: 'accept-language' });
   assert.deepEqual(negotiate({ acceptLanguage: 'tr', enabled }), { locale: 'en', source: 'default' });
-  assert.deepEqual(negotiate({ acceptLanguage: 'zh-TW,zh;q=0.8', enabled: ALL }), { locale: 'zh-Hans', source: 'accept-language' });
   assert.deepEqual(negotiate({ acceptLanguage: 'zh-TW,en;q=0.8', enabled: ALL }), { locale: 'en', source: 'accept-language' });
   assert.deepEqual(negotiate({ cookie: 'en', acceptLanguage: 'tr', enabled: ALL }), { locale: 'en', source: 'cookie' });
   assert.deepEqual(negotiate({ cookie: 'en-XA', enabled: ALL }), { locale: 'en', source: 'default' });
+});
+
+test('negotiate: Traditional Chinese does not fall into Simplified through the bare zh fallback', () => {
+  const cases = [
+    ['zh-TW', 'en', 'default'],
+    ['zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7', 'en', 'accept-language'],
+    ['zh-HK,zh;q=0.9', 'en', 'default'],
+    ['zh-Hant-TW,zh;q=0.8', 'en', 'default'],
+    ['zh-MO,ZH;q=0.9', 'en', 'default'],
+    ['zh,en;q=0.8', 'zh-Hans', 'accept-language'],
+    ['zh-CN,zh;q=0.9,en;q=0.8', 'zh-Hans', 'accept-language'],
+    ['zh-TW,zh-CN;q=0.9,en;q=0.5', 'zh-Hans', 'accept-language'],
+    ['zh-TW,zh-SG;q=0.9', 'zh-Hans', 'accept-language'],
+    ['zh-Hans-HK,zh;q=0.9', 'zh-Hans', 'accept-language'],
+    ['zh,zh-TW;q=0.9', 'zh-Hans', 'accept-language'],
+  ];
+  for (const [acceptLanguage, locale, source] of cases) {
+    assert.deepEqual(negotiate({ acceptLanguage, enabled: ALL }), { locale, source }, acceptLanguage);
+  }
 });
 
 test('zones to countries, with the names browsers still report', () => {
