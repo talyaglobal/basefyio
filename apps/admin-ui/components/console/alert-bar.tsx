@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Check, ChevronDown } from 'lucide-react';
+import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { friendlyError } from '@/lib/network-error';
+import { alertBarHeadline, alertBarSeverity } from '@/lib/console-alert-tone';
 import type { ConsoleAlertFeed } from '@/lib/console-alert-types';
 import { timeAgo } from '@/components/console/format';
 import { AlertProjectLinks } from '@/components/console/alert-project-links';
@@ -50,8 +53,10 @@ export function ConsoleAlertBar() {
       if (id === 'all') await api.console.acknowledgeAllAlerts();
       else await api.console.acknowledgeAlert(id);
       load();
-    } catch {
-      // Left in place; the next poll shows whatever the server holds.
+    } catch (err) {
+      // Left in place (the next poll shows whatever the server holds), but say so: a silent
+      // failure looks like a dead button.
+      toast.error(`Could not acknowledge: ${friendlyError(err, 'please try again')}`);
     } finally {
       setBusy(null);
     }
@@ -62,26 +67,38 @@ export function ConsoleAlertBar() {
   const count = alerts.length + conditions.length;
   if (count === 0) return null;
 
-  const headline = conditions[0]?.title ?? alerts[0]?.title;
-  const headlineAt = conditions.length === 0 ? alerts[0]?.occurredAt : null;
+  const critical = alertBarSeverity({ alerts, conditions }) === 'critical';
+  const top = alertBarHeadline(conditions, alerts);
+  const headline = top?.item.title;
+  const headlineAt = top?.kind === 'alert' ? top.item.occurredAt : null;
 
   return (
     <>
       <div className="fixed left-60 right-0 top-0 z-20">
-        <div className="flex h-11 items-center gap-3 bg-red-600 px-6 text-sm text-white shadow-md">
+        <div
+          className={cn(
+            'flex h-11 items-center gap-3 px-6 text-sm text-white shadow-md',
+            critical ? 'bg-red-600' : 'bg-amber-700',
+          )}
+        >
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-red-700">
+          <span
+            className={cn(
+              'shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-bold',
+              critical ? 'text-red-700' : 'text-amber-800',
+            )}
+          >
             {count} {count === 1 ? 'alert' : 'alerts'}
           </span>
           <span className="min-w-0 flex-1 truncate font-medium">
             {headline}
-            {headlineAt && <span className="ml-2 font-normal text-red-100">{timeAgo(headlineAt)}</span>}
+            {headlineAt && <span className={cn('ml-2 font-normal', critical ? 'text-red-100' : 'text-amber-100')}>{timeAgo(headlineAt)}</span>}
           </span>
           {alerts.length > 1 && (
             <button
               onClick={() => acknowledge('all')}
               disabled={busy !== null}
-              className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-red-50 hover:bg-white/15 disabled:opacity-60"
+              className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-white hover:bg-white/15 disabled:opacity-60"
             >
               Acknowledge all
             </button>
@@ -96,7 +113,12 @@ export function ConsoleAlertBar() {
         </div>
 
         {open && (
-          <div className="max-h-[70vh] overflow-y-auto border-b border-red-200 bg-background shadow-lg dark:border-red-900">
+          <div
+            className={cn(
+              'max-h-[70vh] overflow-y-auto border-b bg-background shadow-lg',
+              critical ? 'border-red-200 dark:border-red-900' : 'border-amber-200 dark:border-amber-900',
+            )}
+          >
             <ul className="divide-y">
               {conditions.map((c) => (
                 <li key={c.key} className="flex gap-3 px-6 py-3">
