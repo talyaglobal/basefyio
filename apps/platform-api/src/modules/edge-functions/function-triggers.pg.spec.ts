@@ -201,8 +201,11 @@ d('Stage 16 outbox and delivery queue on Postgres', () => {
     const first = (mine(ca)[0] ? ca : cb).find((e) => ids.includes(e.id))!;
     expect(first.attempts).toBe(1);
     // The lease runs out (process died): another process claims it again, attempt 2.
-    const later = new Date(now.getTime() + 200_000);
-    const again = (await b.claim(10, [], later)).find((e) => e.id === first.id);
+    // A claim takes 2 per project, so the waiting events may come first: claim until it is its turn.
+    let again: Awaited<ReturnType<typeof b.claim>>[number] | undefined;
+    for (let round = 1; round <= 6 && !again; round++) {
+      again = (await b.claim(10, [], new Date(now.getTime() + round * 200_000))).find((e) => e.id === first.id);
+    }
     expect(again?.attempts).toBe(2);
     // The first owner's late result is not written.
     const owner1 = mine(ca)[0] ? a : b;
