@@ -96,3 +96,43 @@ It compares structure and wording rules, not meaning. The ICU parser is our own 
 ## Pseudo-locale
 
 `node scripts/i18n/pseudo.mjs` writes `messages/en-XA/` (ignored by git): accented letters, about 35% longer, in brackets. Text without brackets on screen was never moved into a catalog. Text with a missing closing bracket is cut off.
+
+## Dashboard
+
+`apps/admin-ui` uses `next-intl` without language URLs. `lib/i18n/request-locale.ts` picks the language of a request (cookie, `Accept-Language`, time zone hint) from the list of its surface: `I18N_CONSOLE_LOCALES` for the operator console (`admin.<domain>`, or `/console` on a single host), `I18N_APP_LOCALES` for the rest. The lists are read at run time. With neither set there is only English and no language menu.
+
+### Adding a string
+
+1. Put the English text in `apps/admin-ui/messages/en/<namespace>.json`. A new namespace also needs an entry in `lib/i18n/messages.ts`.
+2. Read it with `const t = useTranslations('common.language')` and `t('label')`. Keys are typed: an unknown one does not compile.
+
+```json
+{ "invites": "{count, plural, one {# invite} other {# invites}}" }
+```
+
+- Plurals are ICU plurals, never `n === 1 ? … : …`: other languages have more than two forms.
+- One message is one whole sentence. Do not join fragments; use arguments and `t.rich` for links inside a sentence.
+- A missing translation shows the English text. Production never shows a raw key and never throws.
+
+### Dates and numbers
+
+- `lib/format.ts` follows the interface language in the browser, outside React too. On a server it always prints English, because one process renders many visitors at once. Text that is part of the server's HTML takes `useFormatter()` instead.
+- The server and the first client render use UTC. The provider switches to the browser's time zone right after hydration, so there is no mismatch.
+- There is no global `now`: it would freeze "5 minutes ago" in an open tab. Pass one: `format.relativeTime(date, useNow({ updateInterval: 60_000 }))`.
+
+### Running it locally
+
+```
+cd apps/admin-ui
+npm run i18n:pseudo
+I18N_APP_LOCALES=en,tr,ar,en-XA npm run dev
+```
+
+Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-locale works under `next dev` only; a production server drops it from the lists. Choose it in the language menu.
+
+### Rules
+
+- **Nonce**: an inline script needs the request's CSP nonce (`NONCE_HEADER`), or the browser blocks it.
+- **Hint cookie**: the server never deletes or expires `bf_tz_locale`; it is the loop guard of the time zone script. `bf_locale` holds explicit choices only, so a detected language is never written to it or to the profile.
+- **Font constants**: `Inter`, `Manrope` and `SourceCodePro` in `app/layout.tsx` keep their names, and `.bf-scope` stays on `<html>` (`packages/ui/scripts/check-fonts.mjs`).
+- **Native names**: language names come from the registry (`nativeName()` in `lib/i18n/use-language.ts`), never from a literal, and the list is rendered only while its menu is open. A name on screen downloads the font of its script.
