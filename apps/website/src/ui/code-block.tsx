@@ -8,7 +8,7 @@ export const LANGUAGE_NAME: Record<CodeLanguage, string> = {
   typescript: "TypeScript",
   tsx: "TSX",
   javascript: "JavaScript",
-  bash: "bash",
+  bash: "Terminal",
   json: "JSON",
   http: "HTTP",
   python: "Python",
@@ -38,6 +38,8 @@ export interface CodeBlockProps {
    * them (CodeWindow): the code then sits on its parent's ground.
    */
   frame?: boolean;
+  /** Analytics event sent when the copy button is used. */
+  copyEvent?: { name: string; params?: Record<string, string> };
   className?: string;
 }
 
@@ -57,6 +59,7 @@ export async function CodeBlock({
   highlightLines,
   ground = "subtle",
   frame = true,
+  copyEvent,
   className,
 }: CodeBlockProps) {
   const lines = await highlight(code, lang);
@@ -75,7 +78,7 @@ export async function CodeBlock({
       {bare ? null : (
         <div className="flex h-9 items-center justify-between gap-3 border-b border-border pl-4 pr-1.5">
           <span className="min-w-0 truncate text-body-sm font-medium text-muted-foreground">{label}</span>
-          {copy ? <CopyButton text={code.replace(/\n+$/, "")} subject={LANGUAGE_NAME[lang]} /> : null}
+          {copy ? <CopyButton text={code.replace(/\n+$/, "")} subject={LANGUAGE_NAME[lang]} event={copyEvent} /> : null}
         </div>
       )}
       {/* Focusable so a keyboard can scroll long lines; a named group, since a bare pre cannot carry a

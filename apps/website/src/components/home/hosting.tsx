@@ -62,7 +62,17 @@ export function Hosting({ status, npm }: HostingProps) {
         </>
       ),
     },
-    { name: "Python, Go, Dart, Swift, Kotlin", pkg: null, where: <>In the repository, not published to a registry yet.</> },
+    {
+      name: "Dart / Flutter",
+      pkg: "basefyio",
+      where: <Link href="https://pub.dev/packages/basefyio">pub.dev</Link>,
+    },
+    {
+      name: "Kotlin",
+      pkg: "com.basefyio:basefyio-kotlin",
+      where: <Link href="https://central.sonatype.com/artifact/com.basefyio/basefyio-kotlin">Maven Central</Link>,
+    },
+    { name: "Python, Go, Swift", pkg: null, where: <>In the repository, not published to a registry yet.</> },
   ];
 
   return (

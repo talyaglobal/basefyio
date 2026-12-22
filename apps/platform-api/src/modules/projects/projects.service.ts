@@ -1580,16 +1580,16 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
   }
 
-  async findAll(teamId: string, userId: string) {
+  async findAll(teamId: string, userId: string, opts: { sizes?: boolean } = {}) {
     await this.assertTeamMember(teamId, userId);
-    return this.listProjects([teamId], false);
+    return this.listProjects([teamId], false, opts.sizes !== false);
   }
 
   /**
    * Every project of every team the user belongs to, in one query and one size lookup (the "All Teams"
    * view used to ask for each team in turn). Each row carries its `teamId` and `teamName`.
    */
-  async findAllForUser(userId: string) {
+  async findAllForUser(userId: string, opts: { sizes?: boolean } = {}) {
     const memberships = await this.prisma.teamMember.findMany({
       where: { userId },
       select: { teamId: true },
@@ -1598,10 +1598,15 @@ export class ProjectsService implements OnApplicationBootstrap {
     return this.listProjects(
       memberships.map((m) => m.teamId),
       true,
+      opts.sizes !== false,
     );
   }
 
-  private async listProjects(teamIds: string[], withTeam: boolean) {
+  /**
+   * `withSizes` false skips the size lookup and leaves `projectSizeBytes` out of every row:
+   * pg_database_size reads the files of each database, so its cost grows with the project count.
+   */
+  private async listProjects(teamIds: string[], withTeam: boolean, withSizes: boolean) {
     const projects = await this.prisma.project.findMany({
       // Deactivated projects are hidden from the main list; they live in their
       // own "Deactivated" view (like trash) until reactivated or auto-purged.
@@ -1664,12 +1669,15 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     let dbSizeByName = new Map<string, number>();
     const dbNames = Array.from(new Set(projects.map((project) => project.dbName)));
-    if (dbNames.length > 0) {
+    if (withSizes && dbNames.length > 0) {
+      const startedAt = Date.now();
       try {
         dbSizeByName = await this.dbSizes.get(dbNames);
       } catch (err: any) {
         this.logger.warn(`Failed to resolve project DB sizes: ${err.message}`);
       }
+      const tookMs = Date.now() - startedAt;
+      if (tookMs >= 1000) this.logger.warn(`Project DB sizes: ${dbNames.length} database(s) measured in ${tookMs}ms`);
     }
 
     return projects.map(({ createdBy, dbName, ...project }) => {
@@ -1679,7 +1687,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         ...(withTeam ? { teamName: team?.name ?? null } : {}),
         createdBy,
         createdByName: createdBy ? creatorById.get(createdBy) ?? null : null,
-        projectSizeBytes: dbSizeByName.get(dbName) ?? null,
+        ...(withSizes ? { projectSizeBytes: dbSizeByName.get(dbName) ?? null } : {}),
       };
     });
   }

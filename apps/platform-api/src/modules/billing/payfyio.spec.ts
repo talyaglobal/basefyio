@@ -242,7 +242,7 @@ function world(o: WorldOpts = {}) {
     listPayments: jest.fn(async () => o.payments ?? []),
     createSessionToken: jest.fn(async () => ({ sessionToken: 'st_1' })),
   };
-  const alerts: any = { raise: jest.fn(async () => undefined) };
+  const alerts: any = { raise: jest.fn(async () => undefined), resolve: jest.fn(async () => undefined) };
   const quickbooks: any = { recordSale: jest.fn(async () => undefined) };
   const realtime: any = { publish: jest.fn(async () => undefined) };
   const service = new BillingService(prisma, stripe, realtime, redis, {} as any, quickbooks, {} as any, undefined, payfyio, alerts) as any;
@@ -577,6 +577,23 @@ describe('card paths and an open Payfyio checkout', () => {
     expect(w.charges).toEqual([2000]);
     expect(r).toMatchObject({ succeeded: 1 });
     expect(w.payfyio.listPayments).not.toHaveBeenCalled();
+  });
+
+  it('a renewal that cannot be attempted raises an alert and leaves the subscription as it was', async () => {
+    const w = world();
+    w.stripe.getDefaultPaymentMethod.mockRejectedValueOnce(new Error('No such customer'));
+    await expect(w.service.processRecurringCharges()).resolves.toMatchObject({ failed: 1 });
+    expect(w.charges).toEqual([]);
+    expect(w.state.sub).toMatchObject({ status: 'ACTIVE', retryCount: 0 });
+    expect(w.alerts.raise).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'billing_renewal_not_attempted:sub-1', severity: 'warning' }),
+    );
+  });
+
+  it('a charged renewal closes that alert', async () => {
+    const w = world();
+    await w.service.processRecurringCharges();
+    expect(w.alerts.resolve).toHaveBeenCalledWith('billing_renewal_not_attempted:sub-1');
   });
 
   it('a second checkout does not hide a debt payment still in flight', async () => {

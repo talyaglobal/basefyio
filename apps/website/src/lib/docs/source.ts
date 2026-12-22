@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { PLAN_TABLE_ROWS } from "@/lib/content/plan-facts";
+import { chunkText } from "@/lib/docs-search-engine";
 import { docsUrl } from "@/lib/public-hosts";
 import { docsPageBySlug, DOCS_PAGES, type DocsPage } from "./tree";
 import { fillDocsVars } from "./vars";
@@ -119,8 +120,11 @@ export async function docsSearchRecords(): Promise<DocsSearchRecord[]> {
     const seen = new Map<string, number>();
     let current: DocsSearchRecord = { href: page.href, page: page.heading, group: page.group, title: page.heading, text: "", keywords: page.keywords.join(" ") };
     const flush = () => {
-      current.text = plain(current.text).slice(0, 1200);
-      if (current.text || !current.anchor) records.push(current);
+      // A long section becomes several records, so none of its text is cut off and unsearchable.
+      const text = plain(current.text);
+      chunkText(text).forEach((chunk, i) => {
+        if (chunk || (i === 0 && !current.anchor)) records.push({ ...current, text: chunk, ...(i > 0 ? { keywords: undefined } : {}) });
+      });
     };
     let inFence = false;
     const lines = docsBody(page.slug).split("\n");

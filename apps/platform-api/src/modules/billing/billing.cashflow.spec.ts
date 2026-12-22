@@ -146,7 +146,7 @@ function setup(o: Opts = {}) {
     sendPaymentFailed: jest.fn(async () => ({})),
     sendAccountFrozen: jest.fn(async () => ({})),
   };
-  const alerts: any = { raise: jest.fn(async () => undefined) };
+  const alerts: any = { raise: jest.fn(async () => undefined), resolve: jest.fn(async () => undefined) };
   const quickbooks: any = { recordSale: jest.fn(async () => undefined) };
   const realtime: any = { publish: jest.fn(async () => undefined) };
 

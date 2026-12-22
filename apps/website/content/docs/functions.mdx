@@ -120,7 +120,7 @@ DELETE /api/projects/:projectId/function-secrets/:name
 Reading needs the API token scope `secrets:read`, writing and deleting `secrets:write` (a dashboard session works too). `PUT` takes a map or a list and creates or replaces every secret in one transaction:
 
 ```bash
-curl -X PUT https://api.basefyio.com/api/projects/$PROJECT_ID/function-secrets \
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/function-secrets \
   -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
   -d '{"secrets":{"MAIL_API_KEY":"key-123"}}'
 # or: {"secrets":[{"name":"MAIL_API_KEY","value":"key-123"}]}
@@ -142,7 +142,7 @@ PUT /api/projects/:projectId/functions/egress
 `GET` needs the scope `functions:read` and answers `{ "hosts": [...], "tcp": { "available": false, "ports": [] } }`; the default list is `["*"]`, any public host. `PUT` needs `functions:write` and `secrets:write` and replaces the whole list:
 
 ```bash
-curl -X PUT https://api.basefyio.com/api/projects/$PROJECT_ID/functions/egress \
+curl -X PUT {{API_URL}}/api/projects/$PROJECT_ID/functions/egress \
   -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
   -d '{"hosts":["api.example.com","*.example.org"]}'
 # { "hosts": ["api.example.com", "*.example.org"] }

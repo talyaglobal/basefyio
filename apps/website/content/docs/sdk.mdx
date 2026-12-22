@@ -28,8 +28,8 @@ const bf = createClient()
 // Or pass them explicitly:
 const bf2 = createClient({
   apiUrl: '{{API_URL}}',
-  projectId: 'your-project-id',
-  apiKey: 'your-anon-key',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
 })
 ```
 
@@ -56,9 +56,9 @@ The rest of this page is about the JavaScript / TypeScript client. Other languag
 | TypeScript / JavaScript | `npm install basefyio-js` (npm registry) | Auth, tables, SQL, storage, functions, realtime, passkeys, bot protection |
 | Python | From the repository: `pip install packages/sdk-python`. Not on PyPI yet. | Auth, tables, SQL, storage |
 | Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go` (a Go module in this repository) | Auth, tables, SQL, storage |
-| Dart / Flutter | A git dependency in `pubspec.yaml` (below). Not on pub.dev. | Auth, tables, SQL, storage, functions; every Flutter platform, the web included |
+| Dart / Flutter | `dart pub add basefyio` (or `flutter pub add basefyio`), package [`basefyio` 0.2.0 on pub.dev](https://pub.dev/packages/basefyio). | Auth, tables, SQL, storage, functions; every Flutter platform, the web included |
 | Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | The Swift package at `https://github.com/talyaglobal/basefyio-swift` (a mirror of `packages/sdk-swift`), product `Basefyio`. Add it in Xcode or `Package.swift`; it is not published in a package registry, and versioned tags start with the first release. | Auth, tables, SQL, storage, functions |
-| Kotlin (Android, JVM) | A Gradle source dependency on `packages/sdk-kotlin` (`com.basefyio:basefyio-kotlin`). Not on Maven Central yet. See the [Kotlin client](/docs/kotlin) page. | Auth, tables, SQL, storage, functions |
+| Kotlin (Android, JVM) | `implementation("com.basefyio:basefyio-kotlin:0.1.0")` from Maven Central. See the [Kotlin client](/docs/kotlin) page. | Auth, tables, SQL, storage, functions |
 
 The Python, Go, Dart, Swift and Kotlin clients do not include realtime or passkeys; use the JavaScript client, or the HTTP routes in the [Realtime](/docs/realtime) and [Authentication](/docs/auth) docs, for those. A read returns at most 1000 rows per request, so page with a range or offset.
 
@@ -69,7 +69,7 @@ The first query in each language, against a table named `todos`:
 ```python title="Python"
 # Python
 import basefyio
-bf = basefyio.create_client(url="https://api.basefyio.com", key="<anon key>", project_id="<project id>")
+bf = basefyio.create_client(url="{{API_URL}}", key="<anon-key>", project_id="<project-id>")
 res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
 print(res.data)
 ```
@@ -77,35 +77,30 @@ print(res.data)
 ```go title="Go"
 // Go
 bf, err := basefyio.NewClient(basefyio.Options{
-    URL: "https://api.basefyio.com", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project id>",
+    URL: "{{API_URL}}", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project-id>",
 })
 res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()
 ```
 
 ```dart title="Dart / Flutter"
-# pubspec.yaml (Dart / Flutter)
-dependencies:
-  basefyio:
-    git:
-      url: https://github.com/talyaglobal/basefyio
-      path: packages/sdk-dart
+# Dart / Flutter: dart pub add basefyio  (pubspec.yaml: basefyio: ^0.2.0)
 
 // Dart
-final bf = BasefyioClient(url: 'https://api.basefyio.com', key: '<anon key>', projectId: '<project id>');
+final bf = BasefyioClient(url: '{{API_URL}}', key: '<anon-key>', projectId: '<project-id>');
 final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();
 ```
 
 ```swift title="Swift"
 // Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
 import Basefyio
-let bf = try BasefyioClient(url: "https://api.basefyio.com", key: "<anon key>", projectId: "<project id>")
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>", projectId: "<project-id>")
 let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
 ```
 
 ```kotlin title="Kotlin"
-// Kotlin (settings.gradle.kts: includeBuild("../basefyio/packages/sdk-kotlin"))
+// Kotlin (build.gradle.kts: implementation("com.basefyio:basefyio-kotlin:0.1.0"))
 import com.basefyio.BasefyioClient
-val bf = BasefyioClient(url = "https://api.basefyio.com", key = "<anon key>", projectId = "<project id>")
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>", projectId = "<project-id>")
 val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
 ```
 
@@ -417,7 +412,7 @@ const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
 const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
 // up.signedUrl to hand out, or upload with the token:
 await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
-// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<projectId>/storage/v1),
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<project-id>/storage/v1),
 // which is off by default and enabled per project by a platform administrator. Until then these two
 // calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
 

@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { CreditCard } from 'lucide-react';
 import { parseJwt, getAccessToken, hasSession, setRootMarker, startProactiveRefresh, stopProactiveRefresh } from '@/lib/auth';
 import { api } from '@/lib/api';
+import { resolveDashboardTeam } from '@/lib/dashboard-boot';
 import type { UserInfo, UserProfile, Team, FeatureFlags } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { suspendedRedirect } from '@/lib/suspended-routes';
@@ -175,6 +176,9 @@ export default function DashboardLayout({
     message: string;
     action: string;
   } | null>(null);
+  // Reads the first load already started or finished; each is used once, by the effect that owns it.
+  const subscriptionAhead = useRef<{ teamId: string; promise: ReturnType<typeof api.billing.subscription> } | null>(null);
+  const teamsAlreadyLoaded = useRef(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const frozenRedirectToastShown = useRef(false);
   const pathname = usePathname();
@@ -230,9 +234,6 @@ export default function DashboardLayout({
 
     async function init() {
       setInitError(false);
-      await api.auth.me().catch(() => {});
-
-      if (cancelled) return;
 
       // A failed or slow profile load is retried a few times, never left as a forever spinner
       // on the pages that wait for it (#338). A 401 is refreshed silently inside request().
@@ -256,40 +257,36 @@ export default function DashboardLayout({
             }, PROFILE_RETRY_DELAYS_MS[attempt]);
           });
       };
-      loadProfile(0);
 
       const cachedTeam = Cookies.get('basefyio_active_team');
-      let resolved = false;
-
       if (cachedTeam) {
-        try {
-          const teams = await api.teams.list();
-          if (cancelled) return;
-          if (teams.some((t) => t.id === cachedTeam)) {
-            setActiveTeamId(cachedTeam);
-            resolved = true;
-          } else {
-            // List loaded but the cached team is gone — drop it and re-resolve.
-            Cookies.remove('basefyio_active_team');
-          }
-        } catch {
-          // Backend unreachable — keep the cached cookie and try getActive below.
-        }
+        // The page content waits for the account status, so for a returning visitor that read
+        // starts now instead of after the team list; the effect below picks it up.
+        const promise = api.billing.subscription(cachedTeam);
+        promise.catch(() => {});
+        subscriptionAhead.current = { teamId: cachedTeam, promise };
+        loadProfile(0);
       }
 
-      if (resolved || cancelled) return;
-
       try {
-        const { teamId } = await api.teams.getActive();
-        if (!cancelled) {
-          setActiveTeamId(teamId);
+        const { teamId, teams: list } = await resolveDashboardTeam(api, cachedTeam, () =>
+          Cookies.remove('basefyio_active_team'),
+        );
+        if (cancelled) return;
+        if (list) {
+          setTeams(list);
+          teamsAlreadyLoaded.current = true;
+        } else {
           Cookies.set('basefyio_active_team', teamId, { expires: 365, path: '/' });
         }
+        setActiveTeamId(teamId);
       } catch {
         // Could not determine a team after all attempts → surface a retryable
         // error instead of spinning forever.
         if (!cancelled) setInitError(true);
+        return;
       }
+      if (!cachedTeam) loadProfile(0);
     }
 
     init();
@@ -306,7 +303,10 @@ export default function DashboardLayout({
     if (!activeTeamId) return;
     let isMounted = true;
 
-    api.billing.subscription(activeTeamId).then((sub: any) => {
+    const ahead = subscriptionAhead.current;
+    subscriptionAhead.current = null;
+    const request = ahead?.teamId === activeTeamId ? ahead.promise : api.billing.subscription(activeTeamId);
+    request.then((sub: any) => {
       if (!isMounted) return;
       setBillingData(sub ?? null);
       if (!sub?.plan) setAccountStatusLoaded(true);
@@ -477,7 +477,9 @@ export default function DashboardLayout({
     // Keep the same array reference when the team list is unchanged, so the
     // memoized context value (and every effect that depends on `teams`) does
     // not churn and re-fire on each refetch.
-    api.teams
+    const listed = teamsAlreadyLoaded.current;
+    teamsAlreadyLoaded.current = false;
+    if (!listed) api.teams
       .list()
       .then((next) =>
         setTeams((prev) =>

@@ -2406,12 +2406,22 @@ export class BillingService implements OnModuleInit {
         const result = await this.chargeSubscription(sub.teamId, sub.id, due);
         results.push(result);
         if (result.status === 'success') {
+          await this.alerts?.resolve(`billing_renewal_not_attempted:${sub.id}`);
           succeeded++;
         } else {
           failed++;
         }
       } catch (err: any) {
         this.logger.error(`Failed to process subscription ${sub.id}: ${err.message}`);
+        // No card on file, or a customer the processor does not know: nothing changes on the
+        // subscription, so without an alert the plan stays paid for and unbilled unnoticed.
+        await this.alerts?.raise({
+          kind: `billing_renewal_not_attempted:${sub.id}`,
+          severity: 'warning',
+          title: `A renewal for team ${sub.teamId} could not be charged`,
+          detail: `The plan stays active and nothing was charged: ${err.message}`,
+          metadata: { teamId: sub.teamId, subscriptionId: sub.id },
+        });
         results.push({
           teamId: sub.teamId,
           status: 'failed',

@@ -14,7 +14,7 @@ import {
 } from '@/lib/import-log-storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import { ProjectImportLogCard } from '@/components/project-import-log-card';
 import { ProjectActivityTimeline } from '@/components/project-activity-timeline';
 import { ScrollText } from 'lucide-react';

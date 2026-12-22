@@ -3,16 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import {
-  BarChart,
-  Bar,
-  Cell,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import type { ProjectListItem, TeamMember } from '@/lib/types';
 import { useActiveTeam, useDashboard, useOrgNoun } from './layout';
@@ -21,7 +12,7 @@ import { IconTile, SectionHeader } from '@/components/ui/icon-tile';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/hint';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import {
   ArrowRight,
   Check,
@@ -41,10 +32,16 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { format, startOfMonth, parseISO, isWithinInterval } from 'date-fns';
-import { BRAND_BAR, buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '@/lib/overview-charts';
+import { buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '@/lib/overview-charts';
 import { PageHeader } from '@/components/ui/page-header';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { cn, projectStatusBadgeClass, projectStatusLabel } from '@/lib/utils';
+
+// The chart library is about 100 KB: it loads beside the data, not before the page can start.
+const loadCharts = () => import('@/components/overview-charts');
+const chartSpace = () => <div className="h-[200px]" />;
+const MonthlyProjectsChart = dynamic(() => loadCharts().then((m) => m.MonthlyProjectsChart), { ssr: false, loading: chartSpace });
+const ProjectStatusChart = dynamic(() => loadCharts().then((m) => m.ProjectStatusChart), { ssr: false, loading: chartSpace });
 
 // ── Stat Card ─────────────────────────────────────────────────
 function StatCard({
@@ -84,8 +81,10 @@ export default function DashboardPage() {
   const { activeTeamId, setActiveTeamId, viewTeamId, setViewTeamId, refreshKey, refreshTeams } = useDashboard();
   const { profile, teams } = useDashboard();
 
+  useEffect(() => { void loadCharts().catch(() => {}); }, []);
+
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
-  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
@@ -136,49 +135,56 @@ export default function DashboardPage() {
   const [deactivatedCount, setDeactivatedCount] = useState(0);
   const [deletedCount, setDeletedCount] = useState(0);
 
+  // The scope whose projects are on screen: a reload of the same scope keeps them, another scope starts empty.
+  const shownScope = useRef<string | null>(null);
+
   useEffect(() => {
     if (!teams.length) return;
-    setLoading(true);
-
-    if (viewTeamId === 'all') {
-      // One request for the projects of every team
-      api.projects.listAll()
-        .then((all) => {
-          setProjects(all);
-          // Same scope as the Team page: the active team's members only.
-          return api.teams.listMembers(activeTeamId || teams[0].id).catch(() => [] as TeamMember[]);
-        })
-        .then((m) => setMembers(m))
-        .catch((err) => toast.error(err.message))
-        .finally(() => setLoading(false));
-    } else {
-      Promise.all([
-        api.projects.list(viewTeamId),
-        api.teams.listMembers(viewTeamId),
-      ])
-        .then(([p, m]) => {
-          setProjects(p);
-          setMembers(m);
-        })
-        .catch((err) => {
-          const msg = err?.message || '';
-          if (msg.includes('Not a member') || msg.includes('Forbidden')) {
-            // User's active team is stale — switch to first available team
-            const fallback = teams.find((t) => t.id !== viewTeamId) ?? teams[0];
-            if (fallback) {
-              toast.warning('Switched to a different team — previous team was inaccessible.');
-              setViewTeamId(fallback.id);
-              setActiveTeamId(fallback.id);
-              void api.teams.setActive(fallback.id).catch(() => {});
-            } else {
-              toast.error(msg);
-            }
-          } else {
-            toast.error(msg);
-          }
-        })
-        .finally(() => setLoading(false));
+    let cancelled = false;
+    if (shownScope.current !== viewTeamId) {
+      shownScope.current = null;
+      setLoading(true);
+      setProjects([]);
+      setMembers(null);
     }
+    const all = viewTeamId === 'all';
+
+    const fail = (err: any) => {
+      if (cancelled) return;
+      const msg = err?.message || '';
+      if (!all && (msg.includes('Not a member') || msg.includes('Forbidden'))) {
+        // User's active team is stale — switch to first available team
+        const fallback = teams.find((t) => t.id !== viewTeamId) ?? teams[0];
+        if (fallback && fallback.id !== viewTeamId) {
+          cancelled = true; // the other request of this load fails the same way
+          toast.warning('Switched to a different team — previous team was inaccessible.');
+          setViewTeamId(fallback.id);
+          setActiveTeamId(fallback.id);
+          void api.teams.setActive(fallback.id).catch(() => {});
+          return;
+        }
+      }
+      toast.error(msg);
+    };
+
+    // Side by side, each shown as it arrives: the projects do not wait for the members.
+    (all ? api.projects.listAll({ sizes: false }) : api.projects.list(viewTeamId, { sizes: false }))
+      .then((list) => {
+        if (cancelled) return;
+        setProjects(list);
+        shownScope.current = viewTeamId;
+      })
+      .catch(fail)
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    // "All": same scope as the Team page, the active team's members only.
+    api.teams.listMembers(all ? activeTeamId || teams[0].id : viewTeamId)
+      .then((m) => { if (!cancelled) setMembers(m); })
+      .catch((err) => {
+        if (all) { if (!cancelled) setMembers([]); } else fail(err);
+      });
+
+    return () => { cancelled = true; };
   }, [viewTeamId, activeTeamId, teams, refreshKey]);
 
   // Deactivated + deleted counts for the By Status chart, scoped like the list.
@@ -194,7 +200,7 @@ export default function DashboardPage() {
     if (!teams.length) { setAllTeamsProjects([]); return; }
     let cancelled = false;
     setAllTeamsLoading(true);
-    void api.projects.listAll()
+    void api.projects.listAll({ sizes: false })
       .then((list) => list.filter((p) => p.status === 'ACTIVE').map((p) => ({ ...p, teamId: p.teamId ?? '', teamName: p.teamName ?? '' })))
       .catch(() => [] as (ProjectListItem & { teamId: string; teamName: string })[])
       .then((rows) => {
@@ -253,35 +259,9 @@ export default function DashboardPage() {
   const toggleMonth = (key: string) => setSelectedMonth((cur) => (cur === key ? null : key));
   const totalThisMonth = monthlyData[monthlyData.length - 1].count;
   const totalLastMonth = monthlyData[monthlyData.length - 2].count;
-  const ownerCount = members.filter((m) => m.role === 'OWNER').length;
+  const ownerCount = (members ?? []).filter((m) => m.role === 'OWNER').length;
 
   const statusData = buildStatusData(projects, deactivatedCount, deletedCount);
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        {/* Same height as the real header (title + subtitle + buttons) so the page does not jump when data arrives. */}
-        <div className="flex h-[52px] items-center justify-between" aria-hidden="true">
-          <div className="space-y-2">
-            <div className="h-7 w-32 rounded bg-card" />
-            <div className="h-4 w-56 rounded bg-card" />
-          </div>
-          <div className="h-10 w-40 rounded-md bg-card" />
-        </div>
-        {/* The team selector row of the real page (h-12). */}
-        <div className="h-12 w-48 rounded-md bg-card" aria-hidden="true" />
-        <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 rounded-md border bg-card" />
-          ))}
-        </div>
-        <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2 h-64 rounded-md border bg-card" />
-          <div className="h-64 rounded-md border bg-card" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -440,6 +420,21 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {loading ? (
+        // Only the parts that need the project list; the header, the scope and the search above work already.
+        <div className="space-y-6" role="status" aria-label="Loading projects" data-tour-block>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-[118px] rounded-md border bg-card" />
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="h-[310px] rounded-md border bg-card lg:col-span-2" />
+            <div className="h-[310px] rounded-md border bg-card" />
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Stat Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="overview-stats">
         <StatCard
@@ -459,8 +454,8 @@ export default function DashboardPage() {
         <StatCard
           icon={Users}
           label="Team Members"
-          value={members.length}
-          sub={`${ownerCount} ${ownerCount === 1 ? 'owner' : 'owners'} · active team`}
+          value={members ? members.length : '…'}
+          sub={members ? `${ownerCount} ${ownerCount === 1 ? 'owner' : 'owners'} · active team` : 'active team'}
           href="/dashboard/team"
         />
         <StatCard
@@ -477,39 +472,7 @@ export default function DashboardPage() {
         {/* Monthly bar chart: one cobalt series, 4px top radius, no fill gradient. */}
         <div className="lg:col-span-2 rounded-md border bg-card p-5">
           <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title="Project Creation" description="Last 6 months" />
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart
-              data={monthlyData}
-              margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
-              className="cursor-pointer"
-              // The whole column answers, not only the bar: a short bar has little to aim at.
-              onClick={(state: any) => {
-                const bar = monthlyData[Number(state?.activeIndex)];
-                if (bar) toggleMonth(bar.key);
-              }}
-            >
-              <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} tickLine={false} className="text-muted-foreground" />
-              <YAxis tick={{ fontSize: 12 }} allowDecimals={false} tickLine={false} axisLine={false} className="text-muted-foreground" />
-              <Tooltip
-                contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
-                itemStyle={{ color: 'hsl(var(--foreground))' }}
-                cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
-              />
-              <Bar
-                dataKey="count"
-                name="Projects"
-                fill={BRAND_BAR}
-                radius={[4, 4, 0, 0]}
-                maxBarSize={40}
-              >
-                {monthlyData.map((m) => (
-                  <Cell key={m.key} fill={BRAND_BAR} fillOpacity={selectedMonth && selectedMonth !== m.key ? 0.35 : 1} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <MonthlyProjectsChart data={monthlyData} selectedMonth={selectedMonth} onSelect={toggleMonth} />
           {/* Keyboard and screen-reader route to the same list the bars open. */}
           <div className="sr-only">
             {monthlyData.map((m) => (
@@ -565,38 +528,7 @@ export default function DashboardPage() {
               No projects yet
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart
-                data={statusData}
-                margin={{ top: 4, right: 4, left: -20, bottom: 0 }}
-                className="cursor-pointer"
-                onClick={(state: any) => {
-                  const bar = statusData[Number(state?.activeIndex)];
-                  if (bar) router.push(`/dashboard/projects?${bar.query}`);
-                }}
-              >
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} allowDecimals={false} />
-                <Tooltip
-                  contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: 8 }}
-                  labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 600 }}
-                  itemStyle={{ color: 'hsl(var(--foreground))' }}
-                  cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
-                />
-                <Bar
-                  dataKey="value"
-                  maxBarSize={56}
-                  minPointSize={4}
-                  name="Projects"
-                  radius={[4, 4, 0, 0]}
-                >
-                  {statusData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            <ProjectStatusChart data={statusData} onSelect={(query) => router.push(`/dashboard/projects?${query}`)} />
           )}
           {/* Legend — click to open that status filtered in Projects */}
           <div className="mt-3 flex flex-wrap gap-3">
@@ -676,6 +608,9 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      </>
+      )}
 
       {activeTeamId && (
         <CreateProjectDialog
