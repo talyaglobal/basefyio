@@ -4,6 +4,7 @@ import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { Block, LinkRow, Measure, NextStep, PageHeader, formatLongDate } from "@/components/page/parts";
 import { definedTermSchema, techArticleSchema } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
@@ -59,6 +60,8 @@ export default async function TermPage(props: Params) {
     .map((slug) => getTerm(slug))
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
+  const body = await bodyLanguage(`/learn/${t.slug}`);
+
   return (
     <SiteShell>
       <JsonLd
@@ -81,7 +84,7 @@ export default async function TermPage(props: Params) {
         })}
       />
 
-      <Container as="article" className="py-10 md:py-14">
+      <Container as="article" {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },

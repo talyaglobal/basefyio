@@ -15,6 +15,7 @@ import {
   TableSurface,
 } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { faqSchema, pageArticleSchema } from "@/lib/seo/json-ld";
 import { GEO_PASS_UPDATED } from "@/lib/seo/dates";
 import { PLAN_FACT_LINE } from "@/lib/content/plan-facts";
@@ -62,6 +63,8 @@ export default async function ComparisonPage(props: Params) {
   const updated = c.lastUpdated ?? GEO_PASS_UPDATED;
   const reviewed = c.lastUpdated ?? COMPARISONS_FILE_REVIEWED;
 
+  const body = await bodyLanguage(`/compare/${c.slug}`);
+
   return (
     <SiteShell>
       <JsonLd data={faqSchema(c.faqs)} />
@@ -76,7 +79,7 @@ export default async function ComparisonPage(props: Params) {
         })}
       />
 
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
             { name: "Home", url: `${base}/` },

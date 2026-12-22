@@ -5,7 +5,7 @@ import { localizeAbsoluteUrl, localizeHref } from "./href.ts";
 import { englishFallback, mergeMessages } from "./messages.ts";
 import { localizeSchema } from "./schema.ts";
 import { sitemapLanguages } from "./sitemap.ts";
-import { contentOf, hasTranslation } from "./translations.ts";
+import { contentOf, hasTranslation, type ContentKind } from "./translations.ts";
 
 process.env.NEXT_PUBLIC_SITE_URL = "https://basefyio.com";
 const EN = ["en"];
@@ -65,13 +65,41 @@ test("a page without a translation points at the English one and has no hreflang
   assert.deepEqual(pageAddresses({ url, path: "/blog/x", locale: "de", enabled: MANY, has }), { canonical: url, contentLocale: "en" });
 });
 
-test("long-form pages are recognised by their path", () => {
-  assert.deepEqual(contentOf("/docs"), { kind: "docs", slug: "index" });
-  assert.deepEqual(contentOf("/docs/auth"), { kind: "docs", slug: "auth" });
-  assert.deepEqual(contentOf("/changelog/v5"), { kind: "changelog", slug: "v5" });
-  for (const p of ["/blog", "/changelog", "/pricing", "/learn/x"]) assert.equal(contentOf(p), null);
-  assert.equal(hasTranslation("docs", "auth", "en"), true);
-  assert.equal(hasTranslation("docs", "auth", "tr"), false);
+const ENGLISH_BODIES: Array<[string, ContentKind, string]> = [
+  ["/docs", "docs", "index"],
+  ["/docs/auth", "docs", "auth"],
+  ["/blog/x", "blog", "x"],
+  ["/changelog/v5", "changelog", "v5"],
+  ["/compare/x", "compare", "x"],
+  ["/guides/x", "guides", "x"],
+  ["/guides/best-backend-database-for-startups", "guides", "best-backend-database-for-startups"],
+  ["/learn/x", "learn", "x"],
+  ["/integrations/x", "integrations", "x"],
+  ["/use-cases/x", "use-cases", "x"],
+  ["/careers/x", "careers", "x"],
+  ["/careers/x/apply", "careers", "x"],
+  ["/privacy", "legal", "privacy"],
+  ["/terms", "legal", "terms"],
+  ["/subprocessors", "legal", "subprocessors"],
+  ["/careers/privacy", "legal", "careers-privacy"],
+];
+
+test("pages with an English-only body are recognised by their path", () => {
+  for (const [path, kind, slug] of ENGLISH_BODIES) {
+    assert.deepEqual(contentOf(path), { kind, slug }, path);
+    assert.equal(hasTranslation(kind, slug, "en"), true, path);
+    assert.equal(hasTranslation(kind, slug, "tr"), false, path);
+  }
+  const followCatalogs = ["/", "/pricing", "/about", "/enterprise", "/status", "/blog", "/changelog", "/compare", "/guides", "/learn", "/integrations", "/use-cases", "/careers", "/constructor"];
+  for (const p of followCatalogs) assert.equal(contentOf(p), null, p);
+});
+
+test("an English-only body claims no other language, in the head or in the sitemap", () => {
+  for (const [path] of ENGLISH_BODIES.filter(([p]) => !p.startsWith("/docs"))) {
+    const url = `https://basefyio.com${path}`;
+    assert.deepEqual(pageAddresses({ url, path, locale: "tr", enabled: MANY }), { canonical: url, contentLocale: "en" }, path);
+    assert.deepEqual(sitemapLanguages({ url }, MANY), [{ url }], path);
+  }
 });
 
 test("sitemap: one entry per language, all naming each other; unchanged with English alone", () => {
