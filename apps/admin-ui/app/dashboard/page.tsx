@@ -85,7 +85,7 @@ export default function DashboardPage() {
   const { profile, teams } = useDashboard();
 
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
-  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
@@ -136,49 +136,56 @@ export default function DashboardPage() {
   const [deactivatedCount, setDeactivatedCount] = useState(0);
   const [deletedCount, setDeletedCount] = useState(0);
 
+  // The scope whose projects are on screen: a reload of the same scope keeps them, another scope starts empty.
+  const shownScope = useRef<string | null>(null);
+
   useEffect(() => {
     if (!teams.length) return;
-    setLoading(true);
-
-    if (viewTeamId === 'all') {
-      // One request for the projects of every team
-      api.projects.listAll()
-        .then((all) => {
-          setProjects(all);
-          // Same scope as the Team page: the active team's members only.
-          return api.teams.listMembers(activeTeamId || teams[0].id).catch(() => [] as TeamMember[]);
-        })
-        .then((m) => setMembers(m))
-        .catch((err) => toast.error(err.message))
-        .finally(() => setLoading(false));
-    } else {
-      Promise.all([
-        api.projects.list(viewTeamId),
-        api.teams.listMembers(viewTeamId),
-      ])
-        .then(([p, m]) => {
-          setProjects(p);
-          setMembers(m);
-        })
-        .catch((err) => {
-          const msg = err?.message || '';
-          if (msg.includes('Not a member') || msg.includes('Forbidden')) {
-            // User's active team is stale — switch to first available team
-            const fallback = teams.find((t) => t.id !== viewTeamId) ?? teams[0];
-            if (fallback) {
-              toast.warning('Switched to a different team — previous team was inaccessible.');
-              setViewTeamId(fallback.id);
-              setActiveTeamId(fallback.id);
-              void api.teams.setActive(fallback.id).catch(() => {});
-            } else {
-              toast.error(msg);
-            }
-          } else {
-            toast.error(msg);
-          }
-        })
-        .finally(() => setLoading(false));
+    let cancelled = false;
+    if (shownScope.current !== viewTeamId) {
+      shownScope.current = null;
+      setLoading(true);
+      setProjects([]);
+      setMembers(null);
     }
+    const all = viewTeamId === 'all';
+
+    const fail = (err: any) => {
+      if (cancelled) return;
+      const msg = err?.message || '';
+      if (!all && (msg.includes('Not a member') || msg.includes('Forbidden'))) {
+        // User's active team is stale — switch to first available team
+        const fallback = teams.find((t) => t.id !== viewTeamId) ?? teams[0];
+        if (fallback && fallback.id !== viewTeamId) {
+          cancelled = true; // the other request of this load fails the same way
+          toast.warning('Switched to a different team — previous team was inaccessible.');
+          setViewTeamId(fallback.id);
+          setActiveTeamId(fallback.id);
+          void api.teams.setActive(fallback.id).catch(() => {});
+          return;
+        }
+      }
+      toast.error(msg);
+    };
+
+    // Side by side, each shown as it arrives: the projects do not wait for the members.
+    (all ? api.projects.listAll({ sizes: false }) : api.projects.list(viewTeamId, { sizes: false }))
+      .then((list) => {
+        if (cancelled) return;
+        setProjects(list);
+        shownScope.current = viewTeamId;
+      })
+      .catch(fail)
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    // "All": same scope as the Team page, the active team's members only.
+    api.teams.listMembers(all ? activeTeamId || teams[0].id : viewTeamId)
+      .then((m) => { if (!cancelled) setMembers(m); })
+      .catch((err) => {
+        if (all) { if (!cancelled) setMembers([]); } else fail(err);
+      });
+
+    return () => { cancelled = true; };
   }, [viewTeamId, activeTeamId, teams, refreshKey]);
 
   // Deactivated + deleted counts for the By Status chart, scoped like the list.
@@ -194,7 +201,7 @@ export default function DashboardPage() {
     if (!teams.length) { setAllTeamsProjects([]); return; }
     let cancelled = false;
     setAllTeamsLoading(true);
-    void api.projects.listAll()
+    void api.projects.listAll({ sizes: false })
       .then((list) => list.filter((p) => p.status === 'ACTIVE').map((p) => ({ ...p, teamId: p.teamId ?? '', teamName: p.teamName ?? '' })))
       .catch(() => [] as (ProjectListItem & { teamId: string; teamName: string })[])
       .then((rows) => {
@@ -253,35 +260,9 @@ export default function DashboardPage() {
   const toggleMonth = (key: string) => setSelectedMonth((cur) => (cur === key ? null : key));
   const totalThisMonth = monthlyData[monthlyData.length - 1].count;
   const totalLastMonth = monthlyData[monthlyData.length - 2].count;
-  const ownerCount = members.filter((m) => m.role === 'OWNER').length;
+  const ownerCount = (members ?? []).filter((m) => m.role === 'OWNER').length;
 
   const statusData = buildStatusData(projects, deactivatedCount, deletedCount);
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        {/* Same height as the real header (title + subtitle + buttons) so the page does not jump when data arrives. */}
-        <div className="flex h-[52px] items-center justify-between" aria-hidden="true">
-          <div className="space-y-2">
-            <div className="h-7 w-32 rounded bg-card" />
-            <div className="h-4 w-56 rounded bg-card" />
-          </div>
-          <div className="h-10 w-40 rounded-md bg-card" />
-        </div>
-        {/* The team selector row of the real page (h-12). */}
-        <div className="h-12 w-48 rounded-md bg-card" aria-hidden="true" />
-        <div className="basefyio-grid-row-hover grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 rounded-md border bg-card" />
-          ))}
-        </div>
-        <div className="basefyio-grid-row-hover grid gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2 h-64 rounded-md border bg-card" />
-          <div className="h-64 rounded-md border bg-card" />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -440,6 +421,21 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {loading ? (
+        // Only the parts that need the project list; the header, the scope and the search above work already.
+        <div className="space-y-6" role="status" aria-label="Loading projects" data-tour-block>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-[118px] animate-pulse rounded-md border bg-muted/40" />
+            ))}
+          </div>
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="h-[310px] animate-pulse rounded-md border bg-muted/40 lg:col-span-2" />
+            <div className="h-[310px] animate-pulse rounded-md border bg-muted/40" />
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Stat Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="overview-stats">
         <StatCard
@@ -459,8 +455,8 @@ export default function DashboardPage() {
         <StatCard
           icon={Users}
           label="Team Members"
-          value={members.length}
-          sub={`${ownerCount} ${ownerCount === 1 ? 'owner' : 'owners'} · active team`}
+          value={members ? members.length : '…'}
+          sub={members ? `${ownerCount} ${ownerCount === 1 ? 'owner' : 'owners'} · active team` : 'active team'}
           href="/dashboard/team"
         />
         <StatCard
@@ -676,6 +672,9 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      </>
+      )}
 
       {activeTeamId && (
         <CreateProjectDialog
