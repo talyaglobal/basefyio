@@ -1,0 +1,212 @@
+[
+ {
+  "id": "BASE-01",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 0,
+  "area": "Baseline",
+  "title": "Every suite runs on the released code (v5.16.0)",
+  "expected": "All green, or each red explained",
+  "status": "passed",
+  "note": "11,830 passed. The only reds were MongoDB specs that cannot connect from macOS; CI passes them on Linux."
+ },
+ {
+  "id": "BASE-02",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 1,
+  "area": "Baseline",
+  "title": "A timing-dependent test is seen, not hidden",
+  "expected": "Second try passes and the run lists it as flaky",
+  "status": "passed",
+  "note": "The Keycloak stall test failed once under load and passed 3 of 3 alone."
+ },
+ {
+  "id": "BASE-03",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 2,
+  "area": "Baseline",
+  "title": "Specs that need a real PostgreSQL run locally",
+  "expected": "Throwaway server, nothing shared",
+  "status": "passed",
+  "note": "39 Functions and realtime specs that used to be skipped locally are green."
+ },
+ {
+  "id": "BASE-04",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 3,
+  "area": "Console",
+  "title": "Tests page: planned checks, runs, failures",
+  "expected": "Root only, read only",
+  "status": "planned",
+  "note": "Built; on this page once released."
+ },
+ {
+  "id": "SEC-01",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 0,
+  "area": "Access",
+  "title": "No API route without an access decision",
+  "expected": "A new unguarded route fails CI",
+  "status": "passed",
+  "note": "864 routes checked. The routes without a guard are public by design or check a token, signature or signed state."
+ },
+ {
+  "id": "SEC-02",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 1,
+  "area": "Access",
+  "title": "A route that names a project or team receives its caller",
+  "expected": "No route ignores who is asking",
+  "status": "passed",
+  "note": "None found."
+ },
+ {
+  "id": "SEC-03",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 2,
+  "area": "Access",
+  "title": "The public anon key cannot reach dashboard routes",
+  "expected": "Only SQL execute, under row-level security",
+  "status": "passed",
+  "note": "141 routes checked."
+ },
+ {
+  "id": "SEC-04",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 3,
+  "area": "Access",
+  "title": "The root guard trusts the database role, not the token",
+  "expected": "A claimed ROOT role is refused",
+  "status": "passed",
+  "note": "The guard had no spec of its own; now 4 cases."
+ },
+ {
+  "id": "SEC-05",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 4,
+  "area": "Limits",
+  "title": "Flow schedules have a length limit",
+  "expected": "Long expressions get a 400",
+  "status": "planned",
+  "note": "Fix written with a regression test; waiting for release."
+ },
+ {
+  "id": "SEC-06",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 5,
+  "area": "Dependencies",
+  "title": "Packages that read customer files have no known advisory",
+  "expected": "Spreadsheet and CSV readers updated",
+  "status": "running",
+  "note": "Update in progress; Excel date tests decide."
+ },
+ {
+  "id": "SEC-07",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 6,
+  "area": "Usage",
+  "title": "Usage is charged only for the exact API key",
+  "expected": "A key that merely starts the same is not charged",
+  "status": "passed",
+  "note": "Failing test first, then the fix."
+ },
+ {
+  "id": "SEC-08",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 7,
+  "area": "Dependencies",
+  "title": "The API image installs the locked versions",
+  "expected": "Image and CI run the same packages",
+  "status": "planned",
+  "note": "The image resolved versions at build time; change written, image build still to be checked."
+ },
+ {
+  "id": "FN-01",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 0,
+  "area": "Functions",
+  "title": "Runtime, router and gateway suites",
+  "expected": "All green",
+  "status": "passed",
+  "note": "65 runtime, 91 router and 591 gateway tests."
+ },
+ {
+  "id": "FN-02",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 1,
+  "area": "Functions",
+  "title": "Triggers, schedules and history on a real PostgreSQL",
+  "expected": "All green",
+  "status": "passed",
+  "note": "19 of 19."
+ },
+ {
+  "id": "FN-03",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 2,
+  "area": "Functions",
+  "title": "Acceptance suite against production, safe mode",
+  "expected": "No red",
+  "status": "failed",
+  "note": "153 passed, 3 red, 10 skipped of 166. The reds are FN-04 and the two streaming checks in FN-06."
+ },
+ {
+  "id": "FN-04",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 3,
+  "area": "Functions",
+  "title": "Delivered events stay in the history after a trigger is removed",
+  "expected": "History kept",
+  "status": "running",
+  "note": "Red in the acceptance suite: the check looked for a row number the suite no longer writes. Test corrected; rerun pending."
+ },
+ {
+  "id": "FN-05",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 4,
+  "area": "Functions",
+  "title": "CI runs the trigger, outbox and stage 18 specs",
+  "expected": "They run when Functions code changes",
+  "status": "planned",
+  "note": "Added to the workflow; first CI run pending."
+ },
+ {
+  "id": "UI-01",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 0,
+  "area": "Dashboard",
+  "title": "Sign-in, projects, tables, SQL, storage, auth and backups open on production",
+  "expected": "No error page",
+  "status": "running",
+  "note": "Read-only browser run with the test account."
+ },
+ {
+  "id": "PERF-01",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 1,
+  "area": "Performance",
+  "title": "The project list does not open a database connection every time",
+  "expected": "Sizes reused for one minute",
+  "status": "planned",
+  "note": "Written with 4 specs; waiting for release."
+ },
+ {
+  "id": "PERF-02",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 2,
+  "area": "Performance",
+  "title": "Project, membership and invoice lookups use an index",
+  "expected": "No full table scan",
+  "status": "planned",
+  "note": "Migration adds the indexes; it changes no data."
+ },
+ {
+  "id": "FN-06",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 5,
+  "area": "Functions",
+  "title": "Streamed responses arrive piece by piece",
+  "expected": "First piece at once, no gap over 1.5 s",
+  "status": "running",
+  "note": "Two checks were red once: a gap of about 3.5 s. Being repeated to tell a slow connection from a real delay."
+ }
+]

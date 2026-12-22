@@ -1,4 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface TestSuiteResult {
@@ -43,12 +45,34 @@ export function readSuites(value: unknown): TestSuiteResult[] {
 }
 
 /**
- * The root console's Tests page. Like the technical docs, the rows are written by the operator's sync script straight
- * into test_runs and test_cases and only read here: no route can add or change a result.
+ * The root console's Tests page. The runs and planned checks recorded in test-lab-data/ travel with the release and
+ * are stored at start-up; no route can add or change a result.
  */
 @Injectable()
-export class TestLabService {
+export class TestLabService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(TestLabService.name);
+
   constructor(private readonly prisma: PrismaService) {}
+
+  /** Never delays or fails the start: the page then shows what was stored before. */
+  onApplicationBootstrap(): void {
+    void this.storeRecorded().catch((err) => this.logger.warn(`Recorded test results not stored: ${err?.message ?? err}`));
+  }
+
+  async storeRecorded(dir = join(__dirname, 'test-lab-data')): Promise<void> {
+    const read = (file: string) => JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    // A run never changes once recorded, so replicas starting together cannot store it twice.
+    await this.prisma.testRun.createMany({ data: read('runs.json'), skipDuplicates: true });
+    const cases: { id: string }[] = read('cases.json');
+    await this.prisma.testCase.createMany({ data: cases as any, skipDuplicates: true });
+    for (const { id, ...rest } of cases as any[]) {
+      // Only a row that differs is written, so updatedAt keeps saying when a check last moved.
+      await this.prisma.testCase.updateMany({
+        where: { id, NOT: { status: rest.status, note: rest.note, title: rest.title, expected: rest.expected, sprint: rest.sprint, sortOrder: rest.sortOrder } },
+        data: { ...rest, updatedAt: new Date() },
+      });
+    }
+  }
 
   async overview() {
     const [runs, cases] = await Promise.all([

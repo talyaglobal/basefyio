@@ -39,6 +39,25 @@ describe('TestLabService', () => {
     ]);
   });
 
+  it('stores the recorded results once and leaves unchanged checks alone', async () => {
+    const createRuns = jest.fn();
+    const createCases = jest.fn();
+    const updateMany = jest.fn();
+    await new TestLabService({ testRun: { createMany: createRuns }, testCase: { createMany: createCases, updateMany } } as any).storeRecorded();
+    expect(createRuns).toHaveBeenCalledWith(expect.objectContaining({ skipDuplicates: true }));
+    const cases = createCases.mock.calls[0][0].data;
+    expect(new Set(cases.map((c: any) => c.id)).size).toBe(cases.length);
+    expect(updateMany).toHaveBeenCalledTimes(cases.length);
+    expect(updateMany.mock.calls[0][0].where.NOT).toMatchObject({ status: cases[0].status, note: cases[0].note });
+    for (const run of createRuns.mock.calls[0][0].data) expect(readSuites(run.suites).length).toBeGreaterThan(0);
+  });
+
+  it('does not stop the start when storing fails', async () => {
+    const broken = new TestLabService({ testRun: { createMany: jest.fn().mockRejectedValue(new Error('no table')) } } as any);
+    expect(() => broken.onApplicationBootstrap()).not.toThrow();
+    await new Promise((r) => setImmediate(r));
+  });
+
   it('is only reachable by a signed-in root user', () => {
     expect(Reflect.getMetadata(GUARDS_METADATA, RootConsoleController)).toEqual([JwtAuthGuard, RootRoleGuard]);
     for (const m of ['tests', 'testRun'] as const)
