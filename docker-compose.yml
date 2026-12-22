@@ -386,6 +386,12 @@ services:
       EDGE_ROUTER_KEY: ${EDGE_ROUTER_KEY:-}
       EDGE_EGRESS_KEY: ${EDGE_EGRESS_KEY:-}
       EDGE_EGRESS_PROXY_URL: ${EDGE_EGRESS_PROXY_URL:-}
+      # Languages offered per surface (packages/i18n). Keep the four lists the same on every service:
+      # the language cookies are shared by all hosts.
+      I18N_SITE_LOCALES: ${I18N_SITE_LOCALES:-en}
+      I18N_APP_LOCALES: ${I18N_APP_LOCALES:-en}
+      I18N_CONSOLE_LOCALES: ${I18N_CONSOLE_LOCALES:-en}
+      I18N_EMAIL_LOCALES: ${I18N_EMAIL_LOCALES:-en}
     ports:
       - "${PLATFORM_API_PORT:-4000}:4000"
     volumes:
@@ -522,6 +528,12 @@ services:
       # Content-Security-Policy of the dashboard: empty = enforced, report-only = only report.
       CSP_MODE: ${CSP_MODE:-}
       CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-}
+      # Languages offered per surface (packages/i18n). Keep the four lists the same on every service:
+      # the language cookies are shared by all hosts.
+      I18N_SITE_LOCALES: ${I18N_SITE_LOCALES:-en}
+      I18N_APP_LOCALES: ${I18N_APP_LOCALES:-en}
+      I18N_CONSOLE_LOCALES: ${I18N_CONSOLE_LOCALES:-en}
+      I18N_EMAIL_LOCALES: ${I18N_EMAIL_LOCALES:-en}
     ports:
       - "${ADMIN_UI_PORT:-3000}:3000"
     depends_on:
@@ -544,6 +556,12 @@ services:
       NEXT_PUBLIC_BILLING_API_URL: http://platform-api:4000
       # Canonical URL for sitemap, OG, robots (override in production)
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3002}
+      # Languages offered per surface (packages/i18n). Keep the four lists the same on every service:
+      # the language cookies are shared by all hosts.
+      I18N_SITE_LOCALES: ${I18N_SITE_LOCALES:-en}
+      I18N_APP_LOCALES: ${I18N_APP_LOCALES:-en}
+      I18N_CONSOLE_LOCALES: ${I18N_CONSOLE_LOCALES:-en}
+      I18N_EMAIL_LOCALES: ${I18N_EMAIL_LOCALES:-en}
 
   # ── Reverse proxy with your own TLS certificate (opt-in) ──────────────────
   #

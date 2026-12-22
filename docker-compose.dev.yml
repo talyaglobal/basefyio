@@ -10,8 +10,8 @@
 services:
   admin-ui-dev:
     image: node:22-alpine
-    # Repository layout inside the container, so the "file:../../packages/ui" dependency
-    # of apps/admin-ui resolves.
+    # Repository layout inside the container, so the "file:../../packages/*" dependencies
+    # of apps/admin-ui resolve.
     working_dir: /repo/apps/admin-ui
     command: sh -c "npm install && npm run dev"
     restart: unless-stopped
@@ -21,11 +21,18 @@ services:
       # Windows bind mounts do not emit inotify events — poll instead.
       WATCHPACK_POLLING: "true"
       CHOKIDAR_USEPOLLING: "true"
+      # Languages offered per surface (packages/i18n). Keep the four lists the same on every service:
+      # the language cookies are shared by all hosts.
+      I18N_SITE_LOCALES: ${I18N_SITE_LOCALES:-en}
+      I18N_APP_LOCALES: ${I18N_APP_LOCALES:-en}
+      I18N_CONSOLE_LOCALES: ${I18N_CONSOLE_LOCALES:-en}
+      I18N_EMAIL_LOCALES: ${I18N_EMAIL_LOCALES:-en}
     ports:
       - "${ADMIN_UI_PORT:-3000}:3000"
     volumes:
       - ./apps/admin-ui:/repo/apps/admin-ui
       - ./packages/ui:/repo/packages/ui:ro
+      - ./packages/i18n:/repo/packages/i18n:ro
       # Keep node_modules and .next inside the container (Linux binaries,
       # faster I/O than the Windows bind mount).
       - admin_ui_dev_node_modules:/repo/apps/admin-ui/node_modules
