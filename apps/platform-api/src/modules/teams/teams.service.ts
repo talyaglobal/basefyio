@@ -175,7 +175,7 @@ export class TeamsService {
       include: {
         team: {
           include: {
-            subscription: { select: { plan: { select: { name: true, displayName: true } } } },
+            subscription: { select: { plan: { select: { name: true, displayName: true, priceMonthly: true } } } },
             _count: {
               select: {
                 members: true,
@@ -201,7 +201,13 @@ export class TeamsService {
       publicId: m.team.publicId,
       kind: m.team.kind,
       plan: m.team.subscription?.plan
-        ? { name: m.team.subscription.plan.name, displayName: m.team.subscription.plan.displayName }
+        ? {
+            name: m.team.subscription.plan.name,
+            displayName: m.team.subscription.plan.displayName,
+            // Additive (cents). The dashboard uses it to tell a paid plan from a free one, the same
+            // test countOwnedFreeOrganizations applies on the server.
+            priceMonthly: m.team.subscription.plan.priceMonthly,
+          }
         : null,
     }));
   }

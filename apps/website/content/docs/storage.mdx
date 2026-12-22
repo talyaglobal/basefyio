@@ -192,7 +192,7 @@ The public link above serves the file exactly as stored: the object store behind
 
 ```text
 # Public bucket: the anon key is enough, in the apikey header or as ?apikey= (for <img src>)
-GET https://api.basefyio.com/api/projects/<projectId>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon key>
+GET {{API_URL}}/api/projects/<project-id>/storage/buckets/<bucket>/objects/render?path=<path>&width=320&height=320&format=webp&quality=70&apikey=<anon-key>
 
 # Private bucket: the service key (server side only) or a signed-in user's access token.
 # The anon key alone is refused unless an access rule on the bucket allows public reads.
@@ -203,10 +203,10 @@ bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, 
 
 ### Without a key (Supabase-compatible storage API)
 
-A second route serves a public bucket with no key at all. It belongs to the Supabase-compatible storage API, which is **off by default**: there is no switch for it in the dashboard, and only a platform administrator can turn it on for a project. Until then the route answers *The Supabase-compatible API is not enabled for this project*. The project id is part of the path; without the `/api/p/<projectId>` prefix the answer is *Project reference missing*.
+A second route serves a public bucket with no key at all. It belongs to the Supabase-compatible storage API, which is **off by default**: there is no switch for it in the dashboard, and only a platform administrator can turn it on for a project. Until then the route answers *The Supabase-compatible API is not enabled for this project*. The project id is part of the path; without the `/api/p/<project-id>` prefix the answer is *Project reference missing*.
 
 ```text
-GET https://api.basefyio.com/api/p/<projectId>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+GET {{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
 ```
 
 - `width`, `height`: pixels, at most 4096 each.

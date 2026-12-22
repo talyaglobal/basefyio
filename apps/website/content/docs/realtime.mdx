@@ -62,8 +62,8 @@ sub.unsubscribe();
 ## Plain EventSource (no SDK)
 
 ```ts
-const url = 'https://api.basefyio.com/api/realtime/v1/stream'
-  + '?apikey=YOUR_ANON_KEY'
+const url = '{{API_URL}}/api/realtime/v1/stream'
+  + '?apikey=<anon-key>'
   + '&channels=table:orders,collection:messages';
 
 const es = new EventSource(url);
@@ -80,13 +80,13 @@ The API key travels as a query parameter because EventSource cannot set headers,
 To subscribe as a signed-in user without putting the access token in a URL (URLs end up in proxy logs and browser history), exchange it for a ticket first:
 
 ```ts
-const { ticket } = await fetch('https://api.basefyio.com/api/realtime/v1/ticket', {
+const { ticket } = await fetch('{{API_URL}}/api/realtime/v1/ticket', {
   method: 'POST',
   headers: { apikey: ANON_KEY, Authorization: 'Bearer ' + accessToken },
 }).then((r) => r.json());
 
 const es = new EventSource(
-  'https://api.basefyio.com/api/realtime/v1/stream?apikey=' + ANON_KEY
+  '{{API_URL}}/api/realtime/v1/stream?apikey=' + ANON_KEY
   + '&channels=table:notifications&ticket=' + ticket,
 );
 ```
@@ -158,7 +158,7 @@ A table or a collection can also be followed on the same channel, so one connect
 
 ```http
 POST /api/realtime/v1/broadcast
-apikey: YOUR_ANON_KEY
+apikey: <anon-key>
 Authorization: Bearer <access token>     (optional)
 
 { "channel": "room-1", "event": "cursor", "payload": { "x": 1 }, "from": "<your subscriptionId>" }

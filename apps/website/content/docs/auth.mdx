@@ -24,8 +24,8 @@ npm install basefyio-js
 import { createClient } from 'basefyio-js'
 
 const bf = createClient({
-  projectId: 'your-project-id',
-  apiKey: 'your-anon-key',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
 })
 ```
 
@@ -375,7 +375,7 @@ Your users live in the project's auth service, so a new project has no `auth.use
 The same switch in the REST API, with your service key:
 
 ```http
-PUT /api/projects/<projectId>/auth/users-table
+PUT /api/projects/<project-id>/auth/users-table
 { "enabled": true }
 ```
 
@@ -408,8 +408,8 @@ Not using JavaScript? Every method maps to a REST endpoint under `/api/rest/v1/a
 | `POST /api/rest/v1/auth/logout-url` | `{ redirectTo, idToken?, state? }` | URL that ends the browser session |
 
 ```bash
-curl -X POST "https://api.basefyio.com/api/rest/v1/auth/signin" \
-  -H "apikey: YOUR_ANON_KEY" \
+curl -X POST "{{API_URL}}/api/rest/v1/auth/signin" \
+  -H "apikey: <anon-key>" \
   -H "Content-Type: application/json" \
   -d '{"email":"jane@example.com","password":"a-strong-password"}'
 ```

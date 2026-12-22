@@ -21,7 +21,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'Use the quick-action buttons to jump to common tasks.',
     ],
     tips: ['Keep an eye on advisor warnings — they flag missing RLS policies and unused indexes.'],
-    docPath: '/docs/projects/overview',
+    docPath: '/docs/projects',
   },
 
   '/tables': {
@@ -38,7 +38,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'Right-click a column header to sort or hide columns.',
       'The column panel lets you add foreign keys to link tables.',
     ],
-    docPath: '/docs/table-editor',
+    docPath: '/docs/api#table-management',
   },
 
   '/sql': {
@@ -55,7 +55,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'Use the saved queries feature to store frequently used queries.',
       'You can run multiple statements separated by semicolons.',
     ],
-    docPath: '/docs/sql-editor',
+    docPath: '/docs/api#sql-execution',
   },
 
   '/storage': {
@@ -106,7 +106,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'Use the anon key for client-side reads, service key for server-side writes.',
       'Add ?select=col1,col2 to only return the columns you need.',
     ],
-    docPath: '/docs/rest-api',
+    docPath: '/docs/api',
   },
 
   '/connect': {
@@ -122,7 +122,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'The pooler URI uses PgBouncer for better connection management in serverless environments.',
       'Never expose the service key in client-side code.',
     ],
-    docPath: '/docs/connection',
+    docPath: '/docs/connect',
   },
 
   '/backup': {
@@ -135,7 +135,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'Restore from a previous backup to roll back changes.',
     ],
     tips: ['Schedule regular backups before major schema changes or data migrations.'],
-    docPath: '/docs/backup',
+    docPath: '/docs/backups',
   },
 
   '/integrations': {
@@ -162,7 +162,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'Query vectors with the pgvector extension in SQL.',
     ],
     tips: ['Use JSONB columns as source if your text spans multiple fields.'],
-    docPath: '/docs/embeddings',
+    docPath: '/docs/ai',
   },
 
   '/settings': {
@@ -175,7 +175,7 @@ export const HELP_MAP: Record<string, HelpContent> = {
       'View resource usage and plan limits.',
     ],
     tips: ['Deactivated projects keep all their data but stop serving API requests until they are activated again.'],
-    docPath: '/docs/settings',
+    docPath: '/docs/projects#deactivate',
   },
 };
 

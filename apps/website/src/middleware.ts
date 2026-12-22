@@ -22,7 +22,14 @@ export const config = {
 const DOCS_SECTIONS = DOCS_NAV_ITEMS.map((i) => i.href.replace(/^\/docs/, "")).filter(Boolean);
 
 /** Names people try for pages that live under another section. */
-const DOCS_ALIASES: Record<string, string> = { "/embeddings": "/ai", "/vector": "/ai", "/pitr": "/backups" };
+const DOCS_ALIASES: Record<string, string> = {
+  "/embeddings": "/ai",
+  "/vector": "/ai",
+  "/pitr": "/backups",
+  "/rest-api": "/api",
+  "/connection": "/connect",
+  "/backup": "/backups",
+};
 
 function requestHost(req: NextRequest): string {
   const raw = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";

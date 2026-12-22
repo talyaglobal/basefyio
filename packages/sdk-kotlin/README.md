@@ -6,7 +6,15 @@ Android; the code is Kotlin Multiplatform common code, published with a JVM targ
 
 ## Installation
 
-The package is not on Maven Central yet. Until it is, build it from this repository in one of two ways.
+The package is on Maven Central. Add `mavenCentral()` to your repositories (Gradle's default for new projects) and the dependency in the module's `build.gradle.kts`:
+
+```kotlin
+dependencies {
+    implementation("com.basefyio:basefyio-kotlin:0.1.0")
+}
+```
+
+To build it from this repository instead, use one of two ways.
 
 **As a source dependency** (Gradle composite build). In your app's `settings.gradle.kts`:
 
@@ -167,8 +175,8 @@ with the default OkHttp engine (`WireTest`). Nothing touches a real project.
 
 ## Maintainers: publishing
 
-The build is ready for Maven Central under `com.basefyio:basefyio-kotlin` (with `basefyio-kotlin-jvm`), but nothing
-is published until the owner provides the credentials. Releasing needs:
+Version 0.1.0 is on Maven Central under `com.basefyio:basefyio-kotlin` (with `basefyio-kotlin-jvm`). A new release
+needs the owner's credentials. Releasing needs:
 
 1. The `com.basefyio` namespace verified on <https://central.sonatype.com> (a DNS TXT record on `basefyio.com`) and a
    user token from the Central Portal.
