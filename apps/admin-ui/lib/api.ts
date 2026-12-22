@@ -4151,6 +4151,10 @@ export const api = {
       // Uses a dedicated cached route (5-min ISR) instead of the force-dynamic proxy
       return fetch('/api/billing-plans').then((r) => (r.ok ? r.json() : []));
     },
+    /** Public launch-price settings, or null when unavailable (the cards then show plain prices). */
+    publicLaunchPricing(): Promise<LaunchPricing | null> {
+      return fetch('/api/launch-pricing').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    },
     cardGate(teamId: string) {
       return request<{ cardRequired: boolean; canAddCard: boolean }>(`/billing/card-gate?teamId=${teamId}`);
     },

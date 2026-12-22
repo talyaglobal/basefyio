@@ -6,7 +6,9 @@ import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
-import type { OrganizationKind } from '@/lib/types';
+import type { LaunchPricing, OrganizationKind } from '@/lib/types';
+import { PlanOption } from '@/components/plan-option';
+import type { DisplayPlan } from '@/lib/plan-display';
 import { useDashboard, orgPath } from '@/app/dashboard/layout';
 import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { Button } from '@/components/ui/button';
@@ -14,14 +16,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-interface PlanCard {
-  name: string;
-  displayName: string;
-  priceMonthly: number;
-  maxProjects?: number | null;
-  maxStorageGb?: number | null;
-  isPublic?: boolean;
-}
 
 const STEPS = ['Name', 'Type', 'Plan'] as const;
 
@@ -37,7 +31,8 @@ export default function NewOrganizationPage() {
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<OrganizationKind>('COMPANY');
-  const [plans, setPlans] = useState<PlanCard[] | null>(null);
+  const [plans, setPlans] = useState<DisplayPlan[] | null>(null);
+  const [launch, setLaunch] = useState<LaunchPricing | null>(null);
   const [planName, setPlanName] = useState('free');
   const [submitting, setSubmitting] = useState(false);
 
@@ -51,18 +46,13 @@ export default function NewOrganizationPage() {
       .then((list: any[]) => {
         const visible = (list || [])
           .filter((p) => p && p.isPublic !== false)
-          .map((p) => ({
-            name: String(p.name),
-            displayName: String(p.displayName ?? p.name),
-            priceMonthly: Number(p.priceMonthly ?? 0),
-            maxProjects: p.maxProjects ?? null,
-            maxStorageGb: p.maxStorageGb ?? p.maxStorageGB ?? null,
-          }))
+          .map((p) => ({ ...p, name: String(p.name), displayName: String(p.displayName ?? p.name), priceMonthly: Number(p.priceMonthly ?? 0) }) as DisplayPlan)
           .sort((a, b) => a.priceMonthly - b.priceMonthly);
         setPlans(visible);
         if (!visible.some((p) => p.name === 'free') && visible[0]) setPlanName(visible[0].name);
       })
       .catch(() => setPlans([]));
+    api.billing.publicLaunchPricing().then(setLaunch);
   }, []);
 
   const nameOk = name.trim().length >= 2 && name.trim().length <= 60;
@@ -201,27 +191,7 @@ export default function NewOrganizationPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Plan">
               {plans.map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={planName === p.name}
-                  onClick={() => setPlanName(p.name)}
-                  className={cn(
-                    'rounded-lg border p-3 text-left transition-colors hover:bg-accent/50',
-                    planName === p.name && 'border-primary bg-selected ring-1 ring-primary',
-                  )}
-                >
-                  <span className="block text-sm font-medium">{p.displayName}</span>
-                  <span className="block text-lg font-semibold tabular-nums">
-                    {p.priceMonthly > 0 ? `$${p.priceMonthly}` : 'Free'}
-                    {p.priceMonthly > 0 && <span className="text-xs font-normal text-muted-foreground"> / month</span>}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {p.maxProjects != null ? `${p.maxProjects} projects` : 'Projects as you need'}
-                    {p.maxStorageGb != null ? ` · ${p.maxStorageGb} GB storage` : ''}
-                  </span>
-                </button>
+                <PlanOption key={p.name} plan={p} launch={launch} selected={planName === p.name} onSelect={() => setPlanName(p.name)} />
               ))}
             </div>
           )}

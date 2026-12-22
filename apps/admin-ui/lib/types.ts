@@ -406,6 +406,9 @@ export interface LaunchPricingSettings {
   enterpriseRegularFromUsd: number;
 }
 
+/** What the public launch-pricing read returns (the same fields the admin setting has). */
+export type PublicLaunchPricing = LaunchPricing;
+
 export interface LaunchPricing extends LaunchPricingSettings {
   /** True while endsAt is in the future. */
   active: boolean;
