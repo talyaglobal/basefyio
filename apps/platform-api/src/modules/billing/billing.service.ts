@@ -1342,6 +1342,16 @@ export class BillingService implements OnModuleInit {
     });
   }
 
+  /** A paid plan change for a team billed by a processor subscription: handled by support, never charged here. */
+  private processorSubscriptionPlanChange(plan: { displayName?: string; name: string }) {
+    return new BadRequestException({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'processor_subscription',
+      message: `This subscription is billed as a recurring card subscription; contact support to move to ${plan.displayName || plan.name}.`,
+    });
+  }
+
   /** What the team owes: unpaid invoices, a failed renewal, a failed upgrade still being retried. */
   private async outstandingBalance(teamId: string, sub: any) {
     const rows = await this.prisma.invoice.findMany({
@@ -2082,13 +2092,13 @@ export class BillingService implements OnModuleInit {
       return { message: `You are already on ${newPlan.displayName}` };
     }
 
+    // A processor subscription keeps billing its own price, and its next update event would
+    // set the plan back: a charge here would buy a plan the customer then loses. Upgrades
+    // are refused like downgrades; the move to Free (above) cancels the subscription itself.
+    if (sub.stripeSubscriptionId) throw this.processorSubscriptionPlanChange(newPlan);
+
     // A cheaper paid plan takes effect when the paid period ends (owner request, 2026-11-24).
     if (newPlan.priceMonthly < currentPlan.priceMonthly) {
-      if (sub.stripeSubscriptionId) {
-        throw new BadRequestException(
-          `This subscription is billed as a recurring card subscription; contact support to move to ${newPlan.displayName}.`,
-        );
-      }
       const effectiveAt = this.downgradeEffectiveAt({ ...sub, plan: currentPlan });
       if (effectiveAt) return this.schedulePaidDowngrade(teamId, userId, sub, newPlan, effectiveAt);
       // No paid period running: the cheaper plan is bought now, like any other change below.
@@ -2807,22 +2817,32 @@ export class BillingService implements OnModuleInit {
   }
 
   /**
-   * Retry payment for a frozen or past_due account (called from UI)
+   * Pay what the team owes with its card (called from UI): the invoice named by
+   * `invoiceId`, or without one the oldest outstanding invoice, else the failed
+   * renewal or upgrade of a prepaid subscription. Nothing owed: refused, nothing
+   * is charged.
    */
   async retryPayment(
     teamId: string,
     userId: string,
     newPaymentMethodId?: string,
+    invoiceId?: string,
   ): Promise<{ message: string; success: boolean }> {
-    return this.withBillingChangeLock(teamId, () => this.retryPaymentLocked(teamId, userId, newPaymentMethodId));
+    return this.withBillingChangeLock(teamId, () =>
+      this.retryPaymentLocked(teamId, userId, newPaymentMethodId, invoiceId),
+    );
   }
 
   private async retryPaymentLocked(
     teamId: string,
     userId: string,
     newPaymentMethodId?: string,
+    invoiceId?: string,
   ): Promise<{ message: string; success: boolean }> {
     await this.assertTeamOwner(teamId, userId);
+    if (invoiceId !== undefined && invoiceId !== null && (typeof invoiceId !== 'string' || !invoiceId.trim())) {
+      throw new BadRequestException('invoiceId must be an invoice id');
+    }
 
     const sub = await this.prisma.subscription.findUnique({
       where: { teamId },
@@ -2835,6 +2855,30 @@ export class BillingService implements OnModuleInit {
 
     if (!sub.stripeCustomerId) {
       throw new BadRequestException('No Stripe customer');
+    }
+
+    // What is owed decides what is charged, before anything else changes.
+    let invoice: any = null;
+    if (invoiceId) {
+      invoice = await this.prisma.invoice.findUnique({ where: { id: invoiceId } });
+      const err = this.payableInvoiceError(invoice, teamId, { card: true });
+      if (err) throw new BadRequestException({ statusCode: 400, error: 'Bad Request', code: 'invoice_not_payable', message: err });
+    } else {
+      const owed = await this.outstandingBalance(teamId, sub);
+      if (owed.invoices.length > 0) {
+        invoice = await this.prisma.invoice.findUnique({ where: { id: owed.invoices[0].id } });
+        if (this.payableInvoiceError(invoice, teamId, { card: true })) invoice = null;
+      }
+      // A processor subscription's debt is its processor invoice; a prepaid one's is the failed renewal or upgrade.
+      const subscriptionDebt = !sub.stripeSubscriptionId && (owed.pendingUpgrade > 0 || owed.renewal > 0);
+      if (!invoice && !subscriptionDebt) {
+        throw new BadRequestException({
+          statusCode: 400,
+          error: 'Bad Request',
+          code: 'nothing_owed',
+          message: 'Nothing is outstanding on this account, so nothing was charged.',
+        });
+      }
     }
 
     // Update payment method if provided
@@ -2855,6 +2899,7 @@ export class BillingService implements OnModuleInit {
     if (!pm) {
       throw new BadRequestException('No payment method on file. Please add a card first.');
     }
+    if (invoice) return this.payInvoiceWithCard(teamId, sub, invoice, pm);
     await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId(sub)]);
 
     const hasPendingUpgrade =
@@ -2980,14 +3025,73 @@ export class BillingService implements OnModuleInit {
 
   private static readonly UNPAID = ['open', 'unpaid', 'payment_failed'];
 
-  /** The invoice must be the team's, still unpaid, and collectable here (not a Stripe-hosted invoice). */
-  private payableInvoiceError(inv: any, teamId: string): string | null {
+  /**
+   * The invoice must be the team's, still unpaid, and collectable here. A Stripe-hosted
+   * invoice is collectable only by card (`card`), which pays it on the processor itself.
+   */
+  private payableInvoiceError(inv: any, teamId: string, opts: { card?: boolean } = {}): string | null {
     if (!inv || inv.teamId !== teamId) return 'Invoice not found for this team';
     if (!BillingService.UNPAID.includes((inv.status || '').toLowerCase())) return 'Invoice is not payable';
     if (inv.amountDue - inv.amountPaid <= 0) return 'Invoice has nothing outstanding';
     // shortcut: a Stripe invoice (in_...) is re-synced from Stripe and would undo a PayPal payment; allow when Stripe invoices stop being synced.
-    if (inv.stripeInvoiceId?.startsWith('in_')) return 'This invoice is collected through Stripe and cannot be paid with another method';
+    if (!opts.card && inv.stripeInvoiceId?.startsWith('in_')) return 'This invoice is collected through Stripe and cannot be paid with another method';
     return null;
+  }
+
+  /**
+   * Pays one unpaid invoice with the team's card, exactly its outstanding amount.
+   * A processor-hosted invoice (in_...) is paid on the processor, never with a
+   * second charge beside it. Any other invoice is charged under a key named by
+   * team and invoice, so a repeated click or a retry after a timeout returns the
+   * first charge; once paid, the invoice is no longer payable and nothing is
+   * charged again. The invoice is marked paid only after the charge succeeded.
+   */
+  private async payInvoiceWithCard(
+    teamId: string,
+    sub: any,
+    inv: any,
+    pm: { id: string },
+  ): Promise<{ message: string; success: boolean }> {
+    const amount = inv.amountDue - inv.amountPaid;
+    // The invoice's own order, and the failed renewal or upgrade: settling the invoice ends that
+    // failure episode, so a Payfyio payment in flight for it would no longer match anything owed.
+    await this.refuseCardWhilePayfyioPays([inv.id, this.payfyioDebtOrderId(sub)]);
+    let reference: string | null = inv.stripeInvoiceId ?? null;
+    try {
+      if (inv.stripeInvoiceId?.startsWith('in_')) {
+        const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
+        if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
+      } else {
+        const pi = await this.chargeCardOnce(`invoice:${teamId}:${inv.id}`, {
+          amount,
+          currency: inv.currency || 'usd',
+          customerId: sub.stripeCustomerId,
+          paymentMethodId: pm.id,
+          metadata: { teamId, invoiceId: inv.id, type: 'invoice_payment' },
+        });
+        if (pi.status !== 'succeeded') throw new Error(pi.status);
+        reference = reference || pi.id;
+      }
+    } catch (err: any) {
+      this.logger.error(`Invoice payment failed for team ${teamId}, invoice ${inv.id}: ${err.message}`);
+      throw new BadRequestException(`Payment failed: ${err.message}`);
+    }
+
+    const settled = await this.settleInvoicePaidExternally(inv, inv.stripeInvoiceId ? {} : { stripeInvoiceId: reference! });
+    if (!settled) {
+      // Another route (a Payfyio webhook) settled it while the card was charged: money taken twice.
+      this.logger.error(`Invoice ${inv.id} of team ${teamId} was paid by card (${reference}) after another route settled it`);
+      await this.alerts?.raise({
+        kind: `billing_double_paid:${inv.id}`,
+        severity: 'critical',
+        title: `Invoice ${inv.id} of team ${teamId} may have been paid twice`,
+        detail: `The card payment ${reference} succeeded after the invoice had been settled by another route. Check it and refund one payment.`,
+        metadata: { teamId, invoiceId: inv.id, reference, amount },
+      });
+      return { message: 'This invoice is already paid.', success: true };
+    }
+    this.logger.log(`Invoice ${inv.id} paid by card for team ${teamId}`);
+    return { message: 'Payment successful.', success: true };
   }
 
   /**
@@ -3465,6 +3569,10 @@ export class BillingService implements OnModuleInit {
     const currentPlan = await this.prisma.plan.findUnique({ where: { id: sub.planId } });
     if (!currentPlan) {
       throw new NotFoundException('Current plan not found');
+    }
+    // As changePlan: a processor subscription's paid plan is not changed here.
+    if (sub.stripeSubscriptionId && newPlan.id !== currentPlan.id && newPlan.priceMonthly >= currentPlan.priceMonthly) {
+      throw this.processorSubscriptionPlanChange(newPlan);
     }
     if (newPlan.priceMonthly < currentPlan.priceMonthly && !sub.stripeSubscriptionId) {
       const effectiveAt = this.downgradeEffectiveAt({ ...sub, plan: currentPlan });

@@ -371,9 +371,9 @@ export class BillingController {
   @Post('retry-payment')
   async retryPayment(
     @Req() req: any,
-    @Body() body: { teamId: string; paymentMethodId?: string },
+    @Body() body: { teamId: string; paymentMethodId?: string; invoiceId?: string },
   ) {
-    return this.billing.retryPayment(body.teamId, req.user.sub, body.paymentMethodId);
+    return this.billing.retryPayment(body.teamId, req.user.sub, body.paymentMethodId, body.invoiceId);
   }
 
   @UseGuards(JwtAuthGuard)
