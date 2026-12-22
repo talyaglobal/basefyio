@@ -8,6 +8,8 @@ export const fns = { events: 'key' };
 const TABLE = 'acc_events';
 let triggerId = '';
 let off = '';
+/** The first row M12 inserted; its delivered event must outlive the trigger (E6). */
+let deliveredRow = 0;
 
 const sql = async (c, query) => {
   const r = await c.cp('POST', '/sql/execute', { projectId: c.projectId, query });
@@ -72,6 +74,7 @@ export const tests = [
       eq(mine[0].attempts, 1, `attempts for row ${i}`);
       eq(mine[0].type, 'db.insert', 'type');
     }
+    deliveredRow = base + 1;
     lat.sort((a, b) => a - b);
     const p95 = lat[Math.ceil(lat.length * 0.95) - 1];
     c.note = `p50 ${lat[Math.floor(lat.length / 2)]} ms, p95 ${p95} ms (insert to delivered, polled every 200 ms)`;
@@ -139,7 +142,7 @@ export const tests = [
     const after = await events(c);
     eq(byRow(after, 500).length, 0, 'events for a row written after removal');
     // Waiting and dead events of a removed trigger are dropped; delivered ones stay in the history.
-    ok(byRow(after, 1).some((e) => e.status === 'delivered'), 'delivered history kept');
+    if (deliveredRow) ok(byRow(after, deliveredRow).some((e) => e.status === 'delivered'), 'delivered history kept');
     triggerId = '';
   } },
   { id: 'E7', area: 'events', name: 'storage and auth triggers: object created and user signed in run the function', run: async () => skip('covered by platform-api jest (function-triggers.spec.ts); needs a bucket and an end-user login in the fixture project') },

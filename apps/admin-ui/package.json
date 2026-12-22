@@ -57,7 +57,7 @@
     "recharts": "^3.8.1",
     "sonner": "^1.5.0",
     "tailwind-merge": "^2.3.0",
-    "xlsx": "^0.18.5",
+    "xlsx": "file:../../vendor/xlsx-0.20.3.tgz",
     "zod": "^4.3.6"
   },
   "devDependencies": {

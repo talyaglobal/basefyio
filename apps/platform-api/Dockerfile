@@ -21,16 +21,20 @@ COPY packages/data-engine/ .
 RUN npm run build
 
 FROM base AS deps
-# Copy built data-engine to /packages/data-engine
+# Install exactly what package-lock.json pins, so the image runs the versions CI tested. The stage mirrors the
+# repository layout so the lockfile's "file:../../…" entries match; npm links data-engine, and the link is replaced
+# by an absolute one that also holds in the later stages.
+WORKDIR /repo/apps/platform-api
+COPY --from=data-engine-build /packages/data-engine /repo/packages/data-engine
 COPY --from=data-engine-build /packages/data-engine /packages/data-engine
-# Copy platform-api package files (only package.json, not lock file)
-COPY apps/platform-api/package.json ./
-# Fix the local dependency path for Docker context and install fresh
-RUN sed -i 's|file:../../packages/data-engine|file:/packages/data-engine|g' package.json
-RUN npm install
+COPY vendor /repo/vendor
+COPY apps/platform-api/package.json apps/platform-api/package-lock.json ./
+RUN npm ci \
+ && rm -rf node_modules/@basefyio/data-engine \
+ && ln -s /packages/data-engine node_modules/@basefyio/data-engine
 
 FROM base AS build
-COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /repo/apps/platform-api/node_modules ./node_modules
 COPY --from=deps /packages/data-engine /packages/data-engine
 COPY apps/platform-api/ .
 RUN sed -i 's|file:../../packages/data-engine|file:/packages/data-engine|g' package.json

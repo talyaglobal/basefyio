@@ -10,7 +10,7 @@
  */
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { cpus, homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +39,7 @@ function node22Dir() {
 }
 const node22 = node22Dir();
 
-const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8' }).trim();
+const git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 const runId = randomUUID();
 const run = {
   id: runId,
@@ -67,16 +67,21 @@ if (db.reason) {
 }
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { db.stop(); setTimeout(() => process.exit(130), 1800); });
 
+/** What the working tree looks like, changes included. */
+const tree = () => createHash('sha1').update(git('rev-parse', 'HEAD') + git('diff', 'HEAD') + git('status', '--porcelain')).digest('hex');
+
 /**
  * A failed test file is run once more on its own. Green the second time means it depends on timing or load: it is
  * counted as passed but listed as flaky, so it is seen rather than hidden.
  */
 async function runWithRetry(suite) {
+  const before = tree();
   const first = await runSuite(suite);
   if (!first.files?.length || !suite.retry) return first;
   const flat = first.cmdBase.filter((a) => !a.startsWith('--maxWorkers'));
   const again = await runSuite({ ...suite, cmd: [...flat, '--runInBand', ...first.files] }, true);
-  if (again.failed) return first;
+  // Edited between the two tries: green now may be a fix, not a flaky test. Keep the failure.
+  if (again.failed || tree() !== before) return first;
   const n = first.failed;
   return { ...first, status: 'passed', failed: 0, passed: first.passed + n, flaky: first.failures, failures: [] };
 }

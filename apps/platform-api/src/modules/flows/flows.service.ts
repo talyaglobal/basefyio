@@ -206,8 +206,15 @@ export function verifyWebhookSignature(
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { parseExpression: cronParseExpression } = require('cron-parser') as typeof import('cron-parser');
 
+/** Longest cron expression accepted; naming all 60 minutes one by one takes 170 characters. The parser expands every
+ * list item in memory, so an unbounded list could exhaust the process. */
+const MAX_CRON_LENGTH = 500;
+
 /** Parse and validate a 5-field cron expression. Returns the interval object. */
-function parseCron(expr: string) {
+export function parseCron(expr: string) {
+  if (expr.length > MAX_CRON_LENGTH) {
+    throw new BadRequestException(`A cron expression may be at most ${MAX_CRON_LENGTH} characters`);
+  }
   try {
     return cronParseExpression(expr, { iterator: false });
   } catch {

@@ -152,6 +152,7 @@ import {
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
+import { DbSizeCache } from './db-size-cache';
 
 type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE' | 'POSTGRES' | 'MONGODB' | 'MYSQL' | 'MSSQL' | 'COUCHBASE' | 'POCKETBASE' | 'APPWRITE';
 
@@ -1661,31 +1662,11 @@ export class ProjectsService implements OnApplicationBootstrap {
       }),
     );
 
-    const dbSizeByName = new Map<string, number>();
+    let dbSizeByName = new Map<string, number>();
     const dbNames = Array.from(new Set(projects.map((project) => project.dbName)));
     if (dbNames.length > 0) {
       try {
-        const pool = this.getAdminPool();
-        const client = await pool.connect();
-        try {
-          const result = await client.query<{
-            datname: string;
-            size_bytes: string;
-          }>(
-            `
-              SELECT datname, pg_database_size(datname)::bigint AS size_bytes
-              FROM pg_database
-              WHERE datname = ANY($1::text[])
-            `,
-            [dbNames],
-          );
-          for (const row of result.rows) {
-            dbSizeByName.set(row.datname, Number(row.size_bytes));
-          }
-        } finally {
-          client.release();
-          await pool.end();
-        }
+        dbSizeByName = await this.dbSizes.get(dbNames);
       } catch (err: any) {
         this.logger.warn(`Failed to resolve project DB sizes: ${err.message}`);
       }
@@ -4690,6 +4671,23 @@ export class ProjectsService implements OnApplicationBootstrap {
       );
     } finally {
       client.release();
+      await pool.end();
+    }
+  }
+
+  private readonly dbSizes = new DbSizeCache((names) => this.measureDbSizes(names));
+
+  private async measureDbSizes(names: string[]): Promise<Map<string, number>> {
+    const pool = this.getAdminPool();
+    try {
+      const { rows } = await pool.query<{ datname: string; size_bytes: string }>(
+        `SELECT datname, pg_database_size(datname)::bigint AS size_bytes
+           FROM pg_database
+          WHERE datname = ANY($1::text[])`,
+        [names],
+      );
+      return new Map(rows.map((r) => [r.datname, Number(r.size_bytes)]));
+    } finally {
       await pool.end();
     }
   }
