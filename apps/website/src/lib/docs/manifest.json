@@ -98,7 +98,8 @@
         {
           "title": "Security",
           "pages": [
-            "security"
+            "security",
+            "account-data-export"
           ]
         },
         {
@@ -227,7 +228,7 @@
         "undo"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-21"
+      "updated": "2026-12-22"
     },
     "advisors": {
       "title": "Advisors",
@@ -375,7 +376,7 @@
         "namespace"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "flows": {
       "title": "Flows",
@@ -805,7 +806,7 @@
         "transfer ownership"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-21"
     },
     "integrations": {
       "title": "Integrations",
@@ -897,6 +898,25 @@
       "appliesTo": "Hosted and self-hosted",
       "updated": "2026-12-19"
     },
+    "account-data-export": {
+      "title": "Download my data",
+      "heading": "Download my data",
+      "description": "Get a copy of the personal data basefyio keeps about your account as one ZIP of JSON files: how to request it, how you confirm who you are, what is inside, and how long it stays available.",
+      "nav": "Download my data",
+      "icon": "shield",
+      "keywords": [
+        "data export",
+        "download my data",
+        "gdpr",
+        "kvkk",
+        "data portability",
+        "right of access",
+        "account data",
+        "privacy"
+      ],
+      "appliesTo": "Hosted",
+      "updated": "2026-12-22"
+    },
     "errors": {
       "title": "Errors and status codes",
       "heading": "Errors and status codes",
@@ -942,7 +962,7 @@
         "query"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-21"
+      "updated": "2026-12-22"
     },
     "sdk": {
       "title": "SDK Reference",

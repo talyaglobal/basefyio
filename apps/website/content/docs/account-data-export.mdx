@@ -1,0 +1,44 @@
+---
+title: "Download my data"
+heading: "Download my data"
+description: "Get a copy of the personal data basefyio keeps about your account as one ZIP of JSON files: how to request it, how you confirm who you are, what is inside, and how long it stays available."
+nav: "Download my data"
+icon: "shield"
+keywords: ["data export","download my data","gdpr","kvkk","data portability","right of access","account data","privacy"]
+appliesTo: "Hosted"
+---
+You can download a copy of the personal data basefyio keeps about your account at any time: **Account → Download my data**. It is one ZIP file of JSON files and a README that explains each of them. It covers the right of access and data portability (GDPR Articles 15 and 20) and your information rights under KVKK Article 11.
+
+## Request an export
+
+1. Open **Account** in the dashboard and choose **Download my data**.
+2. Confirm who you are. With a basefyio password, enter the password, and the authenticator code if two-factor authentication is on. If you sign in with Google or GitHub, basefyio mails a 6-digit code to your account address; it is valid for 10 minutes and works once.
+3. The archive is ready within minutes. You get an e-mail with a link to the Account page; the file is never attached to the mail.
+4. Download it from the Account page. It stays available for 7 days and is then deleted.
+
+You can request one export every 24 hours. If an export fails, the limit is lifted so you can try again. Requesting and downloading an export are recorded in your account's audit log.
+
+## What is in the archive
+
+| File | Contents |
+|---|---|
+| `README.txt` | What each file holds and what is left out. |
+| `profile.json` | Id, e-mail, name, role, sign-up and last sign-in time, two-factor status, notification and product news preferences, guided tours. |
+| `consent.json` | When you accepted the Terms of Use and the privacy notice (time and versions), your marketing consent (time and where you gave it) and its withdrawal, when an account was disabled, and migration consents. |
+| `memberships.json` | Your organizations and your role in each. |
+| `billing.json` | For organizations you own: subscription, invoice amounts and periods. For your personal organization: its billing details. |
+| `api-tokens.json` | Token name, prefix, scopes, status, created, last used and expiry. |
+| `audit-log.json` | Actions with you as the actor (the newest 50,000): time, action, resource, result, request method, path, status, IP address and browser. |
+| `feedback.json` | Feedback tickets and comments you wrote. |
+
+## What is never included
+
+Passwords, authenticator secrets, token values or hashes, service keys, card data, other people's personal data (for example other members of your organizations), and the data inside your projects. Project data has its own export: open the project and use **Backup & Export**.
+
+## Using the API
+
+The export is available only from a dashboard session; personal API tokens are refused. The routes are `GET`, `POST /api/auth/me/export`, `POST /api/auth/me/export/email-code`, `GET /api/auth/me/export/:id` and `GET /api/auth/me/export/:id/download`. An export id belongs to the account that started it; any other account gets `404`, and a download after 7 days answers `410`.
+
+## Questions about your data
+
+To correct or delete data, or to ask anything else about how your data is handled, write to [support@talyasmart.com](mailto:support@talyasmart.com). See the [Privacy Policy](/privacy) and the [KVKK notice](/kvkk).

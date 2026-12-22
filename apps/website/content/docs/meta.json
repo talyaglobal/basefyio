@@ -30,7 +30,7 @@
           ]
         },
         { "title": "Platform", "pages": ["projects", "teams", "integrations", "api-tokens", "pricing-and-limits"] },
-        { "title": "Security", "pages": ["security"] },
+        { "title": "Security", "pages": ["security", "account-data-export"] },
         { "title": "Troubleshooting", "pages": ["errors"] }
       ]
     },
