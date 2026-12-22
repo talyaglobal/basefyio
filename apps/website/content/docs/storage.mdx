@@ -206,7 +206,7 @@ bf.storage.from('avatars').getPublicUrl('u1/me.png', { transform: { width: 128, 
 A second route serves a public bucket with no key at all. It belongs to the Supabase-compatible storage API, which is **off by default**: there is no switch for it in the dashboard, and only a platform administrator can turn it on for a project. Until then the route answers *The Supabase-compatible API is not enabled for this project*. The project id is part of the path; without the `/api/p/<project-id>` prefix the answer is *Project reference missing*.
 
 ```text
-GET {{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
+{{API_URL}}/api/p/<project-id>/storage/v1/render/image/public/<bucket>/<path>?width=320&format=webp
 ```
 
 - `width`, `height`: pixels, at most 4096 each.
