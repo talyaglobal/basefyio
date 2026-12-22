@@ -7,7 +7,6 @@ import { PlanTable } from "@/components/pricing/plan-table";
 import { TableFrame } from "@/components/pricing/table-frame";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteShell } from "@/components/site-shell";
-import { CONTACT_EMAIL } from "@/components/site/nav";
 import { docsUrl } from "@/lib/public-hosts";
 import {
   formatPlanBytes,
@@ -19,6 +18,8 @@ import {
   type PlansReading,
 } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { getLaunchView } from "@/lib/launch-pricing";
+import { costSentence, usd, type LaunchView } from "@/lib/launch-pricing-core";
 import {
   getPublicApiUrl,
   getSiteUrlFromRequest,
@@ -35,7 +36,7 @@ import { SectionHeading } from "@/ui/section-heading";
 import { TBody, THead, Td, Th, Tr } from "@/ui/table";
 
 const EDUCATION_LINE =
-  "Education discount: 90% off a paid plan's monthly price once you verify an academic e-mail address.";
+  "Education discount: 90% off the Pro plan's monthly price once you verify an academic e-mail address.";
 
 const TITLE = "Pricing";
 const DESCRIPTION =
@@ -88,18 +89,24 @@ const WHAT_COUNTS: Array<{ limit: string; counts: string }> = [
 
 function pricingFaqs(
   reading: PlansReading | null,
+  launch: LaunchView,
 ): Array<{ question: string; answer: string }> {
   const faqs: Array<{ question: string; answer: string }> = [];
   if (reading) {
-    const parts = reading.plans.map(
-      (p) =>
-        `${p.displayName} ${formatPlanPrice(p.priceMonthly)} per month (${formatPlanCount(p.maxProjects)} projects, ${formatPlanBytes(p.maxDbSizeBytes)} database, ${formatPlanBytes(p.maxStorageBytes)} file storage)`,
-    );
+    const free = reading.plans.find((p) => p.name === "free");
+    const pro = reading.plans.find((p) => p.name === "pro");
+    const freePart = free
+      ? `Free ${formatPlanPrice(free.priceMonthly)} (${formatPlanCount(free.maxProjects)} projects, ${formatPlanBytes(free.maxDbSizeBytes)} database, ${formatPlanBytes(free.maxStorageBytes)} file storage)`
+      : "Free $0";
     faqs.push({
       question: "How much does basefyio cost?",
-      answer: `basefyio has ${reading.plans.length} plans: ${parts.join("; ")}. Prices are in US dollars, exclude applicable taxes, are charged monthly, and limits apply to the whole organization.`,
+      answer: `basefyio has three plans: ${costSentence(launch, freePart, pro ? pro.priceMonthly / 100 : null)}. Prices are in US dollars, exclude applicable taxes and are charged monthly; limits apply to the whole organization.`,
     });
   }
+  faqs.push({
+    question: "How is the Enterprise price set?",
+    answer: `Enterprise starts at ${usd(launch.enterpriseFromUsd)} per month${launch.active ? ` (launch price until ${launch.endsOn}; the regular starting price is ${usd(launch.enterpriseRegularFromUsd)} per month)` : ""}. You request an assessment and tell us what you run and which limits you need; we answer with a quote. The price grows with the limits you need above the starting point.`,
+  });
   faqs.push(
     {
       question: "Do the limits apply per project?",
@@ -109,7 +116,7 @@ function pricingFaqs(
     {
       question: "Is usage above the plan added to the bill?",
       answer:
-        "No. A plan is charged at its flat monthly price. Database size, file storage, egress and API requests are never added to the charge.",
+        "No. Free and Pro are charged at their flat monthly price, and Enterprise at the monthly price in its quote. Database size, file storage, egress and API requests are never added to the charge.",
     },
     {
       question: "Is there a free trial?",
@@ -119,13 +126,13 @@ function pricingFaqs(
     {
       question: "Is there a discount for education?",
       answer:
-        "Yes. An organization gets 90% off a paid plan's monthly price once its owner verifies an academic e-mail address with a code sent to it.",
+        "Yes. An organization gets 90% off the Pro plan's monthly price once its owner verifies an academic e-mail address with a code sent to it.",
     },
   );
   return faqs;
 }
 
-function productSchema(base: string, reading: PlansReading) {
+function productSchema(base: string, reading: PlansReading, launch: LaunchView) {
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -135,7 +142,8 @@ function productSchema(base: string, reading: PlansReading) {
       "Backend platform: its own SQL database per project, auth, storage, realtime and a REST API.",
     brand: { "@type": "Brand", name: "basefyio" },
     url: `${base}/pricing`,
-    offers: reading.plans.map((p) => ({
+    offers: [
+      ...reading.plans.map((p) => ({
       "@type": "Offer",
       name: p.displayName,
       price: (p.priceMonthly / 100).toFixed(2),
@@ -154,6 +162,23 @@ function productSchema(base: string, reading: PlansReading) {
         },
       },
     })),
+      {
+        "@type": "Offer",
+        name: "Enterprise",
+        price: launch.enterpriseFromUsd.toFixed(2),
+        priceCurrency: "USD",
+        url: `${base}/enterprise`,
+        availability: "https://schema.org/InStock",
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          price: launch.enterpriseFromUsd.toFixed(2),
+          minPrice: launch.enterpriseFromUsd.toFixed(2),
+          priceCurrency: "USD",
+          unitText: "MONTH",
+          referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
+        },
+      },
+    ],
   };
 }
 
@@ -170,13 +195,14 @@ function faqPageSchema(faqs: Array<{ question: string; answer: string }>) {
 }
 
 export default async function PricingPage() {
-  const [plans, rates, siteUrl] = await Promise.all([
+  const [plans, rates, siteUrl, launch] = await Promise.all([
     getPublicPlans(),
     getPublicRates(),
     getSiteUrlFromRequest(),
+    getLaunchView(),
   ]);
   const base = siteUrl.replace(/\/$/, "");
-  const faqs = pricingFaqs(plans);
+  const faqs = pricingFaqs(plans, launch);
   const free = plans?.plans.find((p) => p.name === "free");
   const freeProjects = free && free.maxProjects ? free.maxProjects : null;
   const ratesSource = {
@@ -186,7 +212,7 @@ export default async function PricingPage() {
 
   return (
     <SiteShell>
-      {plans ? <JsonLd data={productSchema(base, plans)} /> : null}
+      {plans ? <JsonLd data={productSchema(base, plans, launch)} /> : null}
       <JsonLd data={faqPageSchema(faqs)} />
 
       <Section
@@ -205,13 +231,14 @@ export default async function PricingPage() {
               Pricing
             </Heading>
             <Lead className="max-w-[44rem]">
-              Each plan has a flat monthly price in US dollars and a set of
-              limits for the whole organization. Prices exclude applicable
-              taxes. Usage beyond a limit is never added to the bill.
+              Free and Pro have a flat monthly price in US dollars and a set of
+              limits for the whole organization; Enterprise is quoted for the
+              limits you need. Prices exclude applicable taxes. Usage beyond a
+              limit is never added to the bill.
             </Lead>
           </div>
           {plans ? (
-            <PlanCards plans={plans.plans} />
+            <PlanCards plans={plans.plans} launch={launch} />
           ) : (
             <div className="flex flex-col items-start gap-4">
               <p className="text-prose text-foreground">
@@ -223,12 +250,8 @@ export default async function PricingPage() {
                 <Button href={signupUrl("free")} variant="primary" size="lg">
                   Start free
                 </Button>
-                <Button
-                  href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}
-                  variant="secondary"
-                  size="lg"
-                >
-                  Contact sales
+                <Button href="/enterprise" variant="secondary" size="lg">
+                  Request an assessment
                 </Button>
               </div>
             </div>
@@ -427,7 +450,7 @@ export default async function PricingPage() {
           <SectionHeading title="Billing" />
           <ul className="max-w-3xl border-t border-border text-prose text-foreground">
             {[
-              "Plans are charged at their flat monthly price, in US dollars, in advance. Prices exclude applicable taxes.",
+              "Free and Pro are charged at their flat monthly price, in US dollars, in advance. Prices exclude applicable taxes. Enterprise is billed as agreed in its quote.",
               "Moving to a higher plan is charged at once, with credit for the unused part of the current period (pro rata).",
               "Cancel any time in Dashboard > Billing. A cancellation, or a move to a cheaper plan or to Free, takes effect at the end of the paid period. Moving to Free also needs any open balance paid first.",
               "A paid plan keeps a card on file. The Free plan needs no card.",

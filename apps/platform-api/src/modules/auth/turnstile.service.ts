@@ -37,18 +37,19 @@ export function isNonPublicIp(ip: string | undefined | null): boolean {
 }
 
 /** Which form the check guards; it only changes the wording of the error messages. */
-export type TurnstileAction = 'sign-up' | 'sign-in' | 'careers';
+export type TurnstileAction = 'sign-up' | 'sign-in' | 'careers' | 'enterprise';
 
 /**
  * The `action` the widget is rendered with, checked against siteverify's answer
  * so a token from one form is not accepted on another. Sign-up renders no
  * action and is not checked (unchanged); the sign-in widget renders `login`, the careers
- * application form `careers`.
+ * application form `careers`, the Enterprise inquiry form `enterprise`.
  */
 const EXPECTED_WIDGET_ACTION: Record<TurnstileAction, string | null> = {
   'sign-up': null,
   'sign-in': 'login',
   careers: 'careers',
+  enterprise: 'enterprise',
 };
 
 /** Fail-opens (Cloudflare unreachable) within this window that raise a console alert. */
@@ -76,6 +77,13 @@ const WORDING: Record<TurnstileAction, { button: string; unavailable: string; re
       'The human check is briefly unavailable on our side. Your answers are kept on this page; please try again in a few minutes.',
     refused: 'job application',
     logConfig: 'Every job application is refused until it is fixed.',
+  },
+  enterprise: {
+    button: 'Request an assessment',
+    unavailable:
+      'The human check is briefly unavailable on our side. Your answers are kept on this page; please try again in a few minutes.',
+    refused: 'enterprise inquiry',
+    logConfig: 'Every enterprise inquiry is refused until it is fixed.',
   },
 };
 

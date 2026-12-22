@@ -1508,17 +1508,17 @@ function OrganizationBillingPage() {
           </div>
           <p className="mt-3 text-sm text-muted-foreground">
             Need limits beyond {plans.length ? plans[plans.length - 1].displayName : 'these plans'}?{' '}
-            <a href={ENTERPRISE_CONTACT_HREF} className="text-link underline-offset-4 hover:underline">
-              Contact us about Enterprise
+            <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">
+              Request an Enterprise assessment
             </a>
-            : limits agreed for your workload, set up by our team.
+            : limits set for your workload in a contract, quoted after we assess what you run.
           </p>
         </div>
       )}
       {isEnterprise && (
         <div className="rounded-md border bg-card p-6 text-sm text-muted-foreground">
           Your organization is on the Enterprise plan. Its limits were agreed with our team; to change them,{' '}
-          <a href={ENTERPRISE_CONTACT_HREF} className="text-link underline-offset-4 hover:underline">contact us</a>.
+          <a href="mailto:support@talyasmart.com?subject=basefyio%20Enterprise" className="text-link underline-offset-4 hover:underline">contact us</a>.
         </div>
       )}
 

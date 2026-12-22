@@ -1,5 +1,6 @@
 import { getAppPortalUrl, getAppSignupUrl, getPublicApiUrl } from "@/lib/site-url";
 import { statusUrl } from "@/lib/public-hosts";
+import { ENTERPRISE, LAUNCH } from "@/lib/content/plan-facts";
 
 /**
  * Values a docs page writes as {{NAME}}: they depend on the installation (a self-hosted
@@ -19,6 +20,10 @@ export function docsVars(): Record<string, string> {
     SIGNUP_URL: getAppSignupUrl(),
     APP_HOST: appHost,
     STATUS_URL: statusUrl(),
+    // Plan prices come from src/lib/content/plan-facts.json, never typed into a page.
+    PRO_REGULAR_PER_MONTH: LAUNCH.proRegularPerMonth,
+    ENTERPRISE_FROM: ENTERPRISE.from,
+    ENTERPRISE_REGULAR_FROM: ENTERPRISE.regularFrom,
   };
 }
 

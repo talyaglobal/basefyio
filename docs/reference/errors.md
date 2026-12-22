@@ -135,6 +135,19 @@ it again from the dashboard (`POST /projects/:id/reactivate`); the dashboard its
 while it is held. Projects deactivated before this change keep the old behaviour (a request wakes
 them) until they are deactivated again.
 
+## Public website forms
+
+The Enterprise inquiry form (`POST /api/enterprise/inquiries`, no session or key, JSON body)
+answers `201` `{ "reference": "EQ-XXXXXX", "receivedAt": "<ISO time>" }` and these errors:
+
+| HTTP | `code` | Meaning | What to do |
+|---|---|---|---|
+| 400 | `validation_failed` | One or more answers are missing, too long, not text, or not one of the listed options. `details` maps each field to a sentence for the form. | Fix the named fields and send again. |
+| 400 | `captcha_required`, `captcha_failed`, `captcha_expired` | The human check (Cloudflare Turnstile, only while its keys are set) is missing or was refused. | Complete the check again and resend. |
+| 429 | `rate_limited` | More than 5 requests from one client address in an hour, or more than 3 for one e-mail address in a day. `details.retryAfterSeconds` says how long to wait. | Wait and try again. |
+| 502 | `inquiry_not_delivered` | The request could not be mailed to the sales inbox (`ENTERPRISE_NOTIFY_EMAILS`); nothing was kept. | Try again in a few minutes, or write to support@talyasmart.com. |
+| 503 | `captcha_unavailable` | The human check is misconfigured on our side. | Try again later. |
+
 ## Function relay errors
 
 A call to `/api/functions/v1/<name>` that the platform (not the function) ends answers

@@ -5,7 +5,7 @@ import {
   hasPrioritySupport,
   type PublicPlan,
 } from "@/lib/platform-data";
-import { CONTACT_EMAIL } from "@/components/site/nav";
+import { usd, type LaunchView } from "@/lib/launch-pricing-core";
 import { signupUrl } from "@/lib/site-url";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
@@ -26,7 +26,7 @@ function keyLimits(p: PublicPlan): Array<[string, string]> {
  * with a brand edge and the page's one primary button (the same plan the limits table picks out);
  * no badge, no claim. Limits apply to the whole organization, as the notes under the cards say.
  */
-export function PlanCards({ plans }: { plans: PublicPlan[] }) {
+export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: LaunchView }) {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
       {plans.map((p) => {
@@ -43,12 +43,18 @@ export function PlanCards({ plans }: { plans: PublicPlan[] }) {
             <h3 className="text-prose font-semibold text-foreground">
               {p.displayName}
             </h3>
+            {p.name === "pro" && launch.active ? <LaunchLabel endsOn={launch.endsOn} /> : null}
             <p className="mt-4 flex items-baseline gap-1.5">
               <span className="text-site-h1 font-semibold tabular-nums text-foreground">
                 {formatPlanPrice(p.priceMonthly)}
               </span>
               <span className="text-body text-muted-foreground">per month</span>
             </p>
+            {p.name === "pro" && launch.active ? (
+              <p className="mt-1 text-body text-muted-foreground">
+                Regular price {usd(launch.proRegularUsd)} per month
+              </p>
+            ) : null}
             <dl className="mt-6 flex-1 border-t border-border">
               {keyLimits(p).map(([label, value]) => (
                 <div
@@ -81,29 +87,60 @@ export function PlanCards({ plans }: { plans: PublicPlan[] }) {
           </li>
         );
       })}
-      <EnterpriseCard />
+      <EnterpriseCard launch={launch} />
     </ul>
   );
 }
 
-/** The Enterprise card: no price and no limits here, they are arranged for a contract. */
-export function EnterpriseCard() {
+/** "Launch price until 30 June 2027": no countdown, no claim beyond the date. */
+function LaunchLabel({ endsOn }: { endsOn: string | null }) {
+  return (
+    <p className="mt-2 text-body font-medium text-brand-text">
+      Launch price{endsOn ? ` until ${endsOn}` : ""}
+    </p>
+  );
+}
+
+/** What the Enterprise plan row grants (billing/default-plans.ts ENTERPRISE_PLAN, entitlements). */
+export const ENTERPRISE_INCLUDES: readonly string[] = [
+  "Limits set for your workload in a contract",
+  "Priority support",
+  "Everything on the Pro plan, including the AI assistant, embeddings on the platform's key and Functions",
+];
+
+/**
+ * The Enterprise card: a starting price, what the plan includes, and the way to a quote. The
+ * price grows with the limits needed above the starting point; it is never bought here.
+ */
+export function EnterpriseCard({ launch }: { launch: LaunchView }) {
   return (
     <li className="flex flex-col rounded-lg border border-border bg-background p-6 shadow-soft-sm">
       <h3 className="text-prose font-semibold text-foreground">Enterprise</h3>
+      {launch.active ? <LaunchLabel endsOn={launch.endsOn} /> : null}
       <p className="mt-4 flex items-baseline gap-1.5">
-        <span className="text-site-h1 font-semibold text-foreground">Custom</span>
+        <span className="text-body text-muted-foreground">From</span>
+        <span className="text-site-h1 font-semibold tabular-nums text-foreground">
+          {usd(launch.enterpriseFromUsd)}
+        </span>
+        <span className="text-body text-muted-foreground">per month</span>
       </p>
-      <p className="mt-6 flex-1 border-t border-border pt-4 text-body text-muted-foreground">
-        Limits and terms arranged with us for a contract.
+      {launch.active ? (
+        <p className="mt-1 text-body text-muted-foreground">
+          Regular price from {usd(launch.enterpriseRegularFromUsd)} per month
+        </p>
+      ) : null}
+      <ul className="mt-6 flex-1 border-t border-border">
+        {ENTERPRISE_INCLUDES.map((line) => (
+          <li key={line} className="border-b border-border py-2.5 text-body text-foreground">
+            {line}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-body text-muted-foreground">
+        The price grows with the limits you need above the starting point and is agreed in a quote.
       </p>
-      <Button
-        href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}
-        variant="secondary"
-        size="lg"
-        className="mt-6 w-full"
-      >
-        Contact sales
+      <Button href="/enterprise" variant="secondary" size="lg" className="mt-6 w-full">
+        Request an assessment
       </Button>
     </li>
   );

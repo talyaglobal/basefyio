@@ -57,6 +57,7 @@ const STATIC_ROUTES = [
   "/pricing",
   "/changelog",
   "/careers",
+  "/enterprise",
   "/careers/privacy",
   // The built-in general application (a posting served by the API, not a row): linked by literal path.
   "/careers/open-application",

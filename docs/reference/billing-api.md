@@ -8,7 +8,7 @@ and usage, but checkout, portal and payment-method routes fail.
 
 ## Authentication
 
-A dashboard session (Keycloak JWT). `GET /api/billing/plans` and `GET /api/billing/rates` are public. Management routes
+A dashboard session (Keycloak JWT). `GET /api/billing/plans`, `GET /api/billing/rates` and `GET /api/billing/launch-pricing` are public. Management routes
 under `/api/billing/management/*` and the Stripe webhook are operator-only and not part of the
 customer contract.
 
@@ -17,6 +17,7 @@ customer contract.
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | GET | `/api/billing/plans` | public | the plan catalogue with limits and prices |
+| GET | `/api/billing/launch-pricing` | public | the launch pricing window the website pricing page shows (see Launch pricing below) |
 | GET | `/api/billing/rates` | public | the standard usage rates: compute tiers per hour, storage per GB-month, egress per GB, API requests per million |
 | GET | `/api/billing/subscription` | session | `?teamId=` — the team's current plan and subscription state |
 | GET | `/api/billing/usage` | session | `?teamId=` — projects, database size, storage, API requests against the plan's limits |
@@ -135,7 +136,7 @@ nothing is ever deleted for you.
 
 ## Moving to a cheaper paid plan
 
-`POST /api/billing/change-plan` with a paid plan cheaper than the current one (Business → Pro):
+`POST /api/billing/change-plan` with a paid plan cheaper than the current one (for example from the retired Business plan to Pro):
 
 1. **Pay what is owed** first: an unpaid balance answers `400` with `code: "outstanding_balance"`.
 2. **Fit the new plan's limits**: usage above them answers `400` with `code: "over_plan_limits"`
@@ -159,10 +160,46 @@ replaces it with the measured total). API requests and traffic are counted per o
 (`rows`), projects in the trash or deactivated (`inactive`) and the rest (`other`: projects
 permanently deleted or moved to another organization), so `rows + inactive + other = team`.
 
+## Launch pricing
+
+`GET /api/billing/launch-pricing` needs no session or key and answers `Cache-Control: public, max-age=60`:
+
+```json
+{
+  "endsAt": "2027-06-30T23:59:59.000Z",
+  "active": true,
+  "proRegularUsd": 45,
+  "enterpriseLaunchFromUsd": 450,
+  "enterpriseRegularFromUsd": 600
+}
+```
+
+`endsAt` is the end of the launch prices (UTC) or `null` for no end date; `active` is `true` while
+`endsAt` is in the future at the time of the request. While it is active, the pricing page shows
+the launch prices with the regular price next to them; after it, the regular prices. The Pro price
+a customer is charged is the `pro` plan's `priceMonthly` in `GET /api/billing/plans`, not a field
+here. The values above are the defaults while ROOT has not saved the setting (the
+`SystemSetting` row `pricing.launch`); a stored field that is malformed falls back to its default.
+A change is seen by every API replica within 60 seconds.
+
+ROOT edits it in the console (Plans tab, Launch pricing card) through
+`GET` / `PUT /api/admin/console/launch-pricing` (session of a ROOT user; anyone else gets `403`).
+`GET` answers the same JSON as above. `PUT` takes all four fields and nothing else:
+
+```json
+{ "endsAt": "2027-06-30T23:59:59Z", "proRegularUsd": 45, "enterpriseLaunchFromUsd": 450, "enterpriseRegularFromUsd": 600 }
+```
+
+`endsAt` is `null` or an ISO 8601 date and time with a zone, in the future; each price is a whole
+number of USD from 1 to 100000. Anything else is refused with `400` `validation_failed`, whose
+`details` maps each field (an unknown field included) to a sentence. A successful `PUT` answers the
+new value like `GET` and writes one root audit entry (`LAUNCH_PRICING_UPDATED`) with the old and new values.
+
 ## Example
 
 ```bash
 curl -s https://api.basefyio.com/api/billing/plans
+curl -s https://api.basefyio.com/api/billing/launch-pricing
 curl -s "https://api.basefyio.com/api/billing/usage?teamId=$TEAM_ID" -H "Authorization: Bearer $SESSION_JWT"
 ```
 
@@ -178,4 +215,4 @@ curl -s "https://api.basefyio.com/api/billing/usage?teamId=$TEAM_ID" -H "Authori
 | 500 | Stripe is not configured on this installation (`STRIPE_SECRET_KEY` unset); the payment routes need it |
 
 Source: `apps/platform-api/src/modules/billing/billing.controller.ts`, `billing.service.ts`,
-`usage.service.ts`, `project-costs.service.ts`.
+`usage.service.ts`, `project-costs.service.ts`, `launch-pricing.controller.ts`, `launch-pricing.service.ts`.

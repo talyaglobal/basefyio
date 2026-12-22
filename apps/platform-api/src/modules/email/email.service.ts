@@ -43,6 +43,12 @@ import {
   type JobApplicationNotificationData,
   type JobApplicationReceivedData,
 } from './templates/job-application.template';
+import {
+  enterpriseInquiryNotificationTemplate,
+  enterpriseInquiryReceivedTemplate,
+  type EnterpriseInquiryNotificationData,
+  type EnterpriseInquiryReceivedData,
+} from './templates/enterprise-inquiry.template';
 
 @Injectable()
 export class EmailService implements OnModuleInit {
@@ -416,6 +422,28 @@ export class EmailService implements OnModuleInit {
       subject: `We received your application (${data.reference})`,
       html: jobApplicationReceivedTemplate(data),
       logTo: `applicant ${data.reference}`,
+    });
+  }
+
+  /**
+   * Enterprise inquiry from the website, to the sales inbox. Every requester value is escaped
+   * by the template. Resolves to null when the mail was not sent (the caller checks).
+   */
+  async sendEnterpriseInquiryNotification(to: string, data: EnterpriseInquiryNotificationData) {
+    return this.send({
+      to,
+      subject: `Enterprise inquiry: ${oneLine(data.company)} (${data.reference})`,
+      html: enterpriseInquiryNotificationTemplate(data),
+    });
+  }
+
+  /** Enterprise inquiry: the requester's copy (reference only). The address stays out of the logs. */
+  async sendEnterpriseInquiryReceived(to: string, data: EnterpriseInquiryReceivedData) {
+    return this.send({
+      to,
+      subject: `We received your Enterprise request (${data.reference})`,
+      html: enterpriseInquiryReceivedTemplate(data),
+      logTo: `requester ${data.reference}`,
     });
   }
 

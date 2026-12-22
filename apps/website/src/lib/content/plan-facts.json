@@ -26,18 +26,24 @@
       "egressGbPerMonth": 50,
       "monthlyActiveUsers": 100000,
       "prioritySupport": false
-    },
-    "business": {
-      "displayName": "Business",
-      "priceUsdPerMonth": 100,
-      "maxProjects": 100,
-      "maxTeamMembers": 100,
-      "databaseGb": 300,
-      "fileStorageGb": 300,
-      "apiRequestsPerMonth": 10000000,
-      "egressGbPerMonth": 500,
-      "monthlyActiveUsers": null,
-      "prioritySupport": true
     }
+  },
+  "launch": {
+    "note": "Launch pricing. Pro's launch price is the live plan price (plans.pro.priceUsdPerMonth); the regular prices apply when launch pricing ends. The end date is set by ROOT in the console and served by GET /api/billing/launch-pricing; endsAt here is only the fallback when that endpoint does not answer.",
+    "endsAt": "2027-06-30T23:59:59.000Z",
+    "proRegularUsdPerMonth": 45
+  },
+  "enterprise": {
+    "displayName": "Enterprise",
+    "startsAtUsdPerMonth": 450,
+    "regularStartsAtUsdPerMonth": 600,
+    "dailyBackups": true,
+    "prioritySupport": true
+  },
+  "retiredPlans": {
+    "note": "Plans no longer offered to new organizations but kept for existing customers. The endpoint may still list them as public until they are hidden; plans:check does not count that as a difference.",
+    "names": [
+      "business"
+    ]
   }
 }

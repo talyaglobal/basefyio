@@ -25,10 +25,13 @@ import { PlanEnforcementService } from './plan-enforcement.service';
 import { PlanGateInterceptor } from './plan-gate.interceptor';
 import { PlanUsageAlertsService } from './plan-usage-alerts.service';
 import { PlanLimitsController } from './plan-limits.controller';
+import { LaunchPricingController } from './launch-pricing.controller';
+import { LaunchPricingAdminController } from './launch-pricing-admin.controller';
+import { LaunchPricingService } from './launch-pricing.service';
 
 @Module({
   imports: [PrismaModule, ObservabilityModule, QueueModule, RedisModule, EmailModule, QuickbooksModule],
-  controllers: [BillingController, PlanLimitsController],
+  controllers: [BillingController, PlanLimitsController, LaunchPricingController, LaunchPricingAdminController],
   providers: [
     BillingService,
     PayPalService,
@@ -47,9 +50,10 @@ import { PlanLimitsController } from './plan-limits.controller';
     RealtimeStreamService,
     PlanEnforcementService,
     PlanUsageAlertsService,
+    LaunchPricingService,
     // Global: routes marked @PlanGate are checked against the plan limits.
     { provide: APP_INTERCEPTOR, useClass: PlanGateInterceptor },
   ],
-  exports: [BillingService, UsageService, QuotaService, ProjectCostService, PlanEnforcementService],
+  exports: [BillingService, UsageService, QuotaService, ProjectCostService, PlanEnforcementService, LaunchPricingService],
 })
 export class BillingModule {}

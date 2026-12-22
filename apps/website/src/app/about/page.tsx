@@ -12,7 +12,7 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { aboutPageSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
-import { PLAN } from "@/lib/content/plan-facts";
+import { ENTERPRISE_PRICE_PHRASE, PLAN, PRO_PRICE_PHRASE } from "@/lib/content/plan-facts";
 import { ABOUT_UPDATED } from "@/lib/seo/dates";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
@@ -46,7 +46,7 @@ export default async function AboutPage() {
     ],
     [
       "Paid plans",
-      `Pro ${PLAN.pro.perMonth}, Business ${PLAN.business.perMonth}`,
+      `Pro ${PRO_PRICE_PHRASE}; Enterprise ${ENTERPRISE_PRICE_PHRASE}`,
     ],
     ["Status", "Beta"],
   ];

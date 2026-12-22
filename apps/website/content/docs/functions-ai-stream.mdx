@@ -23,7 +23,7 @@ Add the provider's host to your [egress allow-list](/docs/functions#outbound-cal
 ## Limits that matter for a stream
 
 - **The wall clock per plan covers the whole stream, body included**: 30 s on Free and 150 s on the paid plans. A stream still open at the limit is cut. Keep answers inside it, for example by asking the model for a bounded length.
-- An open stream counts as a call in flight for its whole life. A project may run 2 calls at once on Free, 10 on Pro and 30 on Business; more get 429 `rate_limited`.
+- An open stream counts as a call in flight for its whole life. A project may run 2 calls at once on Free, 10 on Pro and 30 on Enterprise (by default); more get 429 `rate_limited`.
 - Memory and CPU are per call and small: the template does not hold the answer in memory.
 
 See [limits](/docs/functions-acceptable-use#limits-per-plan) for the full table.

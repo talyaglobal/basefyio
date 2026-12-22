@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
-import { CONTACT_EMAIL } from "@/components/site/nav";
+import { EnterpriseCard } from "@/components/pricing/plan-cards";
+import { usd, type LaunchView } from "@/lib/launch-pricing-core";
 import {
   formatPlanBytes,
   formatPlanCount,
@@ -17,7 +18,7 @@ import { SectionHeading } from "@/ui/section-heading";
 import { SourceLine } from "@/ui/source-line";
 
 /** The education discount as the billing code grants it (student.discount). */
-export const EDUCATION_LINE = "Education discount: 90% off a paid plan's monthly price once you verify an academic e-mail address.";
+export const EDUCATION_LINE = "Education discount: 90% off the Pro plan's monthly price once you verify an academic e-mail address.";
 
 /** The five limits a card shows, in this order; the rest are on /pricing. */
 function keyLimits(plan: PublicPlan): Array<{ label: string; value: string }> {
@@ -35,7 +36,7 @@ function keyLimits(plan: PublicPlan): Array<{ label: string; value: string }> {
  * comparison, and the notes on scope, Enterprise and the education discount. With no answer from
  * the plans endpoint the block is one sentence.
  */
-export function HomePricing({ reading }: { reading: PlansReading | null }) {
+export function HomePricing({ reading, launch }: { reading: PlansReading | null; launch: LaunchView }) {
   return (
     <Section id="pricing" spacing="spacious" className="bg-subtle" aria-labelledby="pricing-title" data-home-section="pricing">
       <Container className="flex flex-col gap-12">
@@ -64,12 +65,22 @@ export function HomePricing({ reading }: { reading: PlansReading | null }) {
                     )}
                   >
                     <h3 className="text-title-sm text-foreground">{plan.displayName}</h3>
+                    {pro && launch.active ? (
+                      <p className="mt-2 text-body font-medium text-brand-text">
+                        Launch price{launch.endsOn ? ` until ${launch.endsOn}` : ""}
+                      </p>
+                    ) : null}
                     <p className="mt-3 flex items-baseline gap-1.5">
                       <span className="font-display text-site-h2-lg font-semibold tabular-nums text-foreground">
                         {formatPlanPrice(plan.priceMonthly)}
                       </span>
                       <span className="text-body text-muted-foreground">per month</span>
                     </p>
+                    {pro && launch.active ? (
+                      <p className="mt-1 text-body text-muted-foreground">
+                        Regular price {usd(launch.proRegularUsd)} per month
+                      </p>
+                    ) : null}
                     <dl className="mt-6 flex flex-col divide-y divide-border border-y border-border">
                       {keyLimits(plan).map((l) => (
                         <div key={l.label} className="flex h-10 items-center justify-between gap-3 text-body">
@@ -84,11 +95,12 @@ export function HomePricing({ reading }: { reading: PlansReading | null }) {
                   </li>
                 );
               })}
+              <EnterpriseCard launch={launch} />
             </ul>
             <div className="grid grid-cols-1 gap-4 border-t border-border pt-6 text-body text-muted-foreground md:grid-cols-3 md:gap-8">
               <p>
-                Enterprise: limits arranged with us. Write to{" "}
-                <Link href={`mailto:${CONTACT_EMAIL}?subject=basefyio%20Enterprise`}>{CONTACT_EMAIL}</Link>.
+                Enterprise: limits set for your workload in a contract.{" "}
+                <Link href="/enterprise">Request an assessment</Link>.
               </p>
               <p>{EDUCATION_LINE}</p>
               <SourceLine

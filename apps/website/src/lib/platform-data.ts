@@ -7,6 +7,7 @@
  * answers in time. Callers then drop the block to one plain sentence; no loader ever falls
  * back to typed-in numbers.
  */
+import planFacts from "@/lib/content/plan-facts.json";
 import { fetchFirstJson } from "@/lib/upstream-json";
 import { PRODUCTION_APP_URL, getApiFetchEndpoints, getAppPortalUrl, getBillingPlansFetchEndpoints } from "@/lib/site-url";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
@@ -50,6 +51,9 @@ export type PublicPlan = {
 
 export type PlansReading = { plans: PublicPlan[]; readAt: string };
 
+/** The self-serve plans the site offers, by name (plan-facts.json). */
+const OFFERED_PLANS = new Set(Object.keys(planFacts.plans));
+
 /** Public plans, cheapest first, with the time they were read; null when no endpoint answered. */
 export async function getPublicPlans(): Promise<PlansReading | null> {
   const data = await fetchFirstJson<PublicPlan[]>(
@@ -60,7 +64,11 @@ export async function getPublicPlans(): Promise<PlansReading | null> {
     (v) => Array.isArray(v) && v.length > 0,
   );
   if (!data) return null;
-  const plans = data.filter((p) => p.isPublic).sort((a, b) => a.priceMonthly - b.priceMonthly);
+  // Only the plans the site offers (plan-facts.json): a plan kept for existing customers but no
+  // longer sold (Business) is left out even while the endpoint still lists it.
+  const plans = data
+    .filter((p) => p.isPublic && OFFERED_PLANS.has(p.name))
+    .sort((a, b) => a.priceMonthly - b.priceMonthly);
   return plans.length > 0 ? { plans, readAt: new Date().toISOString() } : null;
 }
 

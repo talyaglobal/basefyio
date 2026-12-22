@@ -691,8 +691,8 @@ function MaxRowsCard({
         <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Rows3} tone="brand" size="sm" />Data editor page size</h2>
         <p className="text-sm text-muted-foreground">
           The most rows the Data editor loads in one page. It does not limit how many rows a table
-          can hold, and the REST API keeps its own ceiling of 1,000 rows per request. Larger pages
-          are available on paid plans: Free up to 1,000, Pro up to 10,000, Business up to 100,000.
+          can hold, and the REST API keeps its own ceiling of 1,000 rows per request. The plan sets
+          the largest page: Pro up to 10,000, Enterprise up to 100,000, every other plan 1,000.
         </p>
       </div>
       <div className="flex items-center gap-3">

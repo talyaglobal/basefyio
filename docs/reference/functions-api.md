@@ -533,7 +533,7 @@ way. Projects on a dedicated database host cannot turn the path on yet.
 Hard limits per plan (table v2); there is no overage billing. A plan whose name is not listed gets
 the `free` values and `legacy` gets `pro`.
 
-| | Free | Pro | Business | Enterprise |
+| | Free | Pro | Business (retired) | Enterprise |
 |---|---|---|---|---|
 | wall-clock time per call | 30 s | 150 s | 150 s | 150 s |
 | CPU time per call | 1 s | 2 s | 2 s | 2 s |

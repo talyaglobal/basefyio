@@ -11,7 +11,7 @@ export interface LimitRow {
   value: number | string;
   /** Required unit; pass "" only for a count of things whose name is the capability ("Projects"). */
   unit: string;
-  /** The plan the limit belongs to: "Free", "Pro", "Business". */
+  /** The plan the limit belongs to: "Free", "Pro", "Enterprise". */
   plan: string;
   /** The docs page that explains it. */
   docsHref: string;

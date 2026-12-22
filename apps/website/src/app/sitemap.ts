@@ -44,6 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: `${base}`, lastModified: new Date(HOME_UPDATED), changeFrequency: "weekly", priority: 1 },
     { url: `${base}/pricing`, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${base}/enterprise`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/blog`, ...(newestPost ? { lastModified: new Date(newestPost) } : {}), changeFrequency: "daily", priority: 0.9 },
     { url: `${base}/compare`, lastModified: latestComparisonDate(), changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/guides/best-backend-database-for-startups`, lastModified: new Date(GUIDE_STARTUP_BACKEND_UPDATED), changeFrequency: "monthly", priority: 0.8 },

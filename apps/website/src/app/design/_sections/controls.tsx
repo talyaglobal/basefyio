@@ -125,7 +125,7 @@ export function ControlsSection() {
               <Fieldset legend="Plan" hint="One option selected, one disabled.">
                 <Radio name={`plan-${theme}`} value="free" label="Free" defaultChecked />
                 <Radio name={`plan-${theme}`} value="pro" label="Pro" />
-                <Radio name={`plan-${theme}`} value="business" label="Business" disabled />
+                <Radio name={`plan-${theme}`} value="enterprise" label="Enterprise" disabled />
               </Fieldset>
               <Fieldset legend="Restore into" error="Choose where to restore the backup.">
                 <Radio name={`restore-${theme}`} value="new" label="A new project" aria-invalid />

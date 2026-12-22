@@ -363,6 +363,12 @@ export default () => {
     ipHashSecret: process.env.CAREERS_IP_HASH_SECRET || '',
   },
 
+  /** Enterprise inquiries (modules/enterprise): the website form, mailed to sales, nothing stored. */
+  enterprise: {
+    /** Comma-separated recipients of the inquiry mail; the request fails (502) if none of them gets it. */
+    notifyEmails: process.env.ENTERPRISE_NOTIFY_EMAILS || 'support@talyasmart.com',
+  },
+
   // State that must never be evicted — queue bookkeeping, the cron lease,
   // usage counters — lives on a `noeviction` instance when one is configured
   // (REDIS_QUEUE_URL), and on the cache instance otherwise (one Redis still

@@ -36,7 +36,7 @@ A team may add domains when:
 - its team id is in `CUSTOM_DOMAINS_ALLOWED_TEAMS`, or
 - its plan's `features` JSON has `customDomains: true` (exactly `true`; a string or any other value does not count).
 
-Everything else is denied, including Pro, Business and Enterprise plans: the price is an open owner decision, and
+Everything else is denied, including Pro, Enterprise and the retired Business plan: the price is an open owner decision, and
 granting the add-on by plan name would give it away. When the price is decided, wire it here: either set
 `customDomains: true` on the plan that carries the price, or extend the function to read an add-on row. The
 module never creates a billing object. A verified domain whose team loses the grant stays where it is: no new

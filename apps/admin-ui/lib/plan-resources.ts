@@ -3,8 +3,11 @@ import { formatBytes } from '@/lib/format';
 /** Where the pricing and limits are explained in full. */
 export const PRICING_DOCS_URL = `${process.env.NEXT_PUBLIC_DOCS_URL || 'https://basefyio.com'}/docs/pricing-and-limits`;
 
-/** Enterprise is arranged with our team, never bought in the dashboard. */
-export const ENTERPRISE_CONTACT_HREF = 'mailto:support@talyasmart.com?subject=basefyio%20Enterprise';
+/**
+ * Enterprise is arranged with our team, never bought in the dashboard: the website's
+ * assessment form (/enterprise) is the way in.
+ */
+export const ENTERPRISE_CONTACT_HREF = `${(process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com').replace(/\/+$/, '')}/enterprise`;
 
 /** The one region there is today, shown by a neutral name until region choice exists. */
 export const REGION_SUMMARY = 'Default';

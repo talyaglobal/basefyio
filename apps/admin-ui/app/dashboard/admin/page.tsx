@@ -58,6 +58,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
+import { LaunchPricingCard } from '@/components/launch-pricing-card';
 import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';
 import { formatDate, formatDateTime, humanizeCode } from '@/lib/format';
 
@@ -2614,6 +2615,8 @@ export default function ManagementPage() {
         </div>
       </section>
       )}
+
+      {activeTab === 'plans' && isRoot && <LaunchPricingCard />}
 
       {activeTab === 'organizations' && (managementPermissions?.canManageTeams || isRoot) && (
       <section className="space-y-3 rounded-xl border bg-card p-4">

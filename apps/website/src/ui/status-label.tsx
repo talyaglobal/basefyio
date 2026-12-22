@@ -27,7 +27,7 @@ interface StatusLabelBase extends Omit<HTMLAttributes<HTMLSpanElement>, "childre
 
 export type StatusLabelProps =
   | (StatusLabelBase & { kind: "preview" | "opt-in"; plans?: undefined })
-  | (StatusLabelBase & { kind: "plan-bound"; /** e.g. "Pro and Business". */ plans: string });
+  | (StatusLabelBase & { kind: "plan-bound"; /** e.g. "Pro and Enterprise". */ plans: string });
 
 /**
  * A label beside a docs heading or in a reference table. Outline only (no fill), so it reads

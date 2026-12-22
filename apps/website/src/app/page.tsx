@@ -3,6 +3,7 @@ import { Capabilities } from "@/components/home/capabilities";
 import { Hero } from "@/components/home/hero";
 import { Hosting } from "@/components/home/hosting";
 import { HomePricing } from "@/components/home/pricing";
+import { getLaunchView } from "@/lib/launch-pricing";
 import { Shipped } from "@/components/home/shipped";
 import { Showcase } from "@/components/home/showcase";
 import { heroShotsReady } from "@/lib/shots";
@@ -44,12 +45,13 @@ export async function generateMetadata(): Promise<Metadata> {
  * (scripts/evidence): output is never typed in.
  */
 export default async function Home() {
-  const [plans, changelog, status, jsVersion, cliVersion] = await Promise.all([
+  const [plans, changelog, status, jsVersion, cliVersion, launch] = await Promise.all([
     getPublicPlans(),
     getChangelog(),
     getStatusSummary(),
     getRegistryVersion("basefyio-js"),
     getRegistryVersion("basefyio-cli"),
+    getLaunchView(),
   ]);
   const nav = siteNav();
   const freePlan = plans?.plans.find((p) => p.name === "free" && p.priceMonthly === 0) ?? null;
@@ -68,7 +70,7 @@ export default async function Home() {
       <WorksWith />
       {heroShotsReady() ? null : <Showcase />}
       <Hosting status={status} npm={{ js: jsVersion, cli: cliVersion }} />
-      <HomePricing reading={plans} />
+      <HomePricing reading={plans} launch={launch} />
       <Shipped changelog={changelog} changelogUrl={nav.changelog} />
       <HomeFaq />
     </SiteShell>

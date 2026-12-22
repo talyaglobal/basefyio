@@ -13,7 +13,7 @@ import { USE_CASES } from "@/lib/content/use-cases";
 import { GUIDES } from "@/lib/content/guides";
 import { GLOSSARY } from "@/lib/content/glossary";
 import { INTEGRATIONS } from "@/lib/content/integrations";
-import { PLAN } from "@/lib/content/plan-facts";
+import { ENTERPRISE_PRICE_PHRASE, PLAN, PRO_PRICE_PHRASE } from "@/lib/content/plan-facts";
 import { DOCS_PAGES } from "@/lib/docs/tree";
 import { docsUrl } from "@/lib/public-hosts";
 
@@ -189,7 +189,7 @@ export function createGeoProfile(siteUrl: string): GeoProfile {
       {
         question: "How much does basefyio cost?",
         answer:
-          `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per organization. Pro costs ${PLAN.pro.perMonth} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}) and Business ${PLAN.business.perMonth} (${PLAN.business.projects}, ${PLAN.business.database}, ${PLAN.business.fileStorage}). Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL.`,
+          `basefyio has a free plan at ${PLAN.free.price} with ${PLAN.free.projects}, a ${PLAN.free.database} and ${PLAN.free.fileStorage}, counted per organization. Pro costs ${PRO_PRICE_PHRASE} (${PLAN.pro.projects}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}). Enterprise is quoted per organization, ${ENTERPRISE_PRICE_PHRASE}. Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL.`,
       },
       {
         question: "What are the best database software options for startups?",

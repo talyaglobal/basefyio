@@ -224,7 +224,7 @@
         "undo"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "advisors": {
       "title": "Advisors",
@@ -306,7 +306,7 @@
         "session"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-18"
+      "updated": "2026-12-19"
     },
     "storage": {
       "title": "Storage",
@@ -347,7 +347,7 @@
         "sse"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-16"
+      "updated": "2026-12-19"
     },
     "ai": {
       "title": "AI / Embeddings",
@@ -372,7 +372,7 @@
         "namespace"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-22"
     },
     "flows": {
       "title": "Flows",
@@ -391,7 +391,7 @@
         "background jobs"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-15"
+      "updated": "2026-12-19"
     },
     "functions": {
       "title": "Functions",
@@ -533,7 +533,7 @@
         "mining"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "functions-troubleshooting": {
       "title": "Functions: troubleshooting and error codes",
@@ -616,7 +616,7 @@
         "secret key"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "functions-oauth-exchange": {
       "title": "Functions: OAuth code exchange",
@@ -798,12 +798,13 @@
         "billing",
         "free",
         "pro",
-        "business",
+        "enterprise",
+        "launch",
         "legacy",
         "quota"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-22"
     },
     "security": {
       "title": "Security & Row-Level Security",
@@ -882,7 +883,7 @@
         "storage"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-17"
+      "updated": "2026-12-19"
     },
     "kotlin": {
       "title": "Kotlin client",

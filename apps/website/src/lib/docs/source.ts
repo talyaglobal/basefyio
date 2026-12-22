@@ -2,7 +2,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { PLAN_TABLE_ROWS } from "@/lib/content/plan-facts";
+import { ENTERPRISE, LAUNCH, PLAN_TABLE_ROWS } from "@/lib/content/plan-facts";
 import { docsUrl } from "@/lib/public-hosts";
 import { docsPageBySlug, DOCS_PAGES, type DocsPage } from "./tree";
 import { fillDocsVars } from "./vars";
@@ -18,20 +18,23 @@ export function docsBody(slug: string): string {
 
 // ── The plan table on Pricing & limits ─────────────────────────────────────
 
-/** Rows of the plan table: label, Free, Pro, Business, Enterprise (src/lib/content/plan-facts.json). */
-export const PLAN_LIMIT_ROWS: Array<[string, string, string, string, string]> = [
-  ...PLAN_TABLE_ROWS.map(([label, free, pro, business]): [string, string, string, string, string] => [
-    label,
-    free,
-    pro,
-    business,
-    label === "Price per month" ? "Custom" : "Agreed with you",
-  ]),
-  ["Compute", "Shared", "Shared today", "Shared today", "Agreed with you"],
-  ["Embeddings on the platform's key", "—", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day"],
+/**
+ * Rows of the plan table: label, Free, Pro, Enterprise (src/lib/content/plan-facts.json).
+ * Prices are the launch prices with the regular price beside them; static docs never name the end date.
+ */
+export const PLAN_LIMIT_ROWS: Array<[string, string, string, string]> = [
+  ...PLAN_TABLE_ROWS.map(([label, free, pro]): [string, string, string, string] =>
+    label === "Price per month"
+      ? [label, free, `${pro} (launch price; regular ${LAUNCH.proRegular})`, `From $${ENTERPRISE.fromUsd} (launch price; regular from $${ENTERPRISE.regularFromUsd}), quoted`]
+      : [label, free, pro, "Set in your contract"],
+  ),
+  ["Daily database backups", "Included", "Included", "Included"],
+  ["Support", "—", "—", "Priority"],
+  ["Compute", "Shared", "Shared", "Shared"],
+  ["Embeddings on the platform's key", "—", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day"],
 ];
 
-export const PLAN_LIMIT_HEADER = ["", "Free", "Pro", "Business", "Enterprise"];
+export const PLAN_LIMIT_HEADER = ["", "Free", "Pro", "Enterprise"];
 
 // ── Markdown twin ──────────────────────────────────────────────────────────
 

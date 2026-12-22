@@ -50,6 +50,8 @@ import type {
   PendingInvite,
   FeatureFlags,
   FeatureFlagManagement,
+  LaunchPricing,
+  LaunchPricingSettings,
   Organization,
   OrganizationKind,
   OrganizationOverview,
@@ -4528,6 +4530,16 @@ export const api = {
     },
     techDoc(slug: string) {
       return request<TechDocPage>(`/admin/console/techdocs/${encodeURIComponent(slug)}`);
+    },
+    /** Launch pricing window the website pricing page reads (ROOT only). */
+    launchPricing() {
+      return request<LaunchPricing>('/admin/console/launch-pricing');
+    },
+    setLaunchPricing(body: LaunchPricingSettings) {
+      return request<LaunchPricing>('/admin/console/launch-pricing', {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      });
     },
     /** Functions (Stage 19): overview, suspend, egress host log, default for new projects. */
     functions: {

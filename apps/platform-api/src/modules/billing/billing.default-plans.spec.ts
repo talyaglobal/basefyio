@@ -27,7 +27,8 @@ describe('BillingService default plans', () => {
     const { service, prisma } = makeService(0);
     await service.onModuleInit();
     expect(prisma.plan.createMany).toHaveBeenCalledWith({ data: DEFAULT_PLANS, skipDuplicates: true });
-    expect(DEFAULT_PLANS.map((p) => p.name)).toEqual(['legacy', 'free', 'pro', 'business']);
+    expect(DEFAULT_PLANS.map((p) => p.name)).toEqual(['legacy', 'free', 'pro']);
+    expect(DEFAULT_PLANS.find((p) => p.name === 'pro')?.priceMonthly).toBe(2000);
   });
 
   it('never touches an installation that has plans', async () => {
@@ -60,7 +61,7 @@ describe('Enterprise plan', () => {
       maxMau: null,
     });
     expect((ENTERPRISE_PLAN.features as any).enterprise).toBe(true);
-    expect(ALL_DEFAULT_PLANS.map((p) => p.name)).toEqual(['legacy', 'free', 'pro', 'business', 'enterprise']);
+    expect(ALL_DEFAULT_PLANS.map((p) => p.name)).toEqual(['legacy', 'free', 'pro', 'enterprise']);
   });
 
   it('is added to an installation that has plans but no Enterprise row, and the marker is written', async () => {
