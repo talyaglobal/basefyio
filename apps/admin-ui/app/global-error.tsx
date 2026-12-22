@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { documentLocale } from '@/lib/i18n/document-locale';
 import { useSkewRecovery } from '@/lib/use-skew-recovery';
 
 export default function GlobalError({
@@ -13,12 +14,15 @@ export default function GlobalError({
   // A chunk of another release (a deploy happened while the tab was open) reloads once.
   const { reloading, retry } = useSkewRecovery(error, reset);
 
+  // Read once, before this <html> replaces the one the server wrote.
+  const [{ lang, dir }] = useState(documentLocale);
+
   useEffect(() => {
     console.error('[GLOBAL_ERROR]', error.message, error.stack, error);
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang={lang} dir={dir} suppressHydrationWarning>
       <body style={{ fontFamily: 'Inter, sans-serif', background: '#0a0a0a', color: '#e5e5e5' }}>
         {reloading ? (
           <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', fontSize: 14, opacity: 0.7 }}>
