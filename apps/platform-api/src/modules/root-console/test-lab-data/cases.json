@@ -176,8 +176,8 @@
   "area": "Dashboard",
   "title": "Sign-in, projects, tables, SQL, storage, auth and backups open on production",
   "expected": "No error page",
-  "status": "running",
-  "note": "Read-only browser run with the test account."
+  "status": "passed",
+  "note": "65 green, 0 red on the live dashboard; 3 skipped with their reason after the 7 phone and tablet checks ran too."
  },
  {
   "id": "PERF-01",
@@ -208,5 +208,115 @@
   "expected": "First piece at once, no gap over 1.5 s",
   "status": "passed",
   "note": "Repeated alone: 8 of 8 events, largest gap 1.0 s, first piece after 143 ms. The first run shared the connection with a browser run."
+ },
+ {
+  "id": "AG-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 20,
+  "area": "Agents",
+  "title": "A failure after the stream opens ends the run and the stream",
+  "expected": "The run is marked failed, the request ends",
+  "status": "fixed",
+  "note": "It hung before, and the run stayed running."
+ },
+ {
+  "id": "AG-02",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 21,
+  "area": "Agents",
+  "title": "The message reaches the model with and without a thread; long threads send the newest messages",
+  "expected": "Always the latest message",
+  "status": "fixed",
+  "note": "Without a thread the message was never sent; threads over 50 messages sent the oldest ones."
+ },
+ {
+  "id": "AG-03",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 22,
+  "area": "Agents",
+  "title": "An agent runs only the tools enabled for its version",
+  "expected": "Any other tool is denied and logged",
+  "status": "fixed",
+  "note": "8 checks, red on the old code."
+ },
+ {
+  "id": "AG-04",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 23,
+  "area": "Agents",
+  "title": "Cancel stops a run at the next step",
+  "expected": "No further model call, status stays cancelled",
+  "status": "fixed",
+  "note": "Cancel only changed the label before."
+ },
+ {
+  "id": "QB-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 24,
+  "area": "Billing",
+  "title": "Accounting: tokens are encrypted, customer names cannot change a lookup, a failure never reaches the payment",
+  "expected": "All hold",
+  "status": "fixed",
+  "note": "First tests for this service; the backslash is now escaped in lookups."
+ },
+ {
+  "id": "DQ-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 25,
+  "area": "Data",
+  "title": "Data query: strangers refused, page size capped, unsupported filters refused",
+  "expected": "No route returns more than asked",
+  "status": "fixed",
+  "note": "One filter path was dropped silently; it is refused now."
+ },
+ {
+  "id": "SEC-09",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 26,
+  "area": "Security",
+  "title": "Management permissions: only root or a role with exactly that permission passes",
+  "expected": "Everything else is 403",
+  "status": "passed",
+  "note": "First tests for this guard."
+ },
+ {
+  "id": "FL-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 27,
+  "area": "Automations",
+  "title": "Flows stop when their project is deleted; two servers start a due flow once",
+  "expected": "No run after deletion",
+  "status": "fixed",
+  "note": "Scheduled flows of deleted projects kept running."
+ },
+ {
+  "id": "UI-02",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 28,
+  "area": "Dashboard",
+  "title": "Phone and tablet: header fits, no sideways scroll, project menu opens",
+  "expected": "390, 768 and 1024 px",
+  "status": "passed",
+  "note": "7 of 7 on the live dashboard; they were switched off by default and now always run."
+ },
+ {
+  "id": "PERF-03",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 29,
+  "area": "Tests",
+  "title": "Browser checks finish quickly",
+  "expected": "No fixed waits",
+  "status": "fixed",
+  "note": "Each page waited 20 s for the live stream to end; now about 3 s on a normal connection."
+ },
+ {
+  "id": "ST-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 30,
+  "area": "Status page",
+  "title": "Status mails go only to addresses that confirmed, and never again after unsubscribe",
+  "expected": "A new sign-up needs a new confirmation",
+  "status": "fixed",
+  "note": "An address that had unsubscribed could be signed up again by anybody, without a confirmation."
  }
 ]
