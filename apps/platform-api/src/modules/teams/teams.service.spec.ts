@@ -61,6 +61,7 @@ describe('TeamsService.create', () => {
         create: jest.fn().mockImplementation(async ({ data }: any) => ({ id: 't-new', ...data })),
       },
       user: { findUnique: jest.fn().mockResolvedValue({ email: 'o@example.com' }) },
+      teamMember: { count: jest.fn().mockResolvedValue(0) },
       teamRolePermission: { upsert: jest.fn().mockResolvedValue({}) },
     };
     const billing = { createFreeSubscription: jest.fn().mockResolvedValue({}) };
@@ -84,6 +85,54 @@ describe('TeamsService.create', () => {
     const { service, prisma } = makeService(true);
     await service.create('Acme', 'u1', { suffixOnCollision: true });
     expect(prisma.team.create.mock.calls[0][0].data.slug).toMatch(/^acme-[a-z0-9]{4}$/);
+  });
+});
+
+describe('TeamsService.create: one free organization per person', () => {
+  function makeService(ownedFree: number, role = 'USER') {
+    const prisma = {
+      team: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockImplementation(async ({ data }: any) => ({ id: 't-new', ...data })),
+      },
+      user: { findUnique: jest.fn().mockResolvedValue({ email: 'o@example.com', role }) },
+      teamMember: { count: jest.fn().mockResolvedValue(ownedFree) },
+      teamRolePermission: { upsert: jest.fn().mockResolvedValue({}) },
+    };
+    const billing = { createFreeSubscription: jest.fn().mockResolvedValue({}) };
+    const service = new TeamsService(prisma as any, {} as any, {} as any, {} as any, billing as any, {} as any, {} as any);
+    return { service, prisma };
+  }
+
+  it('refuses a second free organization with a clear code, and creates nothing', async () => {
+    const { service, prisma } = makeService(1);
+    await expect(service.create('Second', 'u1')).rejects.toMatchObject({
+      response: { code: 'free_organization_limit' },
+    });
+    expect(prisma.team.create).not.toHaveBeenCalled();
+  });
+
+  it('counts only organizations the user owns that are not on a paid plan', async () => {
+    const { service, prisma } = makeService(0);
+    await service.create('First', 'u1');
+    const where = prisma.teamMember.count.mock.calls[0][0].where;
+    expect(where.userId).toBe('u1');
+    expect(where.role).toBe('OWNER');
+    expect(where.team.NOT.subscription.is.plan.is.priceMonthly.gt).toBe(0);
+    expect(prisma.team.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets an organization that goes straight to a paid checkout through', async () => {
+    const { service, prisma } = makeService(1);
+    await service.create('Paid one', 'u1', { paidCheckoutFollows: true });
+    expect(prisma.teamMember.count).not.toHaveBeenCalled();
+    expect(prisma.team.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not limit a platform ROOT user', async () => {
+    const { service, prisma } = makeService(5, 'ROOT');
+    await service.create('Ops', 'root1');
+    expect(prisma.team.create).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -17,6 +17,7 @@ export function PlanOption({
   selected,
   onSelect,
   compact = false,
+  disabledNote,
 }: {
   plan: DisplayPlan;
   launch: LaunchPricing | null;
@@ -24,6 +25,8 @@ export function PlanOption({
   onSelect: () => void;
   /** Name and price only, for narrow places such as the sign-up form; the limits are on the pricing page. */
   compact?: boolean;
+  /** When set, the plan cannot be picked and this sentence says why. */
+  disabledNote?: string;
 }) {
   const free = plan.priceMonthly <= 0;
   const enterprise = plan.name === 'enterprise';
@@ -34,13 +37,15 @@ export function PlanOption({
       className={cn(
         'flex flex-col rounded-lg border bg-card p-4 transition-colors',
         selected ? 'border-primary bg-selected ring-1 ring-primary' : 'hover:bg-accent/40',
+        disabledNote && 'opacity-60',
       )}
     >
       <button
         type="button"
         role="radio"
         aria-checked={selected}
-        onClick={onSelect}
+        aria-disabled={disabledNote ? true : undefined}
+        onClick={disabledNote ? undefined : onSelect}
         className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="text-sm font-semibold">{plan.displayName}</span>
@@ -68,6 +73,7 @@ export function PlanOption({
           ))}
         </dl>}
       </button>
+      {disabledNote ? <p className="mt-3 text-xs text-muted-foreground">{disabledNote}</p> : null}
       {enterprise && !compact ? (
         <p className="mt-3 text-xs text-muted-foreground">
           Need more than these limits? The price grows with what you need.{' '}

@@ -94,8 +94,14 @@ export class TeamsService {
   async create(
     name: string,
     userId: string,
-    options: { kind?: OrganizationKind; suffixOnCollision?: boolean } = {},
+    options: { kind?: OrganizationKind; suffixOnCollision?: boolean; paidCheckoutFollows?: boolean } = {},
   ) {
+    // One free organization per person: a user who already owns an organization that is not on a
+    // paid plan cannot open another one for free (it would multiply the free allowance). A further
+    // organization that goes straight to a paid checkout is allowed; an abandoned checkout leaves
+    // that organization on Free, so the next attempt is refused like any other.
+    if (!options.paidCheckoutFollows) await this.assertMayCreateFreeOrganization(userId);
+
     let slug = name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -135,6 +141,32 @@ export class TeamsService {
     await this.ensureDefaultRolePermissions(team.id);
     this.logger.log(`Team "${name}" created by ${userId}`);
     return team;
+  }
+
+  /** Organizations a user owns that are not on a paid plan (Free, legacy, no subscription). */
+  async countOwnedFreeOrganizations(userId: string): Promise<number> {
+    return this.prisma.teamMember.count({
+      where: {
+        userId,
+        role: 'OWNER',
+        team: {
+          accountStatus: 'ACTIVE',
+          NOT: { subscription: { is: { plan: { is: { priceMonthly: { gt: 0 } } } } } },
+        },
+      },
+    });
+  }
+
+  private async assertMayCreateFreeOrganization(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+    if (user?.role === 'ROOT') return;
+    if ((await this.countOwnedFreeOrganizations(userId)) > 0) {
+      throw new ForbiddenException({
+        code: 'free_organization_limit',
+        message:
+          'You already have a free organization. Choose a paid plan for a new organization, or keep working in the one you have.',
+      });
+    }
   }
 
   async findAllForUser(userId: string) {

@@ -26,7 +26,9 @@ const STEPS = ['Name', 'Type', 'Plan'] as const;
  */
 export default function NewOrganizationPage() {
   const router = useRouter();
-  const { features, featuresLoaded, setActiveTeamId, refreshTeams } = useDashboard();
+  const { features, featuresLoaded, setActiveTeamId, refreshTeams, teams } = useDashboard();
+  // The server refuses a second free organization; this only tells the person before they try.
+  const ownsFreeOrg = teams.some((t) => t.role === 'OWNER' && (!t.plan || ['free', 'legacy'].includes(t.plan.name)));
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
@@ -35,6 +37,10 @@ export default function NewOrganizationPage() {
   const [launch, setLaunch] = useState<LaunchPricing | null>(null);
   const [planName, setPlanName] = useState('free');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (ownsFreeOrg && planName === 'free') setPlanName('pro');
+  }, [ownsFreeOrg, planName]);
 
   useEffect(() => {
     if (featuresLoaded && !features.organizations_ui) router.replace('/dashboard/projects');
@@ -181,7 +187,9 @@ export default function NewOrganizationPage() {
           <div>
             <h2 className="font-semibold">Pick a plan</h2>
             <p className="text-xs text-muted-foreground">
-              Free is selected. A paid plan takes you to checkout and applies as soon as the payment succeeds.
+              {ownsFreeOrg
+                ? 'You already have a free organization, so a new one starts on a paid plan. It applies as soon as the payment succeeds.'
+                : 'Free is selected. A paid plan takes you to checkout and applies as soon as the payment succeeds.'}
             </p>
           </div>
           {plans === null ? (
@@ -191,7 +199,7 @@ export default function NewOrganizationPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Plan">
               {plans.map((p) => (
-                <PlanOption key={p.name} plan={p} launch={launch} selected={planName === p.name} onSelect={() => setPlanName(p.name)} />
+                <PlanOption key={p.name} plan={p} launch={launch} selected={planName === p.name} onSelect={() => setPlanName(p.name)} disabledNote={ownsFreeOrg && p.priceMonthly <= 0 ? 'You already have a free organization. Pick a paid plan for another one.' : undefined} />
               ))}
             </div>
           )}
@@ -199,7 +207,7 @@ export default function NewOrganizationPage() {
             <Button variant="ghost" onClick={() => setStep(1)} disabled={submitting}>
               <ArrowLeft className="mr-1 h-4 w-4" /> Back
             </Button>
-            <Button onClick={create} disabled={submitting || !nameOk}>
+            <Button onClick={create} disabled={submitting || !nameOk || (ownsFreeOrg && !paid)}>
               {submitting ? 'Creating…' : paid ? 'Create and continue to checkout' : 'Create organization'}
             </Button>
           </div>
