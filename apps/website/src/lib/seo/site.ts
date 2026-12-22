@@ -1,3 +1,5 @@
+import { getLocale } from "@basefyio/i18n";
+
 /**
  * Single source of truth for site-wide SEO defaults.
  *
@@ -9,8 +11,9 @@ export const SITE = {
   name: "basefyio",
   /** Used by RSS <copyright> and JSON-LD publisher. */
   legalName: "basefyio",
+  /** og:locale of the English pages; ogLocale() gives the one of any language. */
   locale: "en_US",
-  /** BCP-47 language tag for HTML lang / JSON-LD inLanguage. */
+  /** The source language. JSON-LD inLanguage starts from it and localizeSchema() changes it. */
   lang: "en",
   twitter: "@basefyio",
   defaultTitle:
@@ -39,3 +42,8 @@ export const SITE = {
 
 /** Default author shown on blog posts that omit an explicit author. */
 export const DEFAULT_AUTHOR = "basefyio Team";
+
+/** og:locale of a page whose text is in `locale`. */
+export function ogLocale(locale: string): string {
+  return getLocale(locale)?.og ?? SITE.locale;
+}
