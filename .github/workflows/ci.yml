@@ -253,6 +253,8 @@ jobs:
         run: node packages/ui/scripts/check-contrast.mjs
       - name: Design token files are generated from tokens.json
         run: node packages/ui/scripts/build-tokens.mjs --check
+      - name: Font coverage (every supported alphabet)
+        run: node packages/ui/scripts/check-fonts.mjs
 
   typecheck-website:
     name: Website — typecheck
