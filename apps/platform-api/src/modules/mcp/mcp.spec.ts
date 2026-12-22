@@ -51,7 +51,13 @@ function harness(members: [string, string][] = [['team-a', 'u1']], tokenRow: any
     platformApiToken: { findUnique: jest.fn().mockResolvedValue(tokenRow), update: jest.fn().mockResolvedValue({}) },
     user: { findUnique: jest.fn().mockResolvedValue({ disabledAt: null, email: 'u1@example.com' }) },
   };
-  const activity = { append: jest.fn().mockResolvedValue(undefined) };
+  const activity = {
+    append: jest.fn().mockResolvedValue(undefined),
+    listForProject: jest.fn().mockResolvedValue({
+      items: [{ id: 'a1', kind: 'table.created', title: 'Created orders', detail: 'x'.repeat(900), metadata: { secret: 1 }, createdAt: new Date('2026-12-01T10:00:00Z'), userId: 'u1', actorName: 'Ada' }],
+      total: 1, page: 1, limit: 50, totalPages: 1,
+    }),
+  };
   const sql = new SqlService(prisma, {} as any, activity as any, { enqueueJob: jest.fn() } as any, {} as any);
   (sql as any).getPool = () => ({ connect: async () => pg });
   const data = { listTables: jest.fn().mockResolvedValue([{ name: 'orders' }]) };
@@ -426,5 +432,46 @@ describe('MCP: the catalogue refuses a tool that could skip a check', () => {
     expect(() =>
       assertToolCatalogue([{ ...base, name: 'x', input: { projectId: base.input.projectId.optional() } }]),
     ).toThrow(/must be required/);
+  });
+});
+
+describe('MCP: get_project_logs (feedback #221)', () => {
+  it('needs logs:read, is read-only, and is hidden from tokens without the scope', async () => {
+    expect(tool('get_project_logs').scope).toBe('logs:read');
+    expect(tool('get_project_logs').annotations.readOnlyHint).toBe(true);
+    const { svc } = harness();
+    const names = (await (await connect(svc, token({ scopes: ['logs:read'] }))).listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(['get_project_logs']);
+    const none = (await (await connect(svc, token({ scopes: ['data:read'] }))).listTools()).tools.map((t) => t.name);
+    expect(none).not.toContain('get_project_logs');
+  });
+
+  it('passes filters to listForProject as the token owner, caps the limit and answers compactly', async () => {
+    const { svc, activity } = harness();
+    const t = token({ scopes: ['logs:read'] });
+    const r = await svc.invoke(tool('get_project_logs'), { projectId: PROJECT, q: 'orders', kind: 'table.', from: '2026-12-01', to: '2026-12-02', limit: 200 }, t);
+    expect(r.isError).toBeFalsy();
+    const [pid, uid, opts] = activity.listForProject.mock.calls[0];
+    expect([pid, uid]).toEqual([PROJECT, 'u1']);
+    expect(opts).toMatchObject({ q: 'orders', kind: 'table.', limit: 200 });
+    expect(opts.from.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(opts.to.toISOString()).toBe('2026-12-02T23:59:59.999Z');
+    const body = JSON.parse((r as any).content[0].text);
+    expect(body.items[0]).toEqual({ id: 'a1', kind: 'table.created', title: 'Created orders', detail: `${'x'.repeat(500)}…`, actor: 'Ada', at: '2026-12-01T10:00:00.000Z' });
+  });
+
+  it('refuses a limit above 200 and a bad date', async () => {
+    const { svc, activity } = harness();
+    const c = await connect(svc, token({ scopes: ['logs:read'] }));
+    expect((await call(c, 'get_project_logs', { projectId: PROJECT, limit: 500 })).isError).toBe(true);
+    expect((await call(c, 'get_project_logs', { projectId: PROJECT, from: 'not-a-date' })).isError).toBe(true);
+    expect(activity.listForProject).not.toHaveBeenCalled();
+  });
+
+  it("does not reach another team's project", async () => {
+    const { svc, activity } = harness([['team-a', 'someone-else']]);
+    const r = await svc.invoke(tool('get_project_logs'), { projectId: PROJECT }, token({ scopes: ['logs:read'] }));
+    expect(r.isError).toBe(true);
+    expect(activity.listForProject).not.toHaveBeenCalled();
   });
 });
