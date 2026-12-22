@@ -2498,6 +2498,7 @@ return 0
       notifySignInNewDevice: user.notifySignInNewDevice,
       notifyTeamInvite: user.notifyTeamInvite,
       notifyBrowserPush: user.notifyBrowserPush,
+      locale: user.locale,
       tours: toTourPreferences(user),
       role: user.role,
       createdAt: user.createdAt,
@@ -2525,6 +2526,7 @@ return 0
       notifyTeamInvite?: boolean;
       notifyBrowserPush?: boolean;
       allowIdentityEdit?: boolean;
+      locale?: string | null;
     },
   ) {
     const updateData: Record<string, any> = {};
@@ -2600,6 +2602,10 @@ return 0
       updateData.notifyBrowserPush = data.notifyBrowserPush;
     }
 
+    if (data.locale !== undefined) {
+      updateData.locale = data.locale;
+    }
+
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: updateData,
@@ -2616,6 +2622,7 @@ return 0
       notifySignInNewDevice: user.notifySignInNewDevice,
       notifyTeamInvite: user.notifyTeamInvite,
       notifyBrowserPush: user.notifyBrowserPush,
+      locale: user.locale,
       tours: toTourPreferences(user),
       role: user.role,
       createdAt: user.createdAt,

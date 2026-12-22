@@ -49,6 +49,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.124.0",
     "@basefyio/data-engine": "file:../../packages/data-engine",
+    "@basefyio/i18n": "file:../../packages/i18n",
     "@keycloak/keycloak-admin-client": "^24.0.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@nestjs/axios": "^3.0.0",
