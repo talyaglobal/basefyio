@@ -63,8 +63,9 @@ export class PrismaService
         }
       }
       const result = await next(params);
-      if (params.model === 'Project') decryptResult(result, PROJECT_CREDENTIAL_FIELDS);
+      if (params.model === 'Project') decryptResult(result, PROJECT_READ_FIELDS);
       if (params.model === 'ProjectExtraRole') decryptResult(result, EXTRA_ROLE_FIELDS);
+      if (params.model === 'Team') decryptResult(result, TEAM_TOKEN_FIELDS);
       return result;
     });
   }
@@ -93,6 +94,12 @@ export class PrismaService
 
 const PROJECT_CREDENTIAL_FIELDS = ['dbPassword', 'dbReadonlyPassword'] as const;
 const EXTRA_ROLE_FIELDS = ['password'] as const;
+/**
+ * Integration tokens are read in either form; the write side follows in a later release, once every running and
+ * rollback version reads both. The Buildfyio tokens are handled by their own service.
+ */
+const PROJECT_READ_FIELDS = [...PROJECT_CREDENTIAL_FIELDS, 'githubToken', 'vercelToken'] as const;
+const TEAM_TOKEN_FIELDS = ['githubOAuthToken', 'vercelOAuthToken'] as const;
 
 function encryptDbPassword(obj: any) {
   if (!obj) return;

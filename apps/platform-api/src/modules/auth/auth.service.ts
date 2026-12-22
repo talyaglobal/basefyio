@@ -56,6 +56,7 @@ import {
 import { sessionIdOf } from '../../common/auth/session-revocation';
 
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
+const RESET_DIGEST_PREFIX = 'sha256:';
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
 
 /** How long GET /auth/profile waits for the identity server's extra details. */
@@ -2333,6 +2334,19 @@ return 0
   }
 
   /**
+   * A reset link's row, stored as the token or as its digest (`sha256:<hex>`; the write side follows in a later
+   * release). The stored digest itself is never accepted as a token.
+   */
+  private async findResetToken(token: string) {
+    if (!token || token.startsWith(RESET_DIGEST_PREFIX)) return null;
+    const digest = RESET_DIGEST_PREFIX + createHash('sha256').update(token, 'utf8').digest('hex');
+    return (
+      (await this.prisma.passwordResetToken.findUnique({ where: { token: digest } })) ??
+      (await this.prisma.passwordResetToken.findUnique({ where: { token } }))
+    );
+  }
+
+  /**
    * Public check so the reset-password page can hide the form for dead links
    * without revealing whether the token was invalid, used, or expired.
    */
@@ -2341,9 +2355,7 @@ return 0
     if (!trimmed || trimmed.length > 200) {
       return { valid: false };
     }
-    const row = await this.prisma.passwordResetToken.findUnique({
-      where: { token: trimmed },
-    });
+    const row = await this.findResetToken(trimmed);
     const valid = !!(
       row &&
       !row.usedAt &&
@@ -2354,9 +2366,7 @@ return 0
 
   async resetPassword(token: string, newPassword: string) {
     const trimmed = (token || '').trim();
-    const resetToken = await this.prisma.passwordResetToken.findUnique({
-      where: { token: trimmed },
-    });
+    const resetToken = await this.findResetToken(trimmed);
 
     const usable =
       !!resetToken &&

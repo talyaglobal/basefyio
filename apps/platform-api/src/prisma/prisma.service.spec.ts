@@ -12,7 +12,7 @@ jest.mock('@prisma/client', () => ({
   },
 }));
 
-import { isEncrypted, decryptField } from '../common/crypto/field-crypto';
+import { isEncrypted, decryptField, encryptField } from '../common/crypto/field-crypto';
 import { PrismaService } from './prisma.service';
 
 /** The middleware under test, with a `next` that echoes what it was given. */
@@ -88,5 +88,36 @@ describe('PrismaService credential middleware', () => {
     const result = await mw({ model: 'Team', action: 'create', args: { data } }, async () => ({ dbPassword: 'plain' }));
     expect(data.dbPassword).toBe('plain');
     expect(result).toEqual({ dbPassword: 'plain' });
+  });
+
+  it('reads the GitHub and Vercel token of a team, encrypted or not, and leaves the Buildfyio one to its service', async () => {
+    const mw = middleware();
+    const buildfyio = encryptField('bf');
+    const rows = await mw({ model: 'Team', action: 'findMany', args: {} }, async () => [
+      { id: 'a', githubOAuthToken: encryptField('gh'), vercelOAuthToken: encryptField('vc'), buildfyioToken: buildfyio },
+      { id: 'b', githubOAuthToken: 'gho_plain', vercelOAuthToken: null },
+    ]);
+    expect(rows).toEqual([
+      { id: 'a', githubOAuthToken: 'gh', vercelOAuthToken: 'vc', buildfyioToken: buildfyio },
+      { id: 'b', githubOAuthToken: 'gho_plain', vercelOAuthToken: null },
+    ]);
+  });
+
+  it('reads the integration tokens of a project in either form', async () => {
+    const mw = middleware();
+    const row = await mw({ model: 'Project', action: 'findUnique', args: {} }, async () => ({
+      dbPassword: encryptField('pw'), githubToken: encryptField('gh'), vercelToken: 'vc_plain',
+    }));
+    expect(row).toEqual({ dbPassword: 'pw', githubToken: 'gh', vercelToken: 'vc_plain' });
+  });
+
+  it('writes integration tokens in the form a previous version reads', async () => {
+    const mw = middleware();
+    const data = { githubOAuthToken: 'gh', vercelOAuthToken: 'vc' };
+    await mw({ model: 'Team', action: 'update', args: { data } }, async () => null);
+    expect(data).toEqual({ githubOAuthToken: 'gh', vercelOAuthToken: 'vc' });
+    const project = { githubToken: 'gh', vercelToken: 'vc' };
+    await mw({ model: 'Project', action: 'update', args: { data: project } }, async () => null);
+    expect(project).toEqual({ githubToken: 'gh', vercelToken: 'vc' });
   });
 });
