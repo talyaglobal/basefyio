@@ -425,12 +425,12 @@ export default function DashboardPage() {
         <div className="space-y-6" role="status" aria-label="Loading projects" data-tour-block>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-[118px] animate-pulse rounded-md border bg-muted/40" />
+              <div key={i} className="h-[118px] rounded-md border bg-card" />
             ))}
           </div>
           <div className="grid gap-4 lg:grid-cols-3">
-            <div className="h-[310px] animate-pulse rounded-md border bg-muted/40 lg:col-span-2" />
-            <div className="h-[310px] animate-pulse rounded-md border bg-muted/40" />
+            <div className="h-[310px] rounded-md border bg-card lg:col-span-2" />
+            <div className="h-[310px] rounded-md border bg-card" />
           </div>
         </div>
       ) : (
