@@ -407,6 +407,10 @@ export class DataImportProcessor extends WorkerHost {
       }, { chunkSize: rowsPerBatch(data.columns.length), firstRowIsHeader: data.firstRowIsHeader ?? true, encoding: data.encoding ?? 'auto' });
       } // end per-file loop
 
+      if (data.targetMode === 'existing' && rowsInserted + rowsUpdated > 0) {
+        await this.alignSequences(pool, resolvedSchema, data.tableName, data.columns.map((c) => c.target));
+      }
+
       // Refresh table statistics so the admin-ui sidebar (which reads
       // pg_stat_user_tables.n_live_tup for speed) stops showing a stale
       // pre-import row count. Without this the user sees mismatched numbers:
@@ -552,6 +556,33 @@ export class DataImportProcessor extends WorkerHost {
     await job.moveToDelayed(Date.now() + HANDOVER_DELAY_MS, token);
     this.logger.log(`Import job ${job.id} handed over: this worker is stopping`);
     throw new DelayedError();
+  }
+
+  /**
+   * Rows imported with their own ids leave the column's sequence where it was, and the next row the
+   * application adds would get an id that is taken. Moves such a sequence past the highest id; never back.
+   */
+  private async alignSequences(pool: Pool, schema: string, tableName: string, columns: string[]): Promise<void> {
+    const table = `${quoteIdent(schema)}.${quoteIdent(tableName)}`;
+    for (const column of columns) {
+      try {
+        const { rows } = await pool.query<{ seq: string | null }>(
+          `SELECT pg_get_serial_sequence($1, $2) AS seq
+             FROM pg_catalog.pg_sequence s WHERE s.seqrelid = pg_get_serial_sequence($1, $2)::regclass AND s.seqincrement > 0`,
+          [table, column],
+        );
+        const seq = rows[0]?.seq;
+        if (!seq) continue;
+        // The name comes from pg_get_serial_sequence, which quotes it.
+        await pool.query(
+          `SELECT setval($1::regclass, m.top) FROM (SELECT max(${quoteIdent(column)})::bigint AS top FROM ${table}) m, ${seq} s
+            WHERE m.top > s.last_value OR (m.top = s.last_value AND NOT s.is_called)`,
+          [seq],
+        );
+      } catch (err: any) {
+        this.logger.warn(`Sequence of "${schema}"."${tableName}"."${column}" not moved after an import: ${err?.message}`);
+      }
+    }
   }
 
   /** A staged file, read in ranges so that its size does not decide how much memory the import needs. */

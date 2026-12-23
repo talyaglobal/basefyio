@@ -9,7 +9,10 @@ import {
 } from '../../common/crypto/field-crypto';
 
 /** bcrypt as Supabase writes it ($2a$), and its $2b$ / $2y$ siblings. */
-const BCRYPT = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
+const BCRYPT = /^\$2[aby]\$(\d{2})\$[./A-Za-z0-9]{53}$/;
+
+/** Each step doubles the work of one check: 10 to 12 is usual, and 31 would keep a processor busy for days. */
+const MAX_BCRYPT_COST = 14;
 
 export interface PasswordHashEntry {
   userId: string;
@@ -36,7 +39,8 @@ export class ImportedPasswordService {
   ) {}
 
   static isSupportedHash(hash: unknown): hash is string {
-    return typeof hash === 'string' && BCRYPT.test(hash);
+    const cost = typeof hash === 'string' ? BCRYPT.exec(hash)?.[1] : undefined;
+    return cost !== undefined && Number(cost) >= 4 && Number(cost) <= MAX_BCRYPT_COST;
   }
 
   /**
@@ -142,6 +146,7 @@ export class ImportedPasswordService {
     }
 
     const hash = decryptField(row.passwordHash) as string;
+    if (!ImportedPasswordService.isSupportedHash(hash)) return false;
     if (!(await bcrypt.compare(password, hash))) return false;
 
     try {

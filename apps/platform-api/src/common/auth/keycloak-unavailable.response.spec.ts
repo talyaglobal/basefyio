@@ -148,6 +148,25 @@ describe('KeycloakAdminService decisions and start-up with an unavailable Keyclo
     await expect(missing.realmExists('p1')).resolves.toBe(false);
   });
 
+  it.each([401, 403, 500, 502])('realmExists: a %i is an error, not "the realm is missing"', async (status) => {
+    const svc = withClient({
+      realms: { findOne: async () => Promise.reject(Object.assign(new Error('no'), { response: { status } })) },
+    });
+    await expect(svc.realmExists('p1')).rejects.toThrow('no');
+  });
+
+  it('createRealm never replaces an enabled realm that has users', async () => {
+    const del = jest.fn();
+    const create = jest.fn();
+    const svc = withClient({
+      realms: { findOne: async () => ({ realm: 'p1', enabled: true }), del, create },
+      users: { count: async () => 3 },
+    });
+    await expect(svc.createRealm('p1')).rejects.toThrow('is in use and was not replaced');
+    expect(del).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it('getPlatformUserById: "no answer" is an error, not "no such user"', async () => {
     const down = withClient({
       users: { findOne: async () => Promise.reject(new KeycloakUnavailableError('keycloak-admin', 'circuit_open', 5, 'master')) },

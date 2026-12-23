@@ -1050,8 +1050,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     // If a disabled (archived) realm with this name exists, remove it first
     // so we can create a fresh one without conflict.
-    const exists = await this.realmExists(realmName);
-    if (exists) {
+    const state = await this.getRealmState(realmName);
+    // A leftover of an unfinished creation has no users. A realm in use is never replaced from here.
+    if (state === 'enabled' && Number(await this.client.users.count({ realm: realmName })) > 0) {
+      throw new ConflictException(`The authentication realm "${realmName}" is in use and was not replaced.`);
+    }
+    if (state !== 'missing') {
       this.logger.warn(`Realm "${realmName}" already exists, deleting before recreate`);
       await withLongKeycloakTimeout(() => this.client.realms.del({ realm: realmName }));
       // Re-authenticate after delete to ensure a fresh token for the create call
@@ -1467,10 +1471,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Tells "the realm is gone" apart from "Keycloak could not be asked".
-   * realmExists() answers false for both, which is fine for a probe but never
-   * for a decision that creates (and so replaces) a realm. This throws on any
-   * failure other than a clean not-found.
+   * Tells "the realm is gone" apart from "Keycloak could not be asked", which a
+   * decision that creates (and so replaces) a realm depends on. This throws on
+   * any failure other than a clean not-found.
    */
   async getRealmState(realmName: string): Promise<'enabled' | 'disabled' | 'missing'> {
     await this.ensureAuth();
@@ -1485,16 +1488,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /** False only for a clean not-found; any other failure is thrown, as in getRealmState(). */
   async realmExists(realmName: string): Promise<boolean> {
-    await this.ensureAuth();
-    try {
-      const realm = await this.client.realms.findOne({ realm: realmName });
-      return !!realm;
-    } catch (err) {
-      // "Keycloak did not answer" is not "the realm is gone": a caller must not act on it.
-      rethrowIfKeycloakUnavailable(err);
-      return false;
-    }
+    return (await this.getRealmState(realmName)) !== 'missing';
   }
 
   async getRealmInfo(realmName: string) {

@@ -3,6 +3,7 @@ import { Pool, PoolClient } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { jwtClaimSettings } from '../projects/jwt-claim-settings';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { projectDbPassword } from '../../common/pg/project-password';
 
 export type ProjectDbRole = 'anon' | 'authenticated' | 'service_role';
 
@@ -161,7 +162,7 @@ export class ProjectRlsRunner implements OnModuleDestroy {
       ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
-      password: project.dbPassword,
+      password: projectDbPassword(this.prisma, projectId, project.dbPassword),
       database: project.dbName,
       statement_timeout: 15_000,
       // Direct connections to a cluster near its connection limit: few per project, and a

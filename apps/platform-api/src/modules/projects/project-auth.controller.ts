@@ -45,9 +45,13 @@ import { classifyKeycloakUserError } from './project-signup-validation';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 import { isSwitchedOff, SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV } from './project-sdk-auth.service';
 import { RedisService } from '../redis/redis.service';
+import { rethrowIfKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
 
 const logger = new Logger('ProjectAuth');
+
+/** Between two looks at a realm that answered a server error. */
+const REALM_RECHECK_MS = 1_500;
 
 /**
  * Every route here talks to Keycloak, and a raw client failure surfaces in the
@@ -887,23 +891,31 @@ export class ProjectAuthController {
     };
   }
 
+  /**
+   * Brings the project's realm up to date. A realm that is gone is made again; one that exists but
+   * keeps failing while the sign-in server is fine is replaced only with `{ "resetUsers": true }`,
+   * because its users do not come along.
+   */
   @Post('repair')
   async repairRealm(
     @Param('projectId') projectId: string,
     @CurrentUser() user?: JwtPayload,
+    @Body() body?: { resetUsers?: unknown },
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     const realmName = project.keycloakRealm;
 
-    // Is the current realm actually healthy? A realm can EXIST but be corrupt
-    // (every Keycloak admin op returns 500) — realmExists() alone isn't enough.
-    let healthy = false;
-    try {
-      await this.keycloak.getRealmInfo(realmName);
-      healthy = true;
-    } catch {
-      healthy = false;
+    const state = await this.realmState(realmName);
+    if (state === 'broken' && body?.resetUsers !== true) {
+      throw new ConflictException({
+        statusCode: 409,
+        code: 'realm_reset_required',
+        message:
+          'The authentication realm of this project exists but does not work. Replacing it removes every user of the project. Send { "resetUsers": true } to replace it.',
+      });
     }
+    if (state !== 'healthy') await this.projectsService.assertOwnerOrAdmin(project.teamId, user?.sub);
+    const healthy = state === 'healthy';
     if (healthy) {
       // A healthy realm can still predate the GoTrue facade: no claim mappers, no aal2
       // client, a token lifetime that ignores the setting. Bring those up to date here,
@@ -948,6 +960,31 @@ export class ProjectAuthController {
     });
 
     return { message: 'Realm re-provisioned', realm: newRealm, previousRealm: realmName };
+  }
+
+  /**
+   * `broken` only for a realm that answered a server error three times while the sign-in server itself
+   * is healthy. A server that is slow, restarting or refusing calls says nothing about the realm: that is
+   * a 503 to try again, since a repair during an outage once meant a new, empty realm.
+   */
+  private async realmState(realmName: string): Promise<'healthy' | 'missing' | 'broken'> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await this.keycloak.getRealmInfo(realmName);
+        return 'healthy';
+      } catch (err: any) {
+        rethrowIfKeycloakUnavailable(err);
+        await this.keycloak.assertHealthy();
+        // Any other failure to look the realm up is thrown as it is.
+        const status = err?.response?.status ?? err?.responseData?.status;
+        if (!(status >= 500)) {
+          if ((await this.keycloak.getRealmState(realmName)) === 'missing') return 'missing';
+          throw err;
+        }
+        if (attempt === 3) return 'broken';
+        await new Promise((resolve) => setTimeout(resolve, REALM_RECHECK_MS));
+      }
+    }
   }
 
   /** The realm's registration page set to the project's allowSignup (SEC-1218-7). Best-effort: false when it failed. */

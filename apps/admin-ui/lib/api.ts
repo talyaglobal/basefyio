@@ -2621,10 +2621,11 @@ export const api = {
     realmInfo(projectId: string) {
       return request<RealmInfo>(`/projects/${projectId}/auth`);
     },
-    repairRealm(projectId: string) {
+    /** `resetUsers` replaces a realm that exists but does not work; without it the answer is 409 `realm_reset_required`. */
+    repairRealm(projectId: string, opts: { resetUsers?: boolean } = {}) {
       return request<{ message: string; realm: string; previousRealm?: string }>(
         `/projects/${projectId}/auth/repair`,
-        { method: 'POST' },
+        { method: 'POST', body: JSON.stringify(opts) },
       );
     },
     /** API keys: the anon key, the service key masked (revealable until first used), secret keys. */

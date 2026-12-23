@@ -179,7 +179,7 @@
     "apps/admin-ui/components/project-activity-timeline.tsx": 3,
     "apps/admin-ui/components/project-advisor-section.tsx": 26,
     "apps/admin-ui/components/project-advisors-panel.tsx": 41,
-    "apps/admin-ui/components/project-auth.tsx": 390,
+    "apps/admin-ui/components/project-auth.tsx": 393,
     "apps/admin-ui/components/project-backup-health-panel.tsx": 44,
     "apps/admin-ui/components/project-branches-panel.tsx": 84,
     "apps/admin-ui/components/project-costs-panel.tsx": 38,
