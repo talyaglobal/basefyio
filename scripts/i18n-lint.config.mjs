@@ -126,6 +126,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/team/page.tsx', 'apps/admin-ui/app/dashboard/team/layout.tsx', 'apps/admin-ui/app/dashboard/org/\[publicId\]/members/**', 'apps/admin-ui/components/team-oauth-completion.tsx', 'apps/admin-ui/components/github-token-connect.tsx',
   // The account and profile pages.
   'apps/admin-ui/app/dashboard/account/page.tsx', 'apps/admin-ui/app/dashboard/account/layout.tsx', 'apps/admin-ui/app/dashboard/profile/**', 'apps/admin-ui/components/download-my-data.tsx',
+  // The feedbacks page.
+  'apps/admin-ui/app/dashboard/feedbacks/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

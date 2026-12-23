@@ -8,6 +8,7 @@ import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
+import feedbacks from '../../messages/en/feedbacks.json';
 import globalError from '../../messages/en/globalError.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -29,6 +30,7 @@ const ENGLISH = {
   contextHelp,
   errors,
   feedbackComposer,
+  feedbacks,
   globalError,
   organizations,
   pageGuide,

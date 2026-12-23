@@ -1,0 +1,19 @@
+{
+  "page.title": "Page title.",
+  "filter.all": "Filter button over all statuses, with the number of items.",
+  "filter.unread": "Tooltip of a small number on a filter button.",
+  "status": "Names of the states of a feedback item, on buttons and badges. Short.",
+  "type": "Name of the kind of item. “GENERAL” is shown as an issue.",
+  "typeCounts": "A note beside the Issues and Ideas filters.",
+  "card.page": "Link to the page the feedback was sent from. Noun.",
+  "card.markDone": "Button. Verb.",
+  "card.close": "Button that closes a finished item. Verb.",
+  "card.edit": "Button. Verb.",
+  "card.developerAction": "Label before one of the messages of developerState.",
+  "comment.edited": "Small note after the time of a changed comment.",
+  "comment.submit": "Button that sends the comment. Verb.",
+  "comment.reply": "Button. Verb.",
+  "history.unknown": "Stands in for the name of an unknown person.",
+  "activity.status": "Status names as they read inside a history line.",
+  "activity.action": "Lines of the history: what happened."
+}

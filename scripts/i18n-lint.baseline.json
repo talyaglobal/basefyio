@@ -32,7 +32,6 @@
     "apps/admin-ui/app/dashboard/billing/page.tsx": 234,
     "apps/admin-ui/app/dashboard/changelog/[slug]/page.tsx": 4,
     "apps/admin-ui/app/dashboard/changelog/page.tsx": 8,
-    "apps/admin-ui/app/dashboard/feedbacks/page.tsx": 97,
     "apps/admin-ui/app/dashboard/org/[publicId]/layout.tsx": 16,
     "apps/admin-ui/app/dashboard/org/[publicId]/page.tsx": 11,
     "apps/admin-ui/app/dashboard/org/[publicId]/projects/page.tsx": 8,
