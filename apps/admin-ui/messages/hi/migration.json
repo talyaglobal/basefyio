@@ -1,0 +1,190 @@
+{
+  "connection": {
+    "connectWith": "किससे कनेक्ट करें",
+    "connectionString": "कनेक्शन स्ट्रिंग",
+    "hostAndPort": "होस्ट और पोर्ट",
+    "separateFields": "अलग-अलग फ़ील्ड",
+    "host": "होस्ट",
+    "port": "पोर्ट",
+    "portInvalid": "पोर्ट 1 से 65535 के बीच की संख्या होनी चाहिए।",
+    "database": "डेटाबेस <optional>(वैकल्पिक)</optional>",
+    "databaseHint": "सर्वर के डेटाबेस सूचीबद्ध करने के लिए खाली छोड़ें। एक डेटाबेस चुनें, या कई: हर एक अपना नया प्रोजेक्ट बनता है।",
+    "user": "यूज़र",
+    "password": "पासवर्ड",
+    "trust": "इस सर्टिफ़िकेट पर भरोसा करें",
+    "trustSelfSigned": "कनेक्शन एन्क्रिप्टेड रहता है पर सर्वर का सर्टिफ़िकेट नहीं जाँचा जाता। इसे सिर्फ़ अपने नियंत्रण वाले self-signed सर्वर के लिए इस्तेमाल करें।",
+    "serverCa": "सर्वर CA सर्टिफ़िकेट (वैकल्पिक)",
+    "caPem": "CA सर्टिफ़िकेट (PEM)",
+    "caHint": "जिस सर्टिफ़िकेट अथॉरिटी ने सर्वर का सर्टिफ़िकेट साइन किया। अधिकतम 16 KB।",
+    "caHintCloud": "जिस सर्टिफ़िकेट अथॉरिटी ने सर्वर का सर्टिफ़िकेट साइन किया, जैसे किसी क्लाउड प्रोवाइडर का रूट। अधिकतम 16 KB।",
+    "readOnlyUser": "सिर्फ़-पढ़ने वाला यूज़र इस्तेमाल करें",
+    "readOnlyIntro": "basefyio सोर्स को सिर्फ़ पढ़ता है। ऐसा यूज़र बनाएँ जो और कुछ न कर सके:"
+  },
+  "appwrite": {
+    "endpoint": "API एंडपॉइंट",
+    "endpointHint": "Appwrite कंसोल में प्रोजेक्ट की Settings में दिखता है, जैसे {url}। इसमें https:// होना ज़रूरी है।",
+    "projectId": "प्रोजेक्ट ID",
+    "databaseId": "डेटाबेस ID (वैकल्पिक)",
+    "everyDatabase": "हर डेटाबेस",
+    "databaseHint": "प्रोजेक्ट का हर डेटाबेस कॉपी करने के लिए खाली छोड़ें; 'कनेक्शन जाँचें' के बाद उनमें से एक चुन सकते हैं।",
+    "apiKey": "API key",
+    "apiKeyHint": "सिर्फ़ पढ़ने के scope वाली key बनाएँ: databases.read, collections.read, attributes.read और documents.read। यह TLS पर एक बार भेजी जाती है, सिर्फ़ पढ़ने के लिए इस्तेमाल होती है और सेव नहीं होती।",
+    "trustHint": "कनेक्शन एन्क्रिप्टेड रहता है पर सर्वर का सर्टिफ़िकेट नहीं जाँचा जाता। इसे सिर्फ़ अपने नियंत्रण वाले self-signed सर्टिफ़िकेट वाले सेल्फ़-होस्टेड सर्वर के लिए इस्तेमाल करें।"
+  },
+  "couchbase": {
+    "stringHint": "एक या अधिक होस्ट वाली couchbases:// स्ट्रिंग, जैसी Capella या आपका क्लस्टर दिखाता है। basefyio TLS (पोर्ट 18093) पर क्लस्टर की Query सेवा से पढ़ता है, इसलिए वह पोर्ट basefyio के पते स्वीकार करे।",
+    "queryPort": "क्वेरी TLS पोर्ट",
+    "bucket": "बकेट <optional>(वैकल्पिक)</optional>",
+    "bucketHint": "क्लस्टर की बकेट सूचीबद्ध करने के लिए खाली छोड़ें। एक बकेट चुनें, या कई: हर एक अपना नया प्रोजेक्ट बनती है। बकेट का हर scope और कलेक्शन सूची में आता है; सिस्टम scope छोड़ा जाता है।",
+    "userName": "यूज़र नाम",
+    "passwordHint": "TLS पर एक बार भेजा जाता है और सेव नहीं होता।",
+    "trustHint": "कनेक्शन एन्क्रिप्टेड रहता है पर क्लस्टर का सर्टिफ़िकेट नहीं जाँचा जाता। इसे सिर्फ़ अपने नियंत्रण वाले self-signed क्लस्टर के लिए इस्तेमाल करें; Capella के लिए नीचे उसका CA सर्टिफ़िकेट पेस्ट करें।",
+    "clusterCa": "क्लस्टर CA सर्टिफ़िकेट (वैकल्पिक)",
+    "caHint": "जिस सर्टिफ़िकेट अथॉरिटी ने क्लस्टर का सर्टिफ़िकेट साइन किया (Capella: क्लस्टर का Security Certificate)। अधिकतम 16 KB।",
+    "readOnlyIntro": "basefyio सोर्स को सिर्फ़ पढ़ता है: हर स्टेटमेंट Query सेवा के read-only फ़्लैग के साथ भेजा जाता है। सिर्फ़ इन रोल वाला यूज़र काफ़ी है:",
+    "readOnlyRoles": "बकेट पर {dataReader} और {querySelect}",
+    "readOnlyIndex": "कलेक्शन key के क्रम में पढ़ा जाता है: 7.6 से पुराने Couchbase Server पर इसे प्राइमरी इंडेक्स चाहिए (कलेक्शन पर CREATE PRIMARY INDEX ON)। बिना इंडेक्स वाला “माइग्रेट नहीं हुआ” में सूचीबद्ध होता है।"
+  },
+  "mssql": {
+    "stringHint": "ADO.NET स्ट्रिंग (Server=...;Database=...), JDBC sqlserver:// स्ट्रिंग या mssql:// URL। उसमें डेटाबेस का नाम न हो तो 'कनेक्शन जाँचें' सर्वर के डेटाबेस सूचीबद्ध करता है ताकि आप एक या कई चुनें (हर एक का नया प्रोजेक्ट)। इसमें पासवर्ड होता है, इसलिए यह मास्क रहती है, TLS पर एक बार भेजी जाती है और सेव नहीं होती। एन्क्रिप्शन हमेशा चालू है; सिर्फ़ SQL Server लॉगिन, और instance नाम की जगह पोर्ट दें।",
+    "readOnlyAfter": "सर्वर को basefyio के पतों से एन्क्रिप्टेड कनेक्शन स्वीकार करने होंगे। डेटाबेस पर SNAPSHOT isolation की अनुमति हो तो हर टेबल एक ही समय बिंदु से पढ़ी जाती है।"
+  },
+  "mysql": {
+    "stringHint": "mysql:// या mariadb:// स्ट्रिंग। उसमें डेटाबेस का नाम न हो तो 'कनेक्शन जाँचें' सर्वर के डेटाबेस सूचीबद्ध करता है ताकि आप एक या कई चुनें (हर एक का नया प्रोजेक्ट)। इसमें पासवर्ड होता है, इसलिए यह मास्क रहती है, TLS पर एक बार भेजी जाती है और सेव नहीं होती। पासवर्ड के खास कैरेक्टर percent-encode करें।",
+    "readOnlyAfter": "सर्वर को basefyio के पतों से TLS कनेक्शन स्वीकार करने होंगे।"
+  },
+  "pocketbase": {
+    "url": "PocketBase URL",
+    "urlHint": "वह पता जिस पर PocketBase डैशबोर्ड चलता है, /_/ के बिना। इसमें https:// होना ज़रूरी है; basefyio सिर्फ़ पढ़ता है।",
+    "signInWith": "किससे साइन इन करें",
+    "modePassword": "सुपरयूज़र ईमेल और पासवर्ड",
+    "modeToken": "API टोकन",
+    "email": "सुपरयूज़र ईमेल",
+    "token": "API टोकन",
+    "loginHint": "हर कलेक्शन पढ़ने के लिए सुपरयूज़र चाहिए। लॉगिन TLS पर एक बार भेजा जाता है, सिर्फ़ पढ़ने के लिए इस्तेमाल होता है और सेव नहीं होता।",
+    "loginHintToken": "हर कलेक्शन पढ़ने के लिए सुपरयूज़र चाहिए। लॉगिन TLS पर एक बार भेजा जाता है, सिर्फ़ पढ़ने के लिए इस्तेमाल होता है और सेव नहीं होता। टोकन ऐसा सुपरयूज़र auth टोकन होना चाहिए जो अब भी मान्य हो।"
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, one {{count} बकेट} other {{count} बकेट}}, {size}, कॉपी में लगभग {time}} other {{count, plural, one {{count} डेटाबेस} other {{count} डेटाबेस}}, {size}, कॉपी में लगभग {time}}}",
+    "known": "{noun, select, bucket {{count, plural, one {{count} बकेट} other {{count} बकेट}}, {size}} other {{count, plural, one {{count} डेटाबेस} other {{count} डेटाबेस}}, {size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, one {{count} बकेट} other {{count} बकेट}}, {size} ज्ञात ({unknown, plural, one {{unknown} का आकार} other {{unknown} के आकार}} अज्ञात)} other {{count, plural, one {{count} डेटाबेस} other {{count} डेटाबेस}}, {size} ज्ञात ({unknown, plural, one {{unknown} का आकार} other {{unknown} के आकार}} अज्ञात)}}",
+    "unknown": "{noun, select, bucket {{count, plural, one {{count} बकेट} other {{count} बकेट}}, आकार अज्ञात} other {{count, plural, one {{count} डेटाबेस} other {{count} डेटाबेस}}, आकार अज्ञात}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {हर चुनी बकेट की सभी टेबल कॉपी होती हैं} other {हर चुने डेटाबेस की सभी टेबल कॉपी होती हैं}}",
+    "collections": "{noun, select, bucket {हर चुनी बकेट के सभी कलेक्शन कॉपी होते हैं} other {हर चुने डेटाबेस के सभी कलेक्शन कॉपी होते हैं}}",
+    "summary": "{noun, select, bucket {{size}। हर बकेट अपना प्रोजेक्ट बनती है, इसलिए {count, plural, one {{count} नया प्रोजेक्ट बनता और माइग्रेट होता है} other {{count} नए प्रोजेक्ट एक के बाद एक बनते और माइग्रेट होते हैं}}। शुरू करने पर हर बकेट शुरू होने से ठीक पहले दोबारा जाँची जाती है।} other {{size}। हर डेटाबेस अपना प्रोजेक्ट बनता है, इसलिए {count, plural, one {{count} नया प्रोजेक्ट बनता और माइग्रेट होता है} other {{count} नए प्रोजेक्ट एक के बाद एक बनते और माइग्रेट होते हैं}}। शुरू करने पर हर डेटाबेस शुरू होने से ठीक पहले दोबारा जाँचा जाता है।}}",
+    "noReview": "{noun, select, bucket {हर बकेट के हर कलेक्शन के लिए बिना समीक्षा के प्रस्तावित लेआउट इस्तेमाल होता है; समीक्षा के लिए अकेली बकेट चुनें। जिस बकेट को समीक्षा चाहिए (आकार लिमिट से ऊपर, या ऐसे कलेक्शन जो वैसे कॉपी नहीं हो सकते) वह शुरू नहीं होती, और सूची में कारण बताया जाता है।} other {हर डेटाबेस के हर कलेक्शन के लिए बिना समीक्षा के प्रस्तावित लेआउट इस्तेमाल होता है; समीक्षा के लिए अकेला डेटाबेस चुनें। जिस डेटाबेस को समीक्षा चाहिए (आकार लिमिट से ऊपर, या ऐसे कलेक्शन जो वैसे कॉपी नहीं हो सकते) वह शुरू नहीं होता, और सूची में कारण बताया जाता है।}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "इंतज़ार में",
+      "validating": "जाँच हो रही है",
+      "running": "चल रहा है",
+      "done": "हो गया",
+      "failed": "विफल",
+      "cancelled": "नहीं चला"
+    },
+    "done": "{total} में से {done} पूरे",
+    "failed": "{count} विफल",
+    "notRun": "{count} नहीं चले",
+    "keepOpen": "{noun, select, bucket {आखिरी बकेट पूरी होने तक यह विंडो खुली रखें: अगली बकेट पिछली के बाद यहीं से शुरू होती है।} other {आखिरी डेटाबेस पूरा होने तक यह विंडो खुली रखें: अगला डेटाबेस पिछले के बाद यहीं से शुरू होता है।}}",
+    "messages": "{count, plural, one {कंसोल में {count} संदेश} other {कंसोल में {count} संदेश}}"
+  },
+  "consoleLog": {
+    "title": "कंसोल",
+    "lines": "{count, plural, one {{count} लाइन} other {{count} लाइन}}",
+    "linesLive": "{count, plural, one {{count} लाइन · लाइव} other {{count} लाइन · लाइव}}",
+    "paused": "ऑटो-स्क्रॉल रुका",
+    "jumpToLatest": "सबसे नए पर जाएँ",
+    "copy": "लॉग कॉपी करें",
+    "clear": "साफ़ करें",
+    "empty": "शुरू करने के लिए सोर्स की जाँच करें। माइग्रेशन का हर चरण होते ही यहाँ लिखा जाता है।",
+    "copied": "लॉग कॉपी हुआ",
+    "copyFailed": "लॉग कॉपी नहीं हो सका"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {बकेट <name>{database}</name><rest> · {host} पर {total} में से एक</rest>} other {डेटाबेस <name>{database}</name><rest> · {host} पर {total} में से एक</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {बकेट <name>{database}</name> ({label})<rest> · {host} पर {total} में से एक</rest>} other {डेटाबेस <name>{database}</name> ({label})<rest> · {host} पर {total} में से एक</rest>}}",
+    "change": "{noun, select, bucket {बकेट बदलें} other {डेटाबेस बदलें}}",
+    "none": "{noun, select, bucket {इस लॉगिन को सर्वर पर कोई बकेट नहीं दिखती। फ़ॉर्म में बकेट का नाम लिखकर दोबारा जाँचें।} other {इस लॉगिन को सर्वर पर कोई डेटाबेस नहीं दिखता। फ़ॉर्म में डेटाबेस का नाम लिखकर दोबारा जाँचें।}}",
+    "legendAll": "कॉपी करने वाले डेटाबेस",
+    "legendMany": "{noun, select, bucket {माइग्रेट करने वाली बकेट चुनें} other {माइग्रेट करने वाले डेटाबेस चुनें}}",
+    "legendOne": "{noun, select, bucket {माइग्रेट करने वाली बकेट चुनें} other {माइग्रेट करने वाला डेटाबेस चुनें}}",
+    "introAll": "प्रोजेक्ट का हर डेटाबेस कॉपी करें, या एक चुनें। एक चुनने पर उसके लिए कनेक्शन दोबारा जाँचा जाता है।",
+    "introManyTables": "{noun, select, bucket {{host} पर {count, plural, one {{shown} बकेट} other {{shown} बकेट}}। टेबल चुनने के लिए एक पर टिक करें, या कई पर: हर एक अपना नया प्रोजेक्ट बनती है, जो अपनी सभी टेबल के साथ एक के बाद एक माइग्रेट होती हैं।} other {{host} पर {count, plural, one {{shown} डेटाबेस} other {{shown} डेटाबेस}}। टेबल चुनने के लिए एक पर टिक करें, या कई पर: हर एक अपना नया प्रोजेक्ट बनता है, जो अपनी सभी टेबल के साथ एक के बाद एक माइग्रेट होते हैं।}}",
+    "introManyDocuments": "{noun, select, bucket {{host} पर {count, plural, one {{shown} बकेट} other {{shown} बकेट}}। कलेक्शन और प्रस्ताव की समीक्षा के लिए एक पर टिक करें, या कई पर: हर एक अपना नया प्रोजेक्ट बनती है, जो हर कलेक्शन के साथ प्रस्तावित लेआउट में एक के बाद एक माइग्रेट होती हैं।} other {{host} पर {count, plural, one {{shown} डेटाबेस} other {{shown} डेटाबेस}}। कलेक्शन और प्रस्ताव की समीक्षा के लिए एक पर टिक करें, या कई पर: हर एक अपना नया प्रोजेक्ट बनता है, जो हर कलेक्शन के साथ प्रस्तावित लेआउट में एक के बाद एक माइग्रेट होते हैं।}}",
+    "introOne": "{noun, select, bucket {{host} पर {count, plural, one {{shown} बकेट} other {{shown} बकेट}}। हर माइग्रेशन में एक बकेट चुनें; चुनने पर उसके लिए कनेक्शन दोबारा जाँचा जाता है।} other {{host} पर {count, plural, one {{shown} डेटाबेस} other {{shown} डेटाबेस}}। हर माइग्रेशन में एक डेटाबेस चुनें; चुनने पर उसके लिए कनेक्शन दोबारा जाँचा जाता है।}}",
+    "filter": "{noun, select, bucket {बकेट फ़िल्टर करें} other {डेटाबेस फ़िल्टर करें}}",
+    "selectAll": "सभी चुनें",
+    "selectAllShown": "दिख रहे सभी चुनें",
+    "clear": "साफ़ करें",
+    "noneSelected": "कुछ नहीं चुना",
+    "selected": "{count} चुने: {size}",
+    "allDatabases": "सभी डेटाबेस",
+    "sizeUnknown": "आकार अज्ञात",
+    "noMatch": "{noun, select, bucket {फ़िल्टर से कोई बकेट मेल नहीं खाती।} other {फ़िल्टर से कोई डेटाबेस मेल नहीं खाता।}}",
+    "continueWith": "{name} के साथ आगे बढ़ें",
+    "more": "{noun, select, bucket {सर्वर पर यहाँ दिखाई पहली {limit} से ज़्यादा बकेट हैं। कोई दूसरी इस्तेमाल करने के लिए उसका नाम फ़ॉर्म में लिखें।} other {सर्वर पर यहाँ दिखाए पहले {limit} से ज़्यादा डेटाबेस हैं। कोई दूसरा इस्तेमाल करने के लिए उसका नाम फ़ॉर्म में लिखें।}}"
+  },
+  "panes": {
+    "resizeColumns": "सोर्स और टारगेट पैन का आकार बदलें",
+    "resizeConsole": "कंसोल का आकार बदलें"
+  },
+  "proposal": {
+    "title": "प्रस्ताव",
+    "collections": "{count, plural, one {{count} कलेक्शन} other {{count} कलेक्शन}}",
+    "documents": "लगभग {count, plural, one {# डॉक्यूमेंट} other {# डॉक्यूमेंट}}",
+    "size": "लगभग {size}",
+    "time": "अंदाज़न {time}",
+    "estimated": "{estimate} (नमूने से अनुमान)",
+    "selectOne": "बाईं ओर कम से कम एक कलेक्शन चुनें।",
+    "becomes": " बनता है ",
+    "parent": " ({path} में पैरेंट पाथ)",
+    "noSample": "किसी डॉक्यूमेंट का नमूना नहीं लिया गया।",
+    "presence": ", नमूने के {percent}% में",
+    "moreFields": "{count, plural, one {{count} और फ़ील्ड} other {{count} और फ़ील्ड}}",
+    "notMigrated": "माइग्रेट नहीं होंगे",
+    "approved": "मंज़ूर। शुरू करने पर ठीक यही कलेक्शन कॉपी होते हैं।",
+    "approve": "प्रस्ताव मंज़ूर करें"
+  },
+  "schemaOptions": {
+    "legend": "कॉपी होने वाले स्कीमा ऑब्जेक्ट",
+    "indexes": "इंडेक्स कॉपी करें",
+    "foreignKeys": "फ़ॉरेन key कॉपी करें (रेफ़रेंशियल इंटेग्रिटी)",
+    "alwaysCopied": "प्राइमरी key और unique कंस्ट्रेंट हमेशा कॉपी होते हैं।",
+    "needsPassword": "डेटाबेस पासवर्ड चाहिए: इसके बिना टेबल सिर्फ़ प्राइमरी key के साथ दोबारा बनती हैं।"
+  },
+  "steps": {
+    "label": "माइग्रेशन के चरण",
+    "sourceType": "सोर्स का प्रकार",
+    "test": "कनेक्शन जाँचें",
+    "choose": "डेटा चुनें",
+    "review": "समीक्षा करें और शुरू करें"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {कलेक्शन} other {टेबल}}",
+    "empty": "सोर्स कोई टेबल नहीं दिखाता। यूज़र और स्टोरेज फिर भी माइग्रेट हो सकते हैं।",
+    "selected": "{total} में से {selected} चुने",
+    "selectShown": "दिख रहे चुनें",
+    "selectAll": "सभी चुनें",
+    "clearShown": "दिख रहे साफ़ करें",
+    "clear": "साफ़ करें",
+    "filter": "{kind, select, collection {कलेक्शन फ़िल्टर करें} other {टेबल फ़िल्टर करें}}",
+    "noMatch": "{kind, select, collection {फ़िल्टर से कोई कलेक्शन मेल नहीं खाता।} other {फ़िल्टर से कोई टेबल मेल नहीं खाती।}}",
+    "selectSchema": "{kind, select, collection {{schema} का हर कलेक्शन चुनें} other {{schema} की हर टेबल चुनें}}",
+    "selectSchemaFiltered": "{kind, select, collection {{schema} का फ़िल्टर से मेल खाता हर कलेक्शन चुनें} other {{schema} की फ़िल्टर से मेल खाती हर टेबल चुनें}}",
+    "aboutRows": "{unit, select, documents {लगभग {count, plural, one {# डॉक्यूमेंट} other {# डॉक्यूमेंट}}} other {लगभग {count, plural, one {# रो} other {# रो}}}}",
+    "indexes": "{count, plural, one {{count} इंडेक्स} other {{count} इंडेक्स}}",
+    "unique": "{count} यूनीक",
+    "hasPrimaryKey": "प्राइमरी key है",
+    "primaryKey": "प्राइमरी key",
+    "foreignKeysTo": "{tables} की फ़ॉरेन key",
+    "foreignKeys": "{count, plural, one {{tables} की {count} फ़ॉरेन key} other {{tables} की {count} फ़ॉरेन key}}"
+  },
+  "duration": {
+    "seconds": "{count} सेकंड",
+    "minutes": "{count} मिनट",
+    "hours": "{hours} घंटे"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "title": "函数",
+  "description": "各项目本月的调用次数。{calls, plural, other {你的套餐允许每个项目每月调用 # 次}}，{functions, plural, other {每个项目 # 个函数}}。达到上限后，调用会被拒绝（HTTP 429），直到下月 1 日（UTC）或升级套餐为止。函数包含在套餐内，不单独计费，也没有超额费用。",
+  "suspendedProject": "{name}（已暂停）"
+}

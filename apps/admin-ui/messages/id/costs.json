@@ -1,0 +1,49 @@
+{
+  "title": "Biaya proyek",
+  "intro": "Total komputasi, penyimpanan, dan trafik setiap proyek pada periode penagihan ini.",
+  "daysLeft": "{days, plural, other {Sisa # hari}}",
+  "updating": "Angka dihargai dengan tarif penggunaan standar dan terus diperbarui sampai periode berakhir pada {date}.",
+  "planNote": "Paket <plan>{planName}</plan> Anda ditagih dengan harga bulanan tetap; rincian ini hanya perkiraan untuk informasi dan tidak ditambahkan ke tagihan Anda (termasuk penyimpanan database dan file).{free, select, yes { Paket Free berharga US$0, jadi jumlah ini tidak ditagihkan kepada Anda.} other {}}",
+  "currentPlan": "saat ini",
+  "storageNote": "Penyimpanan file diukur setiap 6 jam; proyek baru bisa butuh hingga 6 jam untuk muncul.",
+  "storagePending": " Beberapa proyek belum diukur penyimpanan filenya.",
+  "hideRates": "Sembunyikan tarif penggunaan",
+  "showRates": "Tampilkan tarif penggunaan",
+  "compute": "Komputasi",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "Proyek di infrastruktur bersama diukur berdasarkan ukuran databasenya.",
+  "storage": "Penyimpanan database & file",
+  "egress": "Egress",
+  "apiRequests": "Request API",
+  "rate": {
+    "included": "Termasuk",
+    "hour": "{price}/jam",
+    "gbMonth": "{price}/GB-bulan",
+    "gb": "{price}/GB",
+    "million": "{price}/juta"
+  },
+  "noProjects": "Tidak ada proyek aktif pada periode penagihan ini.",
+  "sortBy": "Urutkan menurut",
+  "sort": {
+    "cost": "Biaya tertinggi sejauh ini",
+    "projected": "Proyeksi tertinggi",
+    "name": "Nama"
+  },
+  "columns": {
+    "project": "Proyek",
+    "soFar": "Sejauh ini",
+    "projected": "Proyeksi"
+  },
+  "inactive": "Proyek di sampah atau nonaktif ({count})",
+  "requests": "{count, plural, other {# request}}",
+  "traffic": "trafik {size}",
+  "otherUsage": "Pemakaian lain",
+  "totalSoFar": "Nilai pemakaian sejauh ini",
+  "totalProjected": "Proyeksi nilai pemakaian",
+  "footnote": "{other, select, yes {Baris di atas berjumlah sama dengan kartu Pemakaian organisasi. Request dan trafik periode ini dari proyek di sampah atau nonaktif, serta dari proyek yang sudah dihapus permanen atau dipindahkan ke organisasi lain (Pemakaian lain), dihitung dalam batas paket Anda tetapi tidak dihargai di tabel ini. Penyimpanan file dan ukuran databasenya tidak dihitung: hanya proyek yang tercantum yang menambah angka tersebut.} other {Baris di atas berjumlah sama dengan kartu Pemakaian organisasi. Request dan trafik periode ini dari proyek di sampah atau nonaktif dihitung dalam batas paket Anda tetapi tidak dihargai di tabel ini. Penyimpanan file dan ukuran databasenya tidak dihitung: hanya proyek yang tercantum yang menambah angka tersebut.}}",
+  "row": {
+    "show": "Tampilkan detail biaya {name}",
+    "hide": "Sembunyikan detail biaya {name}",
+    "compute": "Komputasi {tier}"
+  }
+}

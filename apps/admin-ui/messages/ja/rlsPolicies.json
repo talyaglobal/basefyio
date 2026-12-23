@@ -1,0 +1,152 @@
+{
+  "exposure": {
+    "anon": "行レベルセキュリティがオフです。公開（anon）キーを持つ誰でも、すべての行を{anon, select, both {読み取りと変更} read {読み取り} other {変更}}できます。",
+    "user": "行レベルセキュリティがオフです。ログインユーザーは誰でも、すべての行を{user, select, both {読み取りと変更} read {読み取り} other {変更}}できます。",
+    "both": "行レベルセキュリティがオフです。公開（anon）キーを持つ誰でも、すべての行を{anon, select, both {読み取りと変更} read {読み取り} other {変更}}でき、ログインユーザーは誰でも、すべての行を{user, select, both {読み取りと変更} read {読み取り} other {変更}}できます。"
+  },
+  "banner": {
+    "title": "「{table}」の行レベルセキュリティはオフです",
+    "confirmNoPolicies": "RLSをオンにしてポリシーがない場合、公開キーやユーザートークンのリクエストは行を参照できず、書き込みもできません。serviceキーは引き続きすべて参照できます。後でポリシーを追加してアクセスを開いてください。",
+    "confirmPolicies": "{count, plural, other {既存の#件のポリシーがただちに適用されます。serviceキーには影響しません。}}"
+  },
+  "grant": {
+    "one": "このテーブルで{role}には{privileges}権限がないため、ポリシーだけではそのロールはアクセスできません。データベースへの直接接続（プロジェクトの接続パネル）で権限を付与してください。SQLエディターはGRANTを実行しません。",
+    "two": "このテーブルで{role}には{privileges}権限がなく、{secondRole}には{secondPrivileges}権限がないため、ポリシーだけではそのロールはアクセスできません。データベースへの直接接続（プロジェクトの接続パネル）で権限を付与してください。SQLエディターはGRANTを実行しません。"
+  },
+  "ownerColumnType": "「{column}」は{type}型ですが、ログインユーザーのidはuuidです。ユーザーidを保存するuuidカラムを選んでください。そうしないとポリシーは一致しません。",
+  "templates": {
+    "public_read": {
+      "label": "誰でも読み取り可",
+      "description": "公開キーまたはログインセッションを持つ誰でも、すべての行を読み取れます。"
+    },
+    "authenticated_read": {
+      "label": "ログインユーザーが読み取り可",
+      "description": "ログインユーザーはすべての行を読み取れます。公開キーでは何も読み取れません。"
+    },
+    "own_select": {
+      "label": "ユーザーは自分の行を読み取る",
+      "description": "ログインユーザーには、所有者カラムが自分のユーザーidと一致する行だけが表示されます。"
+    },
+    "own_insert": {
+      "label": "ユーザーは自分が所有する行を挿入する",
+      "description": "ログインユーザーは、所有者カラムに自分のユーザーidを指定した行だけを挿入できます。"
+    },
+    "own_update": {
+      "label": "ユーザーは自分の行を更新する",
+      "description": "ログインユーザーは自分の行だけを変更でき、他の人に譲ることはできません。"
+    },
+    "own_delete": {
+      "label": "ユーザーは自分の行を削除する",
+      "description": "ログインユーザーは自分の行だけを削除できます。"
+    },
+    "own_all": {
+      "label": "ユーザーは自分の行を完全に管理する",
+      "description": "ログインユーザーが所有する行に限り、読み取り、挿入、更新、削除ができます。"
+    },
+    "email_match": {
+      "label": "ログイン中のメールに一致する行",
+      "description": "ログインユーザーには、メールのカラムがトークン内のメールと一致する行が表示されます。"
+    }
+  },
+  "roleHints": {
+    "anon": "公開キーを使い、ユーザーセッションのないリクエスト",
+    "authenticated": "ログインユーザーのトークンを持つリクエスト",
+    "service_role": "秘密のサーバーキー — 行レベルセキュリティを回避するため、この付与は参考情報です",
+    "public": "すべてのロール"
+  },
+  "uidToUuid": {
+    "title": "auth.uid()がuuidを返すようにする",
+    "confirm": "auth.uid()はログインユーザーのidをuuidで返すようになり、uuidカラムでDEFAULT auth.uid()を使い、型変換なしで比較できます。現在テキスト版を使っているものはありません。ここから元に戻すことはできません。",
+    "switch": "uuidに切り替え",
+    "note": "このプロジェクトの<code>auth.uid()</code>はユーザーidを<strong>text</strong>で返します（新規プロジェクトがuuid版になる前に作成されたため）。そのためuuidカラムでは型変換（<code>{cast}</code>または<code>{defaultCast}</code>）が必要です。まだ使われていない間は、Supabaseのようにuuidを返すように変更できます。",
+    "blocked": "切り替えていません。以下が<code>auth.uid()</code>をテキストとして使用しています。先に変更または削除してください："
+  },
+  "noUidHelper": "このデータベースには<code>auth.uid()</code>ヘルパーがありません。テンプレートは<code>{call}</code>でログインユーザーを直接読み取ります。",
+  "disable": {
+    "title": "「{table}」の行レベルセキュリティを無効化",
+    "description": "テーブルの権限で許可されたキーなら、「{table}」のすべての行を読み書きできるようになります。serviceキーはどちらの場合も影響を受けません。",
+    "confirm": "無効化"
+  },
+  "enable": {
+    "title": "「{table}」の行レベルセキュリティを有効化",
+    "confirm": "有効化"
+  },
+  "force": {
+    "title": "「{table}」で行レベルセキュリティを強制",
+    "description": "ポリシーはテーブルの所有者にも適用されます。ダッシュボードのデータグリッドは引き続きすべての行を読み取りますが、SQLエディターや直接接続からの書き込みも絞り込まれます。",
+    "confirm": "強制"
+  },
+  "drop": {
+    "title": "ポリシーを削除",
+    "description": "「{table}」のポリシー「{policy}」を削除しますか？",
+    "confirm": "削除"
+  },
+  "loadFailed": "ポリシーを読み込めませんでした。",
+  "tryAgain": "もう一度試す",
+  "intro": "行レベルセキュリティは、各リクエストがどの行を読み書きできるかを決めます。テーブルごとに有効にしてから、<code>anon</code>と<code>authenticated</code>ロール向けのポリシーを追加してください。一致するポリシーのないリクエストには何も表示されません。ポリシーはテーブル権限の代わりにはならず、ロールにはテーブルへのGRANTも必要です。serviceキーは常にポリシーを回避します。",
+  "reload": "再読み込み",
+  "exposed": {
+    "heading": "{count, plural, other {#件のテーブルが、公開キーまたはすべてのログインユーザーに開放されています：{names}。}}",
+    "help": "行レベルセキュリティがオフの場合、テーブルの権限がすべての行に適用されます。公開するためのデータでなければ、行レベルセキュリティをオンにしてポリシーを追加するか、権限を取り消してください。"
+  },
+  "noTables": "publicスキーマにテーブルはまだありません。",
+  "badge": {
+    "forced": "RLS強制",
+    "on": "RLSオン",
+    "off": "RLSオフ"
+  },
+  "policyCount": "{count, plural, other {ポリシー#件}}",
+  "security": "行レベルセキュリティ",
+  "securityOn": "{table}の行レベルセキュリティ",
+  "stopForcing": "強制を解除",
+  "forceForOwner": "所有者にも強制",
+  "newPolicy": "新規ポリシー",
+  "noPoliciesOn": "ポリシーがありません — 公開キーやユーザートークンのリクエストは行を参照できません。",
+  "noPoliciesOff": "ポリシーがありません。行レベルセキュリティをオンにすると有効になります。",
+  "columns": {
+    "name": "名前",
+    "command": "コマンド",
+    "roles": "ロール",
+    "kind": "種類",
+    "actions": "操作"
+  },
+  "missingGrant": "権限がありません",
+  "bypasses": "行レベルセキュリティを回避",
+  "permissive": "許可型",
+  "restrictive": "制限型",
+  "editPolicy": "ポリシーを編集",
+  "dropPolicy": "ポリシーを削除",
+  "dialog": {
+    "newTitle": "{table}の新規ポリシー",
+    "editTitle": "{table}のポリシー「{policy}」を編集",
+    "editDescription": "保存すると、1つのトランザクションで既存のポリシーを削除して新しい定義を作成します。",
+    "newDescription": "ポリシーは、選んだロールが式に一致する行を操作できるようにします。",
+    "template": "テンプレートから始める（任意）",
+    "templateAria": "ポリシーテンプレート",
+    "byHand": "式を手書きする",
+    "ownerColumn": "所有者カラム（ユーザーidを保持）",
+    "emailColumn": "メールカラム",
+    "columnAria": "ポリシーのカラム",
+    "noColumns": "カラムが見つかりません",
+    "chooseColumn": "カラムを選択",
+    "name": "名前",
+    "command": "コマンド",
+    "commandAria": "ポリシーのコマンド",
+    "roles": "適用するロール",
+    "kind": "種類",
+    "permissiveHint": "許可型 — いずれかの許可型ポリシーが認めれば行は通過します",
+    "restrictiveHint": "制限型 — 行はこのポリシーも満たす必要があります",
+    "using": "USING — 既存のどの行を表示、変更できるか",
+    "usingUnused": "INSERTポリシーでは使いません",
+    "withCheck": "WITH CHECK — どの新規行や更新後の行を受け付けるか",
+    "withCheckUnused": "{command}ポリシーでは使いません",
+    "withCheckOptional": "任意 — 省略時はUSINGの式を使います",
+    "sql": "実行されるSQL",
+    "previewHint": "名前を入力すると文をプレビューできます。",
+    "cancel": "キャンセル",
+    "checkTitle": "ロールバックするトランザクションで文を実行し、Postgresに検証させます",
+    "check": "データベースで検証",
+    "save": "変更を保存",
+    "create": "ポリシーを作成"
+  }
+}

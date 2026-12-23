@@ -1,0 +1,5 @@
+{
+  "title": "Fungsi",
+  "description": "Panggilan bulan ini per proyek. {calls, plural, other {Paket Anda mengizinkan # panggilan per proyek sebulan}} dan {functions, plural, other {# fungsi per proyek}}. Saat batas tercapai, panggilan ditolak (HTTP 429) sampai tanggal 1 bulan berikutnya (UTC) atau sampai upgrade. Fungsi sudah termasuk dalam paket; tidak ada tagihan untuknya dan tidak ada biaya kelebihan pemakaian.",
+  "suspendedProject": "{name} (ditangguhkan)"
+}

@@ -28,7 +28,7 @@
   },
   "cards": {
     "database": "Database",
-    "authRealm": "Auth Realm",
+    "authRealm": "Realm autentikasi",
     "anonKey": "Anon Key",
     "loading": "Memuat...",
     "commits": "Commit Terbaru",
@@ -47,7 +47,7 @@
     },
     "authRealm": {
       "button": "Salin auth realm",
-      "done": "Auth realm disalin"
+      "done": "Realm autentikasi disalin"
     },
     "anonKey": {
       "button": "Salin anon key",

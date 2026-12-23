@@ -1,0 +1,29 @@
+{
+  "title": "Pemakaian",
+  "description": "Pemakaian saat ini atas batas paket Anda",
+  "upgrade": "Upgrade",
+  "notAvailable": "Pemakaian tidak tersedia untuk organisasi ini.",
+  "metric": {
+    "projects": "Proyek",
+    "members": "Anggota Tim",
+    "storage": "Penyimpanan",
+    "database": "Ukuran Database",
+    "apiRequests": "Request API (bulan ini)",
+    "bandwidth": "Bandwidth (bulan ini)",
+    "activeUsers": "Pengguna aktif bulanan"
+  },
+  "measuring": "Ukuran database diukur setiap jam dan penyimpanan file setiap 6 jam (serta setelah impor); request, bandwidth, dan pengguna aktif bulanan diperbarui terus-menerus. Ukuran memakai satuan biner: 1 GB = 1.024 MB = 1.073.741.824 byte.",
+  "lastMeasured": "Terakhir diukur <time>{date}</time>.",
+  "enforced": {
+    "api_requests": "Request API: batas diterapkan. Pemilik dikirimi email pada 80% dan 100%; setelah melewati batas plus toleransi 10%, request API ditolak (HTTP 429) sampai penghitung direset pada tanggal 1 (UTC).",
+    "egress": "Egress: batas diterapkan. Pemilik dikirimi email pada 80% dan 100%; setelah melewati batas plus toleransi 10%, request ditolak (HTTP 429) sampai penghitung direset pada tanggal 1 (UTC).",
+    "mau": "Pengguna aktif bulanan: batas diterapkan. Pemilik dikirimi email pada 80% dan 100%; setelah melewati batas plus toleransi 10%, pendaftaran baru ke proyek Anda ditolak (HTTP 402); pengguna yang sudah ada tetap bisa masuk.",
+    "db_size": "Ukuran database: batas diterapkan. Pemilik dikirimi email pada 80% dan 100%; setelah melewati batas plus toleransi 10%, penulisan yang menambah data ditolak (HTTP 402); membaca dan menghapus tetap bisa."
+  },
+  "counted": {
+    "api_requests": "Request API: dihitung dan ditampilkan terhadap batas; saat ini tidak ditolak.",
+    "egress": "Egress: dihitung dan ditampilkan terhadap batas; saat ini tidak ditolak.",
+    "mau": "Pengguna aktif bulanan: dihitung dan ditampilkan terhadap batas; saat ini tidak ditolak.",
+    "db_size": "Ukuran database: dihitung dan ditampilkan terhadap batas; saat ini tidak ditolak."
+  }
+}

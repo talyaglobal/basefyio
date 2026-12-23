@@ -1,0 +1,117 @@
+{
+  "title": "Sheet to App",
+  "loading": "불러오는 중…",
+  "retry": "다시 시도",
+  "cancel": "취소",
+  "genericDomain": "일반",
+  "list": {
+    "description": "Excel/CSV 파일을 업로드해 프로젝트의 실제 데이터베이스 테이블로 만듭니다.",
+    "template": "스타터 템플릿",
+    "new": "Excel에서 새로 만들기",
+    "name": "블루프린트 이름",
+    "analyze": "분석",
+    "loadFailed": "블루프린트를 불러올 수 없습니다.",
+    "empty": "아직 블루프린트가 없습니다. Excel 파일을 업로드해 시작하세요."
+  },
+  "file": {
+    "wrongType": ".xlsx, .xls, .csv 파일만 가져올 수 있습니다.",
+    "noSheetsHint": "사용할 수 있는 시트가 없습니다(헤더 행과 데이터가 필요합니다)",
+    "noSheets": "사용할 수 있는 시트가 없습니다",
+    "overLimit": "시트의 처음 {limit, number}행만 가져올 수 있으므로 {left, plural, other {{left, number}행}}이 제외됩니다. 한도를 넘는 시트: {sheets}.",
+    "overLimitSheet": "{name}({count, plural, other {{count, number}행}})"
+  },
+  "toast": {
+    "listFailed": "블루프린트 목록을 불러오지 못했습니다",
+    "loadFailed": "블루프린트를 불러오지 못했습니다",
+    "analyzed": "{sheets, plural, other {시트 {sheets}개}}를 분석해 {rows, plural, other {데이터 행 {rows, number}개}}를 찾았습니다",
+    "analyzeFailed": "파일을 분석하지 못했습니다",
+    "synced": "데이터 모델이 업데이트되었습니다 — 이제 마이그레이션을 계획할 수 있습니다",
+    "syncFailed": "동기화하지 못했습니다",
+    "readFailed": "파일을 읽지 못했습니다",
+    "noChanges": "스키마 변경이 감지되지 않았습니다",
+    "planFailed": "마이그레이션을 계획하지 못했습니다",
+    "applied": "마이그레이션을 적용했습니다({count, plural, other {변경 {count}건}})",
+    "applyFailed": "마이그레이션을 적용하지 못했습니다",
+    "saved": "데이터 모델을 저장했습니다",
+    "saveFailed": "저장하지 못했습니다",
+    "approved": "승인되었습니다",
+    "approveFailed": "승인하지 못했습니다",
+    "chooseProject": "먼저 대상 프로젝트를 선택하세요",
+    "generated": "생성 완료: {created}개 생성, {skipped}개 건너뜀",
+    "generatedWithRows": "생성 완료: {created}개 생성, {skipped}개 건너뜀, {rows, plural, other {{rows}행 가져옴}}",
+    "noRows": "가져온 행이 없습니다. 테이블별 이유는 아래 메모를 확인하세요.",
+    "pendingChanges": "모델이 기존 테이블과 다릅니다. 적용하려면 ‘스키마 마이그레이션’의 ‘변경 계획’을 사용하세요.",
+    "generateFailed": "생성하지 못했습니다",
+    "deleted": "블루프린트가 삭제되었습니다",
+    "deleteFailed": "삭제하지 못했습니다"
+  },
+  "applyDialog": {
+    "title": "파괴적 마이그레이션 적용",
+    "text": "이 계획에는 데이터가 손실될 수 있는 파괴적 변경(테이블/열 삭제 또는 타입 변경)이 포함되어 있습니다. 그래도 적용하시겠습니까?",
+    "confirm": "적용(강제)"
+  },
+  "generateDialog": {
+    "title": "테이블 생성",
+    "text": "‘{project}’의 데이터베이스에 {count, plural, other {테이블 {count}개}}를 만드시겠습니까? 같은 이름의 기존 테이블은 그대로 유지됩니다. 변경하려면 ‘변경 계획’을 사용하세요.",
+    "textWithRows": "‘{project}’의 데이터베이스에 {count, plural, other {테이블 {count}개}}를 만들고 선택한 파일의 행을 가져오시겠습니까? 같은 이름의 기존 테이블은 그대로 유지됩니다. 변경하려면 ‘변경 계획’을 사용하세요.",
+    "selectedProject": "선택한 프로젝트",
+    "confirm": "생성"
+  },
+  "deleteDialog": {
+    "title": "블루프린트 삭제",
+    "text": "이 블루프린트를 삭제하시겠습니까? 생성된 테이블은 삭제되지 않습니다.",
+    "confirm": "삭제"
+  },
+  "detail": {
+    "loadFailed": "이 블루프린트를 불러올 수 없습니다.",
+    "back": "목록으로 돌아가기",
+    "editsFirst": "먼저 편집 내용을 저장하거나 취소하세요",
+    "sync": "Excel에서 동기화",
+    "delete": "블루프린트 삭제",
+    "dataModel": "데이터 모델({count, plural, other {테이블 {count}개}})",
+    "save": "변경 사항 저장",
+    "edit": "편집",
+    "links": "연결: {links}"
+  },
+  "editor": {
+    "tableName": "테이블 이름",
+    "primaryKey": "기본 키",
+    "primaryKeyOf": "{table}의 기본 키",
+    "generatedKey": "id(자동 생성)",
+    "columnName": "열 이름",
+    "columnType": "열 타입",
+    "nullable": "NULL 허용",
+    "linkOf": "{column}의 연결",
+    "noLink": "연결 없음",
+    "linkGenerated": "{column}(자동 생성)",
+    "linkOtherType": "{column}(타입: {type})",
+    "removeColumnNamed": "열 {column} 제거",
+    "removeColumn": "열 제거",
+    "lastColumn": "테이블에는 열이 하나 이상 필요합니다",
+    "example": "예: {values}",
+    "addColumn": "열 추가"
+  },
+  "column": {
+    "generatedId": "id: uuid(기본 키, 자동 생성)",
+    "primaryKey": "{name}: {type}(기본 키)",
+    "required": "{name}: {type}(필수)"
+  },
+  "generate": {
+    "approve": "승인",
+    "selectProject": "대상 프로젝트 선택",
+    "searchProjects": "프로젝트 검색…",
+    "again": "다시 생성",
+    "first": "테이블 생성",
+    "withRows": "행도 가져오기",
+    "chooseAgain": "분석에는 행 샘플만 보관되므로, 모두 가져오려면 같은 파일을 다시 선택하세요.",
+    "sheetsReady": "{count, plural, other {시트 {count}개 준비됨}}",
+    "chooseFile": "파일 선택"
+  },
+  "migrations": {
+    "title": "스키마 마이그레이션",
+    "plan": "변경 계획",
+    "intro": "모델을 편집하거나 ‘Excel에서 동기화’를 사용한 다음, 마이그레이션을 계획해 생성된 테이블에 차이를 적용하세요. 이름을 바꾼 열은 삭제와 추가로 처리되므로 값이 유지되지 않습니다.",
+    "none": "변경 없음 — 생성된 테이블이 현재 모델과 일치합니다.",
+    "apply": "마이그레이션 적용"
+  }
+}

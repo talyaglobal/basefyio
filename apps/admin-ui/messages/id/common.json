@@ -124,5 +124,26 @@
     "PAUSED": "Dijeda",
     "PROVISIONING": "Disiapkan",
     "ERROR": "Error"
+  },
+  "importToast": {
+    "running": "Mengimpor...",
+    "finishedWithIssues": "Selesai dengan masalah",
+    "complete": "Impor selesai",
+    "failed": "Impor gagal",
+    "open": "Buka detail impor",
+    "minimize": "Perkecil",
+    "dismiss": "Tutup",
+    "clickToOpen": "Klik untuk membuka detail",
+    "tables": "{count, plural, other {{count} tabel}}",
+    "usersAdded": "{count, plural, other {{count} pengguna ditambahkan}}",
+    "passwordsKept": " · {count, plural, other {{count} kata sandi dipertahankan}}",
+    "files": "{count, plural, other {{count} file}}",
+    "differ": "{count, plural, other {{count} tabel berbeda dari sumber}}",
+    "warnings": "Error & peringatan ({count})",
+    "warningsLabel": "Peringatan impor",
+    "tablesNotImported": "Tabel yang tidak diimpor penuh: {tables}",
+    "usersSkipped": "{count, plural, other {Autentikasi: {count} pengguna dilewati.}}",
+    "autoCancelled": "Impor sebelumnya yang macet dibatalkan otomatis",
+    "autoCancelledDescription": "Worker impor Anda memulihkan item antrean lama. Coba lagi impor ini."
   }
 }

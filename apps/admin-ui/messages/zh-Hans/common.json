@@ -124,5 +124,26 @@
     "PAUSED": "已暂停",
     "PROVISIONING": "开通中",
     "ERROR": "错误"
+  },
+  "importToast": {
+    "running": "正在导入…",
+    "finishedWithIssues": "已完成，但存在问题",
+    "complete": "导入完成",
+    "failed": "导入失败",
+    "open": "打开导入详情",
+    "minimize": "最小化",
+    "dismiss": "忽略",
+    "clickToOpen": "点击查看详情",
+    "tables": "{count, plural, other {{count} 张表}}",
+    "usersAdded": "{count, plural, other {已添加 {count} 个用户}}",
+    "passwordsKept": " · {count, plural, other {保留了 {count} 个密码}}",
+    "files": "{count, plural, other {{count} 个文件}}",
+    "differ": "{count, plural, other {{count} 张表与来源不一致}}",
+    "warnings": "错误和警告（{count}）",
+    "warningsLabel": "导入警告",
+    "tablesNotImported": "未完整导入的表：{tables}",
+    "usersSkipped": "{count, plural, other {认证：已跳过 {count} 个用户。}}",
+    "autoCancelled": "之前卡住的导入已自动取消",
+    "autoCancelledDescription": "导入进程清理了旧的队列项目。请重新尝试此次导入。"
   }
 }

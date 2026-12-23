@@ -1,0 +1,5 @@
+{
+  "unlimited": "无限制",
+  "atLimit": "已达上限。<link>升级套餐</link>以提高限额。",
+  "nearLimit": "已使用限额的 {percent}%。请在达到上限前<link>升级套餐</link>。"
+}

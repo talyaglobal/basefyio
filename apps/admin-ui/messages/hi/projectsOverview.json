@@ -28,7 +28,7 @@
   },
   "cards": {
     "database": "डेटाबेस",
-    "authRealm": "Auth Realm",
+    "authRealm": "प्रमाणीकरण Realm",
     "anonKey": "Anon Key",
     "loading": "लोड हो रहा है...",
     "commits": "हाल के कमिट",
@@ -47,7 +47,7 @@
     },
     "authRealm": {
       "button": "auth realm कॉपी करें",
-      "done": "Auth realm कॉपी हो गया"
+      "done": "प्रमाणीकरण realm कॉपी हो गया"
     },
     "anonKey": {
       "button": "anon key कॉपी करें",

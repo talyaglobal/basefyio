@@ -124,5 +124,26 @@
     "PAUSED": "一時停止",
     "PROVISIONING": "準備中",
     "ERROR": "エラー"
+  },
+  "importToast": {
+    "running": "インポート中…",
+    "finishedWithIssues": "問題ありで完了",
+    "complete": "インポート完了",
+    "failed": "インポート失敗",
+    "open": "インポートの詳細を開く",
+    "minimize": "最小化",
+    "dismiss": "閉じる",
+    "clickToOpen": "クリックして詳細を表示",
+    "tables": "{count, plural, other {テーブル{count}件}}",
+    "usersAdded": "{count, plural, other {ユーザー{count}件を追加}}",
+    "passwordsKept": " · {count, plural, other {パスワード{count}件を保持}}",
+    "files": "{count, plural, other {ファイル{count}件}}",
+    "differ": "{count, plural, other {{count}件のテーブルがインポート元と異なります}}",
+    "warnings": "エラーと警告（{count}）",
+    "warningsLabel": "インポートの警告",
+    "tablesNotImported": "完全にインポートされなかったテーブル：{tables}",
+    "usersSkipped": "{count, plural, other {認証：{count}件のユーザーをスキップしました。}}",
+    "autoCancelled": "停止していた以前のインポートを自動的にキャンセルしました",
+    "autoCancelledDescription": "インポートワーカーが古いキュー項目を回復しました。このインポートをもう一度実行してください。"
   }
 }

@@ -45,7 +45,7 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "스토리지",
       "description": "S3 호환 객체 스토리지(MinIO 기반)를 통해 파일을 업로드하고, 정리하고, 제공하세요.",
       "steps": {
         "1": "파일을 정리할 버킷을 만드세요(예: \"avatars\", \"documents\").",

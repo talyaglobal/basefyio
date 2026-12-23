@@ -1,0 +1,190 @@
+{
+  "connection": {
+    "connectWith": "连接方式",
+    "connectionString": "连接字符串",
+    "hostAndPort": "主机和端口",
+    "separateFields": "分开填写",
+    "host": "主机",
+    "port": "端口",
+    "portInvalid": "端口必须是 1 到 65535 之间的数字。",
+    "database": "数据库 <optional>（可选）</optional>",
+    "databaseHint": "留空则列出服务器上的数据库。可选一个或多个数据库：每个会成为一个独立的新项目。",
+    "user": "用户",
+    "password": "密码",
+    "trust": "信任此证书",
+    "trustSelfSigned": "连接仍然加密，但不校验服务器证书。仅用于你自己控制的自签名服务器。",
+    "serverCa": "服务器 CA 证书（可选）",
+    "caPem": "CA 证书（PEM）",
+    "caHint": "签发服务器证书的证书颁发机构。最大 16 KB。",
+    "caHintCloud": "签发服务器证书的证书颁发机构，例如云服务商的根证书。最大 16 KB。",
+    "readOnlyUser": "使用只读用户",
+    "readOnlyIntro": "basefyio 只读取来源。请创建一个没有其他权限的用户："
+  },
+  "appwrite": {
+    "endpoint": "API 端点",
+    "endpointHint": "在 Appwrite 控制台的项目 Settings 中可查看，例如 {url}。必须使用 https://。",
+    "projectId": "项目 ID",
+    "databaseId": "数据库 ID（可选）",
+    "everyDatabase": "所有数据库",
+    "databaseHint": "留空则复制项目的所有数据库；测试连接后也可以改为选择其中一个。",
+    "apiKey": "API 密钥",
+    "apiKeyHint": "创建仅含读取范围的密钥：databases.read、collections.read、attributes.read 和 documents.read。它经 TLS 发送一次，仅用于读取且不会保存。",
+    "trustHint": "连接仍然加密，但不校验服务器证书。仅用于你自己控制的、使用自签名证书的自托管服务器。"
+  },
+  "couchbase": {
+    "stringHint": "包含一个或多个主机的 couchbases:// 字符串，如 Capella 或你的集群所示。basefyio 通过集群的 Query 服务经 TLS（端口 18093）读取，因此该端口必须接受 basefyio 的地址。",
+    "queryPort": "Query TLS 端口",
+    "bucket": "存储桶 <optional>（可选）</optional>",
+    "bucketHint": "留空则列出集群上的存储桶。可选一个或多个存储桶：每个会成为一个独立的新项目。会列出存储桶的每个 scope 和集合；系统 scope 除外。",
+    "userName": "用户名",
+    "passwordHint": "经 TLS 发送一次，不会保存。",
+    "trustHint": "连接仍然加密，但不校验集群证书。仅用于你自己控制的自签名集群；Capella 请改在下方粘贴其 CA 证书。",
+    "clusterCa": "集群 CA 证书（可选）",
+    "caHint": "签发集群证书的证书颁发机构（Capella：集群的 Security Certificate）。最大 16 KB。",
+    "readOnlyIntro": "basefyio 只读取来源：每条语句都带 Query 服务的只读标志发送。仅有这些角色的用户就足够：",
+    "readOnlyRoles": "在存储桶上的 {dataReader} 和 {querySelect}",
+    "readOnlyIndex": "集合按键顺序读取：Couchbase Server 7.6 之前需要主索引（对该集合执行 CREATE PRIMARY INDEX ON）。没有的会列在“未迁移”下。"
+  },
+  "mssql": {
+    "stringHint": "ADO.NET 字符串（Server=...;Database=...）、JDBC sqlserver:// 字符串或 mssql:// URL。如果不含数据库名，“测试连接”会列出服务器上的数据库供选择一个或多个（每个一个新项目）。它包含密码，因此会被掩码、经 TLS 发送一次且不保存。始终启用加密；仅支持 SQL Server 登录名，请填写端口而非实例名。",
+    "readOnlyAfter": "服务器必须接受来自 basefyio 地址的加密连接。如果数据库允许 SNAPSHOT 隔离，所有表将从同一时间点读取。"
+  },
+  "mysql": {
+    "stringHint": "mysql:// 或 mariadb:// 字符串。如果不含数据库名，“测试连接”会列出服务器上的数据库供选择一个或多个（每个一个新项目）。它包含密码，因此会被掩码、经 TLS 发送一次且不保存。密码中的特殊字符请做百分号编码。",
+    "readOnlyAfter": "服务器必须接受来自 basefyio 地址的 TLS 连接。"
+  },
+  "pocketbase": {
+    "url": "PocketBase URL",
+    "urlHint": "PocketBase 控制台运行的地址，不带 /_/。必须使用 https://；basefyio 只读取。",
+    "signInWith": "登录方式",
+    "modePassword": "超级用户邮箱和密码",
+    "modeToken": "API 令牌",
+    "email": "超级用户邮箱",
+    "token": "API 令牌",
+    "loginHint": "读取所有集合需要超级用户。登录信息经 TLS 发送一次，仅用于读取且不保存。",
+    "loginHintToken": "读取所有集合需要超级用户。登录信息经 TLS 发送一次，仅用于读取且不保存。令牌必须是仍然有效的超级用户认证令牌。"
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, other {{count} 个存储桶}}，{size}，复制约需 {time}} other {{count, plural, other {{count} 个数据库}}，{size}，复制约需 {time}}}",
+    "known": "{noun, select, bucket {{count, plural, other {{count} 个存储桶}}，{size}} other {{count, plural, other {{count} 个数据库}}，{size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, other {{count} 个存储桶}}，已知 {size}（{unknown, plural, other {{unknown} 个大小}}未知）} other {{count, plural, other {{count} 个数据库}}，已知 {size}（{unknown, plural, other {{unknown} 个大小}}未知）}}",
+    "unknown": "{noun, select, bucket {{count, plural, other {{count} 个存储桶}}，大小未知} other {{count, plural, other {{count} 个数据库}}，大小未知}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {复制每个所选存储桶的所有表} other {复制每个所选数据库的所有表}}",
+    "collections": "{noun, select, bucket {复制每个所选存储桶的所有集合} other {复制每个所选数据库的所有集合}}",
+    "summary": "{noun, select, bucket {{size}。每个存储桶成为一个独立项目，因此会依次创建并迁移 {count, plural, other {{count} 个新项目}}。开始前会再次测试每个存储桶。} other {{size}。每个数据库成为一个独立项目，因此会依次创建并迁移 {count, plural, other {{count} 个新项目}}。开始前会再次测试每个数据库。}}",
+    "noReview": "{noun, select, bucket {每个存储桶的每个集合都使用建议的布局，不经审阅；如需审阅请单独选择某个存储桶。需要审阅的存储桶（超过大小限额，或有无法按原样复制的集合）不会启动，列表会说明原因。} other {每个数据库的每个集合都使用建议的布局，不经审阅；如需审阅请单独选择某个数据库。需要审阅的数据库（超过大小限额，或有无法按原样复制的集合）不会启动，列表会说明原因。}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "等待中",
+      "validating": "测试中",
+      "running": "运行中",
+      "done": "完成",
+      "failed": "失败",
+      "cancelled": "未运行"
+    },
+    "done": "已完成 {done} / {total}",
+    "failed": "{count} 个失败",
+    "notRun": "{count} 个未运行",
+    "keepOpen": "{noun, select, bucket {请保持此窗口打开直到最后一个存储桶结束：下一个存储桶在上一个完成后从这里启动。} other {请保持此窗口打开直到最后一个数据库结束：下一个数据库在上一个完成后从这里启动。}}",
+    "messages": "{count, plural, other {控制台中有 {count} 条消息}}"
+  },
+  "consoleLog": {
+    "title": "控制台",
+    "lines": "{count, plural, other {{count} 行}}",
+    "linesLive": "{count, plural, other {{count} 行 · 实时}}",
+    "paused": "自动滚动已暂停",
+    "jumpToLatest": "跳到最新",
+    "copy": "复制日志",
+    "clear": "清除",
+    "empty": "先验证来源以开始。迁移的每一步发生时都会写在这里。",
+    "copied": "日志已复制",
+    "copyFailed": "无法复制日志"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {存储桶 <name>{database}</name><rest> · {host} 上 {total} 个之一</rest>} other {数据库 <name>{database}</name><rest> · {host} 上 {total} 个之一</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {存储桶 <name>{database}</name>（{label}）<rest> · {host} 上 {total} 个之一</rest>} other {数据库 <name>{database}</name>（{label}）<rest> · {host} 上 {total} 个之一</rest>}}",
+    "change": "{noun, select, bucket {更换存储桶} other {更换数据库}}",
+    "none": "{noun, select, bucket {此登录账号在服务器上看不到任何存储桶。请在表单中输入存储桶名称后重新测试。} other {此登录账号在服务器上看不到任何数据库。请在表单中输入数据库名称后重新测试。}}",
+    "legendAll": "要复制的数据库",
+    "legendMany": "{noun, select, bucket {选择要迁移的存储桶} other {选择要迁移的数据库}}",
+    "legendOne": "{noun, select, bucket {选择要迁移的存储桶} other {选择要迁移的数据库}}",
+    "introAll": "复制项目的所有数据库，或选择一个。选择一个会针对它重新测试连接。",
+    "introManyTables": "{noun, select, bucket {{host} 上有 {count, plural, other {{shown} 个存储桶}}。勾选一个可选择其中的表，或勾选多个：每个成为独立的新项目，依次迁移其全部表。} other {{host} 上有 {count, plural, other {{shown} 个数据库}}。勾选一个可选择其中的表，或勾选多个：每个成为独立的新项目，依次迁移其全部表。}}",
+    "introManyDocuments": "{noun, select, bucket {{host} 上有 {count, plural, other {{shown} 个存储桶}}。勾选一个可审阅其集合和建议方案，或勾选多个：每个成为独立的新项目，按建议布局依次迁移所有集合。} other {{host} 上有 {count, plural, other {{shown} 个数据库}}。勾选一个可审阅其集合和建议方案，或勾选多个：每个成为独立的新项目，按建议布局依次迁移所有集合。}}",
+    "introOne": "{noun, select, bucket {{host} 上有 {count, plural, other {{shown} 个存储桶}}。每次迁移选择一个存储桶；选择后会针对它重新测试连接。} other {{host} 上有 {count, plural, other {{shown} 个数据库}}。每次迁移选择一个数据库；选择后会针对它重新测试连接。}}",
+    "filter": "{noun, select, bucket {筛选存储桶} other {筛选数据库}}",
+    "selectAll": "全选",
+    "selectAllShown": "全选显示项",
+    "clear": "清除",
+    "noneSelected": "未选择",
+    "selected": "已选择 {count} 个：{size}",
+    "allDatabases": "所有数据库",
+    "sizeUnknown": "大小未知",
+    "noMatch": "{noun, select, bucket {没有符合筛选条件的存储桶。} other {没有符合筛选条件的数据库。}}",
+    "continueWith": "使用 {name} 继续",
+    "more": "{noun, select, bucket {服务器上的存储桶多于此处列出的前 {limit} 个。要使用其他存储桶，请在表单中输入其名称。} other {服务器上的数据库多于此处列出的前 {limit} 个。要使用其他数据库，请在表单中输入其名称。}}"
+  },
+  "panes": {
+    "resizeColumns": "调整来源和目标面板大小",
+    "resizeConsole": "调整控制台大小"
+  },
+  "proposal": {
+    "title": "建议方案",
+    "collections": "{count, plural, other {{count} 个集合}}",
+    "documents": "约 {count, plural, other {# 个文档}}",
+    "size": "约 {size}",
+    "time": "大约 {time}",
+    "estimated": "{estimate}（基于抽样估算）",
+    "selectOne": "请在左侧至少选择一个集合。",
+    "becomes": " 变为 ",
+    "parent": "（{path} 中的父级路径）",
+    "noSample": "未抽样任何文档。",
+    "presence": "，出现在 {percent}% 的样本中",
+    "moreFields": "{count, plural, other {另有 {count} 个字段}}",
+    "notMigrated": "不会迁移",
+    "approved": "已批准。开始后将精确复制这些集合。",
+    "approve": "批准方案"
+  },
+  "schemaOptions": {
+    "legend": "要复制的 schema 对象",
+    "indexes": "复制索引",
+    "foreignKeys": "复制外键（引用完整性）",
+    "alwaysCopied": "主键和唯一约束始终会复制。",
+    "needsPassword": "需要数据库密码：没有它，表只会按主键重建。"
+  },
+  "steps": {
+    "label": "迁移步骤",
+    "sourceType": "来源类型",
+    "test": "测试连接",
+    "choose": "选择数据",
+    "review": "审阅并开始"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {集合} other {表}}",
+    "empty": "来源未列出任何表。仍可迁移用户和存储。",
+    "selected": "已选择 {selected} / {total}",
+    "selectShown": "选择显示项",
+    "selectAll": "全选",
+    "clearShown": "清除显示项",
+    "clear": "清除",
+    "filter": "{kind, select, collection {筛选集合} other {筛选表}}",
+    "noMatch": "{kind, select, collection {没有符合筛选条件的集合。} other {没有符合筛选条件的表。}}",
+    "selectSchema": "{kind, select, collection {选择 {schema} 中的所有集合} other {选择 {schema} 中的所有表}}",
+    "selectSchemaFiltered": "{kind, select, collection {选择 {schema} 中符合筛选条件的所有集合} other {选择 {schema} 中符合筛选条件的所有表}}",
+    "aboutRows": "{unit, select, documents {约 {count, plural, other {# 个文档}}} other {约 {count, plural, other {# 行}}}}",
+    "indexes": "{count, plural, other {{count} 个索引}}",
+    "unique": "{count} 个唯一约束",
+    "hasPrimaryKey": "有主键",
+    "primaryKey": "主键",
+    "foreignKeysTo": "外键指向 {tables}",
+    "foreignKeys": "{count, plural, other {{count} 个指向 {tables} 的外键}}"
+  },
+  "duration": {
+    "seconds": "{count} 秒",
+    "minutes": "{count} 分钟",
+    "hours": "{hours} 小时"
+  }
+}
