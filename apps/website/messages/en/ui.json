@@ -99,6 +99,6 @@
     "replace": "Replace<hidden> {name}</hidden>",
     "remove": "Remove<hidden> {name}</hidden>",
     "unknownType": "FILE",
-    "bytes": "{count, plural, one {{size} bytes} other {{size} bytes}}"
+    "bytes": "{count, plural, one {{size} byte} other {{size} bytes}}"
   }
 }
