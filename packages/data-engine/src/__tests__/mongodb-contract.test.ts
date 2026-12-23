@@ -67,7 +67,12 @@ function makeCursor(rows: Record<string, unknown>[]) {
       record('cursor.project', spec);
       return cursor;
     },
+    maxTimeMS: () => cursor,
+    close: async () => undefined,
     toArray: async () => result,
+    async *[Symbol.asyncIterator]() {
+      yield* result;
+    },
   };
   return cursor;
 }

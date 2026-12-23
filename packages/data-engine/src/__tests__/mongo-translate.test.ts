@@ -51,13 +51,13 @@ describe('toStoredPath', () => {
 
 describe('likeToRegexSource', () => {
   it('translates % and _ wildcards and anchors the pattern', () => {
-    expect(likeToRegexSource('abc%')).toBe('^abc.*$');
-    expect(likeToRegexSource('a_c')).toBe('^a.c$');
+    expect(likeToRegexSource('abc%')).toBe('^abc[\\s\\S]*$');
+    expect(likeToRegexSource('a_c')).toBe('^a[\\s\\S]c$');
   });
 
   it('escapes regex metacharacters in the literal part', () => {
-    expect(likeToRegexSource('a.b%')).toBe('^a\\.b.*$');
-    expect(likeToRegexSource('(x)%')).toBe('^\\(x\\).*$');
+    expect(likeToRegexSource('a.b%')).toBe('^a\\.b[\\s\\S]*$');
+    expect(likeToRegexSource('(x)%')).toBe('^\\(x\\)[\\s\\S]*$');
   });
 });
 
@@ -101,10 +101,10 @@ describe('filterToMongo', () => {
       'data.name': { $regex: '^jo', $options: 'i' },
     });
     expect(filterToMongo(field('name', 'like', 'Jo%'))).toEqual({
-      'data.name': { $regex: '^Jo.*$' },
+      'data.name': { $regex: '^Jo[\\s\\S]*$' },
     });
     expect(filterToMongo(field('name', 'ilike', 'jo%'))).toEqual({
-      'data.name': { $regex: '^jo.*$', $options: 'i' },
+      'data.name': { $regex: '^jo[\\s\\S]*$', $options: 'i' },
     });
   });
 
