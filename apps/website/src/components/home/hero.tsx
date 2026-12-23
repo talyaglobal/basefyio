@@ -183,28 +183,28 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
           </LocaleLink>
         ) : null}
 
-        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:gap-10">
-          <div className="flex flex-col gap-6 md:gap-8 lg:col-span-7">
+        {/* From lg on two rows: the action beside the title's first line, the Free plan on the first line of the lead. */}
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:gap-x-10 lg:gap-y-8">
+          <div className="flex flex-col gap-6 md:gap-8 lg:contents">
             <h1
               id="home-title"
-              className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none"
+              className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none lg:col-span-7 lg:row-start-1"
             >
               Every project gets <span className="text-brand-text md:block">its own SQL database</span>
             </h1>
-            <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead">
+            <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead lg:col-span-7 lg:row-start-2 lg:self-baseline">
               With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted
               service, or run the same code on your own servers.
             </p>
           </div>
-          {/* Right column: the install command with the one action beside it, then the Free plan in a sentence. */}
-          <div className="flex flex-col gap-4 lg:col-span-5 lg:justify-end lg:pb-1">
-            <div className="flex flex-col gap-3 sm:flex-row lg:max-xl:flex-col">
+          <div className="flex flex-col gap-4 lg:contents">
+            <div className="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:row-start-1 lg:self-start lg:pt-2 lg:max-xl:flex-col">
               <CommandPill command="npm install basefyio-js" shape="control" className="min-w-0 sm:flex-1 lg:max-xl:flex-none" />
               <Button href={signupUrl} variant="primary" size="lg">
                 Start a project
               </Button>
             </div>
-            <p className="text-body text-muted-foreground">
+            <p className="text-body text-muted-foreground lg:col-span-5 lg:row-start-2 lg:self-baseline">
               {freePlan
                 ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
                 : "The Free plan needs no card."}
@@ -238,7 +238,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               </span>
             ) : null}
             <span className="whitespace-nowrap">
-              Licence{" "}
+              License{" "}
               <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} {...externalLinkProps(GITHUB_URL)} className={stageLink}>
                 AGPL-3.0 server, MIT clients
               </a>

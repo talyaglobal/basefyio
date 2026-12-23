@@ -58,7 +58,7 @@ export function softwareApplicationSchema(url: string): Thing {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
-      description: "Free tier and paid plans available",
+      description: "Free plan and paid plans available",
     },
     featureList: [
       "Its own SQL database per project",

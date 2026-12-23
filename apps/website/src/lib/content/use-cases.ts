@@ -11,6 +11,8 @@ export type UseCase = {
   slug: string;
   /** Short label for cards/nav, e.g. "SaaS apps". */
   label: string;
+  /** What the reader builds, as it reads after "your" in the closing line, e.g. "SaaS app". */
+  yourApp: string;
   title: string;
   description: string;
   intro: string;
@@ -37,6 +39,7 @@ export const USE_CASES: UseCase[] = [
     slug: "saas-applications",
     uses: ["database", "auth", "rest-api"],
     label: "SaaS apps",
+    yourApp: "SaaS app",
     title: "The Backend for SaaS Applications — Database, Auth & REST API",
     description:
       "Build multi-tenant SaaS faster with basefyio: a database for each project, row-level security, authentication, and an auto-generated REST API. Ship features, not plumbing.",
@@ -83,6 +86,7 @@ create policy "members read their org's projects"
     slug: "mobile-apps",
     uses: ["rest-api", "auth", "storage"],
     label: "Mobile apps",
+    yourApp: "mobile app",
     title: "A Backend for Mobile Apps — REST API, Auth & Storage",
     description:
       "Power your iOS, Android, or React Native app with basefyio: its own database, authentication, file storage, and a REST API the SDK talks to directly. No server code to maintain.",
@@ -129,6 +133,7 @@ create policy "members read their org's projects"
     slug: "ecommerce",
     uses: ["database", "auth", "rest-api"],
     label: "E-commerce",
+    yourApp: "online store",
     title: "A Backend for E-commerce — Products, Orders, and Auth",
     description:
       "Build an online store backend with basefyio: relational products and orders, transactional integrity, customer auth, and a REST API for your storefront.",
@@ -176,6 +181,7 @@ commit;`,
     slug: "internal-tools",
     uses: ["database", "auth", "rest-api"],
     label: "Internal tools",
+    yourApp: "internal tools",
     title: "A Backend for Internal Tools — An API Over Your Data",
     description:
       "Power dashboards, admin panels, and internal tools with basefyio: its own database, a REST API generated from your tables, auth, and role-based access without building a backend.",
@@ -222,6 +228,7 @@ commit;`,
     slug: "ai-applications",
     uses: ["database", "auth", "storage"],
     label: "AI apps",
+    yourApp: "AI app",
     title: "A Backend for AI Applications — Database, Auth, and Storage for LLM Apps",
     description:
       "Build AI and LLM applications on basefyio: store users, conversations, and documents in their own database, manage auth and file uploads, and serve it all through a REST API.",
@@ -268,6 +275,7 @@ commit;`,
     slug: "realtime-chat",
     uses: ["database", "auth", "rest-api"],
     label: "Chat & messaging",
+    yourApp: "chat app",
     title: "A Backend for Chat & Messaging Apps",
     description:
       "Build messaging and chat apps with basefyio: store conversations and messages in their own database, authenticate users, and serve message history through a REST API.",
@@ -314,6 +322,7 @@ commit;`,
     slug: "analytics-dashboards",
     uses: ["database", "auth", "rest-api"],
     label: "Analytics dashboards",
+    yourApp: "analytics dashboards",
     title: "A Backend for Analytics Dashboards — Full SQL Power",
     description:
       "Build analytics dashboards on basefyio: aggregate data with full SQL, expose metrics through a REST API, and control access with roles and row-level security.",

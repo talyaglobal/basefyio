@@ -1,7 +1,7 @@
 {
   "readAt": "2026-12-14",
   "source": "https://api.basefyio.com/api/billing/plans",
-  "scope": "Limits apply per team (organization), not per project. Storage is binary gigabytes (1 GB = 1024 MB). A null limit means no limit.",
+  "scope": "Limits apply per organization, not per project. Storage is binary gigabytes (1 GB = 1024 MB). A null limit means no limit.",
   "plans": {
     "free": {
       "displayName": "Free",
