@@ -29,7 +29,7 @@ export function useSiteLocale(): SiteLocaleValue {
   return useContext(SiteLocaleContext);
 }
 
-/** usePathname() without the language prefix: compare it with the English paths of the navigation. */
+/** usePathname() without a language prefix, if it has one: compare it with the English paths of the navigation. */
 export function useSitePathname(): string {
   return splitLocalePrefix(usePathname() ?? "/").path;
 }

@@ -7,8 +7,9 @@ import { isUnlocalizedPath, localizeHref } from "@/lib/i18n/href";
 
 /**
  * The only place that imports next/link (scripts/check-seo-links.mjs checks it). `href` is always
- * the English address; the reader's language prefix is added here. While English is the only
- * language, both components render exactly what next/link and <a> would.
+ * the plain address; localizeHref adds the reader's language prefix when addresses have one
+ * (ADDRESS_MODE in lib/i18n/href.ts). In plain mode, and while English is the only language, the href
+ * is used as it is.
  */
 export type LocaleLinkProps = Omit<ComponentProps<"a">, "href"> & { href: string };
 
@@ -22,7 +23,7 @@ export function LocaleLink({ href, ...rest }: LocaleLinkProps) {
   return <NextLink href={localizeHref(href, locale)} {...rest} />;
 }
 
-/** A plain anchor: other hosts of ours (docs, status) get the prefix, every other address is left as it is. */
+/** A plain anchor, for our other hosts (docs, status) too: localizeHref knows which addresses are ours. */
 export function LocaleAnchor({ href, ...rest }: LocaleLinkProps) {
   const { locale } = useSiteLocale();
   return <a href={localizeHref(href, locale)} {...rest} />;

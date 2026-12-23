@@ -9,13 +9,17 @@
  * links and search results that still carry /docs or /status keep working. Localhost and plain IPs
  * are left alone: there the docs stay under /docs.
  *
- * Languages: a prefix ("/tr/pricing") is taken off before the host rules run and put back on every
- * redirect. An address without a prefix is negotiated (cookie, Accept-Language, time zone hint) and
- * redirected when the answer is not English. An address with a prefix is never redirected for language.
+ * Languages follow the address mode (href.ts). An address without a prefix is negotiated: cookie,
+ * Accept-Language, time zone hint, English.
+ * - plain: the answer is rendered in place, for a page load and for a fetch alike, and an address with
+ *   a language prefix goes to the one without it.
+ * - prefixed: a prefix ("/tr/pricing") is taken off before the host rules run and put back on every
+ *   redirect. A page load without one is redirected when the answer is not English; an address with a
+ *   prefix is never redirected for language.
  */
 import { negotiate, parseLocaleCookie, parseZoneHint, type LocaleSource } from "@basefyio/i18n";
 import { apexOf, isLocalHostname } from "../public-hosts.ts";
-import { isUnlocalizedPath, localePrefix, splitLocalePrefix } from "./href.ts";
+import { ADDRESS_MODE, isUnlocalizedPath, localePrefix, splitLocalePrefix, type AddressMode } from "./href.ts";
 import { hasTranslation, isTranslatedPath, type HasTranslation } from "./translations.ts";
 
 /** Request headers from the middleware to the renderer. A client's own copies are dropped. */
@@ -24,7 +28,7 @@ export const LOCALE_SOURCE_HEADER = "x-bf-locale-source";
 /** The language of the page's own text (contentLocaleOf): English inside a translated frame while a body has no translation. */
 export const CONTENT_LOCALE_HEADER = "x-bf-content-locale";
 
-/** "none": the language was not negotiated (an excluded page, a file that does not exist, a fetch from a page). */
+/** "none": the language was not negotiated (an excluded page, a file that does not exist; in prefixed mode also a fetch from a page). */
 export type SiteLocaleSource = LocaleSource | "none";
 
 /** Names people try for docs pages that live under another section. */
@@ -53,6 +57,7 @@ export interface RouteInput {
   /** Sections the docs host knows ("/data-engine", "/api", …); anything else forwards to the apex. */
   docsSections: ReadonlyArray<string>;
   translated?: HasTranslation;
+  mode?: AddressMode;
 }
 
 export type RouteDecision =
@@ -69,7 +74,7 @@ export type RouteDecision =
     };
 
 export function decideRoute(input: RouteInput): RouteDecision {
-  const { pathname, search, enabled, docsSections } = input;
+  const { pathname, search, enabled, docsSections, mode = ADDRESS_MODE } = input;
   const rawHost = input.host.split(",")[0].trim().toLowerCase();
   const host = rawHost.replace(/:\d+$/, "");
   if (!host) return { kind: "render", rewrite: null, locale: "en", source: "none", vary: false };
@@ -79,18 +84,19 @@ export function decideRoute(input: RouteInput): RouteDecision {
   const { locale: prefixLocale, path } = splitLocalePrefix(pathname);
   const redirect = (status: 307 | 308, location: string, vary = false): RouteDecision => ({ kind: "redirect", status, location, vary });
 
-  // Prefixes that have no page of their own: English, a language that is switched off (temporary, so
-  // links survive switching it on again), and pages that exist in one language.
+  // Prefixes that have no page of their own: English, and for now (307, so links survive a change of
+  // mode or of the enabled list) every prefix in plain mode, a language that is switched off, and
+  // pages that exist in one language.
   if (prefixLocale === "en") return redirect(308, `${origin}${path}${search}`);
-  if (prefixLocale && (!enabled.includes(prefixLocale) || isUnlocalizedPath(path))) return redirect(307, `${origin}${path}${search}`);
+  if (prefixLocale && (mode === "plain" || !enabled.includes(prefixLocale) || isUnlocalizedPath(path))) return redirect(307, `${origin}${path}${search}`);
 
-  const target = local ? { path } : hostTarget(host, path, prefixLocale ? localePrefix(prefixLocale) : "", docsSections);
+  const target = local ? { path } : hostTarget(host, path, prefixLocale ? localePrefix(prefixLocale, mode) : "", docsSections);
   if ("location" in target) return redirect(308, `${target.location}${search}`);
 
   const render = (locale: string, source: SiteLocaleSource, vary: boolean): RouteDecision => {
     const canonical =
       !local && host.startsWith("docs.")
-        ? `${origin}${isTranslatedPath(target.path, locale, input.translated ?? hasTranslation) ? withPrefix(localePrefix(locale), path) : path}`
+        ? `${origin}${isTranslatedPath(target.path, locale, input.translated ?? hasTranslation) ? withPrefix(localePrefix(locale, mode), path) : path}`
         : undefined;
     return { kind: "render", rewrite: target.path === pathname ? null : target.path, locale, source, ...(canonical ? { canonical } : {}), vary };
   };
@@ -106,9 +112,10 @@ export function decideRoute(input: RouteInput): RouteDecision {
   });
   // With one language nothing depends on the headers, so nothing varies.
   const vary = enabled.length > 1;
-  const prefix = localePrefix(locale);
+  // Empty for every language in plain mode: the answer is rendered where it was asked for.
+  const prefix = localePrefix(locale, mode);
   if (!prefix) return render(locale, source, vary);
-  // Only a page load may change the language. A fetch comes from a page that is already open (a
+  // Only a page load may be sent to another language. A fetch comes from a page that is already open (a
   // client-side navigation keeps the root layout, <html lang> included), so it gets what it asked for.
   if (!["GET", "HEAD"].includes(input.method) || input.fetchDest === "empty") return render("en", "none", vary);
   return redirect(307, `${origin}${withPrefix(prefix, path)}${search}`, vary);

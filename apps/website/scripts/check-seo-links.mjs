@@ -15,9 +15,10 @@
  *      ("Auto-generated REST API") had no reachable page at all.
  *   3. A `related` entry pointing at its own term, which renders a link back to
  *      the page you are already on.
- *   4. A link that loses the reader's language. Links are written with their
- *      English address and src/ui/locale-link.tsx adds the prefix, so nothing
- *      else may import next/link, render `<a href="/…">` or write "/tr/…".
+ *   4. A link that fixes or loses the reader's language. Links are written with
+ *      their plain address and src/ui/locale-link.tsx follows the address mode
+ *      (ADDRESS_MODE in src/lib/i18n/href.ts), so nothing else may import
+ *      next/link, render `<a href="/…">` or write "/tr/…".
  *
  * Non-page endpoints (feed.xml, llms.txt, robots.txt, sitemap.xml) are real
  * routes served by handlers, not missing pages — they are allowlisted so this
@@ -177,7 +178,7 @@ function checkLocaleLinks(rel, text) {
   };
   if (rel !== LINK_WRAPPER) report(RAW_NEXT_LINK, "raw next/link", `import LocaleLink from @/ui/locale-link instead`);
   if (!PLAIN_ANCHORS_ALLOWED.includes(rel)) report(RAW_ANCHOR, "raw internal anchor", `use Link, LocaleLink or LocaleAnchor`);
-  report(HAND_PREFIXED, "hand-written language prefix", `write the English address; the link adds the prefix`);
+  report(HAND_PREFIXED, "hand-written language prefix", `write the plain address; the address never fixes a language`);
 }
 
 function checkFile(file) {

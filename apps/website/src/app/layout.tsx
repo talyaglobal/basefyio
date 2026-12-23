@@ -5,12 +5,13 @@ import { getLocale } from "@basefyio/i18n";
 import { zoneHintScript } from "@basefyio/i18n/zone-hint";
 import { getHeadTranslations } from "@/i18n/head-translations";
 import { SiteLocaleProvider } from "@/components/i18n/locale-provider";
+import { RestoredLanguage } from "@/components/i18n/restored-language";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { VersionSkewGuard } from "@/components/version-skew-guard";
 import { allSurfaceLocales } from "@/lib/i18n/enabled";
-import { localizeAbsoluteUrl } from "@/lib/i18n/href";
+import { ADDRESS_MODE, localizeAbsoluteUrl } from "@/lib/i18n/href";
 import { getSiteLocale } from "@/lib/i18n/server";
 import { RSS_ALTERNATE } from "@/lib/seo/metadata";
 import { ogLocale } from "@/lib/seo/site";
@@ -163,6 +164,7 @@ export default async function RootLayout({
         {/* No message provider here: it would load the message formatter on every page. See
             docs/ops/i18n-guards.md, "Client components". */}
         <SiteLocaleProvider locale={locale} reload={source === "none"} multilingual={enabled.length > 1}>
+          {ADDRESS_MODE === "plain" && enabled.length > 1 ? <RestoredLanguage enabled={enabled} /> : null}
           <ThemeProvider>
             <SiteJsonLd />
             {children}

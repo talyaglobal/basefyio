@@ -28,8 +28,8 @@ import { sitemapLanguages } from "@/lib/i18n/sitemap";
  * on three: the apex lists the marketing pages, docs.<apex> the docs and
  * status.<apex> the status page. On localhost there is one host and one list.
  *
- * With more than one language on, a page has one entry per language it exists in, each naming the
- * others; with English alone the list is the plain one.
+ * A page has one entry, whatever the languages. Only when languages have addresses of their own
+ * (ADDRESS_MODE in lib/i18n/href.ts) does it get one per language, each naming the others.
  */
 /** Newest "Last updated" among the hand-reviewed comparisons, if any. */
 function latestComparisonDate(): Date | undefined {

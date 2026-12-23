@@ -17,9 +17,9 @@ export type ContentKind =
   | "legal";
 
 /**
- * True when this page's body is translated. While it is false the prefixed address shows the English
- * body in the localized frame, its canonical is the English address, and it has no hreflang entry and
- * no sitemap entry of its own. None of these bodies is translated yet.
+ * True when this page's body is translated. While it is false a reader of another language
+ * gets the English body in the localized frame, the canonical is the English address, and the page has
+ * no hreflang entry and no sitemap entry of its own. None of these bodies is translated yet.
  */
 export function hasTranslation(kind: ContentKind, slug: string, locale: string): boolean {
   void kind;

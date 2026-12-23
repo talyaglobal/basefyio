@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { mergeMessages, pickMessages, type Messages } from "./messages.ts";
+import { mergeMessages, oncePerLocale, pickMessages, type Messages } from "./messages.ts";
 
 const catalog = (name: string): Messages =>
   JSON.parse(fs.readFileSync(new URL(`../../../messages/en/${name}.json`, import.meta.url), "utf8"));
@@ -27,4 +27,37 @@ test("errors.screen is plain text: the error screens show it without the formatt
     assert.doesNotMatch(text as string, /[{}<>]|''/, key);
   }
   assert.equal(mergeMessages(screen, { retry: "Tekrar dene", title: "" }).title, screen.title);
+});
+
+test("oncePerLocale: one load per language, shared by concurrent requests", async () => {
+  const loads: string[] = [];
+  const messagesOf = oncePerLocale(async (locale) => (loads.push(locale), { ui: { a: locale } }), true);
+  const [first, second, turkish] = await Promise.all([messagesOf("en"), messagesOf("en"), messagesOf("tr")]);
+  assert.equal(first, second);
+  assert.equal(await messagesOf("tr"), turkish);
+  assert.deepEqual(turkish, { ui: { a: "tr" } });
+  assert.deepEqual(loads, ["en", "tr"]);
+});
+
+test("oncePerLocale: the shared catalog cannot be written to, and what pickMessages hands on can", async () => {
+  const shared = await oncePerLocale(async () => ({ ui: { copy: { a: "A" } } }), true)("en");
+  assert.throws(() => { (shared.ui as Messages).copy = "B"; }, TypeError);
+  assert.throws(() => { ((shared.ui as Messages).copy as Messages).a = "B"; }, TypeError);
+  const picked = pickMessages(shared, ["ui.copy"]);
+  ((picked.ui as Messages).copy as Messages).a = "B";
+  assert.deepEqual(shared, { ui: { copy: { a: "A" } } });
+});
+
+test("oncePerLocale: development loads every time, and a failed load is tried again", async () => {
+  let loads = 0;
+  const load = async () => { if (++loads === 1) throw new Error("no file"); return {}; };
+  const kept = oncePerLocale(load, true);
+  await assert.rejects(kept("en"));
+  await kept("en");
+  await kept("en");
+  assert.equal(loads, 2);
+  const fresh = oncePerLocale(load, false);
+  await fresh("en");
+  await fresh("en");
+  assert.equal(loads, 4);
 });

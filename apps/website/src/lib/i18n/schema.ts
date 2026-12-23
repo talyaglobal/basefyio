@@ -1,4 +1,4 @@
-import { localizeAbsoluteUrl } from "./href.ts";
+import { ADDRESS_MODE, localizeAbsoluteUrl, type AddressMode } from "./href.ts";
 import { hasTranslation, isTranslatedPath, type HasTranslation } from "./translations.ts";
 
 type Thing = Record<string, unknown>;
@@ -10,10 +10,10 @@ const PAGES = new Set(["WebPage", "AboutPage", "CollectionPage"]);
 
 /**
  * JSON-LD for the page in `locale`, from the English one: page addresses (`url`, `item`, the @id of a
- * page) on `base` get the prefix and inLanguage names the language. A page without a translation
- * keeps its English address and its "en".
+ * page) on `base` get the prefix, if addresses have one, and inLanguage names the language. A page
+ * without a translation keeps its English address and its "en".
  */
-export function localizeSchema(data: Thing, locale: string, base: string, has: HasTranslation = hasTranslation): Thing {
+export function localizeSchema(data: Thing, locale: string, base: string, has: HasTranslation = hasTranslation, mode: AddressMode = ADDRESS_MODE): Thing {
   const origin = base.replace(/\/$/, "");
   const pathOf = (value: unknown): string | null => {
     if (typeof value !== "string" || !(value === origin || value.startsWith(`${origin}/`))) return null;
@@ -21,7 +21,7 @@ export function localizeSchema(data: Thing, locale: string, base: string, has: H
   };
   const address = (value: string): string => {
     const path = pathOf(value);
-    return path && isTranslatedPath(path, locale, has) ? localizeAbsoluteUrl(value, locale) : value;
+    return path && isTranslatedPath(path, locale, has) ? localizeAbsoluteUrl(value, locale, mode) : value;
   };
   const visit = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(visit);

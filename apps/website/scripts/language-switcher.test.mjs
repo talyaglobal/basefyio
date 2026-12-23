@@ -40,7 +40,7 @@ function loader(stubs) {
 
 let pathname = "/";
 const load = loader({ "next/navigation": { usePathname: () => pathname } });
-const { LanguageSwitcher, LanguageList, shortLanguageCode, useLanguageHref } = load("components/site/language-switcher.tsx");
+const { LanguageSwitcher, LanguageList, shortLanguageCode, useLanguageAction } = load("components/site/language-switcher.tsx");
 const { languageOption } = load("components/site/language-option.ts");
 
 const CODES = ["en", "tr", "es", "pt-BR", "fr", "de", "ru", "zh-Hans", "ja", "ko", "hi", "id"];
@@ -63,16 +63,16 @@ test("the closed header button shows the code, is named after the language and d
   assert.doesNotMatch(html, /<a |Русский|日本語|>Türkçe</);
 });
 
-/** The links of the menu as they would be on the page at `at`, opened with `search` in the address. */
+/** Prefixed mode: the links of the menu as they would be on the page at `at`, opened with `search` in the address. */
 function hrefs(at, search = "") {
   pathname = at;
   globalThis.window = { location: { search } };
   function Menu() {
-    return React.createElement(LanguageList, { options: OPTIONS, current: "en", hrefFor: useLanguageHref(), itemClassName: "" });
+    return React.createElement(LanguageList, { options: OPTIONS, current: "en", action: useLanguageAction("prefixed"), itemClassName: "" });
   }
   try {
     const html = renderToStaticMarkup(React.createElement(Menu));
-    return Object.fromEntries([...html.matchAll(/<a href="([^"]*)" hrefLang="([^"]*)"/g)].map((m) => [m[2], m[1]]));
+    return Object.fromEntries([...html.matchAll(/<a lang="([^"]*)"[^>]* href="([^"]*)"/g)].map((m) => [m[1], m[2]]));
   } finally {
     delete globalThis.window;
   }
@@ -81,8 +81,8 @@ function hrefs(at, search = "") {
 const PREFIXES = { en: "", tr: "/tr", es: "/es", "pt-BR": "/pt", fr: "/fr", de: "/de", ru: "/ru", "zh-Hans": "/zh", ja: "/ja", ko: "/ko", hi: "/hi", id: "/id" };
 const { localePrefix } = load("lib/i18n/href.ts");
 
-test("each language leads to the same page: a nested path, the docs host, the home page", () => {
-  for (const code of CODES) assert.equal(localePrefix(code), PREFIXES[code], code);
+test("prefixed: each language leads to the same page: a nested path, the docs host, the home page", () => {
+  for (const code of CODES) assert.equal(localePrefix(code, "prefixed"), PREFIXES[code], code);
   // A nested page, read in German: the prefix of the address is replaced, the query is kept.
   const nested = hrefs("/de/compare/row-level-security", "?ref=a");
   // On docs.<apex> the address bar carries no "/docs".
@@ -90,31 +90,86 @@ test("each language leads to the same page: a nested path, the docs host, the ho
   const home = hrefs("/");
   assert.equal(Object.keys(nested).length, CODES.length);
   for (const code of CODES) {
-    assert.equal(nested[code], `${localePrefix(code)}/compare/row-level-security?ref=a`, code);
-    assert.equal(docs[code], `${localePrefix(code)}/auth`, code);
-    assert.equal(home[code], localePrefix(code) || "/", code);
+    assert.equal(nested[code], `${localePrefix(code, "prefixed")}/compare/row-level-security?ref=a`, code);
+    assert.equal(docs[code], `${localePrefix(code, "prefixed")}/auth`, code);
+    assert.equal(home[code], localePrefix(code, "prefixed") || "/", code);
   }
 });
 
-const anchors = (node) => {
-  if (Array.isArray(node)) return node.flatMap(anchors);
+const items = (node) => {
+  if (Array.isArray(node)) return node.flatMap(items);
   if (!node || typeof node !== "object") return [];
-  return node.type === "a" ? [node] : anchors(node.props?.children);
+  return node.type === "a" || node.type === "button" ? [node] : items(node.props?.children);
 };
 
-test("a click writes the language cookie for every basefyio host", () => {
-  const list = LanguageList({ options: OPTIONS, current: "en", hrefFor: (code) => `/${code}`, itemClassName: "" });
-  const turkish = anchors(list).find((a) => a.props.lang === "tr");
-  globalThis.window = { location: { hostname: "docs.basefyio.com", protocol: "https:" } };
-  globalThis.document = { cookie: "" };
+/** Clicks the option of `code` on the page at `at`; answers the cookie and what was asked of the address bar. */
+function choose(code, { at = "/", mode, current = "en", cookiesBlocked = false } = {}) {
+  pathname = at;
+  const calls = [];
+  const location = { hostname: "docs.basefyio.com", protocol: "https:", search: "", hash: "#limits", reload: () => calls.push("reload"), assign: (to) => calls.push(`assign ${to}`) };
+  globalThis.window = { location };
+  globalThis.document = cookiesBlocked ? { set cookie(_) { throw new Error("blocked"); } } : { cookie: "" };
+  let list;
+  function Menu() {
+    list = LanguageList({ options: OPTIONS, current, action: useLanguageAction(mode), itemClassName: "" });
+    return null;
+  }
   try {
-    turkish.props.onClick();
-    assert.match(globalThis.document.cookie, /^bf_locale=tr;/);
-    assert.match(globalThis.document.cookie, /Domain=\.?basefyio\.com/i);
-    assert.match(globalThis.document.cookie, /Secure/i);
+    renderToStaticMarkup(React.createElement(Menu));
+    const item = items(list).find((i) => i.props.lang === code);
+    item.props.onClick();
+    return { item, calls, cookie: cookiesBlocked ? null : globalThis.document.cookie };
   } finally {
     delete globalThis.window;
     delete globalThis.document;
+  }
+}
+
+test("a choice writes the language cookie for every basefyio host, in both modes", () => {
+  for (const mode of ["plain", "prefixed"]) {
+    const { cookie } = choose("tr", { mode });
+    assert.match(cookie, /^bf_locale=tr;/, mode);
+    assert.match(cookie, /Domain=\.?basefyio\.com/i, mode);
+    assert.match(cookie, /Secure/i, mode);
+  }
+});
+
+test("prefixed: the option is a link, and the click leaves the navigation to it", () => {
+  const { item, calls } = choose("tr", { mode: "prefixed", at: "/pricing" });
+  assert.equal(item.type, "a");
+  assert.equal(item.props.href, "/tr/pricing");
+  assert.deepEqual(calls, []);
+});
+
+test("plain, the site's mode: a choice loads the current address again", () => {
+  assert.equal(load("lib/i18n/href.ts").ADDRESS_MODE, "plain");
+  const { item, calls } = choose("tr", { at: "/pricing" });
+  assert.equal(item.type, "button");
+  assert.equal(item.props.type, "button");
+  assert.equal("href" in item.props, false);
+  assert.deepEqual(calls, ["reload"]);
+});
+
+test("plain: choosing the language already shown makes it an explicit choice", () => {
+  const { item, cookie, calls } = choose("tr", { current: "tr" });
+  assert.equal(item.props["aria-current"], "true");
+  assert.match(cookie, /^bf_locale=tr;/);
+  assert.deepEqual(calls, ["reload"]);
+});
+
+test("plain: a page that exists in one language leads to the home page", () => {
+  assert.deepEqual(choose("tr", { at: "/kvkk" }).calls, ["assign /"]);
+});
+
+test("plain: blocked cookies do not break the menu", () => {
+  assert.deepEqual(choose("tr", { cookiesBlocked: true }).calls, ["reload"]);
+});
+
+test("every option is marked with its language, and only the current one as current", () => {
+  for (const action of [{ choose() {} }, { hrefFor: (code) => `/${code}` }]) {
+    const options = items(LanguageList({ options: OPTIONS, current: "tr", action, itemClassName: "" }));
+    assert.deepEqual(options.map((o) => o.props.lang), CODES);
+    assert.deepEqual(options.filter((o) => o.props["aria-current"]).map((o) => o.props.lang), ["tr"]);
   }
 });
 
