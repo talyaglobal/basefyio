@@ -299,17 +299,15 @@ export class EmailService implements OnModuleInit {
   /**
    * The one place that decides which language a mail is written in: the language the caller states,
    * else the one saved on the recipient's account, else the one stored with the invitation,
-   * subscription or application, else English. A language that `I18N_EMAIL_LOCALES` does not list
-   * gives English, and with English alone in the list nothing is looked up.
+   * subscription or application, else English. A language that `I18N_EMAIL_LOCALES` does not list is
+   * passed over. Nothing is looked up when English is the only one, or the stated one can be used.
    */
   async languageFor(to: string, recipient: MailRecipient = {}): Promise<string> {
     const enabled = mailLocales();
     if (enabled.every((l) => l === 'en')) return 'en';
-    const stated = [recipient.locale];
-    if (pickMailLocale(stated, enabled) === 'en' && recipient.userLocale === undefined) {
-      stated.push(await this.savedLocale(to, recipient.userId));
-    }
-    return pickMailLocale([...stated, recipient.userLocale, recipient.storedLocale], enabled);
+    if (recipient.locale && enabled.includes(recipient.locale)) return recipient.locale;
+    const saved = recipient.userLocale === undefined ? await this.savedLocale(to, recipient.userId) : recipient.userLocale;
+    return pickMailLocale([saved, recipient.storedLocale], enabled);
   }
 
   /** `User.locale` of the recipient. A lookup that fails must not stop the mail. */

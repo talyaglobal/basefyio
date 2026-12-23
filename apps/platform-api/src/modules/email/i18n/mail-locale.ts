@@ -1,4 +1,4 @@
-import { enabledLocales, getLocale, isLocale } from '@basefyio/i18n';
+import { enabledLocales, getLocale } from '@basefyio/i18n';
 
 /** What a send site knows about the language of the person it writes to. Everything is optional. */
 export interface MailRecipient {
@@ -17,10 +17,9 @@ export function mailLocales(env: NodeJS.ProcessEnv = process.env): string[] {
   return enabledLocales('email', env, { allowPseudo: env.NODE_ENV !== 'production' });
 }
 
-/** The first known language of the list, or English when it is not switched on for mail. */
+/** The first language of the list that is switched on for mail, else English. */
 export function pickMailLocale(candidates: Array<string | null | undefined>, enabled: string[]): string {
-  const known = candidates.find((c) => isLocale(c) || (!!c && enabled.includes(c)));
-  return known && enabled.includes(known) ? known : 'en';
+  return candidates.find((c): c is string => !!c && enabled.includes(c)) ?? 'en';
 }
 
 /** ` lang="tr" dir="ltr"`, or nothing for English: those mails stay as they were. */

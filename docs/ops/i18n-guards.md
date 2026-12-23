@@ -410,7 +410,7 @@ The text of the platform's e-mails to people is in `apps/platform-api/messages/e
 
 **Not in catalogs, always English:** mails to our own inboxes (feedback, applications, inquiries, alerts, the Stripe summary). Mails a customer's project sends to its own users have their own templates and are not part of this.
 
-**Which language.** `EmailService.languageFor(to, recipient)` is the only place that decides. The first one that is known counts: a language stated for this mail (`locale`), the recipient's `User.locale` (by `userId`, otherwise by address), the one stored with the invitation, subscription or application (`storedLocale`), English. If that language is not switched on for e-mail, the mail is in English. A send site only passes what it knows:
+**Which language.** `EmailService.languageFor(to, recipient)` is the only place that decides. The first one that is switched on for e-mail counts: a language stated for this mail (`locale`), the recipient's `User.locale` (by `userId`, otherwise by address), the one stored with the invitation, subscription or application (`storedLocale`), English. With `en,tr` switched on, a page in French and an account in Turkish give Turkish. A send site only passes what it knows:
 
 ```ts
 await this.email.sendStudentVerifyEmail(to, otp, { userId });

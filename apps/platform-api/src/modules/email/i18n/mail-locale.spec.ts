@@ -22,8 +22,11 @@ describe('EmailService.languageFor', () => {
     ['then the one stored with the record', 'en,tr,de,fr', null, { storedLocale: 'fr' }, 'fr'],
     ['then English', 'en,tr', null, {}, 'en'],
     ['an unknown stated language is ignored', 'en,tr', 'tr', { locale: 'xx' }, 'tr'],
-    ['a stated language that is off gives English, not the next one', 'en,de', 'de', { locale: 'tr' }, 'en'],
-    ['a saved language that is off gives English, not the stored one', 'en,fr', 'tr', { storedLocale: 'fr' }, 'en'],
+    ['a stated language that is off gives way to the saved one', 'en,tr', 'tr', { locale: 'fr' }, 'tr'],
+    ['a saved language that is off gives way to the stored one', 'en,fr', 'tr', { storedLocale: 'fr' }, 'fr'],
+    ['no candidate that is on gives English', 'en,de', 'tr', { locale: 'fr', storedLocale: 'es' }, 'en'],
+    ['a stated English wins over a saved language', 'en,tr', 'tr', { locale: 'en', storedLocale: 'tr' }, 'en'],
+    ['a saved English wins over a stored language', 'en,tr', 'en', { storedLocale: 'tr' }, 'en'],
     ['a loaded account is not asked for again', 'en,tr,de', 'de', { userLocale: 'tr' }, 'tr'],
     ['a loaded account without a language falls to the record', 'en,fr,de', 'de', { userLocale: null, storedLocale: 'fr' }, 'fr'],
     ['a failing lookup does not stop the mail', 'en,tr', new Error('db down'), {}, 'en'],
@@ -45,6 +48,7 @@ describe('EmailService.languageFor', () => {
     await svc.languageFor('Ada@Example.test');
     expect(findFirst.mock.calls[1][0].where).toEqual({ email: { in: ['Ada@Example.test', 'ada@example.test'] } });
     await svc.languageFor('a@example.test', { locale: 'tr' });
+    await svc.languageFor('a@example.test', { locale: 'en' });
     await svc.languageFor('a@example.test', { userLocale: null });
     process.env.I18N_EMAIL_LOCALES = 'en';
     await svc.languageFor('a@example.test');
