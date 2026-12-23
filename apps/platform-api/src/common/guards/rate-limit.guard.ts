@@ -2,11 +2,10 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
-  HttpException,
-  HttpStatus,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { SetMetadata } from '@nestjs/common';
+import { rateLimited, windowLeft } from '../errors/auth-errors';
 import { RedisService } from '../../modules/redis/redis.service';
 
 export const RATE_LIMIT_KEY = 'rateLimit';
@@ -56,14 +55,7 @@ export class RateLimitGuard implements CanActivate {
     );
 
     if (count > config.maxRequests) {
-      throw new HttpException(
-        {
-          statusCode: HttpStatus.TOO_MANY_REQUESTS,
-          message: 'Too many requests. Please try again later.',
-          error: 'Too Many Requests',
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
+      throw rateLimited('Too many requests. Please try again later.', await windowLeft(this.redis.getClient(), key));
     }
     return true;
   }

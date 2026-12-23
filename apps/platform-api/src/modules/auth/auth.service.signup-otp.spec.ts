@@ -126,7 +126,7 @@ describe('a second request for the same address', () => {
     await svc.initiateSignup({ email: EMAIL, password: ATTACKER_PW, acceptedTerms: true });
     clearRequestLimit();
     await svc.initiateSignup({ email: EMAIL, password: OWNER_PW, acceptedTerms: true });
-    await expect(codeOf(svc.verifySignupOtp(EMAIL, lastCode()))).resolves.toBe('SIGNUP_REQUEST_REPLACED');
+    await expect(codeOf(svc.verifySignupOtp(EMAIL, lastCode()))).resolves.toBe('SIGNUP_RELOAD_REQUIRED');
     expect(keycloak.createPlatformUser).not.toHaveBeenCalled();
     // The owner (last request, their password) completes it.
     await expect(svc.verifySignupOtp(EMAIL, lastCode(), OWNER_PW)).resolves.toMatchObject({ accessToken: 'a' });

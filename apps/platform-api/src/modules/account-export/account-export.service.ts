@@ -15,6 +15,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { Job, Queue } from 'bullmq';
 import { firstValueFrom } from 'rxjs';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'crypto';
+import { rateLimited, windowLeft } from '../../common/errors/auth-errors';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { StorageService } from '../storage/storage.service';
@@ -248,7 +249,7 @@ export class AccountExportService {
       await this.redis.getClient().eval(COUNT_HIT, 1, keys.reauthHits(userId), String(REAUTH_WINDOW_S)),
     );
     if (hits > REAUTH_MAX_ATTEMPTS) {
-      throw new HttpException('Too many attempts. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+      throw rateLimited('Too many attempts. Please try again later.', await windowLeft(this.redis.getClient(), keys.reauthHits(userId)));
     }
   }
 

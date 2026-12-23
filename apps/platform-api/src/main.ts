@@ -8,10 +8,11 @@ import { installProcessErrorHandlers } from './common/process-error-handlers';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
-import { Logger, ValidationPipe, RequestMethod } from '@nestjs/common';
+import { Logger, RequestMethod } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { CodedValidationPipe } from './common/pipes/coded-validation.pipe';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { BigIntSerializationInterceptor } from './common/interceptors/bigint-serialization.interceptor';
 import { drainState } from './common/utils/drain-state';
@@ -159,7 +160,7 @@ async function bootstrap() {
   });
 
   app.useGlobalPipes(
-    new ValidationPipe({
+    new CodedValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
