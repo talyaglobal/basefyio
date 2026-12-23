@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { useFormatter, useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { integrationErrorMessage } from '@/lib/oauth-errors';
 import { PageHeader } from '@/components/ui/page-header';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -11,7 +13,7 @@ import { api } from '@/lib/api';
 import { GitHubTokenConnect } from '@/components/github-token-connect';
 import { TeamOAuthCompletion } from '@/components/team-oauth-completion';
 import { getDisplayName } from '@/lib/display-name';
-import { CONNECT_GITHUB_ASK_NOTE, GITHUB_INTEGRATION_ANCHOR, INTEGRATIONS_ANCHOR, RECONNECT_GITHUB_ASK_NOTE, canManageIntegrations, integrationAnchor } from '@/lib/integration-access';
+import { GITHUB_INTEGRATION_ANCHOR, INTEGRATIONS_ANCHOR, canManageIntegrations, integrationAnchor } from '@/lib/integration-access';
 import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
 import { useActiveTeam, useOrgNoun, orgPath, billingPlansPath } from '@/lib/dashboard-context';
 import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } from '@/components/organization-chooser';
@@ -57,7 +59,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { formatDateTime } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 
 function VercelLogo({ className }: { className?: string }) {
   return (
@@ -82,6 +84,9 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
   const [connectingBuildfyio, setConnectingBuildfyio] = useState(false);
   const [redirectingBuildfyio, setRedirectingBuildfyio] = useState(false);
   const [disconnectingBuildfyio, setDisconnectingBuildfyio] = useState(false);
+  const t = useTranslations('team.integrations');
+  const tPage = useTranslations('team.page');
+  const tErrors = useTranslations('errors');
 
   async function loadStatuses() {
     setLoading(true);
@@ -95,7 +100,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
       setVercelStatus(vc);
       setBuildfyioStatus(bf);
     } catch (err: any) {
-      toast.error('Failed to load integration status');
+      toast.error(tPage('loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -122,20 +127,20 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
       const { url } = await api.teamIntegrations.getGitHubConnectUrl(teamId);
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err.message || 'Failed to start GitHub connection');
+      toast.error(errorText(err, tErrors, { fallback: t('gitHubStartFailed') }));
       setConnectingGitHub(false);
     }
   }
 
   async function handleDisconnectGitHub() {
-    if (!(await confirmDialog({ title: 'Disconnect GitHub', description: 'Disconnect GitHub from this team? Project integrations using this connection may stop working.', confirmText: 'Disconnect', destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('disconnectGitHub'), description: t('disconnectGitHubConfirm'), confirmText: t('disconnect'), destructive: true }))) return;
     setDisconnectingGitHub(true);
     try {
       await api.teamIntegrations.disconnectGitHub(teamId);
-      toast.success('GitHub disconnected');
+      toast.success(t('gitHubDisconnected'));
       loadStatuses();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setDisconnectingGitHub(false);
     }
@@ -147,20 +152,20 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
       const { url } = await api.teamIntegrations.getVercelConnectUrl(teamId);
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err.message || 'Failed to start Vercel connection');
+      toast.error(errorText(err, tErrors, { fallback: t('vercelStartFailed') }));
       setConnectingVercel(false);
     }
   }
 
   async function handleDisconnectVercel() {
-    if (!(await confirmDialog({ title: 'Disconnect Vercel', description: 'Disconnect Vercel from this team? Project integrations using this connection may stop working.', confirmText: 'Disconnect', destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('disconnectVercel'), description: t('disconnectVercelConfirm'), confirmText: t('disconnect'), destructive: true }))) return;
     setDisconnectingVercel(true);
     try {
       await api.teamIntegrations.disconnectVercel(teamId);
-      toast.success('Vercel disconnected');
+      toast.success(t('vercelDisconnected'));
       loadStatuses();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setDisconnectingVercel(false);
     }
@@ -173,7 +178,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
       const { url } = await api.teamIntegrations.getBuildfyioConnectUrl(teamId);
       window.location.href = url;
     } catch (err: any) {
-      toast.error(err.message || 'Failed to start Buildfyio connection');
+      toast.error(errorText(err, tErrors, { fallback: t('buildfyioStartFailed') }));
       setRedirectingBuildfyio(false);
     }
   }
@@ -185,24 +190,24 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
     try {
       const res = await api.teamIntegrations.connectBuildfyio(teamId, token);
       setBuildfyioToken('');
-      toast.success(res.user ? `Buildfyio connected as ${res.user}` : 'Buildfyio connected');
+      toast.success(res.user ? t('buildfyioConnectedAs', { user: res.user }) : t('buildfyioConnected'));
       loadStatuses();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to connect Buildfyio');
+      toast.error(errorText(err, tErrors, { fallback: t('buildfyioConnectFailed') }));
     } finally {
       setConnectingBuildfyio(false);
     }
   }
 
   async function handleDisconnectBuildfyio() {
-    if (!(await confirmDialog({ title: 'Disconnect Buildfyio', description: "Disconnect Buildfyio from this team? Projects linked through the team connection stop working until they are reconnected; projects with their own Buildfyio token are not affected.", confirmText: 'Disconnect', destructive: true }))) return;
+    if (!(await confirmDialog({ title: t('disconnectBuildfyio'), description: t('disconnectBuildfyioConfirm'), confirmText: t('disconnect'), destructive: true }))) return;
     setDisconnectingBuildfyio(true);
     try {
       await api.teamIntegrations.disconnectBuildfyio(teamId);
-      toast.success('Buildfyio disconnected');
+      toast.success(t('buildfyioDisconnected'));
       loadStatuses();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setDisconnectingBuildfyio(false);
     }
@@ -220,7 +225,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
         handleConnectBuildfyio();
       }}
     >
-      <Label htmlFor="team-buildfyio-token" className="text-xs">Buildfyio API token</Label>
+      <Label htmlFor="team-buildfyio-token" className="text-xs">{t('tokenLabel')}</Label>
       <div className="flex gap-2">
         <Input
           id="team-buildfyio-token"
@@ -228,6 +233,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
           autoComplete="off"
           value={buildfyioToken}
           onChange={(e) => setBuildfyioToken(e.target.value)}
+          // i18n-lint-disable-next-line -- the prefix of a token, not words
           placeholder="bfy_..."
           className="h-8"
         />
@@ -239,15 +245,14 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
           disabled={!buildfyioToken.trim() || connectingBuildfyio}
         >
           {connectingBuildfyio ? (
-            <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Connecting...</>
+            <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />{t('connecting')}</>
           ) : (
-            <><Rocket className="h-3.5 w-3.5 mr-2" />Connect</>
+            <><Rocket className="h-3.5 w-3.5 mr-2" />{t('connect')}</>
           )}
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Create a token in Buildfyio under Settings &rarr; API tokens with the <code>read</code> and{' '}
-        <code>env:write</code> permissions. It is stored encrypted and never shown again.
+        {t.rich('tokenHelp', { readScope: 'read', writeScope: 'env:write', code: (words) => <code>{words}</code> })}
       </p>
     </form>
   );
@@ -256,12 +261,12 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
     <div id={INTEGRATIONS_ANCHOR} className="space-y-4 scroll-mt-4" data-tour="team-integrations">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">Integrations</h2>
+          <h2 className="text-lg font-semibold">{t('title')}</h2>
           <p className="text-sm text-muted-foreground">
-            Connect GitHub, Vercel and Buildfyio at the team level. Projects can then use these connections without individual tokens.
+            {t('description')}
           </p>
         </div>
-        <Button variant="outline" size="icon" onClick={loadStatuses} disabled={loading} aria-label="Refresh integrations" title="Refresh integrations">
+        <Button variant="outline" size="icon" onClick={loadStatuses} disabled={loading} aria-label={t('refresh')} title={t('refresh')}>
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
         </Button>
       </div>
@@ -282,11 +287,11 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 <div className="flex items-center gap-2">
                   <span className="font-semibold">GitHub</span>
                   {githubStatus?.connected && githubStatus.expired ? (
-                    <Badge variant="warning" className="text-xs h-4">Expired</Badge>
+                    <Badge variant="warning" className="text-xs h-4">{t('expired')}</Badge>
                   ) : githubStatus?.connected ? (
-                    <Badge variant="success" className="text-xs h-4">Connected</Badge>
+                    <Badge variant="success" className="text-xs h-4">{t('connected')}</Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-xs h-4">Not connected</Badge>
+                    <Badge variant="secondary" className="text-xs h-4">{t('notConnected')}</Badge>
                   )}
                 </div>
                 {githubStatus?.connected && githubStatus.login && (
@@ -309,7 +314,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 disabled={disconnectingGitHub}
               >
                 <Unplug className="h-3.5 w-3.5 mr-2" />
-                {disconnectingGitHub ? 'Disconnecting...' : 'Disconnect GitHub'}
+                {disconnectingGitHub ? t('disconnecting') : t('disconnectGitHub')}
               </Button>
             ) : (
               <Button
@@ -319,9 +324,9 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 disabled={connectingGitHub}
               >
                 {connectingGitHub ? (
-                  <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Redirecting...</>
+                  <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />{t('redirecting')}</>
                 ) : (
-                  <><Github className="h-3.5 w-3.5 mr-2" />{githubStatus?.expired ? 'Reconnect with GitHub' : 'Connect with GitHub'}</>
+                  <><Github className="h-3.5 w-3.5 mr-2" />{githubStatus?.expired ? t('reconnectGitHub') : t('connectGitHub')}</>
                 )}
               </Button>
             ))}
@@ -329,7 +334,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
               <GitHubTokenConnect teamId={teamId} onConnected={loadStatuses} />
             )}
             {pageReady && !canManage && (!githubStatus?.connected || githubStatus.expired) && (
-              <p className="text-xs text-muted-foreground">{githubStatus?.expired ? RECONNECT_GITHUB_ASK_NOTE : CONNECT_GITHUB_ASK_NOTE}</p>
+              <p className="text-xs text-muted-foreground">{githubStatus?.expired ? t('askReconnect') : t('askConnect')}</p>
             )}
           </div>
 
@@ -341,11 +346,12 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
+                  {/* i18n-lint-disable-next-line -- a product name */}
                   <span className="font-semibold">Vercel</span>
                   {vercelStatus?.connected ? (
-                    <Badge variant="success" className="text-xs h-4">Connected</Badge>
+                    <Badge variant="success" className="text-xs h-4">{t('connected')}</Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-xs h-4">Not connected</Badge>
+                    <Badge variant="secondary" className="text-xs h-4">{t('notConnected')}</Badge>
                   )}
                 </div>
                 {vercelStatus?.connected && vercelStatus.user && (
@@ -368,7 +374,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 disabled={disconnectingVercel}
               >
                 <Unplug className="h-3.5 w-3.5 mr-2" />
-                {disconnectingVercel ? 'Disconnecting...' : 'Disconnect Vercel'}
+                {disconnectingVercel ? t('disconnecting') : t('disconnectVercel')}
               </Button>
             ) : (
               <Button
@@ -378,9 +384,9 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 disabled={connectingVercel}
               >
                 {connectingVercel ? (
-                  <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Redirecting...</>
+                  <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />{t('redirecting')}</>
                 ) : (
-                  <><VercelLogo className="h-3.5 w-3.5 mr-2" />Connect with Vercel</>
+                  <><VercelLogo className="h-3.5 w-3.5 mr-2" />{t('connectVercel')}</>
                 )}
               </Button>
             ))}
@@ -394,13 +400,14 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
+                  {/* i18n-lint-disable-next-line -- a product name */}
                   <span className="font-semibold">Buildfyio</span>
                   {buildfyioStatus?.connected ? (
-                    <Badge variant="success" className="text-xs h-4">Connected</Badge>
+                    <Badge variant="success" className="text-xs h-4">{t('connected')}</Badge>
                   ) : buildfyioReconnect ? (
-                    <Badge variant="warning" className="text-xs h-4">Reconnect needed</Badge>
+                    <Badge variant="warning" className="text-xs h-4">{t('reconnectNeeded')}</Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-xs h-4">Not connected</Badge>
+                    <Badge variant="secondary" className="text-xs h-4">{t('notConnected')}</Badge>
                   )}
                 </div>
                 {(buildfyioStatus?.connected || buildfyioReconnect) && buildfyioStatus?.user && (
@@ -408,7 +415,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 )}
                 {buildfyioStatus?.connected && (
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {buildfyioStatus.method === 'oauth' ? 'Connected with OAuth' : 'Connected with an API token'}
+                    {buildfyioStatus.method === 'oauth' ? t('connectedOAuth') : t('connectedToken')}
                   </p>
                 )}
               </div>
@@ -423,13 +430,13 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                 disabled={disconnectingBuildfyio}
               >
                 <Unplug className="h-3.5 w-3.5 mr-2" />
-                {disconnectingBuildfyio ? 'Disconnecting...' : 'Disconnect Buildfyio'}
+                {disconnectingBuildfyio ? t('disconnecting') : t('disconnectBuildfyio')}
               </Button>
             ) : buildfyioOAuth ? (
               <div className="space-y-3">
                 {buildfyioReconnect && (
                   <p className="text-xs text-muted-foreground">
-                    Buildfyio ended this connection (it was revoked or not used for 30 days). Sign in again to restore it.
+                    {t('buildfyioEnded')}
                   </p>
                 )}
                 <Button
@@ -439,14 +446,14 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                   disabled={redirectingBuildfyio}
                 >
                   {redirectingBuildfyio ? (
-                    <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Redirecting...</>
+                    <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />{t('redirecting')}</>
                   ) : (
-                    <><Rocket className="h-3.5 w-3.5 mr-2" />{buildfyioReconnect ? 'Reconnect with Buildfyio' : 'Connect with Buildfyio'}</>
+                    <><Rocket className="h-3.5 w-3.5 mr-2" />{buildfyioReconnect ? t('reconnectBuildfyio') : t('connectBuildfyio')}</>
                   )}
                 </Button>
                 <details className="group">
                   <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
-                    Use an API token instead
+                    {t('useToken')}
                   </summary>
                   <div className="pt-2">
                     {buildfyioTokenForm}
@@ -460,7 +467,7 @@ function TeamIntegrationsSection({ teamId, canManage, pageReady, refreshKey }: {
                     onClick={handleDisconnectBuildfyio}
                     disabled={disconnectingBuildfyio}
                   >
-                    {disconnectingBuildfyio ? 'Removing...' : 'Remove this connection'}
+                    {disconnectingBuildfyio ? t('removing') : t('removeConnection')}
                   </Button>
                 )}
               </div>
@@ -496,7 +503,23 @@ function TeamSettingsContent() {
   const pathname = usePathname() ?? '';
   const searchParams = useSearchParams();
   const { activeTeamId, setActiveTeamId, viewTeamId, refreshTeams, refreshKey, teams: allTeams, featuresLoaded } = useActiveTeam();
-  const { on: orgUi, org, noun, lower } = useOrgNoun();
+  const { on: orgUi, org } = useOrgNoun();
+  const tPage = useTranslations('team.page');
+  const tIncoming = useTranslations('team.incoming');
+  const tName = useTranslations('team.name');
+  const tDelete = useTranslations('team.delete');
+  const tLeave = useTranslations('team.leave');
+  const tMembers = useTranslations('team.members');
+  const tRemove = useTranslations('team.remove');
+  const tPending = useTranslations('team.pending');
+  const tPermissions = useTranslations('team.permissions');
+  const tProjects = useTranslations('team.projectsDialog');
+  const tTransfer = useTranslations('team.transfer');
+  const tIntegrations = useTranslations('team.integrations');
+  const tIntegrationError = useTranslations('team.integrationError');
+  const tRole = useTranslations('organizations.role');
+  const tErrors = useTranslations('errors');
+  const format = useFormatter();
   const currentUserId = parseJwt(getAccessToken() ?? '')?.sub ?? '';
 
   // Once the organization pages are on, /dashboard/team is the old address of
@@ -504,7 +527,7 @@ function TeamSettingsContent() {
   // hash and all (the same component also renders under /dashboard/org/…/members).
   useEffect(() => {
     if (!orgUi || !featuresLoaded || pathname !== '/dashboard/team') return;
-    const team = allTeams.find((t) => t.id === activeTeamId);
+    const team = allTeams.find((item) => item.id === activeTeamId);
     if (!team?.publicId) return;
     router.replace(orgPath(team, '/members') + window.location.search + window.location.hash);
   }, [orgUi, featuresLoaded, pathname, allTeams, activeTeamId, router]);
@@ -557,24 +580,25 @@ function TeamSettingsContent() {
     const buildfyioError = searchParams.get('buildfyio_error');
 
     const report = (provider: 'GitHub' | 'Vercel' | 'Buildfyio', code: string) => {
-      const { message, cancelled } = integrationErrorMessage(provider, code);
+      const { key, reason, cancelled } = integrationErrorMessage(code);
+      const message = tIntegrationError(key, { provider, reason });
       if (cancelled) toast.info(message);
       else toast.error(message);
     };
     if (githubConnected === '1') {
-      toast.success('GitHub connected successfully!');
+      toast.success(tIntegrations('connectedToast', { provider: 'GitHub' }));
       router.replace('/dashboard/team#integrations');
     } else if (githubError) {
       report('GitHub', githubError);
       router.replace('/dashboard/team#integrations');
     } else if (vercelConnected === '1') {
-      toast.success('Vercel connected successfully!');
+      toast.success(tIntegrations('connectedToast', { provider: 'Vercel' }));
       router.replace('/dashboard/team#integrations');
     } else if (vercelError) {
       report('Vercel', vercelError);
       router.replace('/dashboard/team#integrations');
     } else if (buildfyioConnected === '1') {
-      toast.success('Buildfyio connected successfully!');
+      toast.success(tIntegrations('connectedToast', { provider: 'Buildfyio' }));
       router.replace('/dashboard/team#integrations');
     } else if (buildfyioError) {
       report('Buildfyio', buildfyioError);
@@ -652,7 +676,7 @@ function TeamSettingsContent() {
       const current = allTeams.find((t) => t.id === teamId);
       if (current) setTeamName(current.name);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       if (stillCurrent()) setLoading(false);
     }
@@ -665,7 +689,7 @@ function TeamSettingsContent() {
 
   async function handleLeaveTeam() {
     if (!activeTeamId) return;
-    if (!(await confirmDialog({ title: `Leave ${lower}`, description: `Leave this ${lower}? You lose access to its projects until someone invites you again.`, confirmText: 'Leave', destructive: true }))) return;
+    if (!(await confirmDialog({ title: tLeave('title', { org }), description: tLeave('description', { org }), confirmText: tLeave('confirm'), destructive: true }))) return;
     try {
       await api.teams.leave(activeTeamId);
       const teams = await api.teams.list();
@@ -674,10 +698,10 @@ function TeamSettingsContent() {
         setActiveTeamId(teams[0].id);
       }
       refreshTeams();
-      toast.success(`You left the ${lower}`);
+      toast.success(tLeave('done', { org }));
       router.push('/dashboard/projects');
     } catch (err: any) {
-      toast.error(err.message || 'Failed to leave');
+      toast.error(errorText(err, tErrors, { fallback: tLeave('failed') }));
     }
   }
 
@@ -686,11 +710,11 @@ function TeamSettingsContent() {
     setSavingName(true);
     try {
       await api.teams.updateTeam(activeTeamId, teamName.trim());
-      toast.success(`${noun} name updated`);
+      toast.success(tName('updated', { org }));
       setEditingName(false);
       refreshTeams();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to update team name');
+      toast.error(errorText(err, tErrors, { fallback: tName('updateFailed') }));
     } finally {
       setSavingName(false);
     }
@@ -705,12 +729,12 @@ function TeamSettingsContent() {
     setTransferring(true);
     try {
       await api.teams.transferOwnership(activeTeamId, transferTarget.id);
-      toast.success(`Ownership transferred to ${getDisplayName(transferTarget)}`);
+      toast.success(tTransfer('done', { name: getDisplayName(transferTarget) }));
       setTransferTarget(null);
       loadAll();
       refreshTeams();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to transfer ownership');
+      toast.error(errorText(err, tErrors, { fallback: tTransfer('failed') }));
     } finally {
       setTransferring(false);
     }
@@ -720,9 +744,9 @@ function TeamSettingsContent() {
     if (!activeTeamId) return;
     if (
       !(await confirmDialog({
-        title: `Delete ${lower}`,
-        description: `Delete this ${lower}? It must not have projects. This action cannot be undone.`,
-        confirmText: `Delete ${lower}`,
+        title: tDelete('title', { org }),
+        description: tDelete('description', { org }),
+        confirmText: tDelete('confirm', { org }),
         destructive: true,
       }))
     ) {
@@ -741,22 +765,22 @@ function TeamSettingsContent() {
         setActiveTeamId('');
       }
       refreshTeams();
-      toast.success(`${noun} deleted`);
+      toast.success(tDelete('done', { org }));
       router.push('/dashboard/projects');
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete team');
+      toast.error(errorText(err, tErrors, { fallback: tDelete('failed') }));
     }
   }
 
   async function handleRemove(userId: string, displayName: string) {
     if (!activeTeamId) return;
-    if (!(await confirmDialog({ title: 'Remove member', description: `Remove "${displayName}" from this team?`, confirmText: 'Remove', destructive: true }))) return;
+    if (!(await confirmDialog({ title: tRemove('title'), description: tRemove('description', { name: displayName }), confirmText: tRemove('confirm'), destructive: true }))) return;
     try {
       await api.teams.removeMember(activeTeamId, userId);
-      toast.success(`${displayName} removed`);
+      toast.success(tRemove('done', { name: displayName }));
       loadAll();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
@@ -764,10 +788,10 @@ function TeamSettingsContent() {
     if (!activeTeamId) return;
     try {
       await api.teams.cancelInvite(activeTeamId, inviteId);
-      toast.success('Invite cancelled');
+      toast.success(tPending('cancelled'));
       loadAll();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
@@ -776,7 +800,7 @@ function TeamSettingsContent() {
     setReinvitingInviteId(inviteId);
     try {
       const res = await api.teams.reInvite(activeTeamId, inviteId);
-      toast.success(res.message || 'Reminder email sent');
+      toast.success(res.message || tPending('reminderSent'));
       // The sent time and the validity window moved: show the new ones.
       const seq = loadSeq.current;
       api.teams
@@ -786,7 +810,7 @@ function TeamSettingsContent() {
         })
         .catch(() => {});
     } catch (err: any) {
-      toast.error(err.message || 'Failed to send reminder email');
+      toast.error(errorText(err, tErrors, { fallback: tPending('reminderFailed') }));
     } finally {
       setReinvitingInviteId(null);
     }
@@ -795,22 +819,22 @@ function TeamSettingsContent() {
   async function handleAccept(inviteId: string) {
     try {
       await api.teams.acceptInvite(inviteId);
-      toast.success('Invite accepted');
+      toast.success(tIncoming('accepted'));
       loadAll();
       refreshTeams();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
   async function handleDecline(inviteId: string) {
     try {
       await api.teams.declineInvite(inviteId);
-      toast.success('Invite declined');
+      toast.success(tIncoming('declined'));
       loadAll();
       refreshTeams();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
@@ -823,11 +847,11 @@ function TeamSettingsContent() {
     <div className="space-y-6">
       <TeamOAuthCompletion />
       <PageHeader
-        title={orgUi ? 'Members & roles' : 'Team Settings'}
+        title={orgUi ? tPage('titleOrg') : tPage('title')}
         description={<ActiveTeamNote org={org} />}
         actions={
           <>
-          <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">
+          <Button variant="outline" size="icon" onClick={loadAll} aria-label={tPage('refresh')} title={tPage('refresh')}>
             <RefreshCw className="h-4 w-4" />
           </Button>
           {hasPermission('canInviteMembers') && (
@@ -835,25 +859,27 @@ function TeamSettingsContent() {
               {memberQuota && memberQuota.max !== null && (
                 <span
                   className={`text-xs tabular-nums ${memberQuota.count >= memberQuota.max ? 'text-warning-text' : 'text-muted-foreground'}`}
-                  title={memberQuota.plan ? `${memberQuota.plan} plan member limit` : 'Plan member limit'}
+                  title={memberQuota.plan ? tPage('planLimitNamed', { plan: memberQuota.plan }) : tPage('planLimit')}
                 >
-                  {memberQuota.count}/{memberQuota.max} members
-                  {memberQuota.count >= memberQuota.max && (
-                    <>
-                      {' '}
-                      <Link href={billingPlansPath(allTeams.find((t) => t.id === activeTeamId))} className="underline">Upgrade</Link>
-                    </>
-                  )}
+                  {memberQuota.count >= memberQuota.max
+                    ? tPage.rich('countFull', {
+                        count: memberQuota.count,
+                        max: memberQuota.max,
+                        upgrade: (words) => (
+                          <Link href={billingPlansPath(allTeams.find((t) => t.id === activeTeamId))} className="underline">{words}</Link>
+                        ),
+                      })
+                    : tPage('count', { count: memberQuota.count, max: memberQuota.max })}
                 </span>
               )}
               <Button
                 onClick={() => setDialogOpen(true)}
                 disabled={!!memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max}
-                title={memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max ? 'Member limit reached: upgrade the plan to invite more people' : undefined}
+                title={memberQuota && memberQuota.max !== null && memberQuota.count >= memberQuota.max ? tPage('limitReached') : undefined}
                 data-tour="team-invite"
               >
                 <Plus className="mr-2 h-4 w-4" />
-                Invite
+                {tPage('invite')}
               </Button>
             </div>
           )}
@@ -866,7 +892,7 @@ function TeamSettingsContent() {
         <div className="rounded-lg border border-info-border bg-info-subtle p-4" data-tour="team-my-invites">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
             <Mail className="h-4 w-4 text-muted-foreground" />
-            Pending Invites ({myInvites.length})
+            {tIncoming('title', { count: myInvites.length })}
           </h2>
           <div className="space-y-2">
             {myInvites.map((inv) => (
@@ -877,20 +903,18 @@ function TeamSettingsContent() {
                 <div>
                   <p className="text-sm font-medium">{inv.organization || inv.teamName}</p>
                   <p className="text-xs text-muted-foreground">
-                    Invited by {inv.invitedByFullName || inv.invitedBy}
-                    {inv.invitedByEmail ? ` (${inv.invitedByEmail})` : ''}
+                    {inv.invitedByEmail
+                      ? tIncoming('invitedByWithEmail', { name: inv.invitedByFullName || inv.invitedBy, email: inv.invitedByEmail })
+                      : tIncoming('invitedBy', { name: inv.invitedByFullName || inv.invitedBy })}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Invite email: {inv.invitedEmail || 'N/A'}
+                    {tIncoming('email', { email: inv.invitedEmail || tIncoming('notAvailable') })}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Invite date: {formatDateTime(inv.createdAt)}
+                    {tIncoming('date', { date: formatDateTime(inv.createdAt) })}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    Valid until:{' '}
-                    {inv.expiresAt
-                      ? formatDateTime(inv.expiresAt)
-                      : 'N/A'}
+                    {tIncoming('validUntil', { date: inv.expiresAt ? formatDateTime(inv.expiresAt) : tIncoming('notAvailable') })}
                   </p>
                 </div>
                 <div className="flex gap-1.5">
@@ -901,7 +925,7 @@ function TeamSettingsContent() {
                     onClick={() => handleAccept(inv.id)}
                   >
                     <Check className="mr-1 h-3.5 w-3.5" />
-                    Accept
+                    {tIncoming('accept')}
                   </Button>
                   <Button
                     size="sm"
@@ -910,7 +934,7 @@ function TeamSettingsContent() {
                     onClick={() => handleDecline(inv.id)}
                   >
                     <X className="mr-1 h-3.5 w-3.5" />
-                    Decline
+                    {tIncoming('decline')}
                   </Button>
                 </div>
               </div>
@@ -924,8 +948,8 @@ function TeamSettingsContent() {
         <div className="rounded-lg border bg-card p-4 space-y-3" data-tour="team-name">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold">{noun} Name</h2>
-              <p className="text-xs text-muted-foreground">Only the {lower} owner, or roles allowed to rename it below, can change this.</p>
+              <h2 className="text-sm font-semibold">{tName('title', { org })}</h2>
+              <p className="text-xs text-muted-foreground">{tName('hint', { org })}</p>
             </div>
             {!editingName && (
               <Button
@@ -934,7 +958,7 @@ function TeamSettingsContent() {
                 onClick={() => setEditingName(true)}
               >
                 <Pencil className="mr-1.5 h-3.5 w-3.5" />
-                Edit
+                {tName('edit')}
               </Button>
             )}
           </div>
@@ -956,8 +980,8 @@ function TeamSettingsContent() {
                 size="sm"
                 onClick={handleSaveTeamName}
                 disabled={savingName || !teamName.trim()}
-                aria-label="Save name"
-                title="Save name"
+                aria-label={tName('save')}
+                title={tName('save')}
               >
                 {savingName ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -970,8 +994,8 @@ function TeamSettingsContent() {
                 variant="ghost"
                 onClick={cancelEditName}
                 disabled={savingName}
-                aria-label="Cancel editing"
-                title="Cancel editing"
+                aria-label={tName('cancel')}
+                title={tName('cancel')}
               >
                 <X className="h-3.5 w-3.5" />
               </Button>
@@ -988,7 +1012,7 @@ function TeamSettingsContent() {
                 disabled={members.length === 0}
               >
                 <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                Delete {noun}
+                {tName('delete', { org })}
               </Button>
             </div>
           )}
@@ -1005,8 +1029,8 @@ function TeamSettingsContent() {
           <div className="rounded-md border bg-card overflow-hidden">
             <div className="border-b bg-muted/40 px-4 py-2.5 flex items-center gap-2" data-tour="team-members">
               <Users className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-sm font-medium">Members</span>
-              <span className="ml-auto text-xs text-muted-foreground">{members.length} member{members.length !== 1 ? 's' : ''}</span>
+              <span className="text-sm font-medium">{tMembers('title')}</span>
+              <span className="ml-auto text-xs text-muted-foreground">{tMembers('count', { count: members.length })}</span>
             </div>
 
             <div className="divide-y">
@@ -1045,17 +1069,17 @@ function TeamSettingsContent() {
                         <span className="text-sm font-medium truncate">{displayName}</span>
                         {isOwner && (
                           <Badge className="text-xs h-4 px-1.5 bg-warning-subtle text-warning-text border-warning-border">
-                            Owner
+                            {tRole('OWNER')}
                           </Badge>
                         )}
                         {isAdmin && (
                           <Badge className="text-xs h-4 px-1.5 bg-info-subtle text-info-text border-border">
-                            Admin
+                            {tRole('ADMIN')}
                           </Badge>
                         )}
                         {m.id === currentUserId && (
                           <Badge variant="outline" className="text-xs h-4 px-1.5">
-                            You
+                            {tMembers('you')}
                           </Badge>
                         )}
                         {(() => {
@@ -1067,7 +1091,7 @@ function TeamSettingsContent() {
                               onClick={() => setUserProjectsDialog({ userId: m.id, name: displayName })}
                               className="inline-flex items-center gap-1 rounded-xs bg-selected px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors cursor-pointer"
                             >
-                              {count} project{count !== 1 ? 's' : ''}
+                              {tMembers('projects', { count })}
                             </button>
                           );
                         })()}
@@ -1088,7 +1112,7 @@ function TeamSettingsContent() {
                                 : 'bg-muted text-muted-foreground border-border'
                             }`}
                           >
-                            {tr.teamName}: {tr.role.charAt(0) + tr.role.slice(1).toLowerCase()}
+                            {tMembers('teamRole', { team: tr.teamName, role: tRole(tr.role as TeamMember['role']) })}
                           </span>
                         ))}
                       </div>
@@ -1108,9 +1132,9 @@ function TeamSettingsContent() {
                                 data-tour={m.id === firstRoleMemberId ? 'team-member-role' : undefined}
                               >
                                 {isAdmin ? (
-                                  <><Shield className="h-3 w-3" />Admin</>
+                                  <><Shield className="h-3 w-3" />{tRole('ADMIN')}</>
                                 ) : (
-                                  <><Users className="h-3 w-3" />Member</>
+                                  <><Users className="h-3 w-3" />{tRole('MEMBER')}</>
                                 )}
                                 <ChevronDown className="h-3 w-3" />
                               </Button>
@@ -1120,32 +1144,32 @@ function TeamSettingsContent() {
                                 onClick={async () => {
                                   try {
                                     await api.teams.updateMemberRole(activeTeamId!, m.id, 'ADMIN');
-                                    toast.success(`${displayName} is now an Admin`);
+                                    toast.success(tMembers('madeAdmin', { name: displayName }));
                                     loadAll();
                                   } catch (err: any) {
-                                    toast.error(err.message);
+                                    toast.error(errorText(err, tErrors));
                                   }
                                 }}
                                 disabled={isAdmin}
                               >
                                 <Shield className="h-3.5 w-3.5 mr-2" />
-                                Admin
+                                {tRole('ADMIN')}
                                 {isAdmin && <Check className="h-3.5 w-3.5 ml-auto" />}
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={async () => {
                                   try {
                                     await api.teams.updateMemberRole(activeTeamId!, m.id, 'MEMBER');
-                                    toast.success(`${displayName} is now a Member`);
+                                    toast.success(tMembers('madeMember', { name: displayName }));
                                     loadAll();
                                   } catch (err: any) {
-                                    toast.error(err.message);
+                                    toast.error(errorText(err, tErrors));
                                   }
                                 }}
                                 disabled={m.role === 'MEMBER'}
                               >
                                 <Users className="h-3.5 w-3.5 mr-2" />
-                                Member
+                                {tRole('MEMBER')}
                                 {m.role === 'MEMBER' && <Check className="h-3.5 w-3.5 ml-auto" />}
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -1157,8 +1181,8 @@ function TeamSettingsContent() {
                             variant="ghost"
                             size="sm"
                             className="h-7 px-2 text-xs text-muted-foreground hover:text-warning-text"
-                            title="Transfer ownership to this member"
-                            aria-label="Transfer ownership to this member"
+                            title={tMembers('transfer')}
+                            aria-label={tMembers('transfer')}
                             onClick={() => setTransferTarget(m)}
                           >
                             <Crown className="h-3.5 w-3.5" />
@@ -1171,8 +1195,8 @@ function TeamSettingsContent() {
                             size="icon"
                             className="h-8 w-8 text-destructive/60 hover:text-destructive"
                             onClick={() => handleRemove(m.id, displayName)}
-                            aria-label={`Remove ${displayName}`}
-                            title={`Remove ${displayName}`}
+                            aria-label={tMembers('remove', { name: displayName })}
+                            title={tMembers('remove', { name: displayName })}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -1201,20 +1225,22 @@ function TeamSettingsContent() {
                           {inv.invitedUser.email || inv.invitedEmail}
                         </span>
                         {inv.expired ? (
-                          <Badge variant="destructive" className="text-xs h-4 px-1.5">Expired</Badge>
+                          <Badge variant="destructive" className="text-xs h-4 px-1.5">{tPending('expired')}</Badge>
                         ) : (
-                          <Badge variant="outline" className="text-xs h-4 px-1.5">Pending</Badge>
+                          <Badge variant="outline" className="text-xs h-4 px-1.5">{tPending('pending')}</Badge>
                         )}
                         {isEmailOnly && (
-                          <Badge variant="secondary" className="text-xs h-4 px-1.5">Not registered</Badge>
+                          <Badge variant="secondary" className="text-xs h-4 px-1.5">{tPending('notRegistered')}</Badge>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground">
                         {inv.expired
-                          ? 'Invite expired. Re-invite to send a new one.'
-                          : inv.createdAt
-                            ? `Invite sent ${formatDateTime(inv.createdAt)}${inv.expiresAt ? ` · valid until ${formatDateTime(inv.expiresAt)}` : ''}`
-                            : 'Invite sent'}
+                          ? tPending('expiredHint')
+                          : !inv.createdAt
+                            ? tPending('sent')
+                            : inv.expiresAt
+                              ? tPending('sentAtValidUntil', { date: formatDateTime(inv.createdAt), until: formatDateTime(inv.expiresAt) })
+                              : tPending('sentAt', { date: formatDateTime(inv.createdAt) })}
                       </p>
                     </div>
 
@@ -1226,22 +1252,22 @@ function TeamSettingsContent() {
                         className="h-8"
                         disabled={reinvitingInviteId === inv.id}
                         onClick={() => handleReInvite(inv.id)}
-                        title="Send reminder email"
+                        title={tPending('remindTitle')}
                       >
                         {reinvitingInviteId === inv.id ? (
                           <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <Mail className="mr-1 h-3.5 w-3.5" />
                         )}
-                        Re-invite
+                        {tPending('reinvite')}
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 shrink-0 text-destructive/60 hover:text-destructive"
                         onClick={() => handleCancelInvite(inv.id)}
-                        title="Cancel invite"
-                        aria-label="Cancel invite"
+                        title={tPending('cancel')}
+                        aria-label={tPending('cancel')}
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -1254,8 +1280,8 @@ function TeamSettingsContent() {
           </div>
           {currentUserRole && !currentUserIsOwner && (
             <div className="flex items-center justify-between rounded-lg border p-4">
-              <p className="text-xs text-muted-foreground">Leave this {lower}. An owner can invite you again.</p>
-              <Button variant="outline" size="sm" onClick={handleLeaveTeam}>Leave {lower}</Button>
+              <p className="text-xs text-muted-foreground">{tLeave('hint', { org })}</p>
+              <Button variant="outline" size="sm" onClick={handleLeaveTeam}>{tLeave('button', { org })}</Button>
             </div>
           )}
         </>
@@ -1267,9 +1293,9 @@ function TeamSettingsContent() {
       {currentUserIsOwner && activeTeamId && draftPermissions && (
         <div className="space-y-4">
           <div>
-            <h2 className="text-lg font-semibold">Role Permissions</h2>
+            <h2 className="text-lg font-semibold">{tPermissions('title')}</h2>
             <p className="text-sm text-muted-foreground">
-              Configure what each role can do in this {lower}. Only the {lower} owner can change these settings.
+              {tPermissions('description', { org })}
             </p>
           </div>
 
@@ -1277,54 +1303,54 @@ function TeamSettingsContent() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b bg-muted/40">
-                  <th className="text-left px-4 py-2.5 font-medium">Permission</th>
+                  <th className="text-left px-4 py-2.5 font-medium">{tPermissions('column')}</th>
                   <th className="text-center px-4 py-2.5 font-medium w-24">
                     <div className="flex items-center justify-center gap-1.5">
                       <Crown className="h-3 w-3 text-warning-text" />
-                      Owner
+                      {tRole('OWNER')}
                     </div>
                   </th>
                   <th className="text-center px-4 py-2.5 font-medium w-24">
                     <div className="flex items-center justify-center gap-1.5">
                       <Shield className="h-3 w-3 text-muted-foreground" />
-                      Admin
+                      {tRole('ADMIN')}
                     </div>
                   </th>
                   <th className="text-center px-4 py-2.5 font-medium w-24">
                     <div className="flex items-center justify-center gap-1.5">
                       <Users className="h-3 w-3 text-muted-foreground" />
-                      Member
+                      {tRole('MEMBER')}
                     </div>
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y">
                 {([
-                  { key: '', label: `${noun} Settings`, isHeader: true },
-                  { key: 'canRenameTeam', label: `Rename ${lower}` },
-                  { key: 'canInviteMembers', label: 'Invite & re-invite members' },
-                  { key: 'canRemoveMembers', label: 'Remove members' },
-                  { key: 'canManageIntegrations', label: 'Manage integrations' },
-                  { key: '', label: 'Projects', isHeader: true },
-                  { key: 'canCreateProjects', label: 'Create projects' },
-                  { key: 'canDeleteProjects', label: 'Delete projects' },
-                  { key: 'canRestoreProjects', label: 'Restore deleted projects' },
-                  { key: 'canMoveProjects', label: orgUi ? 'Move projects between organizations' : 'Move projects between teams' },
-                  { key: '', label: 'Database', isHeader: true },
-                  { key: 'canResetDbPassword', label: 'Reset database password' },
-                  { key: '', label: 'Billing', isHeader: true },
-                  { key: 'canViewBilling', label: 'View billing & invoices' },
-                  { key: 'canManageBilling', label: 'Manage plans & payments' },
+                  { key: 'settingsHeader', label: tPermissions('settings', { org }), isHeader: true },
+                  { key: 'canRenameTeam', label: tPermissions('rename', { org }) },
+                  { key: 'canInviteMembers', label: tPermissions('invite') },
+                  { key: 'canRemoveMembers', label: tPermissions('removeMembers') },
+                  { key: 'canManageIntegrations', label: tPermissions('integrations') },
+                  { key: 'projectsHeader', label: tPermissions('projects'), isHeader: true },
+                  { key: 'canCreateProjects', label: tPermissions('createProjects') },
+                  { key: 'canDeleteProjects', label: tPermissions('deleteProjects') },
+                  { key: 'canRestoreProjects', label: tPermissions('restoreProjects') },
+                  { key: 'canMoveProjects', label: tPermissions('moveProjects', { org }) },
+                  { key: 'databaseHeader', label: tPermissions('database'), isHeader: true },
+                  { key: 'canResetDbPassword', label: tPermissions('resetPassword') },
+                  { key: 'billingHeader', label: tPermissions('billing'), isHeader: true },
+                  { key: 'canViewBilling', label: tPermissions('viewBilling') },
+                  { key: 'canManageBilling', label: tPermissions('manageBilling') },
                 ] as Array<{ key: string; label: string; isHeader?: boolean }>).map(({ key, label, isHeader }) => (
                   isHeader ? (
-                    <tr key={label} className="bg-muted/20">
+                    <tr key={key} className="bg-muted/20">
                       <td colSpan={4} className="px-4 py-2 text-xs font-semibold text-muted-foreground">{label}</td>
                     </tr>
                   ) : (
                     <tr key={key}>
                       <td className="px-4 py-2.5 pl-6">{label}</td>
                       <td className="text-center px-4 py-2.5">
-                        <Check className="h-4 w-4 text-success-text mx-auto" aria-label={`${label}: Owner (always allowed)`} role="img" />
+                        <Check className="h-4 w-4 text-success-text mx-auto" aria-label={tPermissions('ownerAlways', { permission: label })} role="img" />
                       </td>
                       {(['ADMIN', 'MEMBER'] as const).map((role) => (
                         <td key={role} className="text-center px-4 py-2.5">
@@ -1332,7 +1358,7 @@ function TeamSettingsContent() {
                             type="button"
                             role="switch"
                             aria-checked={!!draftPermissions[role]?.[key]}
-                            aria-label={`${label}: ${role === 'ADMIN' ? 'Admin' : 'Member'}`}
+                            aria-label={tPermissions('roleSwitch', { permission: label, role })}
                             className="mx-auto flex items-center justify-center"
                             onClick={() => {
                               setDraftPermissions((prev) => prev ? {
@@ -1372,18 +1398,18 @@ function TeamSettingsContent() {
                     }
                   }
                   setRolePermissions({ ...draftPermissions });
-                  toast.success('Permissions saved');
+                  toast.success(tPermissions('saved'));
                 } catch (err: any) {
-                  toast.error(err.message);
+                  toast.error(errorText(err, tErrors));
                 } finally {
                   setSavingPermissions(false);
                 }
               }}
             >
               {savingPermissions ? (
-                <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />Saving...</>
+                <><Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" />{tPermissions('saving')}</>
               ) : (
-                <><Save className="h-3.5 w-3.5 mr-2" />Save Changes</>
+                <><Save className="h-3.5 w-3.5 mr-2" />{tPermissions('save')}</>
               )}
             </Button>
           </div>
@@ -1415,9 +1441,9 @@ function TeamSettingsContent() {
       <Dialog open={!!userProjectsDialog} onOpenChange={(o) => { if (!o) setUserProjectsDialog(null); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Projects created by {userProjectsDialog?.name}</DialogTitle>
+            <DialogTitle>{tProjects('title', { name: userProjectsDialog?.name ?? '' })}</DialogTitle>
             <DialogDescription>
-              {teamProjects.filter((p) => p.createdBy === userProjectsDialog?.userId).length} project(s) in this team
+              {tProjects('count', { count: teamProjects.filter((p) => p.createdBy === userProjectsDialog?.userId).length })}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-80 overflow-y-auto divide-y">
@@ -1437,8 +1463,8 @@ function TeamSettingsContent() {
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{p.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(p.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                      {p.projectSizeBytes ? ` · ${(Number(p.projectSizeBytes) / 1024 / 1024).toFixed(1)} MB` : ''}
+                      {formatDate(p.createdAt)}
+                      {p.projectSizeBytes ? ` · ${tProjects('size', { size: format.number(Number(p.projectSizeBytes) / 1024 / 1024, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }) })}` : ''}
                     </p>
                   </div>
                   <Badge variant="secondary" className={cn('shrink-0 text-xs', projectStatusBadgeClass(p.status))}>
@@ -1447,7 +1473,7 @@ function TeamSettingsContent() {
                 </button>
               ))}
             {teamProjects.filter((p) => p.createdBy === userProjectsDialog?.userId).length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">No projects found.</p>
+              <p className="py-6 text-center text-sm text-muted-foreground">{tProjects('empty')}</p>
             )}
           </div>
         </DialogContent>
@@ -1457,19 +1483,19 @@ function TeamSettingsContent() {
       <Dialog open={!!transferTarget} onOpenChange={(o) => { if (!o) setTransferTarget(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Transfer Ownership</DialogTitle>
+            <DialogTitle>{tTransfer('title')}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to transfer ownership to{' '}
-              <strong>
-                {transferTarget ? getDisplayName(transferTarget) : ''}
-              </strong>?
+              {tTransfer.rich('confirm', {
+                name: transferTarget ? getDisplayName(transferTarget) : '',
+                strong: (words) => <strong>{words}</strong>,
+              })}
               <br />
-              <span className="text-destructive">You will become a regular member and lose owner privileges.</span>
+              <span className="text-destructive">{tTransfer('warning')}</span>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setTransferTarget(null)} disabled={transferring}>
-              Cancel
+              {tTransfer('cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -1477,9 +1503,9 @@ function TeamSettingsContent() {
               disabled={transferring}
             >
               {transferring ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Transferring...</>
+                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />{tTransfer('submitting')}</>
               ) : (
-                <><Crown className="h-4 w-4 mr-2" />Transfer Ownership</>
+                <><Crown className="h-4 w-4 mr-2" />{tTransfer('submit')}</>
               )}
             </Button>
           </DialogFooter>
@@ -1502,6 +1528,8 @@ function InviteDialog({
 }) {
   const [value, setValue] = useState('');
   const [saving, setSaving] = useState(false);
+  const t = useTranslations('team.inviteDialog');
+  const tErrors = useTranslations('errors');
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   async function handleSubmit(e: React.FormEvent) {
@@ -1510,12 +1538,12 @@ function InviteDialog({
     setSaving(true);
     try {
       await api.teams.sendInvite(teamId, value.trim());
-      toast.success('Invite sent');
+      toast.success(t('sent'));
       setValue('');
       onOpenChange(false);
       onInvited();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setSaving(false);
     }
@@ -1525,34 +1553,34 @@ function InviteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Invite Member</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>
-            Enter an email address. If they don't have an account yet,
-            they'll receive an email to sign up and join your team.
+            {t('description')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="inv-user">Email</Label>
+            <Label htmlFor="inv-user">{t('email')}</Label>
             <Input
               id="inv-user"
               value={value}
               onChange={(e) => setValue(e.target.value)}
+              // i18n-lint-disable-next-line -- a sample address
               placeholder="user@example.com"
               type="email"
               required
               aria-invalid={value.trim() !== '' && !emailOk}
             />
             {value.trim() !== '' && !emailOk && (
-              <p className="text-xs text-destructive">Enter a valid email address.</p>
+              <p className="text-xs text-destructive">{t('invalidEmail')}</p>
             )}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={saving || !emailOk}>
-              {saving ? 'Sending...' : 'Send Invite'}
+              {saving ? t('sending') : t('send')}
             </Button>
           </DialogFooter>
         </form>

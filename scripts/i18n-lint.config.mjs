@@ -122,6 +122,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/on-demand.tsx', 'apps/admin-ui/components/messages-provider.tsx', 'apps/admin-ui/components/segment-messages.tsx', 'apps/admin-ui/components/ui/**',
   'apps/admin-ui/lib/i18n/**', 'apps/admin-ui/lib/dashboard-context.tsx', 'apps/admin-ui/lib/page-guides.ts', 'apps/admin-ui/lib/context-help-data.ts',
   'apps/admin-ui/lib/section-title.ts', 'apps/admin-ui/lib/feedback-media.ts', 'apps/admin-ui/lib/feedback-error-text.ts',
+  // The team page and what only it renders.
+  'apps/admin-ui/app/dashboard/team/page.tsx', 'apps/admin-ui/app/dashboard/team/layout.tsx', 'apps/admin-ui/app/dashboard/org/\[publicId\]/members/**', 'apps/admin-ui/components/team-oauth-completion.tsx', 'apps/admin-ui/components/github-token-connect.tsx',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

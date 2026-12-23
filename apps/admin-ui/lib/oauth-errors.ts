@@ -26,26 +26,28 @@ const KNOWN_LOGIN_ERRORS: Record<string, OAuthLoginErrorKey> = {
   server_error: 'unavailable',
 };
 
+/** A message of `team.integrationError`. */
+export type IntegrationErrorKey = keyof AppMessages['team']['integrationError'];
+
 /** `github_error=` / `vercel_error=` / `buildfyio_error=` codes from the team integrations callback. */
-export function integrationErrorMessage(
-  provider: 'GitHub' | 'Vercel' | 'Buildfyio',
-  code: string,
-): { message: string; cancelled: boolean } {
+export function integrationErrorMessage(code: string): { key: IntegrationErrorKey; reason: string; cancelled: boolean } {
+  const reason = code.replace(/_/g, ' ');
+  const known = (key: IntegrationErrorKey) => ({ key, reason, cancelled: key === 'cancelled' });
   switch (code) {
     case 'wrong_user':
-      return { message: `This ${provider} connection was started by another account. Sign in as that account, or press Connect again.`, cancelled: false };
+      return known('wrongUser');
     case 'forbidden':
-      return { message: `You no longer have permission to manage this team's integrations, so ${provider} was not connected.`, cancelled: false };
+      return known('forbidden');
     case 'not_configured':
-      return { message: `${provider} sign-in is not available on this server. Use an API token instead.`, cancelled: false };
+      return known('notConfigured');
     case 'cancelled':
-      return { message: `${provider} connection was cancelled.`, cancelled: true };
+      return known('cancelled');
     case 'invalid_state':
-      return { message: `The ${provider} connect link expired or was not started here. Press Connect again.`, cancelled: false };
+      return known('invalidState');
     case 'no_code':
     case 'no_token':
-      return { message: `${provider} did not return an access grant. Press Connect again.`, cancelled: false };
+      return known('noGrant');
     default:
-      return { message: `${provider} connection failed: ${code.replace(/_/g, ' ')}`, cancelled: false };
+      return known('failed');
   }
 }

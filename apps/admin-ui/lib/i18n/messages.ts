@@ -12,6 +12,7 @@ import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
 import projectShell from '../../messages/en/projectShell.json';
 import shell from '../../messages/en/shell.json';
+import team from '../../messages/en/team.json';
 
 /**
  * The source catalogs. A new namespace is a file in messages/en plus an entry here. Server only: a
@@ -30,6 +31,7 @@ const ENGLISH = {
   pageGuide,
   projectShell,
   shell,
+  team,
 };
 
 export type AppMessages = typeof ENGLISH;
