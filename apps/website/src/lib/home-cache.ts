@@ -62,12 +62,14 @@ export function homeVariant(req: HomeRequest, decision: RouteDecision, siteUrl =
   if (dest && dest !== "document") return null;
 
   const host = (req.headers.get("x-forwarded-host") || req.headers.get("host") || "").split(",")[0].trim().toLowerCase();
-  const local = isLocalHostname(host);
-  if (!local && host !== new URL(siteUrl).host) return null;
+  // Only the configured site address. Any other name, a local one or an IP address too, is the caller's choice:
+  // each would make an entry of its own and push the site's own pages out.
+  if (host !== new URL(siteUrl).host) return null;
   const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim();
   return {
     host,
-    proto: local || proto === "http" ? "http" : "https",
+    // As getSiteUrlFromRequest() reads it: a local address is always http.
+    proto: isLocalHostname(host) || proto === "http" ? "http" : "https",
     locale: decision.locale,
     source: decision.source,
     signedIn: hasSignedInMarker(req.cookie),

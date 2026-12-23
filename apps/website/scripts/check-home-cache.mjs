@@ -1,12 +1,13 @@
 // Asks a running production build for the home page the way different visitors do, one by one and all at once, and
 // checks that each gets their own page. Languages en and tr must be on:
 //   npm run build && (cd .next/standalone && I18N_SITE_LOCALES=en,tr PORT=3999 node server.js)
-//   npm run home:check -- http://127.0.0.1:3999
+//   npm run home:check -- http://127.0.0.1:3999 [host]
+// `host` is the address the build was made for (NEXT_PUBLIC_SITE_URL, normally basefyio.com): only that one is kept.
 import http from "node:http";
 import { gunzipSync } from "node:zlib";
 
 const base = new URL(process.argv[2] ?? "http://127.0.0.1:3002");
-const PAGE = { accept: "text/html", "sec-fetch-dest": "document", "user-agent": "Mozilla/5.0 Chrome/140" };
+const PAGE = { host: process.argv[3] ?? "basefyio.com", "x-forwarded-proto": "https", accept: "text/html", "sec-fetch-dest": "document", "user-agent": "Mozilla/5.0 Chrome/140" };
 
 /** name, headers, language, source, signed in */
 const VISITORS = [
@@ -24,7 +25,7 @@ const VISITORS = [
 
 function get(headers, path = "/") {
   return new Promise((ok, no) => {
-    http.get({ host: base.hostname, port: base.port, path, headers }, (res) => {
+    http.get({ host: base.hostname, port: base.port, path, headers: { host: PAGE.host, ...headers } }, (res) => {
       const parts = [];
       res.on("data", (d) => parts.push(d));
       res.on("end", () => ok({ status: res.statusCode, headers: res.headers, body: (res.headers["content-encoding"] === "gzip" ? gunzipSync(Buffer.concat(parts)) : Buffer.concat(parts)).toString() }));
@@ -69,6 +70,8 @@ check(forged.body.includes('data-locale-source="accept-language"'), "a forged fi
 
 const direct = await get(PAGE, "/api/home-page");
 check(direct.status === 404, `the route behind the cache answers nobody directly: ${direct.status}`);
+
+check(states.hit > 300, `most visits come from memory: ${JSON.stringify(states)}`);
 
 console.log(`home page: ${failures ? `${failures} failures` : "every visitor got their own page"}`, states);
 process.exit(failures ? 1 : 0);

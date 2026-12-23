@@ -8,7 +8,7 @@ const SITE = "https://basefyio.com";
 const PAGE_LOAD = { host: "basefyio.com", "x-forwarded-proto": "https", accept: "text/html,*/*;q=0.8", "sec-fetch-dest": "document" };
 
 /** What the middleware does with a request, up to the cache. */
-function variantOf(headers: Record<string, string>, { path = "/", search = "", method = "GET" } = {}): HomeVariant | null {
+function variantOf(headers: Record<string, string>, { path = "/", search = "", method = "GET", site = SITE } = {}): HomeVariant | null {
   const h = new Headers({ ...PAGE_LOAD, ...headers });
   const cookies = new Map((h.get("cookie") ?? "").split("; ").map((c) => c.split("=") as [string, string]));
   const decision = decideRoute({
@@ -16,8 +16,14 @@ function variantOf(headers: Record<string, string>, { path = "/", search = "", m
     acceptLanguage: h.get("accept-language"), country: h.get("cf-ipcountry"), fetchDest: h.get("sec-fetch-dest"),
     enabled: ["en", "tr"], docsSections: ["/auth"],
   });
-  return homeVariant({ method, pathname: path, search, headers: h, cookie: (n) => cookies.get(n) }, decision, SITE);
+  return homeVariant({ method, pathname: path, search, headers: h, cookie: (n) => cookies.get(n) }, decision, site);
 }
+
+test("an installation on localhost keeps its own address", () => {
+  const v = variantOf({ host: "localhost:3002" }, { site: "http://localhost:3002" });
+  assert.deepEqual([v?.host, v?.proto], ["localhost:3002", "http"]);
+  assert.equal(variantOf({ host: "localhost:9999" }, { site: "http://localhost:3002" }), null);
+});
 
 test("the variant carries the language of the request and where it came from", () => {
   const of = (h: Record<string, string>) => { const v = variantOf(h); return v && [v.locale, v.source, v.signedIn]; };
@@ -38,8 +44,9 @@ test("everything but a page load of the home page is rendered", () => {
   assert.equal(variantOf({ accept: "*/*" }), null, "an RSC request");
   assert.equal(variantOf({ "sec-fetch-dest": "empty" }), null);
   assert.equal(variantOf({ [FILL_HEADER]: "anything" }), null, "never answers itself");
-  for (const host of ["docs.basefyio.com", "status.basefyio.com", "www.basefyio.com", "evil.example"]) assert.equal(variantOf({ host }), null, host);
+  for (const host of ["docs.basefyio.com", "status.basefyio.com", "www.basefyio.com", "evil.example", "localhost", "127.0.0.1:3000", "10.0.0.7", "x.local", "basefyio.com:8080"]) assert.equal(variantOf({ host }), null, host);
   assert.equal(variantOf({ "x-forwarded-host": "docs.basefyio.com" }), null);
+  assert.equal(variantOf({ "x-forwarded-host": "10.0.0.7" }), null, "a caller cannot add entries under names of its own");
 });
 
 test("the request that fills the cache is made from the variant alone", () => {
