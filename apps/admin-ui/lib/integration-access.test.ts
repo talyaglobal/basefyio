@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CONNECT_GITHUB_ASK_NOTE, RECONNECT_GITHUB_ASK_NOTE, canManageIntegrations, integrationAnchor } from './integration-access';
+import messages from '../messages/en/integrations.json';
+import { canManageIntegrations, integrationAnchor } from './integration-access';
 
 describe('canManageIntegrations', () => {
   const perms = { ADMIN: { canManageIntegrations: true }, MEMBER: { canManageIntegrations: false } };
@@ -21,7 +22,7 @@ describe('canManageIntegrations', () => {
   });
 
   it('names who to ask', () => {
-    expect(CONNECT_GITHUB_ASK_NOTE).toContain('Manage integrations');
+    expect(messages.github.askConnect).toContain('Manage integrations');
   });
 });
 
@@ -34,6 +35,6 @@ describe('landing on the integrations section (#380)', () => {
   });
 
   it('names the owner as the one who can reconnect', () => {
-    expect(RECONNECT_GITHUB_ASK_NOTE).toMatch(/organization owner.*reconnect GitHub/);
+    expect(messages.github.askReconnect).toMatch(/organization owner.*reconnect GitHub/);
   });
 });

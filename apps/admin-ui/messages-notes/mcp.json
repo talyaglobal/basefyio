@@ -1,0 +1,9 @@
+{
+  "connect.readOnly": "Name of a token preset.",
+  "connect.readWrite": "Name of a token preset.",
+  "connect.shownOnce": "About the new token. {variable} is the name of an environment variable.",
+  "connect.manage": "'API Tokens' is the name of the page the link opens.",
+  "connect.prompt": "Text the person pastes into an AI agent. {url}, {header}, {variable} and {command} are technical values; keep the line breaks and the list marks.",
+  "setup.pasteToken": "Placeholder inside a configuration line, shown between angle brackets.",
+  "setup.copy": "Button, verb."
+}

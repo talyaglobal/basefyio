@@ -1,0 +1,17 @@
+{
+  "settings.kind": "Small tag after a table or collection name.",
+  "settings.count": "How many tables and collections have realtime on.",
+  "access.actor": "Checkbox: who may do it.",
+  "access.action": "Group heading: what may be done on a channel.",
+  "access.rule": "Heading of one numbered rule.",
+  "access.problem": "Shown under the channel pattern field. Keep broadcast:, table:, collection: as they are.",
+  "source.currentStream": "{state} is a server code, not translated.",
+  "inspector.live": "Badge: the stream is connected.",
+  "inspector.pause": "Button, verb.",
+  "inspector.resume": "Button, verb.",
+  "inspector.clear": "Button, verb.",
+  "limits.every": "{time} is a length of time such as 25 s.",
+  "limits.bytes": "A number of bytes.",
+  "limits.minutes": "Short unit: minutes.",
+  "limits.seconds": "Short unit: seconds."
+}

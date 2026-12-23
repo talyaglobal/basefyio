@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { createTranslator } from 'next-intl';
+import messages from '../../messages/en/database.json';
 import { filterDbRows, roleAttributes } from '../db-listing';
+
+const t = createTranslator({ locale: 'en', messages: { database: messages }, namespace: 'database.attributes' });
 
 describe('filterDbRows', () => {
   const columns = [
@@ -31,11 +35,11 @@ describe('roleAttributes', () => {
   };
 
   it('says a group role cannot log in and nothing else', () => {
-    expect(roleAttributes(base)).toEqual(['no login']);
+    expect(roleAttributes(base, t)).toEqual(['no login']);
   });
 
   it('names the powerful attributes', () => {
-    expect(roleAttributes({ ...base, canLogin: true, bypassRls: true, inherit: false, connectionLimit: 5 })).toEqual([
+    expect(roleAttributes({ ...base, canLogin: true, bypassRls: true, inherit: false, connectionLimit: 5 }, t)).toEqual([
       'can log in', 'bypasses RLS', 'no inherit', '5 connections max',
     ]);
   });

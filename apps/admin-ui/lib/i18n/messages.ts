@@ -9,6 +9,9 @@ import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
+import database from '../../messages/en/database.json';
+import documents from '../../messages/en/documents.json';
+import embeddings from '../../messages/en/embeddings.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
@@ -19,6 +22,8 @@ import globalError from '../../messages/en/globalError.json';
 import home from '../../messages/en/home.json';
 import importData from '../../messages/en/importData.json';
 import importReport from '../../messages/en/importReport.json';
+import integrations from '../../messages/en/integrations.json';
+import mcp from '../../messages/en/mcp.json';
 import migration from '../../messages/en/migration.json';
 import migrationRepo from '../../messages/en/migrationRepo.json';
 import org from '../../messages/en/org.json';
@@ -30,7 +35,10 @@ import projects from '../../messages/en/projects.json';
 import projectsOverview from '../../messages/en/projectsOverview.json';
 import projectsPlan from '../../messages/en/projectsPlan.json';
 import projectsSetup from '../../messages/en/projectsSetup.json';
+import realtime from '../../messages/en/realtime.json';
+import rlsPolicies from '../../messages/en/rlsPolicies.json';
 import shell from '../../messages/en/shell.json';
+import storage from '../../messages/en/storage.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
@@ -50,6 +58,9 @@ const ENGLISH = {
   consoleAlerts,
   consoleGuide,
   contextHelp,
+  database,
+  documents,
+  embeddings,
   errors,
   feedbackComposer,
   feedbacks,
@@ -60,6 +71,8 @@ const ENGLISH = {
   home,
   importData,
   importReport,
+  integrations,
+  mcp,
   migration,
   migrationRepo,
   org,
@@ -71,7 +84,10 @@ const ENGLISH = {
   projectsOverview,
   projectsPlan,
   projectsSetup,
+  realtime,
+  rlsPolicies,
   shell,
+  storage,
   team,
   trash,
   usage,

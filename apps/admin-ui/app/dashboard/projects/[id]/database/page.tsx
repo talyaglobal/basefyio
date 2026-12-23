@@ -10,6 +10,8 @@ import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
@@ -25,7 +27,7 @@ import { DatabaseRolesPanel } from '@/components/database-roles-panel';
 import { ReadOnlyListing } from '@/components/database-read-only-listing';
 import { filterDbRows } from '@/lib/db-listing';
 import { latestRequest } from '@/lib/latest-request';
-import { friendlyError } from '@/lib/network-error';
+import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/network-error';
 import { FormSelect } from '@/components/ui/form-select';
 
 type Tab = 'schemas' | 'columns' | 'enums' | 'indexes' | 'triggers' | 'functions' | 'extensions' | 'policies' | 'roles';
@@ -33,19 +35,8 @@ type Tab = 'schemas' | 'columns' | 'enums' | 'indexes' | 'triggers' | 'functions
 /** Tabs that only list what is there (#41): no create button. */
 const READ_ONLY_TABS: Tab[] = ['schemas', 'columns', 'enums'];
 
-// Singular labels — plural forms are irregular, so a naive slice() mangles them
-// ("triggers" → "trigge", "indexes" → "indexx").
-const TAB_SINGULAR: Record<Tab, string> = {
-  schemas: 'schema',
-  columns: 'column',
-  enums: 'enum',
-  indexes: 'index',
-  triggers: 'trigger',
-  functions: 'function',
-  extensions: 'extension',
-  policies: 'policy',
-  roles: 'role',
-};
+/** The tabs whose list this page loads and draws itself. */
+type ListTab = Exclude<Tab, 'policies' | 'roles'>;
 
 const FN_TEMPLATE = `CREATE OR REPLACE FUNCTION hello(name text)
 RETURNS text
@@ -56,6 +47,8 @@ $$;`;
 
 function DatabasePageInner() {
   const { id } = useParams<{ id: string }>();
+  const t = useTranslations('database');
+  const tErrors = useTranslations('errors');
   // The table editor links straight to the project's policies.
   const search = useSearchParams();
   const wanted = search.get('tab');
@@ -83,7 +76,7 @@ function DatabasePageInner() {
   const [triggerFns, setTriggerFns] = useState<string[]>([]);
   // Create-function form
   const [fnSql, setFnSql] = useState(FN_TEMPLATE);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<{ error: unknown } | null>(null);
   // Columns tab: the server stops at 5000 columns and says so; the filter narrows the list.
   const [columnsPartial, setColumnsPartial] = useState(false);
   const [filter, setFilter] = useState('');
@@ -94,14 +87,14 @@ function DatabasePageInner() {
   const loadingRef = useRef(loading);
   loadingRef.current = loading;
 
-  const load = useCallback(async (t: Tab, silent = false) => {
+  const load = useCallback(async (next: Tab, silent = false) => {
     // Another tab was opened while an action of this one was running: its list is loaded already.
-    if (t !== tabRef.current) return;
+    if (next !== tabRef.current) return;
     // An answer that arrives after the next tab was opened must not fill that tab with these rows.
     const newest = requests.next();
     // A background refresh keeps what is on screen; while the first load still runs there is nothing to keep.
     const quiet = silent && !loadingRef.current;
-    if (t === 'policies' || t === 'roles') {
+    if (next === 'policies' || next === 'roles') {
       // The policy editor and the roles panel load their own data.
       setRows([]);
       setLoading(false);
@@ -112,7 +105,7 @@ function DatabasePageInner() {
       setLoadError(null);
     }
     try {
-      if (t === 'columns') {
+      if (next === 'columns') {
         const r = await api.projects.dbColumns(id);
         if (!newest()) return;
         setRows(r.columns);
@@ -121,11 +114,11 @@ function DatabasePageInner() {
         return;
       }
       const data =
-        t === 'schemas' ? await api.projects.dbSchemas(id)
-        : t === 'enums' ? await api.projects.dbEnums(id)
-        : t === 'indexes' ? await api.projects.dbIndexes(id)
-        : t === 'triggers' ? await api.projects.dbTriggers(id)
-        : t === 'functions' ? await api.projects.dbFunctions(id)
+        next === 'schemas' ? await api.projects.dbSchemas(id)
+        : next === 'enums' ? await api.projects.dbEnums(id)
+        : next === 'indexes' ? await api.projects.dbIndexes(id)
+        : next === 'triggers' ? await api.projects.dbTriggers(id)
+        : next === 'functions' ? await api.projects.dbFunctions(id)
         : await api.projects.dbExtensions(id);
       if (!newest()) return;
       setRows(data as any[]);
@@ -134,7 +127,7 @@ function DatabasePageInner() {
       // A failed background refresh keeps the rows that are on screen.
       if (!newest() || quiet) return;
       // A failed load is not an empty list: say so, and offer a retry instead of "No extensions yet".
-      setLoadError(friendlyError(err, 'Could not load this list'));
+      setLoadError({ error: err });
       setRows([]);
     } finally {
       if (newest()) setLoading(false);
@@ -143,7 +136,7 @@ function DatabasePageInner() {
 
   // Re-read the table list whenever a create dialog opens, so a table made since the page loaded is offered (#591).
   const loadTables = useCallback(() => {
-    api.projects.tables(id).then((t) => setTables(t.map((x: any) => x.name))).catch(() => {});
+    api.projects.tables(id).then((list) => setTables(list.map((x: any) => x.name))).catch(() => {});
   }, [id]);
   useEffect(() => { loadTables(); }, [loadTables, dialogOpen]);
   useEffect(() => { setFilter(''); void load(tab); }, [tab, load]);
@@ -172,7 +165,7 @@ function DatabasePageInner() {
       setDialogOpen(false);
       await load(tab);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setBusy(false);
     }
@@ -180,9 +173,8 @@ function DatabasePageInner() {
 
   async function installDefaultExtensions() {
     const ok = await confirmDialog({
-      title: 'Install recommended extensions',
-      description:
-        'Installs pg_trgm, pgcrypto, unaccent, btree_gist, uuid-ossp and vector into this database — the set every new project starts with. Extensions already present are left as they are.',
+      title: t('installRecommended'),
+      description: t('install.confirm'),
     });
     if (!ok) return;
     setBusy(true);
@@ -191,55 +183,60 @@ function DatabasePageInner() {
       if (r.error) {
         toast.error(r.error);
       } else {
-        const skipped = r.skipped.length ? ` · ${r.skipped.length} skipped` : '';
-        toast.success(`Installed: ${r.installed.join(', ') || 'nothing new'}${skipped}`);
+        const names = r.installed.join(', ');
+        const skipped = r.skipped.length;
+        toast.success(
+          names
+            ? skipped ? t('install.doneSkipped', { names, skipped }) : t('install.done', { names })
+            : skipped ? t('install.doneNothingSkipped', { skipped }) : t('install.doneNothing'),
+        );
       }
       await load(tab);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setBusy(false);
     }
   }
 
-  const tabBtn = ({ t, label, tourAnchor }: { t: Tab; label: string; tourAnchor: string }) => (
+  const tabBtn = ({ value, tourAnchor }: { value: Tab; tourAnchor: string }) => (
     <button
-      key={t}
+      key={value}
       type="button"
       data-tour={tourAnchor}
       onClick={() => {
-        if (t === tab) return;
+        if (value === tab) return;
         // Drop the previous tab's rows in the same render, so a tab never draws another tab's rows.
         setRows([]);
         setLoading(true);
-        setTab(t);
+        setTab(value);
       }}
-      className={`whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-sm ${tab === t ? 'bg-background font-medium' : 'text-muted-foreground hover:text-foreground'}`}
+      className={`whitespace-nowrap shrink-0 rounded px-3 py-1.5 text-sm ${tab === value ? 'bg-background font-medium' : 'text-muted-foreground hover:text-foreground'}`}
     >
-      {label}
+      {t(`tabs.${value}`)}
     </button>
   );
 
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Database"
+        title={t('title')}
         actions={
         <>
           {tab !== 'policies' && tab !== 'roles' && (
-            <Button aria-label="Refresh" variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => { loadTables(); void load(tab); }}>
+            <Button aria-label={t('refresh')} variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={() => { loadTables(); void load(tab); }}>
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             </Button>
           )}
           {tab === 'extensions' && (
             <Button size="sm" variant="outline" className="whitespace-nowrap" onClick={installDefaultExtensions} disabled={busy}>
-              Install recommended extensions
+              {t('installRecommended')}
             </Button>
           )}
           {tab !== 'extensions' && tab !== 'policies' && tab !== 'roles' && !READ_ONLY_TABS.includes(tab) && (
             <Button size="sm" className="whitespace-nowrap" onClick={() => setDialogOpen(true)} data-tour="project-database-new">
               <Plus className="mr-1.5 h-4 w-4 shrink-0" />
-              New {TAB_SINGULAR[tab]}
+              {t(`new.${tab as 'indexes' | 'triggers' | 'functions'}`)}
             </Button>
           )}
         </>
@@ -247,31 +244,33 @@ function DatabasePageInner() {
       />
 
       <div className="inline-flex max-w-full overflow-x-auto rounded-lg border bg-muted/40 p-1">
-        {tabBtn({ t: 'schemas', label: 'Schemas', tourAnchor: 'project-database-tab-schemas' })}
-        {tabBtn({ t: 'columns', label: 'Columns', tourAnchor: 'project-database-tab-columns' })}
-        {tabBtn({ t: 'enums', label: 'Enums', tourAnchor: 'project-database-tab-enums' })}
-        {tabBtn({ t: 'indexes', label: 'Indexes', tourAnchor: 'project-database-tab-indexes' })}
-        {tabBtn({ t: 'triggers', label: 'Triggers', tourAnchor: 'project-database-tab-triggers' })}
-        {tabBtn({ t: 'functions', label: 'Database functions', tourAnchor: 'project-database-tab-functions' })}
-        {tabBtn({ t: 'extensions', label: 'Extensions', tourAnchor: 'project-database-tab-extensions' })}
-        {tabBtn({ t: 'policies', label: 'Policies', tourAnchor: 'project-database-tab-policies' })}
-        {tabBtn({ t: 'roles', label: 'Roles', tourAnchor: 'project-database-tab-roles' })}
+        {tabBtn({ value: 'schemas', tourAnchor: 'project-database-tab-schemas' })}
+        {tabBtn({ value: 'columns', tourAnchor: 'project-database-tab-columns' })}
+        {tabBtn({ value: 'enums', tourAnchor: 'project-database-tab-enums' })}
+        {tabBtn({ value: 'indexes', tourAnchor: 'project-database-tab-indexes' })}
+        {tabBtn({ value: 'triggers', tourAnchor: 'project-database-tab-triggers' })}
+        {tabBtn({ value: 'functions', tourAnchor: 'project-database-tab-functions' })}
+        {tabBtn({ value: 'extensions', tourAnchor: 'project-database-tab-extensions' })}
+        {tabBtn({ value: 'policies', tourAnchor: 'project-database-tab-policies' })}
+        {tabBtn({ value: 'roles', tourAnchor: 'project-database-tab-roles' })}
       </div>
 
       {tab === 'functions' && (
         <p className="text-sm text-muted-foreground">
-          Database functions are callable as APIs:{' '}
-          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">POST {(process.env.NEXT_PUBLIC_API_URL || 'https://api.basefyio.com').replace(/\/+$/, '')}/api/rest/v1/rpc/&#123;name&#125;</code>{' '}
-          with the arguments as a JSON object (a read-only function also over GET, with them in the query string), or <code className="rounded bg-muted px-1.5 py-0.5 text-xs">bf.rpc(&apos;name&apos;, args)</code> from the SDK.
+          {t.rich('functionsIntro', {
+            endpoint: `POST ${(process.env.NEXT_PUBLIC_API_URL || 'https://api.basefyio.com').replace(/\/+$/, '')}/api/rest/v1/rpc/{name}`,
+            call: "bf.rpc('name', args)",
+            code: (chunks) => <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{chunks}</code>,
+          })}
         </p>
       )}
 
       {(tab === 'columns' || tab === 'enums' || tab === 'schemas') && !loading && !loadError && rows.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
           <Input value={filter} onChange={(e) => setFilter(e.target.value)} className="h-8 max-w-xs"
-            placeholder={tab === 'columns' ? 'Filter by schema, table, column or type' : 'Filter by name'} aria-label={`Filter ${tab}`} />
+            placeholder={tab === 'columns' ? t('filter.columns') : t('filter.name')} aria-label={t(`filterAria.${tab}`)} />
           {tab === 'columns' && columnsPartial && (
-            <span className="text-xs text-muted-foreground">Showing the first 5,000 columns. Use the Table editor or SQL for the rest.</span>
+            <span className="text-xs text-muted-foreground">{t('columnsPartial')}</span>
           )}
         </div>
       )}
@@ -286,24 +285,28 @@ function DatabasePageInner() {
         </div>
       ) : loadError ? (
         <div role="alert" className="flex flex-col items-center gap-3 rounded-md border border-destructive/30 bg-destructive/5 p-6 text-center text-sm">
-          <p className="text-destructive">Could not load {tab}. {loadError}</p>
-          <Button size="sm" variant="outline" onClick={() => void load(tab)}>Try again</Button>
+          <p className="text-destructive">
+            {t(`loadFailed.${tab as ListTab}`, {
+              reason: errorText(isNetworkError(loadError.error) ? new Error(NETWORK_ERROR_MESSAGE) : loadError.error, tErrors, { fallback: t('listFailed') }),
+            })}
+          </p>
+          <Button size="sm" variant="outline" onClick={() => void load(tab)}>{t('tryAgain')}</Button>
         </div>
       ) : READ_ONLY_TABS.includes(tab) && rows.length > 0 ? (
         <ReadOnlyListing tab={tab as 'schemas' | 'columns' | 'enums'} rows={filterDbRows(tab as 'schemas' | 'columns' | 'enums', rows, filter)} />
       ) : rows.length === 0 ? (
         <div className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-          No {tab} yet.
+          {t(`empty.${tab as ListTab}`)}
         </div>
       ) : (
         <div className="overflow-auto rounded-md border">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-muted/50 text-left">
-                {tab === 'indexes' && <><th className="px-3 py-2">Name</th><th className="px-3 py-2">Table</th><th className="px-3 py-2">Size</th><th className="px-3 py-2">Definition</th><th className="sticky right-0 w-12 bg-muted"><span className="sr-only">Actions</span></th></>}
-                {tab === 'triggers' && <><th className="px-3 py-2">Name</th><th className="px-3 py-2">Table</th><th className="px-3 py-2">Enabled</th><th className="px-3 py-2">Definition</th><th className="w-12"><span className="sr-only">Actions</span></th></>}
-                {tab === 'functions' && <><th className="px-3 py-2">Name</th><th className="px-3 py-2">Args</th><th className="px-3 py-2">Returns</th><th className="px-3 py-2">Lang</th><th className="px-3 py-2">Security</th><th className="w-12"><span className="sr-only">Actions</span></th></>}
-                {tab === 'extensions' && <><th className="px-3 py-2">Name</th><th className="px-3 py-2">Version</th><th className="px-3 py-2">Description</th><th className="px-3 py-2">Enabled</th></>}
+                {tab === 'indexes' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.table')}</th><th className="px-3 py-2">{t('columns.size')}</th><th className="px-3 py-2">{t('columns.definition')}</th><th className="sticky right-0 w-12 bg-muted"><span className="sr-only">{t('columns.actions')}</span></th></>}
+                {tab === 'triggers' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.table')}</th><th className="px-3 py-2">{t('columns.enabled')}</th><th className="px-3 py-2">{t('columns.definition')}</th><th className="w-12"><span className="sr-only">{t('columns.actions')}</span></th></>}
+                {tab === 'functions' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.args')}</th><th className="px-3 py-2">{t('columns.returns')}</th><th className="px-3 py-2">{t('columns.language')}</th><th className="px-3 py-2">{t('columns.security')}</th><th className="w-12"><span className="sr-only">{t('columns.actions')}</span></th></>}
+                {tab === 'extensions' && <><th className="px-3 py-2">{t('columns.name')}</th><th className="px-3 py-2">{t('columns.version')}</th><th className="px-3 py-2">{t('columns.description')}</th><th className="px-3 py-2">{t('columns.enabled')}</th></>}
               </tr>
             </thead>
             <tbody>
@@ -317,10 +320,10 @@ function DatabasePageInner() {
                       <td className="max-w-[320px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={r.definition}>{r.definition}</td>
                       <td className="sticky right-0 bg-card px-2 py-2">
                         {!r.isPrimary && (
-                          <Button aria-label={`Drop index ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          <Button aria-label={t('index.dropAria', { name: r.name })} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                             onClick={async () => {
-                              if (!(await confirmDialog({ title: 'Drop index', description: `Drop index "${r.name}"?`, destructive: true }))) return;
-                              void run(() => api.projects.dbDropIndex(id, r.name), 'Index dropped');
+                              if (!(await confirmDialog({ title: t('index.dropTitle'), description: t('index.dropConfirm', { name: r.name }), destructive: true }))) return;
+                              void run(() => api.projects.dbDropIndex(id, r.name), t('index.dropped'));
                             }}>
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -333,18 +336,18 @@ function DatabasePageInner() {
                       <td className="px-3 py-2 font-mono text-xs">{r.name}</td>
                       <td className="px-3 py-2 font-mono text-xs">{r.table}</td>
                       <td className="px-3 py-2">
-                        <button aria-label={`Trigger ${r.name} enabled`} type="button" role="switch" aria-checked={r.enabled} disabled={busy}
-                          onClick={() => void run(() => api.projects.dbToggleTrigger(id, { name: r.name, table: r.table, enabled: !r.enabled }), `Trigger ${r.enabled ? 'disabled' : 'enabled'}`)}
+                        <button aria-label={t('trigger.enabledAria', { name: r.name })} type="button" role="switch" aria-checked={r.enabled} disabled={busy}
+                          onClick={() => void run(() => api.projects.dbToggleTrigger(id, { name: r.name, table: r.table, enabled: !r.enabled }), r.enabled ? t('trigger.disabledToast') : t('trigger.enabledToast'))}
                           className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${r.enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
                           <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-background transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
                         </button>
                       </td>
                       <td className="max-w-[420px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={r.definition}>{r.definition}</td>
                       <td className="px-2 py-2">
-                        <Button aria-label={`Drop trigger ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        <Button aria-label={t('trigger.dropAria', { name: r.name })} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={async () => {
-                            if (!(await confirmDialog({ title: 'Drop trigger', description: `Drop trigger "${r.name}" on "${r.table}"?`, destructive: true }))) return;
-                            void run(() => api.projects.dbDropTrigger(id, r.table, r.name), 'Trigger dropped');
+                            if (!(await confirmDialog({ title: t('trigger.dropTitle'), description: t('trigger.dropConfirm', { name: r.name, table: r.table }), destructive: true }))) return;
+                            void run(() => api.projects.dbDropTrigger(id, r.table, r.name), t('trigger.dropped'));
                           }}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -361,19 +364,19 @@ function DatabasePageInner() {
                         {r.security === 'DEFINER' ? (
                           <span
                             className="rounded bg-warning/15 px-1.5 py-0.5 font-medium text-warning-text"
-                            title="Runs with its owner's rights and bypasses row-level security. Callable with the anon key only by signed-in users."
+                            title={t('definerTitle')}
                           >
-                            SECURITY DEFINER
+                            SECURITY DEFINER{/* i18n-lint-disable-line -- SQL */}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">Invoker</span>
+                          <span className="text-muted-foreground">{t('invoker')}</span>
                         )}
                       </td>
                       <td className="px-2 py-2">
-                        <Button aria-label={`Drop function ${r.name}`} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        <Button aria-label={t('function.dropAria', { name: r.name })} variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={async () => {
-                            if (!(await confirmDialog({ title: 'Drop database function', description: `Drop function "${r.name}(${r.args})"?`, destructive: true }))) return;
-                            void run(() => api.projects.dbDropFunction(id, r.name, r.args), 'Database function dropped');
+                            if (!(await confirmDialog({ title: t('function.dropTitle'), description: t('function.dropConfirm', { signature: `${r.name}(${r.args})` }), destructive: true }))) return;
+                            void run(() => api.projects.dbDropFunction(id, r.name, r.args), t('function.dropped'));
                           }}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -386,10 +389,10 @@ function DatabasePageInner() {
                       <td className="px-3 py-2 text-xs">{r.installedVersion || r.defaultVersion}</td>
                       <td className="max-w-[420px] px-3 py-2 text-xs text-muted-foreground">{r.comment}</td>
                       <td className="px-3 py-2">
-                        <button aria-label={`Extension ${r.name} enabled`} type="button" role="switch" aria-checked={r.enabled} disabled={busy}
+                        <button aria-label={t('extension.enabledAria', { name: r.name })} type="button" role="switch" aria-checked={r.enabled} disabled={busy}
                           onClick={async () => {
-                            if (r.enabled && !(await confirmDialog({ title: 'Disable extension', description: `Disable "${r.name}"? Objects depending on it may break.`, confirmText: 'Disable', destructive: true }))) return;
-                            void run(() => api.projects.dbSetExtension(id, { name: r.name, enabled: !r.enabled }), `Extension ${r.enabled ? 'disabled' : 'enabled'}`);
+                            if (r.enabled && !(await confirmDialog({ title: t('extension.disableTitle'), description: t('extension.disableConfirm', { name: r.name }), confirmText: t('extension.disable'), destructive: true }))) return;
+                            void run(() => api.projects.dbSetExtension(id, { name: r.name, enabled: !r.enabled }), r.enabled ? t('extension.disabledToast') : t('extension.enabledToast'));
                           }}
                           className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${r.enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
                           <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-background transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
@@ -409,32 +412,32 @@ function DatabasePageInner() {
         <DialogContent aria-describedby={undefined} className="max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {tab === 'indexes' ? 'Create index' : tab === 'triggers' ? 'Create trigger' : 'Create database function'}
+              {tab === 'indexes' ? t('index.create') : tab === 'triggers' ? t('trigger.create') : t('function.create')}
             </DialogTitle>
           </DialogHeader>
 
           {tab === 'indexes' && (
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label>Table</Label>
-                <FormSelect aria-label="Index table" value={ixTable} onChange={(e) => setIxTable(e.target.value)} className="h-9 w-full">
-                  <option value="">Select table…</option>
-                  {tables.map((t) => <option key={t} value={t}>{t}</option>)}
+                <Label>{t('index.table')}</Label>
+                <FormSelect aria-label={t('index.tableAria')} value={ixTable} onChange={(e) => setIxTable(e.target.value)} className="h-9 w-full">
+                  <option value="">{t('index.selectTable')}</option>
+                  {tables.map((name) => <option key={name} value={name}>{name}</option>)}
                 </FormSelect>
               </div>
               <div className="space-y-1.5">
-                <Label>Name (optional)</Label>
+                <Label>{t('index.nameOptional')}</Label>
                 <Input value={ixName} onChange={(e) => setIxName(e.target.value)} placeholder="idx_table_column" />
               </div>
               <div className="space-y-1.5">
-                <Label>Columns (comma-separated)</Label>
-                <Input value={ixColumns} onChange={(e) => setIxColumns(e.target.value)} placeholder="email, created_at" />
+                <Label>{t('index.columns')}</Label>
+                <Input value={ixColumns} onChange={(e) => setIxColumns(e.target.value)} placeholder="email, created_at" /* i18n-lint-disable-line -- column names */ />
               </div>
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={ixUnique} onChange={(e) => setIxUnique(e.target.checked)} /> Unique
+                  <input type="checkbox" checked={ixUnique} onChange={(e) => setIxUnique(e.target.checked)} /> {t('index.unique')}
                 </label>
-                <FormSelect aria-label="Index method" value={ixMethod} onChange={(e) => setIxMethod(e.target.value)} className="h-9">
+                <FormSelect aria-label={t('index.methodAria')} value={ixMethod} onChange={(e) => setIxMethod(e.target.value)} className="h-9">
                   {['btree', 'hash', 'gin', 'gist', 'brin'].map((m) => <option key={m} value={m}>{m}</option>)}
                 </FormSelect>
               </div>
@@ -445,25 +448,25 @@ function DatabasePageInner() {
             <div className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Name</Label>
+                  <Label>{t('trigger.name')}</Label>
                   <Input value={trName} onChange={(e) => setTrName(e.target.value)} placeholder="on_user_change" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Table</Label>
-                  <FormSelect aria-label="Trigger table" value={trTable} onChange={(e) => setTrTable(e.target.value)} className="h-9 w-full">
-                    <option value="">Select…</option>
-                    {tables.map((t) => <option key={t} value={t}>{t}</option>)}
+                  <Label>{t('trigger.table')}</Label>
+                  <FormSelect aria-label={t('trigger.tableAria')} value={trTable} onChange={(e) => setTrTable(e.target.value)} className="h-9 w-full">
+                    <option value="">{t('trigger.select')}</option>
+                    {tables.map((name) => <option key={name} value={name}>{name}</option>)}
                   </FormSelect>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-4">
-                <FormSelect aria-label="Trigger timing" value={trTiming} onChange={(e) => setTrTiming(e.target.value as 'BEFORE' | 'AFTER')} className="h-9">
-                  <option value="BEFORE">BEFORE</option>
-                  <option value="AFTER">AFTER</option>
+                <FormSelect aria-label={t('trigger.timingAria')} value={trTiming} onChange={(e) => setTrTiming(e.target.value as 'BEFORE' | 'AFTER')} className="h-9">
+                  <option value="BEFORE">BEFORE{/* i18n-lint-disable-line -- SQL */}</option>
+                  <option value="AFTER">AFTER{/* i18n-lint-disable-line -- SQL */}</option>
                 </FormSelect>
-                <FormSelect aria-label="Trigger fires for each" value={trForEach} onChange={(e) => setTrForEach(e.target.value as 'ROW' | 'STATEMENT')} className="h-9">
-                  <option value="ROW">FOR EACH ROW</option>
-                  <option value="STATEMENT">FOR EACH STATEMENT</option>
+                <FormSelect aria-label={t('trigger.forEachAria')} value={trForEach} onChange={(e) => setTrForEach(e.target.value as 'ROW' | 'STATEMENT')} className="h-9">
+                  <option value="ROW">FOR EACH ROW{/* i18n-lint-disable-line -- SQL */}</option>
+                  <option value="STATEMENT">FOR EACH STATEMENT{/* i18n-lint-disable-line -- SQL */}</option>
                 </FormSelect>
                 {['INSERT', 'UPDATE', 'DELETE'].map((ev) => (
                   <label key={ev} className="flex items-center gap-1.5 text-sm">
@@ -474,16 +477,16 @@ function DatabasePageInner() {
                 ))}
               </div>
               <div className="space-y-1.5">
-                <Label>Function to execute (must return trigger)</Label>
+                <Label>{t('trigger.function')}</Label>
                 {triggerFns.length > 0 ? (
-                  <FormSelect aria-label="Trigger function" value={trFn} onChange={(e) => setTrFn(e.target.value)} className="h-9 w-full">
-                    <option value="">Select function…</option>
+                  <FormSelect aria-label={t('trigger.functionAria')} value={trFn} onChange={(e) => setTrFn(e.target.value)} className="h-9 w-full">
+                    <option value="">{t('trigger.selectFunction')}</option>
                     {triggerFns.map((f) => <option key={f} value={f}>{f}</option>)}
                   </FormSelect>
                 ) : (
                   <>
                     <Input value={trFn} onChange={(e) => setTrFn(e.target.value)} placeholder="my_trigger_fn" />
-                    <p className="text-xs text-muted-foreground">No trigger functions found yet. Create one on the Database functions tab first.</p>
+                    <p className="text-xs text-muted-foreground">{t('trigger.noFunctions')}</p>
                   </>
                 )}
               </div>
@@ -492,28 +495,28 @@ function DatabasePageInner() {
 
           {tab === 'functions' && (
             <div className="space-y-1.5">
-              <Label>CREATE FUNCTION statement</Label>
+              <Label>{t('function.statement')}</Label>
               <textarea value={fnSql} onChange={(e) => setFnSql(e.target.value)} spellCheck={false}
                 className="h-56 w-full resize-y rounded-md border bg-muted/30 p-3 font-mono text-xs" />
             </div>
           )}
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={busy}>Cancel</Button>
+            <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={busy}>{t('cancel')}</Button>
             <Button disabled={busy} onClick={() => {
               if (tab === 'indexes') {
                 const columns = ixColumns.split(',').map((c) => c.trim()).filter(Boolean);
-                if (!ixTable || !columns.length) { toast.error('Table and columns required'); return; }
-                void run(() => api.projects.dbCreateIndex(id, { table: ixTable, columns, unique: ixUnique, method: ixMethod, name: ixName.trim() || undefined }), 'Index created');
+                if (!ixTable || !columns.length) { toast.error(t('index.required')); return; }
+                void run(() => api.projects.dbCreateIndex(id, { table: ixTable, columns, unique: ixUnique, method: ixMethod, name: ixName.trim() || undefined }), t('index.created'));
               } else if (tab === 'triggers') {
-                if (!trName || !trTable || !trFn || !trEvents.length) { toast.error('All fields required'); return; }
-                void run(() => api.projects.dbCreateTrigger(id, { name: trName, table: trTable, timing: trTiming, events: trEvents as any, functionName: trFn, forEach: trForEach }), 'Trigger created');
+                if (!trName || !trTable || !trFn || !trEvents.length) { toast.error(t('trigger.required')); return; }
+                void run(() => api.projects.dbCreateTrigger(id, { name: trName, table: trTable, timing: trTiming, events: trEvents as any, functionName: trFn, forEach: trForEach }), t('trigger.created'));
               } else {
-                void run(() => api.projects.dbCreateFunction(id, fnSql), 'Database function created');
+                void run(() => api.projects.dbCreateFunction(id, fnSql), t('function.created'));
               }
             }}>
               {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create
+              {t('create')}
             </Button>
           </DialogFooter>
         </DialogContent>

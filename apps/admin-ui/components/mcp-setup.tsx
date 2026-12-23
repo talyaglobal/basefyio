@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { copyText } from '@/lib/copy-text';
 import { Button } from '@/components/ui/button';
 import { Bot, Check, Copy } from 'lucide-react';
@@ -50,6 +51,7 @@ export function holdsMcpScope(scopes: string[]): boolean {
 }
 
 function CopyBlock({ label, text }: { label: string; text: string }) {
+  const t = useTranslations('mcp.setup');
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     if (!(await copyText(text))) return;
@@ -62,7 +64,7 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
         <p className="text-xs font-medium text-muted-foreground">{label}</p>
         <Button size="sm" variant="outline" onClick={copy} className="h-7 gap-1 px-2 text-xs">
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('copied') : t('copy')}
         </Button>
       </div>
       <pre className="overflow-x-auto whitespace-pre rounded-md border bg-muted/50 p-3 text-xs leading-relaxed">
@@ -78,8 +80,9 @@ function CopyBlock({ label, text }: { label: string; text: string }) {
  * can be committed or shared safely.
  */
 export function McpSetupBlocks() {
+  const t = useTranslations('mcp.setup');
   const url = mcpServerUrl();
-  const env = `${MCP_TOKEN_ENV}=<paste the token here>`;
+  const env = `${MCP_TOKEN_ENV}=<${t('pasteToken')}>`;
   const claudeCode = `claude mcp add --transport http basefyio ${url} --header "Authorization: Bearer \${${MCP_TOKEN_ENV}}"`;
   const json = JSON.stringify(
     {
@@ -98,16 +101,18 @@ export function McpSetupBlocks() {
     <div className="min-w-0 space-y-3 rounded-md border bg-card p-4">
       <div>
         <p className="flex items-center gap-2 text-sm font-semibold">
-          <Bot className="h-4 w-4 text-primary" /> Connect an AI agent (MCP)
+          <Bot className="h-4 w-4 text-primary" /> {t('title')}
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Put the token in your project&apos;s environment as {MCP_TOKEN_ENV}. The agent gets the basefyio tools
-          this token&apos;s permissions allow, and nothing more.
+          {t('intro', { variable: MCP_TOKEN_ENV })}
         </p>
       </div>
-      <CopyBlock label="Environment (.env)" text={env} />
-      <CopyBlock label="Claude Code" text={claudeCode} />
-      <CopyBlock label="Clients configured with mcpServers (.mcp.json, url + headers)" text={json} />
+      <CopyBlock label={t('environment')} text={env} />
+      <CopyBlock
+        label="Claude Code" // i18n-lint-disable-line -- a product name
+        text={claudeCode}
+      />
+      <CopyBlock label={t('clients')} text={json} />
     </div>
   );
 }

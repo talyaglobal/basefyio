@@ -1,3 +1,5 @@
+import type { Translator } from '@/lib/i18n/translator';
+
 /** The read-only Database tabs (#41). */
 export type ReadOnlyDbTab = 'schemas' | 'columns' | 'enums';
 
@@ -24,13 +26,13 @@ export function roleAttributes(r: {
   bypassRls: boolean;
   inherit: boolean;
   connectionLimit: number;
-}): string[] {
-  const out: string[] = [r.canLogin ? 'can log in' : 'no login'];
-  if (r.isSuperuser) out.push('superuser');
-  if (r.canCreateRole) out.push('creates roles');
-  if (r.canCreateDb) out.push('creates databases');
-  if (r.bypassRls) out.push('bypasses RLS');
-  if (!r.inherit) out.push('no inherit');
-  if (r.connectionLimit >= 0) out.push(`${r.connectionLimit} connections max`);
+}, t: Translator<'database.attributes'>): string[] {
+  const out: string[] = [r.canLogin ? t('canLogin') : t('noLogin')];
+  if (r.isSuperuser) out.push(t('superuser'));
+  if (r.canCreateRole) out.push(t('createsRoles'));
+  if (r.canCreateDb) out.push(t('createsDatabases'));
+  if (r.bypassRls) out.push(t('bypassesRls'));
+  if (!r.inherit) out.push(t('noInherit'));
+  if (r.connectionLimit >= 0) out.push(t('connectionsMax', { count: r.connectionLimit, shown: String(r.connectionLimit) }));
   return out;
 }
