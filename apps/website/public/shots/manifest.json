@@ -109,9 +109,9 @@
       "file": "overview-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 68476,
-      "capturedAt": "2026-12-16T09:17:40.637Z",
-      "platformVersion": "5.7.35"
+      "bytes": 68096,
+      "capturedAt": "2026-12-23T12:34:51.943Z",
+      "platformVersion": "5.20.5"
     },
     {
       "name": "tables",
