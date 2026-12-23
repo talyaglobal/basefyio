@@ -2,6 +2,33 @@
 
 All notable changes to `basefyio-cli` are documented here.
 
+## 2.6.0
+
+### Changed
+
+- **`db dump` and `db pull`** write the whole structure of the `public` schema: types, sequences, keys, constraints,
+  partitions, functions, views, indexes, triggers and row-level security with its policies. The file can be applied to an
+  empty project and run again on the same one. Before, it held columns only.
+- **`gen types`** matches what the API sends: `bigint` and `numeric` are `string`, an enum is a union of its values, a
+  nullable column includes `null`, arrays are typed, and any table or column name gives valid TypeScript.
+- **`gen client`** writes a client that works: TypeScript and JavaScript configure `basefyio-js`, Python sends
+  the key in the `apikey` header and values as parameters.
+
+### Fixed
+
+- `db dump`, `db pull` and `gen types` mixed in the columns of a table of the same name in another schema, for example
+  `auth.users` into `public.users`.
+- `db pull` in a Prisma project hid a failure of `prisma db pull` and wrote `db/schema.sql` instead.
+- `inspect --table` listed foreign keys of other tables whose constraint had the same name, and every
+  combination of the columns of a composite key.
+
+## 2.5.2
+
+### Fixed
+
+- A rate limit or an outage while renewing the session, or two commands at the same time, no longer deletes the saved
+  login.
+
 ## 2.5.0
 
 ### Added

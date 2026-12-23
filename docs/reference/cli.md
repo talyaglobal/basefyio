@@ -213,10 +213,10 @@ Two different paths reach the database, and it matters which one a command uses:
 | Command | Does | Path |
 |---|---|---|
 | `db push` | Finds the first of `prisma/schema.prisma`, `db/schema.sql`, `schema.sql`. A Prisma schema is applied with `npx prisma db push` (with `DATABASE_URL` from `.env`); a SQL file is sent as one request. | Prisma: direct · SQL: API |
-| `db pull` | With `prisma/schema.prisma` present, runs `npx prisma db pull`. Otherwise writes `db/schema.sql` with a `CREATE TABLE IF NOT EXISTS` per table in `public` (columns, nullability and defaults only — no keys, indexes or constraints). | direct |
+| `db pull` | With `prisma/schema.prisma` present, runs `npx prisma db pull` (a failure is reported; nothing else is written). Otherwise writes `db/schema.sql`, the same script as `db dump`. | direct |
 | `db reset` | **Drops every table in the `public` schema** (`DROP TABLE … CASCADE`). Asks first unless `--force`. Data is gone; take a backup before. | direct |
 | `db seed` | Runs the first seed file found: `prisma/seed.ts` or `prisma/seed.js` through `npx prisma db seed`, or `db/seed.sql` / `seeds/seed.sql` through the API. | Prisma: direct · SQL: API |
-| `db dump` | Writes a `CREATE TABLE IF NOT EXISTS` script for the base tables in `public` (column types, lengths, nullability, defaults) to `--output`, default `schema.sql`. It is a schema sketch, not a restorable dump — use `backup create` for that. | direct |
+| `db dump` | Writes the structure of the `public` schema to `--output`, default `schema.sql`: types, sequences, tables with their keys and constraints, partitions, functions, views, indexes, triggers and row-level security with its policies. The file can be applied to an empty project and run again on the same one; what exists is left alone. It has no data, roles or grants, names the extensions to enable first, and lists what it could not include (aggregates, range types). For a copy with data use `backup create`. | direct |
 | `db diff` | Runs `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-url <DATABASE_URL>` and prints Prisma's output. Needs Prisma in the project. | direct |
 | `db execute` | Runs `--file` or `--query` (one of them is required) and prints the returned rows as a table, or the affected row count. | API |
 
@@ -243,15 +243,16 @@ basefyio gen client [-l, --lang <language>] [-o, --output <dir>]
                     language: typescript (default) | javascript | python; dir default: ./lib
 ```
 
-- `gen types` reads the tables and columns of the `public` schema over a direct connection and
+- `gen types` reads the tables, views and columns of the `public` schema over a direct connection and
   writes `<dir>/database.ts`: one interface per table plus a `Database` interface mapping table
-  names to them. Columns that are nullable or have a default are optional.
-- `gen client` writes a small standalone client — `basefyio.ts`, `basefyio.js` or
-  `basefyio.py` — with the project id filled in. It is a starting point only: it sends the key as
-  `Authorization: Bearer`, posts to `<url>/sql/execute` without the `/api` prefix and builds
-  `WHERE` clauses by putting values into the SQL text. The current API expects the key in the
-  `apikey` header, so the generated file does not authenticate as written. For an application,
-  use [`basefyio-js`](./js-sdk.md) or the Python client in `packages/sdk-python`.
+  names to them. Columns that are nullable or have a default are optional, and nullable ones include
+  `null`. Types are what the API sends: `bigint` and `numeric` are `string` (no digit is lost), an enum is a
+  union of its values, `json` is `Json`.
+- `gen client` writes one file, `basefyio.ts`, `basefyio.js` or `basefyio.py`, with the project id
+  filled in. The TypeScript and JavaScript files export a `createClient()` that configures
+  [`basefyio-js`](./js-sdk.md) (`npm install basefyio-js`). The Python file is a small client on `requests`
+  with `sql(query, params)` and `table(name).select(...)`; the key goes in the `apikey` header and values are sent as
+  parameters. All of them read `BASEFYIO_ANON_KEY` and `BASEFYIO_API_URL` from the environment.
 
 ### Migrations
 

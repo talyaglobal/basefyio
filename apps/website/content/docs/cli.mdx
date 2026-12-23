@@ -132,7 +132,7 @@ basefyio push
 
 ### basefyio db pull
 
-Introspect the remote database and save schema locally.
+Save the structure of the remote database in `db/schema.sql`, the same script `db dump` writes. In a project with `prisma/schema.prisma` it runs `prisma db pull` instead.
 
 ```bash
 basefyio db pull
@@ -158,7 +158,7 @@ basefyio db seed
 
 ### basefyio db dump
 
-Export database schema as SQL.
+Export the structure of the `public` schema as SQL: types, tables with keys and constraints, functions, views, indexes, triggers and row-level security policies. The file can be applied to an empty project and run again on the same one. It contains no data; use `backup create` for that. Extensions to enable first are named at the top.
 
 ```bash
 basefyio db dump
@@ -275,7 +275,7 @@ basefyio migration status
 
 ### basefyio gen types
 
-Generate TypeScript type definitions from your database schema.
+Generate TypeScript type definitions from your database schema. The types match what the API sends: `bigint` and `numeric` are strings, so no digit is lost, and an enum is a union of its values.
 
 ```bash
 basefyio gen types
@@ -285,7 +285,7 @@ basefyio gen types --output src/types
 
 ### basefyio gen client
 
-Write a small starter client. `--lang` is `typescript` (default), `javascript` or `python`; `--output` is a directory (default `./lib`). The generated file does not authenticate against the current API as written, so for an application use the [SDKs](/docs/sdk).
+Write a client file with your project id filled in. `--lang` is `typescript` (default), `javascript` or `python`; `--output` is a directory (default `./lib`). The TypeScript and JavaScript files configure [`basefyio-js`](/docs/sdk) (`npm install basefyio-js`); the Python file needs `requests`. The key is read from `BASEFYIO_ANON_KEY`.
 
 ```bash
 basefyio gen client

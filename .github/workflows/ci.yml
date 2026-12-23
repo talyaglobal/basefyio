@@ -287,6 +287,19 @@ jobs:
   test-cli:
     name: CLI — build + test
     runs-on: ubuntu-latest
+    # `db dump`, `db pull` and `gen types` are tested against a real catalog (schema.pg.test.ts).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: packages/cli
@@ -302,6 +315,8 @@ jobs:
       - name: Build
         run: npm run build
       - name: Unit tests
+        env:
+          CLI_TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/postgres
         run: npm test
 
   test-mcp-bridge:
