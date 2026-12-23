@@ -9,6 +9,7 @@ import { Kbd } from "@/ui/kbd";
 import { ProseTable } from "@/ui/prose-table";
 import { StatusLabel } from "@/ui/status-label";
 import { Tabs } from "@/ui/tabs";
+import { codeTabId, LANGUAGE_LABEL } from "@/lib/docs/code-tab";
 import { docsPath, getDocsOrigin, getSiteUrl } from "@/lib/public-hosts";
 import { PLAN_LIMIT_HEADER, PLAN_LIMIT_ROWS } from "@/lib/docs/source";
 import { FunctionTemplate } from "./function-template";
@@ -37,19 +38,6 @@ const LANGUAGE: Record<string, CodeLanguage> = {
   kts: "kotlin",
   yaml: "yaml",
   yml: "yaml",
-};
-
-const LANGUAGE_LABEL: Partial<Record<CodeLanguage, string>> = {
-  typescript: "TypeScript",
-  javascript: "JavaScript",
-  python: "Python",
-  go: "Go",
-  dart: "Dart",
-  swift: "Swift",
-  kotlin: "Kotlin",
-  http: "HTTP",
-  sql: "SQL",
-  json: "JSON",
 };
 
 function textOf(node: ReactNode): string {
@@ -97,7 +85,7 @@ function Pre({ children }: { children?: ReactNode }) {
 
 /**
  * Several fenced blocks of the same example in different languages, shown as tabs. The choice is
- * remembered (by tab label) and every other tab list on the docs follows it.
+ * remembered (by codeTabId) and every other tab list on the docs follows it.
  */
 function CodeTabs({ children }: { children?: ReactNode }) {
   const t = useTranslations("docs.codeTabs");
@@ -106,7 +94,12 @@ function CodeTabs({ children }: { children?: ReactNode }) {
   const items = blocks.map((el, i) => {
     const f = fenceInfo(el.props.children);
     const label = f.title ?? (f.lang === "bash" ? code("terminal") : LANGUAGE_LABEL[f.lang]) ?? f.lang;
-    return { id: `t${i}`, label, content: <CodeBlock code={f.code} lang={f.lang} title={label} highlightLines={f.lines} /> };
+    return {
+      id: `t${i}`,
+      label,
+      syncId: codeTabId(f),
+      content: <CodeBlock code={f.code} lang={f.lang} title={label} highlightLines={f.lines} />,
+    };
   });
   return <Tabs label={t("label")} items={items} syncKey="docs-code-language" />;
 }
