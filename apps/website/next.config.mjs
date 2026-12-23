@@ -31,7 +31,7 @@ const nextConfig = {
   // A React hydration bug in the react-dom that Next.js 15.5 carries; the loader explains it and when to delete it.
   webpack(config) {
     config.module.rules.push({
-      test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+      test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom(-experimental)?[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
       use: fileURLToPath(new URL('./scripts/react-hydration-replay.cjs', import.meta.url)),
     });
     return config;
