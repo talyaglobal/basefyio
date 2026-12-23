@@ -1211,7 +1211,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
    * newest (another table, page or filter was chosen meanwhile) is dropped, its error too.
    */
   async function fetchRows(p: number, { quiet = false, withColumns = false } = {}) {
-    if (!selected) return;
+    // Called by a dialog or a delete that ended after another table was opened: that one is loaded already.
+    if (!selected || selected !== selectedRef.current) return;
     const table = selected;
     const request = ++rowsRequestRef.current;
     if (withColumns) columnsRequestRef.current++;

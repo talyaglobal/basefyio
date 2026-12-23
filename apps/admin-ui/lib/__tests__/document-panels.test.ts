@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pastedDocument } from '../json-paste';
-import { lastFilledPage, latestRequest } from '../latest-request';
+import { keepListed, lastFilledPage, latestRequest } from '../latest-request';
 
 describe('pasting into a document editor', () => {
   const at = (value: string, start = value.length, end = start) => ({ value, selectionStart: start, selectionEnd: end });
@@ -36,4 +36,8 @@ it('steps back to the last page that still has rows', () => {
   expect(lastFilledPage(1, 0, 0, 50)).toBeNull();
   expect(lastFilledPage(1, 10, 60, 50)).toBeNull();
   expect(lastFilledPage(1, 0, 60, 50)).toBeNull();
+});
+
+it('keeps the ticks of items that are still listed', () => {
+  expect([...keepListed(new Set(['a.txt', 'gone.txt', 'docs/']), ['docs/', 'a.txt', 'new.txt'])]).toEqual(['a.txt', 'docs/']);
 });

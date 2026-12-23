@@ -285,8 +285,13 @@ export function CollectionDocumentsPanel({
   }, [projectId, collectionName, page, appliedFilter]);
 
   const requests = useRef(latestRequest()).current;
+  const shownKey = `${projectId}/${collectionName}`;
+  const shownKeyRef = useRef(shownKey);
+  shownKeyRef.current = shownKey;
 
   async function loadDocuments() {
+    // Called by a delete that ended after another list was opened: that one is loaded already.
+    if (shownKey !== shownKeyRef.current) return;
     const newest = requests.next();
     setDataLoading(true);
     try {

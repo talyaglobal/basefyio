@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { keepListed, latestRequest } from '@/lib/latest-request';
 import { api, authorizedFetch } from '@/lib/api';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type { StorageBucket, StorageObject, StoragePolicyMode, UploadProgress } from '@/lib/types';
@@ -936,28 +937,38 @@ function ObjectBrowser({
 
   const isPublic = bucketInfo?.public === true;
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setSelected(new Set());
+  // The folder on screen now: an upload that ends after the person has moved on reloads that one,
+  // not the folder it was started in.
+  const prefixRef = useRef(prefix);
+  prefixRef.current = prefix;
+  const requests = useRef(latestRequest()).current;
+  /** `quiet` keeps the list on screen while it loads again. */
+  const load = useCallback(async ({ quiet = false } = {}) => {
+    const newest = requests.next();
+    if (!quiet) setLoading(true);
     try {
-      setObjects(await api.storage.listObjects(projectId, bucketName, prefix));
+      const list = await api.storage.listObjects(projectId, bucketName, prefixRef.current);
+      if (!newest()) return;
+      setObjects(list);
+      // Files an app writes meanwhile must not clear what the person has ticked.
+      setSelected((prev) => keepListed(prev, list.map((o) => o.prefix || o.name)));
     } catch (err: any) {
-      toast.error(err.message);
+      if (newest()) toast.error(err.message);
     } finally {
-      setLoading(false);
+      if (newest()) setLoading(false);
     }
-  }, [projectId, bucketName, prefix]);
+  }, [projectId, bucketName, requests]);
 
-  useEffect(() => { load(); }, [load]);
-  useEffect(() => { setFilterText(''); }, [prefix]);
-  useLiveProjectRefresh(projectId, ['storage.'], load);
+  useEffect(() => {
+    setSelected(new Set());
+    setFilterText('');
+    void load();
+  }, [load, prefix]);
+  useLiveProjectRefresh(projectId, ['storage.'], () => load({ quiet: true }));
 
   const breadcrumbs = prefix ? prefix.split('/').filter(Boolean) : [];
   const folders = objects.filter((o) => o.prefix);
   const files = objects.filter((o) => !o.prefix && o.name);
-  // Both folders (by prefix) and files (by name) are selectable.
-  const selectableKeys = [...folders.map((f) => f.prefix!), ...files.map((f) => f.name)];
-
   // What is shown: the current folder, filtered by the search box and sorted. Folders always
   // come first, by name; the sort applies to files (a folder has no size or date).
   const needle = filterText.trim().toLowerCase();
@@ -976,6 +987,15 @@ function ObjectBrowser({
             : leaf(a.name).localeCompare(leaf(b.name), undefined, { numeric: true });
       return sort.dir === 'asc' ? by : -by;
     });
+
+  // Both folders (by prefix) and files (by name) are selectable, and only what is on screen: a tick
+  // on something the search box hides would be deleted or moved unseen.
+  const selectableKeys = [...shownFolders.map((f) => f.prefix!), ...shownFiles.map((f) => f.name)];
+  function changeFilter(text: string) {
+    setFilterText(text);
+    const wanted = text.trim().toLowerCase();
+    if (wanted) setSelected((prev) => new Set([...prev].filter((key) => leaf(key).includes(wanted))));
+  }
 
   // Begin dragging: if the grabbed row is part of the current selection, drag
   // the whole selection; otherwise just that one item.
@@ -1110,6 +1130,7 @@ function ObjectBrowser({
     const all = Array.from(fileList ?? []);
     if (!all.length) return;
     setUploading(true);
+    uploadAbortRef.current = new AbortController();
     try {
       const targets = all.map((file) => ({
         file,
@@ -1136,7 +1157,9 @@ function ObjectBrowser({
           }
         }
       } catch {
-        /* existence check is best-effort; fall back to uploading all */
+        // Without the answer an upload could replace files unasked.
+        toast.error('Could not check for files with the same name, so nothing was uploaded. Try again.');
+        return;
       }
 
       if (toUpload.length === 0) {
@@ -1147,22 +1170,33 @@ function ObjectBrowser({
       let done = 0;
       const failed: string[] = [];
       let firstError = '';
+      let cancelled = false;
       for (const { file, path } of toUpload) {
+        if (uploadAbortRef.current?.signal.aborted) {
+          cancelled = true;
+          break;
+        }
         try {
           await uploadOne(path, file);
           done++;
         } catch (err: any) {
+          if (err?.name === 'AbortError') {
+            cancelled = true;
+            break;
+          }
           failed.push(path);
           if (!firstError) firstError = err?.message ?? 'upload failed';
         }
       }
-      if (failed.length === 0) toast.success(`Uploaded ${done} file(s) from the folder`);
+      if (cancelled) toast.message(`Upload cancelled. ${done} of ${toUpload.length} file(s) were uploaded.`);
+      else if (failed.length === 0) toast.success(`Uploaded ${done} file(s) from the folder`);
       else toast.error(`Uploaded ${done} of ${toUpload.length} file(s). Failed: ${failed.join(', ')} (${firstError})`);
       await load();
     } catch (err: any) {
       toast.error(err.message);
     } finally {
       setUploading(false);
+      uploadAbortRef.current = null;
       if (folderInputRef.current) folderInputRef.current.value = '';
     }
   }
@@ -1297,6 +1331,7 @@ function ObjectBrowser({
     try {
       await api.storage.deleteObjects(projectId, bucketName, Array.from(selected));
       toast.success(`Deleted ${selected.size} item(s)`);
+      setSelected(new Set());
       await load();
     } catch (err: any) {
       toast.error(err.message);
@@ -1323,7 +1358,7 @@ function ObjectBrowser({
     <div className="w-full min-w-0 space-y-4">
       {/* Toolbar */}
       <div className="flex items-center justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+        <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
           <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Refresh
         </Button>
@@ -1448,7 +1483,7 @@ function ObjectBrowser({
         <input
           type="search"
           value={filterText}
-          onChange={(e) => setFilterText(e.target.value)}
+          onChange={(e) => changeFilter(e.target.value)}
           placeholder="Search in this folder"
           aria-label="Search in this folder"
           className="h-8 min-w-[12rem] flex-1 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"

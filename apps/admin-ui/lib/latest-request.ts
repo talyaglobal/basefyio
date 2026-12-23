@@ -19,3 +19,9 @@ export function lastFilledPage(page: number, shown: number, total: number, limit
   const last = Math.ceil(total / limit) - 1;
   return last < page ? last : null;
 }
+
+/** The ticks whose item is still listed. */
+export function keepListed(ticked: ReadonlySet<string>, listed: readonly string[]): Set<string> {
+  const here = new Set(listed);
+  return new Set([...ticked].filter((key) => here.has(key)));
+}
