@@ -47,6 +47,7 @@ import {
 } from '../../common/auth/unverified-email-token';
 /** `SDK_EMAIL_VERIFY_ENFORCE=on` makes SDK sign-up, sign-in and refresh refuse unconfirmed addresses (#580); off = log only. */
 export const SDK_EMAIL_VERIFY_ENFORCE_ENV = 'SDK_EMAIL_VERIFY_ENFORCE';
+import { subjectLine } from '../email/html-to-text';
 import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
@@ -2288,7 +2289,7 @@ export class ProjectSdkAuthService {
       '{{.NewEmail}}': extraVars.new_email || '',
     };
 
-    const resolvedSubject = this.applyVars(customSubject || DEFAULT_SUBJECTS[type], vars);
+    const resolvedSubject = subjectLine(this.applyVars(customSubject || DEFAULT_SUBJECTS[type], vars));
     const resolvedBody = customBody
       ? this.applyVars(customBody, vars, true)
       : extraVars.default_html

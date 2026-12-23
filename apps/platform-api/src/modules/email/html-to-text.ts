@@ -75,3 +75,8 @@ export function escapeHtml(value: unknown): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+/** A subject is plain text on one line: a line break in a name must not start another mail header. */
+export function subjectLine(subject: string): string {
+  return subject.replace(/[\r\n]+/g, ' ');
+}

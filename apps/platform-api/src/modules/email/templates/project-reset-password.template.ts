@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 interface ProjectResetPasswordData {
   email: string;
@@ -14,8 +15,8 @@ export function projectResetPasswordTemplate(data: ProjectResetPasswordData): st
         </div>
         <h1 class="greeting">Reset your password</h1>
         <p class="text">
-          We received a password reset request for your <strong>${data.projectName}</strong> account
-          (<span style="color: #2563eb;">${data.email}</span>).
+          We received a password reset request for your <strong>${escapeHtml(data.projectName)}</strong> account
+          (<span style="color: #2563eb;">${escapeHtml(data.email)}</span>).
         </p>
 
         <div class="info-card" style="text-align: center;">

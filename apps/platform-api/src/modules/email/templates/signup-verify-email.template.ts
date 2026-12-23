@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 interface SignupVerifyEmailData {
   email: string;
@@ -7,7 +8,7 @@ interface SignupVerifyEmailData {
 }
 
 export function signupVerifyEmailTemplate(data: SignupVerifyEmailData): string {
-  const greeting = data.firstName ? `Hi ${data.firstName},` : 'Hi there,';
+  const greeting = data.firstName ? `Hi ${escapeHtml(data.firstName)},` : 'Hi there,';
 
   const content = `
       <div class="body">

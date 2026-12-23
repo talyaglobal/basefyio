@@ -36,7 +36,7 @@ import { accountFrozenTemplate, paymentFailedTemplate } from './templates/billin
 import { hoursText, projectPurgeWarningTemplate } from './templates/project-trash.template';
 import { socialAccountResetTemplate } from './templates/social-account-reset.template';
 import { accountExportCodeTemplate, accountExportReadyTemplate } from './templates/account-export.template';
-import { escapeHtml, htmlToText } from './html-to-text';
+import { escapeHtml, htmlToText, subjectLine } from './html-to-text';
 import {
   jobApplicationNotificationTemplate,
   jobApplicationReceivedTemplate,
@@ -685,6 +685,8 @@ export class EmailService implements OnModuleInit {
     /** What the log lines show instead of the recipient (an applicant's address stays out of the logs). */
     logTo?: string;
   }) {
+    // Every mail passes here: names in a subject can hold a line break, which would start a new header.
+    params = { ...params, subject: subjectLine(params.subject) };
     if (this.relay && this.relayRouter && (await this.relayRouter.shouldRelay(params.to))) {
       const sent = await this.sendRelay(params);
       if (sent) return sent;
