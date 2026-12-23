@@ -66,7 +66,8 @@ export async function ClosingBand({ onApex = true, className }: ClosingBandProps
                 {t("docs")}
               </Button>
             </div>
-            <CommandPill command={INSTALL_COMMAND} tone="stage" />
+            {/* Below 390px the command is wider than the pill at the code size. */}
+            <CommandPill command={INSTALL_COMMAND} tone="stage" className="max-[389px]:[&_code]:text-body-sm" />
           </div>
         </div>
       </Stage>
