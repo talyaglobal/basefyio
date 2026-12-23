@@ -408,4 +408,56 @@ describe('PUT /user (GoTrue)', () => {
     expect(svc.keycloak.updateRealmUserEmail).toHaveBeenCalledWith('r', 'u-ada', 'new@example.com');
     expect(svc.keycloak.logoutAllUserSessions).toHaveBeenCalledWith('r', 'u-ada');
   });
+
+  describe('the mailed code of an address change', () => {
+    function withStore() {
+      const { svc } = buildCompat();
+      const store = new Map<string, string>();
+      const hits = new Map<string, number>();
+      svc.redis = {
+        set: async (k: string, v: string) => void store.set(k, v),
+        get: async (k: string) => store.get(k) ?? null,
+        getdel: async (k: string) => { const v = store.get(k) ?? null; store.delete(k); return v; },
+        del: async (k: string) => void store.delete(k),
+        hit: async (k: string) => { hits.set(k, (hits.get(k) ?? 0) + 1); return hits.get(k); },
+      };
+      svc.sdkAuth.redis = svc.redis;
+      svc.sdkAuth.getPublicApiBase = () => 'https://api.example.test';
+      delete svc.issueLink;
+      svc.applyLink = jest.fn(async () => undefined);
+      svc.mintSession = jest.fn(async () => ({}));
+      svc.sessionFromTokens = jest.fn(async () => ({ access_token: 'a' }));
+      const code = () => svc.sendLinkMail.mock.calls.at(-1)![1].email_otp as string;
+      return { svc, store, code };
+    }
+
+    it.each(['new@example.com', 'ada@example.com'])('is accepted with %s, once', async (address) => {
+      const { svc, store, code } = withStore();
+      await svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' });
+      expect(svc.sendLinkMail.mock.calls[0][3]).toBe('new@example.com');
+      const body = { type: 'email_change', email: address, token: code() };
+      await expect(svc.verify('p1', body)).resolves.toEqual({ access_token: 'a' });
+      expect(svc.applyLink.mock.calls[0][1]).toMatchObject({ userId: 'u-ada', newEmail: 'new@example.com' });
+      expect([...store.keys()]).toEqual([]);
+      await expect(svc.verify('p1', body)).rejects.toMatchObject({ code: 'otp_expired' });
+    });
+
+    it('is no sign-in code for the new address', async () => {
+      const { svc, code } = withStore();
+      await svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' });
+      await expect(svc.verify('p1', { type: 'email', email: 'new@example.com', token: code() })).rejects.toMatchObject({ code: 'otp_expired' });
+    });
+
+    it('is not mailed to one address without end', async () => {
+      const { svc } = withStore();
+      await svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' });
+      await svc.resend('p1', { type: 'email_change', email: 'ada@example.com' });
+      await svc.resend('p1', { type: 'email_change', email: 'ada@example.com' });
+      await expect(svc.resend('p1', { type: 'email_change', email: 'ada@example.com' })).rejects.toMatchObject({ code: 'over_email_send_rate_limit' });
+      await expect(svc.updateUser('p1', 'u-ada', { email: 'new@example.com' }, undefined, { sub: 'u-ada' })).rejects.toMatchObject({
+        code: 'over_email_send_rate_limit',
+      });
+      expect(svc.sendLinkMail).toHaveBeenCalledTimes(3);
+    });
+  });
 });

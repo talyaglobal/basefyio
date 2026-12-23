@@ -85,6 +85,8 @@ interface StoredLink {
   newEmail?: string;
   otp: string;
   eotpKey: string;
+  /** The code of an address change under the new address, where it was mailed. */
+  eotpNewKey?: string;
   createdAt: number;
 }
 
@@ -469,6 +471,7 @@ export class SupabaseAuthCompatService {
       const wanted = wantedEmail;
       const taken = await this.keycloak.findUserInRealm(realm, wanted);
       if (taken) throw new GoTrueError(422, 'email_exists', 'A user with this email address has already been registered');
+      await this.assertMailLimit('verify_resend', projectId, wanted, undefined);
       newEmail = wanted;
       const link = await this.issueLink(project, {
         type: 'email_change',
@@ -756,6 +759,8 @@ export class SupabaseAuthCompatService {
       if (!stored) return;
       const link = JSON.parse(stored) as StoredLink;
       if (!link.newEmail) return;
+      // Counted on the address the mail goes to, so nobody can have it sent there without end.
+      await this.assertMailLimit('verify_resend', projectId, link.newEmail, clientIp);
       // The stored token stays valid; only the mail goes out again.
       const fresh = await this.issueLink(project, {
         type: 'email_change', userId: link.userId, email, redirectTo: link.redirectTo, newEmail: link.newEmail,
@@ -781,6 +786,7 @@ export class SupabaseAuthCompatService {
     const raw = randomBytes(32).toString('hex');
     const otp = String(randomInt(100000, 999999));
     const eotpKey = this.eotpKey(project.id, input.type, input.email);
+    const eotpNewKey = input.type === 'email_change' && input.newEmail ? this.eotpKey(project.id, 'email_change_new', input.newEmail) : undefined;
     const tokenKey = this.tokKey(project.id, raw);
     const ttl = LINK_TTL[input.type];
     const entry: StoredLink = {
@@ -793,10 +799,12 @@ export class SupabaseAuthCompatService {
       newEmail: input.newEmail,
       otp,
       eotpKey,
+      eotpNewKey,
       createdAt: Date.now(),
     };
     await this.redis.set(tokenKey, JSON.stringify(entry), ttl);
     await this.redis.set(eotpKey, JSON.stringify({ otp, tokenKey }), ttl);
+    if (eotpNewKey) await this.redis.set(eotpNewKey, JSON.stringify({ otp, tokenKey }), ttl);
     const apiBase = this.sdkAuth.getPublicApiBase();
     const params = new URLSearchParams({
       token: raw,
@@ -863,11 +871,16 @@ export class SupabaseAuthCompatService {
     const stored = await this.redis.getdel(this.tokKey(project.id, rawToken));
     if (!stored) throw new GoTrueError(403, 'otp_expired', 'Email link is invalid or has expired');
     const link = JSON.parse(stored) as StoredLink;
-    await this.redis.del(link.eotpKey).catch(() => undefined);
+    await this.forgetCodes(link);
     if (!linkTypeMatches(requestedType, link.type)) {
       throw new GoTrueError(403, 'otp_expired', 'Email link is invalid or has expired');
     }
     return link;
+  }
+
+  /** The mailed codes of a redeemed link stop working with it. */
+  private async forgetCodes(link: StoredLink): Promise<void> {
+    for (const key of [link.eotpKey, link.eotpNewKey]) if (key) await this.redis.del(key).catch(() => undefined);
   }
 
   /** A link redeemed by the six-digit code mailed with it, with a per-address attempt limit. */
@@ -881,16 +894,22 @@ export class SupabaseAuthCompatService {
     if (attempts > OTP_ATTEMPT_LIMIT) {
       throw new GoTrueError(429, 'over_request_rate_limit', 'Too many attempts, request a new code');
     }
-    for (const type of storedTypes) {
-      const pointer = await this.redis.get(this.eotpKey(project.id, type, email));
+    // The code of an address change is mailed to the new address, so apps verify it with that one; the old works too.
+    const keys = storedTypes.flatMap((t) => [
+      this.eotpKey(project.id, t, email),
+      ...(t === 'email_change' ? [this.eotpKey(project.id, 'email_change_new', email)] : []),
+    ]);
+    for (const key of keys) {
+      const pointer = await this.redis.get(key);
       if (!pointer) continue;
       const { otp: expected, tokenKey } = JSON.parse(pointer) as { otp: string; tokenKey: string };
       if (expected !== String(otp).trim()) continue;
       const stored = await this.redis.getdel(tokenKey);
       if (!stored) continue;
-      await this.redis.del(this.eotpKey(project.id, type, email)).catch(() => undefined);
+      const link = JSON.parse(stored) as StoredLink;
+      await this.forgetCodes(link);
       await this.redis.del(attemptsKey).catch(() => undefined);
-      return JSON.parse(stored) as StoredLink;
+      return link;
     }
     throw new GoTrueError(403, 'otp_expired', 'Token has expired or is invalid');
   }
