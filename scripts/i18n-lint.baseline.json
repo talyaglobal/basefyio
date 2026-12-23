@@ -211,7 +211,6 @@
     "apps/admin-ui/components/ui/skeleton.tsx": 1,
     "apps/admin-ui/components/ui/stat-tile.tsx": 1,
     "apps/admin-ui/components/usage-meter.tsx": 7,
-    "apps/admin-ui/components/version-skew-guard.tsx": 3,
     "apps/admin-ui/lib/agent-sql.ts": 6,
     "apps/admin-ui/lib/api.ts": 2,
     "apps/admin-ui/lib/appwrite-migration.ts": 14,

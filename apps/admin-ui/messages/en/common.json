@@ -5,6 +5,11 @@
     "socialDescription": "Backend platform with database management, authentication, storage, real-time APIs, and team collaboration."
   },
   "notifications": "Notifications",
+  "newVersion": {
+    "message": "A new version is available.",
+    "reload": "Reload",
+    "dismiss": "Dismiss"
+  },
   "language": {
     "label": "Language",
     "current": "Language: {name}",
