@@ -224,6 +224,7 @@ import type {
   ScheduleInput,
 } from './functions';
 import { logsQuery } from './functions';
+import type { LocaleCode } from '@basefyio/i18n';
 import { announceSessionEnded, sessionEndedError } from './session-ended';
 
 /** Parse JSON body regardless of Content-Type casing (some proxies send Application/JSON). */
@@ -880,7 +881,8 @@ export const api = {
     publicConfig() {
       return request<{ turnstileSiteKey: string | null }>('/auth/config');
     },
-    signup(data: { email: string; password: string; firstName?: string; lastName?: string; planName?: string; acceptedTerms: true; marketingConsent?: boolean; turnstileToken?: string }) {
+    /** `locale`: the page's language, only when the page has more than one; an API from before the field refuses it. */
+    signup(data: { email: string; password: string; firstName?: string; lastName?: string; planName?: string; acceptedTerms: true; marketingConsent?: boolean; turnstileToken?: string; locale?: LocaleCode }) {
       return request<{ message: string }>('/auth/signup', {
         method: 'POST',
         body: JSON.stringify(data),

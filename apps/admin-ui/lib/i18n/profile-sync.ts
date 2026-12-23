@@ -67,3 +67,32 @@ export function takePendingLocale(): string | undefined {
   clearPendingLocale();
   return value ?? undefined;
 }
+
+/**
+ * The language of the sign-up page as the account's first language, so that the first mails match the page.
+ * Undefined while the page has only English: that is no preference, and an API without the field is then
+ * never sent it.
+ */
+export function signupLocale(shown: string, enabled: readonly string[]): LocaleCode | undefined {
+  return enabled.length > 1 && isLocale(shown) ? shown : undefined;
+}
+
+/** sessionStorage key: from the return of a Google or GitHub sign-up to the first load of the new account's profile. */
+export const SIGNUP_LOCALE_KEY = 'bf_signup_locale';
+
+export function rememberSignupLocale(code: LocaleCode | undefined): void {
+  if (!code) return;
+  try {
+    sessionStorage.setItem(SIGNUP_LOCALE_KEY, code);
+  } catch {}
+}
+
+/** Reads it and clears it. Only for an account that has no language saved: signing up again never changes one. */
+export function takeSignupLocale(profileLocale: string | null | undefined): LocaleCode | undefined {
+  let value: string | null = null;
+  try {
+    value = sessionStorage.getItem(SIGNUP_LOCALE_KEY);
+    sessionStorage.removeItem(SIGNUP_LOCALE_KEY);
+  } catch {}
+  return profileLocale === null && isLocale(value) ? value : undefined;
+}

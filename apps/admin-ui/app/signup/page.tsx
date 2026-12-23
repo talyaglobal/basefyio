@@ -1,15 +1,17 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense } from 'react';
+import { useContext, useState, useEffect, useRef, Suspense } from 'react';
 import { AuthShell } from '@/components/auth-shell';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { EnabledLocalesContext } from '@/components/i18n-provider';
 import { api } from '@/lib/api';
 import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { providerName } from '@/lib/i18n/provider-name';
 import { errorText } from '@/lib/i18n/error-text';
+import { rememberSignupLocale, signupLocale } from '@/lib/i18n/profile-sync';
 import { validatePlatformPassword } from '@/lib/password-policy';
 import { PlanOption } from '@/components/plan-option';
 import type { DisplayPlan } from '@/lib/plan-display';
@@ -63,6 +65,7 @@ function SignupForm() {
   const t = useTranslations('auth.signup');
   const tShared = useTranslations('auth.shared');
   const tErrors = useTranslations('errors');
+  const pageLocale = signupLocale(useLocale(), useContext(EnabledLocalesContext));
   const router = useRouter();
   const searchParams = useSearchParams();
   const [selectedPlan, setSelectedPlan] = useState('free');
@@ -108,6 +111,8 @@ function SignupForm() {
           tokenType: params.get('token_type') || 'Bearer',
         });
         startProactiveRefresh();
+        // This account was not made through our form: the dashboard saves the language with its first profile load.
+        rememberSignupLocale(pageLocale);
         window.history.replaceState(null, '', '/signup');
         toast.success(t('toast.accountCreated'));
         // The plan chosen before the OAuth redirect: open billing on the plans so it can be taken.
@@ -209,7 +214,7 @@ function SignupForm() {
     setLoading(true);
     setFormError(null);
     try {
-      await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, marketingConsent, turnstileToken: turnstileToken ?? undefined });
+      await api.auth.signup({ ...form, planName: selectedPlan, acceptedTerms: true, marketingConsent, turnstileToken: turnstileToken ?? undefined, ...(pageLocale ? { locale: pageLocale } : {}) });
       setStep('otp');
       setResendCooldown(60);
       toast.success(t('toast.codeSent'));
