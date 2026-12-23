@@ -24,6 +24,7 @@ import { DataImportService } from './data-import.service';
 import { StartImportDto } from './dto/start-import.dto';
 import { isImportEncoding, type ImportEncoding } from './lib/text-decoding';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { streamJobEvents } from '../../common/utils/job-event-stream';
 import { sendStream } from '../../common/utils/send-stream';
 
 /** 'auto' unless the caller named a supported character set. */
@@ -149,11 +150,7 @@ export class DataImportController {
     return this.service.getJobStatus(projectId, user.sub, jobId);
   }
 
-  /**
-   * Server-Sent Events stream for live progress. Mirrors the supabase-import
-   * SSE pattern in projects.controller.ts so the admin-ui can reuse the same
-   * EventSource handling code with minor adjustments.
-   */
+  /** Live progress of an import as Server-Sent Events. */
   @Scopes('data:read')
   @Get('jobs/:jobId/events')
   async events(
@@ -164,58 +161,10 @@ export class DataImportController {
   ) {
     // Authorize before opening the stream so a foreign job id is a plain 404.
     await this.service.getJobStatus(projectId, user.sub, jobId);
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
-
-    const send = (event: string, data: unknown) => {
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    };
-    send('connected', { jobId });
-
-    let finished = false;
-    let lastProgressJson = '';
-    let lastState = '';
-
-    const poll = async () => {
-      if (finished) return;
-      try {
-        const status = await this.service.pollJobStatus(projectId, jobId);
-        if (status.state !== lastState) {
-          lastState = status.state;
-          send('state', { state: status.state });
-        }
-        const progressJson = JSON.stringify(status.progress || {});
-        if (progressJson !== lastProgressJson && progressJson !== '{}') {
-          lastProgressJson = progressJson;
-          send('progress', status.progress);
-        }
-        if (status.state === 'completed') {
-          send('completed', status.result || {});
-          finished = true;
-          res.end();
-          return;
-        }
-        if (status.state === 'failed') {
-          send('failed', { error: status.failedReason || 'Import failed' });
-          finished = true;
-          res.end();
-          return;
-        }
-      } catch (err: any) {
-        send('failed', { error: err?.message || 'Stream error' });
-        finished = true;
-        res.end();
-        return;
-      }
-      if (!finished) setTimeout(poll, 500);
-    };
-    poll();
-
-    res.on('close', () => {
-      finished = true;
+    streamJobEvents(res, {
+      jobId,
+      read: () => this.service.pollJobStatus(projectId, jobId),
+      failedFallback: 'Import failed',
     });
   }
 
