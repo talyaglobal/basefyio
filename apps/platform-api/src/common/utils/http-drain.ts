@@ -3,9 +3,15 @@ import type { IncomingMessage, Server, ServerResponse } from 'http';
 /** How long ordinary requests get to finish before the modules under them are closed. */
 export const HTTP_DRAIN_MS = 10_000;
 
+/**
+ * How long a kept-open connection may still bring a request, whose answer then ends it. Closing such a connection
+ * outright can cross with a request already on its way, which the caller sees as a lost connection.
+ */
+export const KEEP_ALIVE_GRACE_MS = 1_500;
+
 export interface HttpDrain {
   /** Stop keeping connections open, then wait until no request is running, at most `maxMs`. Returns how many still run. */
-  drain(maxMs?: number): Promise<number>;
+  drain(maxMs?: number, graceMs?: number): Promise<number>;
 }
 
 /**
@@ -30,14 +36,16 @@ export function httpDrain(server: Server): HttpDrain {
     if (draining) lastAnswer(res);
   });
   return {
-    async drain(maxMs = HTTP_DRAIN_MS) {
+    async drain(maxMs = HTTP_DRAIN_MS, graceMs = KEEP_ALIVE_GRACE_MS) {
       draining = true;
       for (const res of running) lastAnswer(res);
+      const from = Date.now();
+      const tick = () => new Promise((resolve) => setTimeout(resolve, 50));
+      while (Date.now() - from < graceMs) await tick();
+      // What is still open carried no request for that long.
       server.closeIdleConnections?.();
-      const until = Date.now() + maxMs;
-      while (running.size > 0 && Date.now() < until) {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        // A connection whose answer had already begun at the signal turns idle without a `Connection: close`.
+      while (running.size > 0 && Date.now() - from < maxMs) {
+        await tick();
         server.closeIdleConnections?.();
       }
       return running.size;

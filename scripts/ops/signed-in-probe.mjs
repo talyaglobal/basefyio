@@ -51,8 +51,10 @@ while (Date.now() < end) {
   let rc = 0;
   try {
     const r = await ask(`projects/${id}`);
-    await r.arrayBuffer();
+    const body = await r.text();
     code = String(r.status);
+    // Whose answer it was (the ingress, the dashboard server or the API) tells where the request was lost.
+    if (!r.ok) appendFileSync(`${log}.answers`, `${new Date(at).toISOString()} ${code} ${r.headers.get('content-type')} ${body.slice(0, 200).replace(/\s+/g, ' ')}\n`);
   } catch (err) {
     rc = err?.name === 'TimeoutError' ? 28 : 56;
   }
