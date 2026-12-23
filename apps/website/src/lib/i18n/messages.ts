@@ -15,6 +15,30 @@ export function mergeMessages(base: Messages, over: Messages | undefined): Messa
   return out;
 }
 
+/** Freezes a catalog all the way down: it is shared between requests, so a write to it must fail. */
+export function freezeMessages(messages: Messages): Messages {
+  for (const value of Object.values(messages)) if (typeof value === "object") freezeMessages(value);
+  return Object.freeze(messages);
+}
+
+/**
+ * `load`, called once per language while `keep` is true: the catalogs of a build never change. A load
+ * that failed is forgotten, so the next request tries again.
+ */
+export function oncePerLocale(load: (locale: string) => Promise<Messages>, keep: boolean): (locale: string) => Promise<Messages> {
+  if (!keep) return load;
+  const loaded = new Map<string, Promise<Messages>>();
+  return (locale) => {
+    let messages = loaded.get(locale);
+    if (!messages) {
+      messages = load(locale).then(freezeMessages);
+      loaded.set(locale, messages);
+      messages.catch(() => loaded.delete(locale));
+    }
+    return messages;
+  };
+}
+
 /** The English text for a message that could not be shown, or "" when it needs values. Never the key. */
 export function englishFallback(english: Messages, path: string): string {
   let node: string | Messages | undefined = english;
