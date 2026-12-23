@@ -767,7 +767,8 @@ export class TeamIntegrationsService {
         id: p.id,
         name: p.name,
         framework: p.framework || null,
-        url: p.link?.deployHooks?.[0]?.url || null,
+        // The site's address. Never link.deployHooks: whoever has such a URL can start a deployment.
+        url: p.targets?.production?.url ? `https://${p.targets.production.url}` : null,
         updatedAt: p.updatedAt,
       }));
     } catch (err: any) {

@@ -45,6 +45,75 @@ void main() {
       expect(res.count, 42);
     });
 
+    test('two filters on one column are both sent, on reads and on writes',
+        () async {
+      final seen = Seen();
+      final bf = client(seen, (_) async => jsonResponse([]));
+      await bf.from('t').select().gte('id', 1).lt('id', 5).execute();
+      await bf.from('t').delete().gte('id', 1).lt('id', 5).execute();
+      await bf
+          .from('t')
+          .update({'a': 1})
+          .or('a.eq.1,b.eq.2')
+          .or('c.eq.3,d.eq.4')
+          .execute();
+      expect(seen.requests[0].url.queryParametersAll['id'], ['gte.1', 'lt.5']);
+      expect(seen.requests[1].url.queryParametersAll, {
+        'id': ['gte.1', 'lt.5']
+      });
+      expect(seen.requests[2].url.queryParametersAll['or'],
+          ['(a.eq.1,b.eq.2)', '(c.eq.3,d.eq.4)']);
+    });
+
+    test('select after a write names the columns it returns', () async {
+      final seen = Seen();
+      final bf = client(seen, (_) async => jsonResponse([]));
+      await bf
+          .from('t')
+          .insert({'a': 1}, returning: false)
+          .select('id')
+          .execute();
+      await bf.from('t').update({'a': 1}).eq('id', 7).select('id').execute();
+      await bf.from('t').delete().eq('id', 7).select().execute();
+      expect(seen.requests.map((r) => '${r.method} ${r.url.query}'), [
+        'POST select=id',
+        'PATCH select=id&id=eq.7',
+        'DELETE id=eq.7',
+      ]);
+      expect(seen.requests.map((r) => r.headers['Prefer']).toSet(),
+          {'return=representation'});
+    });
+
+    test('a limit on an update or delete is refused before any request',
+        () async {
+      final seen = Seen();
+      final bf = client(seen, (_) async => jsonResponse([]));
+      await expectLater(bf.from('t').delete().eq('a', 1).limit(1).execute(),
+          throwsA(isA<BasefyioException>()));
+      await expectLater(
+          bf.from('t').update({'a': 1}).eq('a', 1).range(0, 1).execute(),
+          throwsA(isA<BasefyioException>()));
+      expect(seen.requests, isEmpty);
+      await bf.from('t').update({'a': 1}).eq('id', 1).single().execute();
+      expect(seen.requests.length, 1);
+    });
+
+    test('a local time is sent with its offset, a UTC one with Z', () {
+      final local = DateTime(2026, 7, 1, 12, 30);
+      final sent = formatValue(local);
+      expect(sent, matches(r'^2026-07-01T12:30:00\.000[+-]\d\d:\d\d$'));
+      expect(DateTime.parse(sent).isAtSameMomentAs(local), isTrue);
+      expect(formatValue(DateTime.utc(2026, 7, 1)), '2026-07-01T00:00:00.000Z');
+    });
+
+    test('an answer without a charset is read as UTF-8', () async {
+      final bf = client(
+          Seen(),
+          (_) async => http.Response.bytes(utf8.encode('[{"a":"é✓"}]'), 200,
+              headers: {'content-type': 'application/json'}));
+      expect((await bf.from('t').execute()).rows.single['a'], 'é✓');
+    });
+
     test('filters render the way the data API reads them', () {
       final seen = Seen();
       final bf = client(seen, (_) async => jsonResponse([]));

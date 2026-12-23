@@ -106,6 +106,52 @@ void main() {
       expect(bf.auth.session, isNull);
     });
 
+    test('a token set over a session is not refreshed back to the old user',
+        () async {
+      final seen = Seen();
+      final bf = client(seen, (req) async {
+        if (req.url.path.endsWith('/signin')) {
+          return jsonResponse(
+              {'accessToken': 'a', 'refreshToken': 'r', 'expiresIn': 0});
+        }
+        return jsonResponse([]);
+      });
+      await bf.auth.signIn('a@b.co', 'pw');
+      bf.auth.setAccessToken('ext');
+      await bf.from('t').execute();
+      expect(seen.last.headers['Authorization'], 'Bearer ext');
+      expect(seen.requests.length, 2);
+      expect(bf.auth.session!.refreshToken, isEmpty);
+    });
+
+    test('requests made during a refresh share it and use the new token',
+        () async {
+      final seen = Seen();
+      final bf = client(seen, (req) async {
+        if (req.url.path.endsWith('/signin')) {
+          return jsonResponse(
+              {'accessToken': 'old', 'refreshToken': 'r', 'expiresIn': 0});
+        }
+        if (req.url.path.endsWith('/refresh')) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return jsonResponse(
+              {'accessToken': 'new', 'refreshToken': 'r2', 'expiresIn': 3600});
+        }
+        return jsonResponse([]);
+      });
+      await bf.auth.signIn('a@b.co', 'pw');
+      await Future.wait([
+        for (var i = 0; i < 3; i++) bf.from('t').execute(),
+      ]);
+      expect(seen.requests.where((r) => r.url.path.endsWith('/refresh')).length,
+          1);
+      expect(
+          seen.requests
+              .where((r) => r.url.path.endsWith('/t'))
+              .map((r) => r.headers['Authorization']),
+          everyElement('Bearer new'));
+    });
+
     test('a token set from outside is never refreshed', () async {
       final seen = Seen();
       final bf = client(seen, (_) async => jsonResponse([]));

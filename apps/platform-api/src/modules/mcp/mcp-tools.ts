@@ -417,10 +417,10 @@ export const MCP_TOOLS: McpToolDefinition[] = [
     title: 'Create a storage bucket',
     scope: 'storage:write',
     description:
-      'Create a bucket in a project. Name: 3-63 letters, digits and hyphens, not starting or ending with a hyphen. Private unless `public` is true (public = every file readable at its URL, without listing).',
+      'Create a bucket in a project. Name: 1-63 letters, digits, hyphens, underscores, dots and spaces, starting and ending with a letter or digit. Private unless `public` is true (public = every file readable at its URL, without listing).',
     input: {
       projectId,
-      name: z.string().min(3).max(63).describe('Bucket name, e.g. "invoices".'),
+      name: z.string().min(1).max(63).describe('Bucket name, e.g. "invoices".'),
       public: z.boolean().optional().describe('Make the files readable by anyone with the URL. Default false.'),
     },
     annotations: { ...WRITE, destructiveHint: false },

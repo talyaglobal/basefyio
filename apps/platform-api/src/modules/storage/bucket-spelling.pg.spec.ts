@@ -1,4 +1,6 @@
 import { Pool } from 'pg';
+// `drop database … with (force)` can still meet a connection that is closing; the API runs with this guard too.
+import '../../common/pg/install-pg-idle-error-guard';
 import { canonicalBucketName } from './bucket-names';
 import { SELECT_BUCKET_IDS_SQL } from './storage-catalog.sql';
 

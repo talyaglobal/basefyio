@@ -8,6 +8,7 @@ import {
   Min,
   Max,
 } from 'class-validator';
+import { BUCKET_NAME_RE } from '../../storage/bucket-names';
 
 /**
  * Register a source object (from the existing MinIO bucket system) as a RAG
@@ -18,8 +19,8 @@ export class RegisterRagDocumentDto {
   /** Logical bucket name within the project (not the physical MinIO name). */
   @IsString()
   @MaxLength(63)
-  @Matches(/^[A-Za-z0-9][A-Za-z0-9-]{1,61}[A-Za-z0-9]$/, {
-    message: 'bucketName must be 3-63 chars, alphanumeric and hyphens',
+  @Matches(BUCKET_NAME_RE, {
+    message: 'bucketName must be 1-63 characters: letters, digits, hyphens, underscores, dots and spaces',
   })
   bucketName!: string;
 

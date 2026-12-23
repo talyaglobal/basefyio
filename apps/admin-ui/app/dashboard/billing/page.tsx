@@ -11,6 +11,8 @@ import { PageHeader } from '@/components/ui/page-header';
 import { loadStripe } from '@stripe/stripe-js/pure';
 import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { toast } from 'sonner';
+import { billingAccountForm, billingIncomplete } from '@/lib/billing-page';
+import { latestRequest } from '@/lib/latest-request';
 import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
 import { FunctionsUsageCard } from '@/components/functions/functions-usage-card';
 import { useDashboard, orgPath } from '../layout';
@@ -494,20 +496,19 @@ function OrganizationBillingPage() {
   const [studentStep, setStudentStep] = useState<'email' | 'code'>('email');
   const [verifyingStudent, setVerifyingStudent] = useState(false);
   const [studentResult, setStudentResult] = useState<{ ok: boolean; message: string } | null>(null);
-  const [accountForm, setAccountForm] = useState({
-    companyName: '',
-    billingEmail: '',
-    taxId: '',
-    phone: '',
-    addressLine1: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    country: '',
-  });
+  const [accountForm, setAccountForm] = useState(() => billingAccountForm(null));
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // An answer for the organization shown before must never appear under this one, and a slow
+  // price preview must never stand beside the button that buys another plan.
+  const shownTeam = useRef(activeTeamId);
+  shownTeam.current = activeTeamId;
+  const [loads] = useState(latestRequest);
+  const [previews] = useState(latestRequest);
 
   const loadData = useCallback(async () => {
-    if (!activeTeamId) return;
+    if (!activeTeamId || shownTeam.current !== activeTeamId) return;
+    const isNewest = loads.next();
     setLoading(true);
     try {
       const results = await Promise.allSettled([
@@ -521,6 +522,9 @@ function OrganizationBillingPage() {
         api.billing.paymentMethods(activeTeamId),
         api.billing.limits(activeTeamId),
       ]);
+
+      if (!isNewest()) return;
+      setLoadFailed(billingIncomplete(results, [0, 1, 5]));
 
       const val = <T,>(r: PromiseSettledResult<T>, fallback: T): T =>
         r.status === 'fulfilled' ? r.value : fallback;
@@ -539,9 +543,9 @@ function OrganizationBillingPage() {
     } catch (err) {
       console.error('Failed to load billing data:', err);
     } finally {
-      setLoading(false);
+      if (isNewest()) setLoading(false);
     }
-  }, [activeTeamId, refreshKey]);
+  }, [activeTeamId, refreshKey, loads]);
 
   useEffect(() => {
     loadData();
@@ -563,7 +567,12 @@ function OrganizationBillingPage() {
   // A failed renewal or upgrade has no invoice row; the server says whether Payfyio can pay it.
   useEffect(() => {
     if (!payfyioEnabled || !activeTeamId) return;
-    api.billing.payfyioDebt(activeTeamId).then(setPayfyioDebt).catch(() => setPayfyioDebt(null));
+    let cancelled = false;
+    api.billing
+      .payfyioDebt(activeTeamId)
+      .then((debt) => !cancelled && setPayfyioDebt(debt))
+      .catch(() => !cancelled && setPayfyioDebt(null));
+    return () => { cancelled = true; };
   }, [payfyioEnabled, activeTeamId, refreshKey]);
 
   // Poll until the webhook has settled the payment; the browser events never mark anything paid.
@@ -574,12 +583,13 @@ function OrganizationBillingPage() {
       setPayfyioVerifying(true);
       let tries = 0;
       const tick = async () => {
+        if (shownTeam.current !== activeTeamId) return;
         tries++;
         let done = false;
         try {
           if (target === 'debt') {
             const d = await api.billing.payfyioDebt(activeTeamId);
-            setPayfyioDebt(d);
+            if (shownTeam.current === activeTeamId) setPayfyioDebt(d);
             done = !d.payable;
           } else {
             const list = await api.billing.invoices(activeTeamId);
@@ -588,6 +598,7 @@ function OrganizationBillingPage() {
         } catch {
           // A transient error is simply the next try.
         }
+        if (shownTeam.current !== activeTeamId) return;
         if (done) {
           setPayfyioVerifying(false);
           toast.success('Payment received');
@@ -687,21 +698,7 @@ function OrganizationBillingPage() {
       });
   }, [searchParams, activeTeamId, featuresLoaded, features.organizations_ui, teams, pathname, router, loadData]);
 
-  useEffect(() => {
-    if (billingAccount) {
-      setAccountForm({
-        companyName: billingAccount.companyName || '',
-        billingEmail: billingAccount.billingEmail || '',
-        taxId: billingAccount.taxId || '',
-        phone: billingAccount.phone || '',
-        addressLine1: billingAccount.addressLine1 || '',
-        city: billingAccount.city || '',
-        state: billingAccount.state || '',
-        postalCode: billingAccount.postalCode || '',
-        country: billingAccount.country || '',
-      });
-    }
-  }, [billingAccount]);
+  useEffect(() => { setAccountForm(billingAccountForm(billingAccount)); }, [billingAccount]);
 
   const success = searchParams.get('success');
   const canceled = searchParams.get('canceled');
@@ -719,6 +716,14 @@ function OrganizationBillingPage() {
     setStudentStep('email');
     setStudentResult(null);
     setEditingAccount(false);
+    setBillingAccount(null);
+    setAccountForm(billingAccountForm(null));
+    setPendingUpgradePlan(null);
+    setShowUpgradeDialog(false);
+    setUpgradeTargetPlan(null);
+    setShowDowngradeDialog(false);
+    setPayfyioDebt(null);
+    setPayfyioVerifying(false);
   }, [activeTeamId]);
 
   const handleRequestStudentOtp = async () => {
@@ -843,12 +848,15 @@ function OrganizationBillingPage() {
     }
     setUpgradeTargetPlan(plan);
     setShowUpgradeDialog(true);
+    const isNewest = previews.next();
+    const stillShown = () => isNewest() && shownTeam.current === activeTeamId;
     setLoadingUpgradePreview(true);
     setUpgradePreview(null);
     try {
       const preview = await api.billing.previewPlanChange(activeTeamId, plan.name);
-      setUpgradePreview(preview);
+      if (stillShown()) setUpgradePreview(preview);
     } catch (err: any) {
+      if (!stillShown()) return;
       setShowUpgradeDialog(false);
       setUpgradeTargetPlan(null);
       if (err.code === 'card_required') {
@@ -859,7 +867,7 @@ function OrganizationBillingPage() {
       }
       toast.error(err.message || 'Failed to load upgrade preview');
     } finally {
-      setLoadingUpgradePreview(false);
+      if (isNewest()) setLoadingUpgradePreview(false);
     }
   };
 
@@ -948,8 +956,10 @@ function OrganizationBillingPage() {
     setSavingAccount(true);
     try {
       const result = await api.billing.updateAccount(activeTeamId, accountForm);
-      setBillingAccount(result);
-      setEditingAccount(false);
+      if (shownTeam.current === activeTeamId) {
+        setBillingAccount(result);
+        setEditingAccount(false);
+      }
       toast.success('Billing details saved');
     } catch (err: any) {
       toast.error(err.message || 'Failed to save billing details');
@@ -1002,6 +1012,13 @@ function OrganizationBillingPage() {
           </p>
         )}
       </div>
+
+      {loadFailed && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text">
+          <span>Part of your billing information could not be loaded, so the plan or card shown here may be incomplete.</span>
+          <Button variant="outline" size="sm" onClick={() => loadData()}>Try again</Button>
+        </div>
+      )}
 
       {/* Alerts */}
       {success && (
@@ -1367,7 +1384,7 @@ function OrganizationBillingPage() {
                 {savingAccount ? 'Saving...' : 'Save Billing Details'}
               </Button>
               {billingAccount && (
-                <Button type="button" variant="outline" onClick={() => setEditingAccount(false)}>
+                <Button type="button" variant="outline" onClick={() => { setAccountForm(billingAccountForm(billingAccount)); setEditingAccount(false); }}>
                   Cancel
                 </Button>
               )}
@@ -1816,6 +1833,7 @@ function OrganizationBillingPage() {
         onOpenChange={(open) => {
           setShowUpgradeDialog(open);
           if (!open) {
+            previews.next();
             setUpgradeTargetPlan(null);
             setUpgradePreview(null);
             setLoadingUpgradePreview(false);

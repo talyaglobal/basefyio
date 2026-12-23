@@ -14,7 +14,7 @@ from .client import BasefyioClient, create_client
 from .query import BasefyioResponse, QueryBuilder
 from .storage import StorageBucketApi, StorageClient
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "AuthClient",

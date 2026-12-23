@@ -27,15 +27,20 @@ import { downloadOnlyHeaders, signedCacheControl, withoutAnonymousListing } from
 import { assertObjectPath, assertWritableObjectPath, splitForDelete } from './object-path';
 import { StorageAccessService } from './storage-access.service';
 import {
+  BUCKET_NAME_RE,
+  BUCKET_NAME_RULE,
+  MAX_PHYSICAL_NAME,
   PLATFORM_BUCKETS as PLATFORM_BUCKET_NAMES,
   classifyBucket,
+  displayBucketName,
   effectivePrefix,
   inOtherNamespace,
   isPlatformBucket,
+  isSameBucketAs,
   physicalBucketName as buildPhysicalName,
-  sameBucketName,
   physicalPrefix,
   platformPrefix,
+  sameBucketName,
 } from './bucket-names';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
@@ -104,6 +109,13 @@ export interface BucketChangeListener {
 
 const UNSUPPORTED_BUCKET_POLICIES =
   'This object store does not support anonymous bucket policies. Keep the bucket private and serve files through signed URLs or the download route.';
+
+/** The storage name is held by this project's own bucket of another name (`user-files` for `user_files`). */
+export class BucketNameInUseException extends ConflictException {
+  constructor(requested: string, current: string) {
+    super(`Bucket "${requested}" cannot be created: its storage name is already used by the bucket "${current}". Choose a different name.`);
+  }
+}
 
 @Injectable()
 export class StorageService {
@@ -307,20 +319,30 @@ export class StorageService {
   async createBucket(projectId: string, userId: string | undefined, name: string, isPublic = false) {
     const project = await this.assertProjectAccess(projectId, userId);
 
-    if (!name || !/^[A-Za-z0-9][A-Za-z0-9-]{1,60}[A-Za-z0-9]$/.test(name)) {
-      throw new BadRequestException(
-        'Bucket name must be 3-63 chars, alphanumeric and hyphens, cannot start/end with hyphen',
-      );
-    }
+    if (typeof name !== 'string' || !BUCKET_NAME_RE.test(name)) throw new BadRequestException(BUCKET_NAME_RULE);
 
     const myPrefix = this.minioProjectPrefix(effectivePrefix(project));
     const minioBucket = this.minioBucketName(effectivePrefix(project), name);
+    if (minioBucket.length > MAX_PHYSICAL_NAME) {
+      throw new BadRequestException(
+        `Bucket name "${name}" is too long for this project: use at most ${MAX_PHYSICAL_NAME - myPrefix.length} characters`,
+      );
+    }
     if (isPlatformBucket(minioBucket, myPrefix, this.caps.bucketPrefix)) {
       throw new ConflictException(`Bucket name "${name}" is reserved. Choose a different name.`);
     }
 
     const exists = await this.client.bucketExists(minioBucket);
-    if (exists) throw new ConflictException(`Bucket "${name}" already exists`);
+    if (exists) {
+      // Only this project's own bucket is named: another project's never shows in an answer.
+      const mine = await this.ownedBucket(project, name).then(() => true, () => false);
+      if (mine) {
+        const row = await this.prisma.storageBucketOwner.findUnique({ where: { physicalName: minioBucket } });
+        const current = displayBucketName(minioBucket, myPrefix, row?.name);
+        if (!isSameBucketAs(name, current, row?.name)) throw new BucketNameInUseException(name, current);
+      }
+      throw new ConflictException(`Bucket "${name}" already exists`);
+    }
 
     // `bf-a-` + `b-x` is the same physical name as `bf-a-b-` + `x`: a name that lies in another
     // project's namespace (an equal or longer matching prefix, any status) is refused, so a new
@@ -435,10 +457,14 @@ export class StorageService {
     const existing = await this.prisma.storageBucketOwner.findUnique({ where: { physicalName } });
     if (existing) {
       if (existing.projectId !== projectId) throw taken();
+      // The bucket is gone (createBucket checked): the new one brings its own name.
+      if (existing.name !== name) {
+        await this.prisma.storageBucketOwner.updateMany({ where: { physicalName, projectId }, data: { name } });
+      }
       return false;
     }
     try {
-      await this.prisma.storageBucketOwner.create({ data: { physicalName, projectId } });
+      await this.prisma.storageBucketOwner.create({ data: { physicalName, projectId, name } });
       return true;
     } catch (err: any) {
       if (err?.code === 'P2002') throw taken();
@@ -519,9 +545,10 @@ export class StorageService {
     if (!mine.length) return [];
     const rows = await this.prisma.storageBucketOwner.findMany({
       where: { physicalName: { in: mine.map((b) => b.name) } },
-      select: { physicalName: true, projectId: true },
+      select: { physicalName: true, projectId: true, name: true },
     });
     const recorded = new Map(rows.map((r) => [r.physicalName, r.projectId]));
+    const names = new Map(rows.map((r) => [r.physicalName, r.name]));
     const everyProject = mine.some((b) => !recorded.has(b.name)) ? await this.allProjectPrefixes() : [];
     const out: Array<{ physical: string; name: string; creationDate: Date }> = [];
     const backfill: string[] = [];
@@ -535,7 +562,7 @@ export class StorageService {
       });
       if (v.kind !== 'owned') continue;
       if (v.record) backfill.push(b.name);
-      out.push({ physical: b.name, name: b.name.substring(prefix.length), creationDate: b.creationDate });
+      out.push({ physical: b.name, name: displayBucketName(b.name, prefix, names.get(b.name)), creationDate: b.creationDate });
     }
     await this.backfillOwners(backfill, project.id);
     return out;

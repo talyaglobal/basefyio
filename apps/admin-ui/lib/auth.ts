@@ -294,6 +294,7 @@ export function isAuthenticated(): boolean {
         sameSite: 'lax',
         path: '/',
         domain: rootDomain,
+        ...(window.location.protocol === 'https:' ? { secure: true } : {}),
       });
     }
   }
@@ -314,6 +315,9 @@ export function getTokenExpiry(): number | null {
   }
 }
 
+/** An access token is renewed this long before it ends. */
+const REFRESH_AHEAD_MS = 180_000;
+
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function startProactiveRefresh() {
@@ -324,7 +328,7 @@ export function startProactiveRefresh() {
     if (!expiry) return;
 
     // Refresh well before expiry to avoid 401 bursts and surprise logouts on slow networks
-    const delay = Math.max(expiry - Date.now() - 180_000, 5_000);
+    const delay = Math.max(expiry - Date.now() - REFRESH_AHEAD_MS, 5_000);
 
     refreshTimer = setTimeout(async () => {
       await doRefresh();
@@ -364,8 +368,9 @@ function onVisibilityChange() {
   if (document.visibilityState !== 'visible') return;
   const expiry = getTokenExpiry();
   if (!expiry) return;
-  // If token expires within 5 minutes, refresh immediately
-  if (expiry - Date.now() < 300_000 && hasSession()) {
+  // The timer may have slept with the tab. A token that is not due yet is left alone: every switch
+  // to the tab used to ask for a new one.
+  if (expiry - Date.now() < REFRESH_AHEAD_MS && hasSession()) {
     void refreshSession();
   }
 }

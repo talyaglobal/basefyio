@@ -171,6 +171,16 @@ def test_auto_refresh_can_be_disabled(recorder):
     assert recorder.last.headers["authorization"] == "Bearer tok-1"
 
 
+def test_set_access_token_replaces_the_session(client, recorder):
+    recorder.queue(json_body={**TOKENS, "expiresIn": 0})
+    client.auth.sign_in("a@example.com", "pw")
+    client.auth.set_access_token("external-token")
+    client.from_("t").select().execute()
+    assert recorder.last.headers["authorization"] == "Bearer external-token"
+    assert len(recorder.requests) == 2  # the old user's token is not refreshed
+    assert client.auth.get_session().refresh_token == ""
+
+
 def test_set_access_token_attaches_bearer_without_sign_in(client, recorder):
     client.auth.set_access_token("external-token")
     client.from_("t").select().execute()

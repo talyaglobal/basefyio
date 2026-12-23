@@ -2929,6 +2929,8 @@ model ProjectS3Key {
 model StorageBucketOwner {
   physicalName String   @id @map("physical_name")
   projectId    String   @map("project_id")
+  /// The name the bucket was created with; null = read it from the physical name (buckets made before the column).
+  name         String?
   createdAt    DateTime @default(now()) @map("created_at")
 
   @@index([projectId])

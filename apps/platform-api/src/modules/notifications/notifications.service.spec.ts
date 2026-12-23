@@ -42,3 +42,28 @@ describe('NotificationsService.markRead', () => {
 it('list refuses a cursor that is no date', async () => {
   await expect(new NotificationsService(fakePrisma() as any).list('alice', 50, 'yesterday-ish')).rejects.toThrow('ISO date');
 });
+
+it('paging shows every notification once, also those written in the same moment', async () => {
+  const at = (n: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, n));
+  // Five in one moment, where the first page ends in the middle of them.
+  const rows = [at(9), at(5), at(5), at(5), at(5), at(5), at(1)].map((createdAt, i) => ({ id: `n${i}`, userId: 'alice', createdAt, readAt: null }));
+  const findMany = async ({ where, take }: any) =>
+    rows
+      .filter((r) => {
+        const c = where.createdAt;
+        const inTime = !c || (c instanceof Date ? r.createdAt.getTime() === c.getTime() : r.createdAt < c.lt);
+        return inTime && (!where.id || r.id < where.id.lt);
+      })
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1))
+      .slice(0, take);
+  const svc = new NotificationsService({ notification: { findMany, count: async () => 7 } } as any);
+  const seen: string[] = [];
+  let before: string | undefined;
+  for (let i = 0; i < 10; i++) {
+    const page = await svc.list('alice', 3, before);
+    seen.push(...page.items.map((n) => n.id));
+    if (!page.nextBefore) break;
+    before = page.nextBefore.toISOString();
+  }
+  expect([...seen].sort()).toEqual(rows.map((r) => r.id).sort());
+});

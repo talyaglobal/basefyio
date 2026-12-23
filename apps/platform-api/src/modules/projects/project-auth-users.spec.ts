@@ -54,6 +54,13 @@ describe('authUserRow (#328)', () => {
     expect(JSON.parse(r.raw_app_meta_data as string)).toEqual({ provider: 'email', providers: ['email'] });
   });
 
+  it('a ban with an end shows its end, also only while the user is disabled', () => {
+    const until = new Date(now.getTime() + 3_600_000).toISOString();
+    const user = { id: ID, email: 'x@y.z', attributes: { banned_until: [until] } };
+    expect(row(authUserRow({ ...user, enabled: false }, now)).banned_until).toBe(until);
+    expect(row(authUserRow({ ...user, enabled: true }, now)).banned_until).toBeNull();
+  });
+
   it('unverified, disabled and anonymous users', () => {
     const r = row(authUserRow({ id: ID, email: 'x@y.z', enabled: false, emailVerified: false }, now));
     expect(r.email_confirmed_at).toBeNull();

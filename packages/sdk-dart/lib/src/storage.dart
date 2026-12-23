@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'http.dart';
 
@@ -52,9 +53,9 @@ class BucketApi {
       {String contentType = 'application/octet-stream'}) async {
     final filename =
         path.split('/').last.isEmpty ? 'file' : path.split('/').last;
-    const boundary = 'basefyio-boundary-6f4a1c';
+    final boundary = _newBoundary();
     final head = utf8.encode('--$boundary\r\n'
-        'Content-Disposition: form-data; name="file"; filename="${filename.replaceAll('"', '')}"\r\n'
+        'Content-Disposition: form-data; name="file"; filename="${filename.replaceAll(RegExp('["\r\n]'), '')}"\r\n'
         'Content-Type: $contentType\r\n\r\n');
     final tail = utf8.encode('\r\n--$boundary--\r\n');
     final response = await _http.send(
@@ -64,7 +65,7 @@ class BucketApi {
       bodyBytes: [...head, ...data, ...tail],
       contentType: 'multipart/form-data; boundary=$boundary',
     );
-    return (jsonDecode(response.body) as Map).cast();
+    return (jsonDecode(utf8.decode(response.bodyBytes)) as Map).cast();
   }
 
   Future<List<int>> download(String path) async => (await _http
@@ -87,6 +88,12 @@ class BucketApi {
         .json('GET', '$_base/public-url', query: {'path': path}) as Map;
     return data['public'] == true ? data['url'] as String? : null;
   }
+}
+
+/// Different for every upload, so the file's own bytes cannot contain it.
+String _newBoundary() {
+  final random = Random.secure();
+  return 'basefyio-${List.generate(16, (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0')).join()}';
 }
 
 List<Map<String, dynamic>> _list(Object? raw) => raw is List

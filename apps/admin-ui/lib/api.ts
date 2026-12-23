@@ -371,16 +371,7 @@ async function requestOnce<T>(
           clearTimeout(retryTimeout);
         }
         if (retry.ok) return parseOkJsonBody<T>(retry);
-        if (retry.status !== 401) {
-          const body = (await retry.json().catch(() => ({}))) as { message?: string; code?: string };
-          const err = new Error(body.message || `Request failed: ${retry.status}`) as Error & {
-            code?: string;
-            status?: number;
-          };
-          err.code = body.code || body.message;
-          err.status = retry.status;
-          throw err;
-        }
+        if (retry.status !== 401) throw await refusedError(path, retry);
         // A fresh token still answered 401: not a session problem we can fix
         // here, and no reason to log anyone out.
         throw new Error('Unauthorized');
@@ -407,29 +398,32 @@ async function requestOnce<T>(
     throw sessionEndedError();
   }
 
-  if (!res.ok) {
-    const errText = await res.text();
-    let body: { message?: string; code?: string; details?: unknown } = {};
-    if (errText.trim()) {
-      try {
-        body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
-      } catch {
-        body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
-      }
-    }
-    const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {
-      code?: string;
-      status?: number;
-      details?: unknown;
-    };
-    err.details = body.details;
-    err.code = body.code || body.message;
-    err.status = res.status;
-    if (res.status === 402) notifyPlanLimit(path, err.message);
-    throw err;
-  }
+  if (!res.ok) throw await refusedError(path, res);
 
   return parseOkJsonBody<T>(res);
+}
+
+/** The error of a refused request, the same for the first try and the one after a silent refresh. */
+async function refusedError(path: string, res: Response): Promise<Error & { code?: string; status?: number; details?: unknown }> {
+  const errText = await res.text();
+  let body: { message?: string; code?: string; details?: unknown } = {};
+  if (errText.trim()) {
+    try {
+      body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
+    } catch {
+      body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
+    }
+  }
+  const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {
+    code?: string;
+    status?: number;
+    details?: unknown;
+  };
+  err.details = body.details;
+  err.code = body.code || body.message;
+  err.status = res.status;
+  if (res.status === 402) notifyPlanLimit(path, err.message);
+  return err;
 }
 
 /** Plan limit reached (HTTP 402): one toast with a way to the plans, whichever screen made the call. */
@@ -3787,12 +3781,12 @@ export const api = {
       });
     },
     deleteBucket(projectId: string, bucketName: string) {
-      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${bucketName}?force=true`, {
+      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}?force=true`, {
         method: 'DELETE',
       });
     },
     updateBucket(projectId: string, bucketName: string, isPublic: boolean) {
-      return request<{ public: boolean }>(`/projects/${projectId}/storage/buckets/${bucketName}`, {
+      return request<{ public: boolean }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}`, {
         method: 'PATCH',
         body: JSON.stringify({ public: isPublic }),
       });
@@ -3806,7 +3800,7 @@ export const api = {
     },
     listObjects(projectId: string, bucketName: string, prefix = '') {
       const p = prefix ? `?prefix=${encodeURIComponent(prefix)}` : '';
-      return request<StorageObject[]>(`/projects/${projectId}/storage/buckets/${bucketName}/objects${p}`);
+      return request<StorageObject[]>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects${p}`);
     },
     /**
      * One-request upload. With `onProgress` / `signal` it goes over XHR, which
@@ -3821,7 +3815,7 @@ export const api = {
     ) {
       const form = new FormData();
       form.append('file', file);
-      const url = `/api/proxy/projects/${projectId}/storage/buckets/${bucketName}/objects?path=${encodeURIComponent(path)}`;
+      const url = `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects?path=${encodeURIComponent(path)}`;
 
       if (opts?.onProgress || opts?.signal) {
         const send = (token: string | null | undefined) => new Promise<{ status: number; body: any }>((resolve, reject) => {
@@ -3869,17 +3863,17 @@ export const api = {
     },
     downloadUrl(projectId: string, bucketName: string, path: string) {
       return request<{ url: string; expiresIn: number }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/url?path=${encodeURIComponent(path)}`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/url?path=${encodeURIComponent(path)}`,
       );
     },
     deleteObjects(projectId: string, bucketName: string, paths: string[]) {
-      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${bucketName}/objects`, {
+      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects`, {
         method: 'DELETE',
         body: JSON.stringify({ paths }),
       });
     },
     createFolder(projectId: string, bucketName: string, path: string) {
-      return request<{ name: string }>(`/projects/${projectId}/storage/buckets/${bucketName}/folders`, {
+      return request<{ name: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/folders`, {
         method: 'POST',
         body: JSON.stringify({ path }),
       });
@@ -3887,12 +3881,12 @@ export const api = {
     publicUrl(projectId: string, bucketName: string, path = '') {
       const p = path ? `?path=${encodeURIComponent(path)}` : '';
       return request<{ public: boolean; url: string | null }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/public-url${p}`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/public-url${p}`,
       );
     },
     findExisting(projectId: string, bucketName: string, paths: string[]) {
       return request<{ existing: string[] }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/exists`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/exists`,
         { method: 'POST', body: JSON.stringify({ paths }) },
       );
     },
@@ -3905,7 +3899,7 @@ export const api = {
     },
     moveObjects(projectId: string, bucketName: string, sources: string[], destFolder: string) {
       return request<{ moved: number }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/move`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/move`,
         { method: 'POST', body: JSON.stringify({ sources, destFolder }) },
       );
     },

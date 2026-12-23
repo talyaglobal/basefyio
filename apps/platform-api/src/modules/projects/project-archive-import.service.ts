@@ -18,7 +18,7 @@ import { Client } from 'pg';
 import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
-import { StorageService } from '../storage/storage.service';
+import { BucketNameInUseException, StorageService } from '../storage/storage.service';
 import { parseAllowedMimeTypes, parseFileSizeLimit } from '../storage/bucket-limits';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -39,6 +39,7 @@ import { ArchiveTooLargeError, NotAnArchiveError, extractArchive, packDump, save
 import { FILE_DETAILS, restoredFiles } from './backups/archive-storage';
 import { BackupDecryptError } from './backups/backup-crypto';
 import { authUserRestoreWarnings, restoreArchivedUsers } from './backups/restore-auth-users';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
@@ -100,6 +101,7 @@ export class ProjectArchiveImportService {
     private readonly prisma?: PrismaService,
     @Optional() private readonly walLifecycle?: WalLifecycleService,
     @Optional() private readonly authUsers?: ProjectAuthUsersService,
+    @Optional() private readonly bans?: AuthBanExpiryService,
   ) {}
 
   async importArchive(
@@ -463,6 +465,11 @@ export class ProjectArchiveImportService {
 
     const result = await restoreArchivedUsers(users, {
       importUsers: (batch) => this.keycloak.importRealmUsers(realmName, batch),
+      banEndsAt: async (userId, at) => {
+        await this.bans
+          ?.schedule(realmName, userId, at)
+          .catch((err: any) => this.logger.warn(`End of the ban of ${userId} not recorded: ${err?.message ?? err}`));
+      },
     });
     warnings.push(...authUserRestoreWarnings(result));
     // The addresses go to the log, not into the answer.
@@ -507,8 +514,12 @@ export class ProjectArchiveImportService {
       try {
         await this.storage.createBucket(projectId, undefined, bucketName, !!bucket.public);
         created = true;
-      } catch {
-        // Bucket may already exist.
+      } catch (err: any) {
+        // Bucket may already exist; one of another name under the same storage name is not this one.
+        if (err instanceof BucketNameInUseException) {
+          warnings.push(`Storage bucket skipped: ${err.message}`);
+          continue;
+        }
       }
 
       // The name comes from the uploaded archive, and createBucket above is

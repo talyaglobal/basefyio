@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { checkSqlFile, normalizeSqlText } from '@/lib/sql-file';
 import { formatSql } from '@/lib/sql-format';
+import { useTabRuns } from '@/lib/tab-runs';
 import {
   buildSqlAssistPrompt,
   collapseHistory,
@@ -129,13 +130,11 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
   const storageKey = `basefyio_sql_editor_tabs_${projectId}`;
   const [tabs, setTabs] = useState<SqlTab[]>([createTab(1)]);
   const [activeTabId, setActiveTabId] = useState<string>('');
-  const [runningTabId, setRunningTabId] = useState<string | null>(null);
+  const runs = useTabRuns();
   const [copied, setCopied] = useState(false);
   const [renamingTabId, setRenamingTabId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   // #41: cancel, history, saved queries.
-  const runIdRef = useRef<string | null>(null);
-  const [cancelling, setCancelling] = useState(false);
   const [panel, setPanel] = useState<null | 'history' | 'saved'>(null);
   const [history, setHistory] = useState<SqlHistoryEntry[] | null>(null);
   const [saved, setSaved] = useState<SqlSavedQuery[] | null>(null);
@@ -190,7 +189,8 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
   const query = activeTab?.query ?? '';
   const result = activeTab?.result ?? null;
   const error = activeTab?.error ?? null;
-  const running = runningTabId === activeTabId;
+  const running = runs.isRunning(activeTabId);
+  const cancelling = runs.isCancelling(activeTabId);
 
   function escapeMarkdownCell(value: unknown): string {
     const text = value === null || value === undefined ? 'NULL' : typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -313,17 +313,18 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
   async function execute(page = 1, queryOverride?: string) {
     const q = queryOverride ?? query;
     if (!activeTab || !q.trim()) return;
-    setRunningTabId(activeTab.id);
+    const tabId = activeTab.id;
+    const runId = newRunId();
+    if (!runs.start(tabId, runId)) return;
     if (page === 1) {
       updateActiveTab((t) => ({ ...t, error: null, result: null }));
     }
-    const runId = newRunId();
-    runIdRef.current = runId;
     try {
       const data = await api.sql.execute(
         projectId,
         q,
-        separateStatements
+        // Another page of a result is that one query again, never the whole script.
+        separateStatements && page === 1
           ? { separateStatements: true, runId }
           : { page, limit: 100, countTotal: page === 1, runId },
       );
@@ -348,24 +349,22 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
       updateActiveTab((t) => ({ ...t, error: `${where}${err.message}${extra ? `\n${extra}` : ''}` }));
       toast.error(err.message);
     } finally {
-      if (runIdRef.current === runId) runIdRef.current = null;
-      setRunningTabId(null);
-      setCancelling(false);
+      runs.end(tabId);
       if (panel === 'history') void loadHistory();
     }
   }
 
   /** Stop the running query (#41). The run answers "Query cancelled." when it stops. */
   async function cancelRun() {
-    const runId = runIdRef.current;
-    if (!runId || cancelling) return;
-    setCancelling(true);
+    const tabId = activeTabId;
+    const runId = runs.beginCancel(tabId);
+    if (!runId) return;
     try {
       const r = await api.sql.cancel(projectId, runId);
       if (!r.cancelled) toast.message('The query had already finished.');
     } catch (err: any) {
       toast.error(err.message || 'Could not cancel the query');
-      setCancelling(false);
+      runs.cancelFailed(tabId);
     }
   }
 
@@ -833,8 +832,8 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
               <span>{result.duration}ms</span>
               {result.paginated && (
                 <div className="flex items-center gap-1">
-                  <Button type="button" variant="outline" size="sm" disabled={runningTabId === activeTab?.id || (result.page ?? 1) <= 1} title="Runs the query again for the previous page" onClick={() => goToPage((result.page ?? 1) - 1)}>Prev</Button>
-                  <Button type="button" variant="outline" size="sm" disabled={runningTabId === activeTab?.id || ((result.rows?.length ?? 0) < (result.limit ?? 100))} title="Runs the query again for the next page" onClick={() => goToPage((result.page ?? 1) + 1)}>Next</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || (result.page ?? 1) <= 1} title="Runs the query again for the previous page" onClick={() => goToPage((result.page ?? 1) - 1)}>Prev</Button>
+                  <Button type="button" variant="outline" size="sm" disabled={running || ((result.rows?.length ?? 0) < (result.limit ?? 100))} title="Runs the query again for the next page" onClick={() => goToPage((result.page ?? 1) + 1)}>Next</Button>
                 </div>
               )}
             </div>

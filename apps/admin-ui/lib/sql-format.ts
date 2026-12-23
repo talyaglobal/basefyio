@@ -75,6 +75,9 @@ export function tokenizeSql(sql: string): SqlToken[] {
       push('string', quoted(i, "'", false));
     } else if (/[eEbBxXnN]/.test(c) && next === "'" && !(out.length && /[A-Za-z0-9_$]$/.test(out[out.length - 1].text) && out[out.length - 1].kind !== 'ws')) {
       push('string', quoted(i + 1, "'", c === 'e' || c === 'E'));
+    } else if ((c === 'u' || c === 'U') && next === '&' && (sql[i + 2] === "'" || sql[i + 2] === '"')) {
+      // U&'...' and U&"...": one token, the prefix must touch the quote.
+      push(sql[i + 2] === "'" ? 'string' : 'qident', quoted(i + 2, sql[i + 2], false));
     } else if (c === '"') {
       push('qident', quoted(i, '"', false));
     } else if (c === '$' && next !== undefined && /[0-9]/.test(next)) {
@@ -94,7 +97,14 @@ export function tokenizeSql(sql: string): SqlToken[] {
       push('word', j);
     } else if (/[0-9]/.test(c) || (c === '.' && next !== undefined && /[0-9]/.test(next))) {
       let j = i + 1;
-      while (j < n && /[0-9.]/.test(sql[j])) j++;
+      if (c === '0' && /[xXoObB]/.test(next ?? '') && /[0-9A-Fa-f_]/.test(sql[i + 2] ?? '')) {
+        j = i + 2;
+        while (j < n && /[0-9A-Fa-f_]/.test(sql[j])) j++;
+        push('num', j);
+        continue;
+      }
+      // 1_000 is one number (PostgreSQL 16); split in two it would read as 1 AS _000.
+      while (j < n && (/[0-9.]/.test(sql[j]) || (sql[j] === '_' && /[0-9]/.test(sql[j + 1] ?? '')))) j++;
       if (j < n && /[eE]/.test(sql[j]) && /[0-9+-]/.test(sql[j + 1] ?? '')) {
         j += 2;
         while (j < n && /[0-9]/.test(sql[j])) j++;
@@ -152,7 +162,12 @@ function formatStatement(tokens: SqlToken[]): string {
     sig.slice(0, 6).some((t) => lower(t) === 'table') &&
     !sig.some((t) => lower(t) === 'as' && sig.indexOf(t) < sig.findIndex((x) => x.text === '('));
 
-  let out = '';
+  // Pieces, joined once at the end: a script of a megabyte must not be copied for every token.
+  const out: string[] = [];
+  const last = () => out[out.length - 1] ?? '';
+  const dropSpace = () => {
+    while (out.length && /^\s+$/.test(last())) out.pop();
+  };
   let level = 0; // indent level of the current query
   const parens: Paren[] = [];
   let clause = ''; // current clause at this level ('select', 'where', ...)
@@ -163,13 +178,13 @@ function formatStatement(tokens: SqlToken[]): string {
   const indent = (extra = 0) => '  '.repeat(level + extra);
   const newline = (extra = 0) => {
     // Never two breaks in a row: a fresh line only takes the new indent.
-    if (/\n[ \t]*$/.test(out)) out = out.replace(/\n[ \t]*$/, `\n${indent(extra)}`);
-    else out = `${out.replace(/[ \t]+$/, '')}\n${indent(extra)}`;
+    dropSpace();
+    out.push(`\n${indent(extra)}`);
     atLineStart = true;
   };
   /** Drop a trailing space before a token that sits against the previous one, but keep an indent. */
   const trimEnd = () => {
-    if (!atLineStart) out = out.replace(/[ \t]+$/, '');
+    if (!atLineStart) dropSpace();
   };
   const inExpr = () => parens.length > 0 && parens[parens.length - 1].kind === 'expr';
   const emit = (text: string, spaceBefore: boolean) => {
@@ -177,8 +192,8 @@ function formatStatement(tokens: SqlToken[]): string {
       unary = false;
       spaceBefore = false;
     }
-    if (!atLineStart && spaceBefore && out.length && !/(?:[\s([.]|::)$/.test(out)) out += ' ';
-    out += text;
+    if (!atLineStart && spaceBefore && out.length && !/[\s([.]$/.test(last().slice(-1)) && last() !== '::') out.push(' ');
+    out.push(text);
     atLineStart = false;
   };
 
@@ -189,7 +204,7 @@ function formatStatement(tokens: SqlToken[]): string {
     const w = lower(t);
 
     if (t.kind === 'line-comment') {
-      emit(t.text, true);
+      emit(t.text.trimEnd(), true);
       newline(clause === 'select' || clause === 'where' || clause === 'having' ? 1 : 0);
       continue;
     }
@@ -202,7 +217,7 @@ function formatStatement(tokens: SqlToken[]): string {
       const afterDot = prev?.text === '.';
       const text = KEYWORDS.has(w) && !afterDot ? t.text.toUpperCase() : t.text;
       if (afterDot) {
-        out += text;
+        out.push(text);
         atLineStart = false;
         continue;
       }
@@ -286,13 +301,13 @@ function formatStatement(tokens: SqlToken[]): string {
         clause = '';
       }
       trimEnd();
-      out += ')';
+      out.push(')');
       atLineStart = false;
       continue;
     }
     if (t.text === ',') {
       trimEnd();
-      out += ',';
+      out.push(',');
       atLineStart = false;
       const top = parens[parens.length - 1];
       if (top?.kind === 'list') newline();
@@ -301,26 +316,28 @@ function formatStatement(tokens: SqlToken[]): string {
     }
     if (t.text === '.' || t.text === '::') {
       trimEnd();
-      out += t.text;
+      out.push(t.text);
       atLineStart = false;
       continue;
     }
     if (t.text === '[') {
       trimEnd();
-      out += '[';
+      out.push('[');
       atLineStart = false;
       continue;
     }
     if (t.text === ']') {
       trimEnd();
-      out += ']';
+      out.push(']');
       atLineStart = false;
       continue;
     }
+    // 'a' <line break> 'b' is one text; on one line it is a syntax error.
+    if (t.kind === 'string' && prev?.kind === 'string') newline(1);
     // After '.', '::' or '[' the next token sits against it.
     const tight = prev && (prev.text === '.' || prev.text === '::' || prev.text === '[');
     if (tight) {
-      out += t.text;
+      out.push(t.text);
       atLineStart = false;
       continue;
     }
@@ -337,7 +354,7 @@ function formatStatement(tokens: SqlToken[]): string {
     emit(t.text, true);
   }
   // Only the layout's own ends are trimmed: a line inside a literal or a body keeps its spaces.
-  return out.trim();
+  return out.join('').trim();
 }
 
 /**

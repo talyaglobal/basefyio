@@ -112,11 +112,9 @@ class AuthClient:
 
     def set_access_token(self, token: str) -> None:
         """Use an access token obtained elsewhere (for example on a server that
-        received it from a browser). No expiry is known, so it is never refreshed."""
-        if self._session is None:
-            self._session = Session(access_token=token, refresh_token="", expires_at=float("inf"))
-        else:
-            self._session.access_token = token
+        received it from a browser). No expiry is known, so it is never refreshed. It replaces
+        the current session, whose refresh token belongs to another sign-in."""
+        self._session = Session(access_token=token, refresh_token="", expires_at=float("inf"))
 
     # ── internal ───────────────────────────────────────────────────────────
 

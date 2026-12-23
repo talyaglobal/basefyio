@@ -16,7 +16,7 @@ import {
 
 const MODES_TTL_MS = 30_000;
 const STATE_TTL_MS = 30_000;
-const PROJECT_TEAM_TTL_MS = 5 * 60_000;
+const PROJECT_TEAM_TTL_MS = 60_000;
 const CACHE_MAX = 5000;
 /** One structured log line per team and metric per this interval. */
 const LOG_EVERY_MS = 10 * 60_000;

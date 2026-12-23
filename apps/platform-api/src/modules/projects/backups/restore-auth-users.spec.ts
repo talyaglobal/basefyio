@@ -47,6 +47,27 @@ describe('users of a backup', () => {
     expect(r.users.get('b@x.io')).toMatchObject({ id: id(2), enabled: true, emailVerified: true, firstName: 'b', lastName: 'b' });
   });
 
+  it('a ban with an end keeps it, one that is over by now is lifted, one without an end stays', async () => {
+    const r = realm();
+    const banEndsAt = jest.fn().mockResolvedValue(undefined);
+    const end = new Date(Date.now() + 3_600_000).toISOString();
+    const out = await restoreArchivedUsers(
+      [
+        { id: id(1), email: 'timed@x.io', enabled: false, bannedUntil: end },
+        { id: id(2), email: 'over@x.io', enabled: false, bannedUntil: '2020-01-01T00:00:00.000Z' },
+        { id: id(3), email: 'forever@x.io', enabled: false },
+        { id: id(4), email: 'odd@x.io', enabled: false, bannedUntil: { a: 1 } },
+      ],
+      { ...r, banEndsAt },
+    );
+    expect(out).toMatchObject({ restored: 4, disabled: 3 });
+    expect(r.users.get('timed@x.io')).toMatchObject({ enabled: false, attributes: { banned_until: [end] } });
+    expect(r.users.get('over@x.io')!.enabled).toBe(true);
+    expect(r.users.get('forever@x.io')!.enabled).toBe(false);
+    expect(r.users.get('odd@x.io')!.enabled).toBe(false);
+    expect(banEndsAt.mock.calls).toEqual([[id(1), Date.parse(end)]]);
+  });
+
   it('keep the anonymous mark, so they are not taken for ordinary accounts', () => {
     expect(archivedUser({ id: id(1), email: 'n@anonymous.invalid', isAnonymous: true })!.user.attributes!.is_anonymous).toEqual(['true']);
   });

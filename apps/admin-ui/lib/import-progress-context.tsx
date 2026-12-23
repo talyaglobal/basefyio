@@ -1,9 +1,10 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { getAccessToken } from '@/lib/auth';
+import { getAccessToken, hasSession } from '@/lib/auth';
 import { createContext, useContext, useState, useRef, useCallback, useEffect, type ReactNode } from 'react';
-import { api, type EventStreamHandle } from '@/lib/api';
+import { api } from '@/lib/api';
+import { isPublicAuthPath, trackJob } from '@/lib/job-tracker';
 import {
   normalizeImportProgressData,
   type ImportProgressData,
@@ -12,7 +13,7 @@ import {
 import { saveProjectSupabaseImportLog } from './import-log-storage';
 import { toast } from 'sonner';
 
-const STORAGE_KEY = 'basefyio_active_import';
+import { ACTIVE_IMPORT_KEY as STORAGE_KEY } from '@/lib/saved-exports';
 
 export interface ActiveImport {
   jobId: string;
@@ -107,19 +108,11 @@ function getPersistedJob(): {
 }
 
 const STALE_JOB_MS = 12 * 60 * 60 * 1000;
-const PUBLIC_AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth', '/cli-authorize', '/mobile-authorize', '/mobile-callback'];
-
-function isPublicAuthPath(pathname: string | null): boolean {
-  if (!pathname) return false;
-  return PUBLIC_AUTH_PATHS.some((p) => pathname === p || pathname.startsWith(p + '/'));
-}
 
 export function ImportProgressProvider({ children }: { children: ReactNode }) {
   const [activeImport, setActiveImport] = useState<ActiveImport | null>(null);
   const [modalShowingImport, setModalShowingImport] = useState(false);
-  const esRef = useRef<EventStreamHandle | null>(null);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const onCompletedRef = useRef<((data: ImportProgressData) => void) | null>(null);
+  const trackerRef = useRef<{ stop(): void } | null>(null);
   const [onReopenModal, setOnReopenModalState] = useState<(() => void) | null>(null);
   const resumedRef = useRef(false);
   const lastAutoCancelToastJobRef = useRef<string | null>(null);
@@ -134,18 +127,16 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const stopPolling = useCallback(() => {
-    if (pollRef.current) {
-      clearInterval(pollRef.current);
-      pollRef.current = null;
-    }
+  const stopTracker = useCallback(() => {
+    trackerRef.current?.stop();
+    trackerRef.current = null;
   }, []);
 
   const dismiss = useCallback(() => {
     setActiveImport(null);
     clearPersistedJob();
-    stopPolling();
-  }, [stopPolling]);
+    stopTracker();
+  }, [stopTracker]);
 
   const cancelImport = useCallback(async () => {
     const current = activeImportRef.current;
@@ -155,18 +146,14 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       await api.projects.cancelImport(current.jobId);
     } catch {}
 
-    esRef.current?.close();
-    esRef.current = null;
-    stopPolling();
+    stopTracker();
     setActiveImport(null);
     clearPersistedJob();
     setModalShowingImport(false);
-  }, [stopPolling]);
+  }, [stopTracker]);
 
   const activeImportRef = useRef(activeImport);
   activeImportRef.current = activeImport;
-
-  const onCompleteCallbackRef = useRef<(() => void) | null>(null);
 
   const setOnReopenModal = useCallback((fn: (() => void) | null) => {
     setOnReopenModalState(() => fn);
@@ -179,10 +166,9 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       onComplete?: () => void,
       startedAt?: number,
       projectId?: string,
+      resumed = false,
     ) => {
-    esRef.current?.close();
-    stopPolling();
-    onCompleteCallbackRef.current = onComplete || null;
+    stopTracker();
 
     const t0 = startedAt ?? Date.now();
     persistJob(jobId, projectName, t0, projectId);
@@ -222,9 +208,7 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
           };
         });
         clearPersistedJob();
-        stopPolling();
-        onCompletedRef.current?.(progress);
-        onCompleteCallbackRef.current?.();
+        onComplete?.();
       } catch (err) {
         console.error('[import-progress] Error in onCompleted handler:', err);
       }
@@ -243,7 +227,6 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
         };
       });
       clearPersistedJob();
-      stopPolling();
       if (isAutoCancelledFailure(error) && lastAutoCancelToastJobRef.current !== jobId) {
         lastAutoCancelToastJobRef.current = jobId;
         toast.warning('Previous stuck import was auto-cancelled', {
@@ -252,76 +235,37 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    const es = api.projects.streamImportProgress(jobId, {
-      onProgress: (data: ImportJobProgressEvent) => {
+    trackerRef.current = trackJob({
+      openStream: (callbacks) => api.projects.streamImportProgress(jobId, callbacks),
+      readStatus: () => api.projects.getImportJobStatus(jobId),
+      pollMs: 3000,
+      mayPoll: hasSession,
+      failedFallback: 'Import failed',
+      onProgress: (raw) => {
+        const data = raw as Partial<ImportJobProgressEvent>;
+        if (!data.step) return;
+        const { step, detail = '', strategy } = data;
         setActiveImport((prev) => {
           if (!prev || prev.jobId !== jobId) return prev;
           return {
             ...prev,
-            step: data.step,
-            detail: data.detail,
-            percent: data.percent || prev.percent,
-            ...(data.strategy ? { strategy: data.strategy } : {}),
+            step,
+            detail,
+            // The poll can answer with a slightly older reading than the stream.
+            percent: Math.max(data.percent || 0, prev.percent),
+            ...(strategy ? { strategy } : {}),
           };
         });
       },
-      onCompleted: (data: any) => {
-        handleCompleted(data);
-        es.close();
-      },
-      onFailed: (error: string) => {
-        handleFailed(error);
-        es.close();
+      onCompleted: (result, progress) => handleCompleted(result ?? progress),
+      onFailed: handleFailed,
+      onGone: () => {
+        // One picked up again after a reload simply ended meanwhile: nothing to report.
+        if (resumed) dismiss();
+        else handleFailed('This import can no longer be followed. Open the project to see what was imported.');
       },
     });
-
-    esRef.current = es;
-
-    pollRef.current = setInterval(async () => {
-      const current = activeImportRef.current;
-      if (!current || current.status !== 'running' || current.jobId !== jobId) {
-        stopPolling();
-        return;
-      }
-      try {
-        const status = await api.projects.getImportJobStatus(jobId);
-        if (!status) return;
-
-        if (status.state === 'completed') {
-          const resultData = status.result ?? status.progress;
-          handleCompleted(resultData);
-          esRef.current?.close();
-          return;
-        }
-
-        if (status.state === 'failed') {
-          handleFailed(status.failedReason || 'Import failed');
-          esRef.current?.close();
-          return;
-        }
-
-        if (status.progress && typeof status.progress === 'object') {
-          const p = status.progress as any;
-          if (p.step && p.detail) {
-            setActiveImport((prev) => {
-              if (!prev || prev.jobId !== jobId || prev.status !== 'running') return prev;
-              const newPercent = p.percent ?? prev.percent;
-              if (newPercent <= prev.percent && p.detail === prev.detail) return prev;
-              return {
-                ...prev,
-                step: p.step,
-                detail: p.detail,
-                percent: newPercent,
-                ...(p.strategy ? { strategy: p.strategy } : {}),
-              };
-            });
-          }
-        }
-      } catch {
-        // Polling error — SSE may still be working, ignore
-      }
-    }, 3000);
-  }, [isAutoCancelledFailure, stopPolling]);
+  }, [dismiss, isAutoCancelledFailure, stopTracker]);
 
   const pathname = usePathname();
 
@@ -351,6 +295,7 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       undefined,
       saved.startedAt,
       saved.projectId,
+      true,
     );
   }, [startTracking, pathname]);
 

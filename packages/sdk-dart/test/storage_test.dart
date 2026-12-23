@@ -25,6 +25,17 @@ void main() {
       expect(res['path'], 'me/photo.png');
     });
 
+    test('every upload has its own boundary and a clean file name', () async {
+      final seen = Seen();
+      final bf = client(seen, (_) async => jsonResponse({'path': 'x'}));
+      for (var i = 0; i < 2; i++) {
+        await bf.storage.from('b').upload('a\r\nX: "1".txt', [1]);
+      }
+      expect(seen.requests[0].headers['Content-Type'],
+          isNot(seen.requests[1].headers['Content-Type']));
+      expect(seen.last.body, contains('filename="aX: 1.txt"\r\n'));
+    });
+
     test('list, download, remove and signed url call the documented routes',
         () async {
       final seen = Seen();

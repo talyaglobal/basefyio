@@ -19,6 +19,7 @@ import { CronLeaderService } from '../cluster/cron-leader.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
 import { StorageService } from './storage.service';
 import { MINIO_ADMIN, MinioAdmin, MinioAdminError } from './minio-admin.client';
+import { displayBucketName } from './bucket-names';
 import { GrantResult, computeGrantSet, s3KeyPolicy, s3KeyPolicyName } from './s3-key-policy';
 import { ProjectHoldFields, isProjectHeld } from '../../common/project-hold';
 
@@ -175,7 +176,7 @@ export class S3KeysService implements OnModuleInit {
       endpoint: this.endpoint(),
       region: this.region,
       pathStyle: true,
-      buckets: this.refs(project, grant.granted),
+      buckets: await this.refs(project, grant.granted),
       unreachable: grant.unreachable,
       maxKeys: this.maxKeys,
     };
@@ -248,7 +249,7 @@ export class S3KeysService implements OnModuleInit {
       endpoint: this.endpoint(),
       region: this.region,
       pathStyle: true,
-      buckets: this.refs(project, grant.granted),
+      buckets: await this.refs(project, grant.granted),
     };
   }
 
@@ -394,9 +395,19 @@ export class S3KeysService implements OnModuleInit {
 
   // ── Helpers ───────────────────────────────────────────────────────────
 
-  private refs(project: { slug: string; storagePrefix: string | null }, physical: string[]): S3BucketRef[] {
+  private async refs(project: { slug: string; storagePrefix: string | null }, physical: string[]): Promise<S3BucketRef[]> {
     const prefix = this.storage.projectBucketPrefix(project);
-    return physical.map((p) => ({ name: p.startsWith(prefix) ? p.slice(prefix.length) : null, physical: p }));
+    const rows = physical.length
+      ? await this.prisma.storageBucketOwner.findMany({
+          where: { physicalName: { in: physical } },
+          select: { physicalName: true, name: true },
+        })
+      : [];
+    const names = new Map(rows.map((r) => [r.physicalName, r.name]));
+    return physical.map((p) => ({
+      name: p.startsWith(prefix) ? displayBucketName(p, prefix, names.get(p)) : null,
+      physical: p,
+    }));
   }
 
   private view(r: { id: string; name: string; accessKeyId: string; secretLast4: string; createdAt: Date; createdBy: string | null }): S3KeyView {

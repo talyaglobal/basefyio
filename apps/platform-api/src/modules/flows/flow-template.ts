@@ -38,13 +38,20 @@ function asText(v: unknown): string {
 /**
  * Replaces the placeholders of one string. A missing value is the empty string; an object or array is
  * its JSON. With `encode` every value is URL-encoded (used for URLs, so a value cannot change the host,
- * add a path segment or a query parameter).
+ * add a path segment or a query parameter). In the path a value of only dots is refused: `..` survives the
+ * encoding and would call the address one level up.
  */
 export function renderTemplate(text: string, ctx: FlowTemplateContext, opts: { encode?: boolean } = {}): string {
   if (typeof text !== 'string' || !text.includes('{{')) return text;
-  return text.replace(PLACEHOLDER, (_m, path: string) => {
+  const pathEnd = text.search(/[?#]/);
+  return text.replace(PLACEHOLDER, (_m, path: string, offset: number) => {
     const s = asText(lookup(ctx, path));
-    return opts.encode ? encodeURIComponent(s) : s;
+    if (!opts.encode) return s;
+    if (/^\.+$/.test(s) && (pathEnd === -1 || offset < pathEnd)) {
+      throw new Error(`The value of {{${path}}} cannot be used in the URL path`);
+    }
+    // Through a Buffer: half an emoji would make encodeURIComponent throw.
+    return encodeURIComponent(Buffer.from(s, 'utf8').toString('utf8'));
   });
 }
 

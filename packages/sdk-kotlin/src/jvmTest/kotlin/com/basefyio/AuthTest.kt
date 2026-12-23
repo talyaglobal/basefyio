@@ -126,6 +126,20 @@ class AuthTest {
         assertEquals("a", c.auth.session?.accessToken)
     }
 
+    @Test fun aTokenSetOverASessionIsNotRefreshedBackToTheOldUser() = test {
+        val json = mapOf("Content-Type" to "application/json")
+        fake.handler = { req ->
+            if (req.url.encodedPath.endsWith("/signin")) reply(200, json, """{"accessToken":"a","refreshToken":"r","expiresIn":0}""")
+            else reply(200, json, "[]")
+        }
+        val c = fake.client()
+        c.auth.signIn("a@b.co", "pw")
+        c.auth.setAccessToken("ext")
+        c.from("t").execute()
+        assertEquals("Bearer ext", fake.last.header("Authorization"))
+        assertEquals(2, fake.requests.size)
+    }
+
     @Test fun aTokenSetFromOutsideIsNeverRefreshed() = test {
         fake.json("[]")
         val c = fake.client()

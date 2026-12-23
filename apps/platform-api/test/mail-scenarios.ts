@@ -234,7 +234,7 @@ const news = (name: string, count: number, firstName: string | null): Scenario =
     const user = { id: 'u1', email: TO, firstName: data(firstName), locale, createdAt: new Date('2026-01-01'), marketingOptOutAt: null, marketingConsentAt: new Date('2026-01-01') };
     const prisma = {
       user: { count: async () => 0, findMany: async () => [user], findUnique: async () => user, findFirst: async () => user },
-      announcementMailLog: { findMany: async () => [], createMany: async () => ({ count: 1 }) },
+      announcementMailLog: { findMany: async () => [], createMany: async () => ({ count: 1 }), updateMany: async () => ({ count: 1 }), deleteMany: async () => ({ count: 0 }) },
     };
     return new AnnouncementMailService(prisma as any, email, config).run({ now: NOW, changelog: data(CHANGELOG.slice(0, count)) });
   },
