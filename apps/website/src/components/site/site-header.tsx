@@ -8,10 +8,13 @@ import { TypedLogo } from "@/ui/typed-logo";
 import { isBeta } from "@/lib/release-stage";
 import { DesktopNav } from "./desktop-nav";
 import { HeaderFrame } from "./header-frame";
+import { languageOption } from "./language-option";
+import { LanguageSwitcher } from "./language-switcher";
 import { MobileMenu } from "./mobile-menu";
 import { NavLink } from "./nav-link";
 import { SELF_HOST_COMMAND, siteNav, translateNav } from "./nav";
 import { formatDate } from "@/lib/i18n/dates";
+import { getSiteLocale } from "@/lib/i18n/server";
 import { getShellRelease, getShellStatus, isSignedIn } from "./shell-data";
 
 export interface SiteHeaderProps {
@@ -37,12 +40,14 @@ export interface SiteHeaderProps {
  * status summary does not answer, the card turns into the self-hosting command and the dot is left out.
  */
 export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }: SiteHeaderProps) {
-  const [t, navT, desktopT, mobileT, locale] = await Promise.all([
+  const [t, navT, desktopT, mobileT, languageT, locale, { enabled }] = await Promise.all([
     getTranslations("shell"),
     getTranslations("shell.nav"),
     getTranslations("shell.desktopNav"),
     getTranslations("shell.mobileMenu"),
+    getTranslations("language"),
     getLocale(),
+    getSiteLocale(),
   ]);
   const nav = translateNav(siteNav(onApex), navT);
   const [signedIn, release, status] = await Promise.all([isSignedIn(), getShellRelease(nav.changelog), getShellStatus()]);
@@ -54,6 +59,14 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
   const company = navT("groups.company");
   const selfHostHref = nav.developers.run.find((e) => e.glyph === "self-hosting")?.href ?? nav.docs.href;
   const primary = signedIn ? nav.dashboard : nav.start;
+  // Only where there is something to choose between, like the footer's menu.
+  const languages =
+    enabled.length > 1
+      ? { current: languageOption(locale), options: enabled.map(languageOption), label: languageT("label"), menuLabel: languageT("menu") }
+      : null;
+  const divider = (
+    <span aria-hidden="true" className="mx-3 hidden h-5 w-px bg-border lg:block group-data-[fit=tight]/header:mx-1.5 group-data-[fit=compact]/header:hidden" />
+  );
 
   return (
     <HeaderFrame className={wide ? "print:hidden" : undefined}>
@@ -124,7 +137,16 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
           >
             {nav.docs.label}
           </NavLink>
-          <span aria-hidden="true" className="mx-3 hidden h-5 w-px bg-border lg:block group-data-[fit=tight]/header:mx-1.5 group-data-[fit=compact]/header:hidden" />
+          {/* The language button shares the divider's place among the row's children: with one language the
+              tree, and so every generated id after it, is the same as without the button. */}
+          {languages ? (
+            <>
+              <LanguageSwitcher compact {...languages} />
+              {divider}
+            </>
+          ) : (
+            divider
+          )}
           {signedIn ? null : (
             <NavLink
               href={nav.signIn.href}
@@ -158,6 +180,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
               status={status}
               signIn={signedIn ? null : nav.signIn}
               primary={primary}
+              {...(languages ? { languages } : {})}
             />
           </div>
         </div>

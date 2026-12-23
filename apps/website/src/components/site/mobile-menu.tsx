@@ -7,6 +7,7 @@ import { useSitePathname } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
 import { Glyph, GithubMark } from "@/ui/glyph";
 import { Logo } from "@/ui/logo";
+import { LanguageRow, type LanguageSwitcherProps } from "./language-switcher";
 import { HiringBadge, StatusDot } from "./menu-parts";
 import { NavLink } from "./nav-link";
 import type { NavItem } from "./nav";
@@ -34,6 +35,8 @@ export interface MobileMenuProps {
   signIn: NavItem | null;
   /** Start a project, or Dashboard for a signed-in visitor. */
   primary: NavItem;
+  /** Given only when more than one language is switched on: the last row chooses one. */
+  languages?: LanguageSwitcherProps;
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), summary, input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -45,7 +48,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), summary, input, select, text
  * scroll and Tab stays inside the sheet; Escape, the close button, a link and any navigation
  * close it, and focus goes back to the menu button.
  */
-export function MobileMenu({ text, home, sections, extras, careersHref, openRoles = 0, status, signIn, primary }: MobileMenuProps) {
+export function MobileMenu({ text, home, sections, extras, careersHref, openRoles = 0, status, signIn, primary, languages }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const sheetId = useId();
   const buttonId = useId();
@@ -194,6 +197,11 @@ export function MobileMenu({ text, home, sections, extras, careersHref, openRole
                   </li>
                 ),
               )}
+              {languages ? (
+                <li className="border-b border-border">
+                  <LanguageRow {...languages} />
+                </li>
+              ) : null}
             </ul>
 
             {extras.length > 0 ? (

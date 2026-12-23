@@ -1,4 +1,3 @@
-import { getLocale } from "@basefyio/i18n";
 import { getTranslations } from "next-intl/server";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { externalLinkProps } from "@/lib/external-link";
@@ -11,7 +10,8 @@ import { getAppPortalUrl } from "@/lib/site-url";
 import { GithubMark } from "@/ui/glyph";
 import { Logo } from "@/ui/logo";
 import { StatusPill } from "@/ui/status-pill";
-import { LanguageSwitcher, type LanguageOption } from "./language-switcher";
+import { languageOption } from "./language-option";
+import { LanguageSwitcher } from "./language-switcher";
 import { HiringBadge } from "./menu-parts";
 import { GITHUB_URL, siteNav, translateNav } from "./nav";
 import { NavLink } from "./nav-link";
@@ -153,11 +153,7 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
   );
 }
 
-function option(code: string): LanguageOption {
-  return { code, nativeName: getLocale(code)?.nativeName ?? code };
-}
-
 async function LanguageMenu({ locale, enabled }: { locale: string; enabled: string[] }) {
   const t = await getTranslations("language");
-  return <LanguageSwitcher current={option(locale)} options={enabled.map(option)} label={t("label")} menuLabel={t("menu")} />;
+  return <LanguageSwitcher current={languageOption(locale)} options={enabled.map(languageOption)} label={t("label")} menuLabel={t("menu")} />;
 }
