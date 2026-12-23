@@ -1,8 +1,38 @@
 {
+  "meta": {
+    "title": "basefyio — Backend-Plattform",
+    "description": "Backend-Plattform mit eigener Datenbank je Projekt, Authentifizierung, Speicher, Echtzeit-APIs und Zusammenarbeit im Team – in der Cloud oder auf Ihrem eigenen Server.",
+    "socialDescription": "Backend-Plattform mit Datenbankverwaltung, Authentifizierung, Speicher, Echtzeit-APIs und Zusammenarbeit im Team."
+  },
+  "notifications": "Benachrichtigungen",
+  "newVersion": {
+    "message": "Eine neue Version ist verfügbar.",
+    "reload": "Neu laden",
+    "dismiss": "Ausblenden"
+  },
   "language": {
     "label": "Sprache",
     "current": "Sprache: {name}",
     "settingDescription": "Die Sprache der Oberfläche. Sie wird in Ihrem Konto gespeichert und gilt so auf jedem Gerät.",
     "saveFailed": "Die Sprache wurde in diesem Browser geändert, konnte aber nicht in Ihrem Konto gespeichert werden. Wählen Sie sie erneut aus, um es noch einmal zu versuchen."
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "Beta-Version"
+  },
+  "passwordInput": {
+    "show": "Wert anzeigen",
+    "hide": "Wert verbergen"
+  },
+  "planOption": {
+    "launchPrice": "Einführungspreis",
+    "startingAt": "Ab",
+    "regularStartingPrice": "Regulärer Einstiegspreis",
+    "perMonth": "pro Monat",
+    "regularPrice": "Regulärer Preis {price} pro Monat",
+    "needMore": "Brauchen Sie mehr als diese Limits? Der Preis wächst mit Ihrem Bedarf. <link>Bedarfsanalyse anfragen</link>"
+  },
+  "sessions": {
+    "othersNotEnded": "Ihre anderen Geräte konnten nicht abgemeldet werden. Verwenden Sie „Sign out of all devices“ (auf allen Geräten abmelden)."
   }
 }

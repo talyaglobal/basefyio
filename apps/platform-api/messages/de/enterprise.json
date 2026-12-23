@@ -1,0 +1,10 @@
+{
+  "received": {
+    "subject": "Ihre Enterprise-Anfrage ist eingegangen ({reference})",
+    "title": "Anfrage eingegangen",
+    "intro": "Vielen Dank. Wir haben Ihre Anfrage für eine basefyio-Enterprise-Bedarfsanalyse erhalten. Dies ist Ihre Kopie; Sie müssen nicht darauf antworten.",
+    "reference": "Ihre Referenz",
+    "next": "Eine Person aus unserem Team liest Ihre Anfrage und antwortet per E-Mail, mit Fragen zu Ihrem Workload oder mit einem Angebot.",
+    "ignore": "Wenn Sie diese Anfrage nicht gesendet haben, können Sie diese E-Mail ignorieren. Nennen Sie Ihre Referenz, wenn Sie uns schreiben."
+  }
+}

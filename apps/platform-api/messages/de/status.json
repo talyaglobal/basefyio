@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "Status-Updates von basefyio bestätigen",
+    "title": "Status-Updates bestätigen",
+    "intro": "Sie haben auf der basefyio-Statusseite Benachrichtigungen über Störungen angefordert. Bestätigen Sie diese Adresse, um die Meldungen zu erhalten.",
+    "submit": "Abo bestätigen",
+    "ignore": "Wenn Sie das nicht angefordert haben, ignorieren Sie diese E-Mail: Ohne Bestätigung wird nichts gesendet."
+  },
+  "incident": {
+    "opened": {
+      "subject": "[basefyio-Status] Neue Störung: {title}",
+      "title": "Neue Störung: {title}"
+    },
+    "updated": {
+      "subject": "[basefyio-Status] Update: {title}",
+      "title": "Update: {title}"
+    },
+    "resolved": {
+      "subject": "[basefyio-Status] Behoben: {title}",
+      "title": "Behoben: {title}"
+    },
+    "state": {
+      "INVESTIGATING": "Wird untersucht",
+      "IDENTIFIED": "Ursache gefunden",
+      "MONITORING": "Wird beobachtet",
+      "RESOLVED": "Behoben",
+      "MAINTENANCE": "Wartung"
+    },
+    "impact": {
+      "MINOR": "geringe Auswirkung",
+      "MAJOR": "große Auswirkung",
+      "CRITICAL": "kritische Auswirkung"
+    },
+    "started": "Beginn: {start}",
+    "startedResolved": "Beginn: {start} · behoben: {end}",
+    "open": "Statusseite öffnen",
+    "reason": "Sie erhalten diese E-Mail, weil Sie die Statusseite abonniert haben. <link>Abbestellen</link>"
+  }
+}

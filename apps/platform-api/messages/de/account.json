@@ -1,0 +1,90 @@
+{
+  "signupCode": {
+    "subject": "E-Mail für basefyio bestätigen",
+    "title": "E-Mail-Adresse bestätigen",
+    "introNamed": "Hallo {name}, Sie registrieren sich bei <b>basefyio</b>. Bitte geben Sie den folgenden Code ein, um Ihre E-Mail-Adresse zu bestätigen und die Registrierung abzuschließen.",
+    "intro": "Hallo, Sie registrieren sich bei <b>basefyio</b>. Bitte geben Sie den folgenden Code ein, um Ihre E-Mail-Adresse zu bestätigen und die Registrierung abzuschließen.",
+    "code": "Ihr Bestätigungscode",
+    "expiry": "Dieser Code läuft in 10 Minuten ab. Wenn Sie sich nicht bei basefyio registriert haben, können Sie diese E-Mail einfach ignorieren."
+  },
+  "studentCode": {
+    "subject": "Ihr basefyio-Bestätigungscode für Studierende"
+  },
+  "welcome": {
+    "subject": "Willkommen bei basefyio, {name}! 🚀",
+    "title": "Willkommen bei basefyio, {name}!",
+    "intro": "Ihr Konto wurde erstellt. Sie haben jetzt Zugriff auf eine leistungsfähige Open-Source-Backend-Plattform mit Datenbanken, Authentifizierung, Speicher und Echtzeit-APIs.",
+    "details": "Kontodaten",
+    "name": "Name",
+    "email": "E-Mail",
+    "open": "Zum Dashboard →",
+    "next": "Das können Sie als Nächstes tun:",
+    "createProject": {
+      "title": "Erstes Projekt erstellen",
+      "text": "Datenbank, Auth und Speicher in Sekunden einrichten"
+    },
+    "inviteTeam": {
+      "title": "Team einladen",
+      "text": "Arbeiten Sie mit Ihren Teammitgliedern zusammen"
+    },
+    "connectApp": {
+      "title": "App verbinden",
+      "text": "Binden Sie mit unserem SDK jedes beliebige Framework an"
+    }
+  },
+  "signIn": {
+    "subject": "Neue Anmeldung bei Ihrem basefyio-Konto",
+    "title": "Neue Anmeldung erkannt",
+    "intro": "Hallo <b>{name}</b>, wir haben eine neue Anmeldung bei Ihrem basefyio-Konto festgestellt. Wenn Sie das waren, müssen Sie nichts tun.",
+    "details": "Details zur Anmeldung",
+    "time": "Zeit",
+    "ipAddress": "IP-Adresse",
+    "device": "Gerät",
+    "open": "Dashboard öffnen",
+    "notYou": "<b>Nicht Sie?</b> Wenn Sie sich nicht angemeldet haben, ändern Sie bitte sofort Ihr Passwort und wenden Sie sich an unser Support-Team."
+  },
+  "passwordReset": {
+    "subject": "Ihr basefyio-Passwort zurücksetzen",
+    "title": "Passwort zurücksetzen",
+    "intro": "Hallo <b>{name}</b>, wir haben eine Anfrage zum Zurücksetzen Ihres Passworts erhalten. Klicken Sie auf die Schaltfläche unten, um ein neues zu wählen.",
+    "submit": "Passwort zurücksetzen",
+    "important": "Wichtig",
+    "expiry": "Dieser Link läuft in <b>{minutes, plural, one {# Minute} other {# Minuten}}</b> ab. Wenn Sie kein Zurücksetzen des Passworts angefordert haben, können Sie diese E-Mail einfach ignorieren.",
+    "copyLink": "Falls die Schaltfläche nicht funktioniert, kopieren Sie diese URL und fügen Sie sie in Ihren Browser ein:"
+  },
+  "socialReset": {
+    "subject": "So melden Sie sich bei basefyio an",
+    "title": "Ihr Konto meldet sich mit {provider} an",
+    "intro": "Hallo <b>{name}</b>, wir haben eine Anfrage zum Zurücksetzen des Passworts Ihres basefyio-Kontos erhalten. Ihr Konto wurde mit {provider} erstellt und hat kein basefyio-Passwort, daher gibt es nichts zurückzusetzen: Melden Sie sich stattdessen über die Schaltfläche „Weiter mit {provider}“ an.",
+    "submit": "Mit {provider} anmelden",
+    "ignore": "Sie können diese E-Mail einfach ignorieren; an Ihrem Konto wurde nichts geändert."
+  },
+  "exportReady": {
+    "subject": "Ihr basefyio-Datenexport ist fertig",
+    "title": "Ihr Datenexport ist fertig",
+    "intro": "Hallo <b>{name}</b>, die angeforderte Kopie Ihrer basefyio-Kontodaten ist fertig. Melden Sie sich an und laden Sie sie auf Ihrer Seite „Account“ herunter.",
+    "download": "Daten herunterladen",
+    "expiry": "Der Download ist bis <b>{date}</b> verfügbar; danach wird die Datei gelöscht. Projektdaten sind nicht Teil dieses Archivs: Laden Sie diese über den Export des jeweiligen Projekts herunter.",
+    "notYou": "Jemand mit Ihrem Passwort hat eine Kopie Ihrer Kontodaten angefordert. Ändern Sie jetzt Ihr Passwort und wenden Sie sich an den Support."
+  },
+  "exportCode": {
+    "subject": "Code für Ihren basefyio-Datenexport",
+    "title": "Datenexport bestätigen",
+    "intro": "Hallo <b>{name}</b>, geben Sie diesen Code auf Ihrer Seite „Account“ ein, um den Export Ihrer basefyio-Kontodaten zu starten:",
+    "expiry": "Der Code ist 10 Minuten gültig und kann einmal verwendet werden.",
+    "notYou": "Jemand, der in Ihrem Konto angemeldet ist, hat eine Kopie Ihrer Daten angefordert. Wählen Sie auf Ihrer Seite „Account“ die Option „Sign out of all devices“ (auf allen Geräten abmelden) und wenden Sie sich an den Support."
+  },
+  "twoFactor": {
+    "enabled": {
+      "subject": "[basefyio] Zwei-Faktor-Authentifizierung aktiviert",
+      "title": "Zwei-Faktor-Authentifizierung aktiviert",
+      "text": "Zu Ihrem basefyio-Konto wurde eine Authenticator-App hinzugefügt. Bei der Anmeldung wird jetzt ein Code daraus abgefragt."
+    },
+    "disabled": {
+      "subject": "[basefyio] Zwei-Faktor-Authentifizierung deaktiviert",
+      "title": "Zwei-Faktor-Authentifizierung deaktiviert",
+      "text": "Die Authenticator-App wurde von Ihrem basefyio-Konto entfernt. Bei der Anmeldung wird kein Code mehr abgefragt."
+    },
+    "notYou": "Wenn Sie das nicht waren, ändern Sie jetzt Ihr Passwort und wenden Sie sich an den Support."
+  }
+}

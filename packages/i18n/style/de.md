@@ -54,3 +54,19 @@ Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enter
 - AI, coding agent → KI, Coding-Agent
 - e-mail → E-Mail
 - min, h, s → Min., Std., s
+- sign out, sign out of all devices → abmelden, auf allen Geräten abmelden
+- password reset → Passwort zurücksetzen (noun: Zurücksetzen des Passworts)
+- verification code, authenticator code / app → Bestätigungscode, Authenticator-Code / Authenticator-App
+- two-factor authentication → Zwei-Faktor-Authentifizierung
+- invitation → Einladung
+- account → Konto; user → Nutzer
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → AGB (as in the website footer; plural: „die AGB“), Datenschutzerklärung, Datenschutzhinweis (KVKK)
+- shared CLI session → gemeinsame Sitzung; "Action needed:" → "Aktion erforderlich:"; job applicant privacy notice → Datenschutzhinweis für Bewerber
+- unsubscribe → abbestellen (button), "Sie sind abgemeldet" (state); Abmeldelink
+- product news → Produktneuigkeiten
+- egress → Egress; grace (billing) → Kulanzfrist (days), Toleranz (percentage)
+- deactivate, activate, trash, frozen → deaktivieren, aktivieren, Papierkorb, eingefroren
+- reference (request number) → Referenz
+- e-mail greeting → "Hallo {name}," (no name: "Hallo,"); "this e-mail" → "diese E-Mail"
+- button (in e-mail text) → Schaltfläche
+- English dashboard labels stay as on screen, gloss in brackets: Billing (Abrechnung), „Account“, „Sign out of all devices“
