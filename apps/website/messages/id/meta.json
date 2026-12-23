@@ -5,7 +5,7 @@
     "organization": "Platform backend-as-a-service untuk developer: database, autentikasi, penyimpanan, dan REST API yang dibuat otomatis.",
     "webSite": "Database hosted, auth, REST API, SDK, dan CLI untuk membangun backend produksi.",
     "product": "Platform backend dengan database SQL tersendiri per proyek, auth, penyimpanan kompatibel S3, REST API, SDK JavaScript, dan CLI.",
-    "offers": "Tersedia paket gratis dan paket berbayar",
+    "offers": "Tersedia paket Free dan paket berbayar",
     "features": {
       "database": "Database SQL tersendiri per proyek",
       "restApi": "REST API dengan sintaks query yang andal",

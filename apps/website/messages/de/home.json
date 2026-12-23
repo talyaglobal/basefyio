@@ -366,7 +366,7 @@
       },
       "cost": {
         "question": "Was kostet basefyio?",
-        "answer": "basefyio hat einen Free-Tarif für {freePrice} mit {freeProjects, plural, one {# Projekt} other {# Projekten}}, einer Datenbank mit {freeDatabaseGb, number} GB und {freeStorageGb, number} GB Dateispeicher, gezählt je Organisation. Pro kostet {proPrice} pro Monat (Einführungspreis; der reguläre Preis von {proRegularPrice} pro Monat gilt, sobald der Einführungspreis endet) ({proProjects, plural, one {# Projekt} other {# Projekte}}, {proDatabaseGb, number} GB Datenbank, {proStorageGb, number} GB Dateispeicher). Enterprise wird je Organisation bepreist, ab {enterprisePrice} pro Monat (Einführungspreis; regulärer Einstiegspreis {enterpriseRegularPrice} pro Monat); für Limits über den Einstiegslimits gibt es ein Angebot. Nutzung über einen Tarif hinaus wird nie zusätzlich berechnet. Self-Hosting ist unter der AGPL kostenlos."
+        "answer": "Der Free-Tarif kostet {freePrice}. Pro kostet {proPrice} pro Monat (Einführungspreis; der reguläre Preis von {proRegularPrice} pro Monat gilt, sobald der Einführungspreis endet). Enterprise beginnt bei {enterprisePrice} pro Monat (Einführungspreis; regulärer Einstiegspreis {enterpriseRegularPrice} pro Monat). Limits werden je Organisation gezählt, und Nutzung über einen Tarif hinaus wird nie zusätzlich berechnet. Self-Hosting ist kostenlos."
       },
       "migrate": {
         "question": "Kann ich meine bestehende Datenbank zu basefyio migrieren?",
@@ -389,12 +389,12 @@
         "answer": "Nutzen Sie den gehosteten Dienst, den wir für Sie betreiben. Sie können basefyio auch auf Ihren eigenen Servern mit Docker Compose betreiben, mit dem Installer im öffentlichen Repository."
       },
       "quality": {
-        "question": "Wie gut ist basefyio, und was sagen Nutzer?",
+        "question": "Wie gut ist basefyio?",
         "answer": "basefyio ist eine allgemein verfügbare Backend-Plattform. Jedes Projekt erhält eine eigene SQL-Datenbank und Login-Rolle, Anmeldung, Dateispeicher, Echtzeit und eine REST-API, mit JavaScript-SDK und CLI. Der Server ist Open Source (AGPL-3.0-or-later) und die Client-Bibliotheken stehen unter MIT-Lizenz, sodass Sie den Code lesen können."
       },
       "startups": {
         "question": "Welche Datenbanksoftware eignet sich am besten für Start-ups?",
-        "answer": "Für ein Start-up, das eine SQL-Datenbank plus Authentifizierung, Speicher und eine API braucht, spart eine Backend-Plattform wie basefyio oder Supabase am meisten Zeit; Firebase passt zu Dokumentdaten und PocketBase zu sehr kleinen Apps. basefyio passt, wenn Sie für jedes Projekt eine eigene Datenbank und die Möglichkeit wollen, denselben Code auf eigenen Servern zu betreiben."
+        "answer": "Für ein Start-up, das eine SQL-Datenbank plus Authentifizierung, Speicher und eine API braucht, spart eine Backend-Plattform am meisten Zeit, weil diese Teile zusammen fertig eingerichtet sind. basefyio passt, wenn Sie für jedes Projekt eine eigene Datenbank und die Möglichkeit wollen, denselben Code auf eigenen Servern zu betreiben."
       },
       "smallBusiness": {
         "question": "Welche Datenbanksoftware ist für kleine Unternehmen erschwinglich?",

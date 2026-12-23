@@ -366,7 +366,7 @@
       },
       "cost": {
         "question": "basefyioの料金はいくらですか？",
-        "answer": "basefyioには{freePrice}の無料プランがあり、プロジェクト{freeProjects, plural, other {#件}}、{freeDatabaseGb, number} GBのデータベース、{freeStorageGb, number} GBのファイルストレージが含まれます（組織単位で計算）。Proは月額{proPrice}（ローンチ特別価格。ローンチ価格の終了後は通常価格の月額{proRegularPrice}が適用されます）で、プロジェクト{proProjects, plural, other {#件}}、{proDatabaseGb, number} GBのデータベース、{proStorageGb, number} GBのファイルストレージが含まれます。Enterpriseは組織単位の料金で、月額{enterprisePrice}からです（ローンチ特別価格。通常の開始価格は月額{enterpriseRegularPrice}）。開始時点の上限を超える分は個別に見積もります。プランを超えた使用量が請求に加算されることはありません。セルフホストはAGPLのもとで無料です。"
+        "answer": "Freeプランは{freePrice}です。Proは月額{proPrice}です（ローンチ特別価格。ローンチ価格の終了後は通常価格の月額{proRegularPrice}が適用されます）。Enterpriseは月額{enterprisePrice}からです（ローンチ特別価格。通常の開始価格は月額{enterpriseRegularPrice}）。上限は組織単位で計算され、プランを超えた使用量が請求に加算されることはありません。セルフホストは無料です。"
       },
       "migrate": {
         "question": "既存のデータベースをbasefyioに移行できますか？",
@@ -389,12 +389,12 @@
         "answer": "当社が運用するホスティング版のbasefyioを利用できます。公開リポジトリのインストーラーを使い、Docker Composeで自社サーバー上で動かすこともできます。"
       },
       "quality": {
-        "question": "basefyioの品質と、ユーザーの評判は？",
+        "question": "basefyioの品質は？",
         "answer": "basefyioは一般提供中のバックエンドプラットフォームです。すべてのプロジェクトに専用のSQLデータベースとログインロール、ログイン、ファイルストレージ、リアルタイム、REST APIがあり、JavaScript SDKとCLIも提供しています。サーバーはオープンソース（AGPL-3.0-or-later）、クライアントライブラリはMITライセンスなので、コードを読んで確かめられます。"
       },
       "startups": {
         "question": "スタートアップにおすすめのデータベースソフトウェアは？",
-        "answer": "SQLデータベースに加えて認証、ストレージ、APIが必要なスタートアップなら、basefyioやSupabaseのようなバックエンドプラットフォームが最も時間を節約できます。ドキュメント型のデータにはFirebase、ごく小規模なアプリにはPocketBaseが向いています。各プロジェクトを専用データベースにしたい場合や、同じコードを自社サーバーで動かす選択肢がほしい場合は、basefyioが適しています。"
+        "answer": "SQLデータベースに加えて認証、ストレージ、APIが必要なスタートアップなら、これらがまとめてセットアップされているバックエンドプラットフォームが最も時間を節約できます。各プロジェクトを専用データベースにしたい場合や、同じコードを自社サーバーで動かす選択肢がほしい場合は、basefyioが適しています。"
       },
       "smallBusiness": {
         "question": "小規模企業向けの手頃なデータベースソフトウェアは？",

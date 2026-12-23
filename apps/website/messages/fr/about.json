@@ -26,7 +26,7 @@
       "name": "basefyio (site web : basefyio.com)",
       "licenses": "Serveur et tableau de bord sous AGPL-3.0-or-later, SDK et CLI sous MIT",
       "hosting": "Hébergé par basefyio, ou sur vos propres serveurs",
-      "freePlan": "{price}, {projects, plural, one {# projet} many {# projets} other {# projets}}, base de données de {databaseGb, number} GB, {storageGb, number} GB de stockage de fichiers (limites par équipe)",
+      "freePlan": "{price}, {projects, plural, one {# projet} many {# projets} other {# projets}}, base de données de {databaseGb, number} GB, {storageGb, number} GB de stockage de fichiers (limites par organisation)",
       "paidPlans": "Pro à {proPrice} par mois (prix de lancement ; le prix normal de {proRegular} par mois s’applique à la fin du lancement) ; Enterprise à partir de {enterprisePrice} par mois (prix de lancement ; prix de départ normal : {enterpriseRegular} par mois)",
       "status": "Disponible pour tous"
     }

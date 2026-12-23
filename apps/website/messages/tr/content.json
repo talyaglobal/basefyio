@@ -37,7 +37,9 @@
       "title": "Sürüm notları",
       "description": "Tüm basefyio sürümleri ve notları: neler yeni, neler düzeltildi ve güncellemeden önce bilmeniz gerekenler.",
       "releaseNotFound": "Sürüm bulunamadı",
-      "releaseDescription": "{title}, bir basefyio sürümü."
+      "releaseDescription": "{title}, bir basefyio sürümü.",
+      "releaseNotes": "Sürüm notları",
+      "aRelease": "Bir basefyio sürümü."
     },
     "lead": "Tüm sürümler, en yeniden eskiye. Her biri neyin değiştiğini ve bir şey yapmanız gerekip gerekmediğini söyler.",
     "unavailable": "Sürüm listesi şu anda okunamadı. Bir dakika sonra tekrar deneyin.",
@@ -50,7 +52,8 @@
     "otherReleases": "Diğer sürümler",
     "older": "Önceki: {title}",
     "newer": "Sonraki: {title}",
-    "all": "Tüm sürümler"
+    "all": "Tüm sürümler",
+    "notesUnavailable": "Bu sürümün notları şu anda okunamadı. Bir dakika sonra tekrar deneyin."
   },
   "compare": {
     "breadcrumb": "{competitor} karşılaştırması",
@@ -101,7 +104,15 @@
   "useCase": {
     "more": "Diğer kullanım alanları",
     "nextTitle": "Geliştirmeye başlayın",
-    "nextText": "Uygulamanız ({kind}) için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede."
+    "nextText": {
+      "saas-applications": "SaaS uygulamanız için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede.",
+      "mobile-apps": "Mobil uygulamanız için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede.",
+      "ecommerce": "Online mağazanız için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede.",
+      "internal-tools": "Dahili araçlarınız için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede.",
+      "ai-applications": "Yapay zekâ uygulamanız için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede.",
+      "realtime-chat": "Sohbet uygulamanız için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede.",
+      "analytics-dashboards": "Analiz panelleriniz için eksiksiz bir backend: veritabanı, kimlik doğrulama, depolama ve REST API, tek projede."
+    }
   },
   "useCases": {
     "meta": {

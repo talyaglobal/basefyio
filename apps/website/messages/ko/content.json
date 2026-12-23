@@ -37,7 +37,9 @@
       "title": "변경 이력",
       "description": "basefyio의 모든 릴리스와 릴리스 노트: 새로운 기능, 수정 사항, 업데이트 전에 알아야 할 내용.",
       "releaseNotFound": "릴리스를 찾을 수 없음",
-      "releaseDescription": "{title}: basefyio 릴리스입니다."
+      "releaseDescription": "{title}: basefyio 릴리스입니다.",
+      "releaseNotes": "릴리스 노트",
+      "aRelease": "basefyio 릴리스입니다."
     },
     "lead": "모든 릴리스를 최신순으로 정리했습니다. 각 릴리스에는 무엇이 바뀌었는지, 조치가 필요한지가 나와 있습니다.",
     "unavailable": "지금은 릴리스 목록을 읽을 수 없습니다. 잠시 후 다시 시도하세요.",
@@ -50,7 +52,8 @@
     "otherReleases": "다른 릴리스",
     "older": "이전 릴리스: {title}",
     "newer": "다음 릴리스: {title}",
-    "all": "전체 릴리스"
+    "all": "전체 릴리스",
+    "notesUnavailable": "지금은 이 릴리스의 노트를 읽을 수 없습니다. 잠시 후 다시 시도하세요."
   },
   "compare": {
     "breadcrumb": "vs. {competitor}",
@@ -101,7 +104,15 @@
   "useCase": {
     "more": "다른 활용 사례",
     "nextTitle": "만들기 시작하세요",
-    "nextText": "{kind}용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에."
+    "nextText": {
+      "saas-applications": "SaaS 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "mobile-apps": "모바일 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "ecommerce": "온라인 스토어용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "internal-tools": "사내 도구용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "ai-applications": "AI 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "realtime-chat": "채팅 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "analytics-dashboards": "분석 대시보드용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에."
+    }
   },
   "useCases": {
     "meta": {

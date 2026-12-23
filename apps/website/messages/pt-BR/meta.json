@@ -5,7 +5,7 @@
     "organization": "Plataforma de backend-as-a-service para desenvolvedores: banco de dados, autenticação, armazenamento e API REST gerada automaticamente.",
     "webSite": "Banco de dados hospedado, autenticação, API REST, SDK e CLI para criar backends de produção.",
     "product": "Plataforma de backend com um banco de dados SQL próprio por projeto, autenticação, armazenamento compatível com S3, API REST, SDK JavaScript e CLI.",
-    "offers": "Camada gratuita e planos pagos disponíveis",
+    "offers": "Plano Free e planos pagos disponíveis",
     "features": {
       "database": "Um banco de dados SQL próprio por projeto",
       "restApi": "API REST com uma sintaxe de consulta poderosa",

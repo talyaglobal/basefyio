@@ -5,7 +5,7 @@
     "organization": "개발자를 위한 BaaS(backend-as-a-service) 플랫폼: 데이터베이스, 인증, 스토리지, 자동 생성 REST API.",
     "webSite": "프로덕션 백엔드 구축을 위한 호스팅 데이터베이스, 인증, REST API, SDK, CLI.",
     "product": "프로젝트별 전용 SQL 데이터베이스, 인증, S3 호환 스토리지, REST API, JavaScript SDK, CLI를 갖춘 백엔드 플랫폼.",
-    "offers": "무료 티어 및 유료 플랜 제공",
+    "offers": "Free 플랜 및 유료 플랜 제공",
     "features": {
       "database": "프로젝트별 전용 SQL 데이터베이스",
       "restApi": "강력한 쿼리 문법을 지원하는 REST API",

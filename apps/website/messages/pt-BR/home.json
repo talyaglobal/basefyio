@@ -20,7 +20,7 @@
     "freePlanNoCard": "O plano Free não exige cartão.",
     "tabsLabel": "Recursos de um projeto de exemplo",
     "version": "Versão <link>{version}</link>",
-    "licence": "Licença <link>servidor AGPL-3.0, clientes MIT</link>",
+    "licence": "Licença <link>servidor AGPL-3.0, bibliotecas cliente MIT</link>",
     "views": {
       "table": "Editor de tabelas",
       "sql": "Editor SQL"
@@ -366,7 +366,7 @@
       },
       "cost": {
         "question": "Quanto custa o basefyio?",
-        "answer": "O basefyio tem um plano gratuito por {freePrice} com {freeProjects, plural, one {# projeto} many {# de projetos} other {# projetos}}, um banco de dados de {freeDatabaseGb, number} GB e {freeStorageGb, number} GB de armazenamento de arquivos, contados por organização. O Pro custa {proPrice} por mês (preço de lançamento; o preço normal de {proRegularPrice} por mês passa a valer quando o preço de lançamento terminar) ({proProjects, plural, one {# projeto} many {# de projetos} other {# projetos}}, banco de dados de {proDatabaseGb, number} GB, {proStorageGb, number} GB de armazenamento de arquivos). O Enterprise tem preço por organização, a partir de {enterprisePrice} por mês (preço de lançamento; preço inicial normal de {enterpriseRegularPrice} por mês); limites acima dos limites iniciais são orçados. O uso além do plano nunca é adicionado à cobrança. O self-hosting é gratuito sob a AGPL."
+        "answer": "O plano Free custa {freePrice}. O Pro custa {proPrice} por mês (preço de lançamento; o preço normal de {proRegularPrice} por mês passa a valer quando o preço de lançamento terminar). O Enterprise começa em {enterprisePrice} por mês (preço de lançamento; preço inicial normal de {enterpriseRegularPrice} por mês). Os limites são contados por organização, e o uso além do plano nunca é adicionado à cobrança. O self-hosting é gratuito."
       },
       "migrate": {
         "question": "Posso migrar meu banco de dados atual para o basefyio?",
@@ -389,12 +389,12 @@
         "answer": "Use o serviço hospedado, que operamos para você. Você também pode rodar o basefyio nos seus próprios servidores com Docker Compose, usando o instalador que está no repositório público."
       },
       "quality": {
-        "question": "O basefyio é bom? O que dizem os usuários?",
+        "question": "O basefyio é bom?",
         "answer": "O basefyio é uma plataforma de backend disponível para todos. Cada projeto tem seu próprio banco de dados SQL e role de login, login de usuários, armazenamento de arquivos, tempo real e uma API REST, com um SDK JavaScript e uma CLI. O servidor é open source (AGPL-3.0-or-later) e as bibliotecas cliente têm licença MIT, então você pode ler o código."
       },
       "startups": {
         "question": "Quais são as melhores opções de software de banco de dados para startups?",
-        "answer": "Para uma startup que precisa de um banco de dados SQL com autenticação, armazenamento e uma API, uma plataforma de backend como o basefyio ou o Supabase é o que mais economiza tempo; o Firebase serve bem a dados em documentos, e o PocketBase, a apps muito pequenos. O basefyio é indicado quando você quer cada projeto em seu próprio banco de dados e a opção de rodar o mesmo código nos seus próprios servidores."
+        "answer": "Para uma startup que precisa de um banco de dados SQL com autenticação, armazenamento e uma API, uma plataforma de backend é o que mais economiza tempo, porque essas partes já vêm configuradas juntas. O basefyio é indicado quando você quer cada projeto em seu próprio banco de dados e a opção de rodar o mesmo código nos seus próprios servidores."
       },
       "smallBusiness": {
         "question": "Qual é um software de banco de dados acessível para pequenas empresas?",

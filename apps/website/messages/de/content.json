@@ -37,7 +37,9 @@
       "title": "Changelog",
       "description": "Jedes basefyio-Release mit Notizen: was neu ist, was behoben wurde und was Sie vor dem Update wissen sollten.",
       "releaseNotFound": "Release nicht gefunden",
-      "releaseDescription": "{title}, ein basefyio-Release."
+      "releaseDescription": "{title}, ein basefyio-Release.",
+      "releaseNotes": "Release-Notes",
+      "aRelease": "Ein basefyio-Release."
     },
     "lead": "Alle Releases, die neuesten zuerst. Jedes nennt, was sich geändert hat und ob Sie etwas tun müssen.",
     "unavailable": "Die Release-Liste konnte gerade nicht gelesen werden. Versuchen Sie es in einer Minute erneut.",
@@ -50,7 +52,8 @@
     "otherReleases": "Weitere Releases",
     "older": "Älteres Release: {title}",
     "newer": "Neueres Release: {title}",
-    "all": "Alle Releases"
+    "all": "Alle Releases",
+    "notesUnavailable": "Die Notizen zu diesem Release konnten gerade nicht gelesen werden. Versuchen Sie es in einer Minute erneut."
   },
   "compare": {
     "breadcrumb": "vs. {competitor}",
@@ -101,7 +104,15 @@
   "useCase": {
     "more": "Weitere Anwendungsfälle",
     "nextTitle": "Jetzt loslegen",
-    "nextText": "Ein komplettes Backend für Ihr Vorhaben ({kind}): Datenbank, Auth, Speicher und eine REST-API in einem Projekt."
+    "nextText": {
+      "saas-applications": "Ein komplettes Backend für Ihre SaaS-App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
+      "mobile-apps": "Ein komplettes Backend für Ihre mobile App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
+      "ecommerce": "Ein komplettes Backend für Ihren Onlineshop: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
+      "internal-tools": "Ein komplettes Backend für Ihre internen Tools: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
+      "ai-applications": "Ein komplettes Backend für Ihre KI-App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
+      "realtime-chat": "Ein komplettes Backend für Ihre Chat-App: Datenbank, Auth, Speicher und eine REST-API in einem Projekt.",
+      "analytics-dashboards": "Ein komplettes Backend für Ihre Analyse-Dashboards: Datenbank, Auth, Speicher und eine REST-API in einem Projekt."
+    }
   },
   "useCases": {
     "meta": {

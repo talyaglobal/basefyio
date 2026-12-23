@@ -366,7 +366,7 @@
       },
       "cost": {
         "question": "basefyio'nun fiyatı ne kadar?",
-        "answer": "basefyio'nun Free planı {freePrice} fiyatındadır ve organizasyon başına {freeProjects, plural, one {# proje} other {# proje}}, {freeDatabaseGb, number} GB veritabanı ve {freeStorageGb, number} GB dosya depolama içerir. Pro aylık {proPrice} tutarındadır (lansman fiyatı; lansman fiyatlandırması bittiğinde aylık {proRegularPrice} olan normal fiyat uygulanır) ve {proProjects, plural, one {# proje} other {# proje}}, {proDatabaseGb, number} GB veritabanı, {proStorageGb, number} GB dosya depolama içerir. Enterprise organizasyon başına fiyatlandırılır; başlangıç fiyatı aylık {enterprisePrice} (lansman fiyatı; normal başlangıç fiyatı aylık {enterpriseRegularPrice}); başlangıç limitlerinin üzerindeki limitler için teklif verilir. Planın üzerindeki kullanım faturaya asla eklenmez. Self-hosting, AGPL kapsamında ücretsizdir."
+        "answer": "Free planın ücreti {freePrice}. Pro aylık {proPrice} tutarındadır (lansman fiyatı; lansman fiyatlandırması bittiğinde aylık {proRegularPrice} olan normal fiyat uygulanır). Enterprise başlangıç fiyatı aylık {enterprisePrice} (lansman fiyatı; normal başlangıç fiyatı aylık {enterpriseRegularPrice}). Limitler organizasyon başına sayılır ve planın üzerindeki kullanım faturaya asla eklenmez. Self-hosting ücretsizdir."
       },
       "migrate": {
         "question": "Mevcut veritabanımı basefyio'ya taşıyabilir miyim?",
@@ -389,12 +389,12 @@
         "answer": "Sizin için bizim işlettiğimiz barındırılan hizmeti kullanın. basefyio'yu herkese açık depodaki kurulum aracıyla, Docker Compose kullanarak kendi sunucularınızda da çalıştırabilirsiniz."
       },
       "quality": {
-        "question": "basefyio ne kadar iyi, kullanıcılar ne diyor?",
+        "question": "basefyio ne kadar iyi?",
         "answer": "basefyio, genel kullanıma açık bir backend platformudur. Her projeye kendi SQL veritabanı ve giriş rolü, kimlik doğrulama, dosya depolama, gerçek zamanlı güncellemeler ve REST API, ayrıca bir JavaScript SDK'sı ve CLI verilir. Sunucu açık kaynaktır (AGPL-3.0-or-later) ve istemci kütüphaneleri MIT lisanslıdır; yani kodu okuyabilirsiniz."
       },
       "startups": {
         "question": "Girişimler için en iyi veritabanı yazılımı seçenekleri neler?",
-        "answer": "SQL veritabanının yanında kimlik doğrulama, depolama ve API'ye de ihtiyaç duyan bir girişime en çok zamanı basefyio veya Supabase gibi bir backend platformu kazandırır; Firebase belge verisine, PocketBase çok küçük uygulamalara uygundur. Her projenin kendi veritabanında olmasını ve aynı kodu kendi sunucularınızda çalıştırabilmeyi istiyorsanız basefyio uygundur."
+        "answer": "SQL veritabanının yanında kimlik doğrulama, depolama ve API'ye de ihtiyaç duyan bir girişime en çok zamanı bir backend platformu kazandırır, çünkü bu parçalar birlikte kurulu gelir. Her projenin kendi veritabanında olmasını ve aynı kodu kendi sunucularınızda çalıştırabilmeyi istiyorsanız basefyio uygundur."
       },
       "smallBusiness": {
         "question": "Küçük işletmeler için uygun fiyatlı veritabanı yazılımı nedir?",

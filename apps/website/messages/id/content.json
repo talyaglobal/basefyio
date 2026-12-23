@@ -37,7 +37,9 @@
       "title": "Changelog",
       "description": "Setiap rilis basefyio beserta catatannya: apa yang baru, apa yang diperbaiki, dan apa yang perlu diketahui sebelum memperbarui.",
       "releaseNotFound": "Rilis tidak ditemukan",
-      "releaseDescription": "{title}, sebuah rilis basefyio."
+      "releaseDescription": "{title}, sebuah rilis basefyio.",
+      "releaseNotes": "Catatan rilis",
+      "aRelease": "Sebuah rilis basefyio."
     },
     "lead": "Setiap rilis, terbaru lebih dulu. Masing-masing menjelaskan apa yang berubah dan apakah Anda perlu melakukan sesuatu.",
     "unavailable": "Daftar rilis sedang tidak dapat dibaca. Coba lagi sebentar lagi.",
@@ -50,7 +52,8 @@
     "otherReleases": "Rilis lainnya",
     "older": "Lebih lama: {title}",
     "newer": "Lebih baru: {title}",
-    "all": "Semua rilis"
+    "all": "Semua rilis",
+    "notesUnavailable": "Catatan rilis ini sedang tidak dapat dibaca. Coba lagi dalam satu menit."
   },
   "compare": {
     "breadcrumb": "vs. {competitor}",
@@ -101,7 +104,15 @@
   "useCase": {
     "more": "Use case lainnya",
     "nextTitle": "Mulai membangun",
-    "nextText": "Backend lengkap untuk {kind} Anda: database, auth, penyimpanan, dan REST API dalam satu proyek."
+    "nextText": {
+      "saas-applications": "Backend lengkap untuk aplikasi SaaS Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
+      "mobile-apps": "Backend lengkap untuk aplikasi mobile Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
+      "ecommerce": "Backend lengkap untuk toko online Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
+      "internal-tools": "Backend lengkap untuk alat internal Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
+      "ai-applications": "Backend lengkap untuk aplikasi AI Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
+      "realtime-chat": "Backend lengkap untuk aplikasi chat Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
+      "analytics-dashboards": "Backend lengkap untuk dasbor analitik Anda: database, auth, penyimpanan, dan REST API dalam satu proyek."
+    }
   },
   "useCases": {
     "meta": {

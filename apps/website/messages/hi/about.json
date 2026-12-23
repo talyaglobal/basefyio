@@ -26,7 +26,7 @@
       "name": "basefyio (वेबसाइट: basefyio.com)",
       "licenses": "सर्वर और डैशबोर्ड AGPL-3.0-or-later, SDK और CLI MIT",
       "hosting": "basefyio की होस्टिंग, या आपके अपने सर्वर",
-      "freePlan": "{price}, {projects, plural, one {# प्रोजेक्ट} other {# प्रोजेक्ट}}, {databaseGb, number} GB डेटाबेस, {storageGb, number} GB फ़ाइल स्टोरेज (लिमिट हर टीम पर लागू होती हैं)",
+      "freePlan": "{price}, {projects, plural, one {# प्रोजेक्ट} other {# प्रोजेक्ट}}, {databaseGb, number} GB डेटाबेस, {storageGb, number} GB फ़ाइल स्टोरेज (लिमिट हर ऑर्गनाइज़ेशन पर लागू होती हैं)",
       "paidPlans": "Pro {proPrice} प्रति माह (लॉन्च कीमत; लॉन्च कीमत खत्म होने पर सामान्य कीमत {proRegular} प्रति माह लागू होगी); Enterprise {enterprisePrice} प्रति माह से शुरू (लॉन्च कीमत; सामान्य शुरुआती कीमत {enterpriseRegular} प्रति माह)",
       "status": "सबके लिए उपलब्ध (generally available)"
     }

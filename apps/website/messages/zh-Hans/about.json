@@ -26,7 +26,7 @@
       "name": "basefyio（网站：basefyio.com）",
       "licenses": "服务端和控制台采用 AGPL-3.0-or-later，SDK 和 CLI 采用 MIT",
       "hosting": "由 basefyio 托管，或部署在你自己的服务器上",
-      "freePlan": "{price}，{projects, plural, other {# 个项目}}，{databaseGb, number} GB 数据库，{storageGb, number} GB 文件存储（限额按团队计算）",
+      "freePlan": "{price}，{projects, plural, other {# 个项目}}，{databaseGb, number} GB 数据库，{storageGb, number} GB 文件存储（限额按组织计算）",
       "paidPlans": "Pro 每月 {proPrice}（首发优惠价；首发优惠结束后执行每月 {proRegular} 的标准价）；Enterprise 每月 {enterprisePrice} 起（首发优惠价；标准起价为每月 {enterpriseRegular}）",
       "status": "已正式发布"
     }

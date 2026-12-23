@@ -37,7 +37,9 @@
       "title": "Changelog",
       "description": "Todas las versiones de basefyio con sus notas: qué hay de nuevo, qué se ha corregido y qué saber antes de actualizar.",
       "releaseNotFound": "Versión no encontrada",
-      "releaseDescription": "{title}, una versión de basefyio."
+      "releaseDescription": "{title}, una versión de basefyio.",
+      "releaseNotes": "Notas de la versión",
+      "aRelease": "Una versión de basefyio."
     },
     "lead": "Todas las versiones, de la más reciente a la más antigua. Cada una dice qué ha cambiado y si tienes que hacer algo.",
     "unavailable": "No se ha podido leer la lista de versiones. Inténtalo de nuevo en un minuto.",
@@ -50,7 +52,8 @@
     "otherReleases": "Otras versiones",
     "older": "Anterior: {title}",
     "newer": "Siguiente: {title}",
-    "all": "Todas las versiones"
+    "all": "Todas las versiones",
+    "notesUnavailable": "No se han podido leer las notas de esta versión en este momento. Inténtalo de nuevo en un minuto."
   },
   "compare": {
     "breadcrumb": "vs. {competitor}",
@@ -101,7 +104,15 @@
   "useCase": {
     "more": "Más casos de uso",
     "nextTitle": "Empieza a crear",
-    "nextText": "Un backend completo para tu proyecto ({kind}): base de datos, auth, almacenamiento y API REST en un solo proyecto."
+    "nextText": {
+      "saas-applications": "Un backend completo para tu app SaaS: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "mobile-apps": "Un backend completo para tu app móvil: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "ecommerce": "Un backend completo para tu tienda online: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "internal-tools": "Un backend completo para tus herramientas internas: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "ai-applications": "Un backend completo para tu app de IA: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "realtime-chat": "Un backend completo para tu app de chat: base de datos, autenticación, almacenamiento y API REST en un solo proyecto.",
+      "analytics-dashboards": "Un backend completo para tus paneles de analítica: base de datos, autenticación, almacenamiento y API REST en un solo proyecto."
+    }
   },
   "useCases": {
     "meta": {

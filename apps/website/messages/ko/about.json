@@ -26,7 +26,7 @@
       "name": "basefyio(웹사이트: basefyio.com)",
       "licenses": "서버와 대시보드는 AGPL-3.0-or-later, SDK와 CLI는 MIT",
       "hosting": "basefyio 호스팅 또는 자체 서버",
-      "freePlan": "{price}, 프로젝트 {projects, plural, other {#개}}, 데이터베이스 {databaseGb, number} GB, 파일 스토리지 {storageGb, number} GB(한도는 팀별로 적용)",
+      "freePlan": "{price}, 프로젝트 {projects, plural, other {#개}}, 데이터베이스 {databaseGb, number} GB, 파일 스토리지 {storageGb, number} GB(한도는 조직별로 적용)",
       "paidPlans": "Pro 월 {proPrice}(출시 기념 특가이며, 출시 특가가 끝나면 정상가 월 {proRegular} 적용), Enterprise 월 {enterprisePrice}부터(출시 기념 특가, 정상 시작가는 월 {enterpriseRegular})",
       "status": "정식 출시"
     }

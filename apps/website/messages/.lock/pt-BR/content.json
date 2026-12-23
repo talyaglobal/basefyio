@@ -83,6 +83,10 @@
     "afd32f12da34",
     "a56df2586193"
   ],
+  "changelog.meta.aRelease": [
+    "d82bc67cf0e3",
+    "6366b6790233"
+  ],
   "changelog.meta.description": [
     "ba440563f364",
     "1c043f140f4f"
@@ -95,6 +99,10 @@
     "1b45b5d052b3",
     "d1198360a970"
   ],
+  "changelog.meta.releaseNotes": [
+    "1254829bd999",
+    "2e67a8047fcb"
+  ],
   "changelog.meta.title": [
     "ead07c84baac",
     "ead07c84baac"
@@ -102,6 +110,10 @@
   "changelog.newer": [
     "2711c1f0ecc6",
     "4e01229656fe"
+  ],
+  "changelog.notesUnavailable": [
+    "5eb54d98e4a6",
+    "27e6ae2a38bf"
   ],
   "changelog.older": [
     "0a8c6cc2ff78",
@@ -415,9 +427,33 @@
     "564e4ace86b3",
     "0751ca2716ba"
   ],
-  "useCase.nextText": [
-    "b37e74e25d83",
-    "65f8b198879c"
+  "useCase.nextText.ai-applications": [
+    "24fab4daeee4",
+    "62e084cfede2"
+  ],
+  "useCase.nextText.analytics-dashboards": [
+    "3dd8f7cc86aa",
+    "4e809440a481"
+  ],
+  "useCase.nextText.ecommerce": [
+    "5b1411b9eac2",
+    "8cbab2b7cd53"
+  ],
+  "useCase.nextText.internal-tools": [
+    "9f04d9b82f27",
+    "194134d7126c"
+  ],
+  "useCase.nextText.mobile-apps": [
+    "c6b8c91fc2b8",
+    "fda252106b7c"
+  ],
+  "useCase.nextText.realtime-chat": [
+    "787dec1f9a41",
+    "e2c2ff9a0e3f"
+  ],
+  "useCase.nextText.saas-applications": [
+    "d83dfa986512",
+    "22fc072a277c"
   ],
   "useCase.nextTitle": [
     "c5d0453e23e4",

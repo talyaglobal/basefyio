@@ -26,7 +26,7 @@
       "name": "basefyio (situs web: basefyio.com)",
       "licenses": "Server dan dashboard AGPL-3.0-or-later, SDK dan CLI MIT",
       "hosting": "Di-host oleh basefyio, atau di server Anda sendiri",
-      "freePlan": "{price}, {projects, plural, other {# proyek}}, database {databaseGb, number} GB, penyimpanan file {storageGb, number} GB (batas berlaku per tim)",
+      "freePlan": "{price}, {projects, plural, other {# proyek}}, database {databaseGb, number} GB, penyimpanan file {storageGb, number} GB (batas berlaku per organisasi)",
       "paidPlans": "Pro {proPrice} per bulan (harga peluncuran; harga normal {proRegular} per bulan berlaku saat harga peluncuran berakhir); Enterprise mulai dari {enterprisePrice} per bulan (harga peluncuran; harga awal normal {enterpriseRegular} per bulan)",
       "status": "Tersedia untuk umum"
     }

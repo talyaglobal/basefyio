@@ -37,7 +37,9 @@
       "title": "更新日志",
       "description": "basefyio 的每个版本及其发布说明：新增了什么、修复了什么，以及更新前需要了解的事项。",
       "releaseNotFound": "未找到该版本",
-      "releaseDescription": "{title}，basefyio 的一个版本。"
+      "releaseDescription": "{title}，basefyio 的一个版本。",
+      "releaseNotes": "版本说明",
+      "aRelease": "basefyio 的一个版本。"
     },
     "lead": "全部版本，最新的在前。每个版本都说明改了什么，以及你是否需要做些什么。",
     "unavailable": "暂时无法读取版本列表。请稍后再试。",
@@ -50,7 +52,8 @@
     "otherReleases": "其他版本",
     "older": "较早：{title}",
     "newer": "较新：{title}",
-    "all": "全部版本"
+    "all": "全部版本",
+    "notesUnavailable": "暂时无法读取此版本的说明。请稍后再试。"
   },
   "compare": {
     "breadcrumb": "vs. {competitor}",
@@ -101,7 +104,15 @@
   "useCase": {
     "more": "更多应用场景",
     "nextTitle": "开始构建",
-    "nextText": "为你的 {kind} 提供完整后端：数据库、认证、存储和 REST API，集于一个项目。"
+    "nextText": {
+      "saas-applications": "为你的 SaaS 应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "mobile-apps": "为你的移动应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "ecommerce": "为你的网店提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "internal-tools": "为你的内部工具提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "ai-applications": "为你的 AI 应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "realtime-chat": "为你的聊天应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "analytics-dashboards": "为你的分析仪表盘提供完整后端：数据库、认证、存储和 REST API，集于一个项目。"
+    }
   },
   "useCases": {
     "meta": {

@@ -26,7 +26,7 @@
       "name": "basefyio（Webサイト：basefyio.com）",
       "licenses": "サーバーとダッシュボードはAGPL-3.0-or-later、SDKとCLIはMIT",
       "hosting": "basefyioによるホスティング、または自社サーバー",
-      "freePlan": "{price}、プロジェクト{projects, plural, other {#件}}、データベース{databaseGb, number} GB、ファイルストレージ{storageGb, number} GB（上限はチームごとに適用）",
+      "freePlan": "{price}、プロジェクト{projects, plural, other {#件}}、データベース{databaseGb, number} GB、ファイルストレージ{storageGb, number} GB（上限は組織ごとに適用）",
       "paidPlans": "Proは月額{proPrice}（ローンチ特別価格。ローンチ価格の終了後は通常価格の月額{proRegular}が適用されます）、Enterpriseは月額{enterprisePrice}から（ローンチ特別価格。通常の開始価格は月額{enterpriseRegular}）",
       "status": "一般提供中"
     }

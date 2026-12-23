@@ -366,7 +366,7 @@
       },
       "cost": {
         "question": "Berapa biaya basefyio?",
-        "answer": "basefyio memiliki paket gratis seharga {freePrice} dengan {freeProjects, plural, other {# proyek}}, database {freeDatabaseGb, number} GB, dan penyimpanan file {freeStorageGb, number} GB, dihitung per organisasi. Pro seharga {proPrice} per bulan (harga peluncuran; harga normal {proRegularPrice} per bulan berlaku saat harga peluncuran berakhir) ({proProjects, plural, other {# proyek}}, database {proDatabaseGb, number} GB, penyimpanan file {proStorageGb, number} GB). Harga Enterprise ditetapkan per organisasi, mulai dari {enterprisePrice} per bulan (harga peluncuran; harga awal normal {enterpriseRegularPrice} per bulan); batas di atas batas awalnya diberikan lewat penawaran harga. Pemakaian di luar paket tidak pernah ditambahkan ke tagihan. Self-hosting gratis di bawah AGPL."
+        "answer": "Paket Free seharga {freePrice}. Pro seharga {proPrice} per bulan (harga peluncuran; harga normal {proRegularPrice} per bulan berlaku saat harga peluncuran berakhir). Enterprise mulai dari {enterprisePrice} per bulan (harga peluncuran; harga awal normal {enterpriseRegularPrice} per bulan). Batas dihitung per organisasi, dan pemakaian di luar paket tidak pernah ditambahkan ke tagihan. Self-hosting gratis."
       },
       "migrate": {
         "question": "Bisakah saya memigrasikan database yang sudah ada ke basefyio?",
@@ -389,12 +389,12 @@
         "answer": "Pakai layanan hosted, yang kami jalankan untuk Anda. Anda juga bisa menjalankan basefyio di server Anda sendiri dengan Docker Compose, memakai installer di repositori publik."
       },
       "quality": {
-        "question": "Seberapa bagus basefyio, dan apa kata penggunanya?",
+        "question": "Seberapa bagus basefyio?",
         "answer": "basefyio adalah platform backend yang tersedia untuk umum. Setiap proyek mendapat database SQL dan role login tersendiri, login, penyimpanan file, realtime, dan REST API, dengan SDK JavaScript dan CLI. Server-nya open source (AGPL-3.0-or-later) dan library klien berlisensi MIT, jadi Anda bisa membaca kodenya."
       },
       "startups": {
         "question": "Apa saja pilihan software database terbaik untuk startup?",
-        "answer": "Untuk startup yang membutuhkan database SQL plus autentikasi, penyimpanan, dan API, platform backend seperti basefyio atau Supabase paling menghemat waktu; Firebase cocok untuk data dokumen dan PocketBase cocok untuk aplikasi yang sangat kecil. basefyio cocok jika Anda ingin setiap proyek punya database sendiri dan punya opsi menjalankan kode yang sama di server Anda sendiri."
+        "answer": "Untuk startup yang membutuhkan database SQL plus autentikasi, penyimpanan, dan API, platform backend paling menghemat waktu, karena bagian-bagian ini sudah disiapkan bersama. basefyio cocok jika Anda ingin setiap proyek punya database sendiri dan punya opsi menjalankan kode yang sama di server Anda sendiri."
       },
       "smallBusiness": {
         "question": "Apa software database yang terjangkau untuk usaha kecil?",

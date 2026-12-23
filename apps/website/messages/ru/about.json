@@ -26,7 +26,7 @@
       "name": "basefyio (сайт: basefyio.com)",
       "licenses": "Сервер и панель управления — AGPL-3.0-or-later, SDK и CLI — MIT",
       "hosting": "Размещение у basefyio или на ваших серверах",
-      "freePlan": "{price}, {projects, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}}, база данных {databaseGb, number} GB, хранилище файлов {storageGb, number} GB (лимиты действуют на команду)",
+      "freePlan": "{price}, {projects, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}}, база данных {databaseGb, number} GB, хранилище файлов {storageGb, number} GB (лимиты действуют на организацию)",
       "paidPlans": "Pro — {proPrice} в месяц (цена на период запуска; обычная цена {proRegular} в месяц начнёт действовать после окончания периода запуска); Enterprise — от {enterprisePrice} в месяц (цена на период запуска; обычная начальная цена {enterpriseRegular} в месяц)",
       "status": "Общая доступность (GA)"
     }
