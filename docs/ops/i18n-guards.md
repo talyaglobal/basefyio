@@ -88,7 +88,7 @@ Errors: a key that English does not have, an empty value, invalid ICU syntax, di
 
 **Notes for translators** live in `apps/<app>/messages-notes/<namespace>.json`: a flat object from a key path inside the namespace (a message or a group) to one line. Write one when the English text does not say enough: what a placeholder stands for, verb or noun, where a label sits, how much room it has. A note whose path does not exist in the English catalog, or a notes file without a catalog of that name, is an error. `--missing --json` puts the notes of the listed keys and of their groups on each entry, as `notes: { "<path>": "<note>" }`.
 
-**Text that is never translated** goes into a namespace of its own that is listed in `apps/<app>/messages/source-only.json` (`["llms"]`, the text of `llms.txt` and `llms-full.txt`). It is never reported as missing or stale, a translation file for it is an error, the pseudo-locale leaves it out and the website does not load it per language. Only text that no page and no JSON-LD shows belongs there.
+**Text that is never translated** goes into a namespace of its own that is listed in `apps/<app>/messages/source-only.json` (`["llms"]`, the text of `llms.txt` and `llms-full.txt`). It is never reported as missing or stale, a translation file for it is an error, the pseudo-locale leaves it out and the website does not load it per language. Only text that stays English wherever it appears belongs there: `llms`, and `service` (messages of the service that a page quotes, formatted with `englishTranslator` and marked `lang="en"`).
 
 Missing and stale translations fail the run unless `--structure-only` is given. A missing key falls back to English on screen.
 
@@ -192,6 +192,7 @@ Notes for translators are in `apps/website/messages-notes/<namespace>.json` (see
 | `ui.json` | the built-in words of the primitives in `src/ui` |
 | `errors.json` | `screen`: `error.tsx` and `global-error.tsx`; `notFound`: the 404 page |
 | `llms.json` | the English-only text of `llms.txt` and `llms-full.txt` (source-only) |
+| `service.json` | messages of the service that pages quote in English (source-only) |
 | `meta.json` | the default title and description, and the brand's JSON-LD |
 | `language.json` | the language menu |
 

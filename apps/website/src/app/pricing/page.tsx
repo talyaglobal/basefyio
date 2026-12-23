@@ -7,6 +7,7 @@ import { PlanTable } from "@/components/pricing/plan-table";
 import { TableFrame } from "@/components/pricing/table-frame";
 import { JsonLd } from "@/components/seo/json-ld";
 import { SiteShell } from "@/components/site-shell";
+import { englishTranslator } from "@/i18n/english-translator";
 import type { Translator } from "@/i18n/translator";
 import { docsUrl } from "@/lib/public-hosts";
 import {
@@ -21,6 +22,8 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { getLaunchView } from "@/lib/launch-pricing";
 import { ENTERPRISE } from "@/lib/content/plan-facts";
 import { formatFigure, formatPercent, formatUsd, formatUsdRate } from "@/lib/i18n/numbers";
+import { projectLimitQuote } from "@/lib/i18n/service-quote";
+import { englishText } from "@/lib/i18n/text-language";
 import type { LaunchView } from "@/lib/launch-pricing-core";
 import {
   getPublicApiUrl,
@@ -64,6 +67,15 @@ const ENFORCEMENT_STATUS = { rateStatus: "429", paymentStatus: "402" };
 
 /** The billing terms, in order. */
 const BILLING_TERMS = ["advance", "upgrade", "cancel", "card", "trial", "failed"] as const;
+
+/**
+ * English text inside a translated sentence is marked as English; on the English page it stays plain
+ * text. The message types allow no element as a value, the formatter does.
+ */
+function quoted(text: string, locale: string): string {
+  const mark = englishText(locale);
+  return mark.lang ? (<span key="quoted" {...mark}>{text}</span> as unknown as string) : text;
+}
 
 function pricingFaqs(
   t: Translator<"pricing.faq">,
@@ -303,8 +315,7 @@ export default async function PricingPage() {
               {freeProjects
                 ? code.rich("addExample", {
                     status: ENFORCEMENT_STATUS.paymentStatus,
-                    count: freeProjects,
-                    projects: formatFigure(freeProjects, locale),
+                    example: quoted(projectLimitQuote(englishTranslator("service"), freeProjects), locale),
                     code: (words) => <InlineCode>{words}</InlineCode>,
                   })
                 : code.rich("add", {

@@ -26,7 +26,7 @@
   "counts.countsColumn": "Column heading: what is counted toward the limit.",
   "counts.activeUsers.counts": "{error} is a percentage such as 0.8%.",
   "reach.add": "{status} is an HTTP status code.",
-  "reach.addExample": "{status} is an HTTP status code. The quoted part is the error message the service returns, which is in English. {projects} is a formatted number.",
+  "reach.addExample": "{status} is an HTTP status code. {example} is the error message the service returns, inserted in English: keep your own quotation marks around it.",
   "reach.measured": "'warn' and 'enforce' are the two positions of one setting: only warn, or apply the limit (nothing punitive; avoid words that mean sanction or penalty). {first}, {second}, {third} are percentages; {rateStatus} and {paymentStatus} are HTTP status codes. Billing is a screen of the dashboard, which is still English: keep its English name, a gloss in brackets may follow.",
   "rates.itemColumn": "Column heading: the thing that has a rate.",
   "rates.rateColumn": "Column heading: price per unit.",

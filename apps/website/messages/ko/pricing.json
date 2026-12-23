@@ -115,7 +115,7 @@
   "reach": {
     "title": "한도에 도달하면",
     "add": "프로젝트, 팀 멤버, 파일 스토리지는 추가할 때 확인합니다. 한도를 넘게 되는 새 프로젝트, 초대, 업로드는 HTTP <code>{status}</code> 응답과 함께 해당 한도와 플랜을 알려 주는 메시지를 반환하며 거부됩니다.",
-    "addExample": "프로젝트, 팀 멤버, 파일 스토리지는 추가할 때 확인합니다. 한도를 넘게 되는 새 프로젝트, 초대, 업로드는 HTTP <code>{status}</code> 응답과 함께 해당 한도와 플랜을 알려 주는 메시지를 반환하며 거부됩니다. 예: “You have reached the maximum of {count, plural, other {{projects} projects}} on the Free plan. Please upgrade to create more projects.”",
+    "addExample": "프로젝트, 팀 멤버, 파일 스토리지는 추가할 때 확인합니다. 한도를 넘게 되는 새 프로젝트, 초대, 업로드는 HTTP <code>{status}</code> 응답과 함께 해당 한도와 플랜을 알려 주는 메시지를 반환하며 거부됩니다. 예: “{example}”",
     "measured": "API 요청, 대역폭, 월간 활성 사용자, 데이터베이스 크기는 지속적으로 측정합니다. 네 항목 각각에 대해 플랫폼에는 한도 적용 설정이 있습니다. 경고(warn)로 설정된 동안에는 아무것도 거부되지 않으며, 한도를 넘는 사용량은 Billing(결제)에 표시됩니다. 적용(enforce)으로 설정된 경우에는 한도의 {first}와 {second}에 도달할 때 조직 소유자에게 이메일이 발송되고, {third}를 넘어야만 거부가 시작됩니다. 요청은 다음 달 1일까지 HTTP <code>{rateStatus}</code> 응답으로 거부되고(API 요청, 대역폭), 신규 가입은 <code>{paymentStatus}</code> 응답으로 거부되지만 기존 사용자는 계속 로그인할 수 있으며(월간 활성 사용자), 데이터를 추가하는 쓰기는 <code>{paymentStatus}</code> 응답으로 거부되지만 읽기와 삭제는 계속 작동합니다(데이터베이스 크기).",
     "keep": "한도를 넘어도 아무것도 삭제되지 않습니다. 더 작은 플랜으로 옮기려면 먼저 조직의 프로젝트, 멤버, 파일 스토리지, 데이터베이스 크기가 해당 플랜에 맞아야 합니다."
   },

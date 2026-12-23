@@ -115,7 +115,7 @@
   "reach": {
     "title": "达到限额时",
     "add": "项目数、团队成员和文件存储在新增时检查。会超出限额的新项目、邀请或上传将被拒绝，返回 HTTP <code>{status}</code> 以及指明限额和套餐的消息。",
-    "addExample": "项目数、团队成员和文件存储在新增时检查。会超出限额的新项目、邀请或上传将被拒绝，返回 HTTP <code>{status}</code> 以及指明限额和套餐的消息，例如：“You have reached the maximum of {count, plural, other {{projects} projects}} on the Free plan. Please upgrade to create more projects.”",
+    "addExample": "项目数、团队成员和文件存储在新增时检查。会超出限额的新项目、邀请或上传将被拒绝，返回 HTTP <code>{status}</code> 以及指明限额和套餐的消息，例如：“{example}”",
     "measured": "API 请求数、带宽、月活跃用户和数据库大小持续测量。平台为这四项各设有一个限额执行设置。设为 warn（仅提醒）时，不会拒绝任何操作，超出限额的用量会显示在 Billing（计费）中。设为 enforce（执行限额）时，组织所有者会在用量达到限额的 {first} 和 {second} 时收到邮件，只有超过 {third} 后才会拒绝：请求返回 HTTP <code>{rateStatus}</code>，直到下月 1 日（API 请求数、带宽）；新用户注册返回 <code>{paymentStatus}</code>，现有用户仍可登录（月活跃用户）；新增数据的写入返回 <code>{paymentStatus}</code>，读取和删除照常（数据库大小）。",
     "keep": "超过限额不会删除任何数据。要降到更低的套餐，组织须先让项目数、成员数、文件存储和数据库大小符合该套餐的限额。"
   },

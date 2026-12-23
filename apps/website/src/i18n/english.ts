@@ -15,8 +15,9 @@ import language from "../../messages/en/language.json";
 import llms from "../../messages/en/llms.json";
 import meta from "../../messages/en/meta.json";
 import pricing from "../../messages/en/pricing.json";
+import service from "../../messages/en/service.json";
 import shell from "../../messages/en/shell.json";
 import status from "../../messages/en/status.json";
 import ui from "../../messages/en/ui.json";
 
-export const ENGLISH = { about, careers, cliConnect, content, docs, enterprise, errors, home, language, llms, meta, pricing, shell, status, ui };
+export const ENGLISH = { about, careers, cliConnect, content, docs, enterprise, errors, home, language, llms, meta, pricing, service, shell, status, ui };
