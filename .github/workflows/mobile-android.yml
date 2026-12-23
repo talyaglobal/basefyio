@@ -64,6 +64,13 @@ jobs:
           cache-provider: basic
       - name: Assemble, unit tests, lint
         run: ./gradlew :app:assembleDebug testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest --stacktrace
+      # Any app can claim a custom scheme, so the sign-in must not accept one in a release build.
+      - name: Release build, without the custom scheme
+        run: |
+          ./gradlew :app:assembleRelease --stacktrace
+          manifest=$(find app/build/intermediates/merged_manifest/release -name AndroidManifest.xml)
+          grep -q 'android:host="app.basefyio.com"' "$manifest"
+          ! grep -q 'android:scheme="basefyio"' "$manifest"
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

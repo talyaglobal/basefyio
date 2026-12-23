@@ -1,15 +1,16 @@
 # basefyio for Android
 
-Native companion app (Kotlin, Jetpack Compose, Material 3). This is the first skeleton: four
-destinations (Home, Inbox, Usage, Account), a live "Platform status" card on Home, and signed-out
-states on the other three. Sign-in arrives with the mobile backend.
+Native companion app (Kotlin, Jetpack Compose, Material 3): sign-in, four destinations (Home, Inbox,
+Usage, Account), a live "Platform status" card on Home, and the account. Inbox and Usage are not built
+yet.
 
 ## Modules
 
 | Module | Content |
 |---|---|
-| `:app` | Activity, adaptive navigation (bottom bar or rail), signed-out screens, launcher icon |
+| `:app` | Activity, adaptive navigation (bottom bar or rail), sign-in and account screens, launcher icon |
 | `:core:network` | Retrofit + OkHttp + kotlinx.serialization client, `X-Basefyio-Client` header |
+| `:core:session` | Encrypted storage, refresh, the state of sign-in, account and sign-out |
 | `:core:design` | Generated colour tokens, the Material scheme made from them, shared empty state |
 | `:core:strings` | Generated text resources, nothing else |
 | `:feature:home` | Home screen and its ViewModel |
@@ -48,8 +49,25 @@ Run from `apps/mobile/android`.
 ./gradlew :app:connectedDebugAndroidTest   # needs a running emulator or device
 ```
 
-`NavigationTest` starts the real app, so it makes requests to the public status endpoint;
-`StatusCardTest` uses scripted answers. The run uninstalls the app when it finishes.
+`NavigationTest` starts the real app; `SessionFlowTest` signs in and out against a server on the device,
+with only the browser replaced; `StatusCardTest` uses scripted answers. The run uninstalls the app when it
+finishes. `Screenshots.kt` says how to photograph the screens during the run.
+
+## Sign-in
+
+| File | Contents |
+|---|---|
+| `core/network/…/BasefyioApi.kt` | Every path and shape of the API |
+| `core/session/…/SignInCallback.kt` | The address at which the browser hands the sign-in back; the manifests repeat it in their intent filters |
+| `core/session/…/Session.kt`, `SessionModel.kt` | Tokens and refresh; what the screens show |
+| `app/…/AuthTabBrowser.kt` | The system browser: an Auth Tab, or a Custom Tab where the browser has none |
+
+A debug build can use a server on this machine:
+
+```sh
+./gradlew :app:installDebug -Pbasefyio.apiUrl=http://10.0.2.2:4000/api/ \
+  -Pbasefyio.dashboardUrl=http://10.0.2.2:3000
+```
 
 ## Run on an emulator
 

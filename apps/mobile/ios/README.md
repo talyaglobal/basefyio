@@ -1,15 +1,14 @@
 # basefyio for iOS
 
-The native iOS and iPadOS app, written in SwiftUI. This is the first skeleton: four tabs and the live platform
-status. Sign-in is not built yet.
+The native iOS and iPadOS app, written in SwiftUI: sign-in, four tabs, the live platform status and the account.
 
 | Path | Contents |
 |---|---|
 | `project.yml` | [XcodeGen](https://github.com/yonaskolb/XcodeGen) spec. The `.xcodeproj` is generated and never committed |
 | `App/` | The `Basefyio` app target: screens, String Catalog, assets |
-| `Packages/BasefyioKit` | API client, models, screen state and the generated `Strings`. No UI; also builds on macOS |
+| `Packages/BasefyioKit` | API client, session, sign-in, models, screen state and the generated `Strings`. No UI; also builds on macOS |
 | `Packages/BasefyioUI` | Generated colour tokens and shared views |
-| `UITests/` | Launch, status card states, signed-out tabs |
+| `UITests/` | Launch, status card states, signing in and out |
 | `scripts/` | Helpers the CI workflow uses |
 
 Deployment target iOS 26.0, Swift 6 language mode, no third-party dependencies.
@@ -29,19 +28,34 @@ From the command line:
 
 ```sh
 xcodebuild test -project Basefyio.xcodeproj -scheme Basefyio \
-  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGNING_ALLOWED=NO
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGN_IDENTITY=-
 ```
+
+The ad-hoc signature is needed: without one the simulator refuses the Keychain.
 
 Run `xcodegen generate` again after adding, moving or deleting files.
 
-Without Xcode, the Command Line Tools can still test the logic: `cd Packages/BasefyioKit && swift test`.
+Without Xcode, the Command Line Tools can still test the logic: `cd Packages/BasefyioKit && swift test`. A release build refuses the
+custom scheme of the sign-in; `swift test -c release -Xswiftc -enable-testing` checks that.
+
+## Sign-in
+
+| File | Contents |
+|---|---|
+| `BasefyioKit/MobileAPI.swift` | Every path and shape of the API |
+| `BasefyioKit/SignInCallback.swift` | Everything about the address at which the browser hands the sign-in back |
+| `BasefyioKit/Session.swift`, `SessionModel.swift` | Tokens and refresh; what the screens show |
+| `App/SignIn/SignInBrowser.swift` | The system browser sheet |
+
+To use a server on this Mac, start a debug build with the launch arguments
+`-apiURL http://localhost:4000/api -dashboardURL http://localhost:3000`.
 
 ## CI
 
 `.github/workflows/mobile-ios.yml` runs when these files change. It uses GitHub's `xcode-27` runner, selects the
-newest released Xcode, checks the generated String Catalog, runs the unit and UI tests on an iPhone simulator, then
-photographs the Home tab in light and dark; the UI tests add the failure states. The iPad screenshot is slow and runs
-on `main` only. Download the results from the run page, or:
+newest released Xcode, checks the generated String Catalog, runs the unit and UI tests on an iPhone simulator, compiles
+the release build, then photographs the first screen; the UI tests add the other screens in light and dark. The iPad
+screenshot is slow and runs on `main` only. Download the results from the run page, or:
 
 ```sh
 gh run download <run id> -n screenshots
@@ -58,4 +72,5 @@ status card and the accessibility identifiers.
 - Colours: `Theme.surface`, never a hex value. `ThemeTokens.swift` and the two colour sets in `App/Assets.xcassets` are
   generated.
 - Debug builds accept `-statusScript ok,fail` as launch arguments and answer the status request from that script. The
-  UI tests use it to show failures.
+  UI tests use it to show failures. `-sessionScript signIn` replaces the server, the browser and the storage of the
+  session; the names are in `App/SessionScript.swift`.

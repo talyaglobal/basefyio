@@ -1,7 +1,8 @@
 # basefyio mobile apps
 
 Two native apps that show the same things in the same words: iOS in SwiftUI, Android in Jetpack Compose. So far they
-have four tabs and one live screen, the platform status on Home. They share no code; what they share is in this folder.
+have the sign-in, four tabs, the platform status on Home and the account. They share no code; what they share is in this
+folder.
 
 | Path | Contents |
 |---|---|
@@ -9,7 +10,7 @@ have four tabs and one live screen, the platform status on Home. They share no c
 | `messages/<locale>/<namespace>.json` | All user-facing text. English is the source |
 | `messages-notes/<namespace>.json` | Notes for translators |
 | `scripts/build-strings.mjs` | Turns the messages into the String Catalog, `Strings.swift` and `strings.xml` |
-| `SPEC.md` | Rules of the status card that both apps follow |
+| `SPEC.md` | Rules that both apps follow: the status card, the session and the sign-in |
 | `fixtures/` | Test cases for those rules, read by the unit tests of both apps |
 
 ## Generated files
@@ -65,9 +66,29 @@ The same on both platforms, for UI tests that run on either. Do not rename one o
 | `home.status.loadFailed` | "Could not load status" |
 | `home.status.refreshFailed` | "Could not refresh" |
 | `home.status.retry` | Retry, in either failure |
+| `signIn.title`, `signIn.signIn`, `signIn.createAccount` | The sign-in screen and its two buttons |
+| `signIn.progress` | While the browser is open and while the session is fetched |
+| `signIn.denied`, `signIn.failed`, `signIn.retry` | The messages of the sign-in, and Retry |
+| `update.title`, `update.open` | "Update required" and its button |
+| `account.name`, `account.email` | The user |
+| `account.team.<id>` | One team; the selected one has the state "selected" |
+| `account.loadFailed`, `account.retry` | "Could not load your account" and Retry |
+| `account.signOut`, `account.signOutFailed`, `account.signOutRetry` | Sign out, "Could not sign out" and Retry |
+| `account.signOutConfirm`, `account.signOutCancel` | The buttons of the question. Android only: iOS alerts are found by their text |
 | `account.version` | "Version 0.1.0 (1)" |
+
+## Values that are still missing
+
+| Value | Where it goes | Until then |
+|---|---|---|
+| Apple Team ID | `DEVELOPMENT_TEAM` in `ios/project.yml`, and `MOBILE_IOS_APP_ID=<Team ID>.com.basefyio.app` on the dashboard | A release build cannot finish a sign-in |
+| SHA-256 of the Android signing certificate | `MOBILE_ANDROID_CERT_SHA256`, with `MOBILE_ANDROID_PACKAGE=com.basefyio.app`, on the dashboard | A release build cannot finish a sign-in |
+| Store pages | `AppConfig.storeURL` (iOS), `AppConfig.STORE_URL` (Android) | "Update required" has no button |
+
+Debug builds do not need the first two: they use the custom scheme, which the dashboard offers only with
+`MOBILE_CUSTOM_SCHEME_FALLBACK=true`. That switch is for local work and stays off in production.
 
 ## Not here yet
 
-Sign-in and everything behind it, push notifications, translations, the final icon, the brand fonts and the visual
+The signed-in Home, Inbox and Usage, push notifications, translations, the final icon, the brand fonts and the visual
 design. Store builds are not signed or uploaded.

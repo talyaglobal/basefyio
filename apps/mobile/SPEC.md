@@ -1,7 +1,12 @@
-# Home status card: shared rules
+# Shared rules
 
 Both apps follow these rules. The layout may differ per platform; the text and the decisions may not. Each rule names
 the fixture in `fixtures/` that the unit tests of both apps read. Change the rule, the fixture and both apps together.
+
+- Sections 1 to 5: the status card on Home
+- Sections 6 to 10: session and sign-in
+
+# Home status card
 
 Source: `GET https://api.basefyio.com/api/platform-status/public`, no sign-in.
 
@@ -48,3 +53,99 @@ Without a readable `generatedAt` there is no line.
 - Only one load runs at a time. Asking again during a load starts nothing new.
 - Home loads when it appears and has no data, so coming back after a failed first load tries again. With data, only
   pull to refresh and Retry load.
+
+# Session and sign-in
+
+The server side is described in the mobile API guide (`docs/reference/mobile-api.md`, on the branch of the mobile API
+until that is merged). `session-rules.json` holds the scenarios of sections 6, 7, 8 and 10: the requests in order, what
+each one carries, what is stored when it is sent, the answer, and what the app shows at the end. `api/` holds the
+answers in the shape of the contract.
+
+## 6. The session on the device
+
+| Stored | Where | On sign-out |
+|---|---|---|
+| Refresh token | iOS: Keychain, this device only. Android: DataStore, encrypted with a Keystore key | Removed |
+| Device id | The same | **Kept**, and sent with the next sign-in, so the device keeps its entry in the user's list |
+| Selected team | iOS: user defaults. Android: the same store | Kept |
+
+- The access token is only in memory. After a launch the first request therefore starts with a refresh.
+- What the app shows follows from the session:
+
+| State | Screen |
+|---|---|
+| Storage not read yet | Empty ground |
+| No refresh token | Sign-in |
+| Refresh token | The four tabs, at once; the account loads in the background |
+| Version no longer served | "Update required", and nothing else |
+
+- Storage that cannot be read right now is not a sign-out. The app stays on the empty ground and reads again when it
+  comes to the front. A value that can never be read again counts as not there.
+
+## 7. Requests and failures
+
+Every request carries `X-Basefyio-Client`. Failures are told apart by status and `code`; an unknown code is a failure
+like any other.
+
+| Answer | What the app does |
+|---|---|
+| 401 on a request with an access token | Refreshes once, stores the refresh token of the answer, repeats the request. A second 401 is an ordinary failure |
+| Refresh: 400 or 401 | The session is over: tokens removed, sign-in screen, **no message** |
+| Refresh: anything else, or no network | An ordinary failure of the request. The user stays signed in |
+| Refresh: success without a refresh token | The stored one stays |
+| 426 on any request | "Update required". The session is kept |
+| 429 with `Retry-After` | The app sends nothing to that route before that time (at most 5 minutes) and shows the same failure instead |
+| Any other failure, or no network | The screen says so and offers Retry. Nothing is repeated by itself |
+
+- However many requests get a 401 at the same time, one refresh runs and all of them use its result, also when it fails.
+- A refresh runs to its end even when the screen that needed it is gone.
+
+## 8. Signing in (`callback.json`, `sign-in-failures.json`)
+
+"Sign in" and "Create account" do the same; the user chooses on the page.
+
+| Step | Shows |
+|---|---|
+| Make a nonce: 32 random bytes, 64 lower-case hex characters. `POST /api/auth/mobile/start` | "Continue in the browser…" |
+| Open `authorizeUrl` in the system browser sheet. There is no time limit: the user may have to confirm who they are | The same |
+| The browser ends at the callback with `code`: `POST /api/auth/mobile/exchange` at once, a code lives 2 minutes | "Signing in…" |
+| Session stored | The four tabs |
+
+| Outcome | Shows |
+|---|---|
+| The user closes the browser | The two buttons again, no message |
+| `error=access_denied` | `signIn.denied` and the two buttons |
+| `error=account_locked` | `signIn.failed.accountLocked` and Retry |
+| `error=too_many_attempts` | `signIn.failed.tooManyAttempts` and Retry |
+| `error=wrong_account` | `signIn.failed.wrongAccount` and Retry |
+| `error=no_sign_in_method` | `signIn.failed.noSignInMethod` and Retry |
+| `error=session_not_created`, any other error, or neither code nor error | `signIn.failed.other` and Retry |
+| `start` fails: no network / `rate_limited` / `unavailable` / anything else | `signIn.failed.offline` / `.busy` / `.unavailable` / `.other` and Retry |
+| `exchange` fails, for whatever reason | `signIn.failed.other` and Retry. Retry starts again from the first step |
+
+The callback is the https address `/mobile-callback` of the dashboard: scheme, host, port and path have to match, and an
+address with a user name in it is refused. Any app can claim a custom scheme, so `basefyio://auth/callback` is accepted
+in debug builds only. An address that is not the callback, or that no sign-in of this device waits for, is ignored.
+
+## 9. The account (`bootstrap-decoding.json`, `minimum-version.json`, `selected-team.json`)
+
+Loaded with `GET /api/mobile/v1/bootstrap` after a launch with a session and after a sign-in.
+
+- Reading is lenient, as in section 1. Only the e-mail address of the user is required.
+- A missing or blank name: the address stands alone. An unknown role is a member. A team without id or name is skipped.
+- A feature is on only when its value is `true`.
+- A `minimumVersions` entry above the version of the app has the effect of a 426. Versions are compared number by number;
+  one that cannot be read is ignored.
+- The selected team is the one the user chose last while they are in it, otherwise the first.
+- While it loads: "Loading your account…". When it fails: "Could not load your account" with Retry. Sign out is there in
+  either case.
+
+## 10. Signing out
+
+"Sign out" asks first, then sends `DELETE /api/mobile/v1/devices/<device id>`.
+
+| Answer | What the app does |
+|---|---|
+| Success, also with `sessionEnded: false` (the session had ended before) | Signed out |
+| 404 `device_not_found`; 401 that a refresh does not cure; the refresh ends the session | Signed out: the server does not know the session any more |
+| 503, any other failure, no network | Still signed in: "Could not sign out" with Retry |
