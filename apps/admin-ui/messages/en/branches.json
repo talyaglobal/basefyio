@@ -1,4 +1,5 @@
 {
+  "pageTitle": "Branches",
   "panel": {
     "title": "Preview branches",
     "intro": "A branch is a separate project with its own database, auth realm and API keys, created from this project's schema (and optionally its data). Try a migration or a feature there; this project is never touched.",

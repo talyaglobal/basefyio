@@ -1,3 +1,4 @@
+import type { Translator } from '@/lib/i18n/translator';
 import type { SqlResult } from './types';
 
 type Statement = NonNullable<SqlResult['statements']>[number];
@@ -16,22 +17,26 @@ export function separateRunCounts(r: Pick<SqlResult, 'statements' | 'succeeded' 
 }
 
 /** "2 succeeded · 1 failed · 3 skipped"; the skipped part only when something was skipped. */
-export function separateRunSummary(r: Pick<SqlResult, 'statements' | 'succeeded' | 'failed' | 'skipped'>): string {
+export function separateRunSummary(
+  r: Pick<SqlResult, 'statements' | 'succeeded' | 'failed' | 'skipped'>,
+  t: Translator<'sqlWorkbench.sql.separate'>,
+): string {
   const c = separateRunCounts(r);
-  return `${c.succeeded} succeeded · ${c.failed} failed${c.skipped ? ` · ${c.skipped} skipped` : ''}`;
+  return t('summary', { succeeded: String(c.succeeded), failed: String(c.failed), skipped: c.skipped });
 }
 
 /** The toast after a separate run, or null when every statement ran. */
-export function separateRunToast(r: Pick<SqlResult, 'statements' | 'succeeded' | 'failed' | 'skipped'>): string | null {
+export function separateRunToast(
+  r: Pick<SqlResult, 'statements' | 'succeeded' | 'failed' | 'skipped'>,
+  t: Translator<'sqlWorkbench.sql.separate'>,
+): string | null {
   const c = separateRunCounts(r);
   if (!c.failed && !c.skipped) return null;
-  const parts = [
-    c.failed ? `${c.failed} of ${c.total} statements failed` : '',
-    c.skipped
-      ? `${c.skipped} ${c.skipped === 1 ? 'statement was' : 'statements were'} skipped (the SQL editor does not run GRANT, REVOKE and similar statements)`
-      : '',
-  ].filter(Boolean);
-  return `${parts.join('; ')}; the others ran.`;
+  return t(c.failed && c.skipped ? 'both' : c.failed ? 'failed' : 'skipped', {
+    failed: String(c.failed),
+    total: String(c.total),
+    skipped: c.skipped,
+  });
 }
 
 /** The skipped statements, and each distinct reason once (a bundle repeats the same GRANT hint). */

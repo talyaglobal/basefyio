@@ -39,6 +39,7 @@ import projectsOverview from '../../messages/en/projectsOverview.json';
 import projectsPlan from '../../messages/en/projectsPlan.json';
 import projectsSetup from '../../messages/en/projectsSetup.json';
 import shell from '../../messages/en/shell.json';
+import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
@@ -88,6 +89,7 @@ const ENGLISH = {
   projectsPlan,
   projectsSetup,
   shell,
+  sqlWorkbench,
   team,
   trash,
   usage,
