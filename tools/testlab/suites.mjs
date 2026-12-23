@@ -42,7 +42,7 @@ export const SUITES = [
   { id: 'dashboard-unit', title: 'Dashboard unit tests', kind: 'ui', cwd: 'apps/admin-ui', parser: 'jest', weight: 2, cmd: ['npx', 'vitest', 'run', '--reporter=json', '--outputFile={out}'] },
   { id: 'dashboard-guards', title: 'Dashboard guards (language, tours, a11y, contrast)', kind: 'ui', ...check('apps/admin-ui', ['npm', 'run', '--silent', 'prebuild']) },
   { id: 'design-lint', title: 'Design lint and token contrast', kind: 'ui', ...check('.', ['sh', '-c', 'node scripts/design-lint.mjs && node packages/ui/scripts/check-contrast.mjs && node packages/ui/scripts/build-tokens.mjs --check']) },
-  { id: 'docs-content', title: 'Website docs content', kind: 'ui', ...check('apps/website', ['npm', 'run', '--silent', 'docs:check']) },
+  { id: 'docs-content', title: 'Website docs content and live data loader', kind: 'ui', ...check('apps/website', ['sh', '-c', 'npm run --silent docs:check && npm run --silent upstream:check']) },
   { id: 'mcp-bridge', title: 'MCP bridge package', kind: 'sdk', cwd: 'packages/mcp', parser: 'node', weight: 1, cmd: ['npm', 'test'] },
   { id: 'secret-scan', title: 'Secret scan of the full history (gitleaks)', kind: 'security', ...check('.', ['gitleaks', 'git', '--no-banner', '--redact', '--exit-code', '1', '-c', '.gitleaks.toml', '.']) },
   { id: 'script-tests', title: 'Tests of the repository scripts', kind: 'api', cwd: '.', parser: 'node', weight: 1, cmd: ['node', '--test', 'scripts/check-tours.test.mjs', 'scripts/design-lint.test.mjs', 'scripts/merge-static-history.test.mjs', 'scripts/evidence/test/redact.test.mjs', 'scripts/evidence/test/sensitive.test.mjs'] },

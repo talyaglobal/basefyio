@@ -14,7 +14,7 @@ export const LAUNCH_FALLBACK: LaunchPricing = {
 };
 
 /**
- * The launch pricing ROOT set in the console (`GET /api/billing/launch-pricing`), kept for 60 s.
+ * The launch pricing ROOT set in the console (`GET /api/billing/launch-pricing`), kept for 60 s (shown for at most 120 s).
  * Whether it is running is worked out for the moment of the render (launchView), so a page
  * drops the launch label within a minute of the end date.
  */

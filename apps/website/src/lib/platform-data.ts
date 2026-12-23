@@ -22,7 +22,7 @@ const UPSTREAM_BUDGET_MS = 1500;
 
 /**
  * Plans and rates are kept as long as the launch pricing (launch-pricing.ts): a price changed in the console shows
- * within a minute, and a visit does not wait for two API calls.
+ * within two minutes (upstream-json.ts), and a visit does not wait for two API calls.
  */
 const PRICES_TTL_S = 60;
 
