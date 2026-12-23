@@ -1,7 +1,7 @@
 'use strict';
 // Registry, enabled lists, negotiation and the locale cookie. Dependency-free CommonJS (like
 // packages/ui), so Next.js, vitest, jest and the NestJS build all load it without a build step.
-// The time zone tables live in ./zones and ./zone-locales, so this entry stays small.
+// The country and time zone tables live in ./countries, ./zones and ./zone-locales, so this entry stays small.
 
 const data = require('./data/locales.json');
 
@@ -34,6 +34,7 @@ function localeForPrefix(prefix) {
 
 const ENABLED_ENV = {
   site: 'I18N_SITE_LOCALES',
+  auth: 'I18N_AUTH_LOCALES',
   app: 'I18N_APP_LOCALES',
   console: 'I18N_CONSOLE_LOCALES',
   email: 'I18N_EMAIL_LOCALES',
@@ -55,7 +56,7 @@ function parseLocaleList(value, options) {
   return out;
 }
 
-/** The languages switched on for one surface: site, app, console or email. */
+/** The languages switched on for one surface: site, auth (the dashboard's sign-in pages), app, console or email. */
 function enabledLocales(surface, env, options) {
   const name = Object.prototype.hasOwnProperty.call(ENABLED_ENV, surface) ? ENABLED_ENV[surface] : undefined;
   if (!name) throw new Error(`unknown i18n surface: ${surface}`);
@@ -114,16 +115,22 @@ function parseAcceptLanguage(header) {
 }
 
 /**
- * The language of one request, in the fixed order: URL prefix, cookie, signed-in user,
- * Accept-Language, time zone hint, English. Only an enabled language can win; anything else falls
- * through.
+ * The language of one request, in the fixed order: URL prefix, cookie, signed-in user, the site's
+ * language, country, Accept-Language, time zone hint, English. Only an enabled language can win;
+ * anything else falls through.
  * In Accept-Language, a bare "zh" after a Traditional Chinese tag is skipped: it is that browser's
  * generic fallback, not a request for Simplified Chinese.
+ * `siteLocale` is what parseSiteLocaleCookie() read: the language the website showed when the reader followed a
+ * link to the dashboard. Only a click writes it, so unlike a country it needs no browser language beside it.
+ * `countryLocale` is what localeForCountry() of ./countries found; a caller that passes none skips the
+ * step. It counts only when Accept-Language names a language, whichever: every browser names one, while a
+ * crawler or a monitor does not and must get English wherever its address is, because an indexed page has
+ * to be the English one. A Traditional Chinese reader is not given Simplified Chinese for being in China.
  * `zoneLocale` is what parseZoneHint() read. `source: 'default'` is the only result the <head> script
  * of ./zone-hint acts on.
  */
 function negotiate(input) {
-  const { prefix, cookie, userLocale, acceptLanguage, zoneLocale, enabled } = input;
+  const { prefix, cookie, userLocale, siteLocale, acceptLanguage, countryLocale, zoneLocale, enabled } = input;
   const on = (code) => code !== undefined && (code === DEFAULT_LOCALE || enabled.includes(code));
 
   const fromPrefix = localeForPrefix(prefix);
@@ -135,8 +142,17 @@ function negotiate(input) {
   const fromUser = getLocale(userLocale)?.code;
   if (on(fromUser)) return { locale: fromUser, source: 'user' };
 
+  const fromSite = getLocale(siteLocale)?.code;
+  if (on(fromSite)) return { locale: fromSite, source: 'site' };
+
+  const languages = parseAcceptLanguage(acceptLanguage);
+  const fromCountry = getLocale(countryLocale)?.code;
+  if (languages.length > 0 && on(fromCountry) && !(fromCountry === 'zh-Hans' && languages.some((l) => isTraditionalChinese(l.tag)))) {
+    return { locale: fromCountry, source: 'country' };
+  }
+
   let traditionalSeen = false;
-  for (const { tag } of parseAcceptLanguage(acceptLanguage)) {
+  for (const { tag } of languages) {
     if (isTraditionalChinese(tag)) traditionalSeen = true;
     else if (traditionalSeen && tag.toLowerCase() === 'zh') continue;
     const code = matchLocale(tag);
@@ -194,15 +210,48 @@ function serializeLocaleCookie(code, target) {
   ].join('; ');
 }
 
-/** The first valid bf_locale in a Cookie header (or document.cookie), as a registry code. */
-function parseLocaleCookie(header) {
+function localeInCookie(header, name) {
   for (const pair of String(header ?? '').split(';')) {
     const eq = pair.indexOf('=');
-    if (eq === -1 || pair.slice(0, eq).trim() !== LOCALE_COOKIE) continue;
+    if (eq === -1 || pair.slice(0, eq).trim() !== name) continue;
     const locale = getLocale(pair.slice(eq + 1).trim().replace(/^"(.*)"$/, '$1'));
     if (locale) return locale.code;
   }
   return undefined;
+}
+
+/** The first valid bf_locale in a Cookie header (or document.cookie), as a registry code. */
+function parseLocaleCookie(header) {
+  return localeInCookie(header, LOCALE_COOKIE);
+}
+
+// ---------- hand-over from the website to the dashboard ----------
+
+/**
+ * Session cookie the website writes when the reader follows a link to the dashboard: the language the
+ * site was showing. The dashboard's hosts do not know the visitor's country, so without it a page that was
+ * Turkish because of the country would lead to an English sign-in page. A guess, not a choice: it stays
+ * apart from bf_locale, which beats it, and is never copied into bf_locale or the account.
+ */
+const SITE_LOCALE_COOKIE = 'bf_site_locale';
+
+/** A document.cookie value for it: no lifetime, so it ends with the browser session. Throws on an unknown code. */
+function serializeSiteLocaleCookie(code, target) {
+  const locale = getLocale(code);
+  if (!locale) throw new Error(`unknown locale: ${code}`);
+  const o = localeCookieOptions(target);
+  return [
+    `${SITE_LOCALE_COOKIE}=${locale.code}`,
+    `Path=${o.path}`,
+    'SameSite=Lax',
+    ...(o.domain ? [`Domain=${o.domain}`] : []),
+    ...(o.secure ? ['Secure'] : []),
+  ].join('; ');
+}
+
+/** The first valid bf_site_locale in a Cookie header, as a registry code. */
+function parseSiteLocaleCookie(header) {
+  return localeInCookie(header, SITE_LOCALE_COOKIE);
 }
 
 // ---------- time zone hint ----------
@@ -237,6 +286,7 @@ module.exports = {
   ENABLED_ENV,
   LOCALE_COOKIE,
   LOCALE_COOKIE_MAX_AGE,
+  SITE_LOCALE_COOKIE,
   ZONE_HINT_COOKIE,
   isLocale,
   getLocale,
@@ -250,5 +300,7 @@ module.exports = {
   localeCookieOptions,
   serializeLocaleCookie,
   parseLocaleCookie,
+  serializeSiteLocaleCookie,
+  parseSiteLocaleCookie,
   parseZoneHint,
 };

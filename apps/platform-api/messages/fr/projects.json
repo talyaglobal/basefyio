@@ -1,0 +1,62 @@
+{
+  "ownerReason": "Vous recevez cet e-mail parce que vous êtes propriétaire de l’organisation à laquelle ce projet appartient sur basefyio.",
+  "sleepWarning": {
+    "subject": "{days, plural, one {{project} sera désactivé dans # jour} many {{project} sera désactivé dans # jours} other {{project} sera désactivé dans # jours}}",
+    "title": "{project} va bientôt être désactivé",
+    "intro": "{days, plural, one {Aucune requête API depuis # jour.} many {Aucune requête API depuis # jours.} other {Aucune requête API depuis # jours.}} Les projets qui restent inactifs sont désactivés pour que nous ne fassions pas tourner une base de données que personne n’appelle : la plateforme reste ainsi rapide pour tout le monde et votre facture reste réduite.",
+    "deadline": "Sans changement, désactivation dans",
+    "daysLeft": "{days, plural, one {# jour} many {# jours} other {# jours}}",
+    "safe": "<b>Rien n’est supprimé.</b> Vos tables, lignes, fichiers et utilisateurs restent exactement tels quels. Un projet désactivé cesse simplement de répondre aux requêtes jusqu’à ce que vous le réactiviez, ce qui se fait en un clic dans le tableau de bord.",
+    "keep": "Pour le garder actif, il suffit de l’utiliser : un seul appel à l’API suffit.",
+    "open": "Ouvrir le projet"
+  },
+  "asleep": {
+    "subject": "Le projet {project} a été désactivé ; réactivez-le à tout moment",
+    "title": "Le projet {project} a été désactivé",
+    "intro": "{days, plural, one {Il n’a reçu aucune requête API depuis # jour, nous l’avons donc désactivé.} many {Il n’a reçu aucune requête API depuis # jours, nous l’avons donc désactivé.} other {Il n’a reçu aucune requête API depuis # jours, nous l’avons donc désactivé.}} Son API ne répond pas pour le moment : tout ce qui pointe vers elle recevra une erreur jusqu’à ce que vous le réactiviez.",
+    "safe": "<b>Rien n’a été supprimé et rien ne le sera.</b> Votre base de données, vos fichiers et vos utilisateurs sont tous intacts et vous attendent. Réactiver le projet le rétablit exactement tel que vous l’avez laissé.",
+    "activate": "Réactiver le projet"
+  },
+  "purge": {
+    "subject": "{hours, plural, one {{project} sera supprimé définitivement dans environ # heure} many {{project} sera supprimé définitivement dans environ # heures} other {{project} sera supprimé définitivement dans environ # heures}}",
+    "title": "{project} sera supprimé définitivement",
+    "intro": "Ce projet est dans la corbeille. À la fin du délai de conservation dans la corbeille, sa base de données, ses fichiers, ses utilisateurs et ses clés sont supprimés et ne peuvent pas être récupérés.",
+    "deadline": "Suppression définitive dans environ",
+    "hoursLeft": "{hours, plural, one {# heure} many {# heures} other {# heures}}",
+    "keep": "Pour le conserver, ouvrez la corbeille et restaurez le projet avant cette échéance. Si vous l’avez supprimé volontairement, vous n’avez rien à faire.",
+    "open": "Ouvrir la corbeille",
+    "reason": "Vous recevez cet e-mail parce que vous avez créé ce projet ou que vous êtes propriétaire de l’organisation à laquelle il appartient sur basefyio."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "Projet : {project}",
+    "open": "Ouvrir la fonction dans le tableau de bord",
+    "reason": "Vous recevez cet e-mail en raison des paramètres d’alerte de la page Functions du projet.",
+    "errorRate": {
+      "title": "La fonction {function} échoue : {rate} d’erreurs",
+      "figure": "{minutes, plural, one {Appels en échec à la fonction {function} au cours de la dernière période de # minute : {failed, number, ::group-off} sur {calls, number, ::group-off} ({rate} ; le seuil d’alerte est de {threshold}).} many {Appels en échec à la fonction {function} au cours des # dernières minutes : {failed, number, ::group-off} sur {calls, number, ::group-off} ({rate} ; le seuil d’alerte est de {threshold}).} other {Appels en échec à la fonction {function} au cours des # dernières minutes : {failed, number, ::group-off} sur {calls, number, ::group-off} ({rate} ; le seuil d’alerte est de {threshold}).}}",
+      "meaning": "Les échecs sont les réponses 5xx, les dépassements de délai et les plantages. La page de la fonction affiche ses journaux, ses appels et ses métriques.",
+      "next": "Vous recevrez un autre message quand le taux d’erreur redescendra."
+    },
+    "recovered": {
+      "title": "La fonction {function} est rétablie",
+      "figure": "{minutes, plural, one {Le taux d’erreur de la fonction {function} est repassé sous {threshold} sur la dernière période de # minute (appels en échec : {failed, number, ::group-off} sur {calls, number, ::group-off}).} many {Le taux d’erreur de la fonction {function} est repassé sous {threshold} sur les # dernières minutes (appels en échec : {failed, number, ::group-off} sur {calls, number, ::group-off}).} other {Le taux d’erreur de la fonction {function} est repassé sous {threshold} sur les # dernières minutes (appels en échec : {failed, number, ::group-off} sur {calls, number, ::group-off}).}}"
+    },
+    "scheduleFailed": {
+      "title": "Échec de l’exécution planifiée de {function}",
+      "figure": "{attempts, plural, one {La planification {schedule} de la fonction {function} a échoué après # tentative : {error}.} many {La planification {schedule} de la fonction {function} a échoué après # tentatives : {error}.} other {La planification {schedule} de la fonction {function} a échoué après # tentatives : {error}.}}",
+      "next": "Les autres échecs de cette planification dans l’heure ne font pas l’objet d’un nouvel e-mail. La planification continue de s’exécuter à son prochain créneau."
+    },
+    "quota": {
+      "title80": "Appels de fonctions à 80 % de la limite mensuelle",
+      "title100": "Appels de fonctions arrêtés : limite mensuelle atteinte",
+      "figure": "Ce projet a utilisé {used, number} de ses {limit, number} appels de fonctions ce mois-ci ({rate}).",
+      "next80": "Rien ne change pour l’instant. À 100 %, les appels sont refusés jusqu’à la remise à zéro du compteur le 1er du mois prochain (UTC).",
+      "next100": "Les appels sont refusés (HTTP 429, quota_exceeded) jusqu’à la remise à zéro du compteur le 1er du mois prochain (UTC) ou jusqu’au passage à une offre supérieure. Rien n’est facturé pour Functions."
+    },
+    "test": {
+      "title": "Alerte de test de basefyio Functions",
+      "text": "Ceci est un test des paramètres d’alerte de ce projet. Tout va bien."
+    }
+  }
+}

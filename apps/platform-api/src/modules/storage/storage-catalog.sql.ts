@@ -174,6 +174,11 @@ export const UPDATE_BUCKET_SQL = `
     updated_at = now()
   WHERE id = $1`;
 
+/** The rows of one bucket (`$1` = canonicalBucketName), the one it was created as first. */
+export const SELECT_BUCKET_IDS_SQL = `
+  SELECT id FROM storage.buckets
+  WHERE regexp_replace(lower(id), '[^a-z0-9-]', '-', 'g') = $1 ORDER BY created_at, id`;
+
 export const DELETE_BUCKET_SQL = `DELETE FROM storage.buckets WHERE id = $1`;
 export const DELETE_BUCKET_OBJECTS_SQL = `DELETE FROM storage.objects WHERE bucket_id = $1`;
 

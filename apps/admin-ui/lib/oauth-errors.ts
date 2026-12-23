@@ -1,27 +1,29 @@
+import type { AppMessages } from '@/lib/i18n/messages';
+
+/** A message of `auth.login.oauthError`. */
+export type OAuthLoginErrorKey = keyof AppMessages['auth']['login']['oauthError'];
+
 /**
  * Sign-in and connect errors that come back from a provider (GitHub, Google) in the URL, as
- * sentences. Cancel on the provider's screen arrives as `access_denied` (#309), which is not an
+ * messages. Cancel on the provider's screen arrives as `access_denied` (#309), which is not an
  * error to the person who pressed it.
  */
-export function oauthLoginErrorMessage(raw: string): { message: string; cancelled: boolean } {
+export function oauthLoginError(raw: string): { key: OAuthLoginErrorKey; cancelled: boolean } {
   const v = raw.trim();
   if (/^access_denied$/i.test(v) || /access denied|cancel/i.test(v)) {
-    return { message: 'Sign-in was cancelled. Choose a sign-in method to try again.', cancelled: true };
+    return { key: 'cancelled', cancelled: true };
   }
-  // `/login?error=` is a public URL: anyone can put text there. Only sentences we know are shown;
+  // `/login?error=` is a public URL: anyone can put text there. Only errors we know are shown;
   // anything else (a provider's own description, attacker-chosen text) becomes the generic one.
-  const known = KNOWN_LOGIN_ERRORS[v.toLowerCase()];
-  return { message: known ?? GENERIC_LOGIN_ERROR, cancelled: false };
+  return { key: KNOWN_LOGIN_ERRORS[v.toLowerCase()] ?? 'failed', cancelled: false };
 }
 
-const GENERIC_LOGIN_ERROR = 'Sign-in failed. Please try again or choose another sign-in method.';
-
-const KNOWN_LOGIN_ERRORS: Record<string, string> = {
-  'oauth authentication failed': GENERIC_LOGIN_ERROR,
-  'the sign-in link expired. please try again.': 'The sign-in link expired. Please try again.',
-  login_required: 'Please sign in to continue.',
-  temporarily_unavailable: 'Sign-in is temporarily unavailable. Please try again in a moment.',
-  server_error: 'Sign-in is temporarily unavailable. Please try again in a moment.',
+const KNOWN_LOGIN_ERRORS: Record<string, OAuthLoginErrorKey> = {
+  'oauth authentication failed': 'failed',
+  'the sign-in link expired. please try again.': 'linkExpired',
+  login_required: 'loginRequired',
+  temporarily_unavailable: 'unavailable',
+  server_error: 'unavailable',
 };
 
 /** `github_error=` / `vercel_error=` / `buildfyio_error=` codes from the team integrations callback. */

@@ -1,0 +1,170 @@
+{
+  "asleep.activate": [
+    "97cb3f419791",
+    "7a7dbdebca3c"
+  ],
+  "asleep.intro": [
+    "afdae5198d7a",
+    "c32337fbea12"
+  ],
+  "asleep.safe": [
+    "295e77e88bb3",
+    "4464d94ac4de"
+  ],
+  "asleep.subject": [
+    "7e56dc3f92d6",
+    "6a8ea56582aa"
+  ],
+  "asleep.title": [
+    "9c4137ec3800",
+    "098d4652a8a2"
+  ],
+  "functionAlert.errorRate.figure": [
+    "17a9877754ed",
+    "d89348754cd8"
+  ],
+  "functionAlert.errorRate.meaning": [
+    "ff5f66e46f4a",
+    "968fec981f78"
+  ],
+  "functionAlert.errorRate.next": [
+    "e144c78863db",
+    "ce00f66c2b9b"
+  ],
+  "functionAlert.errorRate.title": [
+    "2d1a6bf8f130",
+    "3e9b9c53911b"
+  ],
+  "functionAlert.open": [
+    "d4a5ed9e4c4f",
+    "2d24f21a2658"
+  ],
+  "functionAlert.project": [
+    "2c3c4944648c",
+    "cbb4ff2c0063"
+  ],
+  "functionAlert.quota.figure": [
+    "e362d0c2c197",
+    "db602b595ac5"
+  ],
+  "functionAlert.quota.next100": [
+    "0715488e187e",
+    "66c22042202b"
+  ],
+  "functionAlert.quota.next80": [
+    "997744d15a03",
+    "e4cdd71579b7"
+  ],
+  "functionAlert.quota.title100": [
+    "7d1d2e1bceb2",
+    "65815c6fd845"
+  ],
+  "functionAlert.quota.title80": [
+    "4e9c32f02a89",
+    "675a996a5339"
+  ],
+  "functionAlert.reason": [
+    "7e1f6b98910b",
+    "db8cdd55e2e6"
+  ],
+  "functionAlert.recovered.figure": [
+    "29897ec2fc99",
+    "def2825455fb"
+  ],
+  "functionAlert.recovered.title": [
+    "b582c1d9132b",
+    "00112d697698"
+  ],
+  "functionAlert.scheduleFailed.figure": [
+    "763c2b9a9668",
+    "c372980d293b"
+  ],
+  "functionAlert.scheduleFailed.next": [
+    "5296682168b4",
+    "4dcb81018c84"
+  ],
+  "functionAlert.scheduleFailed.title": [
+    "1117d8af023a",
+    "1141d0cf880d"
+  ],
+  "functionAlert.subject": [
+    "faa538dee7b3",
+    "faa538dee7b3"
+  ],
+  "functionAlert.test.text": [
+    "4ca6f889b01d",
+    "8b41c920c1bc"
+  ],
+  "functionAlert.test.title": [
+    "46e7479d28d6",
+    "81ddf887169a"
+  ],
+  "ownerReason": [
+    "9a1102e1b952",
+    "47d5cd02df68"
+  ],
+  "purge.deadline": [
+    "a5af97b7042f",
+    "3efdf03013fb"
+  ],
+  "purge.hoursLeft": [
+    "27e1ef0cd17e",
+    "fb862ded5b25"
+  ],
+  "purge.intro": [
+    "824e706a3de7",
+    "3a66bb5eb050"
+  ],
+  "purge.keep": [
+    "d3a55c9a5007",
+    "00f8da7b60bf"
+  ],
+  "purge.open": [
+    "46686d584aa8",
+    "7af8292aae5f"
+  ],
+  "purge.reason": [
+    "797d96c5c12b",
+    "091c8bb2b4fa"
+  ],
+  "purge.subject": [
+    "e8e1cf82b0b1",
+    "b3eb8b573e74"
+  ],
+  "purge.title": [
+    "bc9d6dc0065a",
+    "bef7b4a2c4bd"
+  ],
+  "sleepWarning.daysLeft": [
+    "0096f49edf5f",
+    "5ea8b95f474f"
+  ],
+  "sleepWarning.deadline": [
+    "3d006db76c6e",
+    "aeca4f13835f"
+  ],
+  "sleepWarning.intro": [
+    "a550246fbf99",
+    "f895369c4aa1"
+  ],
+  "sleepWarning.keep": [
+    "88abce0eef6c",
+    "031e73755f76"
+  ],
+  "sleepWarning.open": [
+    "c8f880b13ece",
+    "656e0eec9f76"
+  ],
+  "sleepWarning.safe": [
+    "abeaa39bcf2e",
+    "ee1c8334f19b"
+  ],
+  "sleepWarning.subject": [
+    "54e1f9948b48",
+    "8647d096aa12"
+  ],
+  "sleepWarning.title": [
+    "5f32b9eb04e8",
+    "249565b9c669"
+  ]
+}

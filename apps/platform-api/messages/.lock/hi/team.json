@@ -1,0 +1,50 @@
+{
+  "invite.intro": [
+    "c0f36e9916d5",
+    "981248785722"
+  ],
+  "invite.invitedBy": [
+    "56a7788afcf8",
+    "69c33a37de1c"
+  ],
+  "invite.member.accept": [
+    "278a71316e2d",
+    "fd9ce9c59974"
+  ],
+  "invite.member.link": [
+    "6f6d8c4df731",
+    "e253ada26685"
+  ],
+  "invite.member.next": [
+    "1140008ccee3",
+    "5a15a67bf822"
+  ],
+  "invite.newcomer.accept": [
+    "58ef362852f4",
+    "e6b7fd3725db"
+  ],
+  "invite.newcomer.link": [
+    "0a822a412049",
+    "1abd64e12a7b"
+  ],
+  "invite.newcomer.next": [
+    "c3c8b8d8c0b5",
+    "4662fc82fe9a"
+  ],
+  "invite.next": [
+    "c72895ba705e",
+    "4a1354a975d5"
+  ],
+  "invite.organization": [
+    "d764d42592fc",
+    "a11b55d78cad"
+  ],
+  "invite.subject": [
+    "3e2672b6fe9d",
+    "e88cad01c710"
+  ],
+  "invite.title": [
+    "ac8e57b96bd0",
+    "89b824c5bae2"
+  ]
+}

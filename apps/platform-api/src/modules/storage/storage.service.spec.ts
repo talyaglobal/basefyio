@@ -498,27 +498,6 @@ describe('access rules follow the bucket (#578)', () => {
   });
 });
 
-describe('pruneProjectStorageBuckets', () => {
-  it('deletes this project\'s buckets that are not in the keep list, and leaves a sibling project\'s alone', async () => {
-    const { svc, client, prisma } = build();
-    prisma.project.findMany.mockResolvedValue([PROJECT, { id: 'p2', slug: 'acme-2', storagePrefix: null }]);
-    client.listBuckets.mockResolvedValue([
-      { name: 'bf-acme-docs', creationDate: new Date(0) },
-      { name: 'bf-acme-ghost', creationDate: new Date(0) },
-      { name: 'bf-acme-2-docs', creationDate: new Date(0) },
-    ]);
-    await svc.pruneProjectStorageBuckets('p1', new Set(['Docs']));
-    expect(client.removeBucket.mock.calls.map(([b]) => b)).toEqual(['bf-acme-ghost']);
-  });
-
-  it('does nothing with an empty keep list (never wipes a project by accident)', async () => {
-    const { svc, client } = build();
-    await svc.pruneProjectStorageBuckets('p1', new Set(['  ']));
-    expect(client.listBuckets).not.toHaveBeenCalled();
-    expect(client.removeBucket).not.toHaveBeenCalled();
-  });
-});
-
 describe('toggleBucketPublic', () => {
   it('answers NotFound for a bucket that does not exist', async () => {
     const { svc, client } = build();

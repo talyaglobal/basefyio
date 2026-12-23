@@ -25,7 +25,7 @@ regexes = [
 [[rules]]
 id = "generic-api-key"
 [[rules.allowlists]]
-description = "Product descriptions in marketing copy"
+description = "Product descriptions in marketing copy, and one snapshot of test mails"
 paths = [
   '''apps/website/src/content/blog/.*\.mdx$''',
   '''apps/website/src/lib/(seo|geo)/[a-z-]+\.ts$''',
@@ -33,4 +33,7 @@ paths = [
   # The same copy, now read from the site's catalogs (English and its translations). Interface text only;
   # the rules for real key formats still apply to these files.
   '''apps/website/messages/[A-Za-z-]+/[A-Za-z-]+\.json$''',
+  # The mails the test fixtures produce, as a jest snapshot. The match is the unsubscribe link of the product news
+  # mail: a token for the made-up user "u1", signed with the literal test key of test/mail-scenarios.ts.
+  '''^apps/platform-api/src/modules/email/__snapshots__/mail-catalogs\.spec\.ts\.snap$''',
 ]

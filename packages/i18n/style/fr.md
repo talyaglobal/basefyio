@@ -61,3 +61,18 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - min, h, s → min, h, s; bytes → octets (GB, MB, TB stay as written)
 - recovery → restauration (not "reprise" alone)
 - row ids → ID ("identifiants" reads as credentials)
+- buttons "Sign in" / "Sign up" → « Se connecter » / « S’inscrire »; sign out → se déconnecter; sign-up (noun) → inscription
+- password, password reset → mot de passe, réinitialisation du mot de passe
+- verification code → code de vérification
+- two-factor authentication, authenticator app, authenticator code → authentification à deux facteurs, application d’authentification, code d’authentification
+- human check → vérification anti-robot
+- invitation, accept, decline → invitation, accepter, refuser
+- account, settings → compte, paramètres
+- unsubscribe, email preferences → se désabonner / désabonnement, préférences e-mail
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Conditions d’utilisation, Politique de confidentialité, Notice de confidentialité (KVKK)
+- e-mail wording: greeting « Bonjour {name}, » (« Bonjour, » without a name), « cet e-mail » for "this mail"; "You are getting this because…" → « Vous recevez cet e-mail parce que… »; "support" → l’assistance
+- trash, frozen (organization) → corbeille, gelée
+- signed in as (gender-neutral) → « Session ouverte avec … »; welcome back → « Ravis de vous revoir »
+- plural messages carry `one`, `many` and `other`
+- punctuation character (password rules) → signe de ponctuation
+- no-break space before `%` and `$` → U+00A0 (as `Intl.NumberFormat('fr')` and the website catalogs do); before a time unit such as « s » → U+202F

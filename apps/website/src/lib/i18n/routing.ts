@@ -10,14 +10,15 @@
  * are left alone: there the docs stay under /docs.
  *
  * Languages follow the address mode (href.ts). An address without a prefix is negotiated: cookie,
- * Accept-Language, time zone hint, English.
+ * country, Accept-Language, English.
  * - plain: the answer is rendered in place, for a page load and for a fetch alike, and an address with
  *   a language prefix goes to the one without it.
  * - prefixed: a prefix ("/tr/pricing") is taken off before the host rules run and put back on every
  *   redirect. A page load without one is redirected when the answer is not English; an address with a
  *   prefix is never redirected for language.
  */
-import { negotiate, parseLocaleCookie, parseZoneHint, type LocaleSource } from "@basefyio/i18n";
+import { negotiate, parseLocaleCookie, type LocaleSource } from "@basefyio/i18n";
+import { localeForCountry } from "@basefyio/i18n/countries";
 import { apexOf, isLocalHostname } from "../public-hosts.ts";
 import { ADDRESS_MODE, isUnlocalizedPath, localePrefix, splitLocalePrefix, type AddressMode } from "./href.ts";
 import { hasTranslation, isTranslatedPath, type HasTranslation } from "./translations.ts";
@@ -50,6 +51,8 @@ export interface RouteInput {
   method: string;
   cookie: string | null;
   acceptLanguage: string | null;
+  /** The visitor's country, as the CDN sends it: "TR", "XX" (unknown), "T1" (Tor). For the language only. */
+  country: string | null;
   /** Sec-Fetch-Dest. */
   fetchDest: string | null;
   /** The languages switched on for the site; `en` is always one of them. */
@@ -106,8 +109,11 @@ export function decideRoute(input: RouteInput): RouteDecision {
 
   const { locale, source } = negotiate({
     cookie: parseLocaleCookie(input.cookie),
+    // Wins over Accept-Language, but only for a request that has one, as every browser's does. A crawler
+    // sends none and gets English from any country: all languages share one address, and the English page
+    // is the one to index.
+    countryLocale: localeForCountry(input.country, enabled),
     acceptLanguage: input.acceptLanguage,
-    zoneLocale: parseZoneHint(input.cookie, enabled),
     enabled,
   });
   // With one language nothing depends on the headers, so nothing varies.

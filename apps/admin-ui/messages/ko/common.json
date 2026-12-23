@@ -1,8 +1,38 @@
 {
+  "meta": {
+    "title": "basefyio — 백엔드 플랫폼",
+    "description": "프로젝트별 전용 데이터베이스, 인증, 스토리지, 실시간 API, 팀 협업을 갖춘 백엔드 플랫폼입니다. 클라우드 또는 자체 서버에서 실행하세요.",
+    "socialDescription": "데이터베이스 관리, 인증, 스토리지, 실시간 API, 팀 협업을 갖춘 백엔드 플랫폼입니다."
+  },
+  "notifications": "알림",
+  "newVersion": {
+    "message": "새 버전이 있습니다.",
+    "reload": "새로고침",
+    "dismiss": "닫기"
+  },
   "language": {
     "label": "언어",
     "current": "언어: {name}",
     "settingDescription": "인터페이스에 표시되는 언어입니다. 계정에 저장되므로 모든 기기에 똑같이 적용됩니다.",
     "saveFailed": "이 브라우저의 언어는 변경되었지만 계정에는 저장하지 못했습니다. 다시 시도하려면 언어를 한 번 더 선택하세요."
+  },
+  "beta": {
+    "badge": "베타",
+    "label": "베타 릴리스"
+  },
+  "passwordInput": {
+    "show": "값 표시",
+    "hide": "값 숨기기"
+  },
+  "planOption": {
+    "launchPrice": "출시 기념 특가",
+    "startingAt": "시작가",
+    "regularStartingPrice": "정상 시작가",
+    "perMonth": "/월",
+    "regularPrice": "정상가 월 {price}",
+    "needMore": "이 한도보다 더 많이 필요하신가요? 가격은 필요한 규모에 따라 올라갑니다. <link>평가 요청</link>"
+  },
+  "sessions": {
+    "othersNotEnded": "다른 기기에서 로그아웃하지 못했습니다. Sign out of all devices(모든 기기에서 로그아웃) 버튼을 사용하세요."
   }
 }

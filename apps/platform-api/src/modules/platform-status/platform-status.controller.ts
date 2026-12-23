@@ -56,8 +56,8 @@ export class PlatformStatusController {
 
   /** Public: ask for incident mail. The address gets a confirmation link first. */
   @Post('subscriptions')
-  subscribe(@Body() body: { email?: string }, @Req() req: Request) {
-    return this.subscriptions.subscribe(body?.email, req.ip);
+  subscribe(@Body() body: { email?: string; locale?: string | null }, @Req() req: Request) {
+    return this.subscriptions.subscribe(body?.email, { ip: req.ip, locale: body?.locale });
   }
 
   /** The link in the confirmation mail; lands on the status page. */

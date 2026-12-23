@@ -101,3 +101,10 @@ describe('newInquiryReference', () => {
     for (let i = 0; i < 50; i++) expect(newInquiryReference()).toMatch(/^EQ-[0-9A-HJKMNP-TV-Z]{6}$/);
   });
 });
+
+it('takes the language of the page, optionally, and refuses an unknown one', () => {
+  expect(validateInquiry({ ...ok, locale: 'tr' })).toMatchObject({ errors: {}, value: { locale: 'tr' } });
+  expect(validateInquiry(ok).value.locale).toBeNull();
+  expect(validateInquiry({ ...ok, locale: 'xx' }).errors).toEqual({ locale: expect.any(String) });
+  expect(validateInquiry({ ...ok, locale: 5 }).errors).toEqual({ locale: expect.any(String) });
+});

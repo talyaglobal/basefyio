@@ -1,4 +1,5 @@
 import { randomInt } from 'crypto';
+import { isLocale } from '@basefyio/i18n';
 import { ENTERPRISE_CHOICES, ENTERPRISE_LIMITS, EnterpriseChoiceField } from './enterprise.constants';
 
 /**
@@ -19,6 +20,7 @@ export interface RawInquiry {
   monthlyActiveUsers?: unknown;
   startWhen?: unknown;
   compliance?: unknown;
+  locale?: unknown;
 }
 
 export interface InquiryInput {
@@ -33,6 +35,8 @@ export interface InquiryInput {
   monthlyActiveUsers: string | null;
   startWhen: string | null;
   compliance: string | null;
+  /** The language of the page; the requester's copy is written in it. Not stored: nothing of an inquiry is. */
+  locale: string | null;
 }
 
 // eslint-disable-next-line no-control-regex
@@ -114,6 +118,9 @@ export function validateInquiry(raw: RawInquiry): { value: InquiryInput; errors:
   const stack = optionalText('stack', L.stack.max);
   const compliance = optionalText('compliance', L.compliance.max);
 
+  const locale = text('locale')?.trim() || null;
+  if (locale && !isLocale(locale)) errors.locale = 'Choose a supported language.';
+
   const choice = (field: EnterpriseChoiceField): string | null => {
     const r = text(field);
     if (r === null) return null;
@@ -140,6 +147,7 @@ export function validateInquiry(raw: RawInquiry): { value: InquiryInput; errors:
       monthlyActiveUsers: choice('monthlyActiveUsers'),
       startWhen: choice('startWhen'),
       compliance,
+      locale,
     },
   };
 }

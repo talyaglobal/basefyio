@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "フィードバックの更新：{title}",
+    "title": "フィードバックの更新",
+    "comment": "コメント",
+    "open": "フィードバックを開く",
+    "commented": "{name}がコメントしました。",
+    "statusChanged": "ステータスが「{from, select, OPEN {未対応} IN_PROGRESS {対応中} AWAITING_REPLY {返信待ち} DONE {完了} CLOSED {クローズ} other {その他のステータス}}」から「{to, select, OPEN {未対応} IN_PROGRESS {対応中} AWAITING_REPLY {返信待ち} DONE {完了} CLOSED {クローズ} other {その他のステータス}}」に変更されました。",
+    "replyNeeded": "対応を進めるには、ご返信が必要です。",
+    "edited": "{name}がタイトルまたは説明を編集しました。",
+    "autoClosed": "この項目は、完了になってから3日後に自動的にクローズされました。再開するには返信してください。"
+  }
+}

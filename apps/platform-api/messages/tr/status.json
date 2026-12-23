@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "basefyio durum güncellemeleri aboneliğinizi onaylayın",
+    "title": "Durum güncellemeleri aboneliğinizi onaylayın",
+    "intro": "basefyio durum sayfasındaki olaylardan haberdar olmak istediniz. Bildirimleri almaya başlamak için bu adresi onaylayın.",
+    "submit": "Aboneliği onayla",
+    "ignore": "Bunu siz istemediyseniz bu e-postayı dikkate almayın: onay verilmeden hiçbir şey gönderilmez."
+  },
+  "incident": {
+    "opened": {
+      "subject": "[basefyio durum] Yeni olay: {title}",
+      "title": "Yeni olay: {title}"
+    },
+    "updated": {
+      "subject": "[basefyio durum] Güncelleme: {title}",
+      "title": "Güncelleme: {title}"
+    },
+    "resolved": {
+      "subject": "[basefyio durum] Çözüldü: {title}",
+      "title": "Çözüldü: {title}"
+    },
+    "state": {
+      "INVESTIGATING": "İnceleniyor",
+      "IDENTIFIED": "Tespit edildi",
+      "MONITORING": "İzleniyor",
+      "RESOLVED": "Çözüldü",
+      "MAINTENANCE": "Bakım"
+    },
+    "impact": {
+      "MINOR": "düşük etki",
+      "MAJOR": "yüksek etki",
+      "CRITICAL": "kritik etki"
+    },
+    "started": "Başlangıç: {start}",
+    "startedResolved": "Başlangıç: {start} · çözüm: {end}",
+    "open": "Durum sayfasını aç",
+    "reason": "Bu e-postayı, durum sayfasından abone olduğunuz için alıyorsunuz. <link>Abonelikten çık</link>"
+  }
+}

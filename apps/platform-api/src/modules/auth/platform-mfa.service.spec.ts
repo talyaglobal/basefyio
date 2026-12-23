@@ -40,7 +40,14 @@ function build(overrides: { hasOtp?: boolean; pending?: boolean; validates?: boo
     getPlatformOAuthClientId: () => 'basefyio-platform',
   };
   const http = { post: jest.fn(() => of({ data: { access_token: 'x' } })) };
-  const email = { sendRawHtml: jest.fn((..._args: any[]) => Promise.resolve()) };
+  const sendRawHtml = jest.fn((..._args: any[]) => Promise.resolve());
+  const email = {
+    sendRawHtml,
+    sendRendered: jest.fn(async (to: string, _r: unknown, render: (l: string) => { subject: string; html: string }) => {
+      const m = render('en');
+      return sendRawHtml(to, m.subject, m.html);
+    }),
+  };
   const svc = new PlatformMfaService(config as any, http as any, keycloak as any, prisma as any, email as any);
   return { svc, prisma, keycloak, http, email };
 }

@@ -5,29 +5,10 @@ import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
 import { PlanEnforcementService } from './plan-enforcement.service';
 import { mauMonth } from './mau-tracker.service';
-import { EnforcedMetric, MetricState, formatFigure } from './plan-enforcement.rules';
+import { EnforcedMetric, MetricState } from './plan-enforcement.rules';
 
 /** A sent notice is remembered a little longer than the month it belongs to. */
 const SENT_TTL_SECONDS = 40 * 24 * 60 * 60;
-
-const CONSEQUENCE: Record<EnforcedMetric, { at80: string; at100: string }> = {
-  api_requests: {
-    at80: 'Nothing changes yet. At 110% of the limit, API requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade.',
-    at100: 'You are inside a 10% grace. At 110% of the limit, API requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade.',
-  },
-  egress: {
-    at80: 'Nothing changes yet. At 110% of the limit, requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade.',
-    at100: 'You are inside a 10% grace. At 110% of the limit, requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade.',
-  },
-  mau: {
-    at80: 'Nothing changes yet. At 110% of the limit, new sign-ups to your projects are refused; existing users keep signing in.',
-    at100: 'You are inside a 10% grace. At 110% of the limit, new sign-ups to your projects are refused; existing users keep signing in.',
-  },
-  db_size: {
-    at80: 'Nothing changes yet. At 110% of the limit, writes that add data are refused (HTTP 402); reading and deleting keep working.',
-    at100: 'You are inside a 10% grace. At 110% of the limit, writes that add data are refused (HTTP 402); reading and deleting keep working.',
-  },
-};
 
 export function alertKey(teamId: string, month: string, metric: EnforcedMetric, threshold: 80 | 100): string {
   return `plan_alert:${teamId}:${month}:${metric}:${threshold}`;
@@ -97,11 +78,11 @@ export class PlanUsageAlertsService {
           await this.email.sendPlanUsageNotice(address, {
             teamName,
             planName: state.planDisplayName ?? 'current',
-            label: m.label,
-            current: formatFigure(m.current, m.unit),
-            limit: formatFigure(m.limit, m.unit),
+            metric: m.metric,
+            unit: m.unit,
+            current: Number(m.current),
+            limit: Number(m.limit),
             threshold,
-            consequence: threshold >= 100 ? CONSEQUENCE[m.metric].at100 : CONSEQUENCE[m.metric].at80,
           });
           delivered++;
         } catch (err: any) {

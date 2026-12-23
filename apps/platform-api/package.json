@@ -1,6 +1,6 @@
 {
   "name": "@basefyio/platform-api",
-  "version": "5.20.6",
+  "version": "5.21.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -18,6 +18,7 @@
   "scripts": {
     "prebuild": "prisma generate",
     "build": "nest build",
+    "postbuild": "node scripts/check-mail-catalogs.mjs",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
@@ -78,6 +79,7 @@
     "drizzle-orm": "^0.45.4",
     "googleapis": "^144.0.0",
     "helmet": "^7.0.0",
+    "intl-messageformat": "10.7.18",
     "ioredis": "^5.9.3",
     "jwks-rsa": "^3.0.0",
     "minio": "^8.0.6",

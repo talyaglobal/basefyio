@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ExecutionContext, Injectable } from '@nestjs/common';
+import { ThrottlerGuard, ThrottlerLimitDetail, throttlerMessage } from '@nestjs/throttler';
+import { rateLimited } from '../errors/auth-errors';
 
 /**
  * Rate-limit by the real client IP. The API runs behind Traefik, so the direct
@@ -16,5 +17,10 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 export class ProxyThrottlerGuard extends ThrottlerGuard {
   protected async getTracker(req: Record<string, any>): Promise<string> {
     return req?.ip || req?.socket?.remoteAddress || 'unknown';
+  }
+
+  /** The same status and sentence as the library's exception, with the code of all rate limits. */
+  protected async throwThrottlingException(_context: ExecutionContext, detail: ThrottlerLimitDetail): Promise<void> {
+    throw rateLimited(throttlerMessage, detail.timeToBlockExpire);
   }
 }

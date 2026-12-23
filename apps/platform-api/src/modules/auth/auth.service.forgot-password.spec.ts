@@ -32,7 +32,7 @@ describe('AuthService.forgotPassword', () => {
     const { svc, email, prisma } = build('github');
     const res = await svc.forgotPassword('A@example.test');
     expect(res.message).toBe('If that email exists, a reset link has been sent.');
-    expect(email.sendSocialAccountResetNotice).toHaveBeenCalledWith('a@example.test', expect.any(String), 'github');
+    expect(email.sendSocialAccountResetNotice).toHaveBeenCalledWith('a@example.test', expect.any(String), 'github', { userLocale: null });
     expect(email.sendPasswordResetLink).not.toHaveBeenCalled();
     expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
   });

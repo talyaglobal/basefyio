@@ -1,0 +1,62 @@
+{
+  "ownerReason": "Você está recebendo este e-mail porque é proprietário da organização à qual este projeto pertence no basefyio.",
+  "sleepWarning": {
+    "subject": "{days, plural, one {O projeto {project} será desativado em # dia} many {O projeto {project} será desativado em # de dias} other {O projeto {project} será desativado em # dias}}",
+    "title": "O projeto {project} está prestes a ser desativado",
+    "intro": "{days, plural, one {Ele não recebe requisições de API há # dia.} many {Ele não recebe requisições de API há # de dias.} other {Ele não recebe requisições de API há # dias.}} Projetos que continuam parados são desativados para não mantermos em execução um banco de dados que ninguém está chamando — isso mantém a plataforma rápida para todos e ajuda a manter sua fatura baixa.",
+    "deadline": "Se nada mudar, ele será desativado em",
+    "daysLeft": "{days, plural, one {# dia} many {# de dias} other {# dias}}",
+    "safe": "<b>Nada é excluído.</b> Suas tabelas, linhas, arquivos e usuários continuam exatamente como estão. Um projeto desativado simplesmente para de responder a requisições até você ativá-lo novamente, o que leva um clique no painel.",
+    "keep": "Para mantê-lo ativo, basta usá-lo — uma única chamada de API é suficiente.",
+    "open": "Abrir o projeto"
+  },
+  "asleep": {
+    "subject": "O projeto {project} foi desativado — ative-o quando quiser",
+    "title": "O projeto {project} foi desativado",
+    "intro": "{days, plural, one {Ele ficou # dia sem requisições de API, por isso o desativamos.} many {Ele ficou # de dias sem requisições de API, por isso o desativamos.} other {Ele ficou # dias sem requisições de API, por isso o desativamos.}} A API dele não está respondendo no momento — tudo o que apontar para ela receberá um erro até você ativá-lo novamente.",
+    "safe": "<b>Nada foi excluído e nada será.</b> Seu banco de dados, seus arquivos e seus usuários estão intactos, à espera. Ativar o projeto o restaura exatamente como você o deixou.",
+    "activate": "Ativar o projeto"
+  },
+  "purge": {
+    "subject": "{hours, plural, one {O projeto {project} será excluído permanentemente em cerca de # hora} many {O projeto {project} será excluído permanentemente em cerca de # de horas} other {O projeto {project} será excluído permanentemente em cerca de # horas}}",
+    "title": "O projeto {project} será excluído permanentemente",
+    "intro": "Este projeto está na lixeira. Quando o período da lixeira terminar, o banco de dados, os arquivos, os usuários e as chaves dele serão excluídos e não poderão ser recuperados.",
+    "deadline": "Exclusão permanente em cerca de",
+    "hoursLeft": "{hours, plural, one {# hora} many {# de horas} other {# horas}}",
+    "keep": "Para mantê-lo, abra a lixeira e restaure o projeto antes disso. Se você o excluiu de propósito, não precisa fazer nada.",
+    "open": "Abrir a lixeira",
+    "reason": "Você está recebendo este e-mail porque criou este projeto ou é proprietário da organização à qual ele pertence no basefyio."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "Projeto: {project}",
+    "open": "Abrir a função no painel",
+    "reason": "Você recebe este e-mail por causa das configurações de alerta na página Functions do projeto.",
+    "errorRate": {
+      "title": "A função {function} está falhando: {rate} de erros",
+      "figure": "{minutes, plural, one {{failed, number, ::group-off} de {calls, number, ::group-off} chamadas à função {function} falharam no último # minuto ({rate}; o limite de alerta é {threshold}).} many {{failed, number, ::group-off} de {calls, number, ::group-off} chamadas à função {function} falharam nos últimos # de minutos ({rate}; o limite de alerta é {threshold}).} other {{failed, number, ::group-off} de {calls, number, ::group-off} chamadas à função {function} falharam nos últimos # minutos ({rate}; o limite de alerta é {threshold}).}}",
+      "meaning": "Falhas são respostas 5xx, timeouts e travamentos. A página da função mostra os logs, as chamadas e as métricas.",
+      "next": "Você receberá mais uma mensagem quando a taxa de erros voltar a cair."
+    },
+    "recovered": {
+      "title": "A função {function} se recuperou",
+      "figure": "{minutes, plural, one {A taxa de erros da função {function} voltou a ficar abaixo de {threshold} no último # minuto ({failed, number, ::group-off} de {calls, number, ::group-off} chamadas falharam).} many {A taxa de erros da função {function} voltou a ficar abaixo de {threshold} nos últimos # de minutos ({failed, number, ::group-off} de {calls, number, ::group-off} chamadas falharam).} other {A taxa de erros da função {function} voltou a ficar abaixo de {threshold} nos últimos # minutos ({failed, number, ::group-off} de {calls, number, ::group-off} chamadas falharam).}}"
+    },
+    "scheduleFailed": {
+      "title": "Falha na execução agendada de {function}",
+      "figure": "{attempts, plural, one {O agendamento {schedule} da função {function} falhou após # tentativa: {error}.} many {O agendamento {schedule} da função {function} falhou após # de tentativas: {error}.} other {O agendamento {schedule} da função {function} falhou após # tentativas: {error}.}}",
+      "next": "Novas falhas deste agendamento dentro de uma hora não são enviadas por e-mail novamente. O agendamento continua rodando no próximo horário previsto."
+    },
+    "quota": {
+      "title80": "Chamadas de função em 80% do limite mensal",
+      "title100": "Chamadas de função interrompidas: limite mensal atingido",
+      "figure": "Este projeto usou {used, number} das suas {limit, number} chamadas de função neste mês ({rate}).",
+      "next80": "Nada muda por enquanto. Em 100%, as chamadas são recusadas até o contador zerar no dia 1º do próximo mês (UTC).",
+      "next100": "As chamadas são recusadas (HTTP 429, quota_exceeded) até o contador zerar no dia 1º do próximo mês (UTC) ou o plano ser ampliado. Nada é cobrado por Functions."
+    },
+    "test": {
+      "title": "Alerta de teste do basefyio Functions",
+      "text": "Este é um teste das configurações de alerta deste projeto. Não há nada de errado."
+    }
+  }
+}

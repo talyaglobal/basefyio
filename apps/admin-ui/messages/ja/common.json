@@ -1,8 +1,38 @@
 {
+  "meta": {
+    "title": "basefyio — バックエンドプラットフォーム",
+    "description": "プロジェクトごとの専用データベース、認証、ストレージ、リアルタイムAPI、チームでの共同作業を備えたバックエンドプラットフォーム。クラウドでも自社サーバーでも運用できます。",
+    "socialDescription": "データベース管理、認証、ストレージ、リアルタイムAPI、チームでの共同作業を備えたバックエンドプラットフォーム。"
+  },
+  "notifications": "通知",
+  "newVersion": {
+    "message": "新しいバージョンがあります。",
+    "reload": "再読み込み",
+    "dismiss": "閉じる"
+  },
   "language": {
     "label": "言語",
     "current": "言語：{name}",
     "settingDescription": "画面の表示言語です。アカウントに保存されるため、どの端末でも同じ言語になります。",
     "saveFailed": "このブラウザーでは言語を変更しましたが、アカウントに保存できませんでした。もう一度選択して再試行してください。"
+  },
+  "beta": {
+    "badge": "ベータ",
+    "label": "ベータ版"
+  },
+  "passwordInput": {
+    "show": "値を表示",
+    "hide": "値を非表示"
+  },
+  "planOption": {
+    "launchPrice": "ローンチ特別価格",
+    "startingAt": "開始価格",
+    "regularStartingPrice": "通常の開始価格",
+    "perMonth": "/月",
+    "regularPrice": "通常価格：月額{price}",
+    "needMore": "この上限では足りませんか？価格は必要な分に応じて上がります。<link>アセスメントを依頼</link>"
+  },
+  "sessions": {
+    "othersNotEnded": "ほかの端末をログアウトできませんでした。Sign out of all devices（すべての端末からログアウト）を使用してください。"
   }
 }

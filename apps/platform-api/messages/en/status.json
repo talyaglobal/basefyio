@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "Confirm your basefyio status updates",
+    "title": "Confirm your status updates",
+    "intro": "You asked to hear about incidents on the basefyio status page. Confirm this address to start receiving them.",
+    "submit": "Confirm subscription",
+    "ignore": "If you did not ask for this, ignore this mail: nothing is sent without the confirmation."
+  },
+  "incident": {
+    "opened": {
+      "subject": "[basefyio status] New incident: {title}",
+      "title": "New incident: {title}"
+    },
+    "updated": {
+      "subject": "[basefyio status] Update: {title}",
+      "title": "Update: {title}"
+    },
+    "resolved": {
+      "subject": "[basefyio status] Resolved: {title}",
+      "title": "Resolved: {title}"
+    },
+    "state": {
+      "INVESTIGATING": "Investigating",
+      "IDENTIFIED": "Identified",
+      "MONITORING": "Monitoring",
+      "RESOLVED": "Resolved",
+      "MAINTENANCE": "Maintenance"
+    },
+    "impact": {
+      "MINOR": "impact minor",
+      "MAJOR": "impact major",
+      "CRITICAL": "impact critical"
+    },
+    "started": "Started {start}",
+    "startedResolved": "Started {start} · resolved {end}",
+    "open": "Open the status page",
+    "reason": "You receive this because you subscribed on the status page. <link>Unsubscribe</link>"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "paymentFailed": {
+    "subject": "Zahlung für {team} fehlgeschlagen",
+    "title": "Ihre Zahlung ist fehlgeschlagen",
+    "intro": "Wir konnten <b>{amount}</b> für den {plan}-Tarif von <b>{team}</b> nicht einziehen.",
+    "introUpgrade": "Wir konnten <b>{amount}</b> für das Upgrade von <b>{team}</b> nicht einziehen.",
+    "reason": "Ihre Karte wurde abgelehnt oder konnte nicht belastet werden. Prüfen Sie die Karte oder fügen Sie eine andere hinzu und zahlen Sie unter Billing (Abrechnung) erneut.",
+    "freeze": "Bleibt der Betrag offen, wird die Organisation eingefroren. Bis dahin versuchen wir automatisch erneut, die Karte zu belasten. Es wird nichts gelöscht.",
+    "freezeOn": "Bleibt der Betrag offen, wird die Organisation am <b>{date}</b> eingefroren. Bis dahin versuchen wir automatisch erneut, die Karte zu belasten. Es wird nichts gelöscht.",
+    "upgradeCancelled": "Wir versuchen bis zu drei Tage lang erneut, die Karte zu belasten. Kommt die Zahlung nicht zustande, wird das Upgrade storniert und die Organisation bleibt im Free-Tarif. Es wird nichts gelöscht."
+  },
+  "confirmPayment": {
+    "subject": "Aktion erforderlich: Zahlung für {team} bestätigen",
+    "title": "Aktion erforderlich: Bestätigen Sie Ihre Zahlung",
+    "reason": "Ihre Bank verlangt, dass Sie diese Zahlung bestätigen, bevor sie ausgeführt werden kann. Öffnen Sie Billing (Abrechnung) und zahlen Sie erneut, um sie zu bestätigen, oder fügen Sie eine andere Karte hinzu.",
+    "submit": "Zahlung bestätigen"
+  },
+  "frozen": {
+    "subject": "{team} ist eingefroren: Zahlung nötig",
+    "title": "{team} ist eingefroren",
+    "intro": "Die Zahlung für den {plan}-Tarif blieb auch nach der Kulanzfrist offen, daher ist die Organisation eingefroren. Es wird nichts gelöscht.",
+    "whatToDo": "Öffnen Sie Billing (Abrechnung) und zahlen Sie den offenen Betrag. Die Organisation ist wieder aktiv, sobald die Zahlung durchgeht.",
+    "submit": "Jetzt bezahlen"
+  },
+  "planUsage": {
+    "title80": "{team} hat 80 % eines Tariflimits genutzt",
+    "title100": "{team} hat ein Tariflimit erreicht",
+    "upgrade": "Es wird nichts gelöscht. Sie können jederzeit auf einen höheren Tarif wechseln, und die Änderung gilt sofort.",
+    "reason": "Sie erhalten diese E-Mail, weil Sie Inhaber dieser Organisation bei basefyio sind. Wir senden sie je Limit und Schwellenwert einmal pro Monat.",
+    "api_requests": {
+      "subject80": "{team} hat 80 % des monatlichen API-Anfragelimits genutzt",
+      "subject100": "{team} hat das monatliche API-Anfragelimit erreicht",
+      "figure": "API-Anfragen in diesem Monat: <b>{current}</b> von <b>{limit}</b> im {plan}-Tarif.",
+      "next80": "Noch ändert sich nichts. Bei 110 % des Limits werden API-Anfragen abgelehnt (HTTP 429), bis der Zähler am 1. zurückgesetzt wird oder Sie auf einen höheren Tarif wechseln.",
+      "next100": "Sie sind noch innerhalb der Toleranz von 10 %. Bei 110 % des Limits werden API-Anfragen abgelehnt (HTTP 429), bis der Zähler am 1. zurückgesetzt wird oder Sie auf einen höheren Tarif wechseln."
+    },
+    "egress": {
+      "subject80": "{team} hat 80 % des monatlichen Egress-Limits genutzt",
+      "subject100": "{team} hat das monatliche Egress-Limit erreicht",
+      "figure": "Egress in diesem Monat: <b>{current}</b> von <b>{limit}</b> im {plan}-Tarif.",
+      "next80": "Noch ändert sich nichts. Bei 110 % des Limits werden Anfragen abgelehnt (HTTP 429), bis der Zähler am 1. zurückgesetzt wird oder Sie auf einen höheren Tarif wechseln.",
+      "next100": "Sie sind noch innerhalb der Toleranz von 10 %. Bei 110 % des Limits werden Anfragen abgelehnt (HTTP 429), bis der Zähler am 1. zurückgesetzt wird oder Sie auf einen höheren Tarif wechseln."
+    },
+    "mau": {
+      "subject80": "{team} hat 80 % des Limits für monatlich aktive Nutzer genutzt",
+      "subject100": "{team} hat das Limit für monatlich aktive Nutzer erreicht",
+      "figure": "Monatlich aktive Nutzer: <b>{current}</b> von <b>{limit}</b> im {plan}-Tarif.",
+      "next80": "Noch ändert sich nichts. Bei 110 % des Limits werden neue Registrierungen in Ihren Projekten abgelehnt; bestehende Nutzer können sich weiter anmelden.",
+      "next100": "Sie sind noch innerhalb der Toleranz von 10 %. Bei 110 % des Limits werden neue Registrierungen in Ihren Projekten abgelehnt; bestehende Nutzer können sich weiter anmelden."
+    },
+    "db_size": {
+      "subject80": "{team} hat 80 % des Limits für die Datenbankgröße genutzt",
+      "subject100": "{team} hat das Limit für die Datenbankgröße erreicht",
+      "figure": "Datenbankgröße: <b>{current}</b> von <b>{limit}</b> im {plan}-Tarif.",
+      "next80": "Noch ändert sich nichts. Bei 110 % des Limits werden Schreibzugriffe, die Daten hinzufügen, abgelehnt (HTTP 402); Lesen und Löschen funktionieren weiter.",
+      "next100": "Sie sind noch innerhalb der Toleranz von 10 %. Bei 110 % des Limits werden Schreibzugriffe, die Daten hinzufügen, abgelehnt (HTTP 402); Lesen und Löschen funktionieren weiter."
+    },
+    "function_calls": {
+      "subject80": "{team} hat 80 % des Limits für Funktionsaufrufe genutzt",
+      "subject100": "{team} hat das Limit für Funktionsaufrufe erreicht",
+      "figure": "Funktionsaufrufe in diesem Monat: <b>{current}</b> von <b>{limit}</b> im {plan}-Tarif.",
+      "next80": "Noch ändert sich nichts. Bei 100 % des Limits werden Aufrufe der Funktionen dieses Projekts abgelehnt (HTTP 429, quota_exceeded), bis der Zähler am 1. des nächsten Monats (UTC) zurückgesetzt wird oder Sie auf einen höheren Tarif wechseln. Für Functions wird nichts berechnet.",
+      "next100": "Aufrufe der Funktionen dieses Projekts werden jetzt abgelehnt (HTTP 429, quota_exceeded), bis der Zähler am 1. des nächsten Monats (UTC) zurückgesetzt wird oder Sie auf einen höheren Tarif wechseln. Für Functions wird nichts berechnet; es gibt keine Gebühr für Mehrverbrauch."
+    }
+  }
+}

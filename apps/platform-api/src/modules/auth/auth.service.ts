@@ -20,6 +20,7 @@ import * as Minio from 'minio';
 import { PassThrough } from 'stream';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { PRIVACY_VERSION, TERMS_VERSION } from './dto/signup.dto';
+import { PASSWORD_MIN_LENGTH, authError, rateLimited, windowLeft } from '../../common/errors/auth-errors';
 import { PrismaService } from '../../prisma/prisma.service';
 import { toTourPreferences } from './tour-preferences.service';
 import { EmailService } from '../email/email.service';
@@ -181,8 +182,6 @@ export class AuthService {
 
   /** Password-reset magic link TTL (must match email copy). */
   private static readonly PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
-  private static readonly RESET_LINK_INVALID =
-    'Invalid or expired reset link. Please request a new one.';
 
   constructor(
     private readonly config: ConfigService,
@@ -284,20 +283,20 @@ export class AuthService {
   }
 
   private ensureStrongPassword(password: string): void {
-    if (password.length < 8) {
-      throw new BadRequestException('Password must be at least 8 characters long');
+    if (password.length < PASSWORD_MIN_LENGTH) {
+      throw new BadRequestException(authError.passwordTooWeak('min_length'));
     }
     if (!/[A-Z]/.test(password)) {
-      throw new BadRequestException('Password must include at least one uppercase letter');
+      throw new BadRequestException(authError.passwordTooWeak('uppercase'));
     }
     if (!/[a-z]/.test(password)) {
-      throw new BadRequestException('Password must include at least one lowercase letter');
+      throw new BadRequestException(authError.passwordTooWeak('lowercase'));
     }
     if (!/[0-9]/.test(password)) {
-      throw new BadRequestException('Password must include at least one number');
+      throw new BadRequestException(authError.passwordTooWeak('number'));
     }
     if (!AuthService.PASSWORD_PUNCTUATION_REGEX.test(password)) {
-      throw new BadRequestException('Password must include at least one punctuation character');
+      throw new BadRequestException(authError.passwordTooWeak('punctuation'));
     }
   }
 
@@ -313,7 +312,7 @@ export class AuthService {
       where: { email: { equals: email, mode: 'insensitive' } },
     });
     if (existingDbUser) {
-      throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
+      throw new ConflictException(authError.accountExists());
     }
     const orphan = await this.keycloak.findPlatformUserByEmail(email);
     if (orphan?.id) {
@@ -431,7 +430,7 @@ export class AuthService {
       where: { email: normalizedEmail },
       data: { captchaQuestion: null, captchaAnswer: null, captchaExpiresAt: null },
     });
-    throw new UnauthorizedException('Invalid captcha answer');
+    throw new UnauthorizedException(authError.captchaInvalid());
   }
 
   /** How long one email's sign-in may hold the in-flight guard; it expires by itself after this. */
@@ -569,6 +568,7 @@ return 0
     planName?: string;
     acceptedTerms?: boolean;
     marketingConsent?: boolean;
+    locale?: string | null;
   }) {
     this.ensureStrongPassword(data.password);
     // Reject a genuinely registered email BEFORE sending any OTP. Our DB is the
@@ -581,7 +581,7 @@ return 0
     const rateKey = `${this.SIGNUP_RATE_PREFIX}:${data.email}`;
     const rateLimited = await this.redis.get(rateKey);
     if (rateLimited) {
-      throw new BadRequestException('Please wait before requesting a new code');
+      throw new BadRequestException(authError.signupCodeTooSoon());
     }
 
     const otp = this.generateOtp();
@@ -610,7 +610,7 @@ return 0
     await this.redis.set(`${this.SIGNUP_OTP_PREFIX}:${data.email}`, otp, this.SIGNUP_OTP_TTL);
     await this.redis.set(rateKey, '1', this.SIGNUP_RATE_TTL);
 
-    this.email.sendSignupVerifyEmail(data.email, otp, data.firstName).catch(() => {});
+    this.email.sendSignupVerifyEmail(data.email, otp, data.firstName, { locale: data.locale }).catch(() => {});
 
     return { message: 'Verification code sent to your email' };
   }
@@ -622,7 +622,7 @@ return 0
     const attemptsKey = `${this.SIGNUP_OTP_ATTEMPTS_PREFIX}:${email}`;
     const storedOtp = await this.redis.get(otpKey);
     if (!storedOtp) {
-      throw new BadRequestException('Verification code expired or not found. Please sign up again.');
+      throw new BadRequestException(authError.signupCodeExpired());
     }
 
     // Every check counts, so parallel guesses cannot slip past the cap. Past it the pending
@@ -649,7 +649,7 @@ return 0
 
     const signupDataStr = await this.redis.get(dataKey);
     if (!signupDataStr) {
-      throw new BadRequestException('Signup session expired. Please sign up again.');
+      throw new BadRequestException(authError.signupSessionExpired());
     }
     const data = JSON.parse(signupDataStr) as {
       email: string;
@@ -659,6 +659,7 @@ return 0
       planName?: string;
       acceptedTerms?: boolean;
       marketingConsent?: boolean;
+      locale?: string | null;
       contested?: boolean;
     };
 
@@ -669,16 +670,10 @@ return 0
       if (!sameSecret(data.password, String(password))) {
         await this.redis.del(otpKey);
         await this.redis.del(dataKey);
-        throw new BadRequestException({
-          code: 'SIGNUP_REQUEST_REPLACED',
-          message: 'This code belongs to a different sign-up request for this address. Please sign up again.',
-        });
+        throw new BadRequestException(authError.signupReplaced());
       }
     } else if (data.contested) {
-      throw new BadRequestException({
-        code: 'SIGNUP_REQUEST_REPLACED',
-        message: 'This sign-up request was replaced. Reload the page and sign up again.',
-      });
+      throw new BadRequestException(authError.signupReloadRequired());
     }
     const { contested: _contested, ...signup } = data;
     void _contested;
@@ -713,7 +708,7 @@ return 0
       // (e.g. an orphan from a prior failed signup) — surface it as a conflict.
       const status = err?.response?.status ?? err?.responseData?.status;
       if (status === 409) {
-        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
+        throw new ConflictException(authError.accountExists());
       }
       throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
     }
@@ -725,6 +720,7 @@ return 0
           id: keycloakId,
           email: data.email,
           role: 'USER',
+          ...(data.locale ? { locale: data.locale } : {}),
           // Marketing consent is recorded only when the separate, unticked box was ticked.
           ...(data.marketingConsent === true
             ? { marketingConsentAt: new Date(), marketingConsentSource: 'signup_form' }
@@ -736,7 +732,7 @@ return 0
       // leave the just-created Keycloak user orphaned — roll it back.
       await this.keycloak.deletePlatformUser(keycloakId).catch(() => {});
       if (err?.code === 'P2002') {
-        throw new ConflictException('An account with this email already exists. Sign in with your password, or with Google or GitHub if you signed up that way.');
+        throw new ConflictException(authError.accountExists());
       }
       throw new InternalServerErrorException(`Failed to create account: ${err.message}`);
     }
@@ -759,7 +755,7 @@ return 0
     await this.redis.del(`${this.SIGNUP_RATE_PREFIX}:${email}`);
     await this.redis.del(attemptsKey);
 
-    this.email.sendWelcome(data.email, displayName).catch(() => {});
+    this.email.sendWelcome(data.email, displayName, { userLocale: data.locale ?? null }).catch(() => {});
 
     const linkedCount = await this.linkEmailInvitesToUser(data.email, user.id);
 
@@ -772,16 +768,16 @@ return 0
   async resendSignupOtp(email: string) {
     const signupDataStr = await this.redis.get(`${this.SIGNUP_DATA_PREFIX}:${email}`);
     if (!signupDataStr) {
-      throw new BadRequestException('No pending signup found. Please sign up again.');
+      throw new BadRequestException(authError.signupNotFound());
     }
 
     const rateKey = `${this.SIGNUP_RATE_PREFIX}:${email}`;
     const rateLimited = await this.redis.get(rateKey);
     if (rateLimited) {
-      throw new BadRequestException('Please wait before requesting a new code');
+      throw new BadRequestException(authError.signupCodeTooSoon());
     }
 
-    const data = JSON.parse(signupDataStr) as { firstName?: string };
+    const data = JSON.parse(signupDataStr) as { firstName?: string; locale?: string | null };
     const otp = this.generateOtp();
 
     // Overwrite OTP and refresh data TTL
@@ -789,7 +785,7 @@ return 0
     await this.redis.set(`${this.SIGNUP_DATA_PREFIX}:${email}`, signupDataStr, this.SIGNUP_OTP_TTL);
     await this.redis.set(rateKey, '1', this.SIGNUP_RATE_TTL);
 
-    this.email.sendSignupVerifyEmail(email, otp, data.firstName).catch(() => {});
+    this.email.sendSignupVerifyEmail(email, otp, data.firstName, { locale: data.locale }).catch(() => {});
 
     return { message: 'New verification code sent' };
   }
@@ -918,14 +914,12 @@ return 0
         );
         if (enabledResult.status === 'rejected') throw enabledResult.reason;
         if (!enabledResult.value) {
-          throw new UnauthorizedException('ACCOUNT_INACTIVE');
+          throw new UnauthorizedException(authError.inactive());
         }
         if (methodsResult.status === 'rejected') throw methodsResult.reason;
         const methods = methodsResult.value;
         if (methods.signOnMethod !== 'local') {
-          throw new UnauthorizedException(
-            `SOCIAL_LOGIN_ONLY:${methods.signOnMethod.toUpperCase()}`,
-          );
+          throw new UnauthorizedException(authError.socialLoginOnly(methods.signOnMethod));
         }
       } catch (err) {
         if (err instanceof UnauthorizedException) {
@@ -942,7 +936,7 @@ return 0
     });
 
     if (security.lockedUntil && security.lockedUntil > new Date()) {
-      throw new UnauthorizedException('Account is locked after too many failed attempts');
+      throw new UnauthorizedException(authError.locked(AuthService.MAX_FAILED_ATTEMPTS));
     }
 
     const keycloakUrl = this.config.get<string>('keycloak.url');
@@ -1016,7 +1010,7 @@ return 0
         select: { consecutiveFailed: true, lockedUntil: true },
       });
       if (current?.lockedUntil && current.lockedUntil > new Date()) {
-        throw new UnauthorizedException('Account is locked after too many failed attempts');
+        throw new UnauthorizedException(authError.locked(AuthService.MAX_FAILED_ATTEMPTS));
       }
       if ((current?.consecutiveFailed ?? 0) >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED && !challengePassed) {
         throw this.captchaRequired(); // became due while this request waited: nothing counted
@@ -1036,12 +1030,12 @@ return 0
               })
             : null;
           if (outcome?.kind === 'enrollment_required') throw this.mfaEnrollmentRequired(outcome.enrollUrl, mfaState);
-          if (outcome?.kind !== 'retry') throw new UnauthorizedException('Invalid credentials');
+          if (outcome?.kind !== 'retry') throw new UnauthorizedException(authError.invalidCredentials());
           try {
             data = await requestToken(email);
           } catch (retryErr) {
             rethrowIfKeycloakDown(retryErr);
-            throw new UnauthorizedException('Invalid credentials');
+            throw new UnauthorizedException(authError.invalidCredentials());
           }
         }
 
@@ -1073,12 +1067,12 @@ return 0
         if (isMfaLoginSignal(e) || isKeycloakUnavailable(e)) throw e;
         const failure = await this.registerFailedLogin(normalizedEmail);
         if (failure.locked) {
-          throw new UnauthorizedException('Account is locked after 10 failed attempts');
+          throw new UnauthorizedException(authError.lockedNow(AuthService.MAX_FAILED_ATTEMPTS));
         }
         if (failure.consecutiveFailed >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED) {
           throw this.captchaRequired();
         }
-        throw new UnauthorizedException('Invalid credentials');
+        throw new UnauthorizedException(authError.invalidCredentials());
       }
     } finally {
       release?.();
@@ -1096,6 +1090,7 @@ return 0
           notifySignIn: true,
           notifySignInNewDevice: true,
           lastLoginFingerprint: true,
+          locale: true,
         },
       });
       const loginFingerprint = this.buildLoginFingerprint(meta);
@@ -1109,7 +1104,7 @@ return 0
           .sendSignInNotification(user.email, getDisplayName(user), {
             ...meta,
             isNewDevice,
-          } as { ipAddress?: string; userAgent?: string })
+          } as { ipAddress?: string; userAgent?: string }, { userLocale: user.locale })
           .catch(() => {});
       }
       if (user?.id) {
@@ -1266,9 +1261,7 @@ return 0
       };
     }
     if (methods.signOnMethod !== 'local') {
-      throw new BadRequestException(
-        `SOCIAL_PASSWORD_DISABLED:${methods.signOnMethod.toUpperCase()}`,
-      );
+      throw new BadRequestException(authError.socialPasswordDisabled(methods.signOnMethod));
     }
 
     // An account with a password proves it first. Without one (signed up with Google or GitHub) the
@@ -1304,7 +1297,7 @@ return 0
       user?.email,
     );
     if (!mustChangePassword) {
-      throw new BadRequestException('Forced password change is not required for this account');
+      throw new BadRequestException(authError.passwordChangeNotRequired());
     }
 
     try {
@@ -1400,7 +1393,7 @@ return 0
   /** Returns the loopback port stored in a CLI state entry (non-consuming). */
   async getCliStatePort(stateId: string): Promise<number> {
     const raw = await this.redis.get(`${this.CLI_LOGIN_STATE_PREFIX}:${stateId}`);
-    if (!raw) throw new NotFoundException('CLI session not found or expired');
+    if (!raw) throw new NotFoundException(authError.cliSessionExpired());
     const parsed = JSON.parse(raw) as { port: number };
     return parsed.port;
   }
@@ -1416,7 +1409,7 @@ return 0
     refreshToken: string,
   ): Promise<{ exchangeCode: string; port: number; offlineUrl?: string }> {
     const raw = await this.redis.getdel(`${this.CLI_LOGIN_STATE_PREFIX}:${stateId}`);
-    if (!raw) throw new NotFoundException('CLI session not found or expired');
+    if (!raw) throw new NotFoundException(authError.cliSessionExpired());
     const state = JSON.parse(raw) as { port: number; nonce: string };
 
     // The dashboard session's own tokens stay the fallback: the CLI gets them
@@ -1620,9 +1613,9 @@ return 0
   /** A pending password confirmation of this user, or 404 (no difference between missing and foreign). */
   private async readCliPasswordConfirm(confirmId: string, sub: string) {
     const raw = confirmId ? await this.redis.get(`${this.CLI_OFFLINE_PASSWORD_PREFIX}:${confirmId}`) : null;
-    if (!raw) throw new NotFoundException('CLI session not found or expired');
+    if (!raw) throw new NotFoundException(authError.cliSessionExpired());
     const rec = JSON.parse(raw) as { exchangeCode: string; port: number; sub: string; tries: number };
-    if (!sub || rec.sub !== sub) throw new NotFoundException('CLI session not found or expired');
+    if (!sub || rec.sub !== sub) throw new NotFoundException(authError.cliSessionExpired());
     return rec;
   }
 
@@ -1704,7 +1697,7 @@ return 0
         .eval(COUNT_HIT, 1, `rl:cli-password:${sub}`, String(AuthService.CLI_PASSWORD_USER_WINDOW_S)),
     );
     if (hits > AuthService.CLI_PASSWORD_USER_MAX) {
-      throw new HttpException('Too many attempts. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+      throw rateLimited('Too many attempts. Please try again later.', await windowLeft(this.redis.getClient(), `rl:cli-password:${sub}`));
     }
 
     const email = await this.cliPasswordEligibleEmail(sub);
@@ -2273,11 +2266,11 @@ return 0
         // comes (#311).
         const dbUser = await this.prisma.user.findUnique({
           where: { email: emailNorm },
-          select: { firstName: true, lastName: true, email: true },
+          select: { firstName: true, lastName: true, email: true, locale: true },
         });
         const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
         const sent = await this.email
-          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod)
+          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod, { userLocale: dbUser?.locale ?? null })
           .catch(() => null);
         if (sent) {
           this.logger.log(`[FORGOT_PASSWORD] ${emailNorm} signs in with ${methods.signOnMethod}: sign-in notice sent`);
@@ -2309,7 +2302,7 @@ return 0
     // Use the user's display name for the password reset email
     const dbUser = await this.prisma.user.findUnique({
       where: { email: emailNorm },
-      select: { firstName: true, lastName: true, email: true },
+      select: { firstName: true, lastName: true, email: true, locale: true },
     });
     const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
 
@@ -2319,6 +2312,7 @@ return 0
         displayName,
         token,
         expiresInMinutes,
+        { userLocale: dbUser?.locale ?? null },
       );
       
       if (!emailResult) {
@@ -2374,7 +2368,7 @@ return 0
       resetToken.expiresAt.getTime() >= Date.now();
 
     if (!usable || !resetToken) {
-      throw new BadRequestException(AuthService.RESET_LINK_INVALID);
+      throw new BadRequestException(authError.resetLinkInvalid());
     }
 
     this.ensureStrongPassword(newPassword);
@@ -2386,7 +2380,7 @@ return 0
     if (resetToken.realm) {
       kcUser = await this.keycloak.findUserByEmailInRealm(resetToken.realm, resetToken.email);
       if (!kcUser || !kcUser.id) {
-        throw new BadRequestException('User account not found.');
+        throw new BadRequestException(authError.userAccountNotFound());
       }
       try {
         const methods = await this.keycloak.getPlatformUserSignInMethodsById(
@@ -2394,9 +2388,7 @@ return 0
           resetToken.email,
         );
         if (methods.signOnMethod !== 'local') {
-          throw new BadRequestException(
-            `SOCIAL_PASSWORD_DISABLED:${methods.signOnMethod.toUpperCase()}`,
-          );
+          throw new BadRequestException(authError.socialPasswordDisabled(methods.signOnMethod));
         }
       } catch (err) {
         if (err instanceof BadRequestException) {
@@ -2407,16 +2399,14 @@ return 0
     } else {
       kcUser = await this.keycloak.findPlatformUserByEmail(resetToken.email);
       if (!kcUser || !kcUser.id) {
-        throw new BadRequestException('User account not found.');
+        throw new BadRequestException(authError.userAccountNotFound());
       }
       const methods = await this.keycloak.getPlatformUserSignInMethodsById(
         kcUser.id,
         resetToken.email,
       );
       if (methods.signOnMethod !== 'local') {
-        throw new BadRequestException(
-          `SOCIAL_PASSWORD_DISABLED:${methods.signOnMethod.toUpperCase()}`,
-        );
+        throw new BadRequestException(authError.socialPasswordDisabled(methods.signOnMethod));
       }
       await this.keycloak.resetPlatformUserPassword(kcUser.id, newPassword);
       // Before the sign-in below, so the session it opens is not ended.

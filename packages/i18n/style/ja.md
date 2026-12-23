@@ -70,3 +70,15 @@ Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions,
 - e-mail, link → メール, リンク
 - min, h, s (time) → 分, 時間, 秒
 - Free plan → Freeプラン; free tier → 無料枠
+- sign out → ログアウト
+- password reset → パスワードの再設定; forgot password → パスワードをお忘れですか
+- verification code (e-mail) → 確認コード; authenticator code → 認証コード; authenticator app → 認証アプリ
+- two-factor authentication → 二要素認証
+- invitation, invite → 招待; accept, decline → 承認, 辞退
+- human check → 人間であることの確認; captcha → CAPTCHA
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → 利用規約, プライバシーポリシー, データ通知（KVKK）
+- unsubscribe (product news mail) → 配信停止; subscribe, unsubscribe (status page) → 購読, 購読解除
+- deactivate, activate (project) → 無効化, 有効化; trash → ごみ箱; frozen (organization) → 凍結
+- function calls → 関数呼び出し; reference (application, request) → 受付番号; assessment → アセスメント
+- e-mail greeting → こんにちは、{name}さん。（no sign-off line）; a person's name in an e-mail (recipient or anyone else mentioned) takes さん with no space, outside any tag; no さん on team, organization, project, plan or function names, or where the value can be an e-mail address or a fallback word such as "Someone"
+- dashboard screens and buttons not yet translated (Billing, Account, Sign out of all devices) keep the English label

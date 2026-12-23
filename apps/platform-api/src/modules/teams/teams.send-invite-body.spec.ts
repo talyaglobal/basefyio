@@ -28,7 +28,7 @@ describe('POST /teams/:id/invites body (#562)', () => {
   ])('invites the address from %j', async (body) => {
     const { send, teamsService } = build();
     await expect(send(body)).resolves.toEqual({ message: 'Invite sent to ada@example.com' });
-    expect(teamsService.sendInvite).toHaveBeenCalledWith('team1', 'owner1', 'ada@example.com');
+    expect(teamsService.sendInvite).toHaveBeenCalledWith('team1', 'owner1', 'ada@example.com', null);
   });
 
   it.each([
@@ -49,5 +49,21 @@ describe('POST /teams/:id/invites body (#562)', () => {
     await expect(p).rejects.toThrow(message);
     expect(teamsService.sendInvite).not.toHaveBeenCalled();
     expect(observability.captureRootAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('the language of the invitation mail', () => {
+  it('is optional and passed on', async () => {
+    const { send, teamsService } = build();
+    await send({ email: 'ada@example.com', locale: 'pt-BR' });
+    expect(teamsService.sendInvite).toHaveBeenLastCalledWith('team1', 'owner1', 'ada@example.com', 'pt-BR');
+    await send({ email: 'ada@example.com', locale: null });
+    expect(teamsService.sendInvite).toHaveBeenLastCalledWith('team1', 'owner1', 'ada@example.com', null);
+  });
+
+  it.each(['xx', 'en-XA', 7, {}])('answers 400 for %j', async (locale) => {
+    const { send, teamsService } = build();
+    await expect(send({ email: 'ada@example.com', locale })).rejects.toMatchObject({ status: 400, response: { code: 'INVALID_LOCALE' } });
+    expect(teamsService.sendInvite).not.toHaveBeenCalled();
   });
 });

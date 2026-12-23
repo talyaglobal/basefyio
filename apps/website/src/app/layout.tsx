@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { getTranslations } from "next-intl/server";
 import { getLocale } from "@basefyio/i18n";
-import { zoneHintScript } from "@basefyio/i18n/zone-hint";
 import { getHeadTranslations } from "@/i18n/head-translations";
+import { AppHandover } from "@/components/i18n/app-handover";
 import { SiteLocaleProvider } from "@/components/i18n/locale-provider";
 import { RestoredLanguage } from "@/components/i18n/restored-language";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CookieConsent } from "@/components/cookie-consent";
 import { SiteJsonLd } from "@/components/site-json-ld";
 import { VersionSkewGuard } from "@/components/version-skew-guard";
-import { allSurfaceLocales } from "@/lib/i18n/enabled";
 import { ADDRESS_MODE, localizeAbsoluteUrl } from "@/lib/i18n/href";
 import { getSiteLocale } from "@/lib/i18n/server";
 import { RSS_ALTERNATE } from "@/lib/seo/metadata";
 import { ogLocale } from "@/lib/seo/site";
-import { getSiteUrlFromRequest } from "@/lib/site-url";
+import { getAppPortalUrl, getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
 // The three families of the design system, from packages/ui (no network at build time, no
@@ -141,9 +140,6 @@ export default async function RootLayout({
     getTranslations("shell.cookies"),
     getTranslations("shell.newVersion"),
   ]);
-  // Looks the language up from the browser's time zone, only when nothing in the request named one.
-  // The hint cookie is shared by every basefyio host, so the languages of all of them are looked up.
-  const zoneScript = source === "default" ? zoneHintScript({ enabled: allSurfaceLocales() }) : "";
 
   return (
     // .bf-scope on <html>: every page uses the design tokens (packages/ui/tokens-scoped.css);
@@ -155,16 +151,12 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}
     >
-      {zoneScript ? (
-        <head>
-          <script dangerouslySetInnerHTML={{ __html: zoneScript }} />
-        </head>
-      ) : null}
       <body className="min-h-screen bg-background text-foreground antialiased">
         {/* No message provider here: it would load the message formatter on every page. See
             docs/ops/i18n-guards.md, "Client components". */}
         <SiteLocaleProvider locale={locale} reload={source === "none"} multilingual={enabled.length > 1}>
           {ADDRESS_MODE === "plain" && enabled.length > 1 ? <RestoredLanguage enabled={enabled} /> : null}
+          {enabled.length > 1 ? <AppHandover appUrl={getAppPortalUrl()} /> : null}
           <ThemeProvider>
             <SiteJsonLd />
             {children}

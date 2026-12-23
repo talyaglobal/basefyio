@@ -83,7 +83,7 @@ function build(opts: { headroom?: number | null; bucketLimit?: number | null; te
   const storage = {
     createBucket: jest.fn(async () => undefined),
     listObjects: jest.fn(async () => []),
-    pruneProjectStorageBuckets: jest.fn(async () => undefined),
+    deleteBucket: jest.fn(async () => undefined),
     storageHeadroom: jest.fn(async (teamId: string) => {
       if (teamId !== 't1') throw new Error(`unknown team ${teamId}`);
       return opts.headroom === undefined ? null : opts.headroom;
@@ -281,6 +281,16 @@ describe('objects copied from the source (SEC-64)', () => {
     expect(p.warnings.join(' ')).toMatch(/"b\/big\.bin" was skipped: it is larger than the 1 MB allowed for one object here/);
     expect(storage.discardIncompleteUpload).toHaveBeenCalledWith('p1', 'b', 'big.bin');
   }, 30_000);
+
+  it('leaves the buckets alone that the project has and the source does not', async () => {
+    storageSource([{ name: 'ok.txt', size: 5 }], (_name, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/plain', 'Content-Length': 5 });
+      res.end('hello');
+    });
+    const { svc, storage } = build();
+    await svc.importStorage(base, HEADERS, PROJECT, progress());
+    expect(storage.deleteBucket).not.toHaveBeenCalled();
+  });
 
   it("objects copied at once cannot pass the plan's remaining storage together", async () => {
     const objects = Array.from({ length: 6 }, (_, i) => ({ name: `f${i}.bin`, size: 0 }));
