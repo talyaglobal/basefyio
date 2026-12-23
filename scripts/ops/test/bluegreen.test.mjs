@@ -91,3 +91,10 @@ test('quotaFit reads kubectl JSON (live namespace numbers of 2026-12-07)', () =>
   assert.equal(quotaFit(quota, api, 1), 4);      // one warm pod of the idle color is replaced
   assert.equal(quotaFit(quota, ui), 7);          // limits.cpu is tighter: 7400 / 1000 (requests.cpu would allow 8)
 });
+
+test('the pod count of the quota limits the pre-warm too', () => {
+  const deployment = { spec: { template: { spec: { containers: [{ resources: { requests: { cpu: '100m' } } }] } } } };
+  const quota = { status: { hard: { 'requests.cpu': '5500m', pods: '24' }, used: { 'requests.cpu': '1', pods: '21' } } };
+  assert.equal(quotaFit(quota, deployment), 3);
+  assert.equal(quotaFit(quota, deployment, 1), 4);
+});

@@ -143,6 +143,10 @@ export function quotaFit(quota, deployment, credit = 0) {
     per[line] = containers.reduce((t, c) => t + quantity(c.resources?.[sect]?.[kind], kind), 0);
     free[line] = quantity(hard[line], kind) - quantity(used[line], kind) + Number(credit) * per[line];
   }
+  if ('pods' in hard) {
+    per.pods = 1;
+    free.pods = Number(hard.pods) - Number(used.pods ?? 0) + Number(credit);
+  }
   return podsThatFit(free, per);
 }
 
