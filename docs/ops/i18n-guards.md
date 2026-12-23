@@ -154,7 +154,7 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 
 Only page loads are redirected for language. A `fetch` from an open page is not, because client-side navigation keeps the root layout and its `<html lang>`. Next.js overwrites `Vary` on rendered pages, so only the redirects carry `Vary: Accept-Language, Cookie`; pages are `private, no-cache`. Do not put a shared cache in front of them.
 
-**Add a string.** Put it in `apps/website/messages/en/<namespace>.json`. For a new namespace, also add it to `ENGLISH` in `src/i18n/request.ts` and to `src/i18n/types.d.ts`. Read it with `getTranslations` (`next-intl/server`) in server components. Client components get their strings as props, or the namespace through `NextIntlClientProvider` in the root layout, which passes none today.
+**Add a string.** See "Website: writing text" below.
 
 **Add a page.** Nothing special: use `buildMetadata` with the English path, and it gets its canonical, hreflang and `og:locale`; list it in `src/app/sitemap.ts` once, and every language follows. A route folder or docs page must not be named like a language prefix (a test checks this). A page in one language goes into `EXCLUDED` in `src/lib/i18n/href.ts`.
 
@@ -163,3 +163,98 @@ Only page loads are redirected for language. A `fetch` from an open page is not,
 **English-only bodies.** `hasTranslation(kind, slug, locale)` in `src/lib/i18n/translations.ts` decides whether the body of a page exists in a language. It covers blog posts, releases, docs pages, the detail pages of `compare`, `guides`, `learn`, `integrations` and `use-cases`, job postings and their apply pages, and the legal pages (`/privacy`, `/terms`, `/subprocessors`, `/careers/privacy`). While it says no, which it does for all of them today, the prefixed page shows the English body in the localized frame, marked `lang="en" dir="ltr"` (`bodyLanguage`), its canonical is the English address, and it has no hreflang and no sitemap entry. Index and marketing pages follow the catalogs. A new page with its own English body goes into `contentOf` and spreads `bodyLanguage(path)` on the element that holds it. `llms.txt`, `llms-full.txt`, `feed.xml`, the Open Graph images and the `.md` twins are English only.
 
 **Never** delete or expire `bf_tz_locale` on the server (it is the reload guard), and show native language names only in an open menu: a visible "Русский" makes every reader download the Cyrillic font.
+
+## Website: writing text
+
+The English text lives only in `apps/website/messages/en/`. Code holds keys.
+
+### Namespaces
+
+| File | Holds |
+| --- | --- |
+| `shell.json` | header, menus, footer, closing band, theme control, cookie banner, "new version" notice |
+| `ui.json` | the built-in words of the primitives in `src/ui` |
+| `errors.json` | `screen`: `error.tsx` and `global-error.tsx`; `notFound`: the 404 page |
+| `meta.json` | the default title and description, and the brand's JSON-LD |
+| `language.json` | the language menu |
+
+One file per area of the site, named after it (`home`, `pricing`, `careers`, …). Inside, one group per component. A page's own `<title>`, description and JSON-LD text go into the page's namespace, under `meta`. A new file is one import and one entry in `src/i18n/english.ts`; the types follow from there.
+
+### Keys
+
+- Named after the role, not the words: `shell.closing.title`, never `startWithOneProject`.
+- The same English word in two roles gets two keys (`ui.limitsTable.docs` is a column heading, `docsLink` a link): other languages may need two words. The same thing named in several places is one key: a page's name in the menu and in the footer.
+- Something a client component will read on its own must be a group, not a single string at the top of the file: `ClientMessages` takes groups.
+- A key that does not exist does not compile. Neither does a computed key, unless its type is a union of keys: `` t(`items.${key}.label`) `` works when `key` is typed.
+
+### Messages
+
+One message is one whole sentence. Links, emphasis, code and screen-reader-only words inside it are tags, and the code says what a tag draws:
+
+```json
+"prompt": "Drop {noun} here, or <choose>choose a file</choose>",
+"source": "Source: <link>{source}</link>"
+```
+
+```tsx
+t.rich("source", { source: label, link: (words) => <Link href={href}>{words}</Link> })
+```
+
+- A tag and an argument need different names: both are looked up in the same object.
+- The spaces around a tag belong to the message. `Copy<hidden> {subject}</hidden>` lets a translator put the subject first.
+- Counts are ICU plurals, and `#` or `{n, number}` prints the number in the reader's format:
+
+```json
+"freePlan": "Free plan: {price}, {projects, plural, one {# project} other {# projects}}, {database} database. No card needed."
+```
+
+```tsx
+t("freePlan", { price: "$0", projects: 2, database: "1 GB" })
+```
+
+Pass the number itself, not a formatted string. Write `other` and every form English has; translators add theirs.
+
+### Server components
+
+`const t = await getTranslations("shell.closing")` in an async component, `const t = useTranslations("ui.callout")` in one that is not async. Both read the request's language, and English on `/design` and on the 404 page of a missing file.
+
+### Client components
+
+The message formatter weighs about 13 kB gzipped. It is on no page that does not need it, and the root layout has no message provider. In order of preference:
+
+1. **Text as props.** The server parent reads the messages and passes strings: `<ThemeSelect text={{ label: t("label"), … }} />`. The component exports the type of its `text` (`Record<"label" | …, string>`), so a missing one does not compile. Everything in the shell, and everything else that is on many pages, works this way.
+2. **A server half and a browser half**, when many places use the component. `copy-button.tsx` has no `"use client"`: it calls `useTranslations` and renders `CopyButtonClient` from `copy-button-client.tsx` with the finished words. Callers see no difference.
+3. **`<ClientMessages paths={["ui.field", "careers.apply"]}>`** around a subtree with a lot of text, plurals or validation messages: a form. Below it, client components call `useTranslations`. Only the named groups travel to the browser. The nearest one counts, so an inner one must name everything its subtree reads.
+4. **A subtree loaded on demand** gets its messages as data from `clientMessages([...])` and brings `MessagesProvider` along in its own chunk: `components/enterprise/assessment-modal.tsx`. Importing `ClientMessages` anywhere on the page would load the formatter at once.
+
+`next build` prints the first-load size of every page: a jump of 13 kB means a client component reached `useTranslations`. A group that was not handed over throws in development and shows nothing in production. A component that calls `useTranslations` with no `ClientMessages` above it throws everywhere.
+
+`optimizePackageImports: ['next-intl']` in `next.config.mjs` is part of this: without it, reading a message on the server puts the provider on the page.
+
+### Primitives (`src/ui`)
+
+Their built-in words are in `ui.json`. Primitives used on the server only, or split as in 2, need nothing from the caller. The form primitives (`Field`, `PrefixedInput`, `CountedTextarea`, `ErrorSummary`, `FileDrop`) run in the browser with the form, so the form needs `ClientMessages` with their groups: `ui.field`, `ui.input`, `ui.countedTextarea`, `ui.errorSummary`, `ui.fileDrop`. `Breadcrumb` and `CopyButton` inside a client component need `ui.breadcrumb` and `ui.copy`; `CommandPill` needs `ui.commandPill` and `ui.copy`. `Input`, `Select`, `Button` and `Link` have no words of their own.
+
+A prop with a fixed set of words (`dateLabel="Read"`, `appliesTo="Hosted"`) is a name, mapped to a message inside the primitive. A new value needs a message.
+
+### Data modules
+
+They hold addresses and message keys, never text. `components/site/nav.ts`: `siteNav()` returns entries such as `{ key: "pricing", href, glyph }`, where `NavKey` is `keyof` the catalog, so an entry without a message does not compile. `translateNav(nav, t)` turns them into labels in the server component that draws them. A helper that takes a translator types it as `Translator<"shell.nav">` (`src/i18n/translator.ts`).
+
+### Error screens
+
+`error.tsx` and `global-error.tsx` have no server parent and may render outside everything. `useErrorText()` starts in English and fetches the language's `errors.json` only when a screen is shown. Messages in `errors.screen` are plain text: no arguments, no tags (a test checks this).
+
+### Never in a catalog
+
+Code samples, shell commands, file names, tool and permission names, identifiers, URLs, e-mail addresses, language names, and the product name on its own. Inside a sentence the product is always `basefyio`. Where the lint counts one of these, opt out with the reason. In JSX put the comment on its own line above; after the text on the same line it leaves a space on the page. The Open Graph images and the feed's title are English by decision.
+
+### Checking a change
+
+```
+cd apps/website
+node ../../scripts/i18n/pseudo.mjs --app website
+I18N_SITE_LOCALES=en,tr,en-XA npm run dev
+```
+
+The pseudo-locale has no address of its own. Set the cookie `bf_locale=en-XA` in the browser (`document.cookie = "bf_locale=en-XA; path=/"`) and open the plain address. Delete `messages/en-XA` before `next build`, or its catalogs end up in the bundle.
