@@ -7,6 +7,7 @@
   "price.currency": "'pricing' is a link to the pricing page.",
   "modal.button": "Button that opens the request form; 'assessment' means we look at the customer's system and name a price.",
   "modal.close": "Verb: closes the dialog.",
+  "form.humanCheck": "Screen reader name of a CAPTCHA widget.",
   "form.name": "Field label: the person's name.",
   "form.email": "Field label: the person's business e-mail address.",
   "form.stack": "Field label: the technology in use today.",

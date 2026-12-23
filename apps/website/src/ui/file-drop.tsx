@@ -29,8 +29,13 @@ export interface FileDropProps {
   accept?: string;
   /** Largest size in bytes. */
   maxBytes?: number;
-  /** The thing asked for, in the prompt: "your CV" makes "Drop your CV here, or choose a file". Default "a file" (ui.fileDrop.defaultNoun). */
-  noun?: string;
+  /**
+   * The empty zone's sentence, naming what is asked for, from the caller's own messages; `choose` draws
+   * the part that looks like a link. Default: "Drop a file here, or choose a file" (ui.fileDrop.prompt).
+   */
+  prompt?: (choose: (words: ReactNode) => ReactNode) => ReactNode;
+  /** The same, while a file is over the zone. Default: "Drop to add a file". */
+  release?: ReactNode;
   /** The rules under the prompt: "PDF or DOCX, up to 10 MB". */
   rules?: string;
   /** From Field: the control id, its description, the error state, required. */
@@ -92,7 +97,8 @@ export function FileDrop({
   onReject,
   accept,
   maxBytes,
-  noun: nounProp,
+  prompt,
+  release,
   rules,
   id,
   "aria-describedby": describedBy,
@@ -104,13 +110,14 @@ export function FileDrop({
   className,
 }: FileDropProps) {
   const t = useTranslations("ui.fileDrop");
-  const noun = nounProp ?? t("defaultNoun");
   const input = useRef<HTMLInputElement>(null);
   const depth = useRef(0);
   const [over, setOver] = useState(false);
   const dragging = over || previewState === "dragging";
 
   const hidden = (words: ReactNode) => <span className="sr-only">{words}</span>;
+
+  const choose = (words: ReactNode) => <span className="font-medium text-link underline underline-offset-2">{words}</span>;
 
   function take(file: File | undefined) {
     if (!file) return;
@@ -224,12 +231,11 @@ export function FileDrop({
         <Glyph name="storage" size={24} className="text-brand-text" />
         <span className="text-body text-foreground">
           {dragging ? (
-            <span className="font-medium">{t("release", { noun })}</span>
+            <span className="font-medium">{release ?? t("release")}</span>
+          ) : prompt ? (
+            prompt(choose)
           ) : (
-            t.rich("prompt", {
-              noun,
-              choose: (words: ReactNode) => <span className="font-medium text-link underline underline-offset-2">{words}</span>,
-            })
+            t.rich("prompt", { choose })
           )}
         </span>
         {rules ? <span className="text-body-sm text-muted-foreground">{rules}</span> : null}

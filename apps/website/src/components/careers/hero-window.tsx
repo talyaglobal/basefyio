@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ChangelogReading } from "@/lib/platform-data";
 import { padVersion } from "@/lib/version-format";
 import { Stage } from "@/ui/stage";
@@ -11,14 +12,16 @@ const FORMAT = { year: "numeric", month: "short", day: "numeric", timeZone: "UTC
  * Rendered only when the changelog answered; its rows are the latest entries, as published.
  */
 export function HeroWindow({ changelog, changelogUrl }: { changelog: ChangelogReading; changelogUrl: string }) {
+  const t = useTranslations("careers.window");
+  const common = useTranslations("careers.common");
   const rows = changelog.entries.slice(0, 7);
   return (
-    <Stage className="h-[19rem] md:h-[24rem]" aria-label="The latest entries of the basefyio changelog">
+    <Stage className="h-[19rem] md:h-[24rem]" aria-label={t("label")}>
       <Window
-        title="Changelog"
+        title={common("changelog")}
         toolbar={
           <Link href={changelogUrl} variant="quiet" className="px-2 text-body-sm">
-            Open
+            {t("open")}
           </Link>
         }
         className="absolute inset-x-5 top-8 md:inset-x-10 md:top-10"

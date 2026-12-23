@@ -342,6 +342,7 @@ export function InquiryForm({
             siteKey={siteKey}
             resetKey={captchaKey}
             action="enterprise"
+            label={t("humanCheck")}
             onToken={(t) => {
               setToken(t);
               if (t) setCaptchaBroken(false);

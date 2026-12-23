@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { PostingMarkdown } from "@/components/careers/markdown";
 import { ApplyBar, PostingSidebar } from "@/components/careers/posting-sidebar";
@@ -21,20 +22,17 @@ type Params = { slug: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const posting = await getPosting(slug);
-  if (!posting) return { title: "Role not found", robots: { index: false, follow: false } };
+  const t = await getTranslations("careers.meta");
+  if (!posting) return { title: t("notFoundTitle"), robots: { index: false, follow: false } };
   return buildMetadata({
     path: `/careers/${posting.slug}`,
     title: posting.title,
-    description: posting.summary || `${posting.title} at basefyio.`,
+    description: posting.summary || t("postingDescription", { title: posting.title }),
   });
 }
 
-const HIRING_STEPS = [
-  "A person reads your application.",
-  "You talk with someone you would work with.",
-  "A small, real work sample. We tell you the expected time up front.",
-  "We answer either way.",
-];
+/** What happens to an application, in order; the words are `careers.posting.steps`. */
+const HIRING_STEPS = ["read", "talk", "sample", "answer"] as const;
 
 export default async function PostingPage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
@@ -45,13 +43,14 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
   const accepting = listing?.accepting ?? true;
   const applyHref = `/careers/${posting.slug}/apply`;
   const remote = posting.workMode === "REMOTE";
+  const [t, labels] = await Promise.all([getTranslations("careers"), getTranslations("careers.labels")]);
 
   const sections: Array<{ id: string; title: string; body: string | null | undefined }> = [
-    { id: "about", title: "About the role", body: posting.about },
-    { id: "do", title: "What you will do", body: posting.responsibilities },
-    { id: "look-for", title: "What we look for", body: posting.requirements },
-    { id: "nice", title: "Nice to have", body: posting.niceToHave },
-    { id: "offer", title: "What we offer", body: posting.offer },
+    { id: "about", title: t("posting.sections.about"), body: posting.about },
+    { id: "do", title: t("posting.sections.do"), body: posting.responsibilities },
+    { id: "look-for", title: t("posting.sections.lookFor"), body: posting.requirements },
+    { id: "nice", title: t("posting.sections.nice"), body: posting.niceToHave },
+    { id: "offer", title: t("posting.sections.offer"), body: posting.offer },
   ];
   const shown = sections.filter((s) => s.body && s.body.trim());
 
@@ -83,8 +82,8 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
       <Container {...body} className="pb-28 pt-10 md:pt-14 lg:pb-16">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Careers", url: `${base}/careers` },
+            { name: t("common.breadcrumbHome"), url: `${base}/` },
+            { name: t("meta.title"), url: `${base}/careers` },
             { name: noAngles(posting.title), url },
           ]}
         />
@@ -94,7 +93,7 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
               <Heading level={1} size="site-h1">
                 {posting.title}
               </Heading>
-              <p className="text-prose text-muted-foreground">{metaParts(posting).join(" · ") || locationLine(posting)}</p>
+              <p className="text-prose text-muted-foreground">{metaParts(posting, labels).join(" · ") || locationLine(posting, labels)}</p>
               {posting.summary ? <Lead>{posting.summary}</Lead> : null}
             </header>
 
@@ -109,22 +108,24 @@ export default async function PostingPage({ params }: { params: Promise<Params> 
               ))}
               <section aria-labelledby="sec-hire" className="border-t border-border pt-8">
                 <Heading level={2} size="doc-h2" id="sec-hire" className="mb-4">
-                  How we hire
+                  {t("common.howWeHire")}
                 </Heading>
                 <ol className="flex max-w-[45rem] list-decimal flex-col gap-2 pl-5 text-prose text-muted-foreground marker:text-faint">
                   {HIRING_STEPS.map((step) => (
-                    <li key={step}>{step}</li>
+                    <li key={step}>{t(`posting.steps.${step}`)}</li>
                   ))}
                 </ol>
                 <p className="mt-4 text-body text-muted-foreground">
-                  More on <Link href="/careers#how-we-hire">how we hire</Link> and the{" "}
-                  <Link href="/careers/privacy">applicant privacy notice</Link>.
+                  {t.rich("posting.more", {
+                    hire: (words) => <Link href="/careers#how-we-hire">{words}</Link>,
+                    privacy: (words) => <Link href="/careers/privacy">{words}</Link>,
+                  })}
                 </p>
               </section>
             </div>
           </article>
 
-          <aside aria-label="About this role" className="lg:sticky lg:top-24 lg:self-start">
+          <aside aria-label={t("posting.aside")} className="lg:sticky lg:top-24 lg:self-start">
             <PostingSidebar posting={posting} accepting={accepting} applyHref={applyHref} />
           </aside>
         </div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { ClientMessages } from "@/components/i18n/client-messages";
 import { ApplyForm } from "@/components/careers/apply-form";
@@ -18,11 +19,12 @@ type Params = { slug: string };
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { slug } = await params;
   const posting = await getPosting(slug);
-  if (!posting) return { title: "Role not found", robots: { index: false, follow: false } };
+  const t = await getTranslations("careers.meta");
+  if (!posting) return { title: t("notFoundTitle"), robots: { index: false, follow: false } };
   return buildMetadata({
     path: `/careers/${posting.slug}/apply`,
-    title: `Apply: ${posting.title}`,
-    description: `Apply for ${posting.title} at basefyio.`,
+    title: t("applyTitle", { title: posting.title }),
+    description: t("applyDescription", { title: posting.title }),
     noindex: true,
   });
 }
@@ -34,19 +36,21 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
 
   const body = await bodyLanguage(`/careers/${posting.slug}/apply`);
 
+  const [t, labels] = await Promise.all([getTranslations("careers.closed"), getTranslations("careers.labels")]);
+
   // Applications switched off: say so instead of showing a form that cannot be sent.
   if (listing && !listing.accepting) {
     return (
       <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
         <Container {...body} className="flex max-w-[40rem] flex-col items-start gap-4 py-16 md:py-24">
           <Heading level={1} size="site-h2">
-            We are not taking applications right now
+            {t("title")}
           </Heading>
           <p className="text-prose text-muted-foreground">
-            Applications for {posting.title} are closed at the moment. Look at the careers page again in a little while.
+            {t("body", { title: posting.title })}
           </p>
           <Button href="/careers" variant="secondary" size="lg">
-            Back to careers
+            {t("back")}
           </Button>
         </Container>
       </SiteShell>
@@ -55,12 +59,12 @@ export default async function ApplyPage({ params }: { params: Promise<Params> })
 
   return (
     <SiteShell closing={false} openRoles={listing?.items.length ?? 0}>
-      <ClientMessages paths={["ui.breadcrumb", "ui.copy", "ui.countedTextarea", "ui.errorSummary", "ui.field", "ui.fileDrop", "ui.input"]}>
+      <ClientMessages paths={["ui.breadcrumb", "ui.copy", "ui.countedTextarea", "ui.errorSummary", "ui.field", "ui.fileDrop", "ui.input", "careers.apply"]}>
         <ApplyForm
           {...body}
           slug={posting.slug}
           title={posting.title}
-          meta={metaParts(posting).join(" · ")}
+          meta={metaParts(posting, labels).join(" · ")}
           openApplication={!!posting.openApplication}
           apiUrl={getPublicApiUrl()}
           contactEmail={CONTACT_EMAIL}
