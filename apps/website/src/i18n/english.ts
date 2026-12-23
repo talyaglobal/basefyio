@@ -13,6 +13,7 @@ import llms from "../../messages/en/llms.json";
 import meta from "../../messages/en/meta.json";
 import pricing from "../../messages/en/pricing.json";
 import shell from "../../messages/en/shell.json";
+import status from "../../messages/en/status.json";
 import ui from "../../messages/en/ui.json";
 
-export const ENGLISH = { about, careers, enterprise, errors, home, language, llms, meta, pricing, shell, ui };
+export const ENGLISH = { about, careers, enterprise, errors, home, language, llms, meta, pricing, shell, status, ui };
