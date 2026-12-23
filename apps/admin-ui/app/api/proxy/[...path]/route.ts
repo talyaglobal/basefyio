@@ -5,6 +5,7 @@ import {
   readRefreshCookie,
   setRefreshCookie,
 } from '@/lib/session-cookie';
+import { fetchUpstream } from '@/lib/transient-read';
 
 const BACKEND_URL =
   process.env.API_INTERNAL_URL || 'http://localhost:4000';
@@ -126,7 +127,7 @@ async function proxy(
       headers.set('content-type', 'application/json');
     }
 
-    const upstream = await fetch(target, {
+    const upstream = await fetchUpstream(target, {
       method: request.method,
       headers,
       body,
@@ -220,7 +221,9 @@ async function proxy(
       clearRefreshCookie(request, response);
     }
     return response;
-  } catch {
+  } catch (err) {
+    const cause = (err as { cause?: { code?: string } })?.cause?.code ?? (err as Error)?.name ?? 'unknown';
+    console.error(`[proxy] no answer from the API: ${request.method} ${cause}`);
     return NextResponse.json(
       { message: 'Backend unreachable' },
       { status: 502 },
