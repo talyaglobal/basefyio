@@ -37,7 +37,7 @@ describe('view preferences', () => {
 
   it.each([
     'components/dashboard-shell.tsx',
-    'app/dashboard/projects/page.tsx',
+    'app/dashboard/projects/(list)/page.tsx',
     'components/project-shell.tsx',
     'app/dashboard/feedbacks/page.tsx',
     'components/context-help-panel.tsx',
