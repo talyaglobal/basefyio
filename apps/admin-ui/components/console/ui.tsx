@@ -145,6 +145,19 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
+/** A refresh failed while older figures are on screen: they stay, and are marked as old. */
+export function RefreshFailed({ message, onRetry }: { message: string | null; onRetry: () => void }) {
+  if (!message) return null;
+  return (
+    <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-subtle px-4 py-2 text-sm text-warning-text">
+      <span>Could not refresh, the figures below are from the last successful load. {message}</span>
+      <button onClick={onRetry} className="font-medium underline">
+        Try again
+      </button>
+    </div>
+  );
+}
+
 /** A thin horizontal meter; `value` is 0..1. */
 export function Meter({ value, className }: { value: number; className?: string }) {
   return (

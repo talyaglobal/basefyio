@@ -1,12 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Ban, Gauge, Zap } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { FunctionsConsoleOverview, FunctionsEgressEntry } from '@/lib/functions';
-import { PageHeader, StatCard, Panel, Spinner, ErrorState, th, td, thRight, tdRight } from '@/components/console/ui';
+import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td, thRight, tdRight } from '@/components/console/ui';
 import { formatDateTime } from '@/components/console/format';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -23,23 +23,29 @@ export default function ConsoleFunctionsPage() {
   const [data, setData] = useState<FunctionsConsoleOverview | null>(null);
   const [egress, setEgress] = useState<FunctionsEgressEntry[] | null>(null);
   const [egressDays, setEgressDays] = useState(1);
+  const [egressError, setEgressError] = useState<string | null>(null);
+  const egressRequest = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setData(await api.console.functions.overview());
+      setError(null);
     } catch (err: any) {
       setError(err?.message || 'Could not load Functions');
     }
   }, []);
 
   const loadEgress = useCallback(async (days: number) => {
+    const seq = ++egressRequest.current;
+    setEgress(null);
+    setEgressError(null);
     try {
-      setEgress(await api.console.functions.egress(days));
-    } catch {
-      setEgress([]);
+      const next = await api.console.functions.egress(days);
+      if (seq === egressRequest.current) setEgress(next);
+    } catch (err: any) {
+      if (seq === egressRequest.current) setEgressError(err?.message || 'Could not load the egress host log');
     }
   }, []);
 
@@ -118,6 +124,8 @@ export default function ConsoleFunctionsPage() {
         title="Functions"
         description="Every plan includes Functions with its limits; at a limit calls stop (hard stop, nothing billed). Signals inform; nothing here acts on its own."
       />
+
+      <RefreshFailed message={error} onRetry={() => void load()} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Server and kill switch" value={data.server && data.killSwitchOpen ? 'Open' : 'Closed'} tone={data.server && data.killSwitchOpen ? 'good' : 'default'} icon={Zap} />
@@ -254,7 +262,11 @@ export default function ConsoleFunctionsPage() {
         }
         flush
       >
-        {!egress ? (
+        {egressError ? (
+          <div className="p-4">
+            <ErrorState message={egressError} onRetry={() => void loadEgress(egressDays)} />
+          </div>
+        ) : !egress ? (
           <Spinner />
         ) : egress.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">No reports. The proxy reports only when FN_EGRESS_REPORT_URL is set.</p>

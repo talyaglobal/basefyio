@@ -9,7 +9,7 @@ import type { ConsoleOverview, ConsolePlanMix, ConsoleTopProject, StorageCategor
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { formatBytes, formatCount, formatDate, formatUsd, monthLabel, timeAgo } from '@/components/console/format';
-import { ErrorState, PageHeader, Panel, Spinner, StatCard, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
+import { ErrorState, RefreshFailed, PageHeader, Panel, Spinner, StatCard, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { DiskPanel } from '@/components/console/disk-panel';
 import { internalLine } from '@/lib/internal-teams';
 
@@ -53,7 +53,7 @@ export default function ConsoleOverviewPage() {
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
-  if (!data) return null;
+  if (!data) return <Spinner />;
 
   const { counts, money, footprint } = data;
   const storage = footprint.storage;
@@ -71,6 +71,8 @@ export default function ConsoleOverviewPage() {
           </Button>
         }
       />
+
+      <RefreshFailed message={error} onRetry={() => void load()} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

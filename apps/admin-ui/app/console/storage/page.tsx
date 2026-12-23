@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { formatBytes, formatCount, formatDate, timeAgo } from '@/components/console/format';
 import {
   ErrorState,
+  RefreshFailed,
   Meter,
   PageHeader,
   Panel,
@@ -42,17 +43,22 @@ export default function ConsoleStoragePage() {
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(PAGE);
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const measuring = useRef(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const next = await api.console.storage();
       setData(next);
+      setError(null);
       // Keep polling while a full pass runs; the inventory lands when it ends.
       if (poll.current) clearTimeout(poll.current);
+      measuring.current = next.refreshing;
       if (next.refreshing) poll.current = setTimeout(load, 5000);
     } catch (err: any) {
       setError(err.message || 'Could not load storage');
+      // One failed answer does not end the wait for a running pass.
+      if (poll.current) clearTimeout(poll.current);
+      if (measuring.current) poll.current = setTimeout(load, 5000);
     } finally {
       setLoading(false);
     }
@@ -86,7 +92,7 @@ export default function ConsoleStoragePage() {
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
-  if (!data) return null;
+  if (!data) return <Spinner />;
 
   const largest = data.buckets[0]?.sizeBytes ?? 0;
 
@@ -106,6 +112,8 @@ export default function ConsoleStoragePage() {
           </Button>
         }
       />
+
+      <RefreshFailed message={error} onRetry={() => void load()} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {CATEGORIES.map((c) => (

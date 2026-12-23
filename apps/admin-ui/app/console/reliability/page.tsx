@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { Activity, AlertTriangle, Plus, Wrench } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { ComponentState, ConsoleStatus, IncidentStatus, IncidentView, ProbeName } from '@/lib/platform-status-types';
-import { PageHeader, StatCard, Panel, Spinner, ErrorState, th, td } from '@/components/console/ui';
+import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
 import { formatDateTime, timeAgo, utcIso } from '@/components/console/format';
 import { AlertProjectLinks } from '@/components/console/alert-project-links';
 import { Button } from '@/components/ui/button';
@@ -50,9 +50,9 @@ export default function ReliabilityPage() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setData(await api.platformStatus.console());
+      setError(null);
     } catch (err: any) {
       setError(err?.message || 'Could not load the reliability data');
     } finally {
@@ -135,7 +135,7 @@ export default function ReliabilityPage() {
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
-  if (!data) return null;
+  if (!data) return <Spinner />;
 
   const apiComponent = data.components.find((c) => c.probe === 'api');
   const worst = data.components.reduce(
@@ -160,6 +160,8 @@ export default function ReliabilityPage() {
           </div>
         }
       />
+
+      <RefreshFailed message={error} onRetry={() => void load()} />
 
       {(!data.enabled || !data.tokenConfigured || !data.canary.configured) && (
         <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">

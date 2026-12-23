@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Download, RefreshCw, Search } from 'lucide-react';
@@ -9,7 +9,7 @@ import type { ConsoleProjectList, ConsoleProjectRow } from '@/lib/console-types'
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatBytes, formatCount, formatDate, formatUsd, timeAgo } from '@/components/console/format';
-import { ErrorState, PageHeader, Panel, Spinner, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
+import { ErrorState, RefreshFailed, PageHeader, Panel, Spinner, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { cn } from '@/lib/utils';
 import { neutraliseCsvFormula } from '@/lib/csv-download';
 
@@ -41,15 +41,23 @@ export default function ConsoleProjectsPage() {
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'cost', desc: true });
 
   const includeDeleted = status === 'DELETED';
+  const latest = useRef(0);
+  /** Which list `data` holds: the default one has no deleted projects in it. */
+  const [holdsDeleted, setHoldsDeleted] = useState(false);
   const load = useCallback(async () => {
+    const seq = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await api.console.projects(includeDeleted));
+      const next = await api.console.projects(includeDeleted);
+      if (seq !== latest.current) return;
+      setData(next);
+      setHoldsDeleted(includeDeleted);
     } catch (err: any) {
+      if (seq !== latest.current) return;
       setError(err.message || 'Could not load projects');
     } finally {
-      setLoading(false);
+      if (seq === latest.current) setLoading(false);
     }
   }, [includeDeleted]);
 
@@ -153,6 +161,8 @@ export default function ConsoleProjectsPage() {
         }
       />
 
+      {data && <RefreshFailed message={error} onRetry={load} />}
+
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -250,7 +260,11 @@ export default function ConsoleProjectsPage() {
                 {rows.length === 0 && (
                   <tr>
                     <td colSpan={10} className="px-3 py-10 text-center text-sm text-muted-foreground">
-                      No projects match.
+                      {includeDeleted && !holdsDeleted
+                        ? loading
+                          ? 'Loading the deleted projects…'
+                          : 'The deleted projects could not be loaded.'
+                        : 'No projects match.'}
                     </td>
                   </tr>
                 )}
