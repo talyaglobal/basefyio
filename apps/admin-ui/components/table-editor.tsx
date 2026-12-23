@@ -78,6 +78,7 @@ import { DEFAULT_SUGGESTIONS } from '@/lib/pg-field-types';
 import { FormSelect } from '@/components/ui/form-select';
 import { useProject } from '@/contexts/project-context';
 import { DEFAULT_PAGE_SIZE, clampPageSize, pageSizeOptions } from '@/lib/page-size';
+import { deleteEach } from '@/lib/bulk-delete';
 import { readPreference, savePreference } from '@/lib/preferences';
 
 interface TableEditorProps {
@@ -1568,17 +1569,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!selected || !filteredRows || selectedRows.size === 0) return;
     if (!(await confirmDialog({ title: 'Delete rows', description: `Delete ${countOf(selectedRows.size, 'row')}?`, destructive: true }))) return;
 
-    let deleted = 0;
-    for (const idx of Array.from(selectedRows)) {
-      const row = filteredRows[idx];
-      if (!row) continue;
-      try {
-        await api.projects.deleteRow(projectId, nameOf(selected), getRowMatch(row), schemaFor(selected));
-        deleted++;
-      } catch {}
-    }
+    const rows = Array.from(selectedRows, (idx) => filteredRows[idx]).filter(Boolean);
+    const { deleted, failed, reason } = await deleteEach(rows, (row) =>
+      api.projects.deleteRow(projectId, nameOf(selected), getRowMatch(row), schemaFor(selected)),
+    );
 
-    toast.success(`Deleted ${countOf(deleted, 'row')}`);
+    if (failed > 0) {
+      toast.error(`${countOf(failed, 'row')} could not be deleted${deleted > 0 ? `, ${deleted} deleted` : ''}. ${friendlyDbError(reason ?? '')}`);
+    } else {
+      toast.success(`Deleted ${countOf(deleted, 'row')}`);
+    }
     setSelectedRows(new Set());
     reloadRows();
     loadTables();

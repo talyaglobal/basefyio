@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDashboard } from '@/app/dashboard/layout';
-import { getAccessToken } from '@/lib/auth';
+import { authorizedFetch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { SeoAuditResult, Severity } from '@/lib/seo-audit';
@@ -94,9 +94,7 @@ export default function SeoManagerPage() {
   const runAudit = useCallback(async () => {
     setLoading(true);
     try {
-      const token = getAccessToken();
-      const res = await fetch('/api/seo/audit', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const res = await authorizedFetch('/api/seo/audit', {
         cache: 'no-store',
       });
       if (!res.ok) {

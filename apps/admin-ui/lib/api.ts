@@ -1045,12 +1045,10 @@ export const api = {
       return { blob: await res.blob(), filename: dispositionFilename(res, 'basefyio-account-data.zip') };
     },
     async uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
-      const token = getAccessToken();
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch('/api/proxy/auth/avatar', {
+      const res = await authorizedFetch('/api/proxy/auth/avatar', {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,
       });
       if (!res.ok) {
@@ -1818,7 +1816,6 @@ export const api = {
       existingProjectId?: string;
       confirmProjectName?: string;
     }) {
-      const token = getAccessToken();
       const form = new FormData();
       form.append('file', data.file);
       form.append('teamId', data.teamId);
@@ -1831,9 +1828,8 @@ export const api = {
         form.append('confirmProjectName', data.confirmProjectName ?? '');
       }
 
-      const res = await fetch('/api/proxy/projects/import-export-zip', {
+      const res = await authorizedFetch('/api/proxy/projects/import-export-zip', {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: form,
       });
 
@@ -2029,14 +2025,7 @@ export const api = {
       blob: Blob;
       filename: string;
     }> {
-      const token = getAccessToken();
-      const res = await fetch(
-        `/api/proxy/projects/${projectId}/export/jobs/${jobId}/download`,
-        {
-          method: 'GET',
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-        },
-      );
+      const res = await authorizedFetch(`/api/proxy/projects/${projectId}/export/jobs/${jobId}/download`);
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -2054,11 +2043,8 @@ export const api = {
     },
     /** One cloud backup as a file, decrypted when stored encrypted (#34). */
     async downloadCloudBackup(projectId: string, objectKey: string, kind: 'manual' | 'auto'): Promise<{ blob: Blob; filename: string }> {
-      const token = getAccessToken();
       const qs = new URLSearchParams({ objectKey, kind });
-      const res = await fetch(`/api/proxy/projects/${projectId}/backups/download?${qs.toString()}`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const res = await authorizedFetch(`/api/proxy/projects/${projectId}/backups/download?${qs.toString()}`);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
@@ -3602,12 +3588,10 @@ export const api = {
       mimeType: string;
       kind: 'image' | 'video';
     }> {
-      const token = getAccessToken();
       const fd = new FormData();
       fd.append('file', file);
-      const res = await fetch('/api/proxy/feedback/attachments', {
+      const res = await authorizedFetch('/api/proxy/feedback/attachments', {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: fd,
       });
       const body = await res.json().catch(() => ({}));
@@ -3774,13 +3758,12 @@ export const api = {
       file: File,
       opts?: { onProgress?: (p: import('./types').UploadProgress) => void; signal?: AbortSignal },
     ) {
-      const token = getAccessToken();
       const form = new FormData();
       form.append('file', file);
       const url = `/api/proxy/projects/${projectId}/storage/buckets/${bucketName}/objects?path=${encodeURIComponent(path)}`;
 
       if (opts?.onProgress || opts?.signal) {
-        return new Promise<any>((resolve, reject) => {
+        const send = (token: string | null | undefined) => new Promise<{ status: number; body: any }>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open('POST', url);
           if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
@@ -3791,8 +3774,7 @@ export const api = {
           xhr.onload = () => {
             let body: any = {};
             try { body = JSON.parse(xhr.responseText || '{}'); } catch { /* not JSON */ }
-            if (xhr.status >= 200 && xhr.status < 300) resolve(body);
-            else reject(new Error(body.message || `Upload failed: ${xhr.status}`));
+            resolve({ status: xhr.status, body });
           };
           xhr.onerror = () => reject(new Error("Can't reach the server. Check your connection and try again."));
           xhr.onabort = () => reject(Object.assign(new Error('Upload cancelled'), { name: 'AbortError' }));
@@ -3802,11 +3784,18 @@ export const api = {
           }
           xhr.send(form);
         });
+        let answer = await send(getAccessToken());
+        if (answer.status === 401) {
+          // Same rule as authorizedFetch: refresh once, then send the file again.
+          const fresh = await refreshAccessToken();
+          if (fresh) answer = await send(fresh);
+        }
+        if (answer.status >= 200 && answer.status < 300) return answer.body;
+        throw new Error(answer.body.message || `Upload failed: ${answer.status}`);
       }
 
-      const res = await fetch(url, {
+      const res = await authorizedFetch(url, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: form,
       });
 
@@ -3907,14 +3896,12 @@ export const api = {
       while (offset < file.size) {
         if (signal?.aborted) await abortSession();
         const slice = file.slice(offset, Math.min(offset + session.chunkSize, file.size));
-        const token = getAccessToken();
         let res: Response;
         try {
-          res = await fetch(`/api/proxy${sessions}/${session.id}`, {
+          res = await authorizedFetch(`/api/proxy${sessions}/${session.id}`, {
             signal,
             method: 'PATCH',
             headers: {
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
               'Upload-Offset': String(offset),
               'Content-Type': 'application/offset+octet-stream',
             },
@@ -4187,10 +4174,8 @@ export const api = {
       return request<any>(`/billing/limits?teamId=${teamId}`);
     },
     async downloadInvoicePdf(teamId: string, invoiceId: string, type: 'invoice' | 'receipt' = 'invoice'): Promise<Blob> {
-      const token = getAccessToken();
-      const res = await fetch(
+      const res = await authorizedFetch(
         `/api/proxy/billing/invoices/${invoiceId}/pdf?teamId=${encodeURIComponent(teamId)}&type=${type}`,
-        { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) } },
       );
       if (!res.ok) throw new Error(`Failed to download ${type}`);
       return res.blob();
@@ -4698,10 +4683,7 @@ export const api = {
   console: {
     /** Every project's end users as a CSV; `errors` counts the projects that could not be read. */
     async authUsersCsv(): Promise<{ blob: Blob; filename: string; errors: number }> {
-      const token = getAccessToken();
-      const res = await fetch('/api/proxy/admin/console/auth-users?format=csv', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const res = await authorizedFetch('/api/proxy/admin/console/auth-users?format=csv');
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error((body as { message?: string }).message || `Export failed: ${res.status}`);
@@ -4868,12 +4850,7 @@ export const api = {
     /** The CV as a blob with its original file name (the response is an attachment stream). */
     async cv(id: string): Promise<{ blob: Blob; filename: string }> {
       const url = `/api/proxy/admin/careers/applications/${encodeURIComponent(id)}/cv`;
-      const get = (token: string | null | undefined) => fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      let res = await get(getAccessToken());
-      if (res.status === 401 && hasSession()) {
-        const refreshed = await refreshSession();
-        if (refreshed.ok) res = await get(refreshed.tokens.accessToken);
-      }
+      const res = await authorizedFetch(url);
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         throw new Error((body as { message?: string }).message || `Download failed: ${res.status}`);
