@@ -1,9 +1,17 @@
 /** Data Engine queries on a real MongoDB. Runs only with MONGO_TEST_URL set to a throwaway server. */
+import * as os from 'node:os';
 import * as mongodb from 'mongodb';
 import { createDataEngine, validateAggregation, type DataEngine } from '@basefyio/data-engine';
 import { querySuite } from './data-engine-query.testing-spec';
 
 const url = process.env.MONGO_TEST_URL;
+
+/** The driver reads the OS for its handshake through a dynamic import, which jest cannot load. */
+class TestClient extends mongodb.MongoClient {
+  constructor(uri: string, options?: mongodb.MongoClientOptions) {
+    super(uri, { ...options, runtimeAdapters: { os } });
+  }
+}
 
 (url ? describe : describe.skip)('Data Engine queries on MongoDB', () => {
   jest.setTimeout(120_000);
@@ -11,12 +19,12 @@ const url = process.env.MONGO_TEST_URL;
   let client: mongodb.MongoClient;
   let engine: DataEngine;
   beforeAll(async () => {
-    client = await new mongodb.MongoClient(url!).connect();
+    client = await new TestClient(url!).connect();
     engine = await createDataEngine({
       provider: 'mongodb', connectionString: url, container: name, namespace: 'records',
       maxDocumentKb: 1024, maxNestingDepth: 8, maxArrayItems: 1000,
     });
-    (engine as any).driver = mongodb;
+    (engine as any).driver = { ...mongodb, MongoClient: TestClient };
     await engine.provisionTenant('p1');
   });
   afterAll(async () => {
