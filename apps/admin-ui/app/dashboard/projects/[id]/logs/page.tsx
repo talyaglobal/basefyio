@@ -12,7 +12,9 @@ import {
   mergeSupabaseImportLogSources,
   shouldShowSupabaseImportLog,
 } from '@/lib/import-log-storage';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { uniqueById } from '@/lib/latest-request';
 import { Input } from '@/components/ui/input';
 import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import { ProjectImportLogCard } from '@/components/project-import-log-card';
@@ -59,10 +61,11 @@ export default function ProjectLogsPage() {
   async function exportCsv() {
     setExporting(true);
     try {
-      const rows: ProjectActivityItem[] = [];
+      let rows: ProjectActivityItem[] = [];
       for (let p = 1; p <= 10; p++) {
         const a = await api.projects.listActivity(id, { page: p, limit: 500, q: query, kind, from, to });
-        rows.push(...a.items);
+        // Events that arrive during the export move the pages: list each one once.
+        rows = uniqueById([...rows, ...a.items]);
         if (p >= a.totalPages) break;
       }
       // csvCell also neutralises formula cells (#586): titles and details carry user input.
@@ -99,6 +102,8 @@ export default function ProjectLogsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalActivity, setTotalActivity] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [activityLoading, setActivityLoading] = useState(false);
   const [reimportOpen, setReimportOpen] = useState(false);
 
@@ -106,6 +111,7 @@ export default function ProjectLogsPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     Promise.all([
       api.projects.get(id),
       api.projects.listActivity(id, { page: 1, limit: PAGE_SIZE }),
@@ -121,8 +127,11 @@ export default function ProjectLogsPage() {
       })
       .catch((err) => {
         if (!cancelled) {
-          toast.error(err.message);
-          router.push('/dashboard/projects');
+          // Gone or not ours: back to the list. Anything else may pass, so stay and offer another try.
+          if (err?.status === 403 || err?.status === 404) {
+            toast.error(err.message);
+            router.push('/dashboard/projects');
+          } else setLoadError(err?.message || 'Could not load the project logs');
         }
       })
       .finally(() => {
@@ -131,7 +140,7 @@ export default function ProjectLogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, router]);
+  }, [id, router, attempt]);
 
   // Live updates: subscribe to the project channel and prepend new activity
   // events as they happen. We only mutate the list on page 1 — on deeper
@@ -213,6 +222,18 @@ export default function ProjectLogsPage() {
     // Intentionally exclude `loading` — only page, filter or refresh changes refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, page, query, kind, from, to, reloadTick]);
+
+  if (loadError) {
+    return (
+      <Alert
+        variant="danger"
+        title="The project logs could not be loaded."
+        action={<Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}
+      >
+        {loadError}
+      </Alert>
+    );
+  }
 
   if (loading || !project) {
     return (

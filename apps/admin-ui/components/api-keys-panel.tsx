@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import type { ProjectApiKeys } from '@/lib/types';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -26,6 +27,7 @@ const copy = (text: string, what: string) => copyText(text, `${what} copied`);
  */
 export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; onKeysChanged?: () => void }) {
   const [keys, setKeys] = useState<ProjectApiKeys | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<string | null>(null);
   const [shownOnce, setShownOnce] = useState<{ title: string; key: string } | null>(null);
   const [creating, setCreating] = useState(false);
@@ -35,11 +37,16 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
   const load = useCallback(async () => {
     try {
       setKeys(await api.projects.apiKeys(projectId));
+      setLoadError(null);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not load the API keys');
+      setLoadError(err?.message || 'Could not load the API keys');
     }
   }, [projectId]);
-  useLiveArea({ project: projectId }, ['api-keys'], load);
+  useLiveArea({ project: projectId }, ['api-keys'], () => {
+    // The key on screen may have been rotated by somebody else: never leave a dead key ready to copy.
+    setRevealed(null);
+    return load();
+  });
 
   useEffect(() => {
     void load();
@@ -134,12 +141,20 @@ export function ApiKeysPanel({ projectId, onKeysChanged }: { projectId: string; 
     }
   }
 
-  if (!keys) {
-    return <div className="h-24 rounded-md border bg-muted/30" />;
-  }
+  const failed = loadError && (
+    <Alert
+      variant="danger"
+      title={keys ? 'The keys below may be out of date.' : 'The API keys could not be loaded.'}
+      action={<Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>}
+    >
+      {loadError}
+    </Alert>
+  );
+  if (!keys) return failed || <div className="h-24 rounded-md border bg-muted/30" />;
 
   return (
     <div className="space-y-4">
+      {failed}
       {/* anon key: public, always shown */}
       <div className="rounded-md border p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -277,7 +292,13 @@ function ShownOnceDialog({ value, onClose }: { value: { title: string; key: stri
   useEffect(() => setCopied(false), [value]);
   return (
     <Dialog open={!!value} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent aria-describedby={undefined} className="sm:max-w-lg">
+      {/* A click beside the dialog or Escape must not throw away a key that cannot be shown again. */}
+      <DialogContent
+        aria-describedby={undefined}
+        className="sm:max-w-lg"
+        onInteractOutside={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => !copied && e.preventDefault()}
+      >
         <DialogTitle>{value?.title}</DialogTitle>
         <p className="text-sm text-muted-foreground">
           Copy it now and store it on your server. It will not be shown again.
@@ -288,8 +309,7 @@ function ShownOnceDialog({ value, onClose }: { value: { title: string; key: stri
             variant="outline"
             onClick={async () => {
               if (!value) return;
-              await copy(value.key, 'Key');
-              setCopied(true);
+              if (await copy(value.key, 'Key')) setCopied(true);
             }}
           >
             {copied ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
