@@ -1,0 +1,409 @@
+{
+  "meta": {
+    "ogTitle": "basefyio — A plataforma de banco de dados open source",
+    "description": "Backend-as-a-service para devs: banco SQL próprio, autenticação, armazenamento, API REST automática, SDK JS e CLI para cada projeto."
+  },
+  "common": {
+    "start": "Criar um projeto"
+  },
+  "status": {
+    "operational": "Todos os sistemas operacionais",
+    "degraded": "Alguns sistemas degradados",
+    "down": "Alguns sistemas fora do ar",
+    "unknown": "Status indisponível"
+  },
+  "hero": {
+    "title": "Cada projeto ganha <accent>seu próprio banco de dados SQL</accent>",
+    "lead": "Com API REST, login, armazenamento de arquivos, tempo real, repositórios de documentos e busca vetorial. Use o serviço hospedado ou rode o mesmo código nos seus próprios servidores.",
+    "freePlan": "Plano Free: {price}, {projects, plural, one {# projeto} many {# de projetos} other {# projetos}}, banco de dados de {database}. Sem cartão.",
+    "freePlanUncapped": "Plano Free: {price}, projetos: {projects}, banco de dados de {database}. Sem cartão.",
+    "freePlanNoCard": "O plano Free não exige cartão.",
+    "tabsLabel": "Recursos de um projeto de exemplo",
+    "version": "Versão <link>{version}</link>",
+    "licence": "Licença <link>servidor AGPL-3.0, clientes MIT</link>",
+    "views": {
+      "table": "Editor de tabelas",
+      "sql": "Editor SQL"
+    },
+    "slides": {
+      "table": {
+        "label": "Tabelas",
+        "alt": "O editor de tabelas do projeto de exemplo todo-app, com as linhas da tabela todos.",
+        "title": "Seus dados em forma de tabela",
+        "text": "Navegue, edite e adicione linhas como em uma planilha. Por baixo, há um banco de dados SQL de verdade."
+      },
+      "sql": {
+        "alt": "O editor SQL do projeto de exemplo todo-app com uma consulta e seu resultado.",
+        "title": "SQL completo, direto no navegador",
+        "text": "Escreva uma consulta, execute e veja o resultado. Sem cliente para instalar, sem conexão para configurar."
+      },
+      "rest": {
+        "alt": "A página da API REST do projeto de exemplo todo-app com uma requisição e sua resposta.",
+        "title": "Uma API para cada tabela",
+        "text": "Cada tabela pode ser lida e gravada via REST assim que você a cria. Nada para compilar nem fazer deploy."
+      },
+      "auth": {
+        "label": "Auth",
+        "alt": "A página de provedores de login do projeto de exemplo todo-app, com Google, Microsoft, Apple, GitHub e GitLab.",
+        "title": "Login já incluído",
+        "text": "Usuários, sessões e provedores sociais vêm em todos os projetos. Ative um provedor e seu app já pode usá-lo."
+      },
+      "storage": {
+        "label": "Storage",
+        "alt": "Um bucket de armazenamento do projeto de exemplo todo-app com três arquivos enviados.",
+        "title": "Arquivos ao lado dos seus dados",
+        "text": "Guarde os uploads em buckets, privados ou públicos, e compartilhe um arquivo por link quando precisar."
+      },
+      "realtime": {
+        "label": "Realtime",
+        "alt": "A página de tempo real do projeto de exemplo todo-app, com a tabela todos ativada e a visualização de eventos ao vivo.",
+        "title": "Mudanças no momento em que acontecem",
+        "text": "Ative o Realtime em uma tabela e seu app recebe cada insert, update e delete, com a segurança em nível de linha aplicada."
+      },
+      "backup": {
+        "label": "Backups",
+        "alt": "A página de backup e exportação do projeto de exemplo todo-app, com a saúde dos backups e as opções de exportação.",
+        "title": "Backups que você pode restaurar",
+        "text": "Os backups noturnos são copiados para fora do servidor, e você pode exportar seu banco de dados, usuários e arquivos quando quiser."
+      },
+      "advisors": {
+        "label": "Advisors",
+        "alt": "A página Advisors do projeto de exemplo todo-app, com um alerta de segurança e a correção sugerida.",
+        "title": "Verificações antes que os problemas comecem",
+        "text": "O Advisors analisa seu schema em busca de problemas de segurança e desempenho e entrega o SQL para corrigir cada um."
+      }
+    }
+  },
+  "editor": {
+    "menu": {
+      "data": "Dados",
+      "sqlEditor": "Editor SQL",
+      "auth": "Auth",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "flows": "Flows",
+      "backupExport": "Backup e exportação"
+    },
+    "sampleProject": "Projeto de exemplo",
+    "sampleData": "Dados de exemplo",
+    "rows": "{count, plural, one {# linha} many {# de linhas} other {# linhas}}",
+    "rls": "Segurança em nível de linha ativada",
+    "addColumn": "Coluna",
+    "addRow": "Linha",
+    "tableLabel": "{table}, linhas de exemplo",
+    "run": "Executar",
+    "queryLabel": "Consulta SQL",
+    "results": "Resultados",
+    "resultLabel": "Resultado da consulta, linhas de exemplo",
+    "sameRequest": "{tool}, a mesma requisição"
+  },
+  "partners": {
+    "title": "Nossos parceiros",
+    "blurbs": {
+      "buildfyio": "Leve qualquer repo à produção",
+      "nfyio": "Cloud para devs de SaaS",
+      "payfyio": "API de pagamentos unificada",
+      "authfyio": "Autenticação com passkeys e MFA",
+      "envfyio": "Gerenciador de secrets self-hosted",
+      "gitfyio": "Hospedagem Git para equipes",
+      "codefyio": "Editor de código nativo em IA",
+      "sharefyio": "Bancos de dados como APIs e MCP",
+      "excelfyio": "Do Excel a painéis e apps",
+      "mcpfyio": "Servidores MCP de qualquer repo"
+    }
+  },
+  "capabilities": {
+    "title": "Um projeto, todas as partes de um backend",
+    "lead": "Use as partes de que precisar, com um painel, um SDK e um só conjunto de chaves.",
+    "docsLink": "Docs",
+    "docsLinkLabel": "Docs de {name}",
+    "notIncludedTitle": "Não incluído",
+    "notIncluded": "GraphQL, cron no banco de dados, single sign-on SAML, códigos de login por SMS.",
+    "limitsTitle": "Limites que vale conhecer, recurso por recurso",
+    "tableCaption": "Recursos de um projeto",
+    "tableSource": "Preços e limites, na documentação",
+    "columns": {
+      "capability": "Recurso",
+      "does": "O que faz",
+      "worthKnowing": "Vale saber"
+    },
+    "databaseCell": "Banco de dados e role de login próprios para cada projeto, em um servidor compartilhado. Editor SQL, branches, segurança em nível de linha e uma API REST para tabelas e funções.",
+    "functionsCell": "Seu próprio TypeScript no servidor: webhooks, tarefas agendadas, triggers e chamadas que precisam de uma chave secreta. Liberação gradual, projeto por projeto.",
+    "items": {
+      "database": {
+        "name": "Banco de dados",
+        "does": "Banco de dados e role de login próprios para cada projeto, em um servidor compartilhado. Editor SQL, branches, segurança em nível de linha.",
+        "worthKnowing": "Statement timeout de 60 s em projetos criados desde a v5.4.6."
+      },
+      "restApi": {
+        "name": "API REST",
+        "does": "Tabelas e funções via HTTP: filtros, ordenação, paginação, upsert, rpc.",
+        "worthKnowing": "No máximo 1.000 linhas por requisição. Somente JSON. Ainda sem descrição OpenAPI."
+      },
+      "auth": {
+        "name": "Auth",
+        "does": "E-mail e senha, link mágico, login anônimo, 8 provedores OAuth, passkeys, TOTP como segundo fator.",
+        "worthKnowing": "Cada provedor OAuth e as passkeys são ativados por projeto."
+      },
+      "functions": {
+        "name": "Functions",
+        "does": "Seu próprio TypeScript no servidor: webhooks, tarefas agendadas, triggers e chamadas que precisam de uma chave secreta.",
+        "worthKnowing": "Liberação gradual, projeto por projeto. Incluído em todos os planos, até os limites de cada um."
+      },
+      "storage": {
+        "name": "Storage",
+        "does": "Buckets públicos e privados, URLs assinadas, transformações de imagem, uploads retomáveis.",
+        "worthKnowing": "URLs de download assinadas duram de 60 s a 7 dias."
+      },
+      "realtime": {
+        "name": "Realtime",
+        "does": "Mudanças no banco de dados, broadcast e presença via server-sent events.",
+        "worthKnowing": "A presença lista até 1.000 membros; 4 filtros por inscrição."
+      },
+      "documents": {
+        "name": "Repositórios de documentos",
+        "does": "Coleções de documentos JSON ao lado das suas tabelas.",
+        "worthKnowing": "50 documentos por consulta por padrão, 1.000 no máximo; 10 MB por documento."
+      },
+      "vectors": {
+        "name": "IA e vetores",
+        "does": "Colunas vetoriais e busca no seu banco de dados, embeddings e retrieval com a sua própria chave de provedor.",
+        "worthKnowing": "Você traz a chave do provedor."
+      },
+      "flows": {
+        "name": "Flows",
+        "does": "Execuções agendadas e acionadas por webhook.",
+        "worthKnowing": "Ações disponíveis hoje: log, requisição HTTP, SQL somente leitura."
+      },
+      "backups": {
+        "name": "Backups",
+        "does": "Um arquivo noturno de cada projeto ativo, em todos os planos, mantido por 14 dias, com restauração pelo painel.",
+        "worthKnowing": "Projetos excluídos ficam na lixeira por 24 horas."
+      }
+    }
+  },
+  "snippets": {
+    "rls": "Segurança em nível de linha ativada",
+    "tableLabel": "{table}, linhas de exemplo",
+    "sqlEditor": "Editor SQL",
+    "policyLabel": "Policy de segurança em nível de linha",
+    "signInCardLabel": "Um cartão de login de exemplo: continuar com Google ou GitHub, ou um código de seis dígitos enviado a um endereço de e-mail",
+    "signInTitle": "Entrar em {project}",
+    "sampleApp": "App de exemplo",
+    "continueWith": "Continuar com {provider}",
+    "orCode": "ou um código por e-mail",
+    "functionLabel": "Uma função",
+    "deployLabel": "Faça o deploy e chame a função",
+    "bucketPrivate": "Privado",
+    "signedUrl": "URL assinada",
+    "signedUrlRange": "60 s a 7 dias",
+    "signedUrlLabel": "Criar uma URL assinada",
+    "serverSentEvents": "Server-sent events",
+    "presenceLabel": "Três pessoas presentes, exemplo",
+    "eventsLabel": "Eventos, exemplo",
+    "documentLabel": "Um documento de exemplo",
+    "searchQuery": "\"redefinir minha senha\"",
+    "vectorsLabel": "Vetores armazenados como pontos; o ponto da consulta está ligado aos três vizinhos mais próximos",
+    "resultsLabel": "Resultados mais próximos, exemplo",
+    "resultReset": "Para redefinir sua senha, abra Configurações…",
+    "resultEmail": "Altere o e-mail da sua conta…",
+    "resultTwoFactor": "Ative o login em duas etapas…",
+    "distance": "distância {value}",
+    "flowLabel": "Um fluxo de exemplo e sua última execução",
+    "trigger": "Gatilho",
+    "action": "Ação {number, number}",
+    "backupsLabel": "Quatorze backups noturnos; um deles é escolhido como ponto de restauração",
+    "nightlyBackup": "Backup noturno",
+    "restorePoint": "Ponto de restauração",
+    "nightlyKept": "Noturnos, mantidos por",
+    "keptDays": "{days, plural, one {# dia} many {# de dias} other {# dias}}",
+    "restoreTo": "Restaurar em",
+    "newProject": "um novo projeto"
+  },
+  "agents": {
+    "title": "Deixe seu agente de código trabalhar no backend",
+    "lead": "Conecte o Claude Code, o Cursor ou outro cliente MCP. Ele pode ler seu schema, executar SQL, aplicar migrations e fazer deploy de funções, até onde você permitir.",
+    "rules": {
+      "token": {
+        "title": "O token define os limites",
+        "text": "Cada ferramenta precisa de uma permissão. Uma ferramenta que o token não cobre não aparece na lista do agente, e a permissão é verificada de novo a cada chamada."
+      },
+      "readOnly": {
+        "title": "Somente leitura é somente leitura",
+        "text": "As consultas de leitura rodam em uma transação somente leitura que sempre sofre rollback, então uma escrita escondida dentro de uma função também falha."
+      },
+      "migrations": {
+        "title": "Migrations arriscadas param e perguntam",
+        "text": "Uma migration que pode remover dados é recusada até que o agente a confirme, e a recusa instrui o agente a perguntar a você antes."
+      },
+      "audit": {
+        "title": "Toda chamada fica registrada",
+        "text": "O log de auditoria guarda o token, a ferramenta, o projeto e o resultado."
+      }
+    },
+    "connect": "Conectar um agente",
+    "clientLabel": "Cliente MCP",
+    "toolsTitle": "O que um token somente leitura mostra ao agente",
+    "toolsSome": "Algumas das ferramentas",
+    "tools": {
+      "describe_table": "Colunas, tipos e chaves",
+      "query_sql": "Um comando somente leitura",
+      "search_docs": "Buscar na documentação",
+      "apply_migration": "Executar e registrar uma migration",
+      "update_rows": "Alterar as linhas correspondentes"
+    },
+    "available": "Disponível",
+    "hidden": "Oculta<detail>, exige {permission}</detail>"
+  },
+  "worksWith": {
+    "title": "Consulte seus dados com a stack que você já usa",
+    "lead": "Crie uma tabela e leia-a no seu app com <package>{name}</package>. Não há camada de API para escrever, e a segurança em nível de linha decide o que cada usuário pode ver.",
+    "guidesLabel": "Guias de integração",
+    "allGuides": "Todos os guias de integração",
+    "codeLabel": "Framework"
+  },
+  "moveIn": {
+    "title": "Traga os dados que você já tem",
+    "supabase": {
+      "title": "Do Supabase",
+      "text": "Importe o schema, os dados e os usuários, que mantêm seus ids. Com a senha do banco de dados, eles também mantêm as senhas.",
+      "link": "Guia de migração"
+    },
+    "database": {
+      "title": "De outro banco de dados",
+      "text": "PostgreSQL, MySQL, MariaDB, SQL Server, MongoDB, Couchbase, Appwrite e PocketBase, onde a origem estiver ativada para a sua equipe. A origem é apenas lida.",
+      "link": "Comece com um novo projeto"
+    },
+    "file": {
+      "title": "De um arquivo",
+      "text": "Carregue um arquivo CSV, Excel ou JSON em uma tabela, ou transforme uma planilha inteira em tabelas com o Sheet to App.",
+      "link": "Importar um arquivo"
+    }
+  },
+  "testimonials": {
+    "title": "O que dizem as pessoas que criam com o basefyio"
+  },
+  "showcase": {
+    "title": "O painel como ele é hoje",
+    "lead": "Tabelas, consultas e a visão geral do projeto, tudo em um só lugar. Entre no <link>painel</link> para ver o seu.",
+    "tabsLabel": "Telas do painel",
+    "captured": "Capturado do painel, v{version}, {date}.",
+    "caption": "Projeto de teste, sem dados de clientes.",
+    "views": {
+      "tables": {
+        "label": "Editor de tabelas",
+        "alt": "O editor de tabelas de um projeto de teste: a lista de tabelas à esquerda, as linhas da tabela selecionada à direita."
+      },
+      "sql": {
+        "label": "Editor SQL",
+        "alt": "O editor SQL de um projeto de teste: uma consulta em information_schema e sua grade de resultados."
+      },
+      "overview": {
+        "label": "Visão geral do projeto",
+        "alt": "A página de visão geral de um projeto de teste: status, última importação, integrações, panorama dos dados e recursos."
+      }
+    }
+  },
+  "hosting": {
+    "title": "Hospedado por nós ou nos seus próprios servidores",
+    "hosted": {
+      "title": "Hospedado",
+      "text": "Cuidamos dos servidores, das atualizações e dos backups.",
+      "start": "Para começar",
+      "startValue": "Crie um projeto no painel. O plano Free não exige cartão.",
+      "backups": "Backups",
+      "backupsValue": "Todos os projetos ativos, toda noite, mantidos por 14 dias",
+      "bill": "Cobrança",
+      "billValue": "Um preço mensal fixo. O uso além de um limite nunca é cobrado a mais.",
+      "statusLink": "Status ao vivo e histórico"
+    },
+    "selfHosted": {
+      "title": "Self-hosted",
+      "text": "Rode o mesmo código nos seus próprios servidores.",
+      "install": "Instale no seu servidor",
+      "copySubject": "comando de instalação",
+      "needs": "Requisitos",
+      "needsValue": "Docker Engine com Compose 2.24 ou mais recente, git e bash 4 ou mais recente",
+      "server": "Servidor e painel",
+      "clients": "SDK, CLI e outros clientes",
+      "docs": "Docs de self-hosting"
+    },
+    "clients": {
+      "title": "Clientes",
+      "sdkDocs": "Docs do SDK",
+      "mcp": "Servidor MCP",
+      "platformApi": "Parte da API da plataforma. <link>Docs</link>",
+      "unpublished": "No repositório, ainda não publicado em um registry."
+    }
+  },
+  "pricing": {
+    "title": "Preços",
+    "lead": "Os limites valem para a organização inteira, não para cada projeto.",
+    "compare": "Comparar todos os limites",
+    "unavailable": "Os planos não estão disponíveis no momento. Veja <link>{path}</link>."
+  },
+  "shipped": {
+    "title": "Lançado recentemente",
+    "lead": "As cinco últimas versões, das mais novas às mais antigas.",
+    "read": "Ler o changelog",
+    "source": "Changelog",
+    "unavailable": "A lista de versões não está disponível no momento. Veja o <link>changelog</link>."
+  },
+  "faq": {
+    "title": "Perguntas",
+    "items": {
+      "whatIs": {
+        "question": "O que é o basefyio?",
+        "answer": "O basefyio é uma plataforma de backend para desenvolvedores. Cada projeto tem seu próprio banco de dados SQL e role de login em um servidor de banco de dados compartilhado, seu próprio realm de login, armazenamento de arquivos, tempo real e uma API REST gerada automaticamente, além de um SDK JavaScript e uma CLI. Use o serviço hospedado ou rode-o nos seus próprios servidores."
+      },
+      "getStarted": {
+        "question": "Como começo a usar o basefyio?",
+        "answer": "Crie uma conta no painel hospedado e crie um projeto para obter as chaves anon e service dele; depois conecte-se com o SDK basefyio-js (''{sdkInstall}''). Para gerenciar projetos pelo terminal, instale a CLI com ''{cliInstall}''. Para rodar o basefyio por conta própria, use o instalador que está no repositório."
+      },
+      "isFree": {
+        "question": "O basefyio é gratuito?",
+        "answer": "Sim. O plano Free custa {price}, inclui {projects, plural, one {# projeto} many {# de projetos} other {# projetos}} e um banco de dados de {databaseGb, number} GB, e não exige cartão. Os planos pagos aumentam os limites de projetos, armazenamento, tamanho do banco de dados, membros da equipe e requisições de API. O self-hosting é gratuito."
+      },
+      "cost": {
+        "question": "Quanto custa o basefyio?",
+        "answer": "O basefyio tem um plano gratuito por {freePrice} com {freeProjects, plural, one {# projeto} many {# de projetos} other {# projetos}}, um banco de dados de {freeDatabaseGb, number} GB e {freeStorageGb, number} GB de armazenamento de arquivos, contados por organização. O Pro custa {proPrice} por mês (preço de lançamento; o preço normal de {proRegularPrice} por mês passa a valer quando o preço de lançamento terminar) ({proProjects, plural, one {# projeto} many {# de projetos} other {# projetos}}, banco de dados de {proDatabaseGb, number} GB, {proStorageGb, number} GB de armazenamento de arquivos). O Enterprise tem preço por organização, a partir de {enterprisePrice} por mês (preço de lançamento; preço inicial normal de {enterpriseRegularPrice} por mês); limites acima dos limites iniciais são orçados. O uso além do plano nunca é adicionado à cobrança. O self-hosting é gratuito sob a AGPL."
+      },
+      "migrate": {
+        "question": "Posso migrar meu banco de dados atual para o basefyio?",
+        "answer": "Sim. Crie um novo projeto e escolha Migration from other databases (migração de outros bancos de dados): você se conecta diretamente ao servidor onde seus dados estão, e o basefyio copia o schema e os dados para o novo projeto, enquanto a origem permanece intacta. Projetos do Supabase podem ser importados diretamente. Migrações diretas de PostgreSQL, MySQL e MariaDB, SQL Server, MongoDB, Couchbase, Appwrite e PocketBase estão disponíveis onde a origem está ativada para a instalação ou equipe. As credenciais que você informa para a origem são enviadas por TLS, mantidas criptografadas apenas enquanto a migração roda e apagadas quando ela termina; elas nunca são armazenadas com o seu projeto."
+      },
+      "database": {
+        "question": "Como funciona o banco de dados?",
+        "answer": "Cada projeto tem seu próprio banco de dados SQL e role de login no servidor de banco de dados compartilhado da plataforma; nenhuma CPU ou memória é reservada para um único projeto. Você o consulta pela API REST, pelo SDK basefyio-js, pelo editor SQL do painel ou por uma conexão direta através do connection pooler."
+      },
+      "auth": {
+        "question": "Como autentico usuários com o basefyio?",
+        "answer": "Cada projeto tem seu próprio realm de login com e-mail e senha, links mágicos, login anônimo, passkeys e oito provedores OAuth (Google, Microsoft, Apple, GitHub, GitLab, LinkedIn, Facebook e Twitter), cada um ativado por projeto. Um app autenticador (TOTP) funciona como segundo fator. O SDK cobre cadastro, login e sessões."
+      },
+      "selfHost": {
+        "question": "Posso fazer self-hosting do basefyio?",
+        "answer": "Sim. Clone o repositório e execute {installScript}: ele configura toda a stack com Docker Compose, incluindo a API da plataforma e o painel. Você precisa de Docker Engine com Compose 2.24 ou mais recente, git e bash 4 ou mais recente."
+      },
+      "run": {
+        "question": "Como posso rodar o basefyio?",
+        "answer": "Use o serviço hospedado, que operamos para você. Você também pode rodar o basefyio nos seus próprios servidores com Docker Compose, usando o instalador que está no repositório público."
+      },
+      "quality": {
+        "question": "O basefyio é bom? O que dizem os usuários?",
+        "answer": "O basefyio é uma plataforma de backend disponível para todos. Cada projeto tem seu próprio banco de dados SQL e role de login, login de usuários, armazenamento de arquivos, tempo real e uma API REST, com um SDK JavaScript e uma CLI. O servidor é open source (AGPL-3.0-or-later) e as bibliotecas cliente têm licença MIT, então você pode ler o código."
+      },
+      "startups": {
+        "question": "Quais são as melhores opções de software de banco de dados para startups?",
+        "answer": "Para uma startup que precisa de um banco de dados SQL com autenticação, armazenamento e uma API, uma plataforma de backend como o basefyio ou o Supabase é o que mais economiza tempo; o Firebase serve bem a dados em documentos, e o PocketBase, a apps muito pequenos. O basefyio é indicado quando você quer cada projeto em seu próprio banco de dados e a opção de rodar o mesmo código nos seus próprios servidores."
+      },
+      "smallBusiness": {
+        "question": "Qual é um software de banco de dados acessível para pequenas empresas?",
+        "answer": "Pequenas empresas com apoio técnico podem começar de graça: o plano Free do basefyio custa {freePrice} e o Pro sai por {proPrice} por mês, com {proProjects, plural, one {# projeto} many {# de projetos} other {# projetos}} e um banco de dados de {proDatabaseGb, number} GB. Se a equipe precisa de uma ferramenta no estilo de planilha sem escrever código, os bancos de dados do Airtable ou do Notion são mais fáceis para começar, mas são cobrados por usuário."
+      },
+      "tracking": {
+        "question": "Qual é o melhor app de banco de dados para acompanhar projetos?",
+        "answer": "Para o acompanhamento diário de tarefas por uma equipe não técnica, uma ferramenta pronta como ClickUp, Notion ou Airtable é a mais adequada. O basefyio é indicado quando você quer criar seu próprio sistema de acompanhamento sobre um banco de dados SQL: você pode importar um arquivo CSV, Excel ou JSON para uma tabela, e a API REST permite que sua ferramenta leia e grave nela."
+      }
+    }
+  }
+}

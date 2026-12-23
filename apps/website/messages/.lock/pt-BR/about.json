@@ -1,0 +1,122 @@
+{
+  "audience.body": [
+    "b1310606404c",
+    "a637c8493c19"
+  ],
+  "audience.title": [
+    "bcdecc549d07",
+    "1da09a356afa"
+  ],
+  "builder.body": [
+    "e20b8330cc45",
+    "70c9b2cde3db"
+  ],
+  "builder.title": [
+    "aeb4cd7acc6a",
+    "fe0e0d109757"
+  ],
+  "contact.body": [
+    "30dcb371feb7",
+    "35cd49e818a0"
+  ],
+  "contact.title": [
+    "2b5c3d26721a",
+    "28594e2a878c"
+  ],
+  "facts.caption": [
+    "527d13277a63",
+    "1d2b3ed54edd"
+  ],
+  "facts.labels.freePlan": [
+    "899e2f1f2abf",
+    "7200ab1ad712"
+  ],
+  "facts.labels.hosting": [
+    "b4ec9bba800b",
+    "04270253f710"
+  ],
+  "facts.labels.licenses": [
+    "6d5d90047973",
+    "00494c823b95"
+  ],
+  "facts.labels.madeBy": [
+    "25a239179c0c",
+    "d47c097c0a3c"
+  ],
+  "facts.labels.name": [
+    "dcd1d5223f73",
+    "5086900635fe"
+  ],
+  "facts.labels.paidPlans": [
+    "96071f9854aa",
+    "12a0ed976972"
+  ],
+  "facts.labels.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "facts.source": [
+    "dfe95783edfe",
+    "b7861729cea8"
+  ],
+  "facts.title": [
+    "be8fe9e2e183",
+    "ba3e6fff5ec2"
+  ],
+  "facts.values.freePlan": [
+    "69c80120c763",
+    "62736a2b84ac"
+  ],
+  "facts.values.hosting": [
+    "c091bfcc6a04",
+    "5e767efd9472"
+  ],
+  "facts.values.licenses": [
+    "09ab00671c31",
+    "f37fc1de0e47"
+  ],
+  "facts.values.name": [
+    "9a6f2c1b4f5e",
+    "ebb75fdbaf74"
+  ],
+  "facts.values.paidPlans": [
+    "8db3f32017ea",
+    "9bef31e08db7"
+  ],
+  "facts.values.status": [
+    "4a41dc6fd834",
+    "8dd3c568e7dd"
+  ],
+  "meta.description": [
+    "59d98f628a7e",
+    "9ae9ac569633"
+  ],
+  "meta.title": [
+    "77b63d9e3264",
+    "ed88bce1cce1"
+  ],
+  "page.breadcrumbAbout": [
+    "4efca0d10c5f",
+    "97a0fa0947ad"
+  ],
+  "page.breadcrumbHome": [
+    "3a78695388b3",
+    "325dfc37c9ba"
+  ],
+  "page.domain": [
+    "846c128eb316",
+    "dc6039523208"
+  ],
+  "page.lead": [
+    "d50682be5293",
+    "0ca8c4979fdf"
+  ],
+  "what.body": [
+    "397ecb0add8f",
+    "477035ccdead"
+  ],
+  "what.title": [
+    "1f36becc3aa7",
+    "97a6dfd8abb8"
+  ]
+}
