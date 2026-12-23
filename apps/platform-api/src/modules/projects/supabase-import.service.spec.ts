@@ -1176,6 +1176,23 @@ describe('SupabaseImportService.importAuth', () => {
     expect(progress.warnings.join('\n')).not.toMatch(/passwords were not carried over/);
   });
 
+  it('a ban keeps its end date, a ban without an end stays, an ended one is no ban', async () => {
+    const svc = authService([
+      sourceUser('11111111-1111-1111-1111-111111111111', 'timed@example.com', { banned_until: '2999-01-01T00:00:00Z' }),
+      sourceUser('22222222-2222-2222-2222-222222222222', 'forever@example.com', { banned_until: 'infinity' }),
+      sourceUser('33333333-3333-3333-3333-333333333333', 'over@example.com', { banned_until: '2020-01-01T00:00:00Z' }),
+    ]);
+    svc.bans = { schedule: jest.fn(async () => undefined) };
+    await run(svc, progressOf());
+    const [, batch] = svc.keycloak.importRealmUsers.mock.calls[0];
+    expect(batch.map((u: any) => [u.enabled, u.attributes.banned_until])).toEqual([
+      [false, ['2999-01-01T00:00:00.000Z']],
+      [false, undefined],
+      [true, undefined],
+    ]);
+    expect(svc.bans.schedule.mock.calls).toEqual([['realm-p1', '11111111-1111-1111-1111-111111111111', Date.parse('2999-01-01T00:00:00Z')]]);
+  });
+
   it('without the database password, users still arrive with their ids and the warning says why passwords did not', async () => {
     const svc = authService([sourceUser('11111111-1111-1111-1111-111111111111', 'ada@example.com')]);
     const progress = progressOf();

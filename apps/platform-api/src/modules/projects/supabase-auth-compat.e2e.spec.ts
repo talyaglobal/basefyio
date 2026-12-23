@@ -38,6 +38,7 @@ import { ProjectJwtVerifier } from '../../common/auth/project-jwt-verifier';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { ProjectMfaService } from './project-mfa.service';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 import { SupabaseAuthCompatController } from './supabase-auth-compat.controller';
@@ -285,7 +286,7 @@ const keycloak = {
     if (!u) throw new Error('User not found');
     if (data.email !== undefined) { u.email = data.email; u.username = data.email.toLowerCase(); u.emailVerified = data.emailVerified ?? true; }
     else if (data.emailVerified !== undefined) u.emailVerified = data.emailVerified;
-    if (data.enabled !== undefined) u.enabled = data.enabled;
+    if (data.enabled !== undefined) { u.enabled = data.enabled; delete u.attributes.banned_until; }
     if (data.phoneNumber !== undefined) {
       if (data.phoneNumber) u.attributes.phoneNumber = [data.phoneNumber];
       else delete u.attributes.phoneNumber;
@@ -408,6 +409,8 @@ function onTestServer(href: string, base: string): string {
 
 // ── Suite ─────────────────────────────────────────────────────────────────
 
+const bans = { schedule: jest.fn(async () => undefined), forget: jest.fn(async () => undefined) };
+
 describe('GoTrue facade with @supabase/supabase-js', () => {
   let app: INestApplication;
   let base: string;
@@ -434,6 +437,7 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
         { provide: ProjectAuthConfigService, useValue: authConfig },
         ProjectCaptchaService,
         { provide: ImportedPasswordService, useValue: importedPasswords },
+        { provide: AuthBanExpiryService, useValue: bans },
       ],
     }).compile();
     app = moduleRef.createNestApplication({ logger: false });
@@ -753,10 +757,13 @@ describe('GoTrue facade with @supabase/supabase-js', () => {
     expect(updated.user!.app_metadata).toMatchObject({ organization_id: 'org-9', plan: 'pro' });
     expect(updated.user!.banned_until).toBeDefined();
     expect(realm.users.get(data.user!.id)!.enabled).toBe(false);
+    expect(bans.schedule).toHaveBeenCalledWith(expect.any(String), data.user!.id, Date.parse(updated.user!.banned_until!));
 
     const { error: unban } = await admin.auth.admin.updateUserById(data.user!.id, { ban_duration: 'none' });
     expect(unban).toBeNull();
     expect(realm.users.get(data.user!.id)!.enabled).toBe(true);
+    expect(realm.users.get(data.user!.id)!.attributes.banned_until).toBeUndefined();
+    expect(bans.forget).toHaveBeenCalledWith(expect.any(String), data.user!.id);
 
     const { error: del } = await admin.auth.admin.deleteUser(data.user!.id);
     expect(del).toBeNull();

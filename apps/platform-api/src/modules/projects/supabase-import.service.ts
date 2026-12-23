@@ -76,6 +76,7 @@ import {
   type ImportedRealmUser,
   type ImportedRealmUserResult,
 } from '../auth/keycloak-admin.service';
+import { AuthBanExpiryService, banEnd } from './auth-ban-expiry.service';
 import { ImportedPasswordService, type PasswordHashEntry } from './imported-password.service';
 import { StorageService } from '../storage/storage.service';
 import {
@@ -394,6 +395,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     @Optional() private readonly bootTasks?: BootTaskService,
     // Counts password checks; without it they are refused (fails closed).
     @Optional() private readonly redis?: RedisService,
+    @Optional() private readonly bans?: AuthBanExpiryService,
   ) {}
 
   private async notifyAutoCancelledJob(
@@ -4526,8 +4528,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const lastName =
         String(meta.last_name || fullName.split(' ').slice(1).join(' ') || '').trim() || local;
 
-      const bannedUntil = user.banned_until ? Date.parse(user.banned_until) : NaN;
-      const isBanned = bannedUntil > Date.now();
+      const bannedTo = banEnd(user.banned_until);
+      const isBanned = bannedTo !== null;
       if (isBanned) banned++;
 
       reps.push({
@@ -4549,6 +4551,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         attributes: {
           app_metadata: [JSON.stringify(user.app_metadata ?? { provider: 'email', providers: ['email'] })],
           user_metadata: [JSON.stringify(user.user_metadata ?? {})],
+          ...(bannedTo !== null && Number.isFinite(bannedTo) ? { banned_until: [new Date(bannedTo).toISOString()] } : {}),
         },
       });
     }
@@ -4566,6 +4569,13 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         if (!result) continue; // counted and reported by importUserBatch
         if (result.action === 'ADDED') {
           progress.auth.users++;
+          // A ban with an end date ends here too.
+          const until = rep.attributes?.banned_until?.[0];
+          if (until) {
+            await this.bans
+              ?.schedule(project.keycloakRealm, result.id ?? rep.id, Date.parse(until))
+              .catch((err: any) => this.logger.warn(`End of the ban of ${rep.id} not recorded: ${err?.message ?? err}`));
+          }
         } else {
           progress.auth.skipped++;
           skippedDuplicate++;

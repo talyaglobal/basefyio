@@ -37,6 +37,7 @@ import {
   oauthProviderDisabled,
 } from './project-sdk-auth.service';
 import { ProjectMfaService } from './project-mfa.service';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
 import { GoTrueError } from './supabase-auth-compat.filter';
@@ -153,6 +154,7 @@ export class SupabaseAuthCompatService {
     private readonly authConfig: ProjectAuthConfigService,
     private readonly verifier: ProjectJwtVerifier,
     private readonly importedPasswords: ImportedPasswordService,
+    private readonly bans: AuthBanExpiryService,
   ) {}
 
   /** Records what a sign-out ended, so the REST API refuses its tokens too (#445). Never fails the sign-out. */
@@ -1276,14 +1278,17 @@ export class SupabaseAuthCompatService {
    */
   private async applyBan(realm: string, userId: string, duration: string): Promise<void> {
     if (duration === 'none') {
+      // Removes `banned_until` as well.
       await this.keycloak.updateRealmUser(realm, userId, { enabled: true });
-      await this.keycloak.setRealmUserAttributes(realm, userId, { banned_until: [] });
+      await this.bans.forget(realm, userId).catch(() => undefined);
       return;
     }
     const ms = parseGoDuration(duration);
     if (ms === null) throw new GoTrueError(400, 'validation_failed', 'invalid format for ban duration');
+    const endsAt = Date.now() + ms;
     await this.keycloak.updateRealmUser(realm, userId, { enabled: false });
-    await this.keycloak.setRealmUserAttributes(realm, userId, { banned_until: [new Date(Date.now() + ms).toISOString()] });
+    await this.keycloak.setRealmUserAttributes(realm, userId, { banned_until: [new Date(endsAt).toISOString()] });
+    await this.bans.schedule(realm, userId, endsAt);
   }
 
   async generateLink(

@@ -28,6 +28,7 @@ import { ProjectMagicLinkController } from './project-magic-link.controller';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { SupabaseAuthCompatController } from './supabase-auth-compat.controller';
 import { SupabaseAuthOpenController } from './supabase-auth-open.controller';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
 import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 import { ProjectJwtVerifier } from '../../common/auth/project-jwt-verifier';
 import { ProjectMfaService } from './project-mfa.service';
@@ -145,6 +146,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectCaptchaService,
     ProjectPasskeyService,
     ProjectSdkAuthService,
+    AuthBanExpiryService,
     SupabaseAuthCompatService,
     ProjectJwtVerifier,
     ProjectMfaService,
