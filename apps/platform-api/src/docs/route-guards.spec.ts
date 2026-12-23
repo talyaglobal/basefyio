@@ -104,6 +104,9 @@ const LIMITED_OPEN_ROUTES = new Set<string>([
   'AuthController.cliLogin',
   'AuthController.cliLoginState',
   'CareersPublicController.apply',
+  // The app has no session yet. start stores its nonce; exchange takes a one-time code plus that nonce, as cliExchange.
+  'MobileAuthController.startMobileLogin',
+  'MobileAuthController.exchangeMobileCode',
   'StorageV1PublicController.signedUpload',
 ]);
 

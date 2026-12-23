@@ -1,13 +1,17 @@
-import { Get, Req } from '@nestjs/common';
+import { Controller, Get, Req, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { MobileBootstrapDto } from './dto/bootstrap.dto';
 import type { MobileClient } from './mobile-client';
-import { MobileApiController } from './mobile-api.decorator';
+import { MobileApi } from './mobile-api.decorator';
 import { MobileBootstrapService } from './mobile-bootstrap.service';
+import { MobileApiEnabledGuard, MobileClientGuard } from './mobile.guards';
 
 @ApiTags('Session')
-@MobileApiController()
+@Controller('mobile/v1')
+@UseGuards(MobileApiEnabledGuard, MobileClientGuard, JwtAuthGuard)
+@MobileApi()
 export class MobileBootstrapController {
   constructor(private readonly service: MobileBootstrapService) {}
 

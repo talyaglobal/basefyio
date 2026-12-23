@@ -1,5 +1,9 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { GUARDS_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { MOBILE_CONTROLLERS } from './mobile.controllers';
+import { MobileApiEnabledGuard, MobileClientGuard } from './mobile.guards';
 import { mobileOpenApiJson } from './openapi';
 
 const FILE = resolve(__dirname, '../../../../mobile/contract/platform-mobile.openapi.json');
@@ -22,5 +26,13 @@ describe('the mobile contract', () => {
       }
     }
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('every controller is behind the switch first, and those of the versioned surface behind the header and a session', () => {
+    for (const controller of MOBILE_CONTROLLERS) {
+      const guards = Reflect.getMetadata(GUARDS_METADATA, controller);
+      const versioned = String(Reflect.getMetadata(PATH_METADATA, controller)).startsWith('mobile/v1');
+      expect(guards).toEqual(versioned ? [MobileApiEnabledGuard, MobileClientGuard, JwtAuthGuard] : [MobileApiEnabledGuard]);
+    }
   });
 });

@@ -33,6 +33,7 @@ import { randomBytes, randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { hostname } from 'os';
+import type { ProjectStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { PgBouncerService } from '../pgbouncer/pgbouncer.service';
@@ -1589,6 +1590,17 @@ export class ProjectsService implements OnApplicationBootstrap {
   async findAll(teamId: string, userId: string, opts: { sizes?: boolean } = {}) {
     await this.assertTeamMember(teamId, userId);
     return this.listProjects([teamId], false, opts.sizes !== false);
+  }
+
+  /** How many projects a team has in each status, the deactivated ones included. */
+  async countByStatus(teamId: string, userId: string): Promise<Partial<Record<ProjectStatus, number>>> {
+    await this.assertTeamMember(teamId, userId);
+    const groups = await this.prisma.project.groupBy({
+      by: ['status'],
+      where: { teamId, status: { not: 'DELETED' } },
+      _count: { _all: true },
+    });
+    return Object.fromEntries(groups.map((g) => [g.status, g._count._all]));
   }
 
   /**

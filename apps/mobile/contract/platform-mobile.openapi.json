@@ -192,6 +192,31 @@
         ],
         "type": "object"
       },
+      "MobileHomeDto": {
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/MobilePlatformStatusDto"
+          },
+          "projects": {
+            "$ref": "#/components/schemas/MobileProjectCountsDto"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "unreadNotifications": {
+            "$ref": "#/components/schemas/MobileUnreadDto"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/MobilePlanUsageDto"
+          }
+        },
+        "required": [
+          "teamId",
+          "projects",
+          "unreadNotifications"
+        ],
+        "type": "object"
+      },
       "MobileLoginStartedDto": {
         "properties": {
           "authorizeUrl": {
@@ -228,6 +253,281 @@
         ],
         "type": "object"
       },
+      "MobileOpenIncidentDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "impact": {
+            "description": "NONE, MINOR, MAJOR or CRITICAL.",
+            "example": "MINOR",
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "impact",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "MobilePlanUsageDto": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MobileUsageItemDto"
+            },
+            "type": "array"
+          },
+          "planName": {
+            "example": "Pro",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "planName",
+          "items"
+        ],
+        "type": "object"
+      },
+      "MobilePlatformStatusDto": {
+        "properties": {
+          "openIncidents": {
+            "items": {
+              "$ref": "#/components/schemas/MobileOpenIncidentDto"
+            },
+            "type": "array"
+          },
+          "overall": {
+            "description": "operational, degraded, down or unknown. Treat any other value as unknown.",
+            "example": "operational",
+            "type": "string"
+          }
+        },
+        "required": [
+          "overall",
+          "openIncidents"
+        ],
+        "type": "object"
+      },
+      "MobileProjectCountsDto": {
+        "properties": {
+          "active": {
+            "type": "integer"
+          },
+          "deactivated": {
+            "description": "Not part of GET /projects.",
+            "type": "integer"
+          },
+          "failed": {
+            "description": "The setup failed.",
+            "type": "integer"
+          },
+          "settingUp": {
+            "type": "integer"
+          },
+          "sleeping": {
+            "description": "Asleep: keeps its data and stops answering until someone wakes it.",
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "sleeping",
+          "deactivated",
+          "settingUp",
+          "failed"
+        ],
+        "type": "object"
+      },
+      "MobileProjectDetailDto": {
+        "properties": {
+          "branchName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "canManage": {
+            "description": "Whether the user may deactivate or delete the project. The server checks again.",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "databaseType": {
+            "description": "RELATIONAL or NOSQL.",
+            "example": "RELATIONAL",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lastImportAt": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentProjectId": {
+            "description": "Set for a preview branch: the project it belongs to.",
+            "nullable": true,
+            "type": "string"
+          },
+          "region": {
+            "example": "eu-central",
+            "type": "string"
+          },
+          "setup": {
+            "$ref": "#/components/schemas/MobileProjectSetupDto"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "description": "ACTIVE, PAUSED (asleep), DEACTIVATED, PROVISIONING (being set up) or FAILED (the setup failed). Show an unknown value as it is.",
+            "example": "ACTIVE",
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "teamId",
+          "status",
+          "databaseType",
+          "parentProjectId",
+          "branchName",
+          "createdAt",
+          "updatedAt",
+          "region",
+          "canManage",
+          "lastImportAt"
+        ],
+        "type": "object"
+      },
+      "MobileProjectDto": {
+        "properties": {
+          "branchName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "databaseType": {
+            "description": "RELATIONAL or NOSQL.",
+            "example": "RELATIONAL",
+            "type": "string"
+          },
+          "description": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parentProjectId": {
+            "description": "Set for a preview branch: the project it belongs to.",
+            "nullable": true,
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "status": {
+            "description": "ACTIVE, PAUSED (asleep), DEACTIVATED, PROVISIONING (being set up) or FAILED (the setup failed). Show an unknown value as it is.",
+            "example": "ACTIVE",
+            "type": "string"
+          },
+          "teamId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "description",
+          "teamId",
+          "status",
+          "databaseType",
+          "parentProjectId",
+          "branchName",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "MobileProjectListDto": {
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/MobileProjectDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "projects"
+        ],
+        "type": "object"
+      },
+      "MobileProjectSetupDto": {
+        "properties": {
+          "error": {
+            "description": "Why the setup failed.",
+            "nullable": true,
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/MobileSetupStepDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "error",
+          "steps"
+        ],
+        "type": "object"
+      },
       "MobileSessionDto": {
         "properties": {
           "accessToken": {
@@ -259,6 +559,27 @@
         ],
         "type": "object"
       },
+      "MobileSetupStepDto": {
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "description": "English name of the step.",
+            "type": "string"
+          },
+          "state": {
+            "example": "pending",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "state"
+        ],
+        "type": "object"
+      },
       "MobileTeamDto": {
         "properties": {
           "id": {
@@ -277,6 +598,60 @@
           "id",
           "name",
           "role"
+        ],
+        "type": "object"
+      },
+      "MobileUnreadDto": {
+        "properties": {
+          "critical": {
+            "type": "integer"
+          },
+          "info": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "warning": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "critical",
+          "warning",
+          "info"
+        ],
+        "type": "object"
+      },
+      "MobileUsageItemDto": {
+        "properties": {
+          "limit": {
+            "description": "null: the plan has no limit.",
+            "format": "int64",
+            "nullable": true,
+            "type": "integer"
+          },
+          "metric": {
+            "description": "projects, members, storage, database, api_requests, bandwidth or mau. Skip an unknown one.",
+            "example": "storage",
+            "type": "string"
+          },
+          "unit": {
+            "description": "count or bytes.",
+            "example": "bytes",
+            "type": "string"
+          },
+          "used": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "metric",
+          "unit",
+          "used",
+          "limit"
         ],
         "type": "object"
       },
@@ -658,6 +1033,151 @@
         "summary": "Set or remove the push token of this device",
         "tags": [
           "Devices"
+        ]
+      }
+    },
+    "/api/mobile/v1/home": {
+      "get": {
+        "description": "`usage` is left out when the role of the user may not see billing, `platform` when the status could not be read. `unreadNotifications` counts every team of the user.",
+        "operationId": "getHome",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "teamId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileHomeDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Project counts, unread notifications, plan usage and platform status",
+        "tags": [
+          "Home"
+        ]
+      }
+    },
+    "/api/mobile/v1/projects": {
+      "get": {
+        "description": "Without the deactivated ones and those in the trash.",
+        "operationId": "listProjects",
+        "parameters": [
+          {
+            "description": "Leave it out for the projects of every team of the user.",
+            "in": "query",
+            "name": "teamId",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileProjectListDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Projects, newest first",
+        "tags": [
+          "Projects"
+        ]
+      }
+    },
+    "/api/mobile/v1/projects/{id}": {
+      "get": {
+        "description": "`setup` is there only while the project is being set up, or after that failed.",
+        "operationId": "getProject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileProjectDetailDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "One project",
+        "tags": [
+          "Projects"
         ]
       }
     }

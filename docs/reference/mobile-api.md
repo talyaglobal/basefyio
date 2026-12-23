@@ -85,9 +85,18 @@ These routes need no `X-Basefyio-Client` header. The dashboard serves the two as
 | `POST /api/auth/mobile/start` | The page to open for a sign-in |
 | `POST /api/auth/mobile/exchange` | The session of this device |
 | `GET /api/mobile/v1/bootstrap` | Supported versions, feature flags, the user and their teams |
+| `GET /api/mobile/v1/home?teamId=` | Project counts by state, unread notifications by severity, plan usage, platform status |
+| `GET /api/mobile/v1/projects` | Projects of all the user's teams, or of one with `?teamId=`; without deactivated ones |
+| `GET /api/mobile/v1/projects/:id` | One project |
 | `GET /api/mobile/v1/devices` | The user's signed-in devices |
 | `PUT /api/mobile/v1/devices/:id/push-token` | Sets (or with null removes) the push token. Call it at every app start |
 | `DELETE /api/mobile/v1/devices/:id` | Signs the device out. 503: nothing changed, try again |
 
 An unknown, signed-out or foreign device is 404 `device_not_found`. Devices are the table `devices`; a push token belongs to
 one entry at a time, the last that registered it. Nothing sends push notifications yet.
+
+Home and projects follow the web routes' access rules: 403 for a team the user is not in, 404 for an unknown project.
+`home.usage` is left out when the user's role may not see billing, `home.platform` when the status cannot be read.
+Notifications have no stored severity yet, so it follows from their type: the warning before a project in the trash is
+deleted counts as `warning`, everything else as `info`, nothing as `critical`.
+A frozen organization gets 403 `ACCOUNT_FROZEN` on home and projects, as on the web; bootstrap and devices stay open.

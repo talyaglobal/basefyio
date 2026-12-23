@@ -1,13 +1,17 @@
-import { Body, Delete, Get, HttpCode, HttpStatus, Param, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Put, Req, UseGuards } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { MobileDeviceListDto, MobileDeviceRevokedDto, RegisterPushTokenDto } from './dto/device.dto';
-import { MobileApiController } from './mobile-api.decorator';
+import { MobileApi } from './mobile-api.decorator';
 import type { MobileClient } from './mobile-client';
 import { MobileDevicesService } from './mobile-devices.service';
+import { MobileApiEnabledGuard, MobileClientGuard } from './mobile.guards';
 
 @ApiTags('Devices')
-@MobileApiController('devices')
+@Controller('mobile/v1/devices')
+@UseGuards(MobileApiEnabledGuard, MobileClientGuard, JwtAuthGuard)
+@MobileApi()
 export class MobileDevicesController {
   constructor(private readonly devices: MobileDevicesService) {}
 

@@ -10,7 +10,7 @@ import { MOBILE_CONTROLLERS } from './mobile.controllers';
  * decorators only, so nothing is ever called; without them Nest could not build the module, and with the
  * real services this would need a database, Redis and Keycloak.
  */
-function standIns(controllers: Type[]): Provider[] {
+export function standIns(controllers: Type[]): Provider[] {
   const guards = controllers.flatMap((controller) => [
     ...((Reflect.getMetadata(GUARDS_METADATA, controller) ?? []) as Type[]),
     ...Object.getOwnPropertyNames(controller.prototype)
