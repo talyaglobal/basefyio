@@ -5030,12 +5030,6 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       throw new Error(`Failed to fetch storage buckets: ${err.message}`);
     }
 
-    const desiredLogicalNames = new Set<string>();
-    for (const b of buckets) {
-      const n = (b.name || b.id || '').trim();
-      if (n) desiredLogicalNames.add(n);
-    }
-
     // Owners, ids, timestamps and the row-level security policies live in the
     // source database, not behind the storage API; with the password they
     // come across too, so the facade can apply the app's own policies here.
@@ -5179,15 +5173,6 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     if (!this.isJobCancelled(jobId)) {
       await this.applySourceStorageCatalog(project, sourceCatalog, progress);
-    }
-
-    if (desiredLogicalNames.size > 0) {
-      try {
-        await this.storage.pruneProjectStorageBuckets(project.id, desiredLogicalNames);
-      } catch (err: any) {
-        this.logger.warn(`Storage prune after import failed: ${err.message}`);
-        progress.warnings.push(`Storage cleanup (extra buckets) failed: ${err.message}`);
-      }
     }
   }
 
