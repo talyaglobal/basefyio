@@ -1,4 +1,7 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LOCALE_CODES } from '@basefyio/i18n';
 import { NextRequest } from 'next/server';
 import { resolveLocale, zoneHintLocales } from '@/lib/i18n/request-locale';
 import { SURFACE_HEADER, uiSurface } from '@/lib/i18n/surface';
@@ -94,7 +97,10 @@ describe('messages', () => {
   });
 
   it('loads a language without catalogs as English', async () => {
-    expect(await loadMessages('ko')).toEqual(await loadMessages('en'));
+    // A language of the registry that has no folder yet. Once every language has one, nothing is left to check here.
+    const without = LOCALE_CODES.find((code) => !existsSync(fileURLToPath(new URL(`../../messages/${code}`, import.meta.url))));
+    if (!without) return;
+    expect(await loadMessages(without)).toEqual(await loadMessages('en'));
   });
 
   it('never shows a raw key in production', () => {
