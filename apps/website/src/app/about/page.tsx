@@ -42,7 +42,7 @@ export default async function AboutPage() {
     ["Hosting", "Hosted by basefyio, or your own servers"],
     [
       "Free plan",
-      `${PLAN.free.price}, ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (limits apply per team)`,
+      `${PLAN.free.price}, ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (limits apply per organization)`,
     ],
     [
       "Paid plans",

@@ -238,7 +238,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               </span>
             ) : null}
             <span className="whitespace-nowrap">
-              Licence{" "}
+              License{" "}
               <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} {...externalLinkProps(GITHUB_URL)} className={stageLink}>
                 AGPL-3.0 server, MIT clients
               </a>

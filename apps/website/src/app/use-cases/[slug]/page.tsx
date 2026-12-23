@@ -78,7 +78,7 @@ export default async function UseCasePage(props: Params) {
 
         <NextStep
           title="Start building"
-          text={`A complete backend for your ${u.label.toLowerCase()}: database, auth, storage and a REST API in one project.`}
+          text={`A complete backend for your ${u.yourApp}: database, auth, storage and a REST API in one project.`}
           href={signupUrl}
           label="Start a project"
         />

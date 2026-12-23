@@ -55,10 +55,10 @@ export function DocLine({ version, updated, dateLabel = "Updated", licence, regi
       key: "licence",
       node: licence.href ? (
         <>
-          Licence <Link href={licence.href}>{licence.label}</Link>
+          License <Link href={licence.href}>{licence.label}</Link>
         </>
       ) : (
-        <>Licence {licence.label}</>
+        <>License {licence.label}</>
       ),
     });
   if (region) items.push({ key: "region", node: <>Region {region}</> });
