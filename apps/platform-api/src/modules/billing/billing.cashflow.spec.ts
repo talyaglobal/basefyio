@@ -49,7 +49,7 @@ function setup(o: Opts = {}) {
 
   const prisma: any = {
     subscription: {
-      findUnique: jest.fn(async (args: any) => (args.include ? full() : { ...sub })),
+      findUnique: jest.fn(async (args: any) => (args.include || args.select?.plan ? full() : { ...sub })),
       findFirst: jest.fn(async ({ where }: any) => (where.stripeCustomerId === sub.stripeCustomerId ? { ...sub } : null)),
       findMany: jest.fn(async (args: any) => (args.select ? [] : [full()])),
       update: jest.fn(async ({ data }: any) => {
@@ -326,6 +326,40 @@ describe('customer mail on failure (#4)', () => {
     await service.processRecurringCharges();
     expect(team.accountStatus).toBe('FROZEN');
     expect(email.sendAccountFrozen).toHaveBeenCalledWith('owner@acme.test', { teamName: 'Acme', planName: 'Pro' });
+  });
+
+  it('an unpaid first upgrade is dropped after three days: the organization stays on Free and nothing freezes', async () => {
+    const { service, prisma, email, sub, team, charges } = setup({
+      plan: 'free', frozen: true, sub: { status: 'PAST_DUE', pendingPlanId: 'pl-pro', pendingAmountDue: 2000, retryCount: 3, firstFailureAt: new Date(Date.now() - 4 * DAY) },
+    });
+    prisma.subscription.findMany.mockImplementation(async (args: any) =>
+      args.where.pendingPlanId?.not === null ? [{ ...sub, plan: PLANS.free }] : [],
+    );
+    await service.processRecurringCharges();
+    expect(sub).toMatchObject({ planId: 'pl-free', status: 'ACTIVE', pendingPlanId: null, pendingAmountDue: null, retryCount: 0, firstFailureAt: null });
+    expect(team.accountStatus).toBe('ACTIVE'); // frozen earlier for the same reason
+    expect(email.sendAccountFrozen).not.toHaveBeenCalled();
+    expect(charges).toHaveLength(0);
+    const freezing = prisma.subscription.findMany.mock.calls.map(([a]: any) => a).find((a: any) => a.where.team?.accountStatus === 'ACTIVE' && a.select);
+    expect(freezing.where.NOT).toEqual({ pendingPlanId: { not: null }, plan: { priceMonthly: { lte: 0 } } });
+  });
+
+  it('keeps the upgrade when it was paid between the read and the write', async () => {
+    const { service, prisma, sub, team } = setup({ plan: 'free', frozen: true, sub: { pendingPlanId: 'pl-pro', firstFailureAt: new Date(Date.now() - 4 * DAY) } });
+    prisma.subscription.findMany.mockResolvedValue([{ ...sub, plan: PLANS.free }]);
+    prisma.subscription.updateMany.mockResolvedValue({ count: 0 });
+    await service.dropUnpaidUpgradesFromFree(new Date());
+    expect(sub.pendingPlanId).toBe('pl-pro');
+    expect(team.accountStatus).toBe('FROZEN');
+  });
+
+  it('the mail about an unpaid first upgrade does not threaten a freeze', async () => {
+    const { service, email } = setup({ plan: 'free', charge: 'declined', sub: { pendingPlanId: 'pl-pro', pendingAmountDue: 2000, firstFailureAt: new Date() } });
+    await service.chargeSubscription('t1', 'sub-1', new Date());
+    expect(email.sendPaymentFailed).toHaveBeenCalledWith('owner@acme.test', expect.objectContaining({ firstUpgrade: true }));
+    const html = paymentFailedTemplate({ teamName: 'Acme', planName: 'Free', amount: '20.00 USD', actionRequired: false, freezeOn: '2026-12-20', firstUpgrade: true, billingUrl: 'https://x' });
+    expect(html).toContain('stays on the Free plan');
+    expect(html).not.toContain('frozen');
   });
 
   it('the templates link to Billing and say what to do', () => {

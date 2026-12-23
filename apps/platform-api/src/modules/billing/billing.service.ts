@@ -2316,13 +2316,49 @@ export class BillingService implements OnModuleInit {
     return Math.max(0, credit);
   }
 
-  /** Freeze accounts whose first payment failure is more than 3 days old */
+  /**
+   * An organization on the Free plan whose first upgrade could not be charged owes nothing: only an unpaid renewal
+   * freezes an account (pricing page). After the three days of retries the upgrade is dropped and the organization
+   * stays on Free. This also lifts the freeze from organizations that were frozen for such an upgrade earlier.
+   */
+  private async dropUnpaidUpgradesFromFree(cutoff: Date): Promise<void> {
+    const unpaid = await this.prisma.subscription.findMany({
+      where: {
+        firstFailureAt: { not: null, lt: cutoff },
+        pendingPlanId: { not: null },
+        stripeSubscriptionId: null,
+        plan: { priceMonthly: { lte: 0 } },
+      },
+      include: { plan: true },
+    });
+    for (const sub of unpaid) {
+      try {
+        // A payment for it is open or on its way: decide tomorrow.
+        if (await this.payfyioHold([this.payfyioDebtOrderId(sub)])) continue;
+        // The conditions are repeated in the write: the upgrade may have been paid meanwhile.
+        const { count } = await this.prisma.subscription.updateMany({
+          where: { id: sub.id, planId: sub.planId, pendingPlanId: sub.pendingPlanId, firstFailureAt: sub.firstFailureAt },
+          data: { status: 'ACTIVE', pendingPlanId: null, pendingAmountDue: null, retryCount: 0, lastRetryDate: null, firstFailureAt: null },
+        });
+        if (count === 0) continue;
+        await this.prisma.team.updateMany({ where: { id: sub.teamId, accountStatus: 'FROZEN' }, data: { accountStatus: 'ACTIVE' } });
+        this.logger.log(`Team ${sub.teamId}: unpaid upgrade dropped after three days; the organization stays on Free`);
+      } catch (err: any) {
+        this.logger.error(`Could not drop the unpaid upgrade of team ${sub.teamId}: ${err?.message ?? err}`);
+      }
+    }
+  }
+
+  /** Freeze accounts whose first renewal failure is more than 3 days old */
   private async freezeOverdueAccounts(): Promise<void> {
     const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    await this.dropUnpaidUpgradesFromFree(cutoff);
     const overdue = await this.prisma.subscription.findMany({
       where: {
         firstFailureAt: { not: null, lt: cutoff },
         team: { accountStatus: 'ACTIVE' },
+        // Nothing was bought yet: see dropUnpaidUpgradesFromFree.
+        NOT: { pendingPlanId: { not: null }, plan: { priceMonthly: { lte: 0 } } },
       },
       select: { id: true, teamId: true, firstFailureAt: true },
     });
@@ -2731,9 +2767,10 @@ export class BillingService implements OnModuleInit {
 
     const existing = await this.prisma.subscription.findUnique({
       where: { id: subscriptionId },
-      select: { firstFailureAt: true },
+      select: { firstFailureAt: true, pendingPlanId: true, plan: { select: { priceMonthly: true } } },
     });
     const firstFailureAt = existing?.firstFailureAt ?? new Date();
+    const firstUpgrade = !!existing?.pendingPlanId && (existing.plan?.priceMonthly ?? 1) <= 0;
 
     await this.prisma.subscription.update({
       where: { id: subscriptionId },
@@ -2761,7 +2798,7 @@ export class BillingService implements OnModuleInit {
     }
 
     this.logger.warn(
-      `Payment failed for team ${teamId}. Retry count=${newRetryCount}/3 (account freezes after 3 days if still unpaid)`,
+      `Payment failed for team ${teamId}. Retry count=${newRetryCount}/3 (${firstUpgrade ? 'the upgrade is dropped' : 'account freezes'} after 3 days if still unpaid)`,
     );
 
     await this.notifyPaymentFailed({
@@ -2771,6 +2808,7 @@ export class BillingService implements OnModuleInit {
       currency: 'usd',
       actionRequired: notice.actionRequired,
       freezeAt: new Date(firstFailureAt.getTime() + 3 * 24 * 60 * 60 * 1000),
+      firstUpgrade,
     });
 
     return {
@@ -2815,6 +2853,8 @@ export class BillingService implements OnModuleInit {
   }
 
   private async notifyPaymentFailed(input: {
+    /** The first upgrade of an organization on Free: it is dropped when unpaid, nothing freezes. */
+    firstUpgrade?: boolean;
     teamId: string;
     eventKey: string;
     amountCents: number;
@@ -2832,6 +2872,7 @@ export class BillingService implements OnModuleInit {
             planName: ctx.planName,
             amount: `${(input.amountCents / 100).toFixed(2)} ${input.currency.toUpperCase()}`,
             actionRequired: input.actionRequired,
+            firstUpgrade: input.firstUpgrade,
             freezeOn: input.freezeAt && input.freezeAt.getTime() > Date.now() ? input.freezeAt.toISOString().slice(0, 10) : undefined,
           })
           .catch((err: any) => this.logger.warn(`Payment failed mail to ${to} failed: ${err?.message ?? err}`));

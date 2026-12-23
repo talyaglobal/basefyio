@@ -556,6 +556,9 @@ export class TeamsService {
       return { message: 'Invite accepted' };
     }
 
+    // The invite stays pending when the organization is full, so it can be accepted once a seat is free.
+    await this.quota.assertCanJoinTeam(invite.teamId);
+
     // The status condition is repeated in the write, so one invite cannot be accepted twice.
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.teamInvite.updateMany({

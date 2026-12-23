@@ -1,5 +1,5 @@
 import { validateImportPlan, type TableShape } from './data-import.service';
-import { buildCreateTableSQL, isRowLocalError } from './data-import.processor';
+import { buildCreateTableSQL, isRowLocalError, quoteIdent } from './data-import.processor';
 
 const col = (source: string, target: string, type: any = 'text', nullable = true) => ({
   source,
@@ -70,6 +70,22 @@ describe('import plan validation', () => {
     expect(errors.join(' ')).toMatch(/both mapped to column "x"/);
     expect(errors.join(' ')).toMatch(/not a valid table name/);
     expect(errors.join(' ')).toMatch(/"1abc".*not a valid column name/);
+  });
+
+  it('takes the names of an existing table as they are, whatever letters they have', () => {
+    const plan = (target: string) =>
+      validateImportPlan(
+        { targetMode: 'existing', tableName: 'Müşteriler', conflictMode: 'update', conflictColumns: ['createdAt'], columns: [col('a', 'createdAt'), col('b', target)] },
+        { schema: 'public', columns: new Set(['createdAt', 'Müşteri Adı']), uniqueSets: [['createdAt']] },
+      );
+    expect(plan('Müşteri Adı')).toEqual([]);
+    expect(plan('x"; DROP TABLE people; --').join(' ')).toMatch(/does not exist/);
+  });
+
+  it('quotes any name', () => {
+    expect(quoteIdent('Müşteri Adı')).toBe('"Müşteri Adı"');
+    expect(quoteIdent('a"b')).toBe('"a""b"');
+    expect(() => quoteIdent('')).toThrow('not valid');
   });
 
   it('refuses to create a table that already exists', () => {

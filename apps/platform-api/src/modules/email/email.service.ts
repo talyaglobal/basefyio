@@ -639,7 +639,7 @@ export class EmailService implements OnModuleInit {
   /** A renewal payment failed (each failed attempt); `actionRequired` when the bank wants the cardholder to confirm it. */
   async sendPaymentFailed(
     to: string,
-    data: { teamName: string; planName: string; amount: string; actionRequired: boolean; freezeOn?: string },
+    data: { teamName: string; planName: string; amount: string; actionRequired: boolean; freezeOn?: string; firstUpgrade?: boolean },
   ) {
     const billingUrl = `${this.appUrl}/dashboard/billing`;
     const html = paymentFailedTemplate({ ...data, billingUrl });

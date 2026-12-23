@@ -827,13 +827,10 @@ export function buildCreateTableSQL(
   return `CREATE TABLE ${quoteIdent(schema)}.${quoteIdent(tableName)} (\n  ${colDefs.join(',\n  ')}\n)`;
 }
 
+/** Any name PostgreSQL accepts, quoted: an existing table or column may have capitals, spaces or other letters. */
 export function quoteIdent(name: string): string {
-  // Defense in depth — caller is expected to have sanitized, but we still
-  // refuse identifiers that don't look like Postgres-safe names.
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
-    throw new Error(`Refusing unsafe identifier: ${name}`);
-  }
-  return `"${name}"`;
+  if (!name || name.includes('\0')) throw new Error('A table or column name is missing or not valid');
+  return `"${name.replace(/"/g, '""')}"`;
 }
 
 function pgTypeFor(t: InferredType): string {

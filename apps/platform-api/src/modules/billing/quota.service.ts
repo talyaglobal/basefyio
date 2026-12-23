@@ -141,12 +141,33 @@ export class QuotaService {
     }
   }
 
-  async assertCanInviteMember(teamId: string): Promise<void> {
-    const { plan, usage } = await this.getTeamPlanAndUsage(teamId);
+  /**
+   * Members are counted from the memberships themselves. The cached `team_usage.memberCount` is recounted every six
+   * hours only: a member who deleted their account kept their seat until then, and a new invite was refused.
+   */
+  private async seats(teamId: string): Promise<{ full: boolean; max: number | null; planName: string }> {
+    const { plan } = await this.getTeamPlanAndUsage(teamId);
+    const max = plan.maxTeamMembers ?? null;
+    if (max === null) return { full: false, max, planName: plan.displayName };
+    return { full: (await this.prisma.teamMember.count({ where: { teamId } })) >= max, max, planName: plan.displayName };
+  }
 
-    if (plan.maxTeamMembers !== null && usage && usage.memberCount >= plan.maxTeamMembers) {
+  async assertCanInviteMember(teamId: string): Promise<void> {
+    const { full, max, planName } = await this.seats(teamId);
+    if (full) {
       throw new QuotaExceededException(
-        `You have reached the maximum of ${plan.maxTeamMembers} team members on the ${plan.displayName} plan. Please upgrade to invite more members.`,
+        `You have reached the maximum of ${max} team members on the ${planName} plan. Please upgrade to invite more members.`,
+        'team_members',
+      );
+    }
+  }
+
+  /** The same limit when an invite is accepted: several invites may have been sent while one seat was free. */
+  async assertCanJoinTeam(teamId: string): Promise<void> {
+    const { full, max } = await this.seats(teamId);
+    if (full) {
+      throw new QuotaExceededException(
+        `This organization already has the ${max} members its plan allows. Ask its owner to upgrade the plan or free a seat, then accept the invite again.`,
         'team_members',
       );
     }

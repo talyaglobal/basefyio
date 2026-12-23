@@ -28,6 +28,16 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Upload, FileSpreadsheet, ArrowRight, Loader2, CheckCircle2, AlertTriangle, Download } from 'lucide-react';
+import {
+  buildColumnLookup,
+  matchColumn,
+  sanitize,
+  sanitizeWhileTyping,
+  targetName,
+  validatePlan,
+  type ExistingColumn,
+  type MappingRow,
+} from '@/lib/import-plan';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -86,8 +96,6 @@ const ACCEPTED_EXTENSIONS = ['csv', 'tsv', 'txt', 'xlsx', 'xls', 'xlsm', 'json',
 /** Files above this size bypass the proxy and go straight to object storage. */
 const PRESIGN_THRESHOLD_BYTES = 50 * 1024 * 1024;
 
-const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
-
 type WizardStep = 'upload' | 'configure' | 'running' | 'done';
 
 export interface ImportDataDialogProps {
@@ -102,23 +110,6 @@ export interface ImportDataDialogProps {
   onCompleted?: () => void;
   /** Called to download a CSV template for the currently selected table. */
   onDownloadTemplate?: () => void;
-}
-
-interface MappingRow {
-  source: string;
-  target: string;
-  type: DataImportColumnType;
-  nullable: boolean;
-  /** When false, the user has chosen to drop this column from the import. */
-  include: boolean;
-}
-
-interface ExistingColumn {
-  name: string;
-  type: string;
-  nullable: boolean;
-  isPrimary: boolean;
-  defaultValue: string | null;
 }
 
 type BatchEntry = {
@@ -505,7 +496,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         conflictColumns: conflictMode !== 'fail' && conflictColumns.length ? conflictColumns : undefined,
         columns: active.map((m) => ({
           source: m.source,
-          target: sanitize(m.target),
+          target: targetName(m.target, targetMode),
           type: m.type,
           nullable: m.nullable,
         })),
@@ -856,10 +847,10 @@ function ConfigureStep(props: {
     if (props.targetMode === 'existing' && props.existingColumns.length > 0) {
       return props.existingColumns.map((c) => c.name);
     }
-    return props.mappings.filter((m) => m.include && m.target).map((m) => sanitize(m.target));
+    return props.mappings.filter((m) => m.include && m.target).map((m) => targetName(m.target, props.targetMode));
   }, [props.targetMode, props.existingColumns, props.mappings]);
 
-  const fileHasId = props.mappings.some((m) => m.include && sanitize(m.target) === 'id');
+  const fileHasId = props.mappings.some((m) => m.include && targetName(m.target, props.targetMode) === 'id');
   const warnings = props.inspect.warnings ?? [];
 
   function updateMapping(idx: number, patch: Partial<MappingRow>) {
@@ -1225,8 +1216,8 @@ function ConfigureStep(props: {
                     // existing table's columns could not be listed.
                     <Input
                       value={m.target}
-                      onChange={(e) => updateMapping(i, { target: sanitizeWhileTyping(e.target.value) })}
-                      onBlur={(e) => updateMapping(i, { target: sanitize(e.target.value) })}
+                      onChange={(e) => updateMapping(i, { target: props.targetMode === 'new' ? sanitizeWhileTyping(e.target.value) : e.target.value })}
+                      onBlur={(e) => updateMapping(i, { target: targetName(e.target.value, props.targetMode) })}
                       disabled={!m.include}
                       placeholder={
                         props.targetMode === 'existing'
@@ -1573,123 +1564,6 @@ function buildMappingRow(
     nullable: c.nullable,
     include: true,
   };
-}
-
-/**
- * Letters with diacritics folded to ASCII (Turkish s-cedilla → "s", dotless
- * i → "i"), matching the server. Escapes keep the source ASCII-only.
- */
-const TRANSLITERATION: Record<string, string> = {
-  '\u015f': 's', '\u015e': 'S', '\u00e7': 'c', '\u00c7': 'C', '\u011f': 'g', '\u011e': 'G',
-  '\u0131': 'i', '\u0130': 'I', '\u00f6': 'o', '\u00d6': 'O', '\u00fc': 'u', '\u00dc': 'U',
-  '\u00df': 'ss',
-};
-
-function transliterate(s: string): string {
-  return s
-    .replace(/[\u015f\u015e\u00e7\u00c7\u011f\u011e\u0131\u0130\u00f6\u00d6\u00fc\u00dc\u00df]/g, (ch) => TRANSLITERATION[ch] ?? ch)
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
-/** Light normalization while typing: keeps a trailing "_" so it can be typed. */
-function sanitizeWhileTyping(s: string): string {
-  return transliterate(s).toLowerCase().replace(/[^a-z0-9_]+/g, '_');
-}
-
-/** Full normalization (on blur and before starting): no leading/trailing "_". */
-function sanitize(s: string): string {
-  return transliterate(s)
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .replace(/^(\d)/, '_$1');
-}
-
-/** Lookup of existing columns by exact, lower-case and underscore-free name. */
-function buildColumnLookup(cols: ExistingColumn[]): Map<string, ExistingColumn> {
-  const map = new Map<string, ExistingColumn>();
-  for (const c of cols) {
-    for (const key of [c.name, c.name.toLowerCase(), c.name.toLowerCase().replace(/_/g, '')]) {
-      if (!map.has(key)) map.set(key, c);
-    }
-  }
-  return map;
-}
-
-function matchColumn(
-  lookup: Map<string, ExistingColumn>,
-  c: DataImportInferredColumn,
-): ExistingColumn | null {
-  const original = c.originalName.trim();
-  const candidates = [
-    original,
-    original.toLowerCase(),
-    c.name,
-    c.name.toLowerCase(),
-    c.name.replace(/_/g, ''),
-  ];
-  for (const key of candidates) {
-    const hit = lookup.get(key);
-    if (hit) return hit;
-  }
-  return null;
-}
-
-/** The same checks the server runs, so problems show up before Start. */
-function validatePlan(input: {
-  targetMode: 'existing' | 'new';
-  tableName: string;
-  mappings: MappingRow[];
-  existingColumns: ExistingColumn[] | null;
-  conflictMode: 'skip' | 'update' | 'fail';
-  conflictColumns: string[];
-}): string[] {
-  const errors: string[] = [];
-  if (input.targetMode === 'existing' && !input.tableName) {
-    errors.push('Pick the table to import into.');
-  }
-  if (input.targetMode === 'new' && !input.tableName) {
-    errors.push('Choose a name for the new table.');
-  } else if (input.targetMode === 'new' && !IDENT_RE.test(input.tableName)) {
-    errors.push(`"${input.tableName}" is not a valid table name.`);
-  }
-
-  const included = input.mappings.filter((m) => m.include);
-  if (included.length === 0) errors.push('Include at least one column.');
-
-  const seen = new Map<string, string>();
-  for (const m of included) {
-    const target = sanitize(m.target);
-    if (!target) {
-      errors.push(`Choose a target column for "${m.source}", or untick it.`);
-      continue;
-    }
-    if (!IDENT_RE.test(target)) {
-      errors.push(`"${target}" (from "${m.source}") is not a valid column name.`);
-      continue;
-    }
-    if (input.existingColumns && !input.existingColumns.some((c) => c.name === target)) {
-      errors.push(`Column "${target}" does not exist in the table — pick another target for "${m.source}", or untick it.`);
-    }
-    const prev = seen.get(target);
-    if (prev !== undefined) {
-      errors.push(`"${prev}" and "${m.source}" are both mapped to "${target}".`);
-    }
-    seen.set(target, m.source);
-  }
-
-  if (input.conflictMode !== 'fail') {
-    if (input.conflictColumns.length === 0) {
-      errors.push('Pick the column(s) that identify a duplicate row, or choose "Insert".');
-    } else {
-      const missing = input.conflictColumns.filter((c) => !seen.has(c));
-      if (missing.length > 0) {
-        errors.push(`Duplicate matching uses ${missing.join(', ')}, which ${missing.length === 1 ? 'is' : 'are'} not imported.`);
-      }
-    }
-  }
-  return errors;
 }
 
 function pgTypeToImportType(pgType: string): DataImportColumnType {

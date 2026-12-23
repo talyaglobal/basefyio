@@ -235,8 +235,9 @@ describe('TeamsService invites (#426)', () => {
     };
     const usage = { incrementMemberCount: jest.fn().mockResolvedValue(undefined) };
     const realtime = { publish: jest.fn().mockResolvedValue(undefined) };
-    const service = new TeamsService(prisma, {} as any, {} as any, usage as any, {} as any, realtime as any, {} as any);
-    return { service, prisma, tx };
+    const quota = { assertCanJoinTeam: jest.fn().mockResolvedValue(undefined) };
+    const service = new TeamsService(prisma, {} as any, quota as any, usage as any, {} as any, realtime as any, {} as any);
+    return { service, prisma, tx, quota };
   }
 
   it('lists by the account id or by its own email for unlinked email invites, and never expired ones', async () => {
@@ -311,6 +312,17 @@ describe('TeamsService invites (#426)', () => {
       data: { status: 'ACCEPTED', invitedUserId: 'u1' },
     });
     expect(tx.teamMember.create).toHaveBeenCalledWith({ data: { teamId: 't1', userId: 'u1', role: 'MEMBER' } });
+  });
+
+  it('keeps the invite pending when the organization has no free seat', async () => {
+    const { service, prisma, quota } = makeService({
+      invite: { id: 'i1', teamId: 't1', invitedUserId: 'u1', createdAt: new Date() },
+    });
+    quota.assertCanJoinTeam.mockRejectedValue(new Error('organization is full'));
+    await expect(service.acceptInvite('i1', 'u1')).rejects.toThrow('organization is full');
+    expect(quota.assertCanJoinTeam).toHaveBeenCalledWith('t1');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.teamInvite.update).not.toHaveBeenCalled();
   });
 
   it('does not add a membership when the invite was accepted concurrently', async () => {
