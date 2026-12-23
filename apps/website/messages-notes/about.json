@@ -1,0 +1,16 @@
+{
+  "meta.title": "Page title and main heading.",
+  "page.breadcrumbHome": "Breadcrumb link to the home page.",
+  "page.breadcrumbAbout": "Breadcrumb: the current page, About.",
+  "page.domain": "{other} is the address of an unrelated website with a similar name.",
+  "facts.caption": "Caption of a table of facts about basefyio.",
+  "facts.source": "Link to the pricing page, shown as the source of the table.",
+  "facts.labels.name": "Table row: the product's name.",
+  "facts.labels.status": "Table row: whether the product is released.",
+  "facts.values.freePlan": "{price} is a price such as $0; GB is gigabytes. Limits are per team (organization).",
+  "facts.values.paidPlans": "Pro and Enterprise are plan names; keep them. The arguments are prices such as $20.",
+  "facts.values.status": "Release status: the product is finished and open to everyone.",
+  "audience.body": "The three tags are links: a page of use cases, a guide, and a page of comparisons.",
+  "builder.body": "AGPL-3.0-or-later and MIT are licence names; keep them.",
+  "contact.body": "Email is a verb here (send e-mail to). {email} is an address; the tags are links."
+}

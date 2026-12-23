@@ -83,14 +83,15 @@ export type SectionId = keyof typeof SECTION_FIELDS;
 
 export const controlId = (name: FieldName): string => `f-${name}`;
 
-export const HEARD_FROM_OPTIONS = [
-  "A search engine",
-  "GitHub",
-  "The changelog or the blog",
-  "A friend or colleague",
-  "Social media",
-  "Somewhere else",
-].map((label) => ({ value: label, label }));
+/** "How did you hear about basefyio?": `value` is what the API stores, `key` its words in `careers.apply.heardFrom`. */
+export const HEARD_FROM = [
+  { value: "A search engine", key: "searchEngine" },
+  { value: "GitHub", key: "github" },
+  { value: "The changelog or the blog", key: "changelog" },
+  { value: "A friend or colleague", key: "friend" },
+  { value: "Social media", key: "social" },
+  { value: "Somewhere else", key: "other" },
+] as const;
 
 const chars = (s: string) => Array.from(s).length;
 
@@ -175,72 +176,89 @@ export interface FormContext {
   consent: boolean;
 }
 
-/** The message under a field, or null when it is fine. Same sentences as the API's. */
-export function validateField(name: FieldName, values: Values, ctx: FormContext): string | null {
+/** A message under a field: its key in `careers.apply.errors` and the numbers it names. */
+export interface FieldProblem {
+  key: `errors.${
+    | "fullName"
+    | "tooLong"
+    | "tooShort"
+    | "email"
+    | "location"
+    | "phone"
+    | "github"
+    | "linkedin"
+    | "website"
+    | "interest"
+    | "cvMissing"
+    | "cvType"
+    | "cvSize"
+    | "cvEmpty"
+    | "cvAgain"
+    | "consent"}`;
+  values?: Record<string, string | number>;
+}
+
+// `count` picks the plural form; `max` and `min` are printed as they are, without digit grouping.
+const tooLong = (max: number): FieldProblem => ({ key: "errors.tooLong", values: { count: max, max: String(max) } });
+const tooShort = (min: number): FieldProblem => ({ key: "errors.tooShort", values: { count: min, min: String(min) } });
+const problem = (key: FieldProblem["key"]): FieldProblem => ({ key });
+
+/** The message under a field, or null when it is fine. The English sentences are the API's. */
+export function validateField(name: FieldName, values: Values, ctx: FormContext): FieldProblem | null {
   switch (name) {
     case "fullName": {
       const n = chars(singleLine(values.fullName));
-      return n < 2 ? "Enter your full name." : n > LIMITS.fullName ? `Use at most ${LIMITS.fullName} characters.` : null;
+      return n < 2 ? problem("errors.fullName") : n > LIMITS.fullName ? tooLong(LIMITS.fullName) : null;
     }
     case "email":
-      return emailOk(values.email) ? null : "Enter a valid e-mail address.";
+      return emailOk(values.email) ? null : problem("errors.email");
     case "location": {
       const n = chars(singleLine(values.location));
-      return n < 2
-        ? "Tell us where you are based (city, country)."
-        : n > LIMITS.location
-          ? `Use at most ${LIMITS.location} characters.`
-          : null;
+      return n < 2 ? problem("errors.location") : n > LIMITS.location ? tooLong(LIMITS.location) : null;
     }
     case "phone": {
       const p = singleLine(values.phone);
-      return p && (chars(p) > LIMITS.phone || !/^\+?[0-9 ().-]{5,40}$/.test(p))
-        ? "Enter a phone number with digits, spaces and an optional leading +."
-        : null;
+      return p && (chars(p) > LIMITS.phone || !/^\+?[0-9 ().-]{5,40}$/.test(p)) ? problem("errors.phone") : null;
     }
     case "githubUrl":
-      return githubOk(values.githubUrl) ? null : "Enter a GitHub username or a github.com address.";
+      return githubOk(values.githubUrl) ? null : problem("errors.github");
     case "linkedinUrl":
-      return linkedinOk(values.linkedinUrl) ? null : "Enter a LinkedIn profile name or a linkedin.com address.";
+      return linkedinOk(values.linkedinUrl) ? null : problem("errors.linkedin");
     case "websiteUrl":
-      return websiteOk(values.websiteUrl) ? null : "Enter a web address, such as example.com/portfolio.";
+      return websiteOk(values.websiteUrl) ? null : problem("errors.website");
     case "proudOf": {
       const n = chars(multiLine(values.proudOf));
-      return n < LIMITS.proudMin
-        ? `Write at least ${LIMITS.proudMin} characters.`
-        : n > LIMITS.proudMax
-          ? `Use at most ${LIMITS.proudMax} characters.`
-          : null;
+      return n < LIMITS.proudMin ? tooShort(LIMITS.proudMin) : n > LIMITS.proudMax ? tooLong(LIMITS.proudMax) : null;
     }
     case "interest": {
       const t = multiLine(values.interest);
-      if (ctx.openApplication && !t) return "Tell us what you would like to work on.";
-      return chars(t) > LIMITS.longText ? `Use at most ${LIMITS.longText} characters.` : null;
+      if (ctx.openApplication && !t) return problem("errors.interest");
+      return chars(t) > LIMITS.longText ? tooLong(LIMITS.longText) : null;
     }
     case "availability":
-      return chars(singleLine(values.availability)) > LIMITS.availability ? `Use at most ${LIMITS.availability} characters.` : null;
+      return chars(singleLine(values.availability)) > LIMITS.availability ? tooLong(LIMITS.availability) : null;
     case "note":
-      return chars(multiLine(values.note)) > LIMITS.longText ? `Use at most ${LIMITS.longText} characters.` : null;
+      return chars(multiLine(values.note)) > LIMITS.longText ? tooLong(LIMITS.longText) : null;
     case "heardFrom":
-      return chars(singleLine(values.heardFrom)) > LIMITS.heardFrom ? `Use at most ${LIMITS.heardFrom} characters.` : null;
+      return chars(singleLine(values.heardFrom)) > LIMITS.heardFrom ? tooLong(LIMITS.heardFrom) : null;
     case "cv":
-      if (!ctx.cv) return "Attach your CV as a PDF or DOCX file.";
+      if (!ctx.cv) return problem("errors.cvMissing");
       return cvProblem(ctx.cv);
     case "consentNotice":
-      return ctx.consent ? null : "Confirm that you have read the applicant privacy notice.";
+      return ctx.consent ? null : problem("errors.consent");
   }
 }
 
 /** Type and size of a chosen file, checked from its name and size (the server reads the bytes). */
-export function cvProblem(file: { name: string; size: number }): string | null {
-  if (!/\.(pdf|docx)$/i.test(file.name)) return "The CV must be a PDF or a Word (.docx) file.";
-  if (file.size > CV_MAX_BYTES) return "The CV is larger than 10 MB. Choose a smaller file.";
-  if (file.size === 0) return "That file is empty. Choose your CV again.";
+export function cvProblem(file: { name: string; size: number }): FieldProblem | null {
+  if (!/\.(pdf|docx)$/i.test(file.name)) return problem("errors.cvType");
+  if (file.size > CV_MAX_BYTES) return problem("errors.cvSize");
+  if (file.size === 0) return problem("errors.cvEmpty");
   return null;
 }
 
-export function validateAll(values: Values, ctx: FormContext): Partial<Record<FieldName, string>> {
-  const out: Partial<Record<FieldName, string>> = {};
+export function validateAll(values: Values, ctx: FormContext): Partial<Record<FieldName, FieldProblem>> {
+  const out: Partial<Record<FieldName, FieldProblem>> = {};
   for (const name of FIELD_ORDER) {
     if (name === "interest" && !ctx.openApplication && !singleLine(values.interest)) continue;
     const message = validateField(name, values, ctx);
@@ -258,13 +276,22 @@ export function hasDraftContent(values: Values): boolean {
   return DRAFT_FIELDS.some((f) => values[f].trim() !== "");
 }
 
-/** "12 minutes", "1 hour 5 minutes", "45 seconds": the wait of a 429, in words. */
-export function formatWait(seconds: number): string {
+export type Wait =
+  | { key: "seconds"; values: { seconds: number } }
+  | { key: "minutes"; values: { minutes: number } }
+  | { key: "hours"; values: { hours: number } }
+  | { key: "hoursMinutes"; values: { hours: number; minutes: number } };
+
+/**
+ * The wait of a 429 in the units it is told in: seconds, then minutes, then hours and minutes.
+ * `key` names the sentence in `careers.apply.failures.rate`.
+ */
+export function waitParts(seconds: number): Wait {
   const s = Math.max(1, Math.round(seconds));
-  if (s < 90) return `${s} ${s === 1 ? "second" : "seconds"}`;
+  if (s < 90) return { key: "seconds", values: { seconds: s } };
   const m = Math.round(s / 60);
-  if (m < 90) return `${m} minutes`;
-  const h = Math.floor(m / 60);
-  const rest = m % 60;
-  return `${h} ${h === 1 ? "hour" : "hours"}${rest ? ` ${rest} minutes` : ""}`;
+  if (m < 90) return { key: "minutes", values: { minutes: m } };
+  const hours = Math.floor(m / 60);
+  const minutes = m % 60;
+  return minutes ? { key: "hoursMinutes", values: { hours, minutes } } : { key: "hours", values: { hours } };
 }

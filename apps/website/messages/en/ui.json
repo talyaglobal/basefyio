@@ -93,9 +93,8 @@
     "title": "{count, plural, one {Fix # field to continue} other {Fix # fields to continue}}"
   },
   "fileDrop": {
-    "defaultNoun": "a file",
-    "prompt": "Drop {noun} here, or <choose>choose a file</choose>",
-    "release": "Drop to add {noun}",
+    "prompt": "Drop a file here, or <choose>choose a file</choose>",
+    "release": "Drop to add a file",
     "replace": "Replace<hidden> {name}</hidden>",
     "remove": "Remove<hidden> {name}</hidden>",
     "unknownType": "FILE",

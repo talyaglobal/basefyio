@@ -34,6 +34,7 @@
   },
   "form": {
     "intro": "Fields marked required are needed; the rest help us size the quote.",
+    "humanCheck": "Human check",
     "about": "About you",
     "name": "Name",
     "email": "Work e-mail",

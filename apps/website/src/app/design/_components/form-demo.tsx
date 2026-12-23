@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
 import { CountedTextarea } from "@/ui/counted-textarea";
@@ -14,6 +14,10 @@ import type { Theme } from "./theme-pair";
 const MAX = 10 * 1024 * 1024;
 const ACCEPT = ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const SAMPLE_FILE: FileSummary = { name: "sample-cv.pdf", size: 248_320, type: "application/pdf" };
+const CV_WORDS = {
+  prompt: (choose: (words: ReactNode) => ReactNode) => <>Drop your CV here, or {choose("choose a file")}</>,
+  release: "Drop to add your CV",
+};
 
 /** The three states of FileDrop, the first two live (drop or choose a real file; nothing is uploaded). */
 export function FileDropStates({ theme }: { theme: Theme }) {
@@ -35,16 +39,16 @@ export function FileDropStates({ theme }: { theme: Theme }) {
             onReject={(reason) => setError(reason === "size" ? `The file is larger than ${formatBytes(MAX)}.` : "Choose a PDF or DOCX file.")}
             accept={ACCEPT}
             maxBytes={MAX}
-            noun="your CV"
+            {...CV_WORDS}
             rules={rules}
           />
         )}
       </Field>
       <Field label="CV" required hint="A file over the zone (drawn)." id={`${theme}-cv-drag`}>
-        {(p) => <FileDrop {...p} value={null} onChange={() => {}} accept={ACCEPT} noun="your CV" rules={rules} previewState="dragging" />}
+        {(p) => <FileDrop {...p} value={null} onChange={() => {}} accept={ACCEPT} {...CV_WORDS} rules={rules} previewState="dragging" />}
       </Field>
       <Field label="CV" required hint="Chosen: the card replaces the zone." id={`${theme}-cv-filled`}>
-        {(p) => <FileDrop {...p} value={filled} onChange={setFilled} accept={ACCEPT} maxBytes={MAX} noun="your CV" rules={rules} />}
+        {(p) => <FileDrop {...p} value={filled} onChange={setFilled} accept={ACCEPT} maxBytes={MAX} {...CV_WORDS} rules={rules} />}
       </Field>
     </div>
   );

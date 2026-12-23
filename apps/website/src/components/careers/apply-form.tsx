@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Breadcrumb } from "@/ui/breadcrumb";
 import { Button } from "@/ui/button";
@@ -17,7 +18,7 @@ import { PrefixedInput } from "@/ui/prefixed-input";
 import { Link, linkClass } from "@/ui/link";
 import { Select } from "@/ui/select";
 import { TextButton } from "@/ui/text-button";
-import { describeFailure, type Failure } from "./failures";
+import { describeFailure, type Failure, type Words } from "./failures";
 import { FormBanner } from "./form-banner";
 import {
   CV_ACCEPT,
@@ -25,7 +26,7 @@ import {
   DRAFT_FIELDS,
   EMPTY_VALUES,
   FIELD_ORDER,
-  HEARD_FROM_OPTIONS,
+  HEARD_FROM,
   LIMITS,
   SECTION_FIELDS,
   controlId,
@@ -36,6 +37,7 @@ import {
   stripPrefix,
   validateAll,
   type FieldName,
+  type FieldProblem,
   type SectionId,
   type TextField,
   type Values,
@@ -59,19 +61,12 @@ export interface ApplyFormProps {
   dir?: "ltr";
 }
 
-const SECTIONS: Array<{ id: SectionId; title: string; optional?: boolean }> = [
-  { id: "about", title: "About you" },
-  { id: "work", title: "Your work" },
-  { id: "practical", title: "Practical", optional: true },
-];
+const SECTIONS: Array<{ id: SectionId; optional?: boolean }> = [{ id: "about" }, { id: "work" }, { id: "practical", optional: true }];
 
-export const NEXT_STEPS = [
-  "A person at basefyio reads your application.",
-  "If it fits, we invite you to talk with someone you would work with.",
-  "Whatever we decide, we answer you.",
-];
+/** What happens after sending, in order; the words are `careers.apply.next`. */
+const NEXT_STEPS = ["read", "talk", "answer"] as const;
 
-type Errors = Partial<Record<FieldName, string>>;
+type Errors = Partial<Record<FieldName, Words>>;
 type Phase = { kind: "editing" } | { kind: "sending"; percent: number } | { kind: "done"; reference: string; email: string };
 
 function timeLabel(d: Date): string {
@@ -79,9 +74,11 @@ function timeLabel(d: Date): string {
 }
 
 export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, lang, dir }: ApplyFormProps) {
+  const t = useTranslations("careers.apply");
+  const say = (words: Words): string => ("text" in words ? words.text : t(words.key, words.values));
   const [values, setValues] = useState<Values>(EMPTY_VALUES);
   const [cv, setCv] = useState<File | null>(null);
-  const [cvRejected, setCvRejected] = useState<string | null>(null);
+  const [cvRejected, setCvRejected] = useState<FieldProblem | null>(null);
   const [consent, setConsent] = useState(false);
   const [talent, setTalent] = useState(false);
   const [touched, setTouched] = useState<ReadonlySet<FieldName>>(new Set());
@@ -176,10 +173,14 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
     return e;
   }, [values, ctx, cvRejected]);
 
-  const shown = useCallback(
-    (name: FieldName): string | undefined => serverErrors[name] ?? (submitted || touched.has(name) ? clientErrors[name] : undefined),
+  const problemOf = useCallback(
+    (name: FieldName): Words | undefined => serverErrors[name] ?? (submitted || touched.has(name) ? clientErrors[name] : undefined),
     [serverErrors, submitted, touched, clientErrors],
   );
+  const shown = (name: FieldName): string | undefined => {
+    const words = problemOf(name);
+    return words && say(words);
+  };
 
   const summaryErrors: FormError[] = FIELD_ORDER.flatMap((name) => {
     const message = shown(name);
@@ -270,8 +271,8 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
     if (siteKey && !token && !captchaBroken) {
       showFailure({
         tone: "danger",
-        title: "Complete the human check",
-        body: "Tick the check above the Send button, then send again.",
+        title: "failures.captchaNeeded.title",
+        body: { key: "failures.captchaNeeded.body" },
         fields: {},
       });
       return;
@@ -358,9 +359,9 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
   }
 
   const crumbs = [
-    { label: "Careers", href: "/careers" },
+    { label: t("crumbs.careers"), href: "/careers" },
     { label: title, href: roleHref },
-    { label: "Apply" },
+    { label: t("crumbs.apply") },
   ];
 
   // ── Success ──────────────────────────────────────────────────────────────
@@ -372,35 +373,35 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
           <div className="flex flex-col gap-3">
             <Check aria-hidden="true" size={32} strokeWidth={1.75} className="text-success-text" />
             <h1 ref={doneHeading} tabIndex={-1} className="text-site-h2 font-semibold text-foreground outline-none md:text-site-h2-lg">
-              Application received
+              {t("done.title")}
             </h1>
             <p className="text-prose text-muted-foreground">
-              Thank you for applying for <span className="font-medium text-foreground">{title}</span>.
+              {t.rich("done.thanks", { title, role: (words) => <span className="font-medium text-foreground">{words}</span> })}
             </p>
           </div>
 
           <div className="flex flex-col gap-2 border-y border-border py-5">
-            <p className="text-body-sm text-muted-foreground">Your reference</p>
+            <p className="text-body-sm text-muted-foreground">{t("done.reference")}</p>
             <div className="flex flex-wrap items-center gap-2">
-              <code className="text-title font-medium text-foreground" aria-label={`Reference ${phase.reference}`}>
+              <code className="text-title font-medium text-foreground" aria-label={t("done.referenceLabel", { reference: phase.reference })}>
                 {phase.reference}
               </code>
-              <CopyButton text={phase.reference} subject="reference" />
+              <CopyButton text={phase.reference} subject={t("done.copySubject")} />
             </div>
             <p className="text-body text-muted-foreground">
-              We sent a copy to <span className="font-medium text-foreground break-all">{phase.email}</span>. Quote the reference if you write to us.
+              {t.rich("done.sent", { email: phase.email, address: (words) => <span className="font-medium text-foreground break-all">{words}</span> })}
             </p>
           </div>
 
           <div className="flex flex-col gap-3">
-            <h2 className="text-title-sm font-semibold text-foreground">What happens next</h2>
+            <h2 className="text-title-sm font-semibold text-foreground">{t("next.title")}</h2>
             <ol className="flex flex-col gap-2">
               {NEXT_STEPS.map((step, i) => (
                 <li key={step} className="flex gap-3 text-body text-muted-foreground">
                   <span aria-hidden="true" className="w-4 shrink-0 tabular-nums text-brand-text">
                     {i + 1}
                   </span>
-                  <span>{step}</span>
+                  <span>{t(`next.${step}`)}</span>
                 </li>
               ))}
             </ol>
@@ -408,7 +409,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
           <div>
             <Button href="/careers" variant="secondary" size="lg">
-              Back to careers
+              {t("done.back")}
             </Button>
           </div>
         </div>
@@ -418,14 +419,14 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
   // ── The form ─────────────────────────────────────────────────────────────
   const activeIndex = SECTIONS.findIndex((s) => s.id === active);
-  const draftLine = savedAt ? `Draft saved on this device · ${timeLabel(savedAt)}` : "Your answers are saved on this device as you type.";
+  const draftLine = savedAt ? t("draft.savedAt", { time: timeLabel(savedAt) }) : t("draft.hint");
 
   return (
     <div lang={lang} dir={dir} className="mx-auto w-full max-w-6xl px-6 pb-10 pt-8 md:pt-12 lg:pb-16">
       <Breadcrumb items={crumbs} className="mb-5" />
       <header className="mb-8 flex flex-col gap-2 lg:mb-10">
         <Heading level={1} size="site-h2">
-          Apply: {title}
+          {t("title", { title })}
         </Heading>
         {meta ? <p className="text-prose text-muted-foreground">{meta}</p> : null}
       </header>
@@ -434,10 +435,15 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
       <div className="sticky top-14 z-20 -mx-6 mb-6 border-b border-border bg-background px-6 py-3 lg:hidden">
         <div className="flex items-center justify-between gap-3 text-body-sm">
           <p className="font-medium text-foreground">
-            Step {activeIndex + 1} of {SECTIONS.length} · <span className="text-muted-foreground">{SECTIONS[activeIndex].title}</span>
+            {t.rich("progress", {
+              step: activeIndex + 1,
+              total: SECTIONS.length,
+              section: t(`sections.${active}`),
+              muted: (words) => <span className="text-muted-foreground">{words}</span>,
+            })}
           </p>
           <p className="truncate text-muted-foreground" role="status">
-            {savedAt ? "Draft saved" : ""}
+            {savedAt ? t("draftSaved") : ""}
           </p>
         </div>
         <div className="mt-2 flex gap-1.5" aria-hidden="true">
@@ -452,9 +458,9 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
       <div className="grid gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-14">
         {/* Rail (from lg) */}
-        <aside aria-label="Your application" className="hidden lg:block">
+        <aside aria-label={t("rail")} className="hidden lg:block">
           <div className="sticky top-24 flex flex-col gap-8">
-            <nav aria-label="Form sections">
+            <nav aria-label={t("sectionsNav")}>
               <ol className="flex flex-col">
                 {SECTIONS.map((s, i) => (
                   <li key={s.id}>
@@ -475,9 +481,9 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
                           </span>
                         )}
                       </span>
-                      <span className="flex-1">{s.title}</span>
-                      {s.optional ? <span className="text-body-sm font-normal text-faint">Optional</span> : null}
-                      <span className="sr-only">{done[s.id] ? ", complete" : ""}</span>
+                      <span className="flex-1">{t(`sections.${s.id}`)}</span>
+                      {s.optional ? <span className="text-body-sm font-normal text-faint">{t("optional")}</span> : null}
+                      <span className="sr-only">{done[s.id] ? t("complete") : ""}</span>
                     </a>
                   </li>
                 ))}
@@ -491,34 +497,34 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
               {savedAt ? (
                 confirmDiscard ? (
                   <p className="text-body-sm text-muted-foreground">
-                    Remove the draft and clear the form?{" "}
+                    {t("draft.confirm")}{" "}
                     <TextButton className={linkClass} onClick={discardDraft}>
-                      Yes, discard
+                      {t("draft.yes")}
                     </TextButton>{" "}
                     <TextButton className={linkClass} onClick={() => setConfirmDiscard(false)}>
-                      Keep it
+                      {t("draft.keep")}
                     </TextButton>
                   </p>
                 ) : (
                   <p className="text-body-sm">
                     <TextButton className={linkClass} onClick={() => setConfirmDiscard(true)}>
-                      Discard draft
+                      {t("draft.discard")}
                     </TextButton>
                   </p>
                 )
               ) : null}
-              <p className="text-body-sm text-muted-foreground">Your CV is not part of the draft: choose it again if you come back.</p>
+              <p className="text-body-sm text-muted-foreground">{t("draft.cvNote")}</p>
             </div>
 
             <div className="flex flex-col gap-3 border-t border-border pt-5">
-              <h2 className="text-body font-semibold text-foreground">What happens next</h2>
+              <h2 className="text-body font-semibold text-foreground">{t("next.title")}</h2>
               <ol className="flex flex-col gap-2">
                 {NEXT_STEPS.map((step, i) => (
                   <li key={step} className="flex gap-3 text-body-sm text-muted-foreground">
                     <span aria-hidden="true" className="w-4 shrink-0 tabular-nums text-brand-text">
                       {i + 1}
                     </span>
-                    <span>{step}</span>
+                    <span>{t(`next.${step}`)}</span>
                   </li>
                 ))}
               </ol>
@@ -530,21 +536,21 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
         <form
           noValidate
           onSubmit={onSubmit}
-          aria-label={`Application for ${title}`}
+          aria-label={t("formLabel", { title })}
           className="min-w-0 rounded-lg border border-border bg-background shadow-raised"
         >
           <fieldset disabled={sending} className="flex min-w-0 flex-col gap-10 border-0 p-5 sm:p-8">
-            <legend className="sr-only">Application for {title}</legend>
+            <legend className="sr-only">{t("formLabel", { title })}</legend>
 
             {restored ? (
               <p className="-mb-4 text-body-sm text-muted-foreground" role="status">
-                We restored the draft you started on this device.
+                {t("draft.restored")}
               </p>
             ) : null}
 
             {failure ? (
-              <FormBanner ref={bannerRef} tone={failure.tone} title={failure.title} backToCareers={failure.backToCareers}>
-                {failure.body}
+              <FormBanner ref={bannerRef} tone={failure.tone} title={t(failure.title)} back={failure.backToCareers ? t("done.back") : undefined}>
+                {say(failure.body)}
               </FormBanner>
             ) : null}
 
@@ -552,18 +558,18 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
             {/* 1. About you */}
             <section id="section-about" aria-labelledby={`${uid}-about`} className="flex scroll-mt-32 flex-col gap-5 lg:scroll-mt-24">
-              <SectionTitle id={`${uid}-about`} n={1} title="About you" />
+              <SectionTitle id={`${uid}-about`} n={1} title={t("sections.about")} />
               <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
-                <Field label="Full name" required id={controlId("fullName")} error={shown("fullName")}>
+                <Field label={t("fields.fullName")} required id={controlId("fullName")} error={shown("fullName")}>
                   {(c) => <Input {...c} size="lg" autoComplete="name" {...text("fullName")} />}
                 </Field>
-                <Field label="E-mail" required id={controlId("email")} error={shown("email")}>
+                <Field label={t("fields.email")} required id={controlId("email")} error={shown("email")}>
                   {(c) => <Input {...c} size="lg" type="email" inputMode="email" autoComplete="email" {...text("email")} />}
                 </Field>
-                <Field label="Where you are based" required id={controlId("location")} error={shown("location")}>
-                  {(c) => <Input {...c} size="lg" autoComplete="off" placeholder="City, country" {...text("location")} />}
+                <Field label={t("fields.location")} required id={controlId("location")} error={shown("location")}>
+                  {(c) => <Input {...c} size="lg" autoComplete="off" placeholder={t("fields.locationPlaceholder")} {...text("location")} />}
                 </Field>
-                <Field label="Phone (optional)" id={controlId("phone")} error={shown("phone")}>
+                <Field label={t("fields.phone")} id={controlId("phone")} error={shown("phone")}>
                   {(c) => <Input {...c} size="lg" type="tel" inputMode="tel" autoComplete="tel" {...text("phone")} />}
                 </Field>
               </div>
@@ -571,8 +577,8 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
             {/* 2. Your work */}
             <section id="section-work" aria-labelledby={`${uid}-work`} className="flex scroll-mt-32 flex-col gap-5 border-t border-border pt-8 lg:scroll-mt-24">
-              <SectionTitle id={`${uid}-work`} n={2} title="Your work" />
-              <Field label="CV" required id={controlId("cv")} error={shown("cv")}>
+              <SectionTitle id={`${uid}-work`} n={2} title={t("sections.work")} />
+              <Field label={t("fields.cv")} required id={controlId("cv")} error={shown("cv")}>
                 {(c) => (
                   <FileDrop
                     {...c}
@@ -580,8 +586,9 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
                     value={cv}
                     accept={CV_ACCEPT}
                     maxBytes={CV_MAX_BYTES}
-                    noun="your CV"
-                    rules="PDF or DOCX, up to 10 MB"
+                    prompt={(choose) => t.rich("fields.cvPrompt", { choose })}
+                    release={t("fields.cvRelease")}
+                    rules={t("fields.cvRules")}
                     onChange={(file) => {
                       setCv(file);
                       setCvRejected(null);
@@ -592,9 +599,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
                       });
                     }}
                     onReject={(reason: FileRejection) => {
-                      setCvRejected(
-                        reason === "type" ? "The CV must be a PDF or a Word (.docx) file." : "The CV is larger than 10 MB. Choose a smaller file.",
-                      );
+                      setCvRejected({ key: reason === "type" ? "errors.cvType" : "errors.cvSize" });
                       touch("cv");
                     }}
                   />
@@ -602,25 +607,25 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
               </Field>
 
               <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
-                <Field label="GitHub (optional)" id={controlId("githubUrl")} error={shown("githubUrl")}>
+                <Field label={t("fields.github")} id={controlId("githubUrl")} error={shown("githubUrl")}>
                   {(c) => (
-                    <PrefixedInput {...c} size="lg" prefixText="github.com/" placeholder="username" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("githubUrl")} />
+                    <PrefixedInput {...c} size="lg" prefixText="github.com/" placeholder={t("fields.githubPlaceholder")} autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("githubUrl")} />
                   )}
                 </Field>
-                <Field label="LinkedIn (optional)" id={controlId("linkedinUrl")} error={shown("linkedinUrl")}>
+                <Field label={t("fields.linkedin")} id={controlId("linkedinUrl")} error={shown("linkedinUrl")}>
                   {(c) => (
-                    <PrefixedInput {...c} size="lg" prefixText="linkedin.com/in/" placeholder="your-name" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("linkedinUrl")} />
+                    <PrefixedInput {...c} size="lg" prefixText="linkedin.com/in/" placeholder={t("fields.linkedinPlaceholder")} autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("linkedinUrl")} />
                   )}
                 </Field>
               </div>
-              <Field label="Website or portfolio (optional)" id={controlId("websiteUrl")} error={shown("websiteUrl")}>
+              <Field label={t("fields.website")} id={controlId("websiteUrl")} error={shown("websiteUrl")}>
                 {(c) => (
                   <PrefixedInput {...c} size="lg" prefixText="https://" placeholder="example.com/portfolio" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} {...text("websiteUrl")} />
                 )}
               </Field>
 
               <Field
-                label="Something you built that you are proud of"
+                label={t("fields.proudOf")}
                 required
                 id={controlId("proudOf")}
                 error={shown("proudOf")}
@@ -631,7 +636,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
                     rows={7}
                     minLength={LIMITS.proudMin}
                     maxLength={LIMITS.proudMax}
-                    placeholder="What it was, what you did, what broke and how you fixed it. Public code is welcome, not required."
+                    placeholder={t("fields.proudOfPlaceholder")}
                     {...text("proudOf")}
                   />
                 )}
@@ -639,8 +644,8 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
               {openApplication ? (
                 <Field
-                  label="What would you like to work on?"
-                  hint="The part of the platform, and what you would do there."
+                  label={t("fields.interest")}
+                  hint={t("fields.interestHint")}
                   required
                   id={controlId("interest")}
                   error={shown("interest")}
@@ -652,21 +657,22 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
             {/* 3. Practical */}
             <section id="section-practical" aria-labelledby={`${uid}-practical`} className="flex scroll-mt-32 flex-col gap-5 border-t border-border pt-8 lg:scroll-mt-24">
-              <SectionTitle id={`${uid}-practical`} n={3} title="Practical" note="All optional" />
-              <Field label="When could you start?" id={controlId("availability")} error={shown("availability")}>
-                {(c) => <Input {...c} size="lg" maxLength={LIMITS.availability} autoComplete="off" placeholder="For example: in two months" {...text("availability")} />}
+              <SectionTitle id={`${uid}-practical`} n={3} title={t("sections.practical")} note={t("allOptional")} />
+              <Field label={t("fields.availability")} id={controlId("availability")} error={shown("availability")}>
+                {(c) => <Input {...c} size="lg" maxLength={LIMITS.availability} autoComplete="off" placeholder={t("fields.availabilityPlaceholder")} {...text("availability")} />}
               </Field>
-              <Field label="Anything else we should know?" id={controlId("note")} error={shown("note")}>
+              <Field label={t("fields.note")} id={controlId("note")} error={shown("note")}>
                 {(c) => <CountedTextarea {...c} rows={4} maxLength={LIMITS.longText} {...text("note")} />}
               </Field>
-              <Field label="How did you hear about basefyio?" id={controlId("heardFrom")} error={shown("heardFrom")}>
-                {(c) => <Select {...c} size="lg" placeholder="Choose one" options={HEARD_FROM_OPTIONS} {...text("heardFrom")} />}
+              <Field label={t("fields.heardFrom")} id={controlId("heardFrom")} error={shown("heardFrom")}>
+                {(c) => <Select {...c} size="lg" placeholder={t("fields.chooseOne")} options={HEARD_FROM.map(({ value, key }) => ({ value, label: t(`heardFrom.${key}`) }))} {...text("heardFrom")} />}
               </Field>
             </section>
 
             {/* Honeypot: invisible to people, tempting to bots. */}
             <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
               <label>
+                {/* i18n-lint-disable-next-line -- honeypot: no person sees or hears it */}
                 Fax
                 <input ref={honeypot} type="text" name="fax" tabIndex={-1} autoComplete="off" defaultValue="" />
               </label>
@@ -684,15 +690,14 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
                   }}
                   aria-invalid={shown("consentNotice") ? true : undefined}
                   aria-describedby={shown("consentNotice") ? `${controlId("consentNotice")}-error` : undefined}
-                  label={
-                    <>
-                      I have read the{" "}
+                  label={t.rich("consent", {
+                    link: (words) => (
                       <Link href="/careers/privacy" newTab>
-                        applicant privacy notice
-                      </Link>{" "}
-                      (Aday Aydınlatma Metni). <span className="text-muted-foreground">(required)</span>
-                    </>
-                  }
+                        {words}
+                      </Link>
+                    ),
+                    muted: (words) => <span className="text-muted-foreground">{words}</span>,
+                  })}
                 />
                 {shown("consentNotice") ? (
                   <p id={`${controlId("consentNotice")}-error`} className="pl-6 text-body-sm text-danger-text">
@@ -703,28 +708,28 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
                   id="f-talentPoolConsent"
                   checked={talent}
                   onChange={(e) => setTalent(e.target.checked)}
-                  label="Keep my application for up to 24 months so you can contact me about future roles. I can withdraw this at any time."
+                  label={t("talent")}
                 />
               </div>
 
               {siteKey ? (
                 <div className="flex flex-col gap-2">
-                  <Turnstile siteKey={siteKey} resetKey={captchaKey} onToken={setToken} onError={() => setCaptchaBroken(true)} />
+                  <Turnstile siteKey={siteKey} resetKey={captchaKey} onToken={setToken} onError={() => setCaptchaBroken(true)} label={t("humanCheck")} />
                   {captchaBroken ? (
                     <p className="text-body-sm text-warning-text">
-                      The human check could not load. Turn off content blockers for this page and reload, or write to {contactEmail}.
+                      {t("captchaBroken", { email: contactEmail })}
                     </p>
                   ) : null}
                 </div>
               ) : null}
 
               <div className="sticky bottom-0 z-20 -mx-5 flex flex-col gap-3 border-t border-border bg-background px-5 py-3 sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
-                {sending ? <UploadProgress percent={phase.percent} /> : null}
+                {sending ? <UploadProgress percent={phase.percent} label={t("uploadProgress")} /> : null}
                 <div className="flex flex-wrap items-center gap-4">
                   <Button type="submit" variant="primary" size="lg" disabled={sending} className="min-w-[10rem]">
-                    {sending ? (phase.percent >= 100 ? "Processing…" : `Sending… ${phase.percent}%`) : "Send application"}
+                    {sending ? (phase.percent >= 100 ? t("processing") : t("sending", { percent: phase.percent })) : t("submit")}
                   </Button>
-                  <p className="text-body-sm text-muted-foreground">Fields marked required must be filled in.</p>
+                  <p className="text-body-sm text-muted-foreground">{t("requiredNote")}</p>
                 </div>
               </div>
             </div>
@@ -749,11 +754,11 @@ function SectionTitle({ id, n, title, note }: { id: string; n: number; title: st
   );
 }
 
-function UploadProgress({ percent }: { percent: number }): ReactNode {
+function UploadProgress({ percent, label }: { percent: number; label: string }): ReactNode {
   return (
     <div
       role="progressbar"
-      aria-label="Upload progress"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={percent}

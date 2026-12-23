@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ChangelogReading } from "@/lib/platform-data";
 import { latestRelease } from "@/lib/platform-data";
 import { Fact, type FactProps } from "@/ui/fact";
@@ -24,23 +25,26 @@ export function CareerFacts({
   changelog: ChangelogReading | null;
   changelogUrl: string;
 }) {
+  const t = useTranslations("careers.facts");
+  const common = useTranslations("careers.common");
   const facts: Array<Pick<FactProps, "value" | "unit" | "label" | "source" | "date">> = [];
   const readDate = changelog?.readAt;
 
   if (changelog) {
+    const releases = releasesInLast30Days(changelog);
     facts.push({
-      value: releasesInLast30Days(changelog),
-      unit: "releases",
-      label: "in the last 30 days",
-      source: { label: "Changelog", href: changelogUrl },
+      value: releases,
+      unit: t("releases.unit", { count: releases }),
+      label: t("releases.label"),
+      source: { label: common("changelog"), href: changelogUrl },
       date: readDate,
     });
     const release = latestRelease(changelog);
     if (release?.version) {
       facts.push({
         value: release.version.startsWith("v") ? release.version : `v${release.version}`,
-        label: "current version",
-        source: { label: "Changelog", href: changelogUrl },
+        label: t("version"),
+        source: { label: common("changelog"), href: changelogUrl },
         date: readDate,
       });
     }
@@ -48,8 +52,8 @@ export function CareerFacts({
   // Licence: stated in the repository, so its source is the repository's LICENSE file.
   facts.push({
     value: "AGPL-3.0",
-    label: "for the server; the client libraries are MIT",
-    source: { label: "LICENSE on GitHub", href: `${GITHUB_URL}/blob/main/LICENSE` },
+    label: t("licence.label"),
+    source: { label: t("licence.source"), href: `${GITHUB_URL}/blob/main/LICENSE` },
   });
   return (
     <ul className="grid grid-cols-1 gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
