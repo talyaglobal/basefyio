@@ -699,7 +699,7 @@ export class AuthController {
     }
 
     // A phone's sign-in through Google or GitHub (MobileLoginService): always ends at /mobile-callback.
-    if (this.mobileLogin && isMobileLoginTripState(state)) {
+    if (this.mobileLogin?.enabled && isMobileLoginTripState(state)) {
       return res.redirect(await this.mobileLogin.finishRoundTrip(state, error ? undefined : code));
     }
 

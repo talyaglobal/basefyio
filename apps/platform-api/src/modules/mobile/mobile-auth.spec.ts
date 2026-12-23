@@ -482,6 +482,7 @@ describe('mobile sign-in', () => {
 
   it('switched off: every route answers 404 as if it did not exist', async () => {
     await start({ 'mobile.apiEnabled': false });
+    expect(login.enabled).toBe(false);
     for (const path of ['start', 'authorize', 'deny', 'confirm', 'use-provider', 'exchange']) {
       const res = await post(path, {}, web()).expect(404);
       expect(res.body.message).toBe(`Cannot POST /api/auth/mobile/${path}`);

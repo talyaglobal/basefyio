@@ -116,6 +116,11 @@ export class MobileLoginService {
     private readonly ssoReset: KeycloakSsoResetService,
   ) {}
 
+  /** `MOBILE_API_ENABLED`. For GET /auth/oauth/callback, which is no mobile route and has no guard for it. */
+  get enabled(): boolean {
+    return this.config.get<boolean>('mobile.apiEnabled') === true;
+  }
+
   // ── 1. The app asks ──
 
   async start(nonce: string, device: MobileLoginDevice): Promise<{ state: string; authorizeUrl: string }> {
