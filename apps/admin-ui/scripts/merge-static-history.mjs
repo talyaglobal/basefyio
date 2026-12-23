@@ -18,7 +18,7 @@
 //
 // Usage:
 //   node scripts/merge-static-history.mjs --previous /prev-static --current .next/static \
-//     --build-id <sha> [--keep-builds 5] [--keep-days 7] [--max-builds 40]
+//     --build-id <sha> [--keep-builds 5] [--keep-days 7] [--max-builds 250]
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
@@ -60,7 +60,7 @@ function readManifest(dir) {
  * Pure retention rule. builds are newest first. A build is kept when it is among the
  * newest keepBuilds OR was built within keepDays; maxBuilds is a hard cap on top.
  */
-export function selectRetained(builds, { now, keepBuilds = 5, keepDays = 7, maxBuilds = 40 }) {
+export function selectRetained(builds, { now, keepBuilds = 5, keepDays = 7, maxBuilds = 250 }) {
   const kept = [];
   const dropped = [];
   builds.forEach((b, i) => {
@@ -151,7 +151,7 @@ if (isMain) {
     buildId: args['build-id'],
     keepBuilds: num(args['keep-builds'] ?? process.env.SKEW_KEEP_BUILDS, 5),
     keepDays: num(args['keep-days'] ?? process.env.SKEW_KEEP_DAYS, 7),
-    maxBuilds: num(args['max-builds'] ?? process.env.SKEW_MAX_BUILDS, 40),
+    maxBuilds: num(args['max-builds'] ?? process.env.SKEW_MAX_BUILDS, 250),
   });
   console.log(
     `[skew] build ${summary.buildId}: kept ${summary.keptBuilds.length} build(s) [${summary.keptBuilds.join(', ')}], ` +
