@@ -221,3 +221,25 @@ test('a single apostrophe next to a brace is an error, ordinary apostrophes are 
   assert.equal(f.run('--structure-only'), 1);
   assert.match(f.output(), /messages\/tr\/common\.json {2}run {2}a single apostrophe/);
 });
+
+test('--app platform-api: the e-mail catalogs are verified, listed and locked like the others', (t) => {
+  const f = fixture(t);
+  const app = ['--app', 'platform-api'];
+  f.put('messages/en/team.json', { invite: { title: 'You are invited', by: 'Invited by {name}' } }, 'platform-api');
+  f.put('messages-notes/team.json', { 'invite.by': '{name} is a person.' }, 'platform-api');
+  f.put('messages/en/home.json', { save: 'Save' });
+  assert.equal(f.run(...app), 0, f.output());
+
+  f.run(...app, '--missing', '--json', '--locales', 'tr');
+  const { todo } = JSON.parse(f.output());
+  assert.deepEqual(todo.map((e) => [e.app, e.locale, e.namespace, e.keys.map((k) => k.key)]), [['platform-api', 'tr', 'team', ['invite.title', 'invite.by']]]);
+  assert.deepEqual(todo[0].notes, { 'invite.by': '{name} is a person.' });
+
+  f.put('messages/tr/team.json', { invite: { title: 'Davet edildiniz', by: '{kim} davet etti' } }, 'platform-api');
+  assert.equal(f.run(...app), 1, 'another argument');
+  assert.match(f.output(), /platform-api\/messages\/tr\/team\.json {2}invite\.by/);
+  f.put('messages/tr/team.json', { invite: { title: 'Davet edildiniz', by: '{name} davet etti' } }, 'platform-api');
+  assert.equal(f.run(...app, '--lock'), 0, f.output());
+  assert.ok(fs.existsSync(path.join(f.root, 'apps/platform-api/messages/.lock/tr/team.json')));
+  assert.equal(f.run(...app), 0, f.output());
+});
