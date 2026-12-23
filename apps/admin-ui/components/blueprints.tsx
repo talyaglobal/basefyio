@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { describeRowLimit, isSheetFileName, SHEET_FILE_ERROR, splitSheet, type SheetCount } from '@/lib/sheet-header';
+import { useTranslations } from 'next-intl';
+import { describeRowLimit, isSheetFileName, splitSheet, type SheetCount } from '@/lib/sheet-header';
 import { PageHeader } from '@/components/ui/page-header';
 import * as XLSX from 'xlsx';
 import { toast } from 'sonner';
@@ -44,6 +45,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { formatDate } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
 import { latestRequest } from '@/lib/latest-request';
 import { FormSelect } from '@/components/ui/form-select';
 
@@ -153,6 +155,11 @@ function statusVariant(status: string) {
 }
 
 export function Blueprints({ teamId }: { teamId: string | null }) {
+  const t = useTranslations('blueprints');
+  const tErrors = useTranslations('errors');
+  // Read through a ref: a new language must not load the list again.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const [list, setList] = useState<BlueprintSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
@@ -175,7 +182,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
     } catch (e: any) {
       if (!newest()) return;
       setLoadFailed(true);
-      toast.error(e?.message || 'Failed to load blueprints');
+      toast.error(errorText(e, text.current.tErrors, { fallback: text.current.t('toast.listFailed') }));
     } finally {
       if (newest()) setLoading(false);
     }
@@ -190,7 +197,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
     e.target.value = '';
     if (!file) return;
     if (!isSheetFileName(file.name)) {
-      toast.error(SHEET_FILE_ERROR);
+      toast.error(t('file.wrongType'));
       return;
     }
     setPending({ file, name: file.name.replace(/\.(xlsx|xls|csv)$/i, '') });
@@ -202,18 +209,18 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
     try {
       const { sheets, counts } = await parseSheets(pending.file);
       if (sheets.length === 0) {
-        toast.error('No usable sheets found (need a header row + data)');
+        toast.error(t('file.noSheetsHint'));
         return;
       }
       const bp = await api.blueprints.analyze({ teamId, name: pending.name.trim() || 'Untitled', sheets });
       const totalRows = counts.reduce((n, c) => n + c.total, 0);
-      toast.success(`Analyzed ${sheets.length} sheet(s), ${totalRows.toLocaleString('en-US')} data row(s) found`);
-      const limit = describeRowLimit(counts.map((c) => ({ ...c, kept: Math.min(c.total, MAX_IMPORT_ROWS) })), MAX_IMPORT_ROWS);
+      toast.success(t('toast.analyzed', { sheets: sheets.length, rows: totalRows }));
+      const limit = describeRowLimit(counts.map((c) => ({ ...c, kept: Math.min(c.total, MAX_IMPORT_ROWS) })), MAX_IMPORT_ROWS, t);
       if (limit) toast.warning(limit, { duration: 15000 });
       setPending(null);
       router.push(`/dashboard/blueprints/${bp.id}`);
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to analyze file');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.analyzeFailed') }));
     } finally {
       setAnalyzing(false);
     }
@@ -230,16 +237,16 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
       />
       <PageHeader
         icon={<FileSpreadsheet />}
-        title="Sheet to App"
-        description="Upload an Excel/CSV file and turn it into real database tables for a project."
+        title={t('title')}
+        description={t('list.description')}
         actions={
           <>
             <Button variant="outline" onClick={downloadTemplate} data-tour="blueprints-template">
-              <Download className="mr-1 h-4 w-4" /> Starter template
+              <Download className="mr-1 h-4 w-4" /> {t('list.template')}
             </Button>
             <Button onClick={() => fileRef.current?.click()} disabled={analyzing || !teamId} data-tour="blueprints-new">
               <Upload className="mr-1 h-4 w-4" />
-              New from Excel
+              {t('list.new')}
             </Button>
           </>
         }
@@ -250,7 +257,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
           <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
           <span className="max-w-[14rem] truncate text-sm text-muted-foreground">{pending.file.name}</span>
           <Input
-            aria-label="Blueprint name"
+            aria-label={t('list.name')}
             className="w-64"
             value={pending.name}
             onChange={(e) => setPending({ ...pending, name: e.target.value })}
@@ -258,26 +265,26 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
           />
           <Button onClick={analyze} disabled={analyzing}>
             {analyzing && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-            Analyze
+            {t('list.analyze')}
           </Button>
           <Button variant="ghost" onClick={() => setPending(null)} disabled={analyzing}>
-            Cancel
+            {t('cancel')}
           </Button>
         </div>
       )}
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
         </div>
       ) : loadFailed ? (
         <div role="alert" className="space-y-3 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          <p>The blueprints could not be loaded.</p>
-          <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+          <p>{t('list.loadFailed')}</p>
+          <Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>
         </div>
       ) : list.length === 0 ? (
         <div data-tour="blueprints-list" className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No blueprints yet. Upload an Excel file to get started.
+          {t('list.empty')}
         </div>
       ) : (
         <div className="space-y-2">
@@ -292,7 +299,7 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{bp.name}</div>
                 <div className="text-xs text-muted-foreground">
-                  {bp.domain ?? 'generic'} · {formatDate(bp.createdAt)}
+                  {bp.domain ?? t('genericDomain')} · {formatDate(bp.createdAt)}
                 </div>
               </div>
               <span className={`rounded px-2 py-0.5 text-xs font-medium ${statusVariant(bp.status)}`}>
@@ -315,6 +322,11 @@ export function BlueprintDetailView({
   teamId: string | null;
   onBack: () => void;
 }) {
+  const t = useTranslations('blueprints');
+  const tErrors = useTranslations('errors');
+  // Read through a ref: a new language must not load the blueprint again.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const [bp, setBp] = useState<BlueprintDetail | null>(null);
   const [projects, setProjects] = useState<ProjectListItem[]>([]);
   const [targetProject, setTargetProject] = useState<string>('');
@@ -324,7 +336,8 @@ export function BlueprintDetailView({
   const [draft, setDraft] = useState<BlueprintDraft | null>(null);
   const [importData, setImportData] = useState(false);
   const [dataSheets, setDataSheets] = useState<BlueprintSheet[] | null>(null);
-  const [rowLimitNote, setRowLimitNote] = useState('');
+  const [dataCounts, setDataCounts] = useState<SheetCount[]>([]);
+  const rowLimitNote = describeRowLimit(dataCounts, MAX_IMPORT_ROWS, t);
   const [notes, setNotes] = useState<string[]>([]);
   const dataRef = useRef<HTMLInputElement>(null);
 
@@ -337,7 +350,7 @@ export function BlueprintDetailView({
       setTargetProject((prev) => prev || detail.projectId || '');
     } catch (e: any) {
       setLoadFailed(true);
-      toast.error(e?.message || 'Failed to load blueprint');
+      toast.error(errorText(e, text.current.tErrors, { fallback: text.current.t('toast.loadFailed') }));
     }
   }, [id]);
 
@@ -351,22 +364,22 @@ export function BlueprintDetailView({
     e.target.value = '';
     if (!file) return;
     if (!isSheetFileName(file.name)) {
-      toast.error(SHEET_FILE_ERROR);
+      toast.error(t('file.wrongType'));
       return;
     }
     setBusy(true);
     try {
       const { sheets } = await parseSheets(file);
       if (sheets.length === 0) {
-        toast.error('No usable sheets found');
+        toast.error(t('file.noSheets'));
         return;
       }
       await api.blueprints.resync(id, sheets);
       setPlan(null);
-      toast.success('Data model updated — you can now plan a migration');
+      toast.success(t('toast.synced'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to sync');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.syncFailed') }));
     } finally {
       setBusy(false);
     }
@@ -377,21 +390,21 @@ export function BlueprintDetailView({
     e.target.value = '';
     if (!file) return;
     if (!isSheetFileName(file.name)) {
-      toast.error(SHEET_FILE_ERROR);
+      toast.error(t('file.wrongType'));
       return;
     }
     try {
       // Every row (up to MAX_IMPORT_ROWS), not the sample the analysis used (#323).
       const { sheets, counts } = await parseSheets(file, MAX_IMPORT_ROWS);
-      if (sheets.length === 0) toast.error('No usable sheets found');
+      if (sheets.length === 0) toast.error(t('file.noSheets'));
       else {
         setDataSheets(sheets);
-        const limit = describeRowLimit(counts, MAX_IMPORT_ROWS);
-        setRowLimitNote(limit);
+        const limit = describeRowLimit(counts, MAX_IMPORT_ROWS, t);
+        setDataCounts(counts);
         if (limit) toast.warning(limit, { duration: 15000 });
       }
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to read the file');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.readFailed') }));
     }
   };
 
@@ -400,9 +413,9 @@ export function BlueprintDetailView({
     try {
       const run = await api.migrations.plan(id);
       setPlan(run);
-      if (run.plan.changes.length === 0) toast.info('No schema changes detected');
+      if (run.plan.changes.length === 0) toast.info(t('toast.noChanges'));
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to plan migration');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.planFailed') }));
     } finally {
       setBusy(false);
     }
@@ -413,9 +426,9 @@ export function BlueprintDetailView({
     const destructive = plan.plan.hasDestructive;
     if (destructive) {
       const ok = await confirmDialog({
-        title: 'Apply destructive migration',
-        description: 'This plan contains destructive changes (dropped tables/columns or type changes) that may lose data. Apply anyway?',
-        confirmText: 'Apply (force)',
+        title: t('applyDialog.title'),
+        description: t('applyDialog.text'),
+        confirmText: t('applyDialog.confirm'),
         destructive: true,
       });
       if (!ok) return;
@@ -423,11 +436,11 @@ export function BlueprintDetailView({
     setBusy(true);
     try {
       const res = await api.migrations.apply(plan.id, destructive);
-      toast.success(`Migration applied (${res.appliedCount} change(s))`);
+      toast.success(t('toast.applied', { count: res.appliedCount }));
       setPlan(null);
       await load();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to apply migration');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.applyFailed') }));
     } finally {
       setBusy(false);
     }
@@ -442,10 +455,10 @@ export function BlueprintDetailView({
       await api.blueprints.update(id, { dataModel: fromDraft(draft) });
       setDraft(null);
       setPlan(null);
-      toast.success('Data model saved');
+      toast.success(t('toast.saved'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to save');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.saveFailed') }));
     } finally {
       setBusy(false);
     }
@@ -456,10 +469,10 @@ export function BlueprintDetailView({
     setBusy(true);
     try {
       await api.blueprints.approve(bp.id, bp.applicationModel);
-      toast.success('Approved');
+      toast.success(t('toast.approved'));
       await load();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to approve');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.approveFailed') }));
     } finally {
       setBusy(false);
     }
@@ -467,13 +480,16 @@ export function BlueprintDetailView({
 
   const generate = async () => {
     if (!targetProject) {
-      toast.error('Select a target project first');
+      toast.error(t('toast.chooseProject'));
       return;
     }
     const ok = await confirmDialog({
-      title: 'Generate tables',
-      description: `Create ${bp?.dataModel.tables.length ?? 0} table(s) in the database of "${projects.find((p) => p.id === targetProject)?.name ?? 'the selected project'}"${importData ? ' and import the rows of the chosen file' : ''}? Existing tables with the same name are left as they are; use "Plan changes" to change those.`,
-      confirmText: 'Generate',
+      title: t('generateDialog.title'),
+      description: t(importData ? 'generateDialog.textWithRows' : 'generateDialog.text', {
+        count: bp?.dataModel.tables.length ?? 0,
+        project: projects.find((p) => p.id === targetProject)?.name ?? t('generateDialog.selectedProject'),
+      }),
+      confirmText: t('generateDialog.confirm'),
     });
     if (!ok) return;
     setBusy(true);
@@ -481,18 +497,20 @@ export function BlueprintDetailView({
       const res = await api.blueprints.generate(bp!.id, targetProject, importData ? (dataSheets ?? undefined) : undefined);
       const rowCount = Object.values(res.rows ?? {}).reduce((n, c) => n + c, 0);
       toast.success(
-        `Generated: ${res.created} created, ${res.skipped} skipped${importData ? `, ${rowCount} row(s) imported` : ''}`,
+        importData
+          ? t('toast.generatedWithRows', { created: res.created, skipped: res.skipped, rows: rowCount })
+          : t('toast.generated', { created: res.created, skipped: res.skipped }),
       );
       if (importData && rowCount === 0) {
-        toast.warning('No rows were imported. The notes below say why for each table.');
+        toast.warning(t('toast.noRows'));
       }
       if (res.pendingChanges) {
-        toast.info('The model differs from the existing tables. Use "Plan changes" under Schema migrations to apply it.');
+        toast.info(t('toast.pendingChanges'));
       }
       setNotes([...(res.notes ?? []), ...(importData && rowLimitNote ? [rowLimitNote] : [])]);
       await load();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to generate');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.generateFailed') }));
     } finally {
       setBusy(false);
     }
@@ -500,28 +518,28 @@ export function BlueprintDetailView({
 
   const remove = async () => {
     const ok = await confirmDialog({
-      title: 'Delete blueprint',
-      description: 'Delete this blueprint? Generated tables are not removed.',
-      confirmText: 'Delete',
+      title: t('deleteDialog.title'),
+      description: t('deleteDialog.text'),
+      confirmText: t('deleteDialog.confirm'),
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.blueprints.remove(id);
-      toast.success('Blueprint deleted');
+      toast.success(t('toast.deleted'));
       onBack();
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to delete');
+      toast.error(errorText(e, tErrors, { fallback: t('toast.deleteFailed') }));
     }
   };
 
   if (!bp && loadFailed) {
     return (
       <div role="alert" className="space-y-3 p-6 text-sm text-muted-foreground">
-        <p>This blueprint could not be loaded.</p>
+        <p>{t('detail.loadFailed')}</p>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
-          <Button size="sm" variant="ghost" onClick={onBack}>Back to the list</Button>
+          <Button size="sm" variant="outline" onClick={() => void load()}>{t('retry')}</Button>
+          <Button size="sm" variant="ghost" onClick={onBack}>{t('detail.back')}</Button>
         </div>
       </div>
     );
@@ -530,7 +548,7 @@ export function BlueprintDetailView({
   if (!bp) {
     return (
       <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+        <Loader2 className="h-4 w-4 animate-spin" /> {t('loading')}
       </div>
     );
   }
@@ -545,22 +563,22 @@ export function BlueprintDetailView({
         onChange={onResync}
       />
       <PageHeader
-        breadcrumb={[{ label: 'Sheet to App', href: '/dashboard/blueprints' }, { label: bp.name }]}
+        breadcrumb={[{ label: t('title'), href: '/dashboard/blueprints' }, { label: bp.name }]}
         title={bp.name}
         description={
           <span className="flex items-center gap-2">
             <span className={`rounded px-2 py-0.5 text-xs font-medium ${statusVariant(bp.status)}`}>
               {bp.status}
             </span>
-            <span>{bp.domain ?? 'generic'}</span>
+            <span>{bp.domain ?? t('genericDomain')}</span>
           </span>
         }
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => resyncRef.current?.click()} disabled={busy || !!draft} title={draft ? 'Save or cancel your edits first' : undefined} data-tour="blueprint-detail-sync">
-              <Upload className="mr-1 h-3.5 w-3.5" /> Sync from Excel
+            <Button variant="outline" size="sm" onClick={() => resyncRef.current?.click()} disabled={busy || !!draft} title={draft ? t('detail.editsFirst') : undefined} data-tour="blueprint-detail-sync">
+              <Upload className="mr-1 h-3.5 w-3.5" /> {t('detail.sync')}
             </Button>
-            <Button aria-label="Delete blueprint" variant="ghost" size="sm" onClick={remove}>
+            <Button aria-label={t('detail.delete')} variant="ghost" size="sm" onClick={remove}>
               <Trash2 className="h-4 w-4 text-danger-text" />
             </Button>
           </>
@@ -571,16 +589,16 @@ export function BlueprintDetailView({
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-medium text-muted-foreground">
-            Data model ({bp.dataModel.tables.length} table{bp.dataModel.tables.length === 1 ? '' : 's'})
+            {t('detail.dataModel', { count: bp.dataModel.tables.length })}
           </h2>
           {draft ? (
             <div className="flex gap-2">
               <Button size="sm" variant="ghost" onClick={() => setDraft(null)} disabled={busy}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button size="sm" onClick={saveDraft} disabled={busy}>
                 {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                Save changes
+                {t('detail.save')}
               </Button>
             </div>
           ) : (
@@ -592,7 +610,7 @@ export function BlueprintDetailView({
                 disabled={busy}
                 data-tour="blueprint-detail-edit"
               >
-                <Pencil className="mr-1 h-3.5 w-3.5" /> Edit
+                <Pencil className="mr-1 h-3.5 w-3.5" /> {t('detail.edit')}
               </Button>
             )
           )}
@@ -606,31 +624,33 @@ export function BlueprintDetailView({
         )}
         {!draft && bp.dataModel.relations && bp.dataModel.relations.length > 0 && (
           <div className="rounded-lg border bg-card p-3 text-xs text-muted-foreground">
-            Links: {bp.dataModel.relations.map((r) => `${r.fromTable}.${r.fromColumn} → ${r.toTable}.${r.toColumn}`).join(', ')}
+            {t('detail.links', {
+              links: bp.dataModel.relations.map((r) => `${r.fromTable}.${r.fromColumn} → ${r.toTable}.${r.toColumn}`).join(', '),
+            })}
           </div>
         )}
         {draft
-          ? draft.tables.map((t, ti) => (
-              <div key={t.key} className="space-y-2 rounded-lg border bg-card p-4" data-tour={ti === 0 ? 'blueprint-detail-table' : undefined}>
+          ? draft.tables.map((table, ti) => (
+              <div key={table.key} className="space-y-2 rounded-lg border bg-card p-4" data-tour={ti === 0 ? 'blueprint-detail-table' : undefined}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Table2 className="h-4 w-4 text-primary" />
                   <Input
-                    aria-label="Table name"
-                    value={t.name}
+                    aria-label={t('editor.tableName')}
+                    value={table.name}
                     className="h-8 max-w-xs font-medium"
-                    onChange={(e) => edit((d) => renameTable(d, t.key, e.target.value))}
+                    onChange={(e) => edit((d) => renameTable(d, table.key, e.target.value))}
                   />
                   <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    Primary key
+                    {t('editor.primaryKey')}
                     <FormSelect
-                      aria-label={`Primary key of ${t.name}`}
-                      value={t.primaryKey}
+                      aria-label={t('editor.primaryKeyOf', { table: table.name })}
+                      value={table.primaryKey}
                       className="h-8"
-                      onChange={(e) => edit((d) => setPrimaryKey(d, t.key, e.target.value))}
+                      onChange={(e) => edit((d) => setPrimaryKey(d, table.key, e.target.value))}
                     >
-                      <option value="">id (generated)</option>
-                      {t.columns
-                        .filter((c) => c.type !== 'jsonb' || c.key === t.primaryKey)
+                      <option value="">{t('editor.generatedKey')}</option>
+                      {table.columns
+                        .filter((c) => c.type !== 'jsonb' || c.key === table.primaryKey)
                         .map((c) => (
                           <option key={c.key} value={c.key}>
                             {c.name}
@@ -639,19 +659,19 @@ export function BlueprintDetailView({
                     </FormSelect>
                   </label>
                 </div>
-                {t.columns.map((c) => (
+                {table.columns.map((c) => (
                   <div key={c.key} className="flex flex-wrap items-center gap-2">
                     <Input
-                      aria-label="Column name"
+                      aria-label={t('editor.columnName')}
                       value={c.name}
                       className="h-8 w-48"
-                      onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { name: e.target.value }))}
+                      onChange={(e) => edit((d) => editColumn(d, table.key, c.key, { name: e.target.value }))}
                     />
                     <FormSelect
-                      aria-label="Column type"
+                      aria-label={t('editor.columnType')}
                       value={c.type}
                       className="h-8"
-                      onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { type: e.target.value }))}
+                      onChange={(e) => edit((d) => editColumn(d, table.key, c.key, { type: e.target.value }))}
                     >
                       {COLUMN_TYPES.map((ty) => (
                         <option key={ty} value={ty}>
@@ -663,19 +683,19 @@ export function BlueprintDetailView({
                       <input
                         type="checkbox"
                         checked={c.nullable}
-                        disabled={c.key === t.primaryKey}
-                        onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { nullable: e.target.checked }))}
+                        disabled={c.key === table.primaryKey}
+                        onChange={(e) => edit((d) => editColumn(d, table.key, c.key, { nullable: e.target.checked }))}
                       />
-                      nullable
+                      {t('editor.nullable')}
                     </label>
                     <FormSelect
-                      aria-label={`Link of ${t.name}.${c.name}`}
+                      aria-label={t('editor.linkOf', { column: `${table.name}.${c.name}` })}
                       value={c.link ?? ''}
                       className="h-8 max-w-56"
-                      onChange={(e) => edit((d) => editColumn(d, t.key, c.key, { link: e.target.value || undefined }))}
+                      onChange={(e) => edit((d) => editColumn(d, table.key, c.key, { link: e.target.value || undefined }))}
                     >
-                      <option value="">No link</option>
-                      {linkOptions(draft, c).map((o) => (
+                      <option value="">{t('editor.noLink')}</option>
+                      {linkOptions(draft, c, t).map((o) => (
                         <option key={o.value} value={o.value}>
                           {`→ ${o.label}`}
                         </option>
@@ -684,43 +704,46 @@ export function BlueprintDetailView({
                     <Button
                       variant="ghost"
                       size="sm"
-                      aria-label={`Remove column ${c.name}`}
-                      title={t.columns.length === 1 ? 'A table needs at least one column' : 'Remove column'}
-                      disabled={t.columns.length === 1}
-                      onClick={() => edit((d) => removeColumn(d, t.key, c.key))}
+                      aria-label={t('editor.removeColumnNamed', { column: c.name })}
+                      title={table.columns.length === 1 ? t('editor.lastColumn') : t('editor.removeColumn')}
+                      disabled={table.columns.length === 1}
+                      onClick={() => edit((d) => removeColumn(d, table.key, c.key))}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                     {c.sampleValues[0] && (
                       <span className="text-xs text-muted-foreground">
-                        e.g. {c.sampleValues.slice(0, 2).join(', ')}
+                        {t('editor.example', { values: c.sampleValues.slice(0, 2).join(', ') })}
                       </span>
                     )}
                   </div>
                 ))}
-                <Button variant="outline" size="sm" onClick={() => edit((d) => addColumn(d, t.key))}>
-                  <Plus className="mr-1 h-3.5 w-3.5" /> Add column
+                <Button variant="outline" size="sm" onClick={() => edit((d) => addColumn(d, table.key))}>
+                  <Plus className="mr-1 h-3.5 w-3.5" /> {t('editor.addColumn')}
                 </Button>
               </div>
             ))
-          : bp.dataModel.tables.map((t, ti) => (
-              <div key={t.name} className="rounded-lg border bg-card p-4" data-tour={ti === 0 ? 'blueprint-detail-table' : undefined}>
+          : bp.dataModel.tables.map((table, ti) => (
+              <div key={table.name} className="rounded-lg border bg-card p-4" data-tour={ti === 0 ? 'blueprint-detail-table' : undefined}>
                 <div className="mb-2 flex items-center gap-2 font-medium">
-                  <Table2 className="h-4 w-4 text-primary" /> {t.name}
-                  {t.label !== t.name && (
-                    <span className="text-xs text-muted-foreground">({t.label})</span>
+                  <Table2 className="h-4 w-4 text-primary" /> {table.name}
+                  {table.label !== table.name && (
+                    <span className="text-xs text-muted-foreground">({table.label})</span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {!t.primaryKey && (
+                  {!table.primaryKey && (
                     <Badge variant="secondary" className="text-xs font-normal">
-                      id: uuid (primary key, generated)
+                      {t('column.generatedId')}
                     </Badge>
                   )}
-                  {t.columns.map((c) => (
+                  {table.columns.map((c) => (
                     <Badge key={c.name} variant="secondary" className="text-xs font-normal">
-                      {c.name}: {c.type}
-                      {c.name === t.primaryKey ? ' (primary key)' : c.nullable ? '' : ' (required)'}
+                      {c.name === table.primaryKey
+                        ? t('column.primaryKey', { name: c.name, type: c.type })
+                        : c.nullable
+                          ? `${c.name}: ${c.type}`
+                          : t('column.required', { name: c.name, type: c.type })}
                     </Badge>
                   ))}
                 </div>
@@ -733,7 +756,7 @@ export function BlueprintDetailView({
         {bp.status === 'DRAFT' && (
           <Button onClick={approve} disabled={busy || !!draft} data-tour="blueprint-detail-approve">
             {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-            <CheckCircle2 className="mr-1 h-4 w-4" /> Approve
+            <CheckCircle2 className="mr-1 h-4 w-4" /> {t('generate.approve')}
           </Button>
         )}
         {(bp.status === 'APPROVED' || bp.status === 'GENERATED' || bp.status === 'FAILED') && (
@@ -744,22 +767,22 @@ export function BlueprintDetailView({
                 options={projects.map((p) => ({ value: p.id, label: p.name }))}
                 value={targetProject}
                 onValueChange={setTargetProject}
-                placeholder="Select target project"
-                searchPlaceholder="Search projects…"
+                placeholder={t('generate.selectProject')}
+                searchPlaceholder={t('generate.searchProjects')}
               />
             </span>
-            <Button onClick={generate} disabled={busy || !!draft || !targetProject || (importData && !dataSheets)} title={draft ? 'Save or cancel your edits first' : undefined} data-tour="blueprint-detail-generate">
+            <Button onClick={generate} disabled={busy || !!draft || !targetProject || (importData && !dataSheets)} title={draft ? t('detail.editsFirst') : undefined} data-tour="blueprint-detail-generate">
               {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
               <Database className="mr-1 h-4 w-4" />
-              {bp.generatedDataModel ? 'Re-generate' : 'Generate tables'}
+              {bp.generatedDataModel ? t('generate.again') : t('generate.first')}
             </Button>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <input type="checkbox" checked={importData} onChange={(e) => setImportData(e.target.checked)} />
-              Import the rows too
+              {t('generate.withRows')}
             </label>
             {importData && !dataSheets && (
               <span className="text-xs text-muted-foreground">
-                The analysis kept only a sample of rows, so choose the same file again to import all of them.
+                {t('generate.chooseAgain')}
               </span>
             )}
             {importData && rowLimitNote && (
@@ -769,7 +792,7 @@ export function BlueprintDetailView({
               <>
                 <input ref={dataRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onDataFile} />
                 <Button variant="outline" size="sm" onClick={() => dataRef.current?.click()} disabled={busy}>
-                  <Upload className="mr-1 h-3.5 w-3.5" /> {dataSheets ? `${dataSheets.length} sheet(s) ready` : 'Choose the file'}
+                  <Upload className="mr-1 h-3.5 w-3.5" /> {dataSheets ? t('generate.sheetsReady', { count: dataSheets.length }) : t('generate.chooseFile')}
                 </Button>
               </>
             )}
@@ -789,22 +812,21 @@ export function BlueprintDetailView({
       {(bp.status === 'GENERATED' || (bp.status === 'APPROVED' && bp.generatedDataModel)) && (
         <div className="space-y-3 rounded-lg border bg-card p-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-medium">Schema migrations</h2>
+            <h2 className="text-sm font-medium">{t('migrations.title')}</h2>
             <Button size="sm" variant="outline" onClick={planMigration} disabled={busy || !!draft} data-tour="blueprint-detail-plan">
               {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-              Plan changes
+              {t('migrations.plan')}
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Edit the model or use “Sync from Excel”, then plan a migration to apply the difference to the
-            generated tables. A renamed column counts as a removed and a new one, so its values are not kept.
+            {t('migrations.intro')}
           </p>
 
           {plan && (
             <div className="space-y-2">
               {plan.plan.changes.length === 0 ? (
                 <div className="text-sm text-muted-foreground">
-                  No changes — generated tables match the current model.
+                  {t('migrations.none')}
                 </div>
               ) : (
                 <>
@@ -820,7 +842,7 @@ export function BlueprintDetailView({
                   </div>
                   <Button onClick={applyMigration} disabled={busy} size="sm">
                     {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-                    Apply migration
+                    {t('migrations.apply')}
                   </Button>
                 </>
               )}

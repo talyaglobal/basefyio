@@ -7,8 +7,9 @@
  * table in `public`, picked like the tables of the other relational sources. The server checks the URL itself; the
  * checks here only explain an obvious mistake before anything is sent.
  */
-import type { ConsoleEntry } from './migration-console';
-import { schemaPlanLines } from './migration-console';
+import type { Translator } from '@/lib/i18n/translator';
+import type { ConsoleEntry, ConsoleTranslator } from './migration-console';
+import { certificateLine, cutReferenceLines, knownFigures, pickedTablesLine, schemaPlanLines } from './migration-console';
 import type { CutReference, SelectionSummary, SchemaObjectChoice } from './migration-tables';
 import type { PocketbaseConnectionInput, PocketbaseImportRequest, PocketbaseValidateResult } from './types';
 import { formatBytes, notMigratedLines } from './firestore-migration';
@@ -52,14 +53,14 @@ function parseUrl(raw: string): URL | null {
 }
 
 /** Why the form cannot be tested yet; empty when it can. */
-export function pocketbaseConnectionProblem(form: PocketbaseForm): string {
-  if (new TextEncoder().encode(form.caCertificate).length > MAX_CA_BYTES) return 'The CA certificate is larger than 16 KB.';
+export function pocketbaseConnectionProblem(form: PocketbaseForm, t: Translator<'migrationScreen.problems'>): string {
+  if (new TextEncoder().encode(form.caCertificate).length > MAX_CA_BYTES) return t('caTooLarge');
   const raw = form.url.trim();
-  if (!raw) return 'Enter the PocketBase URL.';
-  if (/^http:\/\//i.test(raw)) return 'The PocketBase URL must use https://.';
-  if (!parseUrl(raw)) return 'Enter the PocketBase URL as https://host, without a login, query or #fragment.';
-  if (form.mode === 'token') return form.token.trim() ? '' : 'Enter the API token.';
-  if (!form.email.trim() || form.password === '') return 'Enter the superuser email and password.';
+  if (!raw) return t('pocketbaseUrl');
+  if (/^http:\/\//i.test(raw)) return t('pocketbaseHttps');
+  if (!parseUrl(raw)) return t('pocketbaseUrlForm');
+  if (form.mode === 'token') return form.token.trim() ? '' : t('pocketbaseToken');
+  if (!form.email.trim() || form.password === '') return t('pocketbaseLogin');
   return '';
 }
 
@@ -103,64 +104,60 @@ export function pocketbaseConnectionSecrets(form: PocketbaseForm): string[] {
   return [...new Set([form.password, form.token.trim()].filter((s) => s.trim() !== ''))];
 }
 
-const n = (v: number) => v.toLocaleString('en-US');
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /** Console lines for a tested connection. */
-export function pocketbaseValidationLines(result: PocketbaseValidateResult): ConsoleEntry[] {
+export function pocketbaseValidationLines(result: PocketbaseValidateResult, t: ConsoleTranslator): ConsoleEntry[] {
   const out: ConsoleEntry[] = [
-    { level: 'success', text: `Connected to ${result.user}@${result.host}: ${result.version}` },
-    result.tls.verified
-      ? { level: 'info', text: 'The connection is encrypted and the server certificate was verified' }
-      : { level: 'warn', text: 'The connection is encrypted, but the server certificate was not verified (trusted by your choice)' },
+    { level: 'success', text: t('connected.server', { address: `${result.user}@${result.host}`, version: result.version }) },
+    certificateLine(result.tls.verified, t),
+    {
+      level: 'info',
+      text: t('contents.pocketbase', {
+        known: knownFigures(result.estimatedRows, result.sizeBytes),
+        count: result.tableCount,
+        rows: result.estimatedRows ?? 0,
+        size: result.sizeBytes != null ? formatBytes(result.sizeBytes) : '',
+      }),
+    },
   ];
-  const rows = result.estimatedRows != null ? `, about ${n(result.estimatedRows)} records` : '';
-  const size = result.sizeBytes != null ? `; about ${formatBytes(result.sizeBytes)} of record data` : '';
-  out.push({ level: 'info', text: `${n(result.tableCount)} ${plural(result.tableCount, 'collection', 'collections')} to copy${rows}${size}` });
   if (result.tooLarge && result.sizeBytes != null && result.maxSourceBytes != null) {
     out.push({
       level: 'warn',
-      text: `The data is about ${formatBytes(result.sizeBytes)}, above the limit of ${formatBytes(result.maxSourceBytes)}. Pick fewer collections: Start checks the picked collections against the limit.`,
+      text: t('tooLarge.collections', { size: formatBytes(result.sizeBytes), limit: formatBytes(result.maxSourceBytes) }),
     });
   }
   if (result.writeWarning) out.push({ level: 'warn', text: result.writeWarning });
   for (const w of result.warnings) out.push({ level: 'warn', text: w });
-  out.push(...notMigratedLines(result.notMigrated));
+  out.push(...notMigratedLines(result.notMigrated, t));
   return out;
 }
 
 /** The plan written when a PocketBase run starts. */
-export function pocketbasePlanLines(opts: {
-  display: string;
-  version?: string;
-  targetName: string;
-  selection: SelectionSummary;
-  tableTotal: number;
-  cuts: readonly CutReference[];
-  trusted: boolean;
-}): ConsoleEntry[] {
+export function pocketbasePlanLines(
+  opts: {
+    display: string;
+    version?: string;
+    targetName: string;
+    selection: SelectionSummary;
+    tableTotal: number;
+    cuts: readonly CutReference[];
+    trusted: boolean;
+  },
+  t: ConsoleTranslator,
+): ConsoleEntry[] {
+  const product = opts.version || 'PocketBase';
   const out: ConsoleEntry[] = [
-    { level: 'step', text: 'Plan' },
-    { level: 'info', text: `Source: ${opts.version || 'PocketBase'}${opts.display ? ` at ${opts.display}` : ''} (read only)` },
-    { level: 'info', text: `Target: new project "${opts.targetName}" with a relational database (PostgreSQL)` },
+    { level: 'step', text: t('plan.title') },
+    { level: 'info', text: opts.display ? t('plan.sourceAt', { product, address: opts.display }) : t('plan.source', { product }) },
+    { level: 'info', text: t('plan.targetRelational', { name: opts.targetName }) },
+    pickedTablesLine(opts.selection, opts.tableTotal, 'plan.pocketbaseCollections', t),
+    { level: 'info', text: t('plan.layoutPocketbase') },
+    { level: 'info', text: t('plan.typesPocketbase') },
+    ...schemaPlanLines(opts.selection, t),
+    ...cutReferenceLines(opts.cuts, t),
   ];
-  const sum = opts.selection;
-  const rows = sum.rowsUnknown === sum.tables ? '' : `, about ${n(sum.rows)} records${sum.rowsUnknown ? ` (${sum.rowsUnknown} not counted)` : ''}`;
-  out.push({ level: 'info', text: `Collections: ${sum.tables} of ${opts.tableTotal} selected${rows}` });
-  out.push({ level: 'info', text: 'Every collection becomes a table in the public schema; the record id is its text primary key.' });
-  out.push({
-    level: 'info',
-    text: 'Field types are converted by the published PocketBase to PostgreSQL mapping; a single relation becomes a foreign key when its collection is copied too.',
-  });
-  out.push(...schemaPlanLines(sum));
-  for (const cut of opts.cuts.slice(0, 20)) {
-    out.push({ level: 'warn', text: `Foreign key ${cut.from} → ${cut.to} will be left out: ${cut.to} is not selected` });
-  }
-  if (opts.trusted) out.push({ level: 'warn', text: 'The server certificate is not verified for this connection.' });
-  out.push({
-    level: 'info',
-    text: 'Superusers, passwords and tokens, uploaded files (file fields keep the file names), view collections and API rules are not part of a PocketBase migration.',
-  });
+  if (opts.trusted) out.push({ level: 'warn', text: t('plan.certificateNotVerified') });
+  out.push({ level: 'info', text: t('plan.notPartPocketbase') });
   return out;
 }
 

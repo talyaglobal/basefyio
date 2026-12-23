@@ -14,7 +14,10 @@ const LoadedDialog = onDemand<Mounted>({
     return <CreateProjectDialog {...dialog} />;
   }),
   messages: {
+    createProject: (locale) => import(`../messages/${locale}/createProject.json`),
     migration: (locale) => import(`../messages/${locale}/migration.json`),
+    migrationConsole: (locale) => import(`../messages/${locale}/migrationConsole.json`),
+    migrationScreen: (locale) => import(`../messages/${locale}/migrationScreen.json`),
     importReport: (locale) => import(`../messages/${locale}/importReport.json`),
     databaseAdvisor: (locale) => import(`../messages/${locale}/databaseAdvisor.json`),
   },

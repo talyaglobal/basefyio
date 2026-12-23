@@ -9,6 +9,7 @@ import auth from '../../messages/en/auth.json';
 import backups from '../../messages/en/backups.json';
 import billing from '../../messages/en/billing.json';
 import branches from '../../messages/en/branches.json';
+import blueprints from '../../messages/en/blueprints.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
@@ -19,6 +20,7 @@ import documents from '../../messages/en/documents.json';
 import embeddings from '../../messages/en/embeddings.json';
 import costs from '../../messages/en/costs.json';
 import databaseAdvisor from '../../messages/en/databaseAdvisor.json';
+import createProject from '../../messages/en/createProject.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
@@ -33,7 +35,9 @@ import importReport from '../../messages/en/importReport.json';
 import integrations from '../../messages/en/integrations.json';
 import mcp from '../../messages/en/mcp.json';
 import migration from '../../messages/en/migration.json';
+import migrationConsole from '../../messages/en/migrationConsole.json';
 import migrationRepo from '../../messages/en/migrationRepo.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
@@ -68,6 +72,7 @@ const ENGLISH = {
   backups,
   billing,
   branches,
+  blueprints,
   changelog,
   common,
   consoleAlerts,
@@ -78,6 +83,7 @@ const ENGLISH = {
   embeddings,
   costs,
   databaseAdvisor,
+  createProject,
   errors,
   feedbackComposer,
   feedbacks,
@@ -92,7 +98,9 @@ const ENGLISH = {
   integrations,
   mcp,
   migration,
+  migrationConsole,
   migrationRepo,
+  migrationScreen,
   org,
   organizations,
   pageGuide,

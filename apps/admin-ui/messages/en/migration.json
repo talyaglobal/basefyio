@@ -181,5 +181,10 @@
     "primaryKey": "primary key",
     "foreignKeysTo": "Foreign keys to {tables}",
     "foreignKeys": "{count, plural, one {{count} foreign key to {tables}} other {{count} foreign keys to {tables}}}"
+  },
+  "duration": {
+    "seconds": "{count} s",
+    "minutes": "{count} min",
+    "hours": "{hours} h"
   }
 }

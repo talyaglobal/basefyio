@@ -7,8 +7,9 @@
  * picked like the tables of the other relational sources. The server checks every value itself; the checks here only
  * explain an obvious mistake before anything is sent.
  */
-import type { ConsoleEntry } from './migration-console';
-import { schemaPlanLines } from './migration-console';
+import type { Translator } from '@/lib/i18n/translator';
+import type { ConsoleEntry, ConsoleTranslator } from './migration-console';
+import { certificateLine, cutReferenceLines, knownFigures, pickedTablesLine, schemaPlanLines } from './migration-console';
 import type { CutReference, SelectionSummary, SchemaObjectChoice } from './migration-tables';
 import type { AppwriteConnectionInput, AppwriteImportRequest, AppwriteValidateResult } from './types';
 import { formatBytes, notMigratedLines } from './firestore-migration';
@@ -50,16 +51,16 @@ function parseEndpoint(raw: string): URL | null {
 }
 
 /** Why the form cannot be tested yet; empty when it can. */
-export function appwriteConnectionProblem(form: AppwriteForm): string {
-  if (new TextEncoder().encode(form.caCertificate).length > MAX_CA_BYTES) return 'The CA certificate is larger than 16 KB.';
+export function appwriteConnectionProblem(form: AppwriteForm, t: Translator<'migrationScreen.problems'>): string {
+  if (new TextEncoder().encode(form.caCertificate).length > MAX_CA_BYTES) return t('caTooLarge');
   const raw = form.endpoint.trim();
-  if (!raw) return 'Enter the Appwrite endpoint.';
-  if (/^http:\/\//i.test(raw)) return 'The Appwrite endpoint must use https://.';
-  if (!parseEndpoint(raw)) return 'Enter the endpoint as https://host/v1, without a login, query or #fragment.';
-  if (!form.projectId.trim()) return 'Enter the project ID.';
-  if (!ID_RE.test(form.projectId.trim())) return 'The project ID is up to 36 letters, digits, ".", "-" or "_".';
-  if (!form.apiKey.trim()) return 'Enter an API key of the project.';
-  if (form.databaseId.trim() && !ID_RE.test(form.databaseId.trim())) return 'The database ID is up to 36 letters, digits, ".", "-" or "_".';
+  if (!raw) return t('appwriteEndpoint');
+  if (/^http:\/\//i.test(raw)) return t('appwriteHttps');
+  if (!parseEndpoint(raw)) return t('appwriteEndpointForm');
+  if (!form.projectId.trim()) return t('appwriteProject');
+  if (!ID_RE.test(form.projectId.trim())) return t('appwriteProjectForm');
+  if (!form.apiKey.trim()) return t('appwriteKey');
+  if (form.databaseId.trim() && !ID_RE.test(form.databaseId.trim())) return t('appwriteDatabaseForm');
   return '';
 }
 
@@ -102,64 +103,60 @@ export function appwriteConnectionSecrets(form: AppwriteForm): string[] {
   return key ? [key] : [];
 }
 
-const n = (v: number) => v.toLocaleString('en-US');
-const plural = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 /** Console lines for a tested connection. */
-export function appwriteValidationLines(result: AppwriteValidateResult): ConsoleEntry[] {
+export function appwriteValidationLines(result: AppwriteValidateResult, t: ConsoleTranslator): ConsoleEntry[] {
   const out: ConsoleEntry[] = [
-    { level: 'success', text: `Connected to project ${result.user} at ${result.host}: ${result.version}` },
-    result.tls.verified
-      ? { level: 'info', text: 'The connection is encrypted and the server certificate was verified' }
-      : { level: 'warn', text: 'The connection is encrypted, but the server certificate was not verified (trusted by your choice)' },
+    { level: 'success', text: t('connected.appwrite', { project: result.user, host: result.host, version: result.version }) },
+    certificateLine(result.tls.verified, t),
+    {
+      level: 'info',
+      text: t('contents.appwrite', {
+        known: knownFigures(result.estimatedRows, result.sizeBytes),
+        count: result.tableCount,
+        rows: result.estimatedRows ?? 0,
+        size: result.sizeBytes != null ? formatBytes(result.sizeBytes) : '',
+      }),
+    },
   ];
-  const rows = result.estimatedRows != null ? `, about ${n(result.estimatedRows)} documents` : '';
-  const size = result.sizeBytes != null ? `; about ${formatBytes(result.sizeBytes)} of document data` : '';
-  out.push({ level: 'info', text: `${n(result.tableCount)} ${plural(result.tableCount, 'collection', 'collections')} to copy${rows}${size}` });
   if (result.tooLarge && result.sizeBytes != null && result.maxSourceBytes != null) {
     out.push({
       level: 'warn',
-      text: `The data is about ${formatBytes(result.sizeBytes)}, above the limit of ${formatBytes(result.maxSourceBytes)}. Pick fewer collections: Start checks the picked collections against the limit.`,
+      text: t('tooLarge.collections', { size: formatBytes(result.sizeBytes), limit: formatBytes(result.maxSourceBytes) }),
     });
   }
   if (result.writeWarning) out.push({ level: 'warn', text: result.writeWarning });
   for (const w of result.warnings) out.push({ level: 'warn', text: w });
-  out.push(...notMigratedLines(result.notMigrated));
+  out.push(...notMigratedLines(result.notMigrated, t));
   return out;
 }
 
 /** The plan written when an Appwrite run starts. */
-export function appwritePlanLines(opts: {
-  display: string;
-  version?: string;
-  targetName: string;
-  selection: SelectionSummary;
-  tableTotal: number;
-  cuts: readonly CutReference[];
-  trusted: boolean;
-}): ConsoleEntry[] {
+export function appwritePlanLines(
+  opts: {
+    display: string;
+    version?: string;
+    targetName: string;
+    selection: SelectionSummary;
+    tableTotal: number;
+    cuts: readonly CutReference[];
+    trusted: boolean;
+  },
+  t: ConsoleTranslator,
+): ConsoleEntry[] {
+  const product = opts.version || 'Appwrite';
   const out: ConsoleEntry[] = [
-    { level: 'step', text: 'Plan' },
-    { level: 'info', text: `Source: ${opts.version || 'Appwrite'}${opts.display ? ` at ${opts.display}` : ''} (read only)` },
-    { level: 'info', text: `Target: new project "${opts.targetName}" with a relational database (PostgreSQL)` },
+    { level: 'step', text: t('plan.title') },
+    { level: 'info', text: opts.display ? t('plan.sourceAt', { product, address: opts.display }) : t('plan.source', { product }) },
+    { level: 'info', text: t('plan.targetRelational', { name: opts.targetName }) },
+    pickedTablesLine(opts.selection, opts.tableTotal, 'plan.appwriteCollections', t),
+    { level: 'info', text: t('plan.layoutAppwrite') },
+    { level: 'info', text: t('plan.typesAppwrite') },
+    ...schemaPlanLines(opts.selection, t),
+    ...cutReferenceLines(opts.cuts, t),
   ];
-  const sum = opts.selection;
-  const rows = sum.rowsUnknown === sum.tables ? '' : `, about ${n(sum.rows)} documents${sum.rowsUnknown ? ` (${sum.rowsUnknown} not counted)` : ''}`;
-  out.push({ level: 'info', text: `Collections: ${sum.tables} of ${opts.tableTotal} selected${rows}` });
-  out.push({ level: 'info', text: 'Every collection becomes a table in the public schema; the document $id is its text primary key.' });
-  out.push({
-    level: 'info',
-    text: 'Attribute types are converted by the published Appwrite to PostgreSQL mapping; a relationship to one document becomes a foreign key when its collection is copied too.',
-  });
-  out.push(...schemaPlanLines(sum));
-  for (const cut of opts.cuts.slice(0, 20)) {
-    out.push({ level: 'warn', text: `Foreign key ${cut.from} → ${cut.to} will be left out: ${cut.to} is not selected` });
-  }
-  if (opts.trusted) out.push({ level: 'warn', text: 'The server certificate is not verified for this connection.' });
-  out.push({
-    level: 'info',
-    text: 'Users, teams, storage buckets and files, functions, messaging and permissions are not part of an Appwrite migration.',
-  });
+  if (opts.trusted) out.push({ level: 'warn', text: t('plan.certificateNotVerified') });
+  out.push({ level: 'info', text: t('plan.notPartAppwrite') });
   return out;
 }
 

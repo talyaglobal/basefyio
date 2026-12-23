@@ -37,7 +37,7 @@ export function MigrationBatchPlan({
   documents?: boolean;
 }) {
   const t = useTranslations('migration.batchPlan');
-  const tSize = useTranslations('migration.batchSize');
+  const tSize = useTranslations('migration');
   return (
     <div className="space-y-2 rounded-md border p-3" aria-live="polite">
       <p className="flex items-center gap-2 text-sm font-medium">

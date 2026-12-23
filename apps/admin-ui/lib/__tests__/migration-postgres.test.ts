@@ -1,3 +1,4 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_POSTGRES_FORM,
@@ -18,6 +19,12 @@ import {
 import { appendConsoleLines, redactSecrets, resultLines } from '../migration-console';
 import { summarizeSelection } from '../migration-tables';
 import { normalizeImportProgressData, type PostgresValidateResult } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
+const tProblems = createTranslator({ locale: 'en', messages: { migrationScreen }, namespace: 'migrationScreen.problems' });
 
 const form = (over: Partial<PostgresForm> = {}): PostgresForm => ({ ...EMPTY_POSTGRES_FORM, ...over });
 
@@ -103,22 +110,22 @@ describe('request bodies', () => {
 
 describe('connectionProblem', () => {
   it('asks for the connection when it is empty or incomplete', () => {
-    expect(connectionProblem(stringForm('  '))).toBe('Enter the source connection.');
-    expect(connectionProblem(fieldsForm({ host: '' }))).toBe('Enter the source connection.');
-    expect(connectionProblem(fieldsForm({ user: ' ' }))).toBe('Enter the source connection.');
+    expect(connectionProblem(stringForm('  '), tProblems)).toBe('Enter the source connection.');
+    expect(connectionProblem(fieldsForm({ host: '' }), tProblems)).toBe('Enter the source connection.');
+    expect(connectionProblem(fieldsForm({ user: ' ' }), tProblems)).toBe('Enter the source connection.');
   });
 
   it('accepts both schemes and rejects anything else', () => {
-    expect(connectionProblem(stringForm('postgresql://u:p@h/db'))).toBe('');
-    expect(connectionProblem(stringForm('postgres://u:p@h/db'))).toBe('');
-    expect(connectionProblem(stringForm('mysql://u:p@h/db'))).toMatch(/must start with postgresql/);
+    expect(connectionProblem(stringForm('postgresql://u:p@h/db'), tProblems)).toBe('');
+    expect(connectionProblem(stringForm('postgres://u:p@h/db'), tProblems)).toBe('');
+    expect(connectionProblem(stringForm('mysql://u:p@h/db'), tProblems)).toMatch(/must start with postgresql/);
   });
 
   it('checks the port and the CA size', () => {
-    expect(connectionProblem(fieldsForm())).toBe('');
-    expect(connectionProblem(fieldsForm({ port: '70000' }))).toMatch(/port/);
-    expect(connectionProblem(fieldsForm({ port: 'abc' }))).toMatch(/port/);
-    expect(connectionProblem(fieldsForm({ caCertificate: 'x'.repeat(MAX_CA_BYTES + 1) }))).toMatch(/16 KB/);
+    expect(connectionProblem(fieldsForm(), tProblems)).toBe('');
+    expect(connectionProblem(fieldsForm({ port: '70000' }), tProblems)).toMatch(/port/);
+    expect(connectionProblem(fieldsForm({ port: 'abc' }), tProblems)).toMatch(/port/);
+    expect(connectionProblem(fieldsForm({ caCertificate: 'x'.repeat(MAX_CA_BYTES + 1) }), tProblems)).toMatch(/16 KB/);
     expect(parsePort('')).toBe(5432);
     expect(parsePort('0')).toBeNull();
   });
@@ -219,7 +226,7 @@ const validated: PostgresValidateResult = {
 };
 
 describe('postgresValidationLines', () => {
-  const lines = postgresValidationLines(validated);
+  const lines = postgresValidationLines(validated, t);
   const text = lines.map((l) => l.text).join('\n');
 
   it('reports the server, the size, the tables and the limit', () => {
@@ -245,7 +252,7 @@ describe('postgresValidationLines', () => {
       notMigrated: [],
       sizeBytes: null,
       estimatedRows: null,
-    });
+    }, t);
     const okText = ok.map((l) => l.text).join('\n');
     expect(okText).not.toContain('limit');
     expect(okText).toContain('certificate was verified');
@@ -270,7 +277,7 @@ describe('postgresPlanLines', () => {
       tableTotal: 2,
       cuts: [{ from: 'public.a', to: 'public.b' }],
       trusted: true,
-    });
+    }, t);
     const text = lines.map((l) => l.text);
     expect(text).toContain('Source: PostgreSQL 16.4 at reader@db.example.com:5432/shop (read only)');
     expect(text).toContain('Target: new project "Shop" with a relational database (PostgreSQL)');
@@ -281,7 +288,7 @@ describe('postgresPlanLines', () => {
   });
 
   it('does not warn about the certificate when it is verified', () => {
-    const lines = postgresPlanLines({ display: '', targetName: 'Shop', selection, tableTotal: 2, cuts: [], trusted: false });
+    const lines = postgresPlanLines({ display: '', targetName: 'Shop', selection, tableTotal: 2, cuts: [], trusted: false }, t);
     expect(lines.some((l) => /certificate/.test(l.text))).toBe(false);
     expect(lines[1].text).toBe('Source: PostgreSQL (read only)');
   });
@@ -315,7 +322,7 @@ describe('postgresResultLines', () => {
   } as never);
 
   it('lists the tables, what was left out and a summary, and nothing about users or files', () => {
-    const lines = postgresResultLines(progress);
+    const lines = postgresResultLines(progress, t);
     const text = lines.map((l) => l.text).join('\n');
     expect(text).toContain('Tables (2)');
     expect(text).toContain('public.a: source 1,000 · copied 1,000 · here 1,000');
@@ -327,17 +334,17 @@ describe('postgresResultLines', () => {
 
   it('ends with a success line when nothing went wrong', () => {
     const clean = normalizeImportProgressData({ database: { tables: 1, rows: 1, failedTables: [] } } as never);
-    expect(postgresResultLines(clean).at(-1)).toEqual({ level: 'success', text: 'Migration finished: 1 table, 1 row' });
+    expect(postgresResultLines(clean, t).at(-1)).toEqual({ level: 'success', text: 'Migration finished: 1 table, 1 row' });
   });
 
   it('reports a table that failed', () => {
     const failed = normalizeImportProgressData({ database: { tables: 1, rows: 0, failedTables: ['public.c'] } } as never);
-    const lines = postgresResultLines(failed);
+    const lines = postgresResultLines(failed, t);
     expect(lines).toContainEqual({ level: 'error', text: 'Table public.c could not be copied' });
   });
 
   it('leaves the Supabase report unchanged', () => {
-    const text = resultLines(progress).map((l) => l.text).join('\n');
+    const text = resultLines(progress, t).map((l) => l.text).join('\n');
     expect(text).toContain('Users: 0 added');
     expect(text).toContain('Storage: 0 buckets, 0 files');
   });

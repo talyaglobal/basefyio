@@ -1,10 +1,10 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import {
   appendConsoleLines,
-  CERTIFICATE_HINT,
-  connectFailureHint,
   consoleToText,
   formatConsoleTime,
+  isConnectFailure,
   progressEventLines,
   queueStateLine,
   redactSecrets,
@@ -15,6 +15,11 @@ import {
   type ProgressCursor,
 } from '../migration-console';
 import { normalizeImportProgressData } from '../types';
+import migrationConsole from '../../messages/en/migrationConsole.json';
+import migrationScreen from '../../messages/en/migrationScreen.json';
+
+// The English catalogs: the tests read the sentences people see.
+const t = createTranslator({ locale: 'en', messages: { migrationConsole }, namespace: 'migrationConsole' });
 
 // Built at run time from parts so no token-shaped literal sits in the repository.
 const JWT = [btoa('{"alg":"HS256","typ":"JWT"}'), btoa('{"role":"service_role","ref":"abcdefghijklmnopqrst"}'), 'c'.repeat(43)]
@@ -84,7 +89,7 @@ describe('progressEventLines', () => {
       { step: 'database' as const, detail: 'Imported "users" — 12 rows (1/2)', strategy: 'Direct SQL' },
       { step: 'auth' as const, detail: 'Importing auth users...' },
     ]) {
-      const out = progressEventLines(event, cursor);
+      const out = progressEventLines(event, cursor, t);
       cursor = out.cursor;
       texts.push(...out.lines.map((l) => `${l.level}:${l.text}`));
     }
@@ -99,25 +104,25 @@ describe('progressEventLines', () => {
   });
 
   it('reports a failure once, with its reason', () => {
-    const first = progressEventLines({ step: 'failed', detail: '', error: 'Cancelled' }, null);
+    const first = progressEventLines({ step: 'failed', detail: '', error: 'Cancelled' }, null, t);
     expect(first.lines).toEqual([{ level: 'error', text: 'Migration failed: Cancelled' }]);
-    expect(progressEventLines({ step: 'failed', detail: '', error: 'Cancelled' }, first.cursor).lines).toEqual([]);
+    expect(progressEventLines({ step: 'failed', detail: '', error: 'Cancelled' }, first.cursor, t).lines).toEqual([]);
   });
 
   it('words queue states', () => {
-    expect(queueStateLine('waiting')?.text).toMatch(/Queued/);
-    expect(queueStateLine('active')?.text).toMatch(/worker picked up/);
-    expect(queueStateLine('completed')).toBeNull();
+    expect(queueStateLine('waiting', t)?.text).toMatch(/Queued/);
+    expect(queueStateLine('active', t)?.text).toMatch(/worker picked up/);
+    expect(queueStateLine('completed', t)).toBeNull();
   });
 });
 
 describe('validationLines', () => {
   it('says how the tables were listed', () => {
-    expect(validationLines({ tableCount: 3, projectName: 'shop', catalog: 'direct' }, 'x.supabase.co', true)[1].level).toBe('success');
-    const failed = validationLines({ tableCount: 3, projectName: 'shop', catalog: 'api', directError: 'password rejected' }, 'x', true);
+    expect(validationLines({ tableCount: 3, projectName: 'shop', catalog: 'direct' }, 'x.supabase.co', true, t)[1].level).toBe('success');
+    const failed = validationLines({ tableCount: 3, projectName: 'shop', catalog: 'api', directError: 'password rejected' }, 'x', true, t);
     expect(failed[1]).toMatchObject({ level: 'warn' });
     expect(failed[1].text).toContain('password rejected');
-    expect(validationLines({ tableCount: 1, projectName: '' }, 'x', false)[0].text).toBe('Connected to x: 1 table found');
+    expect(validationLines({ tableCount: 1, projectName: '' }, 'x', false, t)[0].text).toBe('Connected to x: 1 table found');
   });
 });
 
@@ -134,7 +139,7 @@ describe('resultLines', () => {
         { table: 'orders', sourceRows: 6, importedRows: 5, destinationRows: 5, rowCountMismatch: true, sourceCountMethod: 'direct', primaryKey: 'missing' },
       ],
     });
-    const lines = resultLines(progress);
+    const lines = resultLines(progress, t);
     const text = lines.map((l) => `${l.level}:${l.text}`);
     expect(text).toContain('info:users: source 10 · copied 10 · here 10 · Direct SQL');
     expect(text).toContain('warn:orders: source 6 · copied 5 · here 5 · no primary key: row counts differ');
@@ -155,49 +160,49 @@ describe('resultLines', () => {
         { kind: 'foreign key', count: 1, reason: 'not copied (by choice)' },
       ],
     });
-    const text = resultLines(progress).map((l) => `${l.level}:${l.text}`);
+    const text = resultLines(progress, t).map((l) => `${l.level}:${l.text}`);
     expect(text).toContain('info:12 indexes not copied (by choice)');
     expect(text).toContain('info:1 foreign key not copied (by choice)');
     expect(text[text.length - 1]).toMatch(/^success:Migration finished:/);
   });
 
   it('ends with a success line for a clean sync', () => {
-    const lines = resultLines(normalizeImportProgressData({}), { sync: true });
+    const lines = resultLines(normalizeImportProgressData({}), t, { sync: true });
     expect(lines[lines.length - 1]).toEqual({ level: 'success', text: 'Sync finished: 0 tables, 0 rows, 0 users, 0 files' });
   });
 });
 
 describe('schemaPlanLines', () => {
   it('gives counts, or skipped with the always-copied note', () => {
-    expect(schemaPlanLines({ indexes: 6, foreignKeys: 2 })).toEqual([
+    expect(schemaPlanLines({ indexes: 6, foreignKeys: 2 }, t)).toEqual([
       { level: 'info', text: 'Indexes: 6; foreign keys between the selected tables: 2' },
     ]);
-    expect(schemaPlanLines({ indexes: null, foreignKeys: 2 })).toEqual([
+    expect(schemaPlanLines({ indexes: null, foreignKeys: 2 }, t)).toEqual([
       { level: 'info', text: 'Foreign keys between the selected tables: 2' },
     ]);
-    expect(schemaPlanLines({ indexes: 'skipped', foreignKeys: 'skipped' })).toEqual([
+    expect(schemaPlanLines({ indexes: 'skipped', foreignKeys: 'skipped' }, t)).toEqual([
       { level: 'info', text: 'Indexes: skipped (by choice); foreign keys: skipped (by choice)' },
       { level: 'info', text: 'Primary keys and unique constraints are always copied.' },
     ]);
-    expect(schemaPlanLines({ indexes: 3, foreignKeys: 'skipped' })[0].text).toBe('Indexes: 3; foreign keys: skipped (by choice)');
+    expect(schemaPlanLines({ indexes: 3, foreignKeys: 'skipped' }, t)[0].text).toBe('Indexes: 3; foreign keys: skipped (by choice)');
   });
 });
 
-describe('connectFailureHint', () => {
+describe('isConnectFailure', () => {
   const FAILED = 'Could not connect to the server. Check the address, that it accepts connections from basefyio, and its certificate.';
 
-  it('gives the same static certificate line for the single connection failure, however it is prefixed', () => {
-    expect(connectFailureHint(FAILED)).toBe(CERTIFICATE_HINT);
-    expect(connectFailureHint(`Validation failed: ${FAILED}`)).toBe(CERTIFICATE_HINT);
-    expect(CERTIFICATE_HINT).toBe(
+  it('knows the single connection failure, however it is prefixed', () => {
+    expect(isConnectFailure(FAILED)).toBe(true);
+    expect(isConnectFailure(`Validation failed: ${FAILED}`)).toBe(true);
+    expect(migrationScreen.source.certificateHint).toBe(
       'If the server uses a private or self-signed certificate, add its CA certificate or tick Trust this certificate.',
     );
   });
 
-  it('gives nothing for any other answer', () => {
-    expect(connectFailureHint('Sign-in failed. Check the user name and password.')).toBe('');
-    expect(connectFailureHint('Could not connect')).toBe('');
-    expect(connectFailureHint('')).toBe('');
-    expect(connectFailureHint(undefined)).toBe('');
+  it('is false for any other answer', () => {
+    expect(isConnectFailure('Sign-in failed. Check the user name and password.')).toBe(false);
+    expect(isConnectFailure('Could not connect')).toBe(false);
+    expect(isConnectFailure('')).toBe(false);
+    expect(isConnectFailure(undefined)).toBe(false);
   });
 });

@@ -59,13 +59,12 @@ export function MigrationTablePicker({
   databaseName: string;
   disabled?: boolean;
   /** What the rows are called (document sources list collections); defaults to tables. */
-  noun?: { one: string; many: string; title: string };
+  noun?: 'collection';
   emptyText?: string;
   rowsNoun?: string;
 }) {
   const t = useTranslations('migration.tablePicker');
-  // The dialog names what it lists; here that picks a whole message, the words themselves are not used.
-  const kind = noun?.one === 'collection' ? 'collection' : 'table';
+  const kind = noun ?? 'table';
   const unit = rowsNoun === 'documents' ? 'documents' : 'rows';
   const [filter, setFilter] = useState('');
   const groups = useMemo(() => groupTablesBySchema(tables, filter), [tables, filter]);
