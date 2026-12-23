@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { getTranslations } from "next-intl/server";
 import { getLocale } from "@basefyio/i18n";
 import { getHeadTranslations } from "@/i18n/head-translations";
+import { AppHandover } from "@/components/i18n/app-handover";
 import { SiteLocaleProvider } from "@/components/i18n/locale-provider";
 import { RestoredLanguage } from "@/components/i18n/restored-language";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -13,7 +14,7 @@ import { ADDRESS_MODE, localizeAbsoluteUrl } from "@/lib/i18n/href";
 import { getSiteLocale } from "@/lib/i18n/server";
 import { RSS_ALTERNATE } from "@/lib/seo/metadata";
 import { ogLocale } from "@/lib/seo/site";
-import { getSiteUrlFromRequest } from "@/lib/site-url";
+import { getAppPortalUrl, getSiteUrlFromRequest } from "@/lib/site-url";
 import "./globals.css";
 
 // The three families of the design system, from packages/ui (no network at build time, no
@@ -155,6 +156,7 @@ export default async function RootLayout({
             docs/ops/i18n-guards.md, "Client components". */}
         <SiteLocaleProvider locale={locale} reload={source === "none"} multilingual={enabled.length > 1}>
           {ADDRESS_MODE === "plain" && enabled.length > 1 ? <RestoredLanguage enabled={enabled} /> : null}
+          {enabled.length > 1 ? <AppHandover appUrl={getAppPortalUrl()} /> : null}
           <ThemeProvider>
             <SiteJsonLd />
             {children}
