@@ -15,6 +15,7 @@ function build() {
       counts.set(k, (counts.get(k) ?? 0) + 1);
       return counts.get(k);
     },
+    ttl: async () => 41,
   };
   const limit = new RefreshLimitInterceptor({ getClient: () => client } as any);
   /** The status of one refresh: 201 is let through and answered. */
@@ -26,7 +27,13 @@ function build() {
       await firstValueFrom(limit.intercept(context, { handle } as any));
       return 201;
     } catch (err: any) {
-      if (err.getStatus() === 429) expect(handle).not.toHaveBeenCalled();
+      if (err.getStatus() === 429) {
+        expect(handle).not.toHaveBeenCalled();
+        // The answer of every rate limit, which the dashboard translates by its code.
+        expect(err.getResponse()).toMatchObject({
+          code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.', details: { retryAfterSeconds: 41 },
+        });
+      }
       return err.getStatus();
     }
   };

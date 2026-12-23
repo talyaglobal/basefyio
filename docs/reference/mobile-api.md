@@ -43,7 +43,7 @@ are passed on as they are.
 repeats the request. Only a refresh answered 400 or 401 ends the session; 429, 5xx and network failures never do.
 Refresh tokens do not rotate (Keycloak's `revokeRefreshToken` is off): the one before still works, so an answer lost on
 the way signs nobody out. Limits of the refresh route, a minute: 30 for one token, 30 refused tokens and 300 refreshes
-for one IP.
+for one IP. The dashboard uses this route too, so its 429 has the dashboard's code, `RATE_LIMITED`.
 
 ## Signing in
 

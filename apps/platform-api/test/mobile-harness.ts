@@ -7,7 +7,7 @@ import 'reflect-metadata';
 import { generateKeyPairSync } from 'crypto';
 import { createServer, Server } from 'http';
 import type { AddressInfo } from 'net';
-import { INestApplication, Provider, Type, ValidationPipe } from '@nestjs/common';
+import { INestApplication, Provider, Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { PassportModule } from '@nestjs/passport';
@@ -16,6 +16,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import * as jwt from 'jsonwebtoken';
 import { AllExceptionsFilter } from '../src/common/filters/all-exceptions.filter';
 import { ProxyThrottlerGuard } from '../src/common/guards/proxy-throttler.guard';
+import { CodedValidationPipe } from '../src/common/pipes/coded-validation.pipe';
 import { RedisThrottlerStorage } from '../src/common/throttling/redis-throttler-storage';
 import { JwtStrategy } from '../src/modules/auth/strategies/jwt.strategy';
 import { MobileSettings } from '../src/modules/mobile/mobile-settings.service';
@@ -85,7 +86,7 @@ export async function mobileApp(opts: {
   const app = moduleRef.createNestApplication();
   (app as any).set('trust proxy', 1);
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(new CodedValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new AllExceptionsFilter());
   await app.init();
   return {

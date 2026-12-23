@@ -1,4 +1,5 @@
 import { Catch } from '@nestjs/common';
+import { RATE_LIMITED } from '../../common/errors/auth-errors';
 import { AllExceptionsFilter, ErrorBody } from '../../common/filters/all-exceptions.filter';
 
 const DEFAULT_CODES: Record<number, string> = {
@@ -21,11 +22,13 @@ const DEFAULT_CODES: Record<number, string> = {
 export class MobileExceptionFilter extends AllExceptionsFilter {
   protected body(body: ErrorBody): ErrorBody {
     const list = Array.isArray(body.message);
+    // The dashboard's rate-limit code is not in the mobile contract: installed apps keep the one they know.
+    const code = body.code === RATE_LIMITED ? DEFAULT_CODES[429] : body.code;
     return {
       ...body,
       message: list ? (body.message as string[]).join('; ') : body.message,
       code:
-        body.code ??
+        code ??
         (list ? 'validation_failed' : (DEFAULT_CODES[body.statusCode] ?? (body.statusCode >= 500 ? 'internal_error' : 'request_failed'))),
     };
   }

@@ -1,6 +1,7 @@
-import { CallHandler, ExecutionContext, HttpException, HttpStatus, Injectable, NestInterceptor } from '@nestjs/common';
+import { CallHandler, ExecutionContext, HttpStatus, Injectable, NestInterceptor } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
+import { rateLimited, windowLeft } from '../../common/errors/auth-errors';
 import { COUNT_HIT, RedisService } from '../redis/redis.service';
 
 export const REFRESH_WINDOW_S = 60;
@@ -36,22 +37,24 @@ export class RefreshLimitInterceptor implements NestInterceptor {
 
   private async check(ip: string, refusedKey: string, token: unknown): Promise<void> {
     const refused = Number((await this.redis.getClient().get(refusedKey)) ?? 0);
-    if (refused >= REFRESH_REFUSED_PER_IP) throw tooMany();
-    if ((await this.hit(`rl:auth-refresh:ip:${ip}`)) > REFRESH_PER_IP) throw tooMany();
+    if (refused >= REFRESH_REFUSED_PER_IP) await this.refuse(refusedKey);
+    await this.limit(`rl:auth-refresh:ip:${ip}`, REFRESH_PER_IP);
     if (typeof token !== 'string' || !token) return;
     // Hashed: a token must not be readable in Redis.
     const hash = createHash('sha256').update(token).digest('hex');
-    if ((await this.hit(`rl:auth-refresh:token:${hash}`)) > REFRESH_PER_TOKEN) throw tooMany();
+    await this.limit(`rl:auth-refresh:token:${hash}`, REFRESH_PER_TOKEN);
+  }
+
+  private async limit(key: string, max: number): Promise<void> {
+    if ((await this.hit(key)) > max) await this.refuse(key);
+  }
+
+  /** The 429 of every rate limit (RateLimitGuard), with what is left of this counter's window. */
+  private async refuse(key: string): Promise<never> {
+    throw rateLimited('Too many requests. Please try again later.', await windowLeft(this.redis.getClient(), key));
   }
 
   private async hit(key: string): Promise<number> {
     return Number(await this.redis.getClient().eval(COUNT_HIT, 1, key, String(REFRESH_WINDOW_S)));
   }
-}
-
-function tooMany(): HttpException {
-  return new HttpException(
-    { statusCode: HttpStatus.TOO_MANY_REQUESTS, message: 'Too many requests. Please try again later.', error: 'Too Many Requests' },
-    HttpStatus.TOO_MANY_REQUESTS,
-  );
 }
