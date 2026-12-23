@@ -1,0 +1,121 @@
+{
+  "meta": {
+    "notFound": "Not found"
+  },
+  "breadcrumbs": {
+    "home": "Home",
+    "learn": "Learn"
+  },
+  "hubIntro": {
+    "title": "What you will find here"
+  },
+  "faq": "Frequently asked questions",
+  "sources": "Sources",
+  "stack": "Database, auth, storage and a REST API, in one project.",
+  "blog": {
+    "meta": {
+      "title": "Backend Guides, Tutorials & Engineering Notes",
+      "description": "Guides, tutorials, and engineering notes on building backends with basefyio — database, auth, storage, REST APIs, SDK, and CLI.",
+      "name": "basefyio Blog"
+    },
+    "title": "Blog",
+    "intro": {
+      "topics": "The blog holds tutorials and engineering notes from the basefyio team: REST APIs, row-level security, multi-tenancy, self-hosting and release notes.",
+      "posts": "Each post shows its author and date, and starts with the point it makes.",
+      "order": "Newest posts come first."
+    },
+    "empty": "No posts yet.",
+    "latest": "Latest · ",
+    "readingTime": "{minutes} min read",
+    "tags": "Tags: {tags}",
+    "keepReading": "Keep reading",
+    "back": "Back to the blog"
+  },
+  "changelog": {
+    "meta": {
+      "title": "Changelog",
+      "description": "Every basefyio release with its notes: what is new, what is fixed and what to know before you update.",
+      "releaseNotFound": "Release not found",
+      "releaseDescription": "{title}, a basefyio release."
+    },
+    "lead": "Every release, newest first. Each one says what changed and whether you need to do anything.",
+    "unavailable": "The release list could not be read just now. Try again in a minute.",
+    "kind": {
+      "feature": "New feature",
+      "bugfix": "Bug fix",
+      "improvement": "Improvement",
+      "breaking": "Breaking change"
+    },
+    "otherReleases": "Other releases",
+    "older": "Older: {title}",
+    "newer": "Newer: {title}",
+    "all": "All releases"
+  },
+  "compare": {
+    "breadcrumb": "vs. {competitor}",
+    "written": "Written by the basefyio team. Last updated: <time>{date}</time>",
+    "verdict": "Summary verdict",
+    "different": "How basefyio is different",
+    "comparison": "Feature comparison",
+    "caption": "basefyio and {competitor}, feature by feature",
+    "sourcePages": "The competitor pages listed under Sources",
+    "sourceDocs": "The competitor's public documentation, linked in the table",
+    "feature": "Feature",
+    "chooseCompetitor": "When to choose {competitor}",
+    "chooseBasefyio": "When to choose basefyio",
+    "sourcesNote": "Competitor details come from their public documentation and can change. Check their pages for the current state. See also <guide>the best backend for startups guide</guide> and <home>what basefyio is</home>.",
+    "more": "More comparisons",
+    "versus": "basefyio vs. {competitor}",
+    "trademark": "{competitor} and its logo are trademarks of their respective owners. basefyio is not affiliated with or endorsed by {competitor}.",
+    "nextTitle": "Try basefyio for your next project"
+  },
+  "guide": {
+    "written": "Last updated: <time>{date}</time>. Written by the basefyio team.",
+    "sourcePages": "The pages listed under Sources",
+    "sourceDocs": "basefyio docs",
+    "sourcesNote": "Details about other products come from their public documentation and can change.",
+    "related": "Related",
+    "all": "All guides",
+    "nextTitle": "Try basefyio on the free plan",
+    "nextText": "Create a project and get a database, auth, storage and a REST API."
+  },
+  "integration": {
+    "install": "Install",
+    "others": "Other integrations",
+    "nextTitle": "Build your {name} backend on basefyio"
+  },
+  "term": {
+    "meta": {
+      "title": "What is {term}?"
+    },
+    "written": "Written by the basefyio team. Last updated: <time>{date}</time>.",
+    "summary": "In short",
+    "related": "Related terms",
+    "numbers": "basefyio in numbers",
+    "pricing": "See <link>pricing and limits</link>.",
+    "inBasefyio": "{term} in basefyio",
+    "nextTitle": "See it in practice",
+    "nextText": "basefyio gives you a database, auth, storage and a REST API in one project."
+  },
+  "useCase": {
+    "more": "More use cases",
+    "nextTitle": "Start building",
+    "nextText": "A complete backend for your {kind}: database, auth, storage and a REST API in one project."
+  },
+  "useCases": {
+    "meta": {
+      "title": "Use Cases",
+      "description": "See what teams build on basefyio — SaaS platforms, mobile app backends, internal tools, and more. Database, auth, storage, and a REST API for every kind of product.",
+      "name": "basefyio Use Cases"
+    },
+    "windowTitle": "Table editor · sample project",
+    "shotAlt": "The table editor of a sample project in the dashboard",
+    "intro": {
+      "scope": "These pages describe what teams build on basefyio, grouped by type of application, and which features each one relies on.",
+      "blocks": "Every project gets its own SQL database, authentication realm, file storage and REST API, so the same building blocks cover most use cases.",
+      "start": "Start with the use case closest to your product, then follow its links to the docs."
+    },
+    "usesLabel": "Uses",
+    "uses": "Uses:"
+  }
+}

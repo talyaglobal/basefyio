@@ -3,6 +3,7 @@
  * import and one entry here; its keys are typed from then on (types.d.ts). Server only: importing
  * this file from a client component would ship every catalog to the browser.
  */
+import content from "../../messages/en/content.json";
 import docs from "../../messages/en/docs.json";
 import enterprise from "../../messages/en/enterprise.json";
 import errors from "../../messages/en/errors.json";
@@ -14,4 +15,4 @@ import pricing from "../../messages/en/pricing.json";
 import shell from "../../messages/en/shell.json";
 import ui from "../../messages/en/ui.json";
 
-export const ENGLISH = { docs, enterprise, errors, home, language, llms, meta, pricing, shell, ui };
+export const ENGLISH = { content, docs, enterprise, errors, home, language, llms, meta, pricing, shell, ui };

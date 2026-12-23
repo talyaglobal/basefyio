@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -23,7 +24,10 @@ export function generateStaticParams() {
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
   const post = getPostBySlug(params.slug);
-  if (!post) return { title: "Not found", robots: { index: false } };
+  if (!post) {
+    const t = await getTranslations("content.meta");
+    return { title: t("notFound"), robots: { index: false } };
+  }
 
   return buildMetadata({
     path: `/blog/${post.slug}`,
@@ -51,6 +55,11 @@ export default async function BlogPostPage(props: Params) {
   const post = getPostBySlug(params.slug);
   if (!post) notFound();
   const body = await bodyLanguage(`/blog/${post.slug}`);
+  const [t, crumbs, pages] = await Promise.all([
+    getTranslations("content.blog"),
+    getTranslations("content.breadcrumbs"),
+    getTranslations("shell.nav.items"),
+  ]);
 
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/blog/${post.slug}`;
@@ -76,8 +85,8 @@ export default async function BlogPostPage(props: Params) {
       <Container as="article" {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Blog", url: `${base}/blog` },
+            { name: crumbs("home"), url: `${base}/` },
+            { name: pages("blog.label"), url: `${base}/blog` },
             { name: post.title, url },
           ]}
         />
@@ -89,13 +98,13 @@ export default async function BlogPostPage(props: Params) {
             <>
               <time dateTime={post.date}>{formatDate(post.date)}</time>
               <span aria-hidden="true"> · </span>
-              {post.readingTime} min read
+              {t("readingTime", { minutes: post.readingTime })}
               <span aria-hidden="true"> · </span>
               {post.author}
               {post.tags.length > 0 ? (
                 <>
                   <span aria-hidden="true"> · </span>
-                  Tags: {post.tags.join(", ")}
+                  {t("tags", { tags: post.tags.join(", ") })}
                 </>
               ) : null}
             </>
@@ -107,7 +116,7 @@ export default async function BlogPostPage(props: Params) {
         </Prose>
 
         {related.length > 0 && (
-          <Block title="Keep reading">
+          <Block title={t("keepReading")}>
             <IndexList
               headingLevel={3}
               items={related.map((r) => ({ href: `/blog/${r.slug}`, title: r.title, description: r.description }))}
@@ -116,7 +125,7 @@ export default async function BlogPostPage(props: Params) {
         )}
 
         <div className="mt-10 border-t border-border pt-6">
-          <Link href="/blog">Back to the blog</Link>
+          <Link href="/blog">{t("back")}</Link>
         </div>
       </Container>
     </SiteShell>

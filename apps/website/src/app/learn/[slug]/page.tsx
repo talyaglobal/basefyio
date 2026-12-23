@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -38,11 +39,16 @@ export function generateStaticParams() {
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
   const t = getTerm(params.slug);
-  if (!t) return { title: "Not found", robots: { index: false } };
+  if (!t) {
+    const meta = await getTranslations("content.meta");
+    return { title: meta("notFound"), robots: { index: false } };
+  }
+
+  const text = await getTranslations("content.term.meta");
 
   return buildMetadata({
     path: `/learn/${t.slug}`,
-    title: `What is ${t.term}${t.aka ? ` (${t.aka})` : ""}?`,
+    title: text("title", { term: `${t.term}${t.aka ? ` (${t.aka})` : ""}` }),
     description: t.definition,
     keywords: [t.term, ...(t.aka ? [t.aka] : []), "definition", "meaning"],
   });
@@ -61,13 +67,18 @@ export default async function TermPage(props: Params) {
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   const body = await bodyLanguage(`/learn/${t.slug}`);
+  const [text, crumbs, pages] = await Promise.all([
+    getTranslations("content.term"),
+    getTranslations("content.breadcrumbs"),
+    getTranslations("shell.nav.items"),
+  ]);
 
   return (
     <SiteShell>
       <JsonLd
         data={techArticleSchema({
           url,
-          headline: `What is ${t.term}?`,
+          headline: text("meta.title", { term: t.term }),
           description: t.definition,
           datePublished: GEO_PASS_UPDATED,
           dateModified: GEO_PASS_UPDATED,
@@ -87,22 +98,20 @@ export default async function TermPage(props: Params) {
       <Container as="article" {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Learn", url: `${base}/learn` },
+            { name: crumbs("home"), url: `${base}/` },
+            { name: crumbs("learn"), url: `${base}/learn` },
             { name: t.term, url },
           ]}
         />
 
         <PageHeader
           title={t.aka ? `${t.term} (${t.aka})` : t.term}
-          meta={
-            <>
-              Written by the basefyio team. Last updated:{" "}
-              <time dateTime={GEO_PASS_UPDATED}>{formatLongDate(GEO_PASS_UPDATED)}</time>.
-            </>
-          }
+          meta={text.rich("written", {
+            date: formatLongDate(GEO_PASS_UPDATED),
+            time: (words) => <time dateTime={GEO_PASS_UPDATED}>{words}</time>,
+          })}
         >
-          <Callout label="In short" className="mt-6 max-w-[45rem]">
+          <Callout label={text("summary")} className="mt-6 max-w-[45rem]">
             <p className="text-prose-lg">{summaryOf(t.definition, t.body)}</p>
           </Callout>
         </PageHeader>
@@ -116,28 +125,28 @@ export default async function TermPage(props: Params) {
         </Measure>
 
         {related.length > 0 && (
-          <Block title="Related terms">
+          <Block title={text("related")}>
             <LinkRow items={related.map((r) => ({ href: `/learn/${r.slug}`, label: r.term }))} />
           </Block>
         )}
 
-        <Block title="basefyio in numbers">
+        <Block title={text("numbers")}>
           <p className="max-w-[45rem] text-prose text-muted-foreground">
-            {PLAN_FACT_LINE} See <Link href="/docs/pricing-and-limits">pricing and limits</Link>.
+            {PLAN_FACT_LINE} {text.rich("pricing", { link: (words) => <Link href="/docs/pricing-and-limits">{words}</Link> })}
           </p>
         </Block>
 
         {t.seeAlso && t.seeAlso.length > 0 && (
-          <Block title={`${t.term} in basefyio`}>
+          <Block title={text("inBasefyio", { term: t.term })}>
             <LinkRow items={t.seeAlso.map((link) => ({ href: link.href, label: link.label }))} />
           </Block>
         )}
 
         <NextStep
-          title="See it in practice"
-          text="basefyio gives you a database, auth, storage and a REST API in one project."
+          title={text("nextTitle")}
+          text={text("nextText")}
           href={signupUrl}
-          label="Start a project"
+          label={pages("start.label")}
         />
       </Container>
     </SiteShell>

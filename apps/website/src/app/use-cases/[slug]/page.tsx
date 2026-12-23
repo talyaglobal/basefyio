@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -22,7 +23,10 @@ export function generateStaticParams() {
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
   const u = getUseCase(params.slug);
-  if (!u) return { title: "Not found", robots: { index: false } };
+  if (!u) {
+    const meta = await getTranslations("content.meta");
+    return { title: meta("notFound"), robots: { index: false } };
+  }
 
   return buildMetadata({
     path: `/use-cases/${u.slug}`,
@@ -42,6 +46,12 @@ export default async function UseCasePage(props: Params) {
   const signupUrl = getAppSignupUrl();
 
   const body = await bodyLanguage(`/use-cases/${u.slug}`);
+  const [t, shared, crumbs, pages] = await Promise.all([
+    getTranslations("content.useCase"),
+    getTranslations("content"),
+    getTranslations("content.breadcrumbs"),
+    getTranslations("shell.nav.items"),
+  ]);
 
   return (
     <SiteShell>
@@ -50,8 +60,8 @@ export default async function UseCasePage(props: Params) {
       <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Use cases", url: `${base}/use-cases` },
+            { name: crumbs("home"), url: `${base}/` },
+            { name: pages("useCases.label"), url: `${base}/use-cases` },
             { name: u.label, url },
           ]}
         />
@@ -66,21 +76,21 @@ export default async function UseCasePage(props: Params) {
           </Measure>
         </Block>
 
-        <Block title="Frequently asked questions">
+        <Block title={shared("faq")}>
           <FaqList faqs={u.faqs} />
         </Block>
 
-        <Block title="More use cases">
+        <Block title={t("more")}>
           <LinkRow
             items={USE_CASES.filter((o) => o.slug !== u.slug).map((o) => ({ href: `/use-cases/${o.slug}`, label: o.label }))}
           />
         </Block>
 
         <NextStep
-          title="Start building"
-          text={`A complete backend for your ${u.label.toLowerCase()}: database, auth, storage and a REST API in one project.`}
+          title={t("nextTitle")}
+          text={t("nextText", { kind: u.label.toLowerCase() })}
           href={signupUrl}
-          label="Start a project"
+          label={pages("start.label")}
         />
       </Container>
     </SiteShell>
