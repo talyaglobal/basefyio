@@ -1,5 +1,5 @@
 import { OAuthPrompt, parseOAuthPrompt } from './oauth-return.util';
-import { classifyKeycloakUserError } from './project-signup-validation';
+import { classifyKeycloakUserError, setRealmPassword } from './project-signup-validation';
 import {
   BadRequestException,
   ConflictException,
@@ -138,6 +138,9 @@ const ENROLL_CHALLENGE_TTL_SECONDS = 300;
  * native SDK change-email routes.
  */
 export { MFA_STEP_UP_FOR_CREDENTIAL_CHANGE_ENV };
+
+/** The realm's password policy refused it. */
+const weakPassword = (message: string) => new GoTrueError(422, 'weak_password', message, { reasons: ['policy'] });
 
 const SUPPORTED_PROVIDERS = ['google', 'microsoft', 'apple', 'github', 'gitlab', 'linkedin', 'facebook', 'twitter'];
 
@@ -452,7 +455,7 @@ export class SupabaseAuthCompatService {
       if (typeof body.password !== 'string' || body.password.length < cfg.minPasswordLength) {
         throw new GoTrueError(422, 'weak_password', `Password should be at least ${cfg.minPasswordLength} characters.`, { reasons: ['length'] });
       }
-      await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+      await setRealmPassword(this.keycloak, realm, userId, body.password, weakPassword);
       // The session that changed the password stays; every other one ends.
       await this.sdkAuth.endSessionsAfterCredentialChange(realm, userId, claims ? sessionIdOf(claims) : null);
     }
@@ -949,8 +952,14 @@ export class SupabaseAuthCompatService {
         await this.sdkAuth.endSessionsAfterCredentialChange(realm, link.userId);
         return;
       }
-      case 'recovery':
+      case 'recovery': {
+        // Opening the mail proves the address, as a sign-in link does; a password set before that was never proven.
+        const rep = await this.keycloak.getRealmUserRepresentation(realm, link.userId);
+        if (!rep?.id || rep.emailVerified || rep.email?.toLowerCase() !== link.email.toLowerCase()) return;
+        await this.sdkAuth.dropUnprovenPassword(realm, link.userId);
+        await this.keycloak.setEmailVerified(realm, link.userId);
         return;
+      }
     }
   }
 
@@ -1249,7 +1258,7 @@ export class SupabaseAuthCompatService {
     if (Object.keys(update).length) await this.keycloak.updateRealmUser(realm, userId, update);
 
     if (body.password) {
-      await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+      await setRealmPassword(this.keycloak, realm, userId, body.password, weakPassword);
       // #585: a password set by the service key ends every session the user had; the caller is
       // not one of them, so none is kept.
       await this.sdkAuth.endSessionsAfterCredentialChange(realm, userId);

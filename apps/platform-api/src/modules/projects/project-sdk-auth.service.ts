@@ -30,7 +30,7 @@ import { ImportedPasswordService } from './imported-password.service';
 import { decodeJwtPayload } from './gotrue-shapes';
 import { MauTracker } from '../billing/mau-tracker.service';
 import { emitAuthUserEvent, subjectOf } from '../../common/events/function-event-hooks';
-import { classifyKeycloakUserError, validateSignupInput } from './project-signup-validation';
+import { classifyKeycloakUserError, setRealmPassword, validateSignupInput } from './project-signup-validation';
 import {
   DEFAULT_PROVIDER_PROMPT,
   OAuthPrompt,
@@ -734,7 +734,7 @@ export class ProjectSdkAuthService {
     userId: string,
     email: string,
   ): Promise<void> {
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('verify_email', project.id);
     const tokenData = JSON.stringify({
       userId,
       realmName: project.keycloakRealm,
@@ -857,7 +857,7 @@ export class ProjectSdkAuthService {
       return { message: 'If an account exists, a reset code has been sent' };
     }
 
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('reset_password', projectId);
     const tokenData = JSON.stringify({
       userId: user.id,
       realmName: project.keycloakRealm,
@@ -881,8 +881,16 @@ export class ProjectSdkAuthService {
 
     const { key, data } = await this.takeCode('reset_password', projectId, otp, email, 'Invalid or expired reset code', clientIp);
     const { userId, realmName } = data;
-    await this.keycloak.resetRealmUserPassword(realmName, userId, newPassword);
+    // Refused by the realm's password policy: the code stays valid for another try.
+    await setRealmPassword(this.keycloak, realmName, userId, newPassword, (message) => new BadRequestException({ message, code: 'weak_password' }));
     await this.redis.del(key);
+    // The code reached the mailbox, so the address is proven, and the password set before is replaced.
+    const user = await this.keycloak.getRealmUserById(realmName, userId).catch(() => null);
+    if (user?.email && !user.emailVerified && data.emailHash === this.emailHash(user.email)) {
+      await this.keycloak
+        .setEmailVerified(realmName, userId)
+        .catch((err: any) => this.logger.warn(`Address of ${userId} not confirmed after a password reset: ${err?.message ?? err}`));
+    }
     // The reset is done without a session: every session of the account ends.
     await this.endSessionsAfterCredentialChange(realmName, userId);
 
@@ -901,7 +909,7 @@ export class ProjectSdkAuthService {
 
     // The code is for typing into the app; the link carries a long random token instead
     // (#564), and no API key (#566): the token names the project on the server side.
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('magic_link', projectId);
     const linkToken = randomBytes(32).toString('base64url');
     const linkHash = this.sha256(linkToken);
     const ttl = ProjectSdkAuthService.MAGIC_LINK_TTL_SECONDS;
@@ -1323,7 +1331,7 @@ export class ProjectSdkAuthService {
     const project = await this.getProject(projectId);
     const currentUser = await this.getUserFromToken(project, accessToken);
 
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('reauth', projectId);
     const tokenData = JSON.stringify({ userId: currentUser.id, realmName: project.keycloakRealm, projectId });
     await this.redis.set(`reauth:${projectId}:${otp}`, tokenData, 600);
 
@@ -1368,7 +1376,7 @@ export class ProjectSdkAuthService {
     const existing = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     if (existing) throw new ConflictException('User already exists in this project');
 
-    const otp = this.generateOtp();
+    const otp = await this.freshCode('invite_user', projectId);
     const tokenData = JSON.stringify({ email, realmName: project.keycloakRealm, projectId });
     await this.redis.set(`invite_user:${projectId}:${otp}`, tokenData, 86400 * 7);
 
@@ -2407,6 +2415,16 @@ export class ProjectSdkAuthService {
     const esc = (v: string) =>
       v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(k, html ? esc(v) : v), template);
+  }
+
+  /**
+   * A six-digit code nobody else on the project holds right now: codes are stored under the code itself,
+   * so the same one drawn twice would take it from the first user.
+   */
+  private async freshCode(kind: string, projectId: string): Promise<string> {
+    let otp = this.generateOtp();
+    for (let i = 0; i < 5 && (await this.redis.get(`${kind}:${projectId}:${otp}`)); i++) otp = this.generateOtp();
+    return otp;
   }
 
   private generateOtp(): string {

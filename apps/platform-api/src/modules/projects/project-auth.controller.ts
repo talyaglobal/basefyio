@@ -41,7 +41,7 @@ import {
   ProjectActivityService,
 } from './project-activity.service';
 import { assertPolicyBody } from './project-auth-limits';
-import { classifyKeycloakUserError } from './project-signup-validation';
+import { classifyKeycloakUserError, setRealmPassword } from './project-signup-validation';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 import { isSwitchedOff, SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV } from './project-sdk-auth.service';
 import { RedisService } from '../redis/redis.service';
@@ -225,7 +225,7 @@ export class ProjectAuthController {
    * Best effort once the password is set: a failure is logged, never reported as a failed reset.
    */
   private async setPasswordAndEndSessions(realm: string, userId: string, password: string): Promise<void> {
-    await this.keycloak.resetRealmUserPassword(realm, userId, password);
+    await setRealmPassword(this.keycloak, realm, userId, password, (message) => new BadRequestException({ message, code: 'weak_password' }));
     if (isSwitchedOff(this.configService?.get?.<string>(SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV))) return;
     // Tokens issued up to the start of this second, as the user's own reset does.
     const cutoff = Math.floor(Date.now() / 1000) * 1000 - 1;

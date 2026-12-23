@@ -17,6 +17,7 @@ function build() {
       return store.get(k)!;
     }),
     expire: jest.fn(async () => undefined),
+    get: jest.fn(async () => null),
     set: jest.fn(async () => undefined),
   };
   const keycloak = {
