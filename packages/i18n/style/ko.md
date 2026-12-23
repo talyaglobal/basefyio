@@ -73,3 +73,21 @@ Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enter
 - module names in dashboard menus and pictures (Auth, Storage, Realtime, Flows, Functions) stay English; ordinary menu entries are translated
 - figures: next to code-printed figures (same sentence, list, table or form) type grouped digits (1,000,000); 만/억 only in free-standing prose
 - "breaking change" → 비호환 변경; price "starting at" → 월 … 부터
+- sign out, sign out of all devices → 로그아웃, 모든 기기에서 로그아웃
+- password reset, reset link → 비밀번호 재설정, 재설정 링크
+- verification code, verify (an e-mail) → 인증 코드, 이메일 인증
+- two-factor authentication, authenticator app → 2단계 인증, 인증 앱
+- invitation, invite, accept, decline → 초대, 초대하다, 수락, 거절
+- human check, captcha → 사람 확인, 캡차
+- unsubscribe, subscribe, product news → 수신 거부, 구독, 제품 소식
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → 이용약관, 개인정보 처리방침, KVKK 고지
+- e-mail greeting → “{name}님, 안녕하세요.” (no name: “안녕하세요.”); a person's name takes 님, team and project names never do
+- support, contact support → 지원팀, 지원팀에 문의하세요
+- deactivate, activate (a project) → 비활성화, 활성화
+- trash, delete permanently → 휴지통, 영구 삭제
+- frozen (organization), grace period → 동결, 유예 기간
+- payment, payment method, pay → 결제, 결제 수단, 결제하다
+- monthly active users, database size, function calls → 월간 활성 사용자, 데이터베이스 크기, 함수 호출
+- incident state → 조사 중, 원인 확인, 모니터링 중, 해결됨, 점검
+- feedback status → 열림, 진행 중, 답변 대기, 완료, 종료
+- application reference (code) → 접수 번호
