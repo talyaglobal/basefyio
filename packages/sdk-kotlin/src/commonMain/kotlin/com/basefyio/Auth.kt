@@ -121,10 +121,12 @@ public class AuthClient internal constructor(
         }
     }
 
-    /** Use an access token obtained elsewhere. No expiry is known, so it is never refreshed. */
+    /**
+     * Use an access token obtained elsewhere. No expiry is known, so it is never refreshed. It replaces the current
+     * session, whose refresh token belongs to another sign-in.
+     */
     public fun setAccessToken(token: String) {
-        state.value = state.value?.copy(accessToken = token)
-            ?: Session(accessToken = token, refreshToken = "", expiresAt = null, userId = null)
+        state.value = Session(accessToken = token, refreshToken = "", expiresAt = null, userId = null)
     }
 
     /** The token to send with the next request, refreshing it first when it is about to expire. */

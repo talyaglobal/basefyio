@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "com.basefyio"
-version = "0.1.0"
+version = "0.1.1"
 
 val ktorVersion = "3.6.3"
 val serializationVersion = "1.13.0"

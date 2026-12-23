@@ -406,6 +406,23 @@ jobs:
       - name: Tests
         run: pytest -q
 
+  test-sdk-go:
+    name: Go SDK — format, vet, tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: packages/sdk-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - name: Format check
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+
   test-sdk-dart:
     name: Dart SDK — format, analyze, tests
     runs-on: ubuntu-24.04

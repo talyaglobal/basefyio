@@ -38,7 +38,8 @@ class AuthClient {
   final bool autoRefresh;
   final DateTime Function() _now;
   Session? _session;
-  bool _refreshing = false;
+  Future<Tokens>? _refreshCall;
+  String? _refreshCallToken;
 
   Session? get session => _session;
 
@@ -73,11 +74,24 @@ class AuthClient {
 
   /// Exchange the refresh token for new tokens. A refusal of the token (400 or 401) ends the
   /// session; any other failure (no connection, 429, 5xx) keeps it so the caller can retry.
+  /// Calls made while a refresh is under way share it.
   Future<Tokens> refresh() async {
     final s = _session;
     if (s == null || s.refreshToken.isEmpty)
       throw BasefyioException('No refresh token available');
-    _refreshing = true;
+    final running = _refreshCall;
+    if (running != null && _refreshCallToken == s.refreshToken) return running;
+    final call = _refresh(s);
+    _refreshCall = call;
+    _refreshCallToken = s.refreshToken;
+    try {
+      return await call;
+    } finally {
+      if (identical(_refreshCall, call)) _refreshCall = null;
+    }
+  }
+
+  Future<Tokens> _refresh(Session s) async {
     try {
       final data = await _http.json('POST', '/rest/v1/auth/refresh',
           json: {'refreshToken': s.refreshToken}, auth: false);
@@ -94,19 +108,13 @@ class AuthClient {
         _session = null;
       }
       rethrow;
-    } finally {
-      _refreshing = false;
     }
   }
 
   /// Use an access token obtained elsewhere. No expiry is known, so it is never refreshed.
+  /// It replaces the current session, whose refresh token belongs to another sign-in.
   void setAccessToken(String token) {
-    final s = _session;
-    if (s == null) {
-      _session = Session(accessToken: token, refreshToken: '', expiresAt: null);
-    } else {
-      s.accessToken = token;
-    }
+    _session = Session(accessToken: token, refreshToken: '', expiresAt: null);
   }
 
   /// The token to send with the next request, refreshing it first when it is about to expire.
@@ -114,7 +122,6 @@ class AuthClient {
     final s = _session;
     if (s != null &&
         autoRefresh &&
-        !_refreshing &&
         s.refreshToken.isNotEmpty &&
         s.expiresAt != null &&
         !_now().isBefore(s.expiresAt!.subtract(const Duration(seconds: 30)))) {

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.random.Random
 
 /**
  * Buckets of one project. What a key may do depends on its authority: with the anon key alone only download is open;
@@ -47,8 +48,9 @@ public class BucketApi internal constructor(
      * size limit.
      */
     public suspend fun upload(path: String, data: ByteArray, contentType: String = "application/octet-stream"): JsonObject {
-        val filename = path.split("/").last().ifEmpty { "file" }.replace("\"", "")
-        val boundary = "basefyio-boundary-6f4a1c"
+        val filename = path.split("/").last().ifEmpty { "file" }.filterNot { it in "\"\r\n" }
+        // Different for every upload, so the file's own bytes cannot contain it.
+        val boundary = "basefyio-" + Random.nextBytes(16).joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
         val head = "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"$filename\"\r\n" +
             "Content-Type: $contentType\r\n\r\n"
         val body = head.encodeToByteArray() + data + "\r\n--$boundary--\r\n".encodeToByteArray()

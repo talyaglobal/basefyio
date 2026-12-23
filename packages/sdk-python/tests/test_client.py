@@ -102,4 +102,4 @@ def test_transport_error_becomes_error_response(client, recorder):
 
 
 def test_version_is_exposed():
-    assert basefyio.__version__ == "0.1.0"
+    assert basefyio.__version__ == "0.1.1"

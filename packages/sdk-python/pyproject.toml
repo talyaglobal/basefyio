@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "basefyio"
-version = "0.1.0"
+version = "0.1.1"
 description = "basefyio Python client: database queries, authentication and file storage over the platform HTTP API"
 readme = "README.md"
 license = { file = "LICENSE" }

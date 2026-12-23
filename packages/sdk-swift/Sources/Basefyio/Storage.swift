@@ -61,9 +61,10 @@ public final class BucketAPI: @unchecked Sendable {
     public func upload(path: String, data: Data, contentType: String = "application/octet-stream") async throws -> JSON {
         var filename = path.split(separator: "/").last.map(String.init) ?? "file"
         if filename.isEmpty { filename = "file" }
-        let boundary = "basefyio-boundary-6f4a1c"
+        filename.removeAll { "\"\r\n".contains($0) || $0 == "\r\n" }
+        let boundary = "basefyio-\(UUID().uuidString)" // different for every upload, so the file cannot contain it
         var body = Data()
-        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(filename.replacingOccurrences(of: "\"", with: ""))\"\r\nContent-Type: \(contentType)\r\n\r\n".utf8))
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(filename)\"\r\nContent-Type: \(contentType)\r\n\r\n".utf8))
         body.append(data)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
         return try object(await http.json("POST", "\(base)/objects", query: [("path", path)],

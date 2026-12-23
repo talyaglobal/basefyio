@@ -960,6 +960,7 @@ export class PublicApiService {
     );
   }
 
+  /** An update in basefyio's own dialect; a `select` in `query` shapes the returned rows, as in {@link insert}. */
   async update(
     projectId: string,
     table: string,
@@ -970,6 +971,7 @@ export class PublicApiService {
   ) {
     this.validateTableName(table);
     const parsed = this.parse(query, false);
+    const projected = returnRepresentation && query.select !== undefined;
 
     return this.withRls(projectId, ctx, async (client) => {
       const setCols = Object.keys(body);
@@ -998,13 +1000,20 @@ export class PublicApiService {
         const setValues = setCols.map((k) => bindValue(types, k, body[k]));
 
         const sql = `UPDATE ${qualifiedRelation(ctx.schema, table)} AS ${alias} SET ${setClause} WHERE ${where} RETURNING *`;
+        if (projected) {
+          const w = await this.runCompatWrite(client, schema, table, parsed, sql, [...params, ...setValues], {
+            prefer: { return: 'representation', raw: new Map() },
+            wantsObject: false,
+          });
+          return { __raw: w.raw, __rows: w.out, __count: w.count };
+        }
         const result = await client.query(sql, [...params, ...setValues]);
-        return { __rows: result.rows, __count: result.rowCount };
+        return { __raw: result.rows, __rows: result.rows, __count: result.rowCount };
       };
 
       return this.withSchemaRetry(projectId, run);
     }).then((r: any) => {
-      for (const row of r.__rows ?? []) {
+      for (const row of r.__raw ?? []) {
         this.publishChange(ctx, projectId, {
           type: 'UPDATE', kind: 'table', entity: table, new: row,
         });
@@ -1013,6 +1022,7 @@ export class PublicApiService {
     });
   }
 
+  /** A delete in basefyio's own dialect; `select` works as in {@link update}. */
   async delete(
     projectId: string,
     table: string,
@@ -1022,6 +1032,7 @@ export class PublicApiService {
   ) {
     this.validateTableName(table);
     const parsed = this.parse(query, false);
+    const projected = returnRepresentation && query.select !== undefined;
 
     return this.withRls(projectId, ctx, async (client) => {
       const run = async (force: boolean) => {
@@ -1035,13 +1046,20 @@ export class PublicApiService {
         }
 
         const sql = `DELETE FROM ${qualifiedRelation(ctx.schema, table)} AS ${alias} WHERE ${where} RETURNING *`;
+        if (projected) {
+          const w = await this.runCompatWrite(client, schema, table, parsed, sql, params, {
+            prefer: { return: 'representation', raw: new Map() },
+            wantsObject: false,
+          });
+          return { __raw: w.raw, __rows: w.out, __count: w.count };
+        }
         const result = await client.query(sql, params);
-        return { __rows: result.rows, __count: result.rowCount };
+        return { __raw: result.rows, __rows: result.rows, __count: result.rowCount };
       };
 
       return this.withSchemaRetry(projectId, run);
     }).then((r: any) => {
-      for (const row of r.__rows ?? []) {
+      for (const row of r.__raw ?? []) {
         this.publishChange(ctx, projectId, {
           type: 'DELETE', kind: 'table', entity: table, old: row,
         });

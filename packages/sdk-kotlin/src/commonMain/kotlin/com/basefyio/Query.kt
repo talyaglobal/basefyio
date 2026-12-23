@@ -71,14 +71,18 @@ public class Query internal constructor(private val http: HttpLayer, private val
         return this
     }
 
+    /**
+     * Read rows. After [insert], [update] or [delete] it does not turn the write into a read: it names the columns the
+     * write returns.
+     */
     public fun select(columns: String = "*"): Query = apply {
-        op = "select"
+        if (op != "select") prefer = "return=representation"
         cols = columns.trim().ifEmpty { "*" }
     }
 
     /** Insert one row (a JSON object) or several (a JSON array of objects). */
     public fun insert(rows: JsonElement, returning: Boolean = true): Query = apply {
-        op = "insert"; body = rows; prefer = if (returning) "return=representation" else null
+        op = "insert"; cols = "*"; body = rows; prefer = if (returning) "return=representation" else null
     }
 
     /** Insert one row given as a JSON object. */
@@ -92,7 +96,7 @@ public class Query internal constructor(private val http: HttpLayer, private val
 
     /** Update the rows selected by the filters. The data API refuses an update without a filter. */
     public fun update(values: JsonObject, returning: Boolean = true): Query = apply {
-        op = "update"; body = values; prefer = if (returning) "return=representation" else null
+        op = "update"; cols = "*"; body = values; prefer = if (returning) "return=representation" else null
     }
 
     public fun update(values: Map<String, Any?>, returning: Boolean = true): Query =
@@ -100,7 +104,7 @@ public class Query internal constructor(private val http: HttpLayer, private val
 
     /** Delete the rows selected by the filters. The data API refuses a delete without a filter. */
     public fun delete(returning: Boolean = true): Query = apply {
-        op = "delete"; prefer = if (returning) "return=representation" else null
+        op = "delete"; cols = "*"; prefer = if (returning) "return=representation" else null
     }
 
     public fun filter(column: String, operator: String, value: Any?): Query {
@@ -183,8 +187,8 @@ public class Query internal constructor(private val http: HttpLayer, private val
     public val params: List<Pair<String, String>>
         get() {
             val out = mutableListOf<Pair<String, String>>()
-            if (op == "select") out += "select" to cols
-            out += filters
+            if (op == "select" || cols != "*") out += "select" to cols
+            if (op != "insert") out += filters
             if (op == "select") {
                 if (orderBy.isNotEmpty()) out += "order" to orderBy.joinToString(",")
                 limitN?.let { out += "limit" to it.toString() }
@@ -195,11 +199,14 @@ public class Query internal constructor(private val http: HttpLayer, private val
 
     public suspend fun execute(): QueryResult {
         failure?.let { throw it }
+        if ((op == "update" || op == "delete") && (offsetN != null || (limitN != null && !singleRow))) {
+            throw BasefyioException("limit, offset and range do not apply to $op(): it changes every row the filters match")
+        }
         val path = "/rest/v1/${encode(table)}"
         val headers = prefer?.let { mapOf("Prefer" to it) } ?: emptyMap()
         val raw = when (op) {
             "select" -> http.json("GET", path, query = params)
-            "insert" -> http.json("POST", path, body = body, extraHeaders = headers)
+            "insert" -> http.json("POST", path, query = params, body = body, extraHeaders = headers)
             "update" -> http.json("PATCH", path, query = params, body = body, extraHeaders = headers)
             else -> http.json("DELETE", path, query = params, extraHeaders = headers)
         }

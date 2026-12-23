@@ -254,7 +254,7 @@ works on the first request.
 ## Writing
 
 Writes answer `{ "count": n }` unless the request carries `Prefer: return=representation`,
-in which case the affected rows are returned (an insert also honours `?select=` to shape them).
+in which case the affected rows are returned (`?select=` shapes them, on an insert, an update and a delete).
 `Prefer: return=minimal` answers with no body: 201 for an insert, 204 for a `PATCH` or `DELETE`.
 
 An insert of `{}` (or an array of `{}`) adds rows made only of the columns' defaults (identity

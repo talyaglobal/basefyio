@@ -152,6 +152,24 @@ func TestALateRefreshDoesNotTouchAnotherSession(t *testing.T) {
 	}
 }
 
+func TestSetAccessTokenReplacesTheSession(t *testing.T) {
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer ext" {
+			t.Errorf("%s with auth %q", r.URL.Path, r.Header.Get("Authorization"))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[]`))
+	})
+	c.Auth.setSession(&Tokens{AccessToken: "a", RefreshToken: "r", ExpiresIn: 1})
+	c.Auth.SetAccessToken("ext")
+	if _, err := c.From("t").Execute(); err != nil {
+		t.Fatal(err)
+	}
+	if s := c.Auth.GetSession(); s == nil || s.RefreshToken != "" {
+		t.Errorf("the old refresh token is still there: %v", s)
+	}
+}
+
 func TestSetAccessTokenIsNeverRefreshed(t *testing.T) {
 	var n int
 	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {

@@ -158,15 +158,12 @@ func (a *Auth) GetSession() *Session {
 
 // SetAccessToken uses an access token obtained elsewhere (for example on a
 // server that received it from a browser). No expiry is known, so it is never
-// refreshed.
+// refreshed. It replaces the current session, whose refresh token belongs to
+// another sign-in.
 func (a *Auth) SetAccessToken(token string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.session == nil {
-		a.session = &Session{AccessToken: token, TokenType: "Bearer"}
-		return
-	}
-	a.session.AccessToken = token
+	a.session = &Session{AccessToken: token, TokenType: "Bearer"}
 }
 
 // bearer is the token to send with the next request, refreshing it first when
