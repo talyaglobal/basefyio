@@ -1,6 +1,7 @@
 "use client";
 
 import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
+import { useRecordLanguage } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
 import { docsPath } from "@/lib/public-hosts";
 import { DOCS_TABS } from "@/lib/docs/tree";
@@ -23,6 +24,7 @@ export interface DocsBarText {
  */
 export function DocsBar({ changelogUrl, statusUrl, text }: { changelogUrl: string; statusUrl: string; text: DocsBarText }) {
   const { tab } = useDocsLocation();
+  const language = useRecordLanguage();
   const linkClass = "inline-flex h-12 items-center whitespace-nowrap border-b-2 px-1 text-body font-medium transition-colors duration-fast";
 
   return (
@@ -37,6 +39,7 @@ export function DocsBar({ changelogUrl, statusUrl, text }: { changelogUrl: strin
                 key={t.id}
                 href={docsPath(t.href)}
                 aria-current={selected ? "true" : undefined}
+                {...language("/docs")}
                 className={cx(
                   linkClass,
                   "focus-visible:outline-offset-[-2px]",

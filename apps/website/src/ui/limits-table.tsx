@@ -1,5 +1,6 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { getLocale } from "@basefyio/i18n";
 import { Link } from "./link";
 import type { Source } from "./source-line";
 import { Table, TBody, THead, Td, Th, Tr } from "./table";
@@ -8,7 +9,7 @@ export interface LimitRow {
   kind: "limit";
   /** The concrete capability: "Database size", "Monthly active users". */
   capability: string;
-  /** The number, grouped en-US style when it is a number. */
+  /** A number is grouped in the reader's format. */
   value: number | string;
   /** Required unit; pass "" only for a count of things whose name is the capability ("Projects"). */
   unit: string;
@@ -34,8 +35,8 @@ export interface LimitsTableProps {
   sourceDate?: string;
 }
 
-function formatValue(value: number | string): string {
-  return typeof value === "number" ? value.toLocaleString("en-US") : value;
+function formatValue(value: number | string, locale: string): string {
+  return typeof value === "number" ? value.toLocaleString(getLocale(locale)?.intl ?? locale) : value;
 }
 
 /**
@@ -45,6 +46,7 @@ function formatValue(value: number | string): string {
  */
 export function LimitsTable({ caption, rows, source, sourceDate }: LimitsTableProps) {
   const t = useTranslations("ui.limitsTable");
+  const locale = useLocale();
   return (
     <Table caption={caption} density="compact" source={source} sourceDate={sourceDate}>
       <THead>
@@ -63,7 +65,7 @@ export function LimitsTable({ caption, rows, source, sourceDate }: LimitsTablePr
                 {row.capability}
               </Th>
               <Td numeric>
-                {formatValue(row.value)}
+                {formatValue(row.value, locale)}
                 {row.unit ? ` ${row.unit}` : null}
               </Td>
               <Td className="whitespace-nowrap">{row.plan}</Td>

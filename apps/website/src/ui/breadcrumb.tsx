@@ -1,4 +1,5 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { frameText, type TextLanguage } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 import { Link } from "./link";
 
@@ -6,6 +7,8 @@ export interface BreadcrumbItem {
   label: string;
   /** Omit on the last item: it is the current page. */
   href?: string;
+  /** The language of the label, when it is a page's own title without a translation. */
+  language?: TextLanguage;
 }
 
 export interface BreadcrumbProps {
@@ -21,14 +24,14 @@ export interface BreadcrumbProps {
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
   const t = useTranslations("ui.breadcrumb");
   return (
-    <nav aria-label={t("label")} className={cx("text-body-sm", className)}>
+    <nav aria-label={t("label")} className={cx("text-body-sm", className)} {...frameText(useLocale())}>
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {items.map((item, i) => {
           const last = i === items.length - 1;
           return (
             // The separator sits inside the item, hidden from screen readers, so the list has
             // exactly one item per level.
-            <li key={`${item.label}-${i}`} className="flex items-center gap-x-1.5">
+            <li key={`${item.label}-${i}`} className="flex items-center gap-x-1.5" {...item.language}>
               {i > 0 ? (
                 <span aria-hidden="true" className="text-faint">
                   /

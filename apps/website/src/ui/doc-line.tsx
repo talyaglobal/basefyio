@@ -1,5 +1,6 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Fragment, type ReactNode } from "react";
+import { frameText } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 import { Link } from "./link";
 import { isoDay } from "./source-line";
@@ -76,7 +77,7 @@ export function DocLine({ version, updated, dateLabel = "Updated", licence, regi
   if (items.length === 0) throw new Error("basefyio ui: DocLine needs at least one value.");
 
   return (
-    <p className={cx("text-body-sm text-muted-foreground", className)}>
+    <p className={cx("text-body-sm text-muted-foreground", className)} {...frameText(useLocale())}>
       {items.map((item, i) => (
         <Fragment key={item.key}>
           {i > 0 ? <span aria-hidden="true"> · </span> : null}

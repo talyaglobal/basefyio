@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import type { TextLanguage } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 import pill from "./pill.module.css";
 import styles from "./tabs.module.css";
@@ -85,7 +86,8 @@ export function TabsClient({
   panelClassName,
   className,
   arrowLabels,
-}: TabsProps & { arrowLabels?: { previous: string; next: string } }) {
+  listLanguage,
+}: TabsProps & { arrowLabels?: { previous: string; next: string }; listLanguage?: TextLanguage }) {
   const base = useId();
   const [selected, setSelected] = useState<string>(defaultId ?? items[0]?.id ?? "");
   // Auto-advance runs until the reader takes over.
@@ -175,6 +177,7 @@ export function TabsClient({
       ref={listRef}
       role="tablist"
       aria-label={label}
+      {...listLanguage}
       onKeyDown={onKeyDown}
       className={cx(
         variant === "underline" && "flex gap-4 overflow-x-auto border-b border-border",

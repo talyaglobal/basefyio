@@ -46,10 +46,13 @@ export interface CopyButtonClientProps {
   status: CopyStatusText;
   event?: { name: string; params?: Record<string, string> };
   className?: string;
+  /** The language of the words, set where it may differ from the text around the button. */
+  lang?: string;
+  dir?: "ltr" | "rtl";
 }
 
 /** The browser half of CopyButton (copy-button.tsx), which gives it the words. */
-export function CopyButtonClient({ text, labels, status, event, className }: CopyButtonClientProps) {
+export function CopyButtonClient({ text, labels, status, event, className, lang, dir }: CopyButtonClientProps) {
   const { state, copy } = useCopy(text, event ? () => trackDocsEvent(event.name, event.params) : undefined);
   return (
     <>
@@ -59,10 +62,12 @@ export function CopyButtonClient({ text, labels, status, event, className }: Cop
         icon={state === "copied" ? Check : Copy}
         onClick={() => void copy()}
         className={className}
+        lang={lang}
+        dir={dir}
       >
         {labels[state]}
       </Button>
-      <span role="status" className="sr-only">
+      <span role="status" className="sr-only" lang={lang} dir={dir}>
         {state === "idle" ? "" : status[state]}
       </span>
     </>

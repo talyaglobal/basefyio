@@ -1,7 +1,7 @@
 import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Callout, type CalloutTone } from "@/ui/callout";
 import { CodeBlock } from "@/ui/code-block";
 import type { CodeLanguage } from "@/ui/highlight";
@@ -10,6 +10,7 @@ import { ProseTable } from "@/ui/prose-table";
 import { StatusLabel } from "@/ui/status-label";
 import { Tabs } from "@/ui/tabs";
 import { codeTabId, LANGUAGE_LABEL } from "@/lib/docs/code-tab";
+import { frameText } from "@/lib/i18n/text-language";
 import { docsPath, getDocsOrigin, getSiteUrl } from "@/lib/public-hosts";
 import { PLAN_LIMIT_HEADER, PLAN_LIMIT_ROWS } from "@/lib/docs/source";
 import { FunctionTemplate } from "./function-template";
@@ -90,15 +91,17 @@ function Pre({ children }: { children?: ReactNode }) {
 function CodeTabs({ children }: { children?: ReactNode }) {
   const t = useTranslations("docs.codeTabs");
   const code = useTranslations("ui.code");
+  const frame = frameText(useLocale());
   const blocks = Children.toArray(children).filter(isValidElement) as ReactElement<{ children?: ReactNode }>[];
   const items = blocks.map((el, i) => {
     const f = fenceInfo(el.props.children);
     const label = f.title ?? (f.lang === "bash" ? code("terminal") : LANGUAGE_LABEL[f.lang]) ?? f.lang;
+    const titleLanguage = !f.title && f.lang === "bash" ? frame : undefined;
     return {
       id: `t${i}`,
       label,
       syncId: codeTabId(f),
-      content: <CodeBlock code={f.code} lang={f.lang} title={label} highlightLines={f.lines} />,
+      content: <CodeBlock code={f.code} lang={f.lang} title={label} titleLanguage={titleLanguage} highlightLines={f.lines} />,
     };
   });
   return <Tabs label={t("label")} items={items} syncKey="docs-code-language" />;
@@ -107,11 +110,12 @@ function CodeTabs({ children }: { children?: ReactNode }) {
 function heading(Tag: "h2" | "h3") {
   return function DocsHeading({ id, children }: { id?: string; children?: ReactNode }) {
     const t = useTranslations("docs.heading");
+    const frame = frameText(useLocale());
     return (
       <Tag id={id} className={styles.heading}>
         {children}
         {id ? (
-          <a href={`#${id}`} className={styles.anchor} aria-label={t("link", { title: textOf(children) })}>
+          <a href={`#${id}`} className={styles.anchor} aria-label={t("link", { title: textOf(children) })} {...frame}>
             #
           </a>
         ) : null}
@@ -136,7 +140,7 @@ function A({ href = "", children }: { href?: string; children?: ReactNode }) {
 
 function DocsCallout({ tone, label, children }: { tone?: CalloutTone; label?: string; children?: ReactNode }) {
   return (
-    <Callout tone={tone} label={label}>
+    <Callout tone={tone} label={label} labelInBody={label !== undefined}>
       {children}
     </Callout>
   );

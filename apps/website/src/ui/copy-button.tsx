@@ -1,5 +1,6 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { frameText } from "@/lib/i18n/text-language";
 import { CopyButtonClient } from "./copy-button-client";
 
 export interface CopyButtonProps {
@@ -28,6 +29,7 @@ export function CopyButton({ subject, ...rest }: CopyButtonProps) {
   return (
     <CopyButtonClient
       {...rest}
+      {...frameText(useLocale())}
       labels={{ idle: t.rich("copy", values), copied: t.rich("copied", values), failed: t.rich("failed", values) }}
       status={{ copied: t("copiedStatus"), failed: t("failedStatus") }}
     />

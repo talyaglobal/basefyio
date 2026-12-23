@@ -1,5 +1,6 @@
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { HTMLAttributes, ReactNode } from "react";
+import { frameText, type TextLanguage } from "@/lib/i18n/text-language";
 import { cx, requireText } from "./cx";
 import { Link } from "./link";
 
@@ -9,6 +10,8 @@ export interface Source {
   label: string;
   /** Where the reader can check it. */
   href?: string;
+  /** The language of the label, when it is record text without a translation. */
+  language?: TextLanguage;
 }
 
 /** What the date says, and its message in ui.sourceLine. */
@@ -44,10 +47,10 @@ export function SourceLine({ source, date, dateLabel = "As of", className, ...re
   const t = useTranslations("ui.sourceLine");
   const label = requireText(source?.label, "SourceLine source.label");
   return (
-    <p className={cx("text-body-sm text-muted-foreground", className)} {...rest}>
+    <p className={cx("text-body-sm text-muted-foreground", className)} {...frameText(useLocale())} {...rest}>
       {t.rich("source", {
         source: label,
-        link: (words: ReactNode) => (source.href ? <Link href={source.href}>{words}</Link> : <span>{words}</span>),
+        link: (words: ReactNode) => (source.href ? <Link href={source.href} {...source.language}>{words}</Link> : <span {...source.language}>{words}</span>),
       })}
       {date ? (
         <>
