@@ -58,6 +58,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { api } from '@/lib/api';
+import { latestRequest } from '@/lib/latest-request';
 import type {
   DataImportColumnType,
   DataImportEncoding,
@@ -163,6 +164,12 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
    * upload status keeps the UI honest while big batches are being staged.
    */
   const [batchFiles, setBatchFiles] = useState<BatchEntry[]>([]);
+  const refusedFiles = batchFiles.filter((b) => b.status === 'error');
+  const stagedCount = batchFiles.filter((b) => b.status === 'ready').length;
+  /** Uploads belong to the opening that started them: a file staged for an earlier one must not join this import. */
+  const [uploads] = useState(latestRequest);
+  /** The same for reading the file again and for starting the job. */
+  const [actions] = useState(latestRequest);
 
   const onCompletedRef = useRef(onCompleted);
   onCompletedRef.current = onCompleted;
@@ -194,10 +201,12 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       setValueFormat({ decimalSeparator: '.', dateOrder: 'DMY', emptyAsNull: true, trimText: true, stripFormulaGuard: true });
       setReinspecting(false);
       setBatchFiles([]);
+      uploads.next();
+      actions.next();
       setSession((s) => s + 1);
     }
     wasOpen.current = open;
-  }, [open, defaultTargetTable]);
+  }, [open, defaultTargetTable, uploads, actions]);
 
   // When the user picks an existing table, fetch its columns so the mapping
   // selector knows what targets are available. `session` is a dependency so a
@@ -213,6 +222,8 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       return;
     }
     let cancelled = false;
+    // The columns of the table picked before must not be offered for this one.
+    setExistingColumns([]);
     setColumnsLoadFailed(false);
     setColumnsLoading(true);
     api.projects
@@ -328,6 +339,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       toast.error(msg);
       return;
     }
+    const isCurrent = uploads.next();
     setBusy(true);
     setError(null);
 
@@ -339,7 +351,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
     setBatchFiles(initial);
 
     const updateFile = (i: number, patch: Partial<BatchEntry>) =>
-      setBatchFiles((prev) => prev.map((b, idx) => (idx === i ? { ...b, ...patch } : b)));
+      isCurrent() && setBatchFiles((prev) => prev.map((b, idx) => (idx === i ? { ...b, ...patch } : b)));
 
     /**
      * Upload one file, choosing the best transport for its size.
@@ -374,6 +386,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       // First file: drive the wizard.
       updateFile(0, { status: 'uploading' });
       const firstInspect = await uploadOne(files[0]);
+      if (!isCurrent()) return;
       updateFile(0, { status: 'ready', sourceKey: firstInspect.sourceKey });
       setFile(files[0]);
       setInspect(firstInspect);
@@ -383,7 +396,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       // Remaining files: stage in the background so the wizard remains
       // interactive while uploads continue. The Start button checks
       // batchFiles for any remaining "uploading" entries and waits.
-      for (let i = 1; i < files.length; i++) {
+      for (let i = 1; i < files.length && isCurrent(); i++) {
         updateFile(i, { status: 'uploading' });
         try {
           const r = await uploadOne(files[i]);
@@ -393,14 +406,16 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
             status: 'error',
             error: err?.message || 'Upload failed',
           });
+          if (isCurrent()) toast.error(`${files[i].name} was not uploaded: ${err?.message || 'Upload failed'}`);
         }
       }
     } catch (e: any) {
+      if (!isCurrent()) return;
       updateFile(0, { status: 'error', error: e?.message || 'Upload failed' });
       setError(e?.message || 'Upload failed');
       toast.error(e?.message || 'Upload failed');
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   }
 
@@ -416,6 +431,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       setEncoding(nextEncoding);
       return;
     }
+    const isCurrent = actions.next();
     setReinspecting(true);
     setError(null);
     try {
@@ -425,13 +441,14 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
         firstRowIsHeader: nextHeader,
         encoding: nextEncoding,
       });
+      if (!isCurrent()) return;
       setInspect(insp);
       setFirstRowIsHeader(insp.firstRowIsHeader);
       setEncoding(nextEncoding);
     } catch (e: any) {
-      toast.error(e?.message || 'Could not read the file again');
+      if (isCurrent()) toast.error(e?.message || 'Could not read the file again');
     } finally {
-      setReinspecting(false);
+      if (isCurrent()) setReinspecting(false);
     }
   }
 
@@ -462,6 +479,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       return;
     }
     const active = mappings.filter((m) => m.include && m.target);
+    const isCurrent = actions.next();
 
     setBusy(true);
     setError(null);
@@ -470,7 +488,8 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       if (targetMode === 'new') setNewTableName(tableName);
       // Collect every successfully-staged file beyond the primary one.
       // Files still uploading are awaited via the validation below; files
-      // that errored out are skipped (user already saw their toast).
+      // that errored out are named above the Start button, which says how
+      // many files it imports.
       const stillUploading = batchFiles.some((b) => b.status === 'uploading');
       if (stillUploading) {
         toast.error('Some files are still uploading; please wait a moment.');
@@ -501,15 +520,16 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
           nullable: m.nullable,
         })),
       });
+      if (!isCurrent()) return;
       setJobId(id);
       setProgress(null);
       setResult(null);
       setStep('running');
     } catch (e: any) {
-      setError(e?.message || 'Start failed');
+      if (isCurrent()) setError(e?.message || 'Start failed');
       toast.error(e?.message || 'Start failed');
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   }
 
@@ -623,8 +643,22 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
             targetTable={targetMode === 'new' ? newTableName : targetTable}
             targetMode={targetMode}
             conflictMode={conflictMode}
-            fileCount={batchFiles.length || 1}
+            fileCount={stagedCount || 1}
           />
+        )}
+
+        {step === 'configure' && refusedFiles.length > 0 && (
+          <div role="alert" className="space-y-1 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-xs text-warning-text">
+            <p className="font-medium">
+              {refusedFiles.length === 1 ? 'This file was not uploaded and will not be imported:' : 'These files were not uploaded and will not be imported:'}
+            </p>
+            <ul className="list-disc space-y-0.5 pl-4">
+              {refusedFiles.map((b, i) => (
+                <li key={i} className="break-words">{b.name}: {b.error}</li>
+              ))}
+            </ul>
+            <p>Go back to choose the files again, or start without {refusedFiles.length === 1 ? 'it' : 'them'}.</p>
+          </div>
         )}
 
         <DialogFooter className="flex flex-row items-center justify-between gap-2 sm:justify-between">
@@ -668,9 +702,9 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
               </Button>
             )}
             {step === 'configure' && (
-              <Button onClick={handleStart} disabled={busy || reinspecting || planErrors.length > 0}>
+              <Button onClick={handleStart} disabled={busy || reinspecting || columnsLoading || planErrors.length > 0}>
                 {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Start import <ArrowRight className="ml-2 h-4 w-4" />
+                {refusedFiles.length > 0 && !busy ? `Import ${stagedCount} of ${batchFiles.length} files` : 'Start import'} <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             )}
             {step === 'done' && error && (
