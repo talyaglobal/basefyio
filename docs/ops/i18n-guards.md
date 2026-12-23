@@ -167,6 +167,7 @@ Only page loads are redirected for language. A `fetch` from an open page is not,
 ## Website: writing text
 
 The English text lives only in `apps/website/messages/en/`. Code holds keys.
+Notes for translators are in `apps/website/messages-notes/<namespace>.json`: key path inside the namespace to one line.
 
 ### Namespaces
 
