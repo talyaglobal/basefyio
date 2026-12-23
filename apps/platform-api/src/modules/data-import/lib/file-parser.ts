@@ -29,7 +29,7 @@
 import * as Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { Readable } from 'node:stream';
-import { changedByParsing, MAY_HOLD_INEXACT_NUMBER } from '../../../common/pg/exact-values';
+import { parseJsonExact, RawJson } from '../../../common/pg/exact-values';
 import {
   decodeText,
   looksBinary,
@@ -169,22 +169,6 @@ export function headerNames(row: unknown[]): string[] {
 
 /** Without a header row, as many columns as the widest row has: the first row may be a short one. */
 const headersFor = (rows: unknown[][]): string[] => syntheticHeaders(rows.reduce((m, r) => Math.max(m, r.length), 0));
-
-/** JSON.parse that keeps the digits of a number JavaScript would round: at the top of a record as text, deeper as written. */
-function parseJson(text: string): unknown {
-  if (!MAY_HOLD_INEXACT_NUMBER.test(text)) return JSON.parse(text);
-  const exact = (_key: string, value: unknown, context?: { source?: string }) =>
-    typeof value === 'number' && context?.source && changedByParsing(context.source)
-      ? RawJson.rawJSON(context.source)
-      : value;
-  return JSON.parse(text, exact as (key: string, value: unknown) => unknown);
-}
-
-/** Node 22 and newer; not in the TypeScript library yet. */
-const RawJson = JSON as unknown as {
-  rawJSON(source: string): { rawJSON: string };
-  isRawJSON(value: unknown): value is { rawJSON: string };
-};
 
 /** Decode a text upload, refusing binaries renamed to a text extension. */
 function decodeUpload(buffer: Buffer, opts: ParseOptions, kind: 'CSV' | 'JSON') {
@@ -439,7 +423,7 @@ export function parseJsonRecords(
 
   let records: unknown[];
   try {
-    const doc = parseJson(trimmed);
+    const doc = parseJsonExact(trimmed);
     if (Array.isArray(doc)) {
       records = doc;
     } else if (doc && typeof doc === 'object' && !RawJson.isRawJSON(doc)) {
@@ -458,7 +442,7 @@ export function parseJsonRecords(
       const line = lines[i].trim();
       if (!line) continue;
       try {
-        records.push(parseJson(line));
+        records.push(parseJsonExact(line));
       } catch (lineErr: any) {
         throw new ImportFileError(
           `The JSON file could not be parsed (line ${i + 1}: ${lineErr?.message ?? 'syntax error'}). ` +

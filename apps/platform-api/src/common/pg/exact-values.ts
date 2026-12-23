@@ -61,6 +61,22 @@ export function changedByParsing(source: string): boolean {
 /** Fewer digits than a double keeps, and no exponent: nothing in the text can be lost. */
 export const MAY_HOLD_INEXACT_NUMBER = /\d[\d.]{14,}|\d[eE]/;
 
+/** Node 22 and newer; not in the TypeScript library yet. */
+export const RawJson = JSON as unknown as {
+  rawJSON(source: string): { rawJSON: string };
+  isRawJSON(value: unknown): value is { rawJSON: string };
+};
+
+/** JSON.parse where a number JavaScript would round becomes a raw JSON value, which JSON.stringify writes with its own digits. */
+export function parseJsonExact(text: string): unknown {
+  if (!MAY_HOLD_INEXACT_NUMBER.test(text)) return JSON.parse(text);
+  const exact = (_key: string, value: unknown, context?: { source?: string }) =>
+    typeof value === 'number' && context?.source && changedByParsing(context.source)
+      ? RawJson.rawJSON(context.source)
+      : value;
+  return JSON.parse(text, exact as (key: string, value: unknown) => unknown);
+}
+
 /** A json value as usual, or its text when parsing it would change a number in it. */
 const json: Parse = (v) => {
   if (MAY_HOLD_INEXACT_NUMBER.test(v)) {

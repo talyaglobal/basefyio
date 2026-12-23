@@ -43,6 +43,8 @@ import { Queue } from 'bullmq';
 import { firstValueFrom, from, switchMap } from 'rxjs';
 import { resolveSafeUrl, pinnedLookup } from '../flows/flow-url-guard';
 import { createPinnedFetch } from '../flows/pinned-fetch';
+import { MAY_HOLD_INEXACT_NUMBER, parseJsonExact, RawJson } from '../../common/pg/exact-values';
+import * as Papa from 'papaparse';
 import {
   boundSourceRequest,
   DEFAULT_SOURCE_IDLE_MS,
@@ -202,6 +204,22 @@ const SEQUENCE_DEFAULT_RE = /^nextval\('(?:public\.)?"?([A-Za-z_][A-Za-z0-9_]*)"
 
 /** Index of the CSV read in fetchPageWithFallback; its rows carry json as text. */
 const CSV_STRATEGY = 4;
+
+/** The text of a REST client's last answer, kept only when it may hold a number the client's own JSON.parse rounds. */
+const lastAnswer = new WeakMap<object, { text?: string }>();
+
+/** Rows are read with every digit: JSON.parse would round an id above 2^53. An answer that is not JSON stays text, as axios leaves it. */
+const exactRows = {
+  responseType: 'text' as const,
+  transformResponse: (body: unknown) => {
+    if (typeof body !== 'string' || !body) return body;
+    try {
+      return parseJsonExact(body);
+    } catch {
+      return body;
+    }
+  },
+};
 
 interface SupabaseColumn {
   column_name: string;
@@ -3189,6 +3207,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               },
               params: { select: '*', limit: 1000, offset: 0 },
               timeout: 30000,
+              ...exactRows,
             }),
           );
 
@@ -3207,6 +3226,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             let pgType = 'text';
             if (typeof val === 'number')
               pgType = Number.isInteger(val) ? 'bigint' : 'double precision';
+            else if (RawJson.isRawJSON(val))
+              pgType = /^-?\d{1,18}$/.test(val.rawJSON) ? 'bigint' : 'numeric';
             else if (typeof val === 'boolean') pgType = 'boolean';
             else if (Array.isArray(val)) pgType = 'text[]';
             return {
@@ -3269,6 +3290,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
                     },
                     params: { select: '*', limit: 1000, offset },
                     timeout: 30000,
+                    ...exactRows,
                   },
                 ),
               );
@@ -3579,19 +3601,36 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     });
     // An answer above the cap is final; marked as an abort, the client does not download it again on its own
     // (the caller reads a smaller page instead).
+    const answer: { text?: string } = {};
     const fetchOnce: typeof fetch = async (input, init) => {
+      answer.text = undefined;
       try {
-        return await bounded(input as any, init);
+        const res = await bounded(input as any, init);
+        if (!res.ok || !res.body) return res;
+        const text = await res.text();
+        if (MAY_HOLD_INEXACT_NUMBER.test(text)) answer.text = text;
+        return new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers });
       } catch (err: any) {
         if (isResponseTooLarge(err) && err && typeof err === 'object') err.code = 'ABORT_ERR';
         throw err;
       }
     };
-    return createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
+    const client = createClient(baseUrl.replace(/\/+$/, ''), serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
       db: { schema: 'public' },
       global: { fetch: fetchOnce },
     });
+    lastAnswer.set(client, answer);
+    return client;
+  }
+
+  /** The rows the client just returned, with every digit of their numbers. One request at a time per client. */
+  private exactClientRows(sb: SupabaseClient, data: unknown): any[] {
+    const answer = lastAnswer.get(sb);
+    const text = answer?.text;
+    if (answer) answer.text = undefined;
+    const rows = text ? parseJsonExact(text) : data;
+    return Array.isArray(rows) ? rows : [];
   }
 
   /**
@@ -3695,7 +3734,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
       throw new Error(`[sb-range] ${error.message} (code=${code})`);
     }
-    return Array.isArray(data) ? data : [];
+    return this.exactClientRows(sb, data);
   }
 
   /** Strategy 2: supabase-js select('col1,col2,...').range() — avoids generated/computed column issues */
@@ -3720,7 +3759,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
       throw new Error(`[sb-explicit] ${error.message} (code=${code})`);
     }
-    return Array.isArray(data) ? data : [];
+    return this.exactClientRows(sb, data);
   }
 
   /** Strategy 3: HTTP GET with limit/offset query params (no Range header) */
@@ -3738,6 +3777,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           headers: { ...headers, Accept: 'application/json', Prefer: 'count=exact' },
           params: { select: '*', limit: String(pageSize), offset: String(offset) },
           timeout: 60000,
+          ...exactRows,
           validateStatus: (s: number) => s < 500,
         },
       ),
@@ -3783,6 +3823,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             Range: `${offset}-${offset + pageSize - 1}`,
           },
           timeout: 60000,
+          ...exactRows,
           validateStatus: (s: number) => s < 500,
         },
       ),
@@ -3829,58 +3870,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return this.parseCsvRows(csvData);
   }
 
+  /** A quoted cell may hold commas, quotes and line breaks. An empty cell is NULL. */
   private parseCsvRows(csv: string): Record<string, string | null>[] {
-    const lines = csv.split('\n');
-    if (lines.length < 2) return [];
-
-    const headerLine = lines[0];
-    const colNames = this.parseCsvLine(headerLine);
-    const rows: Record<string, string | null>[] = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const line = lines[i].trim();
-      if (!line) continue;
-      const values = this.parseCsvLine(line);
-      const row: Record<string, string | null> = {};
-      for (let c = 0; c < colNames.length; c++) {
-        const val = values[c];
-        row[colNames[c]] = val === undefined || val === '' ? null : val;
-      }
-      rows.push(row);
-    }
-    return rows;
-  }
-
-  private parseCsvLine(line: string): string[] {
-    const result: string[] = [];
-    let current = '';
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"') {
-          if (i + 1 < line.length && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = false;
-          }
-        } else {
-          current += ch;
-        }
-      } else {
-        if (ch === '"') {
-          inQuotes = true;
-        } else if (ch === ',') {
-          result.push(current);
-          current = '';
-        } else {
-          current += ch;
-        }
-      }
-    }
-    result.push(current);
-    return result;
+    const [header, ...lines] = Papa.parse<string[]>(csv, { delimiter: ',', skipEmptyLines: true }).data;
+    if (!header) return [];
+    return lines.map((values) => Object.fromEntries(header.map((name, i) => [name, values[i] || null])));
   }
 
   /**
