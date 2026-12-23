@@ -2620,7 +2620,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * policy, a key or a whole table with it.
    *
    * The stubs are deliberately minimal — enough for the schema to be valid and
-   * for the objects to attach. Basefy authenticates through its own identity
+   * for the objects to attach. basefyio authenticates through its own identity
    * provider, so `auth.uid()` reports whoever the current request is, which is
    * nobody unless the application sets it.
    */
