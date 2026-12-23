@@ -1,0 +1,117 @@
+{
+  "title": "Sheet to App",
+  "loading": "Chargement…",
+  "retry": "Réessayer",
+  "cancel": "Annuler",
+  "genericDomain": "générique",
+  "list": {
+    "description": "Importez un fichier Excel/CSV et transformez-le en vraies tables de base de données pour un projet.",
+    "template": "Modèle de départ",
+    "new": "Nouveau depuis Excel",
+    "name": "Nom du blueprint",
+    "analyze": "Analyser",
+    "loadFailed": "Impossible de charger les blueprints.",
+    "empty": "Aucun blueprint pour le moment. Importez un fichier Excel pour commencer."
+  },
+  "file": {
+    "wrongType": "Seuls les fichiers .xlsx, .xls et .csv peuvent être importés.",
+    "noSheetsHint": "Aucune feuille exploitable (il faut une ligne d’en-tête + des données)",
+    "noSheets": "Aucune feuille exploitable",
+    "overLimit": "Seules les {limit, number} premières lignes d’une feuille peuvent être importées ; {left, plural, one {{left, number} ligne sera laissée} many {{left, number} de lignes seront laissées} other {{left, number} lignes seront laissées}} de côté. Feuilles dépassant la limite : {sheets}.",
+    "overLimitSheet": "{name} ({count, plural, one {{count, number} ligne} many {{count, number} de lignes} other {{count, number} lignes}})"
+  },
+  "toast": {
+    "listFailed": "Impossible de charger les blueprints",
+    "loadFailed": "Impossible de charger le blueprint",
+    "analyzed": "Analyse terminée : {sheets, plural, one {{sheets} feuille} many {{sheets} de feuilles} other {{sheets} feuilles}}, {rows, plural, one {{rows, number} ligne de données trouvée} many {{rows, number} de lignes de données trouvées} other {{rows, number} lignes de données trouvées}}",
+    "analyzeFailed": "Impossible d’analyser le fichier",
+    "synced": "Modèle de données mis à jour : vous pouvez maintenant planifier une migration",
+    "syncFailed": "Échec de la synchronisation",
+    "readFailed": "Impossible de lire le fichier",
+    "noChanges": "Aucun changement de schéma détecté",
+    "planFailed": "Impossible de planifier la migration",
+    "applied": "Migration appliquée ({count, plural, one {{count} changement} many {{count} de changements} other {{count} changements}})",
+    "applyFailed": "Impossible d’appliquer la migration",
+    "saved": "Modèle de données enregistré",
+    "saveFailed": "Échec de l’enregistrement",
+    "approved": "Approuvé",
+    "approveFailed": "Impossible d’approuver",
+    "chooseProject": "Sélectionnez d’abord un projet cible",
+    "generated": "Génération terminée : {created} créées, {skipped} ignorées",
+    "generatedWithRows": "Génération terminée : {created} créées, {skipped} ignorées, {rows, plural, one {{rows} ligne importée} many {{rows} de lignes importées} other {{rows} lignes importées}}",
+    "noRows": "Aucune ligne n’a été importée. Les notes ci-dessous en donnent la raison pour chaque table.",
+    "pendingChanges": "Le modèle diffère des tables existantes. Utilisez « Planifier les changements » dans Migrations de schéma pour l’appliquer.",
+    "generateFailed": "Impossible de générer",
+    "deleted": "Blueprint supprimé",
+    "deleteFailed": "Impossible de supprimer"
+  },
+  "applyDialog": {
+    "title": "Appliquer une migration destructive",
+    "text": "Ce plan contient des changements destructifs (suppression de tables/colonnes ou changements de type) qui peuvent faire perdre des données. Appliquer quand même ?",
+    "confirm": "Appliquer (forcer)"
+  },
+  "generateDialog": {
+    "title": "Générer les tables",
+    "text": "Créer {count, plural, one {{count} table} many {{count} de tables} other {{count} tables}} dans la base de « {project} » ? Les tables existantes de même nom restent telles quelles ; utilisez « Planifier les changements » pour les modifier.",
+    "textWithRows": "Créer {count, plural, one {{count} table} many {{count} de tables} other {{count} tables}} dans la base de « {project} » et importer les lignes du fichier choisi ? Les tables existantes de même nom restent telles quelles ; utilisez « Planifier les changements » pour les modifier.",
+    "selectedProject": "le projet sélectionné",
+    "confirm": "Générer"
+  },
+  "deleteDialog": {
+    "title": "Supprimer le blueprint",
+    "text": "Supprimer ce blueprint ? Les tables générées ne sont pas supprimées.",
+    "confirm": "Supprimer"
+  },
+  "detail": {
+    "loadFailed": "Impossible de charger ce blueprint.",
+    "back": "Retour à la liste",
+    "editsFirst": "Enregistrez ou annulez d’abord vos modifications",
+    "sync": "Synchroniser depuis Excel",
+    "delete": "Supprimer le blueprint",
+    "dataModel": "Modèle de données ({count, plural, one {{count} table} many {{count} de tables} other {{count} tables}})",
+    "save": "Enregistrer les changements",
+    "edit": "Modifier",
+    "links": "Liens : {links}"
+  },
+  "editor": {
+    "tableName": "Nom de la table",
+    "primaryKey": "Clé primaire",
+    "primaryKeyOf": "Clé primaire de {table}",
+    "generatedKey": "id (généré)",
+    "columnName": "Nom de la colonne",
+    "columnType": "Type de colonne",
+    "nullable": "NULL autorisé",
+    "linkOf": "Lien de {column}",
+    "noLink": "Aucun lien",
+    "linkGenerated": "{column} (généré)",
+    "linkOtherType": "{column} (type : {type})",
+    "removeColumnNamed": "Retirer la colonne {column}",
+    "removeColumn": "Retirer la colonne",
+    "lastColumn": "Une table doit avoir au moins une colonne",
+    "example": "p. ex. {values}",
+    "addColumn": "Ajouter une colonne"
+  },
+  "column": {
+    "generatedId": "id : uuid (clé primaire, généré)",
+    "primaryKey": "{name} : {type} (clé primaire)",
+    "required": "{name} : {type} (obligatoire)"
+  },
+  "generate": {
+    "approve": "Approuver",
+    "selectProject": "Choisir le projet cible",
+    "searchProjects": "Rechercher des projets…",
+    "again": "Régénérer",
+    "first": "Générer les tables",
+    "withRows": "Importer aussi les lignes",
+    "chooseAgain": "L’analyse n’a conservé qu’un échantillon de lignes : choisissez à nouveau le même fichier pour toutes les importer.",
+    "sheetsReady": "{count, plural, one {{count} feuille prête} many {{count} de feuilles prêtes} other {{count} feuilles prêtes}}",
+    "chooseFile": "Choisir le fichier"
+  },
+  "migrations": {
+    "title": "Migrations de schéma",
+    "plan": "Planifier les changements",
+    "intro": "Modifiez le modèle ou utilisez « Synchroniser depuis Excel », puis planifiez une migration pour appliquer la différence aux tables générées. Une colonne renommée compte comme une colonne supprimée et une nouvelle : ses valeurs ne sont pas conservées.",
+    "none": "Aucun changement : les tables générées correspondent au modèle actuel.",
+    "apply": "Appliquer la migration"
+  }
+}

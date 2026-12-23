@@ -1,0 +1,127 @@
+{
+  "pageTitle": "Branches",
+  "panel": {
+    "title": "Branches de prévisualisation",
+    "intro": "Une branche est un projet distinct, avec sa propre base de données, son propre realm d’authentification et ses propres clés d’API, créé à partir du schéma de ce projet (et, au choix, de ses données). Essayez-y une migration ou une fonctionnalité ; ce projet n’est jamais touché.",
+    "new": "Nouvelle branche",
+    "isBranch": "Ce projet est lui-même une branche de prévisualisation de <parent>{name}</parent>. Les branches n’ont qu’un niveau ; créez de nouvelles branches depuis le projet parent.",
+    "itsParent": "son parent",
+    "postgresOnly": "Les branches de prévisualisation ne sont disponibles que pour les projets PostgreSQL.",
+    "stale": "La liste ci-dessous n’est peut-être plus à jour. {error}",
+    "notLoaded": "Impossible de charger les branches de prévisualisation. {error}",
+    "loadFailed": "Impossible de charger les branches de prévisualisation",
+    "tryAgain": "Réessayer",
+    "loading": "Chargement des branches…",
+    "empty": "Aucune branche de prévisualisation pour le moment.",
+    "columns": {
+      "branch": "Branche",
+      "copied": "Copié",
+      "status": "État",
+      "created": "Créée",
+      "actions": "Actions"
+    },
+    "setupFailed": "{error} « Réessayer » relance la mise en place ; « Supprimer » la retire.",
+    "setupFailedNoReason": "La mise en place a échoué.",
+    "copyFailed": "{error} La réinitialisation la recopie depuis ce projet.",
+    "dataMode": {
+      "full": "Schéma + données",
+      "schema": "Schéma seul"
+    },
+    "retryTitle": "Remettre cette branche en place avec le même nom et le même mode de copie",
+    "retry": "Réessayer",
+    "open": "Ouvrir",
+    "diffTitle": "Comparer le schéma de cette branche à celui de ce projet",
+    "diff": "Comparer",
+    "resetTitle": "Recréer cette branche à partir du schéma actuel de ce projet",
+    "resetLabel": "Réinitialiser {name} depuis ce projet",
+    "deleteLabel": "Supprimer {name}",
+    "deleteWhenSetUp": "Suppression possible une fois la mise en place terminée ou échouée",
+    "removeFailed": "Retirer cette branche en échec",
+    "moveToTrash": "Placer cette branche dans la corbeille",
+    "limits": "Les branches ne comptent pas dans la limite de projets de l’offre ; chaque projet peut conserver quelques branches actives à la fois. Supprimer ce projet place aussi ses branches dans la corbeille ; le restaurer ne les ramène pas."
+  },
+  "chip": {
+    "settingUp": "Mise en place",
+    "setupFailed": "Mise en place échouée",
+    "copying": "Copie",
+    "failed": "Échec",
+    "partial": "Partielle",
+    "ready": "Prête"
+  },
+  "progress": {
+    "running": "{phase, select, starting {Démarrage de la mise en place} one {Mise en place de {first}} other {Mise en place de {first} et {second}}}… {seconds} s",
+    "slow": "{phase, select, starting {Démarrage de la mise en place} one {Mise en place de {first}} other {Mise en place de {first} et {second}}}… {seconds} s, plus lent que d’habitude ; elle sera marquée en échec si elle n’est pas terminée d’ici {minutes} min",
+    "overdue": "{phase, select, starting {Démarrage de la mise en place} one {Mise en place de {first}} other {Mise en place de {first} et {second}}}… {seconds} s, délai dépassé ; elle est en train d’être marquée en échec"
+  },
+  "messages": {
+    "creating": "Création de la branche de prévisualisation « {name} ». Sa progression s’affiche dans la liste ; vous pouvez quitter cette page.",
+    "createFailed": "Impossible de créer la branche de prévisualisation",
+    "accepted": "La branche de prévisualisation « {name} » a été acceptée ; sa progression s’affiche dans la liste.",
+    "unknown": "Le serveur n’a pas répondu pendant la création de « {name} ». Elle existe peut-être déjà : vérifiez la liste avant de réessayer.",
+    "notListed": "Le serveur n’a pas répondu pendant la création de « {name} » ({reason}). Elle n’est pas dans la liste ; réessayez.",
+    "noResponse": "aucune réponse",
+    "retrying": "Nouvelle mise en place de « {name} ». Sa progression s’affiche dans la liste.",
+    "retryFailed": "Impossible de relancer la branche de prévisualisation",
+    "movedToTrash": "Branche de prévisualisation « {name} » placée dans la corbeille",
+    "deleteFailed": "Impossible de supprimer la branche de prévisualisation",
+    "reset": "Branche de prévisualisation « {name} » réinitialisée. La nouvelle est en cours de mise en place ; sa progression s’affiche dans la liste.",
+    "resetFailed": "Impossible de réinitialiser la branche de prévisualisation"
+  },
+  "delete": {
+    "title": "Supprimer la branche de prévisualisation « {name} » ?",
+    "setupFailed": "Sa mise en place a échoué, elle ne contient donc aucune donnée ; elle est retirée immédiatement. Ce projet n’est pas affecté.",
+    "description": "Le projet de la branche, sa base de données et son realm d’authentification sont placés dans la corbeille et purgés après 24 heures. Ce projet n’est pas affecté.",
+    "confirm": "Supprimer la branche"
+  },
+  "reset": {
+    "title": "Réinitialiser « {name} » depuis ce projet ?",
+    "description": "{mode, select, full {La branche est recréée à partir du schéma et des données actuels de {project}.} other {La branche est recréée à partir du schéma actuel de {project}.}} Tout ce qui a été modifié dans la branche est perdu. La branche actuelle est placée dans la corbeille (restaurable pendant 24 heures) et la nouvelle reçoit sa propre URL et ses propres clés d’API. Ce projet est uniquement lu.",
+    "thisProject": "ce projet",
+    "typeToConfirm": "Saisissez <name>{name}</name> pour confirmer.",
+    "moving": "Mise à la corbeille de la branche et démarrage de la nouvelle…",
+    "cancel": "Annuler",
+    "resetting": "Réinitialisation…",
+    "confirm": "Réinitialiser la branche"
+  },
+  "create": {
+    "title": "Nouvelle branche de prévisualisation",
+    "description": "{mode, select, full {Crée un projet distinct à partir de {project}. La fenêtre se ferme aussitôt et la branche apparaît dans la liste en « Mise en place » (base de données et authentification, généralement 20 à 60 secondes), puis en « Copie » pendant la copie du schéma et des données. Une mise en place non terminée en 5 minutes est marquée en échec ; vous pouvez la relancer ou la supprimer.} other {Crée un projet distinct à partir de {project}. La fenêtre se ferme aussitôt et la branche apparaît dans la liste en « Mise en place » (base de données et authentification, généralement 20 à 60 secondes), puis en « Copie » pendant la copie du schéma. Une mise en place non terminée en 5 minutes est marquée en échec ; vous pouvez la relancer ou la supprimer.}}",
+    "name": "Nom de la branche",
+    "nameRule": "2 à 40 caractères : lettres minuscules, chiffres et traits d’union, avec une lettre ou un chiffre au début et à la fin.",
+    "whatToCopy": "Que copier",
+    "schemaOnly": "Schéma seul",
+    "schemaOnlyHint": "Tables, vues, fonctions et politiques, sans lignes. Rapide quelle que soit la taille.",
+    "schemaAndData": "Schéma et données",
+    "schemaAndDataHint": "Toutes les lignes à cet instant. Les grandes bases sont refusées ; créez alors une branche avec le schéma seul.",
+    "notCopied": "Non copiés : utilisateurs d’authentification, fichiers du stockage, flux et paramètres temps réel. La branche démarre avec un realm d’authentification vide et des buckets vides, et reçoit ses propres clés d’API.",
+    "cancel": "Annuler",
+    "creating": "Création…",
+    "confirm": "Créer la branche"
+  },
+  "diff": {
+    "title": "Changements de schéma dans « {name} »",
+    "description": "Comparé au schéma actuel de ce projet. Lecture seule : rien n’est appliqué. Pour reporter un changement, exécutez sa définition dans l’éditeur SQL de ce projet.",
+    "failed": "Impossible de comparer les schémas",
+    "comparing": "Comparaison des schémas…",
+    "identical": "La branche a le même schéma que ce projet.",
+    "summary": "{added} uniquement dans la branche · {removed} uniquement dans ce projet · {changed} modifiés · comparé {time}",
+    "branchOnly": "Branche uniquement",
+    "missing": "Absent de la branche",
+    "changed": "Modifié",
+    "thisProject": "Ce projet",
+    "branch": "Branche",
+    "truncated": "D’autres différences ne sont pas listées.",
+    "category": {
+      "tables": "Tables",
+      "columns": "Colonnes",
+      "constraints": "Contraintes",
+      "indexes": "Index",
+      "views": "Vues",
+      "functions": "Fonctions de base de données",
+      "triggers": "Déclencheurs",
+      "policies": "Politiques",
+      "enums": "Enums",
+      "extensions": "Extensions"
+    }
+  }
+}

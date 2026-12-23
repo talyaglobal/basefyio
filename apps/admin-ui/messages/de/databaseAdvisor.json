@@ -1,0 +1,105 @@
+{
+  "questions": {
+    "building": {
+      "prompt": "Was bauen Sie?",
+      "options": {
+        "crm": "CRM / Vertriebsverfolgung",
+        "inventory": "Inventar- / Lagersystem",
+        "erp": "ERP / Buchhaltung / Personal",
+        "marketplace": "Marktplatz / E-Commerce",
+        "saas": "SaaS-Anwendung",
+        "cms": "Content-Management (CMS)",
+        "ai": "KI-Anwendung / Wissensdatenbank",
+        "analytics": "Analytik / Dashboard",
+        "files": "Datei- / Dokumentbibliothek",
+        "other": "Etwas anderes"
+      }
+    },
+    "users": {
+      "prompt": "Wer wird es nutzen?",
+      "options": {
+        "me": "Nur ich",
+        "smallTeam": "Ein kleines Team",
+        "department": "Eine ganze Abteilung",
+        "company": "Das ganze Unternehmen",
+        "customers": "Meine Kunden / Endnutzer"
+      }
+    },
+    "structure": {
+      "prompt": "Was beschreibt Ihre Daten am besten?",
+      "options": {
+        "tables": "Vor allem Tabellen und Tabellenkalkulationen",
+        "flexible": "Formulare mit flexiblen / wechselnden Feldern",
+        "connected": "Viele verknüpfte Beziehungen",
+        "files": "Große Dateien und Dokumente",
+        "timeSeries": "Zeitreihen / Messwerte",
+        "mix": "Eine Mischung davon"
+      }
+    },
+    "priority": {
+      "prompt": "Was ist am wichtigsten?",
+      "options": {
+        "reliable": "Verlässliche Datensätze, Transaktionen und Konsistenz",
+        "iteration": "Schnell iterieren mit flexiblem Schema",
+        "reporting": "Berichte, Dashboards und Aggregation",
+        "search": "Suche in Inhalten",
+        "files": "Dateien speichern und teilen",
+        "collaboration": "Zusammenarbeit"
+      }
+    },
+    "scale": {
+      "prompt": "Wie viele Daten erwarten Sie?",
+      "options": {
+        "under10k": "Weniger als 10.000 Datensätze",
+        "upTo1m": "10.000 – 1 Million",
+        "upTo100m": "1 – 100 Millionen",
+        "over100m": "Mehr als 100 Millionen"
+      }
+    }
+  },
+  "templates": {
+    "CRM": "CRM-Vorlage",
+    "Inventory": "Inventar-Vorlage",
+    "ERP": "ERP-Vorlage",
+    "Marketplace": "Marktplatz-Vorlage",
+    "SaaS": "SaaS-Vorlage",
+    "CMS": "CMS-Vorlage",
+    "AI": "KI-Wissensvorlage",
+    "Analytics": "Analytik-Vorlage",
+    "Files": "Dateibibliothek-Vorlage",
+    "General": "Allgemeine Vorlage"
+  },
+  "recommendation": {
+    "relationalTitle": "Relationale Datenbank",
+    "documentTitle": "Dokumentdatenbank",
+    "describedTables": "Sie haben Ihre Daten als „{answer}“ beschrieben – das passt zu klar definierten Tabellen.",
+    "stableShape": "Ihre Antworten deuten auf Datensätze mit stabiler Struktur hin, die zu klar definierten Tabellen passen.",
+    "transactions": "Sie brauchen verlässliche, konsistente Datensätze – eine Stärke dieses Modells.",
+    "connected": "Ihre Datensätze sind stark verknüpft; verbundene Tabellen bilden diese Beziehungen sauber ab.",
+    "reporting": "Berichte oder Zeitreihen sind Ihnen wichtig, und die laufen effizient über strukturierten Tabellen.",
+    "describedChanging": "Sie haben Ihre Daten als „{answer}“ beschrieben, die Felder werden sich also mit der Zeit ändern.",
+    "variableShape": "{count, select, 0 {Ihre Antworten deuten auf Datensätze mit wechselnder Struktur hin, für die sich Dokumente eignen.} 1 {Ihre Antwort „{first}“ deutet auf Datensätze mit wechselnder Struktur hin, für die sich Dokumente eignen.} 2 {Ihre Antworten „{first}“ und „{second}“ deuten auf Datensätze mit wechselnder Struktur hin, für die sich Dokumente eignen.} 3 {Ihre Antworten „{first}“, „{second}“ und „{third}“ deuten auf Datensätze mit wechselnder Struktur hin, für die sich Dokumente eignen.} other {Ihre Antworten „{first}“, „{second}“, „{third}“ und „{fourth}“ deuten auf Datensätze mit wechselnder Struktur hin, für die sich Dokumente eignen.}}",
+    "flexible": "Ein flexibles Dokumentmodell lässt die Struktur ohne Migrationen weiterentwickeln.",
+    "search": "Sie möchten Inhalte durchsuchen: Aktivieren Sie nach dem Erstellen KI-Embeddings (pgvector) im Projekt für die semantische Suche.",
+    "scaleLarge": "Jedes Projekt hat eine eigene Datenbank. Planen Sie bei diesem Umfang Indizes, Partitionierung oder Archivierung ein und prüfen Sie die Speicherlimits Ihres Tarifs.",
+    "scaleMedium": "Diesen Umfang bewältigt die eigene Datenbank Ihres Projekts mit passenden Indizes problemlos.",
+    "scaleSmall": "Dieser Umfang passt gut in ein einzelnes Projekt; für den Start ist keine besondere Skalierung nötig.",
+    "filesNote": "Hinweis: Große Dateien (PDFs, Bilder, Videos) gehören in den Speicher Ihres Projekts; die Datenbank hält Metadaten und Links.",
+    "documentAlternative": "Dokumentmodell – wenn sich Ihre Felder oft ändern oder jeder Datensatz anders aussehen kann.",
+    "relationalAlternative": "Relationales Modell – wenn sich Ihre Daten auf eine feste Struktur einpendeln und Sie Joins oder strenge Regeln brauchen."
+  },
+  "view": {
+    "recommends": "basefyio empfiehlt",
+    "suggestedTemplate": "Vorgeschlagene Vorlage",
+    "starterTables": "Starttabellen:",
+    "starterCollections": "Startsammlungen:",
+    "scale": "<label>Größenordnung:</label> {text}",
+    "alternative": "<label>Alternative:</label> {text}",
+    "startOver": "Von vorn beginnen",
+    "use": "Übernehmen und weiter",
+    "back": "Zurück",
+    "advisor": "basefyio-Berater",
+    "progress": "{step} / {total}",
+    "footer": "Kein Datenbankjargon – wählen Sie einfach, was passt. Sie können später alles ändern."
+  }
+}

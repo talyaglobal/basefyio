@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "Lassen Sie einen KI-Agenten (Claude Code, Cursor und andere) mit Ihren basefyio-Projekten arbeiten. Erstellen Sie ein Token und fügen Sie den Prompt in Ihren Agenten ein.",
+    "createHeading": "1. Agenten-Token erstellen",
+    "readOnly": "Nur lesen",
+    "readOnlyText": "Der Agent kann Daten, Schema und Einstellungen ansehen. Er kann nichts ändern.",
+    "readWrite": "Lesen und schreiben",
+    "readWriteText": "Der Agent kann außerdem Daten ändern und schreibendes SQL ausführen.",
+    "shownOnce": "Wird nur einmal angezeigt. Speichern Sie es als {variable} in der Umgebung Ihres Projekts.",
+    "copyToken": "Token kopieren",
+    "createToken": "Token erstellen",
+    "createFailed": "Das Token konnte nicht erstellt werden",
+    "manage": "Verwalten oder widerrufen Sie es jederzeit unter <tokens>API-Tokens</tokens>.",
+    "pasteHeading": "2. In Ihren Agenten einfügen",
+    "copied": "Kopiert",
+    "copyPrompt": "Prompt kopieren",
+    "prompt": "Verbinde dich mit dem basefyio-MCP-Server, damit du mit meinen basefyio-Projekten arbeiten kannst.\n\n- Server-URL: {url}\n- Transport: HTTP\n- Auth-Header: {header}\n- Das Token steht in der Umgebungsvariable {variable}. Gib es nie aus und schreibe es in keine Datei.\n\nFür Claude Code ausführen:\n{command}\n\nListe nach dem Verbinden die Tools auf, die du nutzen kannst, und sag mir, welche Projekte du siehst."
+  },
+  "setup": {
+    "title": "KI-Agenten verbinden (MCP)",
+    "intro": "Legen Sie das Token als {variable} in der Umgebung Ihres Projekts ab. Der Agent erhält die basefyio-Tools, die die Rechte dieses Tokens erlauben, und nichts weiter.",
+    "environment": "Umgebung (.env)",
+    "clients": "Clients, die mit mcpServers konfiguriert werden (.mcp.json, url + headers)",
+    "pasteToken": "Token hier einfügen",
+    "copy": "Kopieren",
+    "copied": "Kopiert"
+  }
+}

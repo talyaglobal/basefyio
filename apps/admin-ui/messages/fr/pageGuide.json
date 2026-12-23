@@ -9,7 +9,7 @@
     "sheetToApp": "Sheet to App",
     "whatsNew": "Nouveautés",
     "project": "Projet",
-    "functions": "Functions",
+    "functions": "Fonctions",
     "team": "Équipe",
     "organization": "Organisation",
     "account": "Compte",
@@ -63,8 +63,8 @@
       "title": "Sheet to App",
       "summary": "Transformez un fichier Excel ou CSV en vraies tables de base de données pour un projet.",
       "items": {
-        "1": "« New from Excel » : importez un fichier .xlsx, .xls ou .csv",
-        "2": "« Starter template » : un classeur d’exemple à remplir",
+        "1": "« Nouveau depuis Excel » : importez un fichier .xlsx, .xls ou .csv",
+        "2": "« Modèle de départ » : un classeur d’exemple à remplir",
         "3": "La liste de vos blueprints avec leur statut"
       },
       "tips": {
@@ -72,8 +72,8 @@
         "2": "Ouvrez un blueprint pour vérifier le modèle de données avant qu’une table ne soit créée."
       },
       "details": {
-        "1": "Un blueprint est le modèle de données lu dans un tableur : des tables et des colonnes tirées de ses feuilles et de leurs lignes d’en-tête. Importer un fichier et cliquer sur « Analyze » crée un brouillon ; rien n’est encore écrit dans une base de données.",
-        "2": "Les tables ne sont créées que lorsque vous ouvrez le blueprint, l’approuvez et cliquez sur « Generate tables » pour le projet de votre choix."
+        "1": "Un blueprint est le modèle de données lu dans un tableur : des tables et des colonnes tirées de ses feuilles et de leurs lignes d’en-tête. Importer un fichier et cliquer sur « Analyser » crée un brouillon ; rien n’est encore écrit dans une base de données.",
+        "2": "Les tables ne sont créées que lorsque vous ouvrez le blueprint, l’approuvez et cliquez sur « Générer les tables » pour le projet de votre choix."
       }
     },
     "blueprint": {
@@ -81,19 +81,19 @@
       "summary": "Vérifiez le modèle de données lu dans votre tableur et générez ses tables dans un projet.",
       "items": {
         "1": "Modèle de données : les tables et les colonnes avec leurs types",
-        "2": "« Edit » pour modifier le modèle en brouillon",
-        "3": "« Approve », puis choisissez le projet cible et « Generate tables »",
-        "4": "« Sync from Excel » pour lire un fichier mis à jour",
+        "2": "« Modifier » pour modifier le modèle en brouillon",
+        "3": "« Approuver », puis choisissez le projet cible et « Générer les tables »",
+        "4": "« Synchroniser depuis Excel » pour lire un fichier mis à jour",
         "5": "Migrations de schéma : planifiez et appliquez les changements aux tables générées"
       },
       "tips": {
-        "1": "Cochez « Import the rows too » pour charger les données du tableur en même temps que les tables.",
+        "1": "Cochez « Importer aussi les lignes » pour charger les données du tableur en même temps que les tables.",
         "2": "Les tables existantes de même nom sont laissées telles quelles.",
         "3": "Supprimer un blueprint ne supprime pas les tables qu’il a générées."
       },
       "details": {
-        "1": "Cette page transforme un modèle de tableur vérifié en tables dans la base du projet sélectionné. « Generate tables » ne crée que ce qui manque ; une table existante n’est jamais écrasée.",
-        "2": "Quand le tableur change, « Sync from Excel » le relit et « Plan changes » montre la différence. Un plan qui supprimerait des données demande une confirmation supplémentaire avant d’être appliqué."
+        "1": "Cette page transforme un modèle de tableur vérifié en tables dans la base du projet sélectionné. « Générer les tables » ne crée que ce qui manque ; une table existante n’est jamais écrasée.",
+        "2": "Quand le tableur change, « Synchroniser depuis Excel » le relit et « Planifier les changements » montre la différence. Un plan qui supprimerait des données demande une confirmation supplémentaire avant d’être appliqué."
       }
     },
     "changelog": {
@@ -138,7 +138,7 @@
         "2": "Dernière sauvegarde, dernier import, intégrations liées et aperçu des données",
         "3": "Ressources : offre, région, calcul, taille de la base et stockage de fichiers",
         "4": "Hôte de la base, realm Auth et clé anon, chacun avec un bouton de copie",
-        "5": "Des suggestions d’Advisors pour la prochaine étape utile"
+        "5": "Des suggestions de la page Conseils pour la prochaine étape utile"
       },
       "tips": {
         "1": "Cliquez sur le nom du projet pour le renommer.",
@@ -156,9 +156,9 @@
       "summary": "Parcourez et modifiez les tables, collections et entités de ce projet sans écrire de SQL.",
       "items": {
         "1": "Une barre latérale des tables SQL, collections JSON et entités, avec recherche et filtres",
-        "2": "« Create New » : une table SQL, une collection NoSQL ou une entité",
+        "2": "« Nouvelle table » : une table SQL, une collection NoSQL ou une entité",
         "3": "Une grille de données pour ajouter, modifier et supprimer des lignes",
-        "4": "« Import Data » depuis CSV, XLSX ou JSON, et « Export » vers CSV ou JSON",
+        "4": "« Importer des données » depuis CSV, XLSX ou JSON, et « Exporter » vers CSV ou JSON",
         "5": "Modification des colonnes, clés étrangères et lien vers les règles de sécurité au niveau des lignes de la table"
       },
       "tips": {
@@ -177,7 +177,7 @@
       "summary": "Écrivez et exécutez du SQL sur la base de ce projet et exploitez les résultats.",
       "items": {
         "1": "Un éditeur à plusieurs onglets, avec mise en forme et ouverture d’un fichier .sql",
-        "2": "« Run », avec la possibilité d’exécuter les instructions séparément et de continuer après une erreur",
+        "2": "« Exécuter », avec la possibilité d’exécuter les instructions séparément et de continuer après une erreur",
         "3": "Des requêtes enregistrées, partagées avec tous les membres du projet, et un historique",
         "4": "Des résultats paginés, à copier en Markdown ou JSON, et à télécharger en CSV ou Excel",
         "5": "Des erreurs qui indiquent la ligne et la colonne"
@@ -189,7 +189,7 @@
       },
       "details": {
         "1": "L’éditeur SQL communique directement avec la base du projet. C’est l’endroit pour les changements de schéma, les rapports et les corrections ponctuelles.",
-        "2": "Les instructions s’exécutent dès que vous cliquez sur « Run ». Les écritures et changements de schéma prennent effet immédiatement : relisez une instruction avant de l’exécuter sur des données de production.",
+        "2": "Les instructions s’exécutent dès que vous cliquez sur « Exécuter ». Les écritures et changements de schéma prennent effet immédiatement : relisez une instruction avant de l’exécuter sur des données de production.",
         "3": "Les requêtes enregistrées sont visibles de tous les membres du projet, un moyen simple de partager des rapports avec votre équipe."
       }
     },
@@ -197,11 +197,11 @@
       "title": "Base de données",
       "summary": "Examinez et gérez la structure de la base du projet : index, triggers, fonctions, extensions, règles et rôles.",
       "items": {
-        "1": "« Schemas », « Columns » et « Enums », en lecture seule",
-        "2": "« Indexes », « Triggers » et « Database functions », chacun avec une action de création",
+        "1": "« Schémas », « Colonnes » et « Enums », en lecture seule",
+        "2": "« Index », « Déclencheurs » et « Fonctions de base de données », chacun avec une action de création",
         "3": "Des extensions à activer ou désactiver, et un ensemble recommandé activable en un clic",
-        "4": "« Policies » : sécurité au niveau des lignes par table, avec modèles et aperçu du SQL",
-        "5": "« Roles » : rôles de base de données et rôles d’API"
+        "4": "« Politiques » : sécurité au niveau des lignes par table, avec modèles et aperçu du SQL",
+        "5": "« Rôles » : rôles de base de données et rôles d’API"
       },
       "tips": {
         "1": "Les fonctions de base de données peuvent être appelées via l’API sur /rpc/'<name>'.",
@@ -214,39 +214,39 @@
       }
     },
     "projectAdvisors": {
-      "title": "Advisors",
+      "title": "Conseils",
       "summary": "Contrôles de sécurité et de performance du schéma de votre base, chacun avec une correction à vérifier.",
       "items": {
-        "1": "Constats regroupés sous « Security » et « Performance », par gravité",
+        "1": "Constats regroupés sous « Sécurité » et « Performance », par gravité",
         "2": "Une correction SQL proposée pour chaque constat, à copier ou à appliquer",
         "3": "Requêtes lentes : temps moyen, maximal et total par instruction"
       },
       "tips": {
-        "1": "Lisez le SQL proposé avant de cliquer sur « Apply fix » ; il s’exécute dans la base du projet.",
+        "1": "Lisez le SQL proposé avant de cliquer sur « Appliquer le correctif » ; il s’exécute dans la base du projet.",
         "2": "Actualisez après un changement de schéma pour voir les constats se mettre à jour.",
-        "3": "Advisors vérifie les bases relationnelles ; les projets de documents n’affichent aucun constat."
+        "3": "La page Conseils vérifie les bases relationnelles ; les projets de documents n’affichent aucun constat."
       },
       "details": {
-        "1": "Advisors lit le catalogue de la base et signale des problèmes tels que des tables sans sécurité au niveau des lignes ou des index manquants. L’analyse se contente de lire ; elle ne modifie jamais rien.",
-        "2": "« Apply fix » demande une confirmation puis exécute l’instruction de correction sur la base du projet. La liste des requêtes lentes aide à repérer les instructions qui méritent un index ou une réécriture."
+        "1": "La page Conseils lit le catalogue de la base et signale des problèmes tels que des tables sans sécurité au niveau des lignes ou des index manquants. L’analyse se contente de lire ; elle ne modifie jamais rien.",
+        "2": "« Appliquer le correctif » demande une confirmation puis exécute l’instruction de correction sur la base du projet. La liste des requêtes lentes aide à repérer les instructions qui méritent un index ou une réécriture."
       }
     },
     "projectStorage": {
-      "title": "Storage",
+      "title": "Stockage",
       "summary": "Stockez et servez les fichiers de ce projet dans des buckets, avec règles d’accès et limites d’envoi.",
       "items": {
         "1": "Les buckets avec leur accès, leurs limites d’envoi, le nombre d’objets et leur taille",
-        "2": "« New bucket » : public ou privé, avec une règle d’accès pour les buckets privés",
+        "2": "« Nouveau bucket » : public ou privé, avec une règle d’accès pour les buckets privés",
         "3": "Un explorateur de fichiers pour importer des fichiers et des dossiers, les prévisualiser, copier des liens et télécharger",
         "4": "Paramètres du bucket : contrôle d’accès, limites d’envoi et suppression"
       },
       "tips": {
-        "1": "Des buckets privés en « Owner only » sont le choix par défaut le plus sûr pour les fichiers des utilisateurs.",
+        "1": "Des buckets privés en « Propriétaire uniquement » sont le choix par défaut le plus sûr pour les fichiers des utilisateurs.",
         "2": "Définissez une taille maximale et les types de fichiers autorisés pour refuser les envois indésirables.",
         "3": "Un bucket public permet à quiconque possède l’URL d’un fichier de lire tous les fichiers qu’il contient."
       },
       "details": {
-        "1": "Storage contient des fichiers tels que des images, documents et exports. Les applications les envoient et les lisent via l’API ; cette page permet de les gérer à la main.",
+        "1": "Le stockage contient des fichiers tels que des images, documents et exports. Les applications les envoient et les lisent via l’API ; cette page permet de les gérer à la main.",
         "2": "Rendre un bucket public et supprimer un bucket demandent une confirmation. La suppression efface tous les fichiers du bucket et est irréversible.",
         "3": "Les envois dépassant la limite du bucket sont refusés. Si un nom de fichier existe déjà, vous choisissez de renommer, d’ignorer ou de remplacer."
       }
@@ -292,10 +292,10 @@
       }
     },
     "projectRealtime": {
-      "title": "Realtime",
+      "title": "Temps réel",
       "summary": "Diffusez les insertions, mises à jour et suppressions aux clients abonnés, et observez les événements en direct.",
       "items": {
-        "1": "Des interrupteurs par table, plus « Turn on all » et « Turn off all »",
+        "1": "Des interrupteurs par table, plus « Tout activer » et « Tout désactiver »",
         "2": "Règles d’accès aux canaux de diffusion (broadcast)",
         "3": "Source des événements : l’API ou le journal de la base",
         "4": "Un inspecteur d’événements en direct avec pause et reprise",
@@ -307,7 +307,7 @@
         "3": "Traitez les événements de façon idempotente : la livraison est au mieux, sans garantie."
       },
       "details": {
-        "1": "Realtime permet aux applications de réagir aux changements de données sans interrogation répétée. Les clients s’abonnent à une table et reçoivent chaque changement au moment où il se produit.",
+        "1": "Le temps réel permet aux applications de réagir aux changements de données sans interrogation répétée. Les clients s’abonnent à une table et reçoivent chaque changement au moment où il se produit.",
         "2": "Activer une table lance la diffusion immédiatement. Sans sécurité au niveau des lignes, les lignes complètes sont envoyées à tout détenteur d’une clé d’API du projet, ce dont la page vous avertit."
       }
     },
@@ -337,17 +337,17 @@
       "items": {
         "1": "Restauration à un instant précis, n’importe quand dans la fenêtre de conservation",
         "2": "État des sauvegardes, avec un test de restauration à lancer tout de suite",
-        "3": "Export : base de données, utilisateurs Auth, fichiers Storage et configuration du projet dans une seule archive",
+        "3": "Export : base de données, utilisateurs d’authentification, fichiers du stockage et configuration du projet dans une seule archive",
         "4": "Sauvegardes cloud à télécharger, supprimer ou restaurer"
       },
       "tips": {
         "1": "Une copie de la base actuelle est enregistrée avant une restauration à un instant précis ou une restauration avec écrasement.",
         "2": "Restaurez comme nouveau projet pour examiner d’anciennes données sans toucher au projet en production.",
-        "3": "Lancez « Verify now » après de gros changements pour confirmer que la sauvegarde la plus récente se restaure."
+        "3": "Lancez « Vérifier maintenant » après de gros changements pour confirmer que la sauvegarde la plus récente se restaure."
       },
       "details": {
         "1": "Cette page protège le projet contre les erreurs et les pertes de données. La restauration à un instant précis ramène la base au moment choisi, après saisie de RESTORE pour confirmer.",
-        "2": "« Verify now » restaure la sauvegarde la plus récente dans une base jetable, compare les tables puis supprime la copie ; votre projet n’est pas touché.",
+        "2": "« Vérifier maintenant » restaure la sauvegarde la plus récente dans une base jetable, compare les tables puis supprime la copie ; votre projet n’est pas touché.",
         "3": "Restaurer par-dessus le projet actuel demande le nom du projet. Restaurer comme nouveau projet compte dans la limite de projets de votre offre."
       }
     },
@@ -355,12 +355,12 @@
       "title": "Branches",
       "summary": "Branches de prévisualisation : des copies distinctes de ce projet pour essayer des changements en sécurité.",
       "items": {
-        "1": "« New branch » : copier le schéma seul, ou le schéma et les données",
+        "1": "« Nouvelle branche » : copier le schéma seul, ou le schéma et les données",
         "2": "La liste des branches avec leur statut",
         "3": "Comparer, réinitialiser ou supprimer une branche"
       },
       "tips": {
-        "1": "Les utilisateurs Auth, les fichiers Storage, les flows et les réglages Realtime ne sont pas copiés.",
+        "1": "Les utilisateurs d’authentification, les fichiers du stockage, les flux et les réglages du temps réel ne sont pas copiés.",
         "2": "Réinitialiser ou supprimer une branche la place dans la corbeille pendant 24 heures.",
         "3": "Les branches sont disponibles pour les projets PostgreSQL et n’ont qu’un seul niveau."
       },
@@ -376,50 +376,50 @@
         "1": "GitHub : connectez un dépôt et une branche",
         "2": "Vercel : connectez un projet et consultez ses déploiements",
         "3": "Buildfyio : choisissez un espace de travail et un projet",
-        "4": "« Sync Variables » : envoyez l’URL du projet, les clés et les URL de base de données au service lié"
+        "4": "« Synchroniser les variables » : envoyez l’URL du projet, les clés et les URL de base de données au service lié"
       },
       "tips": {
         "1": "Les connexions d’équipe se font une seule fois sous Équipe > Intégrations ; les projets les réutilisent.",
         "2": "Les valeurs sensibles sont stockées comme variables chiffrées sur le service lié."
       },
       "details": {
-        "1": "Les intégrations vous évitent de copier les clés à la main. Une fois un service lié, « Sync Variables » écrit dans son environnement les valeurs dont votre application a besoin.",
+        "1": "Les intégrations vous évitent de copier les clés à la main. Une fois un service lié, « Synchroniser les variables » écrit dans son environnement les valeurs dont votre application a besoin.",
         "2": "Si la connexion d’équipe est absente ou expirée, la carte renvoie aux paramètres d’équipe où elle se crée."
       }
     },
     "projectFlows": {
-      "title": "Flows",
+      "title": "Flux",
       "summary": "Automatisez un travail avec un déclencheur et une liste d’actions exécutées dans l’ordre.",
       "items": {
-        "1": "« New flow » : un nom, un déclencheur et une ou plusieurs actions",
+        "1": "« Nouveau flux » : un nom, un déclencheur et une ou plusieurs actions",
         "2": "Déclencheurs : manuel, webhook signé ou planification en UTC",
         "3": "Actions : écrire une ligne de journal, envoyer une requête HTTP ou exécuter une requête SQL en lecture seule",
-        "4": "« Run », « Run with input », activation ou désactivation, et exécutions récentes avec le détail des étapes"
+        "4": "« Exécuter », « Exécuter avec une entrée », activation ou désactivation, et exécutions récentes avec le détail des étapes"
       },
       "tips": {
         "1": "Conservez le secret du webhook quand il s’affiche ; il n’est montré qu’une fois.",
         "2": "Utilisez des espaces réservés du type {inputPlaceholder} pour transmettre des valeurs d’entrée aux actions."
       },
       "details": {
-        "1": "Flows gère de petites automatisations sans déployer de code : appeler un autre service selon une planification, ou réagir à un webhook.",
+        "1": "Les flux gèrent de petites automatisations sans déployer de code : appeler un autre service selon une planification, ou réagir à un webhook.",
         "2": "Chaque exécution est enregistrée avec ses étapes : vous voyez quelle action a échoué et pourquoi. Renouveler le secret du webhook fait échouer les appelants qui utilisent l’ancien."
       }
     },
     "projectFunctions": {
-      "title": "Functions",
+      "title": "Fonctions",
       "summary": "Du TypeScript côté serveur, exécuté à la demande à l’adresse de votre projet.",
       "items": {
         "1": "La liste des fonctions avec leur statut, leur accès et leur version active",
-        "2": "« New function » à partir d’un modèle, déployée comme première version",
+        "2": "« Nouvelle fonction » à partir d’un modèle, déployée comme première version",
         "3": "Créez dans l’éditeur, ou déployez depuis la CLI"
       },
       "tips": {
         "1": "Le nom d’une fonction fait partie de son adresse et ne peut pas être modifié ensuite.",
         "2": "Partez d’un modèle, par exemple un webhook de paiement ou un nettoyage planifié.",
-        "3": "Si Functions est désactivé pour le projet, activez-le sous Paramètres."
+        "3": "Si les fonctions sont désactivées pour le projet, activez-les sous Paramètres."
       },
       "details": {
-        "1": "Functions exécute votre propre code backend à côté du projet : webhooks, intégrations avec d’autres services, tâches planifiées et logique qui ne doit pas tourner dans le navigateur.",
+        "1": "Les fonctions exécutent votre propre code backend à côté du projet : webhooks, intégrations avec d’autres services, tâches planifiées et logique qui ne doit pas tourner dans le navigateur.",
         "2": "Créer une fonction déploie aussitôt le modèle choisi : elle peut donc être appelée à son adresse dès la fin de ce déploiement. Ouvrez une fonction pour modifier son code, la tester et lire ses journaux."
       }
     },
@@ -486,7 +486,7 @@
         "1": "Général : nom, description, dossier et tags",
         "2": "Accès aux données : la Data API et les réglages par défaut des nouvelles tables",
         "3": "Accès réseau, TLS de la base et domaines personnalisés",
-        "4": "Activation de Functions, et fournisseur de l’assistant IA",
+        "4": "Activation des fonctions, et fournisseur de l’assistant IA",
         "5": "Inactivité : mettre le projet en pause quand il ne sert pas",
         "6": "Zone de danger : désactiver ou supprimer le projet"
       },
@@ -527,7 +527,7 @@
         "1": "Projets, membres de l’équipe, stockage et taille de la base",
         "2": "Requêtes d’API et bande passante ce mois-ci",
         "3": "Utilisateurs actifs mensuels",
-        "4": "Consommation de Functions"
+        "4": "Consommation des fonctions"
       },
       "tips": {
         "1": "La taille de la base est mesurée toutes les heures et le stockage de fichiers toutes les 6 heures.",
@@ -557,7 +557,7 @@
       "details": {
         "1": "La facturation est l’endroit où le propriétaire de l’équipe gère ce que l’équipe paie. Les autres membres peuvent la consulter, sans la modifier.",
         "2": "Avant de passer à une offre supérieure, vous voyez le montant dû aujourd’hui. Passer à l’offre Free vous fait d’abord suivre les étapes et ne supprime rien à votre place.",
-        "3": "Si un paiement échoue, un bandeau indique l’état des nouvelles tentatives et un bouton « Pay now »."
+        "3": "Si un paiement échoue, un bandeau indique l’état des nouvelles tentatives et un bouton « Payer maintenant »."
       }
     },
     "orgNew": {

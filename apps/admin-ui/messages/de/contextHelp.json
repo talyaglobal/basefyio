@@ -9,11 +9,11 @@
       "description": "Eine Zusammenfassung Ihres Projekts: Datenbankstatistiken, letzte Aktivitäten und Schnellaktionen.",
       "steps": {
         "1": "Prüfen Sie auf einen Blick die Anzahl der Tabellen und die Gesamtzahl der Zeilen.",
-        "2": "Sehen Sie sich die Advisors-Karten mit Tipps zu Sicherheit und Leistung an.",
+        "2": "Sehen Sie sich die Empfehlungskarten mit Tipps zu Sicherheit und Leistung an.",
         "3": "Springen Sie über die Schnellaktionen zu häufigen Aufgaben."
       },
       "tips": {
-        "1": "Behalten Sie die Warnungen von Advisors im Blick: Sie melden fehlende RLS-Richtlinien und ungenutzte Indizes."
+        "1": "Behalten Sie die Warnungen unter „Empfehlungen“ im Blick: Sie melden fehlende RLS-Richtlinien und ungenutzte Indizes."
       }
     },
     "tables": {
@@ -35,7 +35,7 @@
       "description": "Schreiben und führen Sie SQL-Abfragen direkt auf Ihrer Datenbank aus. Die Ergebnisse erscheinen sofort.",
       "steps": {
         "1": "Schreiben Sie SQL in den Editor (die Autovervollständigung hilft bei Tabellen- und Spaltennamen).",
-        "2": "Führen Sie die Abfrage mit Ctrl+Enter (oder der Schaltfläche „Run“) aus.",
+        "2": "Führen Sie die Abfrage mit Ctrl+Enter (oder der Schaltfläche „Ausführen“) aus.",
         "3": "Die Ergebnisse stehen in der Tabelle darunter; ein Klick auf die Spaltenüberschrift sortiert.",
         "4": "Exportieren Sie die Ergebnisse mit der Download-Schaltfläche als CSV oder JSON."
       },
@@ -45,12 +45,12 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "Speicher",
       "description": "Dateien hochladen, ordnen und ausliefern – mit S3-kompatiblem Objektspeicher (auf Basis von MinIO).",
       "steps": {
         "1": "Erstellen Sie einen Bucket, um Dateien zu ordnen (z. B. „avatars“, „documents“).",
         "2": "Ziehen Sie Dateien zum Hochladen in die Bucket-Ansicht.",
-        "3": "Stellen Sie einen Bucket auf „Public“, um den direkten Zugriff per URL zu erlauben.",
+        "3": "Stellen Sie einen Bucket auf „Öffentlich“, um den direkten Zugriff per URL zu erlauben.",
         "4": "Nutzen Sie vorsignierte URLs für zeitlich begrenzten Zugriff auf private Dateien."
       },
       "tips": {
@@ -78,8 +78,8 @@
       "steps": {
         "1": "Wählen Sie im Auswahlfeld eine Tabelle, um ihre CRUD-Endpunkte zu sehen.",
         "2": "Jede Karte zeigt die vollständige URL, die Header und einen Beispiel-Body.",
-        "3": "Mit „Copy as curl“ erhalten Sie einen ausführbaren Befehl.",
-        "4": "Die Abfragesyntax finden Sie unten unter „Filter Reference“."
+        "3": "Mit „Als curl kopieren“ erhalten Sie einen ausführbaren Befehl.",
+        "4": "Die Abfragesyntax finden Sie unten unter „Filterreferenz“."
       },
       "tips": {
         "1": "Verwenden Sie den anon-Schlüssel zum Lesen im Client und den service-Schlüssel zum Schreiben auf dem Server.",

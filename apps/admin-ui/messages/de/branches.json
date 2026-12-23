@@ -1,0 +1,127 @@
+{
+  "pageTitle": "Branches",
+  "panel": {
+    "title": "Preview-Branches",
+    "intro": "Ein Branch ist ein eigenes Projekt mit eigener Datenbank, eigenem Auth-Realm und eigenen API-Schlüsseln, erstellt aus dem Schema dieses Projekts (und auf Wunsch seinen Daten). Probieren Sie dort eine Migration oder ein Feature aus; dieses Projekt wird nie angetastet.",
+    "new": "Neuer Branch",
+    "isBranch": "Dieses Projekt ist selbst ein Preview-Branch von <parent>{name}</parent>. Branches haben nur eine Ebene; erstellen Sie neue Branches aus dem übergeordneten Projekt.",
+    "itsParent": "seinem Ursprungsprojekt",
+    "postgresOnly": "Preview-Branches gibt es nur für PostgreSQL-Projekte.",
+    "stale": "Die Liste unten ist möglicherweise veraltet. {error}",
+    "notLoaded": "Die Preview-Branches konnten nicht geladen werden. {error}",
+    "loadFailed": "Preview-Branches konnten nicht geladen werden",
+    "tryAgain": "Erneut versuchen",
+    "loading": "Branches werden geladen …",
+    "empty": "Noch keine Preview-Branches.",
+    "columns": {
+      "branch": "Branch",
+      "copied": "Kopiert",
+      "status": "Status",
+      "created": "Erstellt",
+      "actions": "Aktionen"
+    },
+    "setupFailed": "{error} „Erneut versuchen“ richtet ihn neu ein; „Löschen“ entfernt ihn.",
+    "setupFailedNoReason": "Einrichtung fehlgeschlagen.",
+    "copyFailed": "{error} Zurücksetzen kopiert ihn erneut aus diesem Projekt.",
+    "dataMode": {
+      "full": "Schema + Daten",
+      "schema": "Nur Schema"
+    },
+    "retryTitle": "Diesen Branch mit gleichem Namen und Kopiermodus neu einrichten",
+    "retry": "Erneut versuchen",
+    "open": "Öffnen",
+    "diffTitle": "Schema dieses Branches mit diesem Projekt vergleichen",
+    "diff": "Vergleich",
+    "resetTitle": "Diesen Branch aus dem aktuellen Schema dieses Projekts neu erstellen",
+    "resetLabel": "{name} aus diesem Projekt zurücksetzen",
+    "deleteLabel": "{name} löschen",
+    "deleteWhenSetUp": "Löschen möglich, sobald die Einrichtung beendet oder fehlgeschlagen ist",
+    "removeFailed": "Fehlgeschlagenen Branch entfernen",
+    "moveToTrash": "Diesen Branch in den Papierkorb verschieben",
+    "limits": "Branches zählen nicht zum Projektlimit des Tarifs; jedes Projekt kann einige aktive Branches gleichzeitig behalten. Wird dieses Projekt gelöscht, wandern auch seine Branches in den Papierkorb; beim Wiederherstellen kommen sie nicht zurück."
+  },
+  "chip": {
+    "settingUp": "Wird eingerichtet",
+    "setupFailed": "Einrichtung fehlgeschlagen",
+    "copying": "Wird kopiert",
+    "failed": "Fehlgeschlagen",
+    "partial": "Teilweise",
+    "ready": "Bereit"
+  },
+  "progress": {
+    "running": "{phase, select, starting {Einrichtung startet} one {{first} wird eingerichtet} other {{first} und {second} werden eingerichtet}} … {seconds} s",
+    "slow": "{phase, select, starting {Einrichtung startet} one {{first} wird eingerichtet} other {{first} und {second} werden eingerichtet}} … {seconds} s, langsamer als üblich; ist sie nicht in {minutes} Min. fertig, gilt sie als fehlgeschlagen",
+    "overdue": "{phase, select, starting {Einrichtung startet} one {{first} wird eingerichtet} other {{first} und {second} werden eingerichtet}} … {seconds} s, Zeitlimit überschritten; wird als fehlgeschlagen markiert"
+  },
+  "messages": {
+    "creating": "Preview-Branch „{name}“ wird erstellt. Der Fortschritt erscheint in der Liste; Sie können diese Seite verlassen.",
+    "createFailed": "Preview-Branch konnte nicht erstellt werden",
+    "accepted": "Preview-Branch „{name}“ wurde angenommen; der Fortschritt erscheint in der Liste.",
+    "unknown": "Der Server hat beim Erstellen von „{name}“ nicht geantwortet. Vielleicht existiert er schon: Prüfen Sie die Liste, bevor Sie es erneut versuchen.",
+    "notListed": "Der Server hat beim Erstellen von „{name}“ nicht geantwortet ({reason}). Er steht nicht in der Liste; versuchen Sie es erneut.",
+    "noResponse": "keine Antwort",
+    "retrying": "„{name}“ wird neu eingerichtet. Der Fortschritt erscheint in der Liste.",
+    "retryFailed": "Preview-Branch konnte nicht erneut eingerichtet werden",
+    "movedToTrash": "Preview-Branch „{name}“ in den Papierkorb verschoben",
+    "deleteFailed": "Preview-Branch konnte nicht gelöscht werden",
+    "reset": "Preview-Branch „{name}“ zurückgesetzt. Der neue wird eingerichtet; der Fortschritt erscheint in der Liste.",
+    "resetFailed": "Preview-Branch konnte nicht zurückgesetzt werden"
+  },
+  "delete": {
+    "title": "Preview-Branch „{name}“ löschen?",
+    "setupFailed": "Seine Einrichtung ist fehlgeschlagen, er enthält also keine Daten und wird sofort entfernt. Dieses Projekt ist nicht betroffen.",
+    "description": "Das Branch-Projekt, seine Datenbank und sein Auth-Realm werden in den Papierkorb verschoben und nach 24 Stunden endgültig gelöscht. Dieses Projekt ist nicht betroffen.",
+    "confirm": "Branch löschen"
+  },
+  "reset": {
+    "title": "„{name}“ aus diesem Projekt zurücksetzen?",
+    "description": "{mode, select, full {Der Branch wird aus dem aktuellen Schema und den Daten von {project} neu erstellt.} other {Der Branch wird aus dem aktuellen Schema von {project} neu erstellt.}} Alle Änderungen im Branch gehen verloren. Der aktuelle Branch wandert in den Papierkorb (24 Stunden wiederherstellbar) und der neue erhält eine eigene URL und eigene API-Schlüssel. Dieses Projekt wird nur gelesen.",
+    "thisProject": "diesem Projekt",
+    "typeToConfirm": "Geben Sie zur Bestätigung <name>{name}</name> ein.",
+    "moving": "Branch wird in den Papierkorb verschoben und der neue gestartet …",
+    "cancel": "Abbrechen",
+    "resetting": "Wird zurückgesetzt …",
+    "confirm": "Branch zurücksetzen"
+  },
+  "create": {
+    "title": "Neuer Preview-Branch",
+    "description": "{mode, select, full {Erstellt aus {project} ein eigenes Projekt. Der Dialog schließt sofort und der Branch erscheint in der Liste als „Wird eingerichtet“ (Datenbank und Authentifizierung, meist 20 bis 60 Sekunden), dann als „Wird kopiert“, während Schema und Daten kopiert werden. Eine nach 5 Minuten nicht fertige Einrichtung gilt als fehlgeschlagen; Sie können sie erneut versuchen oder löschen.} other {Erstellt aus {project} ein eigenes Projekt. Der Dialog schließt sofort und der Branch erscheint in der Liste als „Wird eingerichtet“ (Datenbank und Authentifizierung, meist 20 bis 60 Sekunden), dann als „Wird kopiert“, während das Schema kopiert wird. Eine nach 5 Minuten nicht fertige Einrichtung gilt als fehlgeschlagen; Sie können sie erneut versuchen oder löschen.}}",
+    "name": "Branch-Name",
+    "nameRule": "2–40 Zeichen: Kleinbuchstaben, Ziffern und Bindestriche, Anfang und Ende mit Buchstabe oder Ziffer.",
+    "whatToCopy": "Was kopiert wird",
+    "schemaOnly": "Nur Schema",
+    "schemaOnlyHint": "Tabellen, Views, Funktionen und Richtlinien, ohne Zeilen. Bei jeder Größe schnell.",
+    "schemaAndData": "Schema und Daten",
+    "schemaAndDataHint": "Alle Zeilen zum jetzigen Stand. Große Datenbanken werden abgelehnt; verzweigen Sie dann nur das Schema.",
+    "notCopied": "Nicht kopiert: Anmeldenutzer, Dateien im Speicher, Abläufe und Echtzeit-Einstellungen. Der Branch startet mit leerem Auth-Realm und leeren Buckets und erhält eigene API-Schlüssel.",
+    "cancel": "Abbrechen",
+    "creating": "Wird erstellt …",
+    "confirm": "Branch erstellen"
+  },
+  "diff": {
+    "title": "Schemaänderungen in „{name}“",
+    "description": "Verglichen mit dem aktuellen Schema dieses Projekts. Nur lesend: Es wird nichts angewendet. Um eine Änderung zu übernehmen, führen Sie ihre Definition im SQL-Editor dieses Projekts aus.",
+    "failed": "Schemas konnten nicht verglichen werden",
+    "comparing": "Schemas werden verglichen …",
+    "identical": "Der Branch hat dasselbe Schema wie dieses Projekt.",
+    "summary": "{added} nur im Branch · {removed} nur in diesem Projekt · {changed} geändert · verglichen {time}",
+    "branchOnly": "Nur im Branch",
+    "missing": "Fehlt im Branch",
+    "changed": "Geändert",
+    "thisProject": "Dieses Projekt",
+    "branch": "Branch",
+    "truncated": "Weitere Unterschiede sind nicht aufgeführt.",
+    "category": {
+      "tables": "Tabellen",
+      "columns": "Spalten",
+      "constraints": "Constraints",
+      "indexes": "Indizes",
+      "views": "Views",
+      "functions": "Datenbankfunktionen",
+      "triggers": "Trigger",
+      "policies": "Richtlinien",
+      "enums": "Enums",
+      "extensions": "Erweiterungen"
+    }
+  }
+}
