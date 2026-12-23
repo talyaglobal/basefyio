@@ -1,0 +1,11 @@
+{
+  "toggle.enabled": "Badge: vector search is on.",
+  "toggle.since": "Follows the Enabled badge. {date} is a date.",
+  "api.anonKey": "Narrow label beside a key.",
+  "api.serviceKey": "Narrow label beside a key.",
+  "data.storageRegion": "Follows the name of the storage engine.",
+  "data.holds": "{stored} is the number of dimensions the store holds.",
+  "data.differs": "Follows the name of the fallback provider.",
+  "key.save": "Button, verb.",
+  "provider.override": "Badge: the project has its own provider."
+}

@@ -11,6 +11,7 @@ import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import database from '../../messages/en/database.json';
 import documents from '../../messages/en/documents.json';
+import embeddings from '../../messages/en/embeddings.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
@@ -57,6 +58,7 @@ const ENGLISH = {
   contextHelp,
   database,
   documents,
+  embeddings,
   errors,
   feedbackComposer,
   feedbacks,
