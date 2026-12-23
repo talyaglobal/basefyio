@@ -68,7 +68,10 @@ export function validateImportPlan(
   table: TableShape | null,
 ): string[] {
   const errors: string[] = [];
-  if (!IDENT_RE.test(dto.tableName ?? '')) {
+  // Only a name that the import creates has to be a plain one. What is already in the database is
+  // taken as it is ("createdAt", "Müşteri Adı"): it is checked against the table below, and quoted.
+  const creates = dto.targetMode === 'new';
+  if (creates && !IDENT_RE.test(dto.tableName ?? '')) {
     errors.push(
       `"${dto.tableName}" is not a valid table name. Use letters, digits and underscores, starting with a letter or underscore.`,
     );
@@ -76,7 +79,7 @@ export function validateImportPlan(
 
   const seen = new Map<string, string>();
   for (const c of dto.columns) {
-    if (!IDENT_RE.test(c.target ?? '')) {
+    if (creates && !IDENT_RE.test(c.target ?? '')) {
       errors.push(
         `Target column "${c.target}" (from "${c.source}") is not a valid column name. Use letters, digits and underscores, starting with a letter or underscore.`,
       );
@@ -117,7 +120,7 @@ export function validateImportPlan(
 
   const unknown = dto.columns
     .map((c) => c.target)
-    .filter((t) => IDENT_RE.test(t ?? '') && !table.columns.has(t));
+    .filter((t) => !table.columns.has(t));
   if (unknown.length > 0) {
     errors.push(
       `Column${unknown.length === 1 ? '' : 's'} ${unknown.map((u) => `"${u}"`).join(', ')} ` +
@@ -465,7 +468,7 @@ export class DataImportService {
 
     // Check the mapping against the real table now, rather than letting the
     // worker fail on it after the user has walked away.
-    const shape = IDENT_RE.test(dto.tableName ?? '')
+    const shape = dto.tableName && (dto.targetMode === 'existing' || IDENT_RE.test(dto.tableName))
       ? await this.describeTable(project, dto.tableName, dto.schemaName, dto.targetMode)
       : null;
     const planErrors = validateImportPlan(dto, shape);

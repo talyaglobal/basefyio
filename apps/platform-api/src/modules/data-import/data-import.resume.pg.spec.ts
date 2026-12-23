@@ -307,6 +307,28 @@ d('data import: taking over a stopped job', () => {
     expect((await db.query(`SELECT to_regclass('public.items') AS t`)).rows[0].t).toBeNull();
   });
 
+  it('imports into a table whose names have capitals, spaces and other letters', async () => {
+    const odd = 'Müşteri "A" Listesi';
+    const quoted = `"${odd.replace(/"/g, '""')}"`;
+    await db.query(`DROP TABLE IF EXISTS ${quoted}`);
+    await db.query(`CREATE TABLE ${quoted} ("createdRef" serial PRIMARY KEY, "Müşteri Adı" text)`);
+    await db.query(`INSERT INTO ${quoted} ("Müşteri Adı") VALUES ('old')`);
+    const job = (await add({
+      tableName: odd,
+      conflictMode: 'update',
+      conflictColumns: ['createdRef'],
+      columns: [
+        { source: 'ref', target: 'createdRef', type: 'integer' },
+        { source: 'name', target: 'Müşteri Adı', type: 'text' },
+      ],
+    })) as any;
+    expect(await processor().process(job, 't')).toMatchObject({ rowsInserted: ROWS - 1, rowsUpdated: 1, rowsBad: 0 });
+    expect((await db.query(`SELECT "Müşteri Adı" AS v FROM ${quoted} WHERE "createdRef" = 1`)).rows).toEqual([{ v: 'x' }]);
+    // The next row of the application gets a free id.
+    expect((await db.query(`INSERT INTO ${quoted} ("Müşteri Adı") VALUES ('new') RETURNING "createdRef" AS id`)).rows).toEqual([{ id: ROWS + 1 }]);
+    await db.query(`DROP TABLE ${quoted}`);
+  });
+
   /** Stopped by a release right after the table was made. */
   async function killAtNewTable(job: any) {
     const original = ImportCheckpoint.prototype.after;
