@@ -14,19 +14,9 @@ final class AppTests: XCTestCase {
         app.launch()
     }
 
-    override func tearDown() async throws {
-        XCUIDevice.shared.appearance = .light
-    }
-
-    /// The same screen in light and dark.
-    private func keepBothAppearances(_ name: String) {
-        for (appearance, suffix) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
-            XCUIDevice.shared.appearance = appearance
-            // The change is animated.
-            Thread.sleep(forTimeInterval: 2)
-            keepScreenshot("\(name)-\(suffix)")
-        }
-        XCUIDevice.shared.appearance = .light
+    /// The workflow runs the tests that call this again on a simulator set to dark, with SCREENSHOTS=dark.
+    private func keepScreen(_ name: String) {
+        keepScreenshot("\(name)-\(ProcessInfo.processInfo.environment["SCREENSHOTS"] ?? "light")")
     }
 
     private func element(_ id: String) -> XCUIElement {
@@ -79,7 +69,7 @@ final class AppTests: XCTestCase {
     func testSignInShowsTheAccountAndSignOutLeavesIt() {
         launch(session: "signIn")
         assertAppears(element("signIn.signIn"), "Sign in")
-        keepBothAppearances("ios-sign-in")
+        keepScreen("ios-sign-in")
         element("signIn.signIn").tap()
         assertAppears(element("signIn.progress"), "the progress")
 
@@ -92,7 +82,7 @@ final class AppTests: XCTestCase {
         element("account.team.team-2").tap()
         XCTAssertTrue(element("account.team.team-2").isSelected)
         XCTAssertFalse(element("account.team.team-1").isSelected)
-        keepBothAppearances("ios-account")
+        keepScreen("ios-account")
 
         element("account.signOut").tap()
         assertAppears(app.alerts.buttons["Cancel"], "Cancel")
@@ -121,7 +111,7 @@ final class AppTests: XCTestCase {
         XCTAssertEqual(
             element("signIn.failed").label, "Could not reach basefyio. Check your connection and try again."
         )
-        keepBothAppearances("ios-sign-in-failed")
+        keepScreen("ios-sign-in-failed")
         element("signIn.retry").tap()
         assertAppears(element("tab.home"), "Home after Retry")
     }
@@ -142,7 +132,7 @@ final class AppTests: XCTestCase {
         launch(session: "tooOld")
         assertAppears(app.staticTexts["Update required"], "Update required")
         XCTAssertFalse(element("tab.home").exists)
-        keepBothAppearances("ios-update-required")
+        keepScreen("ios-update-required")
     }
 
     /// The real Keychain keeps the session from one launch to the next.

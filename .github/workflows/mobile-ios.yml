@@ -111,6 +111,20 @@ jobs:
               tail -80 build/xcodebuild.log; exit 1; }
           xcrun xcresulttool get test-results summary --path build/Tests.xcresult
 
+      - name: The screens of the sign-in in dark
+        run: |
+          set -o pipefail
+          xcrun simctl ui "$IPHONE" appearance dark
+          # xcodebuild hands TEST_RUNNER_X to the tests as X.
+          TEST_RUNNER_SCREENSHOTS=dark xcodebuild test-without-building \
+            -project Basefyio.xcodeproj -scheme Basefyio -destination "id=$IPHONE" \
+            -derivedDataPath build/DerivedData -resultBundlePath build/Dark.xcresult \
+            -only-testing:BasefyioUITests/AppTests/testSignInShowsTheAccountAndSignOutLeavesIt \
+            -only-testing:BasefyioUITests/AppTests/testFailedSignInOffersRetry \
+            -only-testing:BasefyioUITests/AppTests/testAnOldVersionIsBlocked \
+            | tee build/dark.log | grep -E "error:|Test Case|\*\* " || { tail -40 build/dark.log; exit 1; }
+          xcrun simctl ui "$IPHONE" appearance light
+
       - name: The release build compiles
         run: |
           set -o pipefail
@@ -134,18 +148,20 @@ jobs:
       - name: Screenshots of the UI tests
         if: ${{ !cancelled() }}
         run: |
-          [ -d build/Tests.xcresult ] || exit 0
-          xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/attachments
+          for run in Tests Dark; do
+            [ -d "build/$run.xcresult" ] || continue
+            xcrun xcresulttool export attachments --path "build/$run.xcresult" --output-path "build/attachments/$run"
+          done
           python3 - <<'PY'
           import json, pathlib, shutil
-          source = pathlib.Path("build/attachments")
           target = pathlib.Path("build/screenshots")
           target.mkdir(parents=True, exist_ok=True)
-          for test in json.loads((source / "manifest.json").read_text()):
-              for item in test["attachments"]:
-                  name = item["suggestedHumanReadableName"]
-                  if name.startswith("ios-"):
-                      shutil.copy(source / item["exportedFileName"], target / f"{name.split('_')[0]}.png")
+          for manifest in pathlib.Path("build/attachments").glob("*/manifest.json"):
+              for test in json.loads(manifest.read_text()):
+                  for item in test["attachments"]:
+                      name = item["suggestedHumanReadableName"]
+                      if name.startswith("ios-"):
+                          shutil.copy(manifest.parent / item["exportedFileName"], target / f"{name.split('_')[0]}.png")
           PY
 
       - name: Upload screenshots

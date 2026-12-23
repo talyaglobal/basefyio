@@ -11,7 +11,7 @@ struct UpdateRequiredView: View {
             Label { Text(Strings.updateTitle) } icon: { Image(systemName: "arrow.down.app") }
                 .accessibilityIdentifier("update.title")
         } description: {
-            Text(Strings.updateMessage)
+            Text(Strings.updateMessage).foregroundStyle(Theme.textSecondary)
         } actions: {
             if let store = AppConfig.storeURL {
                 PrimaryButton(title: Strings.updateOpen) { openURL(store) }
