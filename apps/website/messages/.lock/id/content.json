@@ -29,7 +29,7 @@
   ],
   "blog.meta.description": [
     "2a44ceecff35",
-    "bf47ecad55f9"
+    "b839f082d8db"
   ],
   "blog.meta.name": [
     "041a741534ea",
@@ -237,7 +237,7 @@
   ],
   "guide.nextText": [
     "3474603e4480",
-    "e24371449399"
+    "e5de9fad3303"
   ],
   "guide.nextTitle": [
     "0b908cd9579c",
@@ -277,7 +277,7 @@
   ],
   "guides.meta.description": [
     "88d994605c73",
-    "c7defe3f42e2"
+    "2fd5850f84c5"
   ],
   "guides.meta.name": [
     "5151045ac3f4",
@@ -325,7 +325,7 @@
   ],
   "integrations.meta.description": [
     "b7e903e39784",
-    "70a427598aca"
+    "742c17443dd5"
   ],
   "integrations.meta.name": [
     "532d996c2f6b",
@@ -353,7 +353,7 @@
   ],
   "stack": [
     "9bfe59e30fa9",
-    "e1530c888cee"
+    "af61c0003009"
   ],
   "term.inBasefyio": [
     "aa29e443ca83",
@@ -365,7 +365,7 @@
   ],
   "term.nextText": [
     "b9aebbfdb0b5",
-    "834152ae8382"
+    "95aee867bb81"
   ],
   "term.nextTitle": [
     "ce3ced718b84",
@@ -429,31 +429,31 @@
   ],
   "useCase.nextText.ai-applications": [
     "24fab4daeee4",
-    "752bd272489f"
+    "0207db9c2551"
   ],
   "useCase.nextText.analytics-dashboards": [
     "3dd8f7cc86aa",
-    "9855a131eb25"
+    "29a03f3e1bda"
   ],
   "useCase.nextText.ecommerce": [
     "5b1411b9eac2",
-    "dfb45bfd71aa"
+    "9fa7aeb37cc3"
   ],
   "useCase.nextText.internal-tools": [
     "9f04d9b82f27",
-    "42a38501fdb1"
+    "8d4e21010218"
   ],
   "useCase.nextText.mobile-apps": [
     "c6b8c91fc2b8",
-    "2e9912151f8a"
+    "47e8cabee74f"
   ],
   "useCase.nextText.realtime-chat": [
     "787dec1f9a41",
-    "5292167ffff7"
+    "1c75141640d2"
   ],
   "useCase.nextText.saas-applications": [
     "d83dfa986512",
-    "4f34cfe82e1f"
+    "ed5be010e9f6"
   ],
   "useCase.nextTitle": [
     "c5d0453e23e4",
@@ -473,7 +473,7 @@
   ],
   "useCases.meta.description": [
     "4b17ad730aea",
-    "81320179ece2"
+    "1368b4addde1"
   ],
   "useCases.meta.name": [
     "96038be561f8",

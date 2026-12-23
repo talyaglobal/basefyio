@@ -2,7 +2,7 @@
   "meta": {
     "title": "Tarifs",
     "description": "Offres et limites basefyio, lues en direct de l’API : ce que compte chaque limite, l’effet quand on l’atteint, tarifs à l’usage et facturation.",
-    "productDescription": "Plateforme backend : une base de données SQL dédiée par projet, auth, stockage, temps réel et API REST.",
+    "productDescription": "Plateforme backend : une base de données SQL dédiée par projet, authentificationentificationentificationentification, stockage, temps réel et API REST.",
     "enterpriseOffer": "Prix de départ. Comprend {maxProjects, plural, one {# projet} many {# projets} other {# projets}}, une base de données de {databaseGb, number} GB, {fileStorageGb, number} GB de stockage de fichiers, {egressGbPerMonth, number} GB de bande passante par mois, {apiRequestsPerMonth, plural, one {# requête API} many {# requêtes API} other {# requêtes API}} par mois ; les limites supérieures sont sur devis.",
     "enterprisePriceName": "Prix de départ par mois"
   },
@@ -31,7 +31,7 @@
       "enterprise": "Pour les charges qui exigent des limites plus élevées."
     },
     "includes": {
-      "free": "Tout le backend : base de données SQL, API REST, auth, stockage de fichiers et temps réel.",
+      "free": "Tout le backend : base de données SQL, API REST, authentificationentificationentificationentification, stockage de fichiers et temps réel.",
       "pro": "Tout ce que contient l’offre Free, plus l’assistant IA et les embeddings avec la clé de la plateforme.",
       "enterprise": "Tout ce que contient l’offre Pro, plus le support prioritaire."
     },
@@ -53,10 +53,10 @@
     "title": "Inclus dans toutes les offres",
     "backend": {
       "title": "Tout le backend",
-      "text": "Une base de données SQL, une API REST, l’auth, le stockage de fichiers et le temps réel dans chaque projet."
+      "text": "Une base de données SQL, une API REST, l’authentificationentificationentification, le stockage de fichiers et le temps réel dans chaque projet."
     },
     "functions": {
-      "title": "Functions",
+      "title": "Fonctions",
       "text": "Votre propre code serveur, dans les limites de l’offre. Ouverture progressive, projet par projet."
     },
     "backups": {

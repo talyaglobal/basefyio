@@ -43,22 +43,22 @@
         "text": "테이블을 만드는 즉시 REST로 읽고 쓸 수 있습니다. 빌드하거나 배포할 것이 없습니다."
       },
       "auth": {
-        "label": "Auth",
+        "label": "인증",
         "alt": "샘플 프로젝트 todo-app의 로그인 제공업체 페이지. Google, Microsoft, Apple, GitHub, GitLab이 있습니다.",
         "title": "내장된 로그인",
         "text": "모든 프로젝트에 사용자, 세션, 소셜 로그인 제공업체가 함께 제공됩니다. 제공업체를 켜면 앱에서 바로 사용할 수 있습니다."
       },
       "storage": {
-        "label": "Storage",
+        "label": "스토리지",
         "alt": "업로드된 파일 세 개가 있는 샘플 프로젝트 todo-app의 스토리지 버킷.",
         "title": "데이터와 함께 두는 파일",
         "text": "업로드한 파일을 비공개 또는 공개 버킷에 보관하고, 필요할 때 링크로 파일을 공유하세요."
       },
       "realtime": {
-        "label": "Realtime",
-        "alt": "todos 테이블의 Realtime이 켜져 있고 실시간 이벤트가 보이는 샘플 프로젝트 todo-app의 Realtime 페이지.",
+        "label": "실시간",
+        "alt": "todos 테이블의 실시간 기능이 켜져 있고 실시간 이벤트가 보이는 샘플 프로젝트 todo-app의 실시간 페이지.",
         "title": "변경이 생기는 즉시",
-        "text": "테이블의 Realtime을 켜면 앱이 모든 삽입, 수정, 삭제를 행 수준 보안이 적용된 상태로 전달받습니다."
+        "text": "테이블의 실시간 기능을 켜면 앱이 모든 삽입, 수정, 삭제를 행 수준 보안이 적용된 상태로 전달받습니다."
       },
       "backup": {
         "label": "백업",
@@ -67,10 +67,10 @@
         "text": "야간 백업은 서버 외부로 복사되며, 데이터베이스, 사용자, 파일을 원할 때 언제든 내보낼 수 있습니다."
       },
       "advisors": {
-        "label": "Advisors",
-        "alt": "보안 문제 한 건과 권장 수정안이 표시된 샘플 프로젝트 todo-app의 Advisors 페이지.",
+        "label": "권장 사항",
+        "alt": "보안 문제 한 건과 권장 수정안이 표시된 샘플 프로젝트 todo-app의 권장 사항 페이지.",
         "title": "문제가 생기기 전에 점검",
-        "text": "Advisors가 스키마에서 보안과 속도 문제를 찾아, 각각을 해결하는 SQL을 알려 줍니다."
+        "text": "권장 사항 기능이 스키마에서 보안과 속도 문제를 찾아, 각각을 해결하는 SQL을 알려 줍니다."
       }
     }
   },
@@ -78,10 +78,10 @@
     "menu": {
       "data": "데이터",
       "sqlEditor": "SQL 편집기",
-      "auth": "Auth",
-      "storage": "Storage",
-      "realtime": "Realtime",
-      "flows": "Flows",
+      "auth": "인증",
+      "storage": "스토리지",
+      "realtime": "실시간",
+      "flows": "플로우",
       "backupExport": "백업 및 내보내기"
     },
     "sampleProject": "샘플 프로젝트",
@@ -141,22 +141,22 @@
         "worthKnowing": "요청당 최대 1,000행. JSON만 지원. 아직 OpenAPI 명세는 없습니다."
       },
       "auth": {
-        "name": "Auth",
+        "name": "인증",
         "does": "이메일과 비밀번호, 매직 링크, 익명 로그인, OAuth 제공업체 8곳, 패스키, 2차 인증 수단인 TOTP.",
         "worthKnowing": "각 OAuth 제공업체와 패스키는 프로젝트별로 켭니다."
       },
       "functions": {
-        "name": "Functions",
+        "name": "함수",
         "does": "서버에서 실행되는 직접 작성한 TypeScript 코드: 웹훅, 예약 작업, 트리거, 비밀 키가 필요한 호출.",
         "worthKnowing": "프로젝트별로 순차 개방 중입니다. 모든 플랜에 플랜 한도까지 포함됩니다."
       },
       "storage": {
-        "name": "Storage",
+        "name": "스토리지",
         "does": "공개 및 비공개 버킷, 서명된 URL, 이미지 변환, 이어 올리기.",
         "worthKnowing": "서명된 다운로드 URL의 유효 시간은 60초에서 7일까지입니다."
       },
       "realtime": {
-        "name": "Realtime",
+        "name": "실시간",
         "does": "server-sent events를 통한 데이터베이스 변경, 브로드캐스트, 프레즌스.",
         "worthKnowing": "프레즌스 목록은 최대 1,000명, 구독당 필터 4개."
       },
@@ -171,7 +171,7 @@
         "worthKnowing": "제공업체 키는 직접 준비해야 합니다."
       },
       "flows": {
-        "name": "Flows",
+        "name": "플로우",
         "does": "예약 실행과 웹훅 트리거 실행.",
         "worthKnowing": "현재 지원 액션: 로그, HTTP 요청, 읽기 전용 SQL."
       },

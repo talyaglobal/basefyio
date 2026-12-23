@@ -6,13 +6,13 @@
 - Suffixes on names and abbreviations take an apostrophe and follow the spoken form: "basefyio'da", "API'ye", "SQL'i".
 - Quotation marks: “…”. No space before punctuation.
 - Numbers `1.234,5`, percent sign first: `%20`. Dates `5 Oca 2027`, 24-hour time.
-- Text that points at a dashboard screen, button or menu: translated screens (project list, overview, team, organization, account, profile, feedbacks, trash, header and menus) are named by their translated label, exactly as in `apps/admin-ui/messages/tr/`; screens not translated yet (data, SQL, storage, auth, database, advisors, functions, backup, settings, billing, usage, API tokens, MCP, integrations) keep the English label of their buttons and tabs in “…”. In website text a gloss may follow the label: “Dashboard > Billing (Faturalandırma)”.
-- In running text and lists use the Turkish word where English uses the lowercase one: “kimlik doğrulama”, “depolama”, “gerçek zamanlı güncellemeler”; “Auth”, “Storage”, “Realtime” only as module or menu names.
+- Text that points at a dashboard screen, button or menu names it by its translated label, exactly as in `apps/admin-ui/messages/tr/`. In website text a gloss may follow the label: “Dashboard > Billing (Faturalandırma)”.
+- In running text and lists use the Turkish word where English uses the lowercase one: “kimlik doğrulama”, “depolama”, “gerçek zamanlı güncellemeler”. Module and menu names are translated too (owner, 2026-12-23).
 - After a number the noun stays singular: "3 proje". Plural forms still need the ICU `one` and `other` branches.
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Kimlik doğrulama, Depolama, Gerçek zamanlı, Öneriler, Akışlar, Fonksiyonlar.
 
 - project → proje
 - table, row, column → tablo, satır, sütun

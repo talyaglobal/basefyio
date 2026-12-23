@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "basefyio durumu",
-    "description": "basefyio'nun canlı erişilebilirliği: API, panel, kimlik doğrulama, veritabanı endpoint'i, depolama ve Realtime; 30 sn'de bir ölçüm, aylık geçmiş, olaylar."
+    "description": "basefyio'nun canlı erişilebilirliği: API, panel, kimlik doğrulama, veritabanı endpoint'i, depolama ve gerçek zamanlı veri; 30 sn'de bir ölçüm, aylık geçmiş, olaylar."
   },
   "header": {
     "eyebrow": "basefyio durumu",

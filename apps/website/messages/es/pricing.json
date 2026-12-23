@@ -2,7 +2,7 @@
   "meta": {
     "title": "Precios",
     "description": "Planes y límites de basefyio, leídos en vivo del endpoint de planes: qué cuenta cada límite, qué pasa al alcanzarlo, tarifas de uso y facturación.",
-    "productDescription": "Plataforma backend: base de datos SQL propia por proyecto, auth, almacenamiento, tiempo real y API REST.",
+    "productDescription": "Plataforma backend: base de datos SQL propia por proyecto, autenticación, almacenamiento, tiempo real y API REST.",
     "enterpriseOffer": "Precio inicial. Incluye {maxProjects, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}, {databaseGb, number} GB de base de datos, {fileStorageGb, number} GB de almacenamiento de archivos, {egressGbPerMonth, number} GB de ancho de banda al mes, {apiRequestsPerMonth, plural, one {# solicitud de API} many {# de solicitudes de API} other {# solicitudes de API}} al mes; los límites superiores se presupuestan.",
     "enterprisePriceName": "Precio inicial al mes"
   },
@@ -31,7 +31,7 @@
       "enterprise": "Para cargas de trabajo que necesitan límites más altos."
     },
     "includes": {
-      "free": "Todo el backend: base de datos SQL, API REST, auth, almacenamiento de archivos y tiempo real.",
+      "free": "Todo el backend: base de datos SQL, API REST, autenticación, almacenamiento de archivos y tiempo real.",
       "pro": "Todo lo del plan Free, más el asistente de IA y los embeddings con la clave de la plataforma.",
       "enterprise": "Todo lo del plan Pro, más soporte prioritario."
     },
@@ -53,10 +53,10 @@
     "title": "Lo que incluyen todos los planes",
     "backend": {
       "title": "Todo el backend",
-      "text": "Base de datos SQL, API REST, auth, almacenamiento de archivos y tiempo real en cada proyecto."
+      "text": "Base de datos SQL, API REST, autenticación, almacenamiento de archivos y tiempo real en cada proyecto."
     },
     "functions": {
-      "title": "Functions",
+      "title": "Funciones",
       "text": "Tu propio código de servidor, hasta los límites del plan. Se está activando proyecto a proyecto."
     },
     "backups": {

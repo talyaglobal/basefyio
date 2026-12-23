@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Status do basefyio",
-    "description": "Disponibilidade do basefyio ao vivo: API, painel, auth, endpoint do banco, armazenamento e tempo real, medida a cada 30 s. Histórico mensal e incidentes."
+    "description": "Disponibilidade do basefyio ao vivo: API, painel, autenticação, endpoint do banco, armazenamento e tempo real, medida a cada 30 s. Histórico mensal e incidentes."
   },
   "header": {
     "eyebrow": "Status do basefyio",

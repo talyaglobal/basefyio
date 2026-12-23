@@ -9,7 +9,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autentikasi, Penyimpanan, Waktu nyata, Saran, Alur, Fungsi.
 
 - project → proyek
 - table, row, column → tabel, baris, kolom; a form field → isian ("kolom" would read as a database column)
@@ -30,7 +30,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - price, pricing → harga; "Harga" as page and menu name
 - launch price, regular price → harga peluncuran, harga normal
 - sign in, sign up → masuk / login ("Masuk" on buttons, "login" as noun and verb in prose), daftar
-- authentication → autentikasi; "auth" stays in feature lists
+- authentication → autentikasi; "auth" in feature lists → autentikasi
 - session → sesi
 - OAuth provider → penyedia OAuth
 - magic link, passkey → magic link, passkey

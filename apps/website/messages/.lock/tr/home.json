@@ -117,7 +117,7 @@
   ],
   "capabilities.items.auth.name": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "f1c7e7810006"
   ],
   "capabilities.items.auth.worthKnowing": [
     "8d816818124c",
@@ -165,7 +165,7 @@
   ],
   "capabilities.items.flows.name": [
     "53544e3114f2",
-    "53544e3114f2"
+    "1e548cccfb8e"
   ],
   "capabilities.items.flows.worthKnowing": [
     "56c0700457d2",
@@ -177,7 +177,7 @@
   ],
   "capabilities.items.functions.name": [
     "75e942e5b366",
-    "75e942e5b366"
+    "2888f8e5ed28"
   ],
   "capabilities.items.functions.worthKnowing": [
     "a702b559aed3",
@@ -189,7 +189,7 @@
   ],
   "capabilities.items.realtime.name": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "137de1e122af"
   ],
   "capabilities.items.realtime.worthKnowing": [
     "1d370e954f51",
@@ -213,7 +213,7 @@
   ],
   "capabilities.items.storage.name": [
     "a69c4dece144",
-    "a69c4dece144"
+    "d3c8845406d1"
   ],
   "capabilities.items.storage.worthKnowing": [
     "35c7c32a26e3",
@@ -273,7 +273,7 @@
   ],
   "editor.menu.auth": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "f1c7e7810006"
   ],
   "editor.menu.backupExport": [
     "27fbc04773ba",
@@ -285,11 +285,11 @@
   ],
   "editor.menu.flows": [
     "53544e3114f2",
-    "53544e3114f2"
+    "1e548cccfb8e"
   ],
   "editor.menu.realtime": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "137de1e122af"
   ],
   "editor.menu.sqlEditor": [
     "69b6be7cc63b",
@@ -297,7 +297,7 @@
   ],
   "editor.menu.storage": [
     "a69c4dece144",
-    "a69c4dece144"
+    "d3c8845406d1"
   ],
   "editor.queryLabel": [
     "7dc3753a06b4",
@@ -469,15 +469,15 @@
   ],
   "hero.slides.advisors.alt": [
     "fcf3f8205d0d",
-    "2974ec6c13e7"
+    "e615c3308eff"
   ],
   "hero.slides.advisors.label": [
     "10b24db652db",
-    "10b24db652db"
+    "0a5a4fe526a3"
   ],
   "hero.slides.advisors.text": [
     "b91fb61ccd15",
-    "c937580fe18a"
+    "55e37c35a16a"
   ],
   "hero.slides.advisors.title": [
     "dc49c3d355fb",
@@ -489,7 +489,7 @@
   ],
   "hero.slides.auth.label": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "f1c7e7810006"
   ],
   "hero.slides.auth.text": [
     "b25813df8c51",
@@ -517,15 +517,15 @@
   ],
   "hero.slides.realtime.alt": [
     "5b5229a0174c",
-    "20b9a8b9cd81"
+    "38c5679bba49"
   ],
   "hero.slides.realtime.label": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "137de1e122af"
   ],
   "hero.slides.realtime.text": [
     "8adda897ad68",
-    "546331c9c5fc"
+    "57f082ea6218"
   ],
   "hero.slides.realtime.title": [
     "4492fbb446d5",
@@ -561,7 +561,7 @@
   ],
   "hero.slides.storage.label": [
     "a69c4dece144",
-    "a69c4dece144"
+    "d3c8845406d1"
   ],
   "hero.slides.storage.text": [
     "5b57eb99e00d",

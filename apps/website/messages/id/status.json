@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Status basefyio",
-    "description": "Ketersediaan platform basefyio secara langsung: API, dashboard, auth, endpoint database, penyimpanan, dan realtime, diukur tiap 30 detik, dengan riwayat bulanan dan insiden."
+    "description": "Ketersediaan platform basefyio secara langsung: API, dashboard, autentikasi, endpoint database, penyimpanan, dan waktu nyata, diukur tiap 30 detik, dengan riwayat bulanan dan insiden."
   },
   "header": {
     "eyebrow": "Status basefyio",
@@ -127,7 +127,7 @@
     "hoursMinutes": "{hours} jam {minutes} mnt"
   },
   "footer": {
-    "method": "Diukur tiap 30 detik dari dalam jaringan platform, bukan dari internet publik; satu menit dihitung down jika mayoritas titik pemantauan gagal. Target per bulan kalender: 99,97% untuk API, auth, dan endpoint database; 99,9% untuk dashboard, penyimpanan, dan realtime. Pemeliharaan yang diumumkan dikecualikan; deploy tidak dikecualikan. Setiap bulan dicatat saat berakhir dan tetap ditampilkan di sini.",
+    "method": "Diukur tiap 30 detik dari dalam jaringan platform, bukan dari internet publik; satu menit dihitung down jika mayoritas titik pemantauan gagal. Target per bulan kalender: 99,97% untuk API, autentikasi, dan endpoint database; 99,9% untuk dashboard, penyimpanan, dan waktu nyata. Pemeliharaan yang diumumkan dikecualikan; deploy tidak dikecualikan. Setiap bulan dicatat saat berakhir dan tetap ditampilkan di sini.",
     "wrong": "Ada masalah yang tidak ditampilkan di halaman ini? <link>Laporkan masalah</link>."
   },
   "subscribe": {

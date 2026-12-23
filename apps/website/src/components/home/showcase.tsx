@@ -49,7 +49,7 @@ export function Showcase() {
                   <ProductShot name={id} alt={t(`views.${id}.alt`)} />
                 </Window>
                 <figcaption className="text-body-sm text-muted-foreground">
-                  {t("captured", { version: getShot(id).version, date: formatDay(getShot(id).capturedOn, locale) })} {t("caption")}
+                  {t("captured", { version: getShot(id, locale).version, date: formatDay(getShot(id, locale).capturedOn, locale) })} {t("caption")}
                 </figcaption>
               </figure>
             ),

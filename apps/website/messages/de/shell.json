@@ -12,13 +12,13 @@
     },
     "items": {
       "database": { "label": "Datenbank", "description": "Eigene SQL-Datenbank je Projekt" },
-      "auth": { "label": "Auth", "description": "Anmeldung für die Nutzer Ihrer App" },
-      "storage": { "label": "Storage", "description": "Buckets, Ordner und signierte URLs" },
-      "realtime": { "label": "Realtime", "description": "Zeilenänderungen, Broadcast, Presence" },
-      "functions": { "label": "Functions", "description": "Ihr eigenes TypeScript auf dem Server" },
+      "auth": { "label": "Anmeldung", "description": "Anmeldung für die Nutzer Ihrer App" },
+      "storage": { "label": "Speicher", "description": "Buckets, Ordner und signierte URLs" },
+      "realtime": { "label": "Echtzeit", "description": "Zeilenänderungen, Broadcast, Presence" },
+      "functions": { "label": "Funktionen", "description": "Ihr eigenes TypeScript auf dem Server" },
       "documents": { "label": "Dokumentspeicher", "description": "Sammlungen von JSON-Dokumenten" },
       "vectors": { "label": "KI und Vektoren", "description": "Embeddings und Vektorsuche" },
-      "flows": { "label": "Flows", "description": "Geplante und Webhook-Läufe" },
+      "flows": { "label": "Abläufe", "description": "Geplante und Webhook-Läufe" },
       "backups": { "label": "Backups", "description": "Nächtliche Backups, 14 Tage aufbewahrt" },
       "limits": { "label": "Alle Bereiche und ihre Limits" },
       "compare": { "label": "Vergleich", "description": "basefyio neben anderen Backend-Plattformen" },
@@ -83,7 +83,7 @@
     "docs": "Doku lesen"
   },
   "footer": {
-    "tagline": "Jedes Projekt erhält eine eigene SQL-Datenbank, dazu Auth, Speicher, Echtzeit und Vektorsuche.",
+    "tagline": "Jedes Projekt erhält eine eigene SQL-Datenbank, dazu Anmeldung, Speicher, Echtzeit und Vektorsuche.",
     "source": "Quellcode auf GitHub",
     "status": "Status",
     "licences": "Server AGPL-3.0, Clients MIT",

@@ -11,7 +11,7 @@
 
 ## Terms
 
-Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors, Sheet to App, App Builder) stay in English when the text names the plan or module; the ordinary word is translated.
+Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints, Sheet to App, App Builder) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: 인증, 스토리지, 실시간, 권장 사항, 플로우, 함수.
 
 - project → 프로젝트
 - table, row, column → 테이블, 행, 열 (컬럼 is also heard; 열 is what Korean database docs and SQL tools write, and it is shorter)
@@ -70,7 +70,7 @@ Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enter
 - AI, coding agent → AI, 코딩 에이전트
 - e-mail, link → 이메일, 링크
 - h, min, s (time) → 시간, 분, 초 (no space after the number: 3시간 5분)
-- module names in dashboard menus and pictures (Auth, Storage, Realtime, Flows, Functions) stay English; ordinary menu entries are translated
+- module names in dashboard menus and pictures are translated like ordinary entries
 - figures: next to code-printed figures (same sentence, list, table or form) type grouped digits (1,000,000); 만/억 only in free-standing prose
 - "breaking change" → 비호환 변경; price "starting at" → 월 … 부터
 - sign out, sign out of all devices → 로그아웃, 모든 기기에서 로그아웃

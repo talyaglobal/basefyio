@@ -12,11 +12,11 @@
   "faq": "Pertanyaan yang sering diajukan",
   "sources": "Sumber",
   "englishOnly": "Halaman ini hanya tersedia dalam bahasa Inggris.",
-  "stack": "Database, auth, penyimpanan, dan REST API, dalam satu proyek.",
+  "stack": "Database, autentikasi, penyimpanan, dan REST API, dalam satu proyek.",
   "blog": {
     "meta": {
       "title": "Panduan, Tutorial & Catatan Engineering Backend",
-      "description": "Panduan, tutorial, dan catatan engineering tentang membangun backend dengan basefyio: database, auth, penyimpanan, REST API, SDK, dan CLI.",
+      "description": "Panduan, tutorial, dan catatan engineering tentang membangun backend dengan basefyio: database, autentikasi, penyimpanan, REST API, SDK, dan CLI.",
       "name": "Blog basefyio"
     },
     "title": "Blog",
@@ -81,7 +81,7 @@
     "related": "Terkait",
     "all": "Semua panduan",
     "nextTitle": "Coba basefyio dengan paket gratis",
-    "nextText": "Buat proyek dan dapatkan database, auth, penyimpanan, dan REST API."
+    "nextText": "Buat proyek dan dapatkan database, autentikasi, penyimpanan, dan REST API."
   },
   "integration": {
     "install": "Instalasi",
@@ -99,25 +99,25 @@
     "pricing": "Lihat <link>harga dan batas</link>.",
     "inBasefyio": "{term} di basefyio",
     "nextTitle": "Lihat praktiknya",
-    "nextText": "basefyio memberi Anda database, auth, penyimpanan, dan REST API dalam satu proyek."
+    "nextText": "basefyio memberi Anda database, autentikasi, penyimpanan, dan REST API dalam satu proyek."
   },
   "useCase": {
     "more": "Use case lainnya",
     "nextTitle": "Mulai membangun",
     "nextText": {
-      "saas-applications": "Backend lengkap untuk aplikasi SaaS Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
-      "mobile-apps": "Backend lengkap untuk aplikasi mobile Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
-      "ecommerce": "Backend lengkap untuk toko online Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
-      "internal-tools": "Backend lengkap untuk alat internal Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
-      "ai-applications": "Backend lengkap untuk aplikasi AI Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
-      "realtime-chat": "Backend lengkap untuk aplikasi chat Anda: database, auth, penyimpanan, dan REST API dalam satu proyek.",
-      "analytics-dashboards": "Backend lengkap untuk dasbor analitik Anda: database, auth, penyimpanan, dan REST API dalam satu proyek."
+      "saas-applications": "Backend lengkap untuk aplikasi SaaS Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "mobile-apps": "Backend lengkap untuk aplikasi mobile Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "ecommerce": "Backend lengkap untuk toko online Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "internal-tools": "Backend lengkap untuk alat internal Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "ai-applications": "Backend lengkap untuk aplikasi AI Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "realtime-chat": "Backend lengkap untuk aplikasi chat Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek.",
+      "analytics-dashboards": "Backend lengkap untuk dasbor analitik Anda: database, autentikasi, penyimpanan, dan REST API dalam satu proyek."
     }
   },
   "useCases": {
     "meta": {
       "title": "Use Case",
-      "description": "Lihat apa yang dibangun tim di basefyio: platform SaaS, backend aplikasi mobile, tool internal, dan lainnya. Database, auth, penyimpanan, dan REST API untuk setiap jenis produk.",
+      "description": "Lihat apa yang dibangun tim di basefyio: platform SaaS, backend aplikasi mobile, tool internal, dan lainnya. Database, autentikasi, penyimpanan, dan REST API untuk setiap jenis produk.",
       "name": "Use Case basefyio"
     },
     "windowTitle": "Editor tabel · proyek contoh",
@@ -147,7 +147,7 @@
   "guides": {
     "meta": {
       "title": "Panduan basefyio",
-      "description": "Panduan memilih dan menjalankan backend: self-hosting, database per proyek, pemulihan, realtime, pencarian AI, keamanan, dan pindah dari Supabase.",
+      "description": "Panduan memilih dan menjalankan backend: self-hosting, database per proyek, pemulihan, waktu nyata, pencarian AI, keamanan, dan pindah dari Supabase.",
       "name": "Panduan basefyio"
     },
     "windowTitle": "Editor SQL · proyek contoh",
@@ -161,7 +161,7 @@
   "integrations": {
     "meta": {
       "title": "Integrasi",
-      "description": "Pakai basefyio dengan stack Anda: Next.js, React, Vue, SvelteKit, React Native, Node.js, dan lainnya. Database, auth, dan penyimpanan lewat SDK basefyio-js.",
+      "description": "Pakai basefyio dengan stack Anda: Next.js, React, Vue, SvelteKit, React Native, Node.js, dan lainnya. Database, autentikasi, dan penyimpanan lewat SDK basefyio-js.",
       "name": "Integrasi basefyio"
     },
     "windowTitle": "REST API · proyek contoh",

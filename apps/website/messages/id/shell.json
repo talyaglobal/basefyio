@@ -12,13 +12,13 @@
     },
     "items": {
       "database": { "label": "Database", "description": "Database SQL tersendiri per proyek" },
-      "auth": { "label": "Auth", "description": "Login untuk pengguna aplikasi Anda" },
-      "storage": { "label": "Storage", "description": "Bucket, folder, dan signed URL" },
-      "realtime": { "label": "Realtime", "description": "Perubahan baris, broadcast, presence" },
-      "functions": { "label": "Functions", "description": "TypeScript buatan Anda di server" },
+      "auth": { "label": "Autentikasi", "description": "Login untuk pengguna aplikasi Anda" },
+      "storage": { "label": "Penyimpanan", "description": "Bucket, folder, dan signed URL" },
+      "realtime": { "label": "Waktu nyata", "description": "Perubahan baris, broadcast, presence" },
+      "functions": { "label": "Fungsi", "description": "TypeScript buatan Anda di server" },
       "documents": { "label": "Penyimpanan dokumen", "description": "Koleksi dokumen JSON" },
       "vectors": { "label": "AI dan vektor", "description": "Embedding dan pencarian vektor" },
-      "flows": { "label": "Flows", "description": "Eksekusi terjadwal dan webhook" },
+      "flows": { "label": "Alur", "description": "Eksekusi terjadwal dan webhook" },
       "backups": { "label": "Backup", "description": "Backup tiap malam, disimpan 14 hari" },
       "limits": { "label": "Semua kemampuan dan batasnya" },
       "compare": { "label": "Bandingkan", "description": "basefyio disandingkan dengan platform backend lain" },
@@ -83,7 +83,7 @@
     "docs": "Baca docs"
   },
   "footer": {
-    "tagline": "Setiap proyek mendapat database SQL tersendiri, lengkap dengan auth, penyimpanan, realtime, dan pencarian vektor.",
+    "tagline": "Setiap proyek mendapat database SQL tersendiri, lengkap dengan autentikasi, penyimpanan, waktu nyata, dan pencarian vektor.",
     "source": "Kode sumber di GitHub",
     "status": "Status",
     "licences": "Server AGPL-3.0, klien MIT",

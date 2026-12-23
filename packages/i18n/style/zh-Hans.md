@@ -10,7 +10,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. "你" for the reader, mostly omitted.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. "你" for the reader, mostly omitted. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: 认证, 存储, 实时, 优化建议, 流程, 函数.
 
 - project → 项目
 - table, row, column → 表, 行, 列
@@ -39,7 +39,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - function, edge function → 函数, 边缘函数
 - vector search, embeddings → 向量搜索, 向量嵌入 (“嵌入” where context is clear)
 - realtime (generic) → 实时功能 as a noun (in lists too); 实时 as a modifier (实时事件)
-- module names in the pictured dashboard menu (Auth, Storage, Realtime, Flows) stay English; ordinary entries are translated
+- module names in dashboard menus and pictures are translated like ordinary entries
 - broadcast, presence → 广播, 在线状态 (presence)
 - storage (generic), file storage → 存储, 文件存储
 - storage bucket → 存储桶
