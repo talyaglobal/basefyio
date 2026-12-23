@@ -12,6 +12,7 @@ import { friendlyDbError } from '@/lib/db-error';
 import { columnWidth } from '@/lib/column-widths';
 import { defaultTable, tableFromKey } from '@/lib/table-key';
 import { clampCell, nextCell, type CellPos } from '@/lib/grid-keys';
+import { useTranslations } from 'next-intl';
 import { rlsOffBanner, type RlsPolicyTable } from '@/lib/rls-policies';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type {
@@ -739,6 +740,9 @@ function AddForeignKeyDialog({
 // ── Main Table Editor ──────────────────────────────────────
 
 export function TableEditor({ projectId, initialOpen = null, initialFilter = null }: TableEditorProps) {
+  const tRls = useTranslations('rlsPolicies');
+  const tEntity = useTranslations('documents.entity');
+  const tErrors = useTranslations('errors');
   const [tables, setTables] = useState<TableInfo[]>([]);
   const [collections, setCollections] = useState<CollectionInfo[]>([]);
   const [entities, setEntities] = useState<EntityDefinitionInfo[]>([]);
@@ -1191,7 +1195,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const policiesHref = `/dashboard/projects/${projectId}/database?tab=policies`;
   const [enablingRls, setEnablingRls] = useState(false);
   async function enableRls(t: RlsPolicyTable) {
-    const banner = rlsOffBanner(t);
+    const banner = rlsOffBanner(t, tRls);
     const ok = await confirmDialog({
       title: `Enable row-level security on "${t.name}"`,
       description: banner?.confirm ?? '',
@@ -1339,7 +1343,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   async function handleDeleteEntity(name: string) {
     const entity = entities.find((e) => e.logicalName === name);
-    if (!(await deleteEntityWithConfirm(projectId, name, entity?.displayName))) return;
+    if (!(await deleteEntityWithConfirm(projectId, name, tEntity, tErrors, entity?.displayName))) return;
     // Deleted here: the reload must not report it as dropped elsewhere (#175).
     const key = keyOf('entity', name);
     droppedHereRef.current = key;
@@ -2215,10 +2219,10 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   </div>
                 </div>
 
-                {selectedRls && rlsOffBanner(selectedRls) && (
+                {selectedRls && rlsOffBanner(selectedRls, tRls) && (
                   <Alert
                     variant="danger"
-                    title={rlsOffBanner(selectedRls)!.title}
+                    title={rlsOffBanner(selectedRls, tRls)!.title}
                     action={
                       <Button size="sm" variant="outline" disabled={enablingRls} onClick={() => void enableRls(selectedRls)}>
                         {enablingRls ? 'Enabling…' : 'Enable RLS'}
@@ -2226,7 +2230,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     }
                     className="mx-4 mt-2 shrink-0"
                   >
-                    {rlsOffBanner(selectedRls)!.detail}
+                    {rlsOffBanner(selectedRls, tRls)!.detail}
                   </Alert>
                 )}
 

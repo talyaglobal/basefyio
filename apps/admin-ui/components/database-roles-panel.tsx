@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
 import { KeyRound, Loader2, Shield, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/api';
-import { friendlyError } from '@/lib/network-error';
+import { isNetworkError, NETWORK_ERROR_MESSAGE } from '@/lib/network-error';
 import type { DbRoleInfo } from '@/lib/sql-workbench';
 import { roleAttributes } from '@/lib/db-listing';
 
@@ -18,9 +20,11 @@ type ExtraRole = { id: string; label: string; roleName: string; memberOf: string
  */
 export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
   const [roles, setRoles] = useState<ExtraRole[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const t = useTranslations('database.roles');
+  const tErrors = useTranslations('errors');
+  const [error, setError] = useState<{ error: unknown } | null>(null);
   const [pgRoles, setPgRoles] = useState<DbRoleInfo[] | null>(null);
-  const [pgError, setPgError] = useState<string | null>(null);
+  const [pgError, setPgError] = useState<{ error: unknown } | null>(null);
 
   // The Postgres roles this project works with (#41): a closed set chosen by the server, never the whole catalog.
   useEffect(() => {
@@ -28,7 +32,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
     api.projects
       .dbRoles(projectId)
       .then((r) => !cancelled && setPgRoles(r))
-      .catch((err) => !cancelled && setPgError(friendlyError(err)));
+      .catch((err) => !cancelled && setPgError({ error: err }));
     return () => {
       cancelled = true;
     };
@@ -39,7 +43,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
     api.projects
       .listExtraRoles(projectId)
       .then((r) => !cancelled && setRoles(r))
-      .catch((err) => !cancelled && setError(friendlyError(err)));
+      .catch((err) => !cancelled && setError({ error: err }));
     return () => {
       cancelled = true;
     };
@@ -47,41 +51,43 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
 
   const manageHref = `/dashboard/projects/${projectId}/connect#database-roles`;
 
+  const reason = (failure: unknown) =>
+    errorText(isNetworkError(failure) ? new Error(NETWORK_ERROR_MESSAGE) : failure, tErrors, { fallback: t('requestFailed') });
+
   return (
     <div className="space-y-6">
       <section className="space-y-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <Users className="h-5 w-5" />
-          Database roles
+          {t('title')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Named login roles for individual services or workers, each optionally a member of a group role. Create a role,
-          rotate its password or drop it on the Connection page, where its connection strings are.
+          {t('intro')}
         </p>
         <Button asChild size="sm">
-          <Link href={manageHref}>Manage roles</Link>
+          <Link href={manageHref}>{t('manage')}</Link>
         </Button>
       </section>
 
       {error ? (
-        <p role="alert" className="text-sm text-destructive">Could not load roles. {error}</p>
+        <p role="alert" className="text-sm text-destructive">{t('loadFailed', { reason: reason(error.error) })}</p>
       ) : roles === null ? (
         <div className="flex h-24 items-center justify-center">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         </div>
       ) : roles.length === 0 ? (
         <div className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
-          No extra roles yet.
+          {t('empty')}
         </div>
       ) : (
         <div className="overflow-auto rounded-md border">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left">
               <tr>
-                <th className="px-3 py-2">Role</th>
-                <th className="px-3 py-2">Label</th>
-                <th className="px-3 py-2">Member of</th>
-                <th className="px-3 py-2">Created</th>
+                <th className="px-3 py-2">{t('role')}</th>
+                <th className="px-3 py-2">{t('label')}</th>
+                <th className="px-3 py-2">{t('memberOf')}</th>
+                <th className="px-3 py-2">{t('created')}</th>
               </tr>
             </thead>
             <tbody>
@@ -89,7 +95,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                 <tr key={r.id} className="border-t">
                   <td className="px-3 py-2 font-mono text-xs">{r.roleName}</td>
                   <td className="px-3 py-2">{r.label}</td>
-                  <td className="px-3 py-2">{r.memberOf === 'none' ? 'none' : r.memberOf}</td>
+                  <td className="px-3 py-2">{r.memberOf === 'none' ? t('none') : r.memberOf}</td>
                   <td className="px-3 py-2 text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</td>
                 </tr>
               ))}
@@ -101,14 +107,13 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
       <section className="space-y-2" data-testid="db-postgres-roles">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <KeyRound className="h-5 w-5" />
-          Postgres roles
+          {t('postgresTitle')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          The roles in this project&apos;s database: its owner login, the API roles, the group roles the owner belongs to
-          and the extra roles above. Read-only; no password is shown here.
+          {t('postgresIntro')}
         </p>
         {pgError ? (
-          <p role="alert" className="text-sm text-destructive">Could not load Postgres roles. {pgError}</p>
+          <p role="alert" className="text-sm text-destructive">{t('postgresFailed', { reason: reason(pgError.error) })}</p>
         ) : pgRoles === null ? (
           <div className="flex h-16 items-center justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
@@ -118,9 +123,9 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
             <table className="w-full text-sm">
               <thead className="bg-muted text-left">
                 <tr>
-                  <th className="px-3 py-2">Role</th>
-                  <th className="px-3 py-2">Attributes</th>
-                  <th className="px-3 py-2">Member of</th>
+                  <th className="px-3 py-2">{t('role')}</th>
+                  <th className="px-3 py-2">{t('attributes')}</th>
+                  <th className="px-3 py-2">{t('memberOf')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,8 +133,8 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                   <tr key={r.name} className="border-t align-top">
                     <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">
                       {r.name}
-                      {r.isProjectOwner && <span className="ml-1.5 rounded bg-selected px-1 py-0.5 font-sans text-xs text-primary">owner</span>}
-                      {r.isExtraRole && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 font-sans text-xs text-muted-foreground">extra</span>}
+                      {r.isProjectOwner && <span className="ml-1.5 rounded bg-selected px-1 py-0.5 font-sans text-xs text-primary">{t('owner')}</span>}
+                      {r.isExtraRole && <span className="ml-1.5 rounded bg-muted px-1 py-0.5 font-sans text-xs text-muted-foreground">{t('extra')}</span>}
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
@@ -138,7 +143,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                         ))}
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.memberOf.length ? r.memberOf.join(', ') : 'none'}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.memberOf.length ? r.memberOf.join(', ') : t('none')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -150,17 +155,17 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
       <section className="space-y-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <Shield className="h-5 w-5" />
-          API roles
+          {t('apiTitle')}
         </h2>
         <p className="text-sm text-muted-foreground">
-          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">anon</code>,{' '}
-          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">authenticated</code> and{' '}
-          <code className="rounded bg-muted px-1.5 py-0.5 text-xs">service_role</code> are the roles your API keys run
-          as. What they may read or write is controlled by{' '}
-          <Link className="text-link hover:underline" href={`/dashboard/projects/${projectId}/settings`}>
-            Settings &rarr; Data access
-          </Link>{' '}
-          and by Row Level Security policies (the Policies tab).
+          {t.rich('apiIntro', {
+            code: (chunks) => <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{chunks}</code>,
+            link: (chunks) => (
+              <Link className="text-link hover:underline" href={`/dashboard/projects/${projectId}/settings`}>
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </section>
     </div>

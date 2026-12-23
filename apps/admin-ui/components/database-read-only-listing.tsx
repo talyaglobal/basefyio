@@ -1,9 +1,12 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
+
 /** The read-only Schemas, Columns and Enums tabs of the Database page (#41). */
 export function ReadOnlyListing({ tab, rows }: { tab: 'schemas' | 'columns' | 'enums'; rows: any[] }) {
+  const t = useTranslations('database.listing');
   if (rows.length === 0) {
-    return <div className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">Nothing matches the filter.</div>;
+    return <div className="rounded-md border bg-muted/30 p-6 text-center text-sm text-muted-foreground">{t('noMatch')}</div>;
   }
   const th = 'px-3 py-2 whitespace-nowrap';
   return (
@@ -11,9 +14,9 @@ export function ReadOnlyListing({ tab, rows }: { tab: 'schemas' | 'columns' | 'e
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-muted">
           <tr className="border-b text-left">
-            {tab === 'schemas' && <><th className={th}>Name</th><th className={th}>Owner</th><th className={th}>Tables</th><th className={th}>Views</th><th className={th}>Database functions</th><th className={th}>Comment</th></>}
-            {tab === 'columns' && <><th className={th}>Schema</th><th className={th}>Table</th><th className={th}>Column</th><th className={th}>Type</th><th className={th}>Nullable</th><th className={th}>Default</th><th className={th}>Comment</th></>}
-            {tab === 'enums' && <><th className={th}>Schema</th><th className={th}>Name</th><th className={th}>Values</th><th className={th}>Comment</th></>}
+            {tab === 'schemas' && <><th className={th}>{t('name')}</th><th className={th}>{t('owner')}</th><th className={th}>{t('tables')}</th><th className={th}>{t('views')}</th><th className={th}>{t('functions')}</th><th className={th}>{t('comment')}</th></>}
+            {tab === 'columns' && <><th className={th}>{t('schema')}</th><th className={th}>{t('table')}</th><th className={th}>{t('column')}</th><th className={th}>{t('type')}</th><th className={th}>{t('nullable')}</th><th className={th}>{t('default')}</th><th className={th}>{t('comment')}</th></>}
+            {tab === 'enums' && <><th className={th}>{t('schema')}</th><th className={th}>{t('name')}</th><th className={th}>{t('values')}</th><th className={th}>{t('comment')}</th></>}
           </tr>
         </thead>
         <tbody>
@@ -41,7 +44,7 @@ export function ReadOnlyListing({ tab, rows }: { tab: 'schemas' | 'columns' | 'e
                     {r.isPrimaryKey && <span className="ml-1.5 rounded bg-selected px-1 py-0.5 font-sans text-xs text-primary">PK</span>}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{r.type}</td>
-                  <td className="px-3 py-2 text-xs">{r.nullable ? 'yes' : 'no'}</td>
+                  <td className="px-3 py-2 text-xs">{r.nullable ? t('yes') : t('no')}</td>
                   <td className="max-w-[240px] truncate px-3 py-2 font-mono text-xs text-muted-foreground" title={r.default ?? ''}>{r.default ?? ''}</td>
                   <td className="max-w-[240px] px-3 py-2 text-xs text-muted-foreground">{r.comment || ''}</td>
                 </>

@@ -9,6 +9,8 @@ import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
+import database from '../../messages/en/database.json';
+import documents from '../../messages/en/documents.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
@@ -30,6 +32,7 @@ import projects from '../../messages/en/projects.json';
 import projectsOverview from '../../messages/en/projectsOverview.json';
 import projectsPlan from '../../messages/en/projectsPlan.json';
 import projectsSetup from '../../messages/en/projectsSetup.json';
+import rlsPolicies from '../../messages/en/rlsPolicies.json';
 import shell from '../../messages/en/shell.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
@@ -50,6 +53,8 @@ const ENGLISH = {
   consoleAlerts,
   consoleGuide,
   contextHelp,
+  database,
+  documents,
   errors,
   feedbackComposer,
   feedbacks,
@@ -71,6 +76,7 @@ const ENGLISH = {
   projectsOverview,
   projectsPlan,
   projectsSetup,
+  rlsPolicies,
   shell,
   team,
   trash,

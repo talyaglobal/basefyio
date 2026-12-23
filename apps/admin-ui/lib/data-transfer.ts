@@ -8,6 +8,17 @@ const IMPORT_CHUNK_BYTES = 1024 * 1024;
 
 type Doc = Record<string, unknown>;
 
+/** A refusal the screen says in the reader's language: `key` is a message of `documents.transfer`. */
+export class TransferError extends Error {
+  constructor(
+    message: string,
+    readonly key: 'tooMany' | 'notJson' | 'notArray' | 'tooManyInFile' | 'notObject',
+    readonly values: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
 /** Fields the Data Engine sets itself; an imported record gets new ones. */
 const ENVELOPE_KEYS = new Set([
   '_id', '_entity', '_projectId', '_schemaVersion', '_version', '_lastEventId', '_eventSequence',
@@ -26,8 +37,10 @@ export async function collectAll(
   for (;;) {
     const { rows, total } = await fetchPage(all.length, EXPORT_PAGE_SIZE);
     if (total > MAX_TRANSFER_DOCUMENTS) {
-      throw new Error(
+      throw new TransferError(
         `${total} documents are too many to export here (at most ${MAX_TRANSFER_DOCUMENTS}). Add a filter or page through the API.`,
+        'tooMany',
+        { total: String(total), max: String(MAX_TRANSFER_DOCUMENTS) },
       );
     }
     all.push(...rows);
@@ -41,17 +54,19 @@ export function parseImportFile(text: string): Doc[] {
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error('The file is not valid JSON.');
+    throw new TransferError('The file is not valid JSON.', 'notJson');
   }
   const docs = Array.isArray(parsed) ? parsed : (parsed as { documents?: unknown } | null)?.documents;
   if (!Array.isArray(docs) || docs.length === 0) {
-    throw new Error('The file must hold a non-empty JSON array of documents.');
+    throw new TransferError('The file must hold a non-empty JSON array of documents.', 'notArray');
   }
   if (docs.length > MAX_TRANSFER_DOCUMENTS) {
-    throw new Error(`The file holds more than ${MAX_TRANSFER_DOCUMENTS} documents. Split it first.`);
+    throw new TransferError(`The file holds more than ${MAX_TRANSFER_DOCUMENTS} documents. Split it first.`, 'tooManyInFile', {
+      max: String(MAX_TRANSFER_DOCUMENTS),
+    });
   }
   const bad = docs.findIndex((d) => !d || typeof d !== 'object' || Array.isArray(d));
-  if (bad >= 0) throw new Error(`Document ${bad + 1} is not a JSON object.`);
+  if (bad >= 0) throw new TransferError(`Document ${bad + 1} is not a JSON object.`, 'notObject', { position: String(bad + 1) });
   return docs as Doc[];
 }
 
@@ -80,6 +95,17 @@ export interface ChunkResult {
   error?: string;
 }
 
+/** How a place in the file is named in an error; the screen passes its own words. */
+export interface PlaceWords {
+  atDocument: (position: number, error: string) => string;
+  documentNumber: (position: number) => string;
+}
+
+const ENGLISH_PLACE: PlaceWords = {
+  atDocument: (position, error) => `Document ${position}: ${error}`,
+  documentNumber: (position) => `document ${position}`,
+};
+
 /**
  * Sends the chunks in order and stops at the first failure. Chunks already written stay written, so
  * the result says how many documents are in.
@@ -87,6 +113,7 @@ export interface ChunkResult {
 export async function importChunks(
   docs: Doc[],
   send: (chunk: Doc[]) => Promise<ChunkResult>,
+  words: PlaceWords = ENGLISH_PLACE,
 ): Promise<{ imported: number; error?: string }> {
   let imported = 0;
   let before = 0;
@@ -94,12 +121,12 @@ export async function importChunks(
     try {
       const res = await send(chunk);
       imported += res.inserted;
-      if (res.error) return { imported, error: `Document ${before + res.inserted + 1}: ${res.error}` };
+      if (res.error) return { imported, error: words.atDocument(before + res.inserted + 1, res.error) };
     } catch (err: any) {
       // The bulk route names a bad document by its place in the request; name it by its place in the file.
       const message = String(err?.message ?? err).replace(
         /documents\[(\d+)\]/,
-        (_m, i) => `document ${before + Number(i) + 1}`,
+        (_m, i) => words.documentNumber(before + Number(i) + 1),
       );
       return { imported, error: message };
     }

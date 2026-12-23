@@ -8,6 +8,13 @@ import type { DataEngineDoc, DataEnginePage } from './types';
 /** The most ids one bulk delete takes. */
 const BATCH = 500;
 
+/** `key` is a message of `documents.entity`; null when the sentence is the server's own. */
+export class EntityDeleteError extends Error {
+  constructor(message: string, readonly key: 'liveAgain' | 'purgeFailed' | null) {
+    super(message);
+  }
+}
+
 export interface EntityDocumentsApi {
   list(opts: { includeSoftDeleted?: boolean; limit: number }): Promise<DataEnginePage>;
   purge(ids: string[]): Promise<{ deleted: number; error?: string }>;
@@ -26,11 +33,11 @@ export async function purgeDeletedDocuments(api: EntityDocumentsApi): Promise<vo
     const { data } = await api.list({ includeSoftDeleted: true, limit: BATCH });
     if (data.length === 0) return;
     if (data.some((d: DataEngineDoc) => !d._deletedAt)) {
-      throw new Error('This entity has documents that are not deleted. Nothing more was removed.');
+      throw new EntityDeleteError('This entity has documents that are not deleted. Nothing more was removed.', 'liveAgain');
     }
     const result = await api.purge(data.map((d) => d._id));
     if (result.error || result.deleted === 0) {
-      throw new Error(result.error ?? 'The deleted documents could not be removed.');
+      throw new EntityDeleteError(result.error ?? 'The deleted documents could not be removed.', result.error ? null : 'purgeFailed');
     }
   }
 }

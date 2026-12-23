@@ -5,6 +5,9 @@
  */
 
 import type { ColumnInfo } from './types';
+import type { Translator } from '@/lib/i18n/translator';
+
+type Texts = Translator<'rlsPolicies'>;
 
 export type RlsPolicyCommand = 'ALL' | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';
 export type RlsPolicyRole = 'anon' | 'authenticated' | 'service_role' | 'public';
@@ -34,22 +37,18 @@ export interface RlsPolicyTable {
  * What anyone can do on a table whose row-level security is off, in words, or
  * null when nothing is exposed (#251). With RLS off a privilege covers every row.
  */
-export function exposureWarning(t: RlsPolicyTable): string | null {
+export function exposureWarning(t: RlsPolicyTable, text: Texts): string | null {
   if (t.rlsEnabled || !t.access) return null;
   const { anonRead, anonWrite, authenticatedRead, authenticatedWrite } = t.access;
-  const parts: string[] = [];
-  if (anonRead || anonWrite) {
-    parts.push(`anyone with your public (anon) key can ${anonRead && anonWrite ? 'read and change' : anonRead ? 'read' : 'change'} every row`);
-  }
+  const anon = anonRead && anonWrite ? 'both' : anonRead ? 'read' : anonWrite ? 'change' : null;
   // Signed-in users: only what the public key cannot already do.
   const userRead = authenticatedRead && !anonRead;
   const userWrite = authenticatedWrite && !anonWrite;
-  if (userRead || userWrite) {
-    const can = userRead && userWrite ? 'read and change' : userWrite ? 'change' : 'read';
-    parts.push(`any signed-in user can ${can} every row`);
-  }
-  if (!parts.length) return null;
-  return `Row-level security is off: ${parts.join(', and ')}.`;
+  const user = userRead && userWrite ? 'both' : userWrite ? 'change' : userRead ? 'read' : null;
+  if (anon && user) return text('exposure.both', { anon, user });
+  if (anon) return text('exposure.anon', { anon });
+  if (user) return text('exposure.user', { user });
+  return null;
 }
 
 /**
@@ -57,16 +56,16 @@ export function exposureWarning(t: RlsPolicyTable): string | null {
  * RLS is on or nothing is exposed. `confirm` is the text of the one-click "Enable RLS" confirmation; with no
  * policies yet, switching RLS on closes the table to the public key, which the dialog says before it happens.
  */
-export function rlsOffBanner(t: RlsPolicyTable): { title: string; detail: string; confirm: string } | null {
-  const detail = exposureWarning(t);
+export function rlsOffBanner(t: RlsPolicyTable, text: Texts): { title: string; detail: string; confirm: string } | null {
+  const detail = exposureWarning(t, text);
   if (!detail) return null;
   return {
-    title: `Row-level security is off on "${t.name}"`,
+    title: text('banner.title', { table: t.name }),
     detail,
     confirm:
       t.policies.length === 0
-        ? `With RLS on and no policies, requests with the public key or a user token see no rows and cannot write. The service key still sees everything. Add a policy afterwards to open access back up.`
-        : `The ${t.policies.length} existing ${t.policies.length === 1 ? 'policy starts' : 'policies start'} applying at once. The service key is unaffected.`,
+        ? text('banner.confirmNoPolicies')
+        : text('banner.confirmPolicies', { count: t.policies.length }),
   };
 }
 
@@ -80,6 +79,7 @@ export function missingGrantWarning(
   t: RlsPolicyTable,
   command: RlsPolicyCommand,
   roles: readonly string[],
+  text: Texts,
 ): { message: string; sql: string } | null {
   if (!t.access) return null;
   const { anonRead, anonWrite, authenticatedRead, authenticatedWrite } = t.access;
@@ -88,7 +88,7 @@ export function missingGrantWarning(
     authenticated: { read: authenticatedRead, write: authenticatedWrite },
   };
   const target = `${quoteIdent(t.schema)}.${quoteIdent(t.name)}`;
-  const lacking: string[] = [];
+  const lacking: { role: string; privileges: string }[] = [];
   const statements: string[] = [];
   for (const role of ['anon', 'authenticated'] as const) {
     if (!roles.includes(role)) continue;
@@ -99,12 +99,15 @@ export function missingGrantWarning(
       needed.push(...(command === 'ALL' ? ['INSERT', 'UPDATE', 'DELETE'] : [command]));
     }
     if (!needed.length) continue;
-    lacking.push(`${role} has no ${needed.join(', ')} privilege`);
+    lacking.push({ role, privileges: needed.join(', ') });
     statements.push(`GRANT ${needed.join(', ')} ON ${target} TO ${role};`);
   }
   if (!lacking.length) return null;
+  const [first, second] = lacking;
   return {
-    message: `On this table ${lacking.join(' and ')}, so the policy alone gives that role no access. Grant it over the direct database connection (the Connection panel of the project); the SQL editor does not run GRANT.`,
+    message: second
+      ? text('grant.two', { ...first, secondRole: second.role, secondPrivileges: second.privileges })
+      : text('grant.one', first),
     sql: statements.join('\n'),
   };
 }
@@ -192,9 +195,8 @@ export function pickColumn(columns: ColumnInfo[], candidates: string[]): ColumnI
 type TemplateExpression = 'true' | 'owner' | 'email' | null;
 
 export interface RlsPolicyTemplate {
-  id: string;
-  label: string;
-  description: string;
+  /** Also the key of its label and description: `rlsPolicies.templates.<id>`. */
+  id: 'public_read' | 'authenticated_read' | 'own_select' | 'own_insert' | 'own_update' | 'own_delete' | 'own_all' | 'email_match';
   command: RlsPolicyCommand;
   roles: RlsPolicyRole[];
   permissive: boolean;
@@ -207,8 +209,6 @@ export interface RlsPolicyTemplate {
 export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   {
     id: 'public_read',
-    label: 'Everyone can read',
-    description: 'Anyone with the public key or a signed-in session can read every row.',
     command: 'SELECT',
     roles: ['anon', 'authenticated'],
     permissive: true,
@@ -217,8 +217,6 @@ export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   },
   {
     id: 'authenticated_read',
-    label: 'Signed-in users can read',
-    description: 'Signed-in users read every row; the public key reads nothing.',
     command: 'SELECT',
     roles: ['authenticated'],
     permissive: true,
@@ -227,8 +225,6 @@ export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   },
   {
     id: 'own_select',
-    label: 'Users read their own rows',
-    description: 'A signed-in user sees only rows whose owner column matches their user id.',
     command: 'SELECT',
     roles: ['authenticated'],
     permissive: true,
@@ -238,8 +234,6 @@ export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   },
   {
     id: 'own_insert',
-    label: 'Users insert rows they own',
-    description: 'A signed-in user may insert a row only with their own user id in the owner column.',
     command: 'INSERT',
     roles: ['authenticated'],
     permissive: true,
@@ -249,8 +243,6 @@ export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   },
   {
     id: 'own_update',
-    label: 'Users update their own rows',
-    description: 'A signed-in user may change only their own rows, and cannot hand them to someone else.',
     command: 'UPDATE',
     roles: ['authenticated'],
     permissive: true,
@@ -260,8 +252,6 @@ export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   },
   {
     id: 'own_delete',
-    label: 'Users delete their own rows',
-    description: 'A signed-in user may delete only their own rows.',
     command: 'DELETE',
     roles: ['authenticated'],
     permissive: true,
@@ -271,8 +261,6 @@ export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   },
   {
     id: 'own_all',
-    label: 'Users fully control their own rows',
-    description: 'Read, insert, update and delete, limited to rows the signed-in user owns.',
     command: 'ALL',
     roles: ['authenticated'],
     permissive: true,
@@ -282,8 +270,6 @@ export const RLS_POLICY_TEMPLATES: RlsPolicyTemplate[] = [
   },
   {
     id: 'email_match',
-    label: 'Rows matching the signed-in email',
-    description: "A signed-in user sees rows whose email column equals the email in their token.",
     command: 'SELECT',
     roles: ['authenticated'],
     permissive: true,
@@ -349,8 +335,8 @@ export function pickOwnerColumn(columns: ColumnInfo[]): ColumnInfo | undefined {
 }
 
 /** A warning for an owner column that cannot hold a user id (auth.uid() is a uuid/text value). */
-export function ownerColumnWarning(column: Pick<ColumnInfo, 'name' | 'type'> | undefined): string | null {
+export function ownerColumnWarning(column: Pick<ColumnInfo, 'name' | 'type'> | undefined, text: Texts): string | null {
   if (!column) return null;
   if (idLikeType(column.type)) return null;
-  return `"${column.name}" is ${column.type}, but the signed-in user's id is a uuid. Pick a uuid column that stores the user id, or the policy will never match.`;
+  return text('ownerColumnType', { column: column.name, type: column.type });
 }
