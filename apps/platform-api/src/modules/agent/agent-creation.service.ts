@@ -10,11 +10,16 @@ import {
   ProjectActivityKind,
   ProjectActivityService,
 } from '../projects/project-activity.service';
-import { AgentCreationRepository } from './agent-creation.repository';
+import { AgentCreationRepository, isUniqueViolation, type CreateVersionInput } from './agent-creation.repository';
 import type { CreateAgentDto } from './dto/create-agent.dto';
 import type { UpdateAgentDto } from './dto/update-agent.dto';
 import type { CreateAgentVersionDto } from './dto/create-agent-version.dto';
 import type { ListAgentsQuery } from './dto/list-agents.query';
+
+const VERSION_ATTEMPTS = 5;
+
+const slugTaken = (slug: string) =>
+  new ConflictException(`Agent with slug "${slug}" already exists in this project`);
 
 @Injectable()
 export class AgentCreationService {
@@ -37,9 +42,7 @@ export class AgentCreationService {
 
     const existing = await this.repo.getAgentBySlug(projectId, body.slug);
     if (existing) {
-      throw new ConflictException(
-        `Agent with slug "${body.slug}" already exists in this project`,
-      );
+      throw slugTaken(body.slug);
     }
 
     const agent = await this.repo.createAgent({
@@ -50,6 +53,8 @@ export class AgentCreationService {
       description: body.description ?? null,
       status: body.status ?? 'draft',
       createdBy: userId ?? null,
+    }).catch((err: unknown) => {
+      throw isUniqueViolation(err) ? slugTaken(body.slug) : err;
     });
 
     await this.activity.append(projectId, {
@@ -117,10 +122,8 @@ export class AgentCreationService {
     const agent = await this.repo.getAgent(projectId, agentId);
     if (!agent) throw new NotFoundException('Agent not found');
 
-    const versionNum = await this.repo.nextVersionNumber(agentId);
-    const version = await this.repo.createVersion({
+    const version = await this.insertVersion({
       agentId,
-      version: versionNum,
       systemPrompt: body.systemPrompt,
       model: body.model,
       provider: body.provider,
@@ -175,15 +178,29 @@ export class AgentCreationService {
       throw new ConflictException(`Run is already ${run.status}`);
     }
 
-    await this.repo.patchRun(runId, {
-      status: 'cancelled',
-      finishedAt: new Date(),
-    });
+    if (!(await this.repo.finishRun(runId, { status: 'cancelled' }))) {
+      throw new ConflictException('Run has already ended');
+    }
 
     return { runId, status: 'cancelled' };
   }
 
   // ── Helpers ───────────────────────────────────────────
+
+  /** The number is read and then written, so two versions saved at once can pick the same one: take the next. */
+  private async insertVersion(input: Omit<CreateVersionInput, 'version'>) {
+    for (let attempt = 1; ; attempt++) {
+      const version = await this.repo.nextVersionNumber(input.agentId);
+      try {
+        return await this.repo.createVersion({ ...input, version });
+      } catch (err) {
+        if (!isUniqueViolation(err)) throw err;
+        if (attempt === VERSION_ATTEMPTS) {
+          throw new ConflictException('Another version is being saved for this agent. Try again.');
+        }
+      }
+    }
+  }
 
   private async assertProjectAccess(
     projectId: string,

@@ -95,6 +95,18 @@ export class CollectionService {
 
   /* ─────────────── Schema bootstrap ─────────────── */
 
+  /** All or nothing: a table must never stay behind with its grants but without row-level security. */
+  private async inTransaction(client: PoolClient, statements: string[]): Promise<void> {
+    await client.query('BEGIN');
+    try {
+      for (const sql of statements) await client.query(sql);
+      await client.query('COMMIT');
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw err;
+    }
+  }
+
   private async ensureNosqlSchema(client: PoolClient): Promise<void> {
     await client.query(`CREATE SCHEMA IF NOT EXISTS ${NOSQL_SCHEMA}`);
     // Grant permissions so RLS roles can access collections
@@ -141,9 +153,7 @@ export class CollectionService {
       await this.ensureNosqlSchema(client);
 
       // Table, strict-keys marker, GIN index, grants, RLS and the service_role policy (collection-ddl.ts).
-      for (const sql of collectionTableStatements(collectionName)) {
-        await client.query(sql);
-      }
+      await this.inTransaction(client, collectionTableStatements(collectionName));
 
       return { message: `Collection "${collectionName}" created` };
     } catch (err: any) {
@@ -184,14 +194,12 @@ export class CollectionService {
       const clash = await tableNameClash(client, tableName);
       if (clash) return { created: false, reason: clash };
       const qualified = `"public"."${tableName}"`;
-      await client.query(createTableSql(tableName, columns, primaryKey));
-      await client.query(
+      await this.inTransaction(client, [
+        createTableSql(tableName, columns, primaryKey),
         `GRANT SELECT, INSERT, UPDATE, DELETE ON ${qualified} TO anon, authenticated, service_role`,
-      );
-      await client.query(`ALTER TABLE ${qualified} ENABLE ROW LEVEL SECURITY`);
-      await client.query(
+        `ALTER TABLE ${qualified} ENABLE ROW LEVEL SECURITY`,
         `CREATE POLICY "service_role_all" ON ${qualified} FOR ALL TO service_role USING (true) WITH CHECK (true)`,
-      );
+      ]);
       return { created: true };
     } catch (err: any) {
       if (err.code === '42P07') return { created: false, reason: 'exists' };

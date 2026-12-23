@@ -4,6 +4,7 @@ import { ScopesGuard } from '../api-tokens/scopes.guard';
 import { Scopes } from '../api-tokens/scopes.decorator';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
 import { FunctionsInsightsService } from './functions-insights.service';
+import { sendStream } from '../../common/utils/send-stream';
 
 /**
  * Usage, egress allow-list, version sources, invocations and logs of a project's functions. Registered
@@ -63,8 +64,7 @@ export class FunctionsInsightsController {
     res.setHeader('content-disposition', `attachment; filename="${slug.replace(/[^a-z0-9_-]/g, '')}-v${Number(version)}.tar.gz"`);
     res.setHeader('x-content-type-options', 'nosniff');
     res.setHeader('cache-control', 'private, no-store');
-    (stream as any).on('error', () => res.destroy());
-    (stream as any).pipe(res);
+    sendStream(res, stream as any);
   }
 
   @Scopes('functions:read')

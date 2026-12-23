@@ -44,6 +44,11 @@ export function isRowLocalError(sqlState: unknown): boolean {
   );
 }
 
+/** Rows of one INSERT: Postgres takes at most 65,535 parameters, which a table with over 131 columns would pass. */
+export function rowsPerBatch(columns: number): number {
+  return Math.max(1, Math.min(WORKER_CHUNK_ROWS, Math.floor(65_535 / Math.max(1, columns))));
+}
+
 export interface JobData {
   projectId: string;
   userId?: string;
@@ -244,6 +249,10 @@ export class DataImportProcessor extends WorkerHost {
         // change). This is what aligns the user's column-map to the file.
         const headerIdx = new Map<string, number>();
         headers.forEach((h, i) => headerIdx.set(h, i));
+        // A later file without one of the mapped columns: its rows are reported, not filled with NULL.
+        const missing = (data.firstRowIsHeader ?? true) && data.format !== 'json'
+          ? data.columns.find((m) => !headerIdx.has(m.source))
+          : undefined;
 
         const goodRows: unknown[][] = [];
         const goodRowNumbers: number[] = [];
@@ -252,9 +261,9 @@ export class DataImportProcessor extends WorkerHost {
           rowsRead++;
           fileRow++;
           const values: unknown[] = [];
-          let badReason: string | null = null;
+          let badReason: string | null = missing ? `This file has no column "${missing.source}"` : null;
 
-          for (const m of data.columns) {
+          for (const m of badReason ? [] : data.columns) {
             const srcIdx = headerIdx.get(m.source);
             const cell = srcIdx !== undefined ? raw[srcIdx] : undefined;
             const r = castValue(cell, m.type, m.nullable ?? true, data.valueFormat);
@@ -336,7 +345,7 @@ export class DataImportProcessor extends WorkerHost {
               Math.floor((rowsRead / Math.max(rowsRead + 1, 100)) * (90 / totalFiles)),
           ),
         });
-      }, { firstRowIsHeader: data.firstRowIsHeader ?? true, encoding: data.encoding ?? 'auto' });
+      }, { chunkSize: rowsPerBatch(data.columns.length), firstRowIsHeader: data.firstRowIsHeader ?? true, encoding: data.encoding ?? 'auto' });
       } // end per-file loop
 
       // Refresh table statistics so the admin-ui sidebar (which reads
@@ -714,5 +723,3 @@ function pgTypeFor(t: InferredType): string {
 function csvCell(v: string): string {
   return `"${neutraliseCsvFormula(String(v)).replace(/"/g, '""')}"`;
 }
-
-void WORKER_CHUNK_ROWS;

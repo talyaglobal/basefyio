@@ -138,6 +138,7 @@ export class ObservabilityController {
    * external system.
    */
   @Post('audit-sink/test')
+  @RequireManagementPermission('canViewAuditLogs')
   @UseGuards(RootRoleGuard)
   async auditSinkTest(@CurrentUser() user: JwtPayload, @Req() req: RequestWithTraceId) {
     if (!this.auditSink.enabled) {

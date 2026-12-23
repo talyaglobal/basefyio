@@ -412,6 +412,12 @@ describe('AuthService sign-in challenge after repeated failures (#419)', () => {
       expect(prisma.loginSecurityState.update).not.toHaveBeenCalled();
     });
 
+    it('getLoginCaptcha without an email is a 400, not an internal error', async () => {
+      const { svc } = build({ row: { consecutiveFailed: 0 } });
+      await expect(svc.getLoginCaptcha(undefined)).rejects.toMatchObject({ status: 400 });
+      await expect(svc.getLoginCaptcha('  ')).rejects.toMatchObject({ status: 400 });
+    });
+
     it('getLoginCaptcha stores a question at the threshold', async () => {
       const { svc, row } = build({ row: { consecutiveFailed: 4 } });
       const r = await svc.getLoginCaptcha('user@example.com');

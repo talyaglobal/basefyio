@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { formatUsd } from '@/components/project-costs-panel';
 import { formatBytes, formatNumber } from '@/lib/format';
 import { FormSelect } from '@/components/ui/form-select';
+import { internalLine } from '@/lib/internal-teams';
 
 function fmtSigned(n: number): string {
   const abs = formatUsd(Math.abs(n));
@@ -334,11 +335,18 @@ function RatesEditor({
   );
 }
 
+/** Negative margin reads red, positive green, zero stays neutral. */
+export function marginTone(value: number): 'good' | 'bad' | undefined {
+  if (value < 0) return 'bad';
+  if (value > 0) return 'good';
+  return undefined;
+}
+
 /**
  * Root/management view: every team's projects with what they cost us, what
  * the customer would see at the markup, and the margin against the plan price.
  */
-export function InfraCostsTab() {
+export function InfraCostsTab({ hideHeading = false }: { hideHeading?: boolean } = {}) {
   const [report, setReport] = useState<PlatformCostReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -406,27 +414,30 @@ export function InfraCostsTab() {
 
   const summaryCards = report
     ? [
-        { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), color: '', hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
-        { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), color: '', hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
-        { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), color: '', hint: 'what customers see' },
-        { label: 'Plan revenue', value: formatUsd(report.summary.planRevenueUsd), color: '', hint: `List price of ${report.summary.payingTeams} paying teams, same as Overview · ${report.summary.teams} teams with ${report.summary.projects} projects below` },
-        { label: 'Margin vs allocated', value: fmtSigned(report.summary.marginVsAllocatedUsd), color: report.summary.marginVsAllocatedUsd < 0 ? '' : '' },
-        { label: 'Margin vs bill', value: fmtSigned(report.summary.marginVsBillUsd), color: report.summary.marginVsBillUsd < 0 ? '' : '' },
+        { label: 'Actual monthly bill', value: formatUsd(report.summary.actualMonthlyBillUsd), hint: (report.config.extraMonthlyCosts?.length ?? 0) > 0 ? `${report.config.server.label} + ${report.config.extraMonthlyCosts!.length} other item${report.config.extraMonthlyCosts!.length === 1 ? '' : 's'}` : report.config.server.label },
+        { label: 'Share of the bill (projected)', value: formatUsd(report.summary.allocatedRawUsd), hint: report.summary.billShare < 1 ? `Tier estimate ${formatUsd(report.summary.tierEstimateRawUsd)}; each project shown at ${Math.round(report.summary.billShare * 100)}% of its tier so the total fits the bill` : `${Math.round(report.summary.recoveryRatio * 100)}% of the bill` },
+        { label: `Priced ×${report.config.markup}`, value: formatUsd(report.summary.allocatedPricedUsd), hint: 'what customers see' },
+        { label: 'Contracted MRR (list price)', value: formatUsd(report.summary.planRevenueUsd), hint: `Customer organizations only · plan list price of ${report.summary.payingTeams} paying organizations (ACTIVE, TRIALING or PAST_DUE), same as Overview, not collected${report.summary.pastDueTeams ? ` · ${report.summary.pastDueTeams} past due${report.summary.pastDueRevenueUsd ? `, ${formatUsd(report.summary.pastDueRevenueUsd)} of it` : ''}` : ''}` },
+        { label: 'Organizations and projects costed', value: `${report.summary.teams} / ${report.summary.projects}`, hint: `Customer organizations with at least one ACTIVE or PAUSED project / those projects (previews included), listed below.${internalLine(report.summary.internal) ? ` ${internalLine(report.summary.internal)}.` : ''}` },
+        { label: 'Margin vs allocated', value: fmtSigned(report.summary.marginVsAllocatedUsd), tone: marginTone(report.summary.marginVsAllocatedUsd), hint: 'Contracted MRR minus the projects\' share of the bill' },
+        { label: 'Margin vs bill', value: fmtSigned(report.summary.marginVsBillUsd), tone: marginTone(report.summary.marginVsBillUsd), hint: 'Contracted MRR minus the actual monthly bill' },
       ]
     : [];
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Server className="h-5 w-5 text-muted-foreground" />
-          <div>
-            <h2 className="text-base font-semibold">Infrastructure Costs</h2>
-            <p className="text-sm text-muted-foreground">
-              What every project costs us this month, the customer price at the markup, and the margin against each plan.
-            </p>
+      <div className={`flex flex-wrap items-start gap-4 ${hideHeading ? 'justify-end' : 'justify-between'}`}>
+        {!hideHeading && (
+          <div className="flex items-center gap-2">
+            <Server className="h-5 w-5 text-muted-foreground" />
+            <div>
+              <h2 className="text-base font-semibold">Infrastructure Costs</h2>
+              <p className="text-sm text-muted-foreground">
+                What every project costs us this month, the customer price at the markup, and the margin against each plan.
+              </p>
+            </div>
           </div>
-        </div>
+        )}
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" size="sm" onClick={refreshMeasurements} disabled={refreshing || loading}>
             {refreshing ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
@@ -459,9 +470,16 @@ export function InfraCostsTab() {
         <>
           <div className="flex flex-wrap gap-2">
             {summaryCards.map((c) => (
-              <div key={c.label} className={`rounded-md border bg-background ${c.color} px-3 py-2`}>
+              <div
+                key={c.label}
+                className={`rounded-md border bg-background px-3 py-2 ${c.tone === 'bad' ? 'border-red-500/50' : c.tone === 'good' ? 'border-emerald-500/50' : ''}`}
+              >
                 <div className="text-xs font-medium text-muted-foreground">{c.label}</div>
-                <div className="text-lg font-semibold tabular-nums">{c.value}</div>
+                <div
+                  className={`text-lg font-semibold tabular-nums ${c.tone === 'bad' ? 'text-red-600 dark:text-red-400' : c.tone === 'good' ? 'text-emerald-600 dark:text-emerald-400' : ''}`}
+                >
+                  {c.value}
+                </div>
                 {c.hint && <div className="text-xs text-muted-foreground">{c.hint}</div>}
               </div>
             ))}
@@ -477,7 +495,7 @@ export function InfraCostsTab() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Input
-              placeholder="Search team or project…"
+              placeholder="Search organization or project…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-8 w-64 text-sm"
@@ -511,7 +529,7 @@ export function InfraCostsTab() {
             <table className="w-full min-w-[1100px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground [&_th]:whitespace-nowrap">
-                  <th className="pb-2 pr-3 font-medium">Team / project</th>
+                  <th className="pb-2 pr-3 font-medium">Organization / project</th>
                   <th className="pb-2 pr-3 font-medium text-right">Compute</th>
                   <th className="pb-2 pr-3 font-medium text-right">Database</th>
                   <th className="pb-2 pr-3 font-medium text-right">Files</th>
@@ -527,7 +545,7 @@ export function InfraCostsTab() {
                 {visibleTeams.length === 0 && (
                   <tr>
                     <td colSpan={10} className="py-6 text-center text-sm text-muted-foreground">
-                      No teams or projects match{query.trim() ? ` “${query.trim()}”` : ' this filter'}.
+                      No organizations or projects match{query.trim() ? ` “${query.trim()}”` : ' this filter'}.
                     </td>
                   </tr>
                 )}

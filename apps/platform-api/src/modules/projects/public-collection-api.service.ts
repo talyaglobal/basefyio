@@ -409,7 +409,9 @@ export class PublicCollectionApiService {
       const offsetIdx = params.length + 2;
 
       const dataResult = await client.query(
-        `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ${orderBy ? `ORDER BY ${orderBy}` : ''} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+        // created_at and id break ties, so a sorted list skips no document between pages. Without `sort` the
+        // list stays unordered (documented): ordering a large collection makes every page read all of it.
+        `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ${orderBy ? `ORDER BY ${orderBy}, created_at, id` : ''} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
         [...params, limit, offset],
       );
       const countResult = await client.query(

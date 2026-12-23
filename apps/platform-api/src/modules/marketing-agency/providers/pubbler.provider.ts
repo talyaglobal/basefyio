@@ -128,6 +128,8 @@ export class PubblerProvider {
     let res: Response;
     try {
       res = await fetch(this.apiUrl + '/public/v1' + path, {
+        // Taking over a video can last a while.
+        signal: AbortSignal.timeout(120_000),
         ...init,
         headers: {
           'Content-Type': 'application/json',

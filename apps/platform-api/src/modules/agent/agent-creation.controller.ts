@@ -8,11 +8,13 @@ import {
   Body,
   Res,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { AgentCreationService } from './agent-creation.service';
 import { AgentRunnerService } from './agent-runner.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
+import { MissingTablesInterceptor } from '../../common/interceptors/missing-tables.interceptor';
 import { ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import {
   CurrentUser,
@@ -32,6 +34,7 @@ import { CreateRunDto } from './dto/create-run.dto';
  */
 @Controller('projects/:projectId/agents')
 @UseGuards(JwtOrApiKeyGuard)
+@UseInterceptors(MissingTablesInterceptor)
 @ServiceKeyOnly()
 export class AgentCreationController {
   constructor(

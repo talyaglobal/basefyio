@@ -59,9 +59,9 @@
       "file": "storage-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 57646,
-      "capturedAt": "2026-12-16T09:16:50.344Z",
-      "platformVersion": "5.7.35"
+      "bytes": 58916,
+      "capturedAt": "2026-12-23T02:02:26.741Z",
+      "platformVersion": "5.18.4"
     },
     {
       "name": "realtime",
@@ -69,9 +69,9 @@
       "file": "realtime-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 102854,
-      "capturedAt": "2026-12-16T09:17:00.645Z",
-      "platformVersion": "5.7.35"
+      "bytes": 108704,
+      "capturedAt": "2026-12-23T02:02:37.155Z",
+      "platformVersion": "5.18.4"
     },
     {
       "name": "backup",
@@ -79,9 +79,9 @@
       "file": "backup-light.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 93894,
-      "capturedAt": "2026-12-16T09:17:11.577Z",
-      "platformVersion": "5.7.35"
+      "bytes": 94248,
+      "capturedAt": "2026-12-23T02:02:48.180Z",
+      "platformVersion": "5.18.4"
     },
     {
       "name": "branches",
@@ -159,9 +159,9 @@
       "file": "storage-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 54652,
-      "capturedAt": "2026-12-16T09:18:36.081Z",
-      "platformVersion": "5.7.35"
+      "bytes": 54978,
+      "capturedAt": "2026-12-23T02:04:14.306Z",
+      "platformVersion": "5.18.4"
     },
     {
       "name": "realtime",
@@ -169,9 +169,9 @@
       "file": "realtime-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 92896,
-      "capturedAt": "2026-12-16T09:18:46.401Z",
-      "platformVersion": "5.7.35"
+      "bytes": 95014,
+      "capturedAt": "2026-12-23T02:04:24.952Z",
+      "platformVersion": "5.18.4"
     },
     {
       "name": "backup",
@@ -179,9 +179,9 @@
       "file": "backup-dark.webp",
       "width": 2208,
       "height": 1012,
-      "bytes": 85520,
-      "capturedAt": "2026-12-16T09:18:57.340Z",
-      "platformVersion": "5.7.35"
+      "bytes": 85186,
+      "capturedAt": "2026-12-23T02:04:36.124Z",
+      "platformVersion": "5.18.4"
     },
     {
       "name": "branches",

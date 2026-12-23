@@ -4,6 +4,7 @@ import {
   Post,
   Patch,
   Body,
+  Param,
   Query,
   Req,
   Res,
@@ -32,6 +33,18 @@ export class QuickbooksController {
   @Get('dashboard')
   async dashboard() {
     return this.quickbooks.getDashboard();
+  }
+
+  @UseGuards(JwtAuthGuard, RootRoleGuard)
+  @Get('suspect-syncs')
+  async suspectSyncs() {
+    return this.quickbooks.getSuspectSyncs();
+  }
+
+  @UseGuards(JwtAuthGuard, RootRoleGuard)
+  @Post('retry/:logId')
+  async retry(@Param('logId') logId: string) {
+    return this.quickbooks.retryFailedSync(logId);
   }
 
   @UseGuards(JwtAuthGuard, RootRoleGuard)

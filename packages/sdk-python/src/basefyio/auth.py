@@ -78,8 +78,8 @@ class AuthClient:
     def refresh(self) -> BasefyioResponse[AuthTokens]:
         """Exchange the refresh token for new tokens.
 
-        A refusal from the server (4xx) ends the session; a transport failure
-        keeps it so the caller can retry.
+        A refusal of the token (400 or 401) ends the session; any other failure
+        (no connection, 429, 5xx) keeps it so the caller can retry.
         """
         session = self._session
         if session is None or not session.refresh_token:
@@ -90,13 +90,19 @@ class AuthClient:
                 "POST", "/rest/v1/auth/refresh", json={"refreshToken": session.refresh_token}, auth=False
             )
         except BasefyioError as err:
-            if err.status is not None and 400 <= err.status < 500:
+            if err.status in (400, 401) and self._holds(session.refresh_token):
                 self._session = None
             return BasefyioResponse(data=None, error=err)
         finally:
             self._refreshing = False
+        if not self._holds(session.refresh_token):
+            # Signed out, or somebody else signed in, while the request was under way (another thread).
+            return BasefyioResponse(data=None, error=BasefyioError("The session has ended"))
         self._set_session(data)
         return BasefyioResponse(data=data, error=None)
+
+    def _holds(self, refresh_token: str) -> bool:
+        return self._session is not None and self._session.refresh_token == refresh_token
 
     def get_session(self) -> Optional[Session]:
         return self._session

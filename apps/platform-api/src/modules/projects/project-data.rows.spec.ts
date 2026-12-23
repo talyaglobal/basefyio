@@ -1,4 +1,5 @@
 import { ProjectDataService, buildStableOrderClause } from './project-data.service';
+import { exactValueTypes } from '../../common/pg/exact-values';
 
 /**
  * The Table Editor row listing (feedback: "Filter rows" always 500, and pages
@@ -153,5 +154,26 @@ describe('ProjectDataService Table editor writes and realtime (#429)', () => {
     s.resolveSchema = async () => 'private';
     await svc.insertRow('p1', 'u1', 'items', { title: 'b' }, 'private');
     expect(publishChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ProjectDataService.getRows exact values', () => {
+  it('uses the exact parsers only when the caller asked for them', async () => {
+    const { svc, sent } = service({ pk: ['id'] });
+    const calls: unknown[] = [];
+    const pool = await (svc as any).getProjectPool();
+    const client = await pool.pool.connect();
+    const plain = client.query;
+    client.query = async (q: any, params?: unknown[]) => {
+      if (typeof q === 'string') return plain(q, params);
+      calls.push(q);
+      return plain(q.text, q.values);
+    };
+    await svc.getRows('p1', 'u1', 'posts');
+    expect(calls).toEqual([]);
+    await svc.getRows('p1', 'u1', 'posts', 2, 10, undefined, undefined, undefined, undefined, true);
+    expect(calls).toEqual([expect.objectContaining({ types: exactValueTypes, values: [10, 10] })]);
+    const [first, second] = sent.filter((s) => s.sql.startsWith('SELECT t.*'));
+    expect(second.sql).toBe(first.sql);
   });
 });

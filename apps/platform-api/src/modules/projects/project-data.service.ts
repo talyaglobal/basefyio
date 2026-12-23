@@ -6,12 +6,13 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Pool, PoolClient } from 'pg';
+import { Pool, PoolClient, QueryConfig } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { buildConnectionDetails, ConnectionProjectFields } from './project-secrets';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { tableNameClash } from './name-clash';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { exactValueTypes } from '../../common/pg/exact-values';
 
 export interface TableInfo {
   name: string;
@@ -329,6 +330,8 @@ export class ProjectDataService {
     search?: string,
     orderBy?: string,
     orderDir?: 'asc' | 'desc',
+    /** Values without the driver's losses (see common/pg/exact-values.ts). */
+    exactValues = false,
   ) {
     // Allow longer timeout for search queries on large tables
     const { pool, project } = await this.getProjectPool(projectId, ownerId, {
@@ -488,13 +491,14 @@ export class ProjectDataService {
 
       const limitParamIdx = params.length + 1;
       const offsetParamIdx = params.length + 2;
-      const dataResult = await client.query(
-        // Carry the physical row id so the UI can edit/delete rows on tables that
-        // have no primary key (legacy DBs). It's not in the columns metadata, so
-        // the grid never renders it.
-        `SELECT t.*, t.ctid::text AS "_bf_ctid" ${fromClause} ${where} ${orderClause} LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx}`,
-        [...params, limit, offset],
-      );
+      // Carry the physical row id so the UI can edit/delete rows on tables that
+      // have no primary key (legacy DBs). It's not in the columns metadata, so
+      // the grid never renders it.
+      const dataSql = `SELECT t.*, t.ctid::text AS "_bf_ctid" ${fromClause} ${where} ${orderClause} LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx}`;
+      const dataParams = [...params, limit, offset];
+      const dataResult = exactValues
+        ? await client.query({ text: dataSql, values: dataParams, types: exactValueTypes } as QueryConfig)
+        : await client.query(dataSql, dataParams);
 
       await client.query('COMMIT');
 

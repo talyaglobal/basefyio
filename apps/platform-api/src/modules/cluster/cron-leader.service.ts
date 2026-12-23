@@ -9,6 +9,7 @@ import { randomBytes } from 'crypto';
 import { hostname } from 'os';
 import { MetricsService } from '../health/metrics.service';
 import { RedisService } from '../redis/redis.service';
+import { runningTag } from '../../common/utils/running-release';
 
 /**
  * `leader` runs the scheduled jobs, `follower` holds them paused, `standalone`
@@ -23,15 +24,22 @@ export const CRON_LEADER_KEY = 'basefyio:cron-leader';
  * Take the lease if nobody holds it, extend it if it is ours, otherwise leave
  * it alone. One script, so there is no window between "is it free?" and
  * "take it" in which two replicas both answer yes.
+ *
+ * The leader also writes down when it was last seen. A replica that takes a
+ * free lease gets that time back, so it knows which part of the schedule
+ * nobody was watching.
  */
 const ACQUIRE_OR_RENEW = `
 local v = redis.call('GET', KEYS[1])
 if not v then
+  local seen = redis.call('GET', KEYS[1] .. ':seen')
   redis.call('SET', KEYS[1], ARGV[1], 'PX', ARGV[2])
-  return 1
+  redis.call('SET', KEYS[1] .. ':seen', ARGV[3], 'PX', ARGV[4])
+  return {1, seen}
 end
 if v == ARGV[1] then
   redis.call('PEXPIRE', KEYS[1], ARGV[2])
+  redis.call('SET', KEYS[1] .. ':seen', ARGV[3], 'PX', ARGV[4])
   return 1
 end
 return 0`;
@@ -39,9 +47,17 @@ return 0`;
 /** Give the lease up only while it is still ours; never delete a successor's. */
 const RELEASE_IF_OWNED = `
 if redis.call('GET', KEYS[1]) == ARGV[1] then
+  redis.call('SET', KEYS[1] .. ':seen', ARGV[2], 'PX', ARGV[3])
   return redis.call('DEL', KEYS[1])
 end
 return 0`;
+
+/** A gap longer than this is an outage, not a handover: its jobs wait for their next time. */
+const CATCH_UP_MAX_MS = 15 * 60_000;
+/** A job that comes round again this soon needs no catching up. */
+const CATCH_UP_MIN_WAIT_MS = 15 * 60_000;
+/** Lets a process that has just started finish starting. */
+const CATCH_UP_DELAY_MS = 5_000;
 
 const positiveIntFromEnv = (name: string, fallback: number): number => {
   const raw = process.env[name];
@@ -67,6 +83,13 @@ const positiveIntFromEnv = (name: string, fallback: number): number => {
  *    everything stopped until Redis is back.
  *  - CRON_LEADER_ELECTION=false: the registry is never touched.
  *
+ * A process that is told to stop pauses its jobs at once and then gives the
+ * lease up. Nest pauses them only after every module has closed its own
+ * connections, and until then both it and its successor would run them.
+ *
+ * Between two leaders there are a few seconds without one. A job that was due
+ * in them (a daily backup, the daily charge) is started once by the successor.
+ *
  * A job already executing when its process loses the lease is not interrupted;
  * `stop()` only prevents the next tick. The new leader fires it at its next
  * scheduled time, so a long nightly base backup finishes where it started.
@@ -88,6 +111,7 @@ export class CronLeaderService implements OnApplicationBootstrap, OnModuleDestro
   private redisDownSince: number | null = null;
   private degradedLogged = false;
   private timer?: NodeJS.Timeout;
+  private stopping = false;
 
   constructor(
     private readonly redis: RedisService,
@@ -99,7 +123,7 @@ export class CronLeaderService implements OnApplicationBootstrap, OnModuleDestro
     this.metrics.setGauge(
       'basefyio_build_info',
       'The image this process runs, by instance.',
-      `instance_id="${this.instanceId}",image_tag="${process.env.IMAGE_TAG || 'unknown'}"`,
+      `instance_id="${this.instanceId}",image_tag="${runningTag() ?? 'unknown'}"`,
       1,
     );
 
@@ -126,14 +150,16 @@ export class CronLeaderService implements OnApplicationBootstrap, OnModuleDestro
   }
 
   async onModuleDestroy(): Promise<void> {
+    this.stopping = true;
     if (this.timer) clearInterval(this.timer);
     if (this.role !== 'leader') return;
+    this.apply('follower');
     // Hand over promptly: a sibling can take the lease on its next renew
     // instead of waiting for the TTL to run out.
     try {
       await this.redis
         .getDurableClient()
-        .eval(RELEASE_IF_OWNED, 1, CRON_LEADER_KEY, this.instanceId);
+        .eval(RELEASE_IF_OWNED, 1, CRON_LEADER_KEY, this.instanceId, String(Date.now()), String(CATCH_UP_MAX_MS));
     } catch (err: any) {
       this.logger.debug(`Could not release the cron lease on shutdown: ${err?.message}`);
     }
@@ -154,9 +180,11 @@ export class CronLeaderService implements OnApplicationBootstrap, OnModuleDestro
 
   /** One election round: renew or acquire, then make the registry match. */
   private async tick(): Promise<void> {
+    if (this.stopping) return;
     let leader: boolean;
+    let unwatchedSince: number | null = null;
     try {
-      leader = await this.tryLease();
+      ({ leader, unwatchedSince } = await this.tryLease());
       if (this.redisDownSince !== null) {
         this.logger.log('Redis reachable again; cron leadership is elected normally');
       }
@@ -180,14 +208,43 @@ export class CronLeaderService implements OnApplicationBootstrap, OnModuleDestro
         }
       }
     }
+    // Told to stop while Redis was answering: the lease just taken, if any, runs out by itself.
+    if (this.stopping) return;
     this.apply(leader ? 'leader' : 'follower');
+    if (leader && unwatchedSince !== null) this.catchUp(unwatchedSince, Date.now());
   }
 
-  private async tryLease(): Promise<boolean> {
+  private async tryLease(): Promise<{ leader: boolean; unwatchedSince: number | null }> {
     const result = await this.redis
       .getDurableClient()
-      .eval(ACQUIRE_OR_RENEW, 1, CRON_LEADER_KEY, this.instanceId, String(this.ttlMs));
-    return Number(result) === 1;
+      .eval(ACQUIRE_OR_RENEW, 1, CRON_LEADER_KEY, this.instanceId, String(this.ttlMs), String(Date.now()), String(CATCH_UP_MAX_MS));
+    // 1 = renewed, 0 = held elsewhere, [1, last seen] = taken just now.
+    if (!Array.isArray(result)) return { leader: Number(result) === 1, unwatchedSince: null };
+    const seen = Number(result[1]);
+    return { leader: true, unwatchedSince: result[1] && Number.isFinite(seen) ? seen : null };
+  }
+
+  /** Start, once, the jobs that were due while no process held the lease. */
+  private catchUp(from: number, to: number): void {
+    const due = [...this.registry.getCronJobs()].filter(([, job]) => {
+      const next = (t: number) => job.cronTime.getNextDateFrom(new Date(t), job.cronTime.timeZone).toMillis();
+      try {
+        return next(from) <= to && next(to) - to > CATCH_UP_MIN_WAIT_MS;
+      } catch {
+        return false; // a one-time date that has passed
+      }
+    });
+    if (due.length === 0) return;
+    this.logger.warn(`${due.length} scheduled job(s) were due during the handover; starting them now`);
+    const start = setTimeout(() => {
+      if (this.stopping || !this.isLeader()) return;
+      for (const [name, job] of due) {
+        Promise.resolve(job.fireOnTick()).catch((err: any) =>
+          this.logger.error(`Scheduled job ${name} failed after the handover: ${err?.message ?? err}`),
+        );
+      }
+    }, CATCH_UP_DELAY_MS);
+    start.unref?.();
   }
 
   /**

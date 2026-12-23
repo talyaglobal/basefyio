@@ -40,9 +40,11 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
+import { parseIntQuery } from '../../common/utils/query-int';
 import { ProjectActivityService } from './project-activity.service';
 import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
+import { sendStream } from '../../common/utils/send-stream';
 
 @Controller('projects')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
@@ -444,7 +446,7 @@ export class ProjectsController {
     @CurrentUser() user: JwtPayload,
     @Query('limit') limitRaw?: string,
   ) {
-    const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
+    const limit = parseIntQuery('limit', limitRaw);
     return this.projectsService.listDeletionReasons(user.sub, limit);
   }
 
@@ -460,8 +462,8 @@ export class ProjectsController {
     @Query('from') fromRaw?: string,
     @Query('to') toRaw?: string,
   ) {
-    const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
-    const page = pageRaw ? parseInt(pageRaw, 10) : undefined;
+    const limit = parseIntQuery('limit', limitRaw);
+    const page = parseIntQuery('page', pageRaw);
     const date = (v?: string) => {
       if (!v) return undefined;
       const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00Z` : v);
@@ -924,8 +926,7 @@ export class ProjectsController {
     if (file.stat?.size != null) {
       res.setHeader('Content-Length', String(file.stat.size));
     }
-    file.stream.on('error', () => res.destroy());
-    file.stream.pipe(res);
+    sendStream(res, file.stream);
   }
 
   @Scopes('backups:read')
@@ -951,8 +952,7 @@ export class ProjectsController {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${file.filename.replace(/"/g, '')}"`);
     if (file.size != null) res.setHeader('Content-Length', String(file.size));
-    file.stream.on('error', () => res.destroy());
-    file.stream.pipe(res);
+    sendStream(res, file.stream);
   }
 
   /** Delete a manual export from cloud backups (#34). Nightly backups follow retention. */

@@ -7,7 +7,9 @@ import type { EmbedJob } from '../embedding/types';
 
 const SESSION_TTL_SECONDS = 4 * 3600; // 4 hours
 const SESSION_BUCKET_MS = 4 * 3600 * 1000;
-const DEDUP_THRESHOLD = 0.15; // normalize query literals for dedup
+const MAX_RESULTS = 20;
+/** Longer text costs embedding tokens and says nothing more about what the query does. */
+const MAX_REFERENCE_CHARS = 8_000;
 
 export interface RecommendedQuery {
   query: string;
@@ -43,11 +45,14 @@ export class RecommendationService {
     userId: string,
     projectId: string,
     referenceQuery: string,
-    limit = 5,
+    requested = 5,
   ): Promise<RecommendedQuery[]> {
+    const reference = this.referenceText(referenceQuery);
+    if (!reference) return [];
     if (!(await this.hasProjectAccess(userId, projectId))) return [];
+    const limit = Math.min(Math.max(requested, 1), MAX_RESULTS);
 
-    const embedding = await this.embeddingService.generateEmbedding(referenceQuery);
+    const embedding = await this.embeddingService.generateEmbedding(reference);
     if (!embedding) return [];
 
     const similar = await this.vectorStore.findSimilar(embedding, {
@@ -67,7 +72,7 @@ export class RecommendationService {
     });
     const logMap = new Map(auditLogs.map((l) => [l.id, l]));
 
-    const normalizedRef = this.normalizeQuery(referenceQuery);
+    const normalizedRef = this.normalizeQuery(reference);
     const seen = new Set<string>();
     const results: RecommendedQuery[] = [];
 
@@ -104,11 +109,14 @@ export class RecommendationService {
     userId: string,
     teamId: string,
     referenceQuery: string,
-    limit = 3,
+    requested = 3,
   ): Promise<RecommendedPattern[]> {
+    const reference = this.referenceText(referenceQuery);
+    if (!reference) return [];
     if (!(await this.hasTeamAccess(userId, teamId))) return [];
+    const limit = Math.min(Math.max(requested, 1), MAX_RESULTS);
 
-    const embedding = await this.embeddingService.generateEmbedding(referenceQuery);
+    const embedding = await this.embeddingService.generateEmbedding(reference);
     if (!embedding) return [];
 
     const similar = await this.vectorStore.findSimilar(embedding, {
@@ -127,7 +135,7 @@ export class RecommendationService {
     });
     const logMap = new Map(auditLogs.map((l) => [l.id, l]));
 
-    const normalizedRef = this.normalizeQuery(referenceQuery);
+    const normalizedRef = this.normalizeQuery(reference);
     const seen = new Set<string>();
     const results: RecommendedPattern[] = [];
 
@@ -195,6 +203,11 @@ export class RecommendationService {
     } catch (err: any) {
       this.logger.warn('Failed to index user session', err?.message);
     }
+  }
+
+  /** The query to compare with; empty when the caller sent none (or a repeated parameter). */
+  private referenceText(query: unknown): string {
+    return typeof query === 'string' ? query.trim().slice(0, MAX_REFERENCE_CHARS) : '';
   }
 
   private normalizeQuery(query: string): string {

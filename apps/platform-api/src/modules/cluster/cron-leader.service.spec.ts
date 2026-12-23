@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { CronJob } from 'cron';
 import { MetricsService } from '../health/metrics.service';
 import { CRON_LEADER_KEY, CronLeaderService } from './cron-leader.service';
 
@@ -292,6 +293,87 @@ describe('CronLeaderService', () => {
       const { svc, tick } = build(evalMock);
       await tick();
       await expect(svc.onModuleDestroy()).resolves.toBeUndefined();
+    });
+  });
+
+  describe('handing over', () => {
+    const DAILY = '0 3 * * *';
+    const at = (time: string) => new Date(`2026-10-20T${time}Z`);
+    /** A real job of the scheduler library, so the due times are the library's own. */
+    const realJob = (cron: string, timeZone = 'UTC') => {
+      const run = jest.fn();
+      const job = new CronJob(cron, run, null, false, timeZone);
+      return { job: job as any, run };
+    };
+    /** The successor takes the lease at `now`; the leader before it was last seen at `seen`. */
+    const takeOver = async (seen: Date | null, now: Date, jobs: any[]) => {
+      jest.useFakeTimers({ now, doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+      const w = build(jest.fn().mockResolvedValueOnce([1, seen && String(seen.getTime())]).mockResolvedValue(1), jobs);
+      await w.tick();
+      return w;
+    };
+    const stopAll = (jobs: any[]) => jobs.forEach((j) => j.stop());
+
+    it('starts a daily job once when it was due between two leaders', async () => {
+      const { job, run } = realJob(DAILY);
+      const { tick } = await takeOver(at('02:59:55'), at('03:00:04'), [job]);
+      expect(run).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(run).toHaveBeenCalledTimes(1);
+      await tick();
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(run).toHaveBeenCalledTimes(1);
+      stopAll([job]);
+    });
+
+    it.each([
+      ['it was not due in the gap', DAILY, at('03:00:01'), at('03:00:09')],
+      ['it comes round again in minutes', '*/5 * * * *', at('02:59:55'), at('03:00:04')],
+      ['nobody knows when the last leader was seen', DAILY, null, at('03:00:04')],
+    ])('starts nothing when %s', async (_n, cron, seen, now) => {
+      const { job, run } = realJob(cron);
+      await takeOver(seen, now, [job]);
+      await jest.advanceTimersByTimeAsync(10_000);
+      expect(run).not.toHaveBeenCalled();
+      stopAll([job]);
+    });
+
+    it('reads the time in the zone of the job', async () => {
+      const istanbul = realJob('0 10 * * *', 'Europe/Istanbul');
+      const utc = realJob('0 10 * * *');
+      await takeOver(at('06:59:58'), at('07:00:03'), [istanbul.job, utc.job]);
+      await jest.advanceTimersByTimeAsync(5_000);
+      expect(istanbul.run).toHaveBeenCalledTimes(1);
+      expect(utc.run).not.toHaveBeenCalled();
+      stopAll([istanbul.job, utc.job]);
+    });
+
+    it('pauses its jobs before it gives the lease up, and takes no lease afterwards', async () => {
+      const job = fakeJob(true);
+      const active: boolean[] = [];
+      const evalMock = jest.fn(async (script: string) => {
+        if (/DEL/.test(script)) active.push(job.isActive);
+        return 1;
+      });
+      const { svc, tick } = build(evalMock as any, [job]);
+      await tick();
+      await svc.onModuleDestroy();
+      expect(active).toEqual([false]);
+      expect(svc.isLeader()).toBe(false);
+      await tick();
+      expect(evalMock).toHaveBeenCalledTimes(2);
+      expect(job.isActive).toBe(false);
+    });
+
+    it('does not start its jobs again when it is told to stop during a round', async () => {
+      const job = fakeJob(false);
+      let answer!: (v: number) => void;
+      const { svc, tick } = build(jest.fn(() => new Promise((r) => { answer = r; })) as any, [job]);
+      const round = tick();
+      await svc.onModuleDestroy();
+      answer(1);
+      await round;
+      expect(job.start).not.toHaveBeenCalled();
     });
   });
 

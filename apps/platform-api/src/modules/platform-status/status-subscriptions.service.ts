@@ -16,6 +16,8 @@ import type { IncidentView } from './platform-status.types';
 export type IncidentMailEvent = 'opened' | 'updated' | 'resolved';
 
 const PER_ADDRESS_PER_HOUR = 3;
+/** Above one person's few addresses, below what makes the form useful for mailing strangers. */
+const PER_CLIENT_PER_HOUR = 10;
 const GLOBAL_PER_HOUR = 200;
 const SEND_CONCURRENCY = 20;
 
@@ -57,11 +59,11 @@ export class StatusSubscriptionsService {
   }
 
   /** Ask for mail. Sends (or re-sends) the confirmation; a confirmed address just hears that it already is. */
-  async subscribe(rawEmail: unknown, rawLocale?: unknown): Promise<{ state: 'pending' | 'already' }> {
+  async subscribe(rawEmail: unknown, from: { ip?: string; locale?: unknown } = {}): Promise<{ state: 'pending' | 'already' }> {
     const email = normalizeEmail(rawEmail);
     if (!email) throw new BadRequestException('Enter a valid e-mail address');
-    const locale = optionalLocale(rawLocale);
-    await this.throttle(email);
+    const locale = optionalLocale(from.locale);
+    await this.throttle(email, from.ip);
 
     const existing = await this.prisma.platformStatusSubscriber.findUnique({ where: { email } });
     if (existing?.confirmedAt && !existing.unsubscribedAt) return { state: 'already' };
@@ -148,21 +150,25 @@ export class StatusSubscriptionsService {
   }
 
   /** A few requests per address and a global ceiling per hour: the form is public. */
-  private async throttle(email: string): Promise<void> {
-    const client = this.redis.getClient();
-    try {
-      const [own, all] = await Promise.all([client.incr(`pstatus:sub:${email}`), client.incr('pstatus:sub:all')]);
-      if (own === 1) await client.expire(`pstatus:sub:${email}`, 3600);
-      if (all === 1) await client.expire('pstatus:sub:all', 3600);
-      if (own > PER_ADDRESS_PER_HOUR || all > GLOBAL_PER_HOUR) {
+  /**
+   * Checked from the narrowest limit to the shared one, and a refused request never reaches the shared
+   * count: one client could otherwise use it up and close the form to everybody.
+   */
+  private async throttle(email: string, ip?: string): Promise<void> {
+    const limits: [key: string, max: number][] = [
+      ...(ip ? [[`pstatus:sub:ip:${ip}`, PER_CLIENT_PER_HOUR] as [string, number]] : []),
+      [`pstatus:sub:${email}`, PER_ADDRESS_PER_HOUR],
+      ['pstatus:sub:all', GLOBAL_PER_HOUR],
+    ];
+    for (const [key, max] of limits) {
+      // Redis unavailable: let the request through rather than refuse everyone.
+      const count = await this.redis.hit(key, 3600).catch(() => 0);
+      if (count > max) {
         throw new HttpException(
           { statusCode: 429, code: 'rate_limited', message: 'Too many requests; try again later' },
           HttpStatus.TOO_MANY_REQUESTS,
         );
       }
-    } catch (err) {
-      if (err instanceof HttpException) throw err;
-      /* Redis unavailable: let the request through rather than refuse everyone */
     }
   }
 }

@@ -9,6 +9,7 @@ import {
   ConflictException,
   OnModuleInit,
 } from '@nestjs/common';
+import { activeTeamOf } from '../teams/active-team';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StripeService } from '../stripe/stripe.service';
 import { hasDashboardLanguages, hostedPageLocale, localeParam } from '../stripe/stripe-locale';
@@ -587,6 +588,7 @@ export class BillingService implements OnModuleInit {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({ email }),
+            signal: AbortSignal.timeout(15_000),
           },
         );
         const data: any = await res.json().catch(() => ({}));
@@ -664,8 +666,7 @@ export class BillingService implements OnModuleInit {
     if (stored !== (code || '').trim()) {
       // A code allows a few wrong guesses only; after that it is void and a new one must be requested.
       const failsKey = `${key}:fails`;
-      const fails = await this.redis.incr(failsKey);
-      if (fails === 1) await this.redis.expire(failsKey, 600);
+      const fails = await this.redis.hit(failsKey, 600);
       if (fails >= STUDENT_OTP_MAX_ATTEMPTS) {
         await this.redis.del(key);
         await this.redis.del(failsKey);
@@ -1228,12 +1229,9 @@ export class BillingService implements OnModuleInit {
 
   /** Get user's active team ID */
   async getUserActiveTeamId(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { activeTeamId: true },
-    });
-    if (!user?.activeTeamId) throw new NotFoundException('No active team');
-    return user.activeTeamId;
+    const teamId = await activeTeamOf(this.prisma, userId);
+    if (!teamId) throw new NotFoundException('No active team');
+    return teamId;
   }
 
   /** Get subscription with membership check */

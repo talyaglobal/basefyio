@@ -30,7 +30,7 @@ describe('AiService.chat — plan gate', () => {
       }),
     };
     const prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 'team-active' }) },
+      teamMember: { findUnique: jest.fn(async ({ where }: any) => ({ teamId: where.teamId_userId.teamId })) }, user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 'team-active' }) },
       project: {
         findFirst: jest.fn().mockResolvedValue({ teamId: 'team-of-open-project' }),
         findMany: jest.fn().mockResolvedValue([]),
@@ -139,7 +139,7 @@ describe('Reply language (#159, #160)', () => {
 describe('AiService.chat — server-read schema', () => {
   function make(schema: any) {
     const prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
+      teamMember: { findUnique: jest.fn(async ({ where }: any) => ({ teamId: where.teamId_userId.teamId })) }, user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
       project: {
         findFirst: jest.fn().mockResolvedValue({ teamId: 't1', id: 'p1' }),
         findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'QA' }]),
@@ -208,7 +208,7 @@ describe('AiService.chat — project key that cannot be read (#7)', () => {
     const key = 'sk-ant-secretsecret1234';
     const svc: any = new AiService(
       { get: () => undefined } as any,
-      { user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't' }) }, project: { findFirst: jest.fn().mockResolvedValue({ teamId: 't' }), findMany: jest.fn().mockResolvedValue([]) } } as any,
+      { teamMember: { findUnique: jest.fn(async ({ where }: any) => ({ teamId: where.teamId_userId.teamId })) }, user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't' }) }, project: { findFirst: jest.fn().mockResolvedValue({ teamId: 't' }), findMany: jest.fn().mockResolvedValue([]) } } as any,
       {} as any,
       {} as any,
       undefined as any,
@@ -228,7 +228,7 @@ describe('AiService.chat — platform key metering', () => {
   const usage = () => ({ assertAllowed: jest.fn().mockResolvedValue(undefined), record: jest.fn().mockResolvedValue(undefined) });
   function make(env: Record<string, string>, u = usage()) {
     const prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
+      teamMember: { findUnique: jest.fn(async ({ where }: any) => ({ teamId: where.teamId_userId.teamId })) }, user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
       project: {
         findFirst: jest.fn().mockResolvedValue({ teamId: 't1', id: 'p1' }),
         findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'QA' }]),

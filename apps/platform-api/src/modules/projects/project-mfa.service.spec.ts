@@ -34,8 +34,9 @@ class FakeRedis {
     this.store.delete(key);
     this.ttl.delete(key);
   }
-  async incr(key: string) {
+  async hit(key: string, windowSeconds: number) {
     const n = Number(this.store.get(key) ?? 0) + 1;
+    if (n === 1) this.ttl.set(key, windowSeconds);
     this.store.set(key, String(n));
     return n;
   }

@@ -36,7 +36,11 @@ function world(o: { toolIds?: string[]; history?: any[]; member?: boolean; maxSt
       id: 'v1', model: 'm', systemPrompt: 'be brief', maxSteps: o.maxSteps ?? 3, toolsConfig: { toolIds: o.toolIds ?? ['rag_search'] },
     })),
     createRun: jest.fn(async () => run),
-    patchRun: jest.fn(async (_id: string, patch: any) => void Object.assign(run, patch)),
+    finishRun: jest.fn(async (_id: string, patch: any) => {
+      if (run.status !== 'running') return false;
+      Object.assign(run, patch);
+      return true;
+    }),
     getRun: jest.fn(async () => run),
     listEnabledTools: jest.fn(async () => [{ toolId: 'rag_search' }, { toolId: 'http_caller' }]),
   };
@@ -133,4 +137,18 @@ it('never takes more steps than the version allows', async () => {
   const w = world({ maxSteps: 2 });
   await w.service.run('p1', undefined, 'a1', { message: 'hi' }, w.res);
   expect(create).toHaveBeenCalledTimes(2);
+});
+
+it('reports a cancel that lands in the same instant as the finish instead of overwriting it', async () => {
+  create.mockResolvedValue(reply('done'));
+  const w = world();
+  w.creationRepo.finishRun.mockImplementation(async () => {
+    w.run.status = 'cancelled';
+    return false;
+  });
+  await w.service.run('p1', undefined, 'a1', { message: 'hi' }, w.res);
+  expect(w.run.status).toBe('cancelled');
+  expect(w.events.at(-1)!.event).toBe('cancelled');
+  expect(w.events.some((e) => e.event === 'final')).toBe(false);
+  expect(w.res.end).toHaveBeenCalledTimes(1);
 });

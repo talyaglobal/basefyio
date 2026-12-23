@@ -11,10 +11,12 @@ import { Button } from '@/components/ui/button';
 import { formatBytes, formatCount, formatDate, formatUsd, monthLabel, timeAgo } from '@/components/console/format';
 import { ErrorState, PageHeader, Panel, Spinner, StatCard, StatusBadge, td, tdRight, th, thRight } from '@/components/console/ui';
 import { DiskPanel } from '@/components/console/disk-panel';
+import { internalLine } from '@/lib/internal-teams';
 
 const CATEGORY_LABELS: Record<StorageCategory, string> = {
-  project: 'Live projects',
-  deleted_project: 'Deleted / deactivated projects',
+  project: 'Live and deactivated projects',
+  deleted_project: 'Deleted projects',
+  backups: 'Backups and WAL archive',
   platform: 'Platform buckets',
   orphan: 'No owning project',
 };
@@ -22,6 +24,7 @@ const CATEGORY_LABELS: Record<StorageCategory, string> = {
 const CATEGORY_COLORS: Record<StorageCategory, string> = {
   project: 'bg-primary',
   deleted_project: 'bg-amber-500',
+  backups: 'bg-violet-500',
   platform: 'bg-sky-500',
   orphan: 'bg-red-500',
 };
@@ -71,10 +74,10 @@ export default function ConsoleOverviewPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Recurring revenue"
+          label="Contracted MRR"
           icon={DollarSign}
           value={formatUsd(money.mrrUsd)}
-          hint={`List price of ${counts.payingTeams} paying of ${counts.teams} teams${counts.pastDueTeams ? ` · ${counts.pastDueTeams} past due` : ''}; Stripe shows what was billed`}
+          hint={`Customer teams only · plan list price, not collected · ${counts.payingTeams} paying of ${counts.teams} teams (ACTIVE, TRIALING or PAST_DUE on a priced plan)${counts.pastDueTeams ? ` · ${counts.pastDueTeams} past due${money.pastDueMrrUsd ? `, ${formatUsd(money.pastDueMrrUsd)} of it` : ''}` : ''} · the payment provider shows what was billed`}
         />
         <StatCard
           label="Infrastructure bill"
@@ -85,7 +88,7 @@ export default function ConsoleOverviewPage() {
           label="Margin vs bill"
           value={formatUsd(margin)}
           tone={margin >= 0 ? 'good' : 'bad'}
-          hint="Recurring revenue minus the monthly bill"
+          hint="Contracted MRR (list price) minus the monthly infrastructure bill"
         />
         <StatCard
           label="Priced usage"
@@ -96,27 +99,33 @@ export default function ConsoleOverviewPage() {
           label="Users"
           icon={Users}
           value={formatCount(counts.users)}
-          hint={`+${counts.usersLast30d} in 30 days · ${counts.activeUsersLast30d} signed in`}
+          hint={`All registered users · +${counts.usersLast30d} in 30 days · ${counts.activeUsersLast30d} signed in during the last 30 days`}
         />
         <StatCard
-          label="Projects"
+          label="Active projects"
           icon={Box}
           value={formatCount(counts.projects.active)}
-          hint={`${counts.projects.paused + counts.projects.deactivated} deactivated · ${counts.projects.deleted} in trash · ${counts.projects.permanentlyDeleted ?? 0} deleted for good`}
+          hint={`Real projects only, no previews · ${counts.projects.paused} paused · ${counts.projects.deactivated} deactivated · ${counts.projects.deleted} in trash · ${counts.projects.permanentlyDeleted ?? 0} deleted for good`}
         />
         <StatCard
           label="Databases"
           icon={Database}
           value={formatBytes(footprint.dbBytes)}
-          hint={`${formatCount(footprint.apiRequestsMonth)} API requests this month`}
+          hint={`ACTIVE + PAUSED projects · ${formatCount(footprint.apiRequestsMonth)} API requests this calendar month (same projects)`}
         />
         <StatCard
           label="File storage"
           icon={HardDrive}
           value={formatBytes(storage.totalBytes || footprint.projectStorageBytes)}
-          hint={`All ${formatCount(storage.bucketCount)} buckets: ${formatBytes(storage.byCategory.project)} live projects, ${formatBytes(storage.byCategory.deleted_project)} deleted projects, ${formatBytes(storage.byCategory.platform)} platform, ${formatBytes(storage.byCategory.orphan)} no owner · ${formatBytes(footprint.bandwidthMonthBytes)} egress`}
+          hint={`All ${formatCount(storage.bucketCount)} buckets: ${formatBytes(storage.byCategory.project)} live and deactivated projects, ${formatBytes(storage.byCategory.deleted_project)} deleted projects, ${formatBytes(storage.byCategory.backups)} backups, ${formatBytes(storage.byCategory.platform)} platform, ${formatBytes(storage.byCategory.orphan)} no owner · ${formatBytes(footprint.bandwidthMonthBytes)} egress`}
         />
       </div>
+
+      {internalLine(data.internal) && (
+        <p className="mt-2 text-xs text-muted-foreground" data-testid="overview-internal-line">
+          {internalLine(data.internal)}. Money, team, project, database and usage figures above cover customer organizations only.
+        </p>
+      )}
 
       <div className="mt-4">
         <DiskPanel initial={data.disk?.filesystems} />
@@ -177,8 +186,9 @@ export default function ConsoleOverviewPage() {
               </ul>
               {storage.byCategory.deleted_project + storage.byCategory.orphan > 0 && (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  {formatBytes(storage.byCategory.deleted_project + storage.byCategory.orphan)} belongs to no live
-                  project and can likely be reclaimed.
+                  {formatBytes(storage.byCategory.deleted_project + storage.byCategory.orphan)} sits in buckets of
+                  deleted projects or buckets no project owns, and can likely be reclaimed. Deactivated projects,
+                  platform buckets and backups are not counted.
                 </p>
               )}
             </>

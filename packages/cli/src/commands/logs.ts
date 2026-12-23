@@ -1,10 +1,15 @@
 import chalk from 'chalk';
-import { apiClient, handleApiError } from '../lib/api.js';
+import { apiClient, handleApiError, type SqlHistoryEntry } from '../lib/api.js';
 import { getProjectConfig, isLoggedIn, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { error, printHeader, createSpinner } from '../lib/ui.js';
 
 interface LogsOptions {
   tail?: string;
+}
+
+/** The newest `tail` runs, oldest first, so the latest one is next to the prompt. */
+export function lastRuns(newestFirst: SqlHistoryEntry[], tail: number): SqlHistoryEntry[] {
+  return newestFirst.slice(0, tail).reverse();
 }
 
 export async function logsCommand(options: LogsOptions) {
@@ -19,85 +24,37 @@ export async function logsCommand(options: LogsOptions) {
     process.exit(1);
   }
 
-  const limit = parseInt(options.tail || '50', 10);
-
-  const spinner = createSpinner('Fetching SQL audit logs…');
-
-  try {
-    const result = await apiClient.executeSQL(
-      config.projectId!,
-      `SELECT 1`, // quick connectivity test
-    );
-  } catch {
-    // If SQL endpoint fails we try a direct query via project info
+  const tail = Number(options.tail ?? 50);
+  if (!Number.isInteger(tail) || tail < 1) {
+    error('--tail must be a whole number of at least 1');
+    process.exit(1);
   }
 
+  const spinner = createSpinner('Fetching your SQL runs…');
   try {
-    // The audit logs live in the platform DB, not the project DB.
-    // We'll expose them via the existing SQL endpoint against the project.
-    // For now, show the last N entries from the API (requires a future endpoint).
+    const runs = lastRuns(await apiClient.sqlHistory(config.projectId), tail);
+    spinner.stop();
 
-    // Fallback: connect directly to the platform database
-    const { Pool } = await import('pg');
-    const { getLocalEnv } = await import('../lib/config.js');
-    const env = await getLocalEnv();
-
-    // Platform DB is the same host but database 'basefyio'
-    const host = env.DB_HOST || 'localhost';
-    const port = env.DB_PORT || '5432';
-    const platformUrl = `postgresql://basefyio:basefyio_secret@${host}:${port}/basefyio`;
-
-    const pool = new Pool({ connectionString: platformUrl });
-    const client = await pool.connect();
-
-    try {
-      const { rows } = await client.query(
-        `SELECT created_at, user_id, query, row_count, duration, error
-         FROM sql_audit_logs
-         WHERE project_id = $1
-         ORDER BY created_at DESC
-         LIMIT $2`,
-        [config.projectId, limit],
-      );
-
-      spinner.stop();
-
-      if (!rows.length) {
-        console.log(chalk.gray('  No SQL logs yet for this project.'));
-        return;
-      }
-
-      printHeader('SQL Audit Logs');
-      console.log();
-
-      // Show oldest first
-      rows.reverse().forEach((r: any) => {
-        const ts = new Date(r.created_at).toLocaleString();
-        const dur = r.duration != null ? `${r.duration}ms` : '';
-        const badge = r.error
-          ? chalk.red('ERR')
-          : chalk.green('OK ');
-
-        console.log(`  ${chalk.gray(ts)}  ${badge}  ${chalk.gray(dur)}`);
-        console.log(`  ${chalk.cyan(truncate(r.query, 100))}`);
-
-        if (r.error) {
-          console.log(`  ${chalk.red(r.error)}`);
-        } else if (r.row_count != null) {
-          console.log(chalk.gray(`  ${r.row_count} row(s)`));
-        }
-        console.log();
-      });
-
-      console.log(chalk.gray(`  Showing ${rows.length} entries`));
-    } finally {
-      client.release();
-      await pool.end();
+    if (!runs.length) {
+      console.log(chalk.gray('  You have not run any SQL on this project yet.'));
+      return;
     }
-  } catch (err: any) {
+
+    printHeader('SQL Logs');
+    console.log();
+    for (const r of runs) {
+      const badge = r.error ? chalk.red('ERR') : chalk.green('OK ');
+      const duration = r.duration != null ? `${r.duration}ms` : '';
+      console.log(`  ${chalk.gray(new Date(r.createdAt).toLocaleString())}  ${badge}  ${chalk.gray(duration)}`);
+      console.log(`  ${chalk.cyan(truncate(r.query, 100))}`);
+      if (r.error) console.log(`  ${chalk.red(r.error)}`);
+      else if (r.rowCount != null) console.log(chalk.gray(`  ${r.rowCount} row(s)`));
+      console.log();
+    }
+    console.log(chalk.gray(`  ${runs.length} run(s) by you, from the CLI and the dashboard`));
+  } catch (err) {
     spinner.fail('Could not fetch logs');
-    console.log(chalk.gray(`  ${err.message}`));
-    console.log(chalk.gray('  Make sure the platform database is accessible.'));
+    await handleApiError(err);
   }
 }
 

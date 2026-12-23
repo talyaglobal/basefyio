@@ -829,28 +829,36 @@ export class AuthClient {
     if (!this.session?.refreshToken) {
       return Promise.resolve({ data: null, error: { message: 'No refresh token available' } });
     }
-    if (!this.refreshInFlight) {
-      const refreshToken = this.session.refreshToken;
-      this.refreshInFlight = this.doRefresh(refreshToken).finally(() => {
-        this.refreshInFlight = null;
+    const refreshToken = this.session.refreshToken;
+    if (this.refreshInFlight?.refreshToken !== refreshToken) {
+      const started = { refreshToken, answer: this.doRefresh(refreshToken) };
+      this.refreshInFlight = started;
+      void started.answer.finally(() => {
+        if (this.refreshInFlight === started) this.refreshInFlight = null;
       });
     }
-    return this.refreshInFlight;
+    return this.refreshInFlight!.answer;
   }
 
-  private refreshInFlight: Promise<BasefyioResponse<AuthTokens>> | null = null;
+  private refreshInFlight: { refreshToken: string; answer: Promise<BasefyioResponse<AuthTokens>> } | null = null;
 
   private async doRefresh(refreshToken: string): Promise<BasefyioResponse<AuthTokens>> {
+    // Signed out, or somebody else signed in, while the request was under way: the answer
+    // belongs to a session that no longer exists and must not touch the current one.
+    const over = () => this.session?.refreshToken !== refreshToken;
+    const ended = { data: null, error: { message: 'The session has ended' } };
     try {
       const data = await this.http.json<AuthTokens>('/rest/v1/auth/refresh', {
         method: 'POST',
         body: JSON.stringify({ refreshToken }),
       });
+      if (over()) return ended;
       // A refresh may omit the id token; keep the one the sign-in delivered.
       this.setSession({ ...data, idToken: data.idToken ?? this.session?.idToken });
       this.emit('TOKEN_REFRESHED');
       return { data, error: null };
     } catch (err: any) {
+      if (over()) return ended;
       if (err?.status === 400 || err?.status === 401) this.clearSession();
       // A transient failure keeps the session and tries again in ~15 s.
       else this.scheduleRefresh(45);

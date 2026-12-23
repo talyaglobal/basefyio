@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { FeedbackStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -15,13 +15,15 @@ import {
 
 // A comment and a status change arrive as two calls seconds apart; wait this long to send one notice.
 const COALESCE_MS = 20_000;
+/** The most a stopping process waits for the notices it still holds. */
+const SHUTDOWN_FLUSH_MS = 8_000;
 
 type Item = { id: string; userId: string; title: string };
 
 @Injectable()
-export class FeedbackNotifierService {
+export class FeedbackNotifierService implements OnModuleDestroy {
   private readonly logger = new Logger(FeedbackNotifierService.name);
-  // shortcut: in-memory per replica, lost on restart; upgrade to a Redis claim if the API runs >1 replica
+  // In memory per replica: two calls that reach different replicas send two notices, not one.
   private readonly pending = new Map<string, { item: Item; actorUserId: string; change: FeedbackChange; timer: NodeJS.Timeout }>();
   private running = false;
 
@@ -40,6 +42,21 @@ export class FeedbackNotifierService {
     const timer = setTimeout(() => void this.flush(item.id), COALESCE_MS);
     timer.unref?.();
     this.pending.set(item.id, { item, actorUserId, change: mergeChange(prev?.change, change), timer });
+  }
+
+  /** A release stops the process inside the waiting time of a notice: send what is held, do not drop it. */
+  async onModuleDestroy(): Promise<void> {
+    const held = [...this.pending.values()];
+    if (!held.length) return;
+    held.forEach((p) => clearTimeout(p.timer));
+    let limit: NodeJS.Timeout | undefined;
+    await Promise.race([
+      Promise.all(held.map((p) => this.flush(p.item.id))),
+      new Promise<void>((resolve) => {
+        limit = setTimeout(resolve, SHUTDOWN_FLUSH_MS);
+      }),
+    ]);
+    clearTimeout(limit);
   }
 
   private async flush(id: string): Promise<void> {

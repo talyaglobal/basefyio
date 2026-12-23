@@ -5,6 +5,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { apiClient, handleApiError } from '../lib/api.js';
 import { getProjectConfig, getLocalEnv, NOT_LINKED_MESSAGE } from '../lib/config.js';
+import { loadSchema, schemaToSql } from '../lib/schema.js';
 import { success, error, warning, info, createSpinner } from '../lib/ui.js';
 
 export async function dbCommand() {
@@ -85,13 +86,8 @@ export async function dbPull() {
     // BASEFYIO_DATABASE_URL is primary; KOLAYBASE_DATABASE_URL is the legacy fallback.
     const dbUrl = env.DATABASE_URL || env.BASEFYIO_DATABASE_URL || env.KOLAYBASE_DATABASE_URL;
 
-    // Check if Prisma is being used
-    const prismaPath = path.join(process.cwd(), 'prisma', 'schema.prisma');
-    
-    try {
-      await fs.access(prismaPath);
-      
-      // Use Prisma introspection
+    const usesPrisma = await fs.access(path.join(process.cwd(), 'prisma', 'schema.prisma')).then(() => true, () => false);
+    if (usesPrisma) {
       const { execa } = await import('execa');
       await execa('npx', ['prisma', 'db', 'pull'], {
         stdio: 'inherit',
@@ -100,56 +96,15 @@ export async function dbPull() {
           DATABASE_URL: dbUrl,
         },
       });
-
       spinner.succeed('Schema pulled successfully');
-    } catch {
-      // No Prisma, generate SQL dump
-      spinner.text = 'Generating SQL dump...';
-
-      const pool = await createPool(dbUrl!);
-
-      const client = await pool.connect();
-      
-      try {
-        const { rows } = await client.query(`
-          SELECT table_name 
-          FROM information_schema.tables 
-          WHERE table_schema = 'public'
-          ORDER BY table_name
-        `);
-
-        const tables = rows.map(r => r.table_name);
-        
-        let schemaDump = '-- Database schema dump\n\n';
-        
-        for (const table of tables) {
-          const { rows: columns } = await client.query(`
-            SELECT column_name, data_type, is_nullable, column_default
-            FROM information_schema.columns
-            WHERE table_name = $1
-            ORDER BY ordinal_position
-          `, [table]);
-
-          schemaDump += `CREATE TABLE IF NOT EXISTS ${table} (\n`;
-          schemaDump += columns.map(col => {
-            let def = `  ${col.column_name} ${col.data_type}`;
-            if (col.is_nullable === 'NO') def += ' NOT NULL';
-            if (col.column_default) def += ` DEFAULT ${col.column_default}`;
-            return def;
-          }).join(',\n');
-          schemaDump += '\n);\n\n';
-        }
-
-        await fs.mkdir('db', { recursive: true });
-        await fs.writeFile('db/schema.sql', schemaDump);
-
-        spinner.succeed('Schema pulled successfully');
-        info('Schema saved to db/schema.sql');
-      } finally {
-        client.release();
-        await pool.end();
-      }
+      return;
     }
+
+    const sql = schemaToSql(await loadSchema(dbUrl));
+    await fs.mkdir('db', { recursive: true });
+    await fs.writeFile('db/schema.sql', sql);
+    spinner.succeed('Schema pulled successfully');
+    info('Schema saved to db/schema.sql');
   } catch (err) {
     spinner.fail('Failed to pull schema');
     await handleApiError(err);
@@ -304,6 +259,19 @@ export async function dbDiff() {
   }
 }
 
+/** The API sends at most this many rows of one result. */
+const EXECUTE_MAX_ROWS = 1000;
+
+/** Header, divider and one line per row; json and arrays as JSON, NULL as an empty cell. */
+export function resultLines(rows: Record<string, unknown>[]): string[] {
+  const cols = Object.keys(rows[0]);
+  const text = (v: unknown) => (v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+  const cells = rows.map((r) => cols.map((c) => text(r[c])));
+  const widths = cols.map((c, i) => cells.reduce((w, r) => Math.max(w, r[i].length), c.length));
+  const line = (values: string[]) => values.map((v, i) => v.padEnd(widths[i])).join('  ');
+  return [line(cols), widths.map((w) => '─'.repeat(w)).join('  '), ...cells.map(line)];
+}
+
 interface ExecuteOptions {
   file?: string;
   query?: string;
@@ -341,27 +309,20 @@ export async function dbExecute(options: ExecuteOptions) {
   const spinner = createSpinner('Running…');
 
   try {
-    const result = await apiClient.executeSQL(config.projectId, sql);
+    const result = await apiClient.executeSQL(config.projectId, sql, { limit: EXECUTE_MAX_ROWS });
     spinner.succeed('Done');
 
     if (result?.rows?.length) {
       console.log();
-      // Print column headers
-      const cols = Object.keys(result.rows[0]);
-      const colWidths = cols.map((c) =>
-        Math.max(c.length, ...result.rows.map((r: any) => String(r[c] ?? '').length)),
-      );
-
-      const header = cols.map((c, i) => c.padEnd(colWidths[i])).join('  ');
-      const divider = colWidths.map((w) => '─'.repeat(w)).join('  ');
-
+      const [header, ...rows] = resultLines(result.rows);
       console.log('  ' + chalk.bold(header));
-      console.log('  ' + chalk.gray(divider));
-      for (const row of result.rows) {
-        console.log('  ' + cols.map((c, i) => String(row[c] ?? '').padEnd(colWidths[i])).join('  '));
-      }
+      console.log('  ' + chalk.gray(rows.shift()));
+      for (const line of rows) console.log('  ' + line);
       console.log();
       console.log(chalk.gray(`  ${result.rows.length} row(s)`));
+      if (result.rows.length >= EXECUTE_MAX_ROWS) {
+        warning(`Only the first ${EXECUTE_MAX_ROWS} rows are shown. Add LIMIT and OFFSET to the query to see others.`);
+      }
     } else {
       success(`Query executed. ${result?.rowCount ?? 0} row(s) affected.`);
     }
@@ -388,46 +349,10 @@ export async function dbDump(options: DumpOptions) {
 
   try {
     const env = await getLocalEnv();
-    const pool = await createPool(env.DATABASE_URL!);
-    const client = await pool.connect();
-
-    try {
-      const { rows: tables } = await client.query(`
-        SELECT table_name
-        FROM information_schema.tables
-        WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
-        ORDER BY table_name
-      `);
-
-      let dump = '-- basefyio schema dump\n-- Generated: ' + new Date().toISOString() + '\n\n';
-
-      for (const t of tables) {
-        const { rows: cols } = await client.query(`
-          SELECT column_name, udt_name, is_nullable, column_default, character_maximum_length
-          FROM information_schema.columns
-          WHERE table_name = $1
-          ORDER BY ordinal_position
-        `, [t.table_name]);
-
-        dump += `CREATE TABLE IF NOT EXISTS "${t.table_name}" (\n`;
-        dump += cols.map((c: any) => {
-          let def = `  "${c.column_name}" ${c.udt_name}`;
-          if (c.character_maximum_length) def += `(${c.character_maximum_length})`;
-          if (c.is_nullable === 'NO') def += ' NOT NULL';
-          if (c.column_default) def += ` DEFAULT ${c.column_default}`;
-          return def;
-        }).join(',\n');
-        dump += '\n);\n\n';
-      }
-
-      const outFile = options.output || 'schema.sql';
-      await fs.writeFile(outFile, dump);
-
-      spinner.succeed(`Schema dumped to ${chalk.cyan(outFile)}`);
-    } finally {
-      client.release();
-      await pool.end();
-    }
+    const sql = schemaToSql(await loadSchema(env.DATABASE_URL!));
+    const outFile = options.output || 'schema.sql';
+    await fs.writeFile(outFile, sql);
+    spinner.succeed(`Schema dumped to ${chalk.cyan(outFile)}`);
   } catch (err) {
     spinner.fail('Failed to dump schema');
     await handleApiError(err);

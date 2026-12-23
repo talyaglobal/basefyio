@@ -2241,6 +2241,9 @@ export class ProjectsService implements OnApplicationBootstrap {
         memberOf: members,
         settings,
       });
+      // A session that already did SET ROLE keeps that role until it ends, through the pooler too.
+      const removed = memberOfFromColumn(row.memberOf).filter((m) => isBuiltInMember(m) && !members.includes(m));
+      if (removed.length) await this.extraRole.endSessions({ ...target, roleName: row.roleName, keepLogin: true });
     } catch (err: any) {
       if (err instanceof BadRequestException) throw err;
       throw new InternalServerErrorException(`Failed to update extra role: ${err.message}`);

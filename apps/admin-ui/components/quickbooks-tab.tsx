@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
+import { CopyableId } from '@/components/ui/copyable-id';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
+import type { QuickbooksSuspectSyncs } from '@/lib/types';
 
 function money(cents: number, currency = 'usd') {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: (currency || 'usd').toUpperCase() }).format((cents || 0) / 100);
@@ -22,11 +24,18 @@ export function QuickbooksTab() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
+  const [suspect, setSuspect] = useState<QuickbooksSuspectSyncs | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setData(await api.billing.quickbooksDashboard());
+      const dash = await api.billing.quickbooksDashboard();
+      setData(dash);
+      if (dash?.connected) {
+        // Read-only history check; a failure here must not hide the dashboard.
+        api.billing.quickbooksSuspectSyncs().then(setSuspect).catch(() => setSuspect(null));
+      }
     } catch (err: any) {
       toast.error(err.message || 'Failed to load QuickBooks');
     } finally {
@@ -68,6 +77,23 @@ export function QuickbooksTab() {
     setBusy(true);
     try { const r = await api.billing.quickbooksSetAutoCreate(!data.autoCreate); setData({ ...data, autoCreate: r.autoCreate }); }
     catch (err: any) { toast.error(err.message); } finally { setBusy(false); }
+  }
+  async function retrySync(l: any) {
+    if (!(await confirmDialog({
+      title: 'Retry this sync',
+      description: `This sends one Sales Receipt for invoice ${l.invoiceId} (${money(l.amountCents, l.currency)}) to QuickBooks. If a receipt for this invoice already exists, nothing new is created.`,
+      confirmText: 'Retry sync',
+    }))) return;
+    setRetryingId(l.id);
+    try {
+      const r = await api.billing.quickbooksRetrySync(l.id);
+      toast.success(r.outcome === 'created' ? 'Sales Receipt created' : 'Already in QuickBooks, nothing new was created');
+    } catch (err: any) {
+      toast.error(err.message || 'Retry failed');
+    } finally {
+      setRetryingId(null);
+      await load();
+    }
   }
   async function runTest() {
     if (!(await confirmDialog({
@@ -190,6 +216,42 @@ export function QuickbooksTab() {
         )}
       </section>
 
+      {/* Past syncs recorded as success without a receipt (read-only) */}
+      {suspect && suspect.count > 0 && (
+        <section className="rounded-lg border border-warning/40 bg-warning/10">
+          <div className="border-b border-warning/40 px-4 py-3">
+            <h3 className="text-sm font-semibold text-warning-text">
+              Suspect past syncs: {suspect.count} ({money(suspect.totalAmountCents)})
+            </h3>
+            <p className="mt-1 text-xs text-muted-foreground">
+              These were logged as success but have no QuickBooks receipt id, so no receipt was created. This list is
+              read-only; nothing is resent automatically. Check each invoice in QuickBooks and book it by hand if needed.
+              {suspect.shown < suspect.count ? ` Showing the latest ${suspect.shown}.` : ''}
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-warning/40 text-left text-xs text-muted-foreground">
+                <th className="px-4 py-2">When</th><th className="px-4 py-2">Invoice</th><th className="px-4 py-2">Customer</th>
+                <th className="px-4 py-2 text-right">Amount</th><th className="px-4 py-2">Note</th><th className="px-4 py-2">intuit_tid</th>
+              </tr></thead>
+              <tbody>
+                {suspect.rows.map((r) => (
+                  <tr key={r.id} className="border-b border-warning/20 last:border-0">
+                    <td className="px-4 py-2">{fmtDate(r.createdAt)}</td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={r.invoiceId} label="Invoice id" /></td>
+                    <td className="px-4 py-2">{r.customerName || '—'}</td>
+                    <td className="px-4 py-2 text-right font-medium">{money(r.amountCents, r.currency)}</td>
+                    <td className="px-4 py-2 text-xs text-muted-foreground">{r.hasReceiptElsewhere ? 'Another log row has a receipt for this invoice' : 'No receipt on record'}</td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={r.intuitTid} label="Intuit id" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       {/* Local sync log (incl. failures) */}
       <section className="rounded-lg border">
         <div className="border-b px-4 py-3"><h3 className="text-sm font-semibold">Sync activity (basefyio → QuickBooks)</h3></div>
@@ -200,7 +262,7 @@ export function QuickbooksTab() {
             <table className="w-full text-sm">
               <thead><tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                 <th className="px-4 py-2">When</th><th className="px-4 py-2">Customer</th><th className="px-4 py-2 text-right">Amount</th>
-                <th className="px-4 py-2">Status</th><th className="px-4 py-2">Receipt</th>
+                <th className="px-4 py-2">Status</th><th className="px-4 py-2">Receipt</th><th className="px-4 py-2">intuit_tid</th>
               </tr></thead>
               <tbody>
                 {data.recentSyncs.map((l: any) => (
@@ -214,8 +276,21 @@ export function QuickbooksTab() {
                         : l.status === 'deleted'
                         ? <span className="rounded-xs bg-muted px-2 py-0.5 text-xs text-muted-foreground">deleted in QuickBooks</span>
                         : <span className="rounded-xs bg-danger/15 px-2 py-0.5 text-xs text-danger-text" title={l.error || ''}>failed</span>}
+                      {l.status === 'failed' && (
+                        <p className="mt-1 max-w-[320px] break-words text-xs text-danger-text">{l.error || 'No reason recorded'}</p>
+                      )}
                     </td>
-                    <td className="px-4 py-2">{l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Open in QuickBooks ↗</a> : '—'}</td>
+                    <td className="px-4 py-2">
+                      {l.url ? <a href={l.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">Open in QuickBooks ↗</a> : '—'}
+                      {l.status === 'failed' && (
+                        <div className="mt-1">
+                          <Button variant="outline" size="sm" onClick={() => retrySync(l)} disabled={retryingId !== null}>
+                            {retryingId === l.id ? 'Retrying…' : 'Retry'}
+                          </Button>
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-xs"><CopyableId value={l.intuitTid} label="Intuit id" /></td>
                   </tr>
                 ))}
               </tbody>

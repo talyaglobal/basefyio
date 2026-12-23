@@ -84,13 +84,13 @@ export default function CapacityPage() {
         <StatCard
           label="Projects served"
           value={m ? formatCount(m.currentProjects) : '—'}
-          hint={m ? `${m.awakeProjects} active · ${m.asleepProjects} deactivated${t ? ` · ${t.projects.nosql} document` : ''}` : undefined}
+          hint={m ? `ACTIVE ${m.awakeProjects} · PAUSED + DEACTIVATED ${m.asleepProjects} (not deleted, previews included)${t ? ` · ${t.projects.nosql} document` : ''} · sampled ${data.sampledAt ? timeAgo(data.sampledAt) : 'never'}` : undefined}
           icon={Gauge}
         />
         <StatCard
           label="Organizations"
           value={t ? formatCount(t.organizations) : '—'}
-          hint={t ? `${t.payingOrganizations} on a paid plan` : undefined}
+          hint={t ? `All teams · ${t.payingOrganizations} paying (priced plan, ACTIVE, TRIALING or PAST_DUE) · sampled ${data.sampledAt ? timeAgo(data.sampledAt) : 'never'}` : undefined}
         />
         <StatCard
           label="Max projects at today's profile"

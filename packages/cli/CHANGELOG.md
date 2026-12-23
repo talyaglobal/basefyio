@@ -2,6 +2,45 @@
 
 All notable changes to `basefyio-cli` are documented here.
 
+## 2.6.0
+
+### Changed
+
+- **`db dump` and `db pull`** write the whole structure of the `public` schema: types, sequences, keys, constraints,
+  partitions, functions, views, indexes, triggers and row-level security with its policies. The file can be applied to an
+  empty project and run again on the same one. Before, it held columns only.
+- **`gen types`** matches what the API sends: `bigint` and `numeric` are `string`, an enum is a union of its values, a
+  nullable column includes `null`, arrays are typed, and any table or column name gives valid TypeScript.
+- **`gen client`** writes a client that works: TypeScript and JavaScript configure `basefyio-js`, Python sends
+  the key in the `apikey` header and values as parameters.
+
+### Fixed
+
+- `db dump`, `db pull` and `gen types` mixed in the columns of a table of the same name in another schema, for example
+  `auth.users` into `public.users`.
+- `db pull` in a Prisma project hid a failure of `prisma db pull` and wrote `db/schema.sql` instead.
+- `inspect --table` listed foreign keys of other tables whose constraint had the same name, and every
+  combination of the columns of a composite key.
+- `logs` never worked outside a development machine: it tried to open the platform's own database. It now shows your last
+  SQL runs on the project.
+- `db execute` printed `json` values as `[object Object]` and cut a result at 100 rows without saying so. It prints up to 1,000
+  rows, says when there may be more, and shows values as they are stored.
+- `secrets list` printed the password inside `DATABASE_URL`. It is hidden now.
+- A quoted value in `.env`, as Prisma writes `DATABASE_URL`, was read with its quotes, so commands that connect to the
+  database failed.
+- `migration down --step -1` rolled back every migration but one, and `--step abc` answered "Already up to date". A step
+  that is not a whole number of at least 1 is refused.
+- `migration down` skipped a migration without a `-- down` section and went on with older ones, and `migration up`
+  skipped an empty one and applied the ones after it. Both now stop there with exit code 1.
+- A migration whose last line is a comment after an unfinished statement no longer fails with a syntax error.
+
+## 2.5.2
+
+### Fixed
+
+- A rate limit or an outage while renewing the session, or two commands at the same time, no longer deletes the saved
+  login.
+
 ## 2.5.0
 
 ### Added

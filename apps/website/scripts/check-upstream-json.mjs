@@ -12,6 +12,8 @@
  *   - `next build` makes a request at all;
  *   - the short-lived cache or the single read in flight stops working (every render would then
  *     ask the API itself);
+ *   - a visitor waits for the refresh of an answer that has just passed its lifetime, or an answer older
+ *     than twice its lifetime is shown while the API works;
  *   - status data is answered from an old reading while the API is down.
  *
  *   npm run upstream:check
@@ -118,7 +120,36 @@ for (const [name, url] of [["answers nothing", hungUrl], ["stops in the middle o
   check((await read("t-status", 0)) === null, "status data is never answered from an old reading");
 }
 
-// 6: `next build` asks nobody.
+// 6: just past its lifetime the kept answer is shown at once and the next one is read behind it; not later, and not for status.
+{
+  let n = 0;
+  const slow = await serve("good", (_req, res) => {
+    const slug = `v${++n}`;
+    setTimeout(() => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify([{ slug }]));
+    }, n === 1 ? 0 : 300);
+  });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const read = (name, ...stale) => timed(() => fetchFirstJson(name, [slow], { next: { revalidate: 0.5 } }, 2000, accept, ...stale));
+  await read("t-swr");
+  await wait(600);
+  const kept = await read("t-swr");
+  check(kept.value?.[0]?.slug === "v1" && kept.ms < 150, `a refresh does not hold the visitor (${kept.ms} ms)`);
+  await wait(400);
+  const fresh = await read("t-swr");
+  check(fresh.value?.[0]?.slug === "v2" && n === 2, `the next visit has the new answer (${fresh.value?.[0]?.slug}, ${n} requests)`);
+  await wait(1100);
+  const late = await read("t-swr");
+  check(late.value?.[0]?.slug === "v3", `an answer older than twice its lifetime is not shown (${late.value?.[0]?.slug})`);
+  n = 0;
+  await read("t-swr-status", 0);
+  await wait(600);
+  const status = await read("t-swr-status", 0);
+  check(status.value?.[0]?.slug === "v2", "status data waits for the current answer");
+}
+
+// 7: `next build` asks nobody.
 {
   process.env.NEXT_PHASE = "phase-production-build";
   hits.good = 0;

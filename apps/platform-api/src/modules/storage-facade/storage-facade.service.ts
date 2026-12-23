@@ -888,7 +888,10 @@ export class StorageFacadeService {
       'X-Content-Type-Options': 'nosniff',
       'Cross-Origin-Resource-Policy': 'cross-origin',
     });
-    res.once('close', release);
+    res.once('close', () => {
+      release();
+      out.destroy();
+    });
     out.once('error', (err: Error) => {
       release();
       if (res.headersSent) {

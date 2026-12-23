@@ -17,13 +17,12 @@ function world(o: { redisDown?: boolean } = {}) {
     },
   };
   const counters = new Map<string, number>();
-  const client = {
-    incr: jest.fn(async (k: string) => {
+  const redis: any = {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       if (o.redisDown) throw new Error('down');
       counters.set(k, (counters.get(k) ?? 0) + 1);
       return counters.get(k)!;
     }),
-    expire: jest.fn(async () => 1),
   };
   const sendRawHtml = jest.fn(async (..._args: any[]) => undefined);
   const email: any = {
@@ -33,12 +32,12 @@ function world(o: { redisDown?: boolean } = {}) {
       return sendRawHtml(to, m.subject, m.html);
     }),
   };
-  const service = new StatusSubscriptionsService(prisma, { getClient: () => client } as any, email);
+  const service = new StatusSubscriptionsService(prisma, redis, email);
   const incident: any = {
     id: 'i1', title: '<img src=x onerror=1>', status: 'INVESTIGATING', impact: 'MAJOR', components: ['api'],
     startedAt: new Date(0).toISOString(), resolvedAt: null, excludedFromSlo: false, updates: [{ text: '<script>x</script>' }],
   };
-  return { service, rows, email, incident, notify: () => service.notifyIncident(incident, 'opened', { api: 'API' }) };
+  return { service, rows, email, counters, incident, notify: () => service.notifyIncident(incident, 'opened', { api: 'API' }) };
 }
 
 const mail = 'person@example.com';
@@ -94,8 +93,10 @@ it.each([null, '', 'a@b', 'a b@c.io', 'x@y.z', 'a@b@c.io', `${'a'.repeat(320)}@b
 
 it('keeps the language of the page: the confirmation states it, incident mails read it from the row', async () => {
   const w = world();
-  await w.service.subscribe(mail, 'tr');
+  await w.service.subscribe(mail, { ip: '203.0.113.7', locale: 'tr' });
   expect(w.rows[0].locale).toBe('tr');
+  // The language never stands in for the client address in the limit.
+  expect([...w.counters.keys()].filter((k) => k.startsWith('pstatus:sub:ip:'))).toEqual(['pstatus:sub:ip:203.0.113.7']);
   expect(w.email.sendRendered.mock.calls[0][1]).toEqual({ locale: 'tr', storedLocale: undefined });
   // Asked again from a page that states none: the stored language stays.
   await w.service.subscribe(mail);
@@ -107,8 +108,19 @@ it('keeps the language of the page: the confirmation states it, incident mails r
 
 it('refuses an unknown language before anything is stored or sent', async () => {
   const w = world();
-  await expect(w.service.subscribe(mail, 'xx')).rejects.toMatchObject({ status: 400 });
-  await expect(w.service.subscribe(mail, ['tr'])).rejects.toMatchObject({ status: 400 });
+  await expect(w.service.subscribe(mail, { locale: 'xx' })).rejects.toMatchObject({ status: 400 });
+  await expect(w.service.subscribe(mail, { locale: ['tr'] })).rejects.toMatchObject({ status: 400 });
   expect(w.rows).toHaveLength(0);
   expect(w.email.sendRendered).not.toHaveBeenCalled();
+});
+
+it('stops one client that sends other people mail, without closing the form to everybody else', async () => {
+  const w = world();
+  for (let i = 0; i < 10; i++) await w.service.subscribe(`p${i}@example.com`, { ip: '203.0.113.7' });
+  for (let i = 10; i < 300; i++) {
+    await expect(w.service.subscribe(`p${i}@example.com`, { ip: '203.0.113.7' })).rejects.toMatchObject({ status: 429 });
+  }
+  expect(w.email.sendRawHtml).toHaveBeenCalledTimes(10);
+  expect(w.counters.get('pstatus:sub:all')).toBe(10);
+  await expect(w.service.subscribe(mail, { ip: '203.0.113.8' })).resolves.toEqual({ state: 'pending' });
 });

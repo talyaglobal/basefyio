@@ -48,6 +48,7 @@ import {
   Zap,
   XCircle,
 } from 'lucide-react';
+import { readPreference, savePreference } from '@/lib/preferences';
 
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -111,7 +112,7 @@ function getSessionTitle(session: ChatSession): string {
  */
 function readLegacySessions(key: string): ChatSession[] {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = readPreference(key);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as ChatSession[];
     return Array.isArray(parsed) ? parsed.filter((s) => s?.messages?.length) : [];
@@ -209,7 +210,7 @@ export function AiAssistant() {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     // With no saved choice the panel starts open only where it leaves the page room (it docks beside the page from md up).
-    return (localStorage.getItem('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth) && !guidePanelOpenNow())) === 'true';
+    return (readPreference('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth) && !guidePanelOpenNow())) === 'true';
   });
   const openRef = useRef(open);
   openRef.current = open;
@@ -218,10 +219,10 @@ export function AiAssistant() {
   useEffect(() => {
     const onGuideOpened = () => {
       setOpen(false);
-      localStorage.setItem('basefyio_ai_open', 'false');
+      savePreference('basefyio_ai_open', 'false');
     };
     const onWidth = () => {
-      const w = parseInt(localStorage.getItem('basefyio_ai_width') || '', 10);
+      const w = parseInt(readPreference('basefyio_ai_width') || '', 10);
       if (Number.isFinite(w)) setSidebarWidth(Math.min(Math.max(w, 280), 760));
     };
     window.addEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
@@ -235,7 +236,7 @@ export function AiAssistant() {
   // ── Resizable width ──────────────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
     if (typeof window === 'undefined') return 380;
-    return parseInt(localStorage.getItem('basefyio_ai_width') || '380', 10);
+    return parseInt(readPreference('basefyio_ai_width') || '380', 10);
   });
   const isDragging = useRef(false);
   const dragStartX = useRef(0);
@@ -269,7 +270,7 @@ export function AiAssistant() {
     const onUp = () => {
       if (isDragging.current) {
         isDragging.current = false;
-        localStorage.setItem('basefyio_ai_width', dragStartWidth.current.toString());
+        savePreference('basefyio_ai_width', dragStartWidth.current.toString());
       }
     };
     document.addEventListener('mousemove', onMove);
@@ -468,7 +469,7 @@ export function AiAssistant() {
   // ── Mode ─────────────────────────────────────────────────────────────────
   const [mode, setMode] = useState<AiMode>(() => {
     if (typeof window === 'undefined') return 'ask';
-    return (localStorage.getItem('basefyio_ai_mode') as AiMode) ?? 'ask';
+    return (readPreference('basefyio_ai_mode') as AiMode) ?? 'ask';
   });
   const [modeOpen, setModeOpen] = useState(false);
   const modeRef = useRef<HTMLDivElement>(null);
@@ -483,7 +484,7 @@ export function AiAssistant() {
 
   const changeMode = (m: AiMode) => {
     setMode(m);
-    localStorage.setItem('basefyio_ai_mode', m);
+    savePreference('basefyio_ai_mode', m);
     setModeOpen(false);
   };
 
@@ -760,12 +761,12 @@ export function AiAssistant() {
       const msg = detail?.message?.trim();
       if (!msg) return;
       setOpen(true);
-      localStorage.setItem('basefyio_ai_open', 'true');
+      savePreference('basefyio_ai_open', 'true');
       closeGuidePanel();
       const m = detail.mode;
       if (m === 'ask' || m === 'plan' || m === 'agent') {
         setMode(m);
-        localStorage.setItem('basefyio_ai_mode', m);
+        savePreference('basefyio_ai_mode', m);
       }
       const run = () => {
         if (detail.send === false) {
@@ -831,7 +832,7 @@ export function AiAssistant() {
   const toggle = () => {
     const n = !open;
     setOpen(n);
-    localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false');
+    savePreference('basefyio_ai_open', n ? 'true' : 'false');
     if (n) closeGuidePanel();
   };
 

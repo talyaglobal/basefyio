@@ -8,10 +8,12 @@ import {
   Post,
   Query,
   Redirect,
+  Req,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import { createHash, timingSafeEqual } from 'crypto';
+import type { Request } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RootRoleGuard } from '../../common/guards/root-role.guard';
 import { CurrentUser, JwtPayload } from '../../common/decorators/current-user.decorator';
@@ -54,8 +56,8 @@ export class PlatformStatusController {
 
   /** Public: ask for incident mail. The address gets a confirmation link first. */
   @Post('subscriptions')
-  subscribe(@Body() body: { email?: string; locale?: string | null }) {
-    return this.subscriptions.subscribe(body?.email, body?.locale);
+  subscribe(@Body() body: { email?: string; locale?: string | null }, @Req() req: Request) {
+    return this.subscriptions.subscribe(body?.email, { ip: req.ip, locale: body?.locale });
   }
 
   /** The link in the confirmation mail; lands on the status page. */

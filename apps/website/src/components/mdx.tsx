@@ -1,10 +1,11 @@
 import { LocaleLink } from "@/ui/locale-link";
-import { MDXRemote } from "next-mdx-remote/rsc";
+import { compileMDX } from "next-mdx-remote/rsc";
 import remarkGfm from "remark-gfm";
 import type { MDXComponents } from "mdx/types";
 import type { ReactElement, ReactNode } from "react";
 import { CodeBlock } from "@/ui/code-block";
 import type { CodeLanguage } from "@/ui/highlight";
+import { keep } from "@/lib/keep";
 import { ProseTable } from "@/ui/prose-table";
 import { FunctionTemplate } from "@/components/docs/function-template";
 
@@ -40,7 +41,7 @@ function Pre({ children }: { children?: ReactNode }) {
 }
 
 /**
- * Element map for MDX bodies. Internal links use next/link; code and tables use the site's
+ * Element map for MDX bodies. Internal links use the locale-aware link; code and tables use the site's
  * components; everything else inherits the styles of the Prose wrapper.
  */
 const components: MDXComponents = {
@@ -64,13 +65,12 @@ const components: MDXComponents = {
   FunctionTemplate,
 };
 
-/** Renders an MDX string (RSC) with GFM tables/strikethrough/autolinks. */
-export function Mdx({ source }: { source: string }) {
-  return (
-    <MDXRemote
-      source={source}
-      components={components}
-      options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
-    />
-  );
+const compiled = keep(200, async (source) => {
+  const { content } = await compileMDX({ source, components, options: { mdxOptions: { remarkPlugins: [remarkGfm] } } });
+  return content;
+});
+
+/** Renders an MDX string (RSC) with GFM tables/strikethrough/autolinks. Each text is compiled once per process. */
+export async function Mdx({ source }: { source: string }) {
+  return compiled(source);
 }

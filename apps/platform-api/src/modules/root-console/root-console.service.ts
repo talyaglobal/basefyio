@@ -4,9 +4,10 @@ import { Pool } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectCostService, isPayingSubscription } from '../billing/project-cost.service';
 import type { CostLine, ProjectCostReport } from '../billing/project-cost.pricing';
-import { BucketInventory, PLATFORM_BUCKETS, StorageService } from '../storage/storage.service';
-import { pitrClusterSettings } from '../projects/pitr-cluster/pitr-cluster.config';
+import { BucketInventory, StorageService } from '../storage/storage.service';
+import { BucketClass, classifyStorageBucket } from './bucket-class';
 import { DiskUsageService } from './disk-usage.service';
+import { CUSTOMER_PROJECT, CUSTOMER_SUBSCRIPTION, CUSTOMER_TEAM, INTERNAL_PROJECT, INTERNAL_TEAM } from '../../common/customer-scope';
 import {
   countPermanentlyDeletedProjects,
   displayProjectName,
@@ -69,7 +70,7 @@ export interface ConsoleUsageMonth {
   dbSizeBytes: number;
 }
 
-export type StorageCategory = 'project' | 'deleted_project' | 'platform' | 'orphan';
+export type StorageCategory = BucketClass;
 
 export interface ConsolePlanTeam {
   id: string;
@@ -130,16 +131,19 @@ export class RootConsoleService {
       signupRows,
       projectRows,
       permanentlyDeleted,
+      internalTeams,
+      internalProjects,
     ] = await Promise.all([
       this.costs.getPlatformReport(),
       this.storage.getBucketInventory(),
       this.prisma.user.count(),
       this.prisma.user.count({ where: { createdAt: { gte: since30d } } }),
       this.prisma.user.count({ where: { lastLoginAt: { gte: since30d } } }),
-      this.prisma.team.count(),
-      // Real projects only: preview branches are not counted (#190).
-      this.prisma.project.groupBy({ by: ['status'], where: { parentProjectId: null }, _count: { _all: true } }),
+      this.prisma.team.count({ where: CUSTOMER_TEAM }),
+      // Real projects only: preview branches are not counted (#190). Customer teams only.
+      this.prisma.project.groupBy({ by: ['status'], where: { parentProjectId: null, ...CUSTOMER_PROJECT }, _count: { _all: true } }),
       this.prisma.subscription.findMany({
+        where: CUSTOMER_SUBSCRIPTION,
         select: {
           status: true,
           currentPeriodEnd: true,
@@ -162,15 +166,18 @@ export class RootConsoleService {
         },
       }),
       this.prisma.projectUsage.aggregate({
-        where: { project: { status: { in: ['ACTIVE', 'PAUSED'] } } },
+        where: { project: { status: { in: ['ACTIVE', 'PAUSED'] }, ...CUSTOMER_PROJECT } },
         _sum: { dbSizeBytes: true, storageBytes: true, apiRequestsMonth: true, bandwidthMonth: true },
       }),
       this.prisma.user.findMany({ where: { createdAt: { gte: sixMonthsAgo } }, select: { createdAt: true } }),
       this.prisma.project.findMany({
-        where: { createdAt: { gte: sixMonthsAgo } },
+        where: { createdAt: { gte: sixMonthsAgo }, ...CUSTOMER_PROJECT },
         select: { createdAt: true },
       }),
       countPermanentlyDeletedProjects(this.prisma).catch(() => 0),
+      // Internal teams: kept visible on their own line, never inside the customer figures.
+      this.prisma.team.count({ where: INTERNAL_TEAM }),
+      this.prisma.project.count({ where: { ...INTERNAL_PROJECT, parentProjectId: null, status: { not: 'DELETED' } } }),
     ]);
 
     // What each team costs us and occupies, from the same report as the totals.
@@ -188,6 +195,7 @@ export class RootConsoleService {
     const planMix = new Map<string, ConsolePlanMix>();
     let payingTeams = 0;
     let pastDueTeams = 0;
+    let pastDueMrrUsd = 0;
     for (const s of subscriptions) {
       const price = s.plan.priceMonthly / 100;
       const entry = planMix.get(s.plan.name) ?? {
@@ -217,7 +225,10 @@ export class RootConsoleService {
       if (isPayingSubscription(s.status, s.plan.priceMonthly)) {
         entry.paying += 1;
         payingTeams += 1;
-        if (s.status === 'PAST_DUE') pastDueTeams += 1;
+        if (s.status === 'PAST_DUE') {
+          pastDueTeams += 1;
+          pastDueMrrUsd += price;
+        }
       }
       planMix.set(s.plan.name, entry);
     }
@@ -255,6 +266,13 @@ export class RootConsoleService {
     return {
       generatedAt: now.toISOString(),
       period: report.period,
+      /** Customer KPIs cover customer teams only; teams marked internal are counted here and nowhere else. */
+      scope: 'customer teams only' as const,
+      internal: {
+        teams: internalTeams,
+        projects: internalProjects,
+        payingSubscriptions: report.summary.internal.payingSubscriptions,
+      },
       counts: {
         users,
         usersLast30d,
@@ -273,7 +291,10 @@ export class RootConsoleService {
         },
       },
       money: {
+        /** Contracted MRR: plan list price of every paying subscription (ACTIVE, TRIALING, PAST_DUE). Not what was collected. */
         mrrUsd: report.summary.planRevenueUsd,
+        /** The part of mrrUsd that sits on PAST_DUE subscriptions. */
+        pastDueMrrUsd: Math.round(pastDueMrrUsd * 100) / 100,
         actualMonthlyBillUsd: report.summary.actualMonthlyBillUsd,
         allocatedRawUsd: report.summary.allocatedRawUsd,
         allocatedPricedUsd: report.summary.allocatedPricedUsd,
@@ -409,6 +430,18 @@ export class RootConsoleService {
     await this.prisma.project.update({ where: { id: projectId }, data: { supabaseCompat: enabled } });
     this.logger.log(`Supabase-compatible API ${enabled ? 'enabled' : 'disabled'} for project ${project.slug} by ${actorId}`);
     return { projectId, slug: project.slug, supabaseCompat: enabled };
+  }
+
+  /**
+   * Mark a team as internal (or customer again). Root only; affects console aggregates only, never
+   * billing or anything a customer sees. Audited by the HTTP audit trail (`team.internal.changed`).
+   */
+  async setTeamInternal(teamId: string, isInternal: boolean, actorId: string) {
+    const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { id: true, name: true, slug: true } });
+    if (!team) throw new NotFoundException('Organization not found');
+    await this.prisma.team.update({ where: { id: teamId }, data: { isInternal } });
+    this.logger.log(`Organization ${team.slug} ${isInternal ? 'marked internal' : 'marked as customer'} by ${actorId}`);
+    return { teamId, slug: team.slug, isInternal };
   }
 
   async getProject(projectId: string) {
@@ -607,7 +640,7 @@ export class RootConsoleService {
     inventory: BucketInventory | null,
     index: Map<string, { status: string }>,
   ) {
-    const totals: Record<StorageCategory, number> = { project: 0, deleted_project: 0, platform: 0, orphan: 0 };
+    const totals: Record<StorageCategory, number> = { project: 0, deleted_project: 0, backups: 0, platform: 0, orphan: 0 };
     let objects = 0;
     for (const b of inventory?.buckets ?? []) {
       const status = b.projectId ? index.get(b.projectId)?.status : undefined;
@@ -744,19 +777,7 @@ export class RootConsoleService {
   }
 }
 
-export function categorize(bucket: string, projectStatus: string | undefined): StorageCategory {
-  // Backups, exports and imports live in `-platform-` buckets too; without this
-  // they read as "no owning project", which invites someone to reclaim them.
-  if (
-    PLATFORM_BUCKETS.includes(bucket) ||
-    /^(bf|kb)-platform-/.test(bucket) ||
-    bucket === pitrClusterSettings().archiveBucket
-  ) {
-    return 'platform';
-  }
-  if (!projectStatus) return 'orphan';
-  return projectStatus === 'DELETED' || projectStatus === 'DEACTIVATED' ? 'deleted_project' : 'project';
-}
+export const categorize = classifyStorageBucket;
 
 function toConsoleCost(r: ProjectCostReport) {
   return {
