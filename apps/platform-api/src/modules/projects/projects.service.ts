@@ -272,6 +272,12 @@ const SELECT_XR = { id: true, label: true, roleName: true, memberOf: true, setti
 export const MAX_EXTRA_ROLES_PER_KIND = 10;
 type ExtraRoleAuditAction = 'created' | 'updated' | 'password_rotated' | 'dropped';
 
+/** Whether a refused rename had in fact been done before (the old name is gone, the new one is there). */
+function onlyNewNameExists(rows: { name: string }[], oldName: string, newName: string): boolean {
+  const names = new Set(rows.map((row) => row.name));
+  return names.has(newName) && !names.has(oldName);
+}
+
 @Injectable()
 export class ProjectsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(ProjectsService.name);
@@ -3189,18 +3195,9 @@ export class ProjectsService implements OnApplicationBootstrap {
 
       // Rename DB + user so the original names are free for re-import immediately.
       // All data (tables, auth users, storage) remains intact for a potential restore.
-      await this.renameDatabase(project.dbName, archivedDbName, project.id);
-
-      const pool = this.getAdminPool();
-      const client = await pool.connect();
-      try {
-        await client.query(`ALTER USER "${project.dbUser.replace(/[^a-z0-9_]/g, '')}" RENAME TO "${archivedDbUser.replace(/[^a-z0-9_]/g, '')}"`);
-      } catch (err: any) {
-        this.logger.warn(`Soft-delete: could not rename db user: ${err.message}`);
-      } finally {
-        client.release();
-        await pool.end();
-      }
+      // The row takes the names the server really has, so a refused rename never points it at nothing.
+      archivedDbName = await this.renameDatabase(project.dbName, archivedDbName, project.id);
+      archivedDbUser = await this.renameDatabaseUser(project.dbUser, archivedDbUser);
     }
 
     // Keycloak has no realm rename — the realm keeps its original name and is
@@ -3759,8 +3756,8 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     // Derive the original DB name / user / realm from the archived names
     // e.g. "kb_usgourmet_del1234567890" → "kb_usgourmet"
-    const originalDbName = project.dbName.replace(/_del\d+$/, '');
-    const originalDbUser = project.dbUser.replace(/_del\d+$/, '');
+    let restoredDbName = project.dbName.replace(/_del\d+$/, '');
+    let restoredDbUser = project.dbUser.replace(/_del\d+$/, '');
     // Legacy rows from before the realm-reference fix accumulated one "_del"
     // suffix per trash/restore cycle (the realm itself never carried them) —
     // strip them all.
@@ -3780,23 +3777,9 @@ export class ProjectsService implements OnApplicationBootstrap {
         );
       }
     } else {
-      // Restore database and user names
-      await this.renameDatabase(project.dbName, originalDbName, project.id);
-
-      const pool = this.getAdminPool();
-      const client = await pool.connect();
-      try {
-        const sanitizedCurrent = project.dbUser.replace(/[^a-z0-9_]/g, '');
-        const sanitizedOriginal = originalDbUser.replace(/[^a-z0-9_]/g, '');
-        if (sanitizedCurrent !== sanitizedOriginal) {
-          await client.query(`ALTER USER "${sanitizedCurrent}" RENAME TO "${sanitizedOriginal}"`);
-        }
-      } catch (err: any) {
-        this.logger.warn(`Restore: could not rename db user back: ${err.message}`);
-      } finally {
-        client.release();
-        await pool.end();
-      }
+      // Restore database and user names; one that cannot be renamed keeps working under the name it has.
+      restoredDbName = await this.renameDatabase(project.dbName, restoredDbName, project.id);
+      restoredDbUser = await this.renameDatabaseUser(project.dbUser, restoredDbUser);
     }
 
     // Re-enable the Keycloak realm. Keycloak has no rename, so the realm kept
@@ -3838,8 +3821,8 @@ export class ProjectsService implements OnApplicationBootstrap {
         name: originalName,
         slug: restoredSlug,
         ...(restoredStoragePrefix ? { storagePrefix: restoredStoragePrefix } : {}),
-        dbName: originalDbName,
-        dbUser: originalDbUser,
+        dbName: restoredDbName,
+        dbUser: restoredDbUser,
         keycloakRealm: restoredRealm,
       },
     });
@@ -4433,29 +4416,72 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
   }
 
-  private async renameDatabase(oldName: string, newName: string, projectId?: string) {
-    const pool = this.getAdminPool();
-    const client = await pool.connect();
+  /**
+   * Rename a project database and return the name it has afterwards. Clients that reconnect between
+   * the disconnect and the rename make Postgres refuse it, so that is tried again; if it stays refused
+   * the old name is returned, and the caller stores what is true instead of what it asked for.
+   */
+  private async renameDatabase(oldName: string, newName: string, projectId?: string): Promise<string> {
     const sanitizedOld = oldName.replace(/[^a-z0-9_]/g, '');
     const sanitizedNew = newName.replace(/[^a-z0-9_]/g, '');
+    if (sanitizedOld === sanitizedNew) return oldName;
+    const pool = this.getAdminPool();
+    const client = await pool.connect();
     // A stream from the database log must not reconnect while the database changes its name.
     if (projectId) await this.walLifecycle?.hold(projectId);
     try {
-      // Our log slots keep a walsender connected and would make the rename fail.
-      await this.walLifecycle?.beforeDatabaseGone(client, sanitizedOld);
-      // Terminate all active connections to the DB before renaming
-      await client.query(
-        `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
-        [sanitizedOld],
+      for (let attempt = 1; ; attempt++) {
+        try {
+          // Our log slots keep a walsender connected and would make the rename fail.
+          await this.walLifecycle?.beforeDatabaseGone(client, sanitizedOld);
+          // Terminate all active connections to the DB before renaming
+          await client.query(
+            `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = $1 AND pid <> pg_backend_pid()`,
+            [sanitizedOld],
+          );
+          await client.query(`ALTER DATABASE "${sanitizedOld}" RENAME TO "${sanitizedNew}"`);
+          this.logger.log(`Database renamed: "${sanitizedOld}" → "${sanitizedNew}"`);
+          return newName;
+        } catch (err: any) {
+          this.logger.warn(`Failed to rename database "${sanitizedOld}" to "${sanitizedNew}": ${err.message}`);
+          if (err?.code === '55006' && attempt < 3) continue; // object_in_use
+          break;
+        }
+      }
+      const { rows } = await client.query<{ name: string }>(
+        'SELECT datname AS name FROM pg_database WHERE datname = ANY($1::text[])',
+        [[sanitizedOld, sanitizedNew]],
       );
-      await client.query(`ALTER DATABASE "${sanitizedOld}" RENAME TO "${sanitizedNew}"`);
-      this.logger.log(`Database renamed: "${sanitizedOld}" → "${sanitizedNew}"`);
-    } catch (err: any) {
-      this.logger.warn(`Failed to rename database "${sanitizedOld}" to "${sanitizedNew}": ${err.message}`);
+      return onlyNewNameExists(rows, sanitizedOld, sanitizedNew) ? newName : oldName;
     } finally {
       client.release();
       await pool.end();
       if (projectId) await this.walLifecycle?.release(projectId);
+    }
+  }
+
+  /** The same for the project's login role: returns the name the role has afterwards. */
+  private async renameDatabaseUser(oldName: string, newName: string): Promise<string> {
+    const sanitizedOld = oldName.replace(/[^a-z0-9_]/g, '');
+    const sanitizedNew = newName.replace(/[^a-z0-9_]/g, '');
+    if (sanitizedOld === sanitizedNew) return oldName;
+    const pool = this.getAdminPool();
+    const client = await pool.connect();
+    try {
+      try {
+        await client.query(`ALTER USER "${sanitizedOld}" RENAME TO "${sanitizedNew}"`);
+        return newName;
+      } catch (err: any) {
+        this.logger.warn(`Failed to rename database user "${sanitizedOld}" to "${sanitizedNew}": ${err.message}`);
+      }
+      const { rows } = await client.query<{ name: string }>(
+        'SELECT rolname AS name FROM pg_roles WHERE rolname = ANY($1::text[])',
+        [[sanitizedOld, sanitizedNew]],
+      );
+      return onlyNewNameExists(rows, sanitizedOld, sanitizedNew) ? newName : oldName;
+    } finally {
+      client.release();
+      await pool.end();
     }
   }
 
@@ -4489,16 +4515,17 @@ export class ProjectsService implements OnApplicationBootstrap {
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
 
     try {
-      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`);
+      // A role that is already there (a retried create, or a repair of a lost database) still needs
+      // its rights on this database: without them the project cannot connect to it.
+      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`).catch((err: any) => {
+        if (err?.code !== '42710') throw err;
+        this.logger.warn(`User "${sanitizedUser}" already exists`);
+      });
       await client.query(`GRANT CONNECT ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
       // Hosted vendor CLI / Prisma migrate may create migration schemas — needs DB-level CREATE.
       await client.query(`GRANT CREATE ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
-      this.logger.log(`User "${sanitizedUser}" created`);
+      this.logger.log(`User "${sanitizedUser}" ready`);
     } catch (err: any) {
-      if (err.code === '42710') {
-        this.logger.warn(`User "${sanitizedUser}" already exists`);
-        return;
-      }
       throw new InternalServerErrorException(`Failed to create database user: ${err.message}`);
     } finally {
       client.release();
@@ -4632,15 +4659,16 @@ export class ProjectsService implements OnApplicationBootstrap {
     const sanitizedUser = username.replace(/[^a-z0-9_]/g, '');
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
     try {
-      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`);
+      // A role that is already there (a retried create, or a repair of a lost database) still needs
+      // its rights on this database: without them the project cannot connect to it.
+      await client.query(`CREATE USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`).catch((err: any) => {
+        if (err?.code !== '42710') throw err;
+        this.logger.warn(`User "${sanitizedUser}" already exists`);
+      });
       await client.query(`GRANT CONNECT ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
       await client.query(`GRANT CREATE ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
-      this.logger.log(`User "${sanitizedUser}" created on ${host}`);
+      this.logger.log(`User "${sanitizedUser}" ready on ${host}`);
     } catch (err: any) {
-      if (err.code === '42710') {
-        this.logger.warn(`User "${sanitizedUser}" already exists on ${host}`);
-        return;
-      }
       throw new InternalServerErrorException(`Failed to create database user: ${err.message}`);
     } finally {
       client.release();

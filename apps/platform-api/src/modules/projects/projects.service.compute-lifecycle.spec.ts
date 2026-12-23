@@ -144,7 +144,7 @@ function build(over: Record<string, unknown> = {}, locks: Set<string> = new Set(
     { removeProjectData: jest.fn(async () => undefined) } as any,
   );
   const spies: Record<string, jest.SpyInstance> = {};
-  for (const m of ['renameDatabase', 'getAdminPool', 'dropExtraRolesQuietly', 'dropDatabase', 'dropDatabaseUser', 'dropReadonlyRoleQuietly']) {
+  for (const m of ['renameDatabase', 'renameDatabaseUser', 'getAdminPool', 'dropExtraRolesQuietly', 'dropDatabase', 'dropDatabaseUser', 'dropReadonlyRoleQuietly']) {
     spies[m] = jest.spyOn(svc as any, m).mockImplementation(() => {
       order.push(m);
       if (m === 'getAdminPool') return { connect: async () => ({ query: async () => undefined, release: () => undefined }), end: async () => undefined };
@@ -173,10 +173,24 @@ beforeEach(() => {
 describe('trash', () => {
   it('a project on the shared cluster is renamed exactly as before and nothing is hibernated', async () => {
     const { svc, infra, spies, prisma } = build({ dbHost: 'postgres' });
+    spies.renameDatabase.mockImplementation(async (_old: string, wanted: string) => wanted);
     await svc.remove(ID, 'u1');
     expect(spies.renameDatabase).toHaveBeenCalledWith('kb_shop', expect.stringMatching(/^kb_shop_del\d+$/), ID);
     expect(infra.hibernateCompute).not.toHaveBeenCalled();
     expect(prisma.project.update.mock.calls[0][0].data.dbName).toMatch(/^kb_shop_del\d+$/);
+  });
+
+  it('a refused rename leaves the row on the names the server has, in the trash and after a restore', async () => {
+    const { svc, spies, project } = build({ dbHost: 'postgres' });
+    const kept = async (old: string) => old;
+    spies.renameDatabase.mockImplementation(kept);
+    spies.renameDatabaseUser.mockImplementation(kept);
+    await svc.remove(ID, 'u1');
+    expect(project).toMatchObject({ status: 'DELETED', dbName: 'kb_shop', dbUser: 'kb_user_shop' });
+
+    Object.assign(project, { dbName: 'kb_shop_del1', dbUser: 'kb_user_shop_del1' });
+    await svc.restore(ID, 'u1');
+    expect(project).toMatchObject({ status: 'ACTIVE', dbName: 'kb_shop_del1', dbUser: 'kb_user_shop_del1' });
   });
 
   it('a project on a reserved instance keeps its names and its instance is hibernated', async () => {
