@@ -51,6 +51,7 @@ export default function TwitterImage() {
             fontWeight: 500,
           }}
         >
+          {/* i18n-lint-disable-next-line -- the share images are English in every language: no fonts are loaded here */}
           Backend as a Service
         </div>
       </div>

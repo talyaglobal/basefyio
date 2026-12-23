@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { pageAddresses } from "@/lib/i18n/alternates";
 import { getSiteLocale } from "@/lib/i18n/server";
@@ -42,6 +43,7 @@ export function clampDescription(text: string): string {
 }
 
 /** The blog feed, advertised on every page (a page-level `alternates` replaces the layout one). */
+// i18n-lint-disable-next-line -- the feed is English in every language, and this is its own <title>
 export const RSS_ALTERNATE = { "application/rss+xml": [{ url: "/feed.xml", title: "basefyio Blog" }] };
 
 function toAbsolute(base: string, value: string): string {
@@ -63,11 +65,12 @@ export async function buildMetadata(
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const path = input.path.startsWith("/") ? input.path : `/${input.path}`;
   const { locale, enabled } = await getSiteLocale();
+  const t = await getTranslations("meta");
   const { canonical: url, languages, contentLocale } = pageAddresses({ url: `${base}${path}`, path, locale, enabled });
   const image = toAbsolute(base, input.image ?? SITE.defaultOgImage);
 
-  const title = input.title ?? SITE.defaultTitle;
-  const description = clampDescription(input.description ?? SITE.defaultDescription);
+  const title = input.title ?? t("defaultTitle");
+  const description = clampDescription(input.description ?? t("defaultDescription"));
 
   return {
     title: input.title && clampTitle(input.title), // undefined → layout default title is used

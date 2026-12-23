@@ -6,11 +6,14 @@
  * them trivial to compose and unit-test, and lets callers pass the resolved
  * request origin in.
  */
+import type { Translator } from "@/i18n/translator";
 import { SITE } from "./site";
 
 type Thing = Record<string, unknown>;
+/** The words of the brand graph: a translator of "meta.schema". */
+type SchemaText = Translator<"meta.schema">;
 
-export function organizationSchema(url: string): Thing {
+export function organizationSchema(url: string, t: SchemaText): Thing {
   return {
     "@type": "Organization",
     "@id": `${url}/#organization`,
@@ -26,12 +29,11 @@ export function organizationSchema(url: string): Thing {
       "https://github.com/talyaglobal/basefyio",
       `https://x.com/${SITE.twitter.replace(/^@/, "")}`,
     ],
-    description:
-      "Backend-as-a-service platform for developers: database, authentication, storage, and auto-generated REST API.",
+    description: t("organization"),
   };
 }
 
-export function webSiteSchema(url: string): Thing {
+export function webSiteSchema(url: string, t: SchemaText): Thing {
   return {
     "@type": "WebSite",
     "@id": `${url}/#website`,
@@ -39,12 +41,11 @@ export function webSiteSchema(url: string): Thing {
     url,
     publisher: { "@id": `${url}/#organization` },
     inLanguage: SITE.lang,
-    description:
-      "Hosted database, auth, REST API, SDK and CLI for building production backends.",
+    description: t("webSite"),
   };
 }
 
-export function softwareApplicationSchema(url: string): Thing {
+export function softwareApplicationSchema(url: string, t: SchemaText): Thing {
   return {
     "@type": "SoftwareApplication",
     "@id": `${url}/#product`,
@@ -52,19 +53,18 @@ export function softwareApplicationSchema(url: string): Thing {
     applicationCategory: "DeveloperApplication",
     operatingSystem: "Web",
     url,
-    description:
-      "Backend platform with its own SQL database per project, auth, S3-compatible storage, REST API, JavaScript SDK, and CLI.",
+    description: t("product"),
     offers: {
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
-      description: "Free tier and paid plans available",
+      description: t("offers"),
     },
     featureList: [
-      "Its own SQL database per project",
-      "REST API with powerful query syntax",
-      "OAuth and email authentication",
-      "Object storage",
+      t("features.database"),
+      t("features.restApi"),
+      t("features.auth"),
+      t("features.storage"),
       "basefyio-js SDK",
       "basefyio CLI",
     ],
@@ -73,13 +73,13 @@ export function softwareApplicationSchema(url: string): Thing {
 }
 
 /** Brand graph injected on every page (Organization + WebSite + Product). */
-export function siteGraph(url: string): Thing {
+export function siteGraph(url: string, t: SchemaText): Thing {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      organizationSchema(url),
-      webSiteSchema(url),
-      softwareApplicationSchema(url),
+      organizationSchema(url, t),
+      webSiteSchema(url, t),
+      softwareApplicationSchema(url, t),
     ],
   };
 }
