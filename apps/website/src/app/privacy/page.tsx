@@ -178,6 +178,12 @@ export default async function PrivacyPage() {
                 <Td>No</Td>
               </Tr>
               <Tr>
+                <Th scope="row"><code>basefyio_mobile_login</code></Th>
+                <Td>Session storage, dashboard</Td>
+                <Td>Remembers that a sign-in request from the mobile app is waiting, so that signing in returns to it. It holds a page address and a time, is used for 15 minutes and ends with the tab.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
                 <Th scope="row">Cloudflare Turnstile</Th>
                 <Td>Set by Cloudflare, sign-up form</Td>
                 <Td>Tells people from bots on the sign-up form. Cloudflare may store its own identifiers for this.</Td>
