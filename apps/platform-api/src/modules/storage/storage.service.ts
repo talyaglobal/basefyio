@@ -33,6 +33,7 @@ import {
   inOtherNamespace,
   isPlatformBucket,
   physicalBucketName as buildPhysicalName,
+  sameBucketName,
   physicalPrefix,
   platformPrefix,
 } from './bucket-names';
@@ -263,7 +264,7 @@ export class StorageService {
     for (const b of await this.ownedPhysicalBuckets(project)) {
       const stats = await this.bucketStats(b.physical);
       const isPublic = await this.isBucketPublic(b.physical);
-      const l = limits.get(b.name);
+      const l = limits.get(b.name) ?? [...limits].find(([name]) => sameBucketName(name, b.name))?.[1];
 
       results.push({
         id: b.physical,
@@ -290,7 +291,7 @@ export class StorageService {
     const results: PublicBucketSummary[] = [];
     for (const b of await this.ownedPhysicalBuckets(project)) {
       if (!(await this.isBucketPublic(b.physical))) continue;
-      const l = limits.get(b.name);
+      const l = limits.get(b.name) ?? [...limits].find(([name]) => sameBucketName(name, b.name))?.[1];
       results.push({
         id: b.physical,
         name: b.name,
@@ -538,40 +539,6 @@ export class StorageService {
     }
     await this.backfillOwners(backfill, project.id);
     return out;
-  }
-
-  /**
-   * Delete MinIO buckets for this project that are not in the remote source list.
-   * Fixes ghost buckets like `2-docs` when physical name is `bf-{slug}-2-docs` (same
-   * project prefix as `docs`) — listing logic cannot tell them apart without this cleanup.
-   */
-  async pruneProjectStorageBuckets(
-    projectId: string,
-    keepLogicalNames: Set<string>,
-  ): Promise<void> {
-    const project = await this.prisma.project.findFirst({
-      where: { id: projectId, status: 'ACTIVE' },
-    });
-    if (!project) return;
-
-    const keep = new Set([...keepLogicalNames].map((s) => s.trim().toLowerCase()).filter(Boolean));
-    if (keep.size === 0) return;
-
-    for (const b of await this.ownedPhysicalBuckets(project)) {
-      const logical = b.name.trim().toLowerCase();
-      if (!logical || keep.has(logical)) continue;
-
-      try {
-        await this.deleteBucket(projectId, undefined, logical, { force: true });
-        this.logger.log(
-          `Pruned storage bucket "${logical}" (not in remote source list) for project ${projectId}`,
-        );
-      } catch (err: any) {
-        this.logger.warn(
-          `Failed to prune storage bucket "${logical}" for project ${projectId}: ${err.message}`,
-        );
-      }
-    }
   }
 
   async toggleBucketPublic(projectId: string, userId: string | undefined, bucketName: string, isPublic: boolean) {

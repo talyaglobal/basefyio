@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { localNameOf, quoteName, sourceNameOf } from './supabase-copy.util';
 
 /**
  * Anything that runs SQL: a pg Pool or a checked-out client. Kept structural so
@@ -8,7 +9,8 @@ export interface SqlRunner {
   query(text: string, values?: unknown[]): Promise<{ rows: any[]; rowCount?: number | null }>;
 }
 
-const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+/** Longest name Postgres keeps, in bytes. */
+const isName = (name: string): boolean => name.length > 0 && !name.includes('\0') && Buffer.byteLength(name) <= 63;
 
 /** PostgREST marks a key column in its schema description with this tag. */
 const PK_TAG_RE = /<pk\s*\/>/i;
@@ -111,7 +113,7 @@ export class SupabaseImportKeysService {
   /** Key columns per public table, from a database's own catalogue. */
   async keysFromSourceCatalog(source: SqlRunner): Promise<Map<string, string[]>> {
     const { rows } = await source.query(
-      `select c.relname as "table", array_agg(a.attname order by k.ord) as columns
+      `select c.relname as "table", array_agg(a.attname::text order by k.ord) as columns
          from pg_index i
          join pg_class c on c.oid = i.indrelid
          join pg_namespace n on n.oid = c.relnamespace
@@ -178,7 +180,7 @@ export class SupabaseImportKeysService {
 
     if (options.tables) {
       for (const table of options.tables) {
-        if (!IDENT_RE.test(table)) {
+        if (!isName(table)) {
           throw new BadRequestException(`Invalid table name: ${table}`);
         }
       }
@@ -194,7 +196,8 @@ export class SupabaseImportKeysService {
     };
 
     for (const table of targets) {
-      const columns = sourceKeys.get(table) ?? [];
+      const sourceTable = sourceNameOf(table, [...sourceKeys.keys()], [...missing]);
+      let columns = (sourceTable !== undefined && sourceKeys.get(sourceTable)) || [];
 
       if (!missing.has(table)) {
         await report({ table, columns, status: 'present' });
@@ -204,7 +207,7 @@ export class SupabaseImportKeysService {
         await report({ table, columns, status: 'pending', error: 'time budget exhausted; run again to continue' });
         continue;
       }
-      if (!IDENT_RE.test(table)) {
+      if (!isName(table)) {
         await report({ table, columns, status: 'failed', error: 'unsupported table name' });
         continue;
       }
@@ -212,13 +215,12 @@ export class SupabaseImportKeysService {
         await report({ table, columns, status: 'no_source_key' });
         continue;
       }
-      if (columns.some((c) => !IDENT_RE.test(c))) {
+      if (columns.some((c) => !isName(c))) {
         await report({ table, columns, status: 'failed', error: 'unsupported column name in the key' });
         continue;
       }
 
-      const ident = `"public"."${table}"`;
-      const quoted = columns.map((c) => `"${c}"`);
+      const ident = `"public".${quoteName(table)}`;
 
       try {
         const { rows: present } = await db.query(
@@ -227,6 +229,8 @@ export class SupabaseImportKeysService {
           [table],
         );
         const have = new Set(present.map((r: any) => String(r.column_name)));
+        columns = columns.map((c) => localNameOf(c, columns, [...have]) ?? c);
+        const quoted = columns.map(quoteName);
         const absent = columns.filter((c) => !have.has(c));
         if (absent.length) {
           await report({ table, columns, status: 'column_missing', error: `missing here: ${absent.join(', ')}` });

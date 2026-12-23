@@ -208,10 +208,10 @@ describe('SupabaseImportKeysService.repairPrimaryKeys', () => {
     expect(summary.examined).toBe(2);
   });
 
-  it('refuses a table filter that is not an identifier before touching the database', async () => {
+  it('refuses a table filter no table can have before touching the database', async () => {
     const db = fakeDb({ missing: ['items'] });
     await expect(
-      svc.repairPrimaryKeys(db, keys([['items', ['id']]]), { tables: ['drop; --'] }),
+      svc.repairPrimaryKeys(db, keys([['items', ['id']]]), { tables: ['x'.repeat(64)] }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(db.query).not.toHaveBeenCalled();
   });
