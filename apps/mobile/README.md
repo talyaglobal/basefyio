@@ -78,7 +78,7 @@ The same on both platforms, for UI tests that run on either. Do not rename one o
 
 | Identifier | Element |
 |---|---|
-| `tab.home`, `tab.inbox`, `tab.usage`, `tab.account` | The four tabs |
+| `tab.home`, `tab.inbox`, `tab.usage`, `tab.account` | The four tabs. On iOS SwiftUI drops them after a page was opened and closed; use the label then |
 | `home.status.card` | The status card |
 | `home.status.overall` | The overall line |
 | `home.status.updated` | "Updated …" |

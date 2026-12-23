@@ -164,10 +164,11 @@ final class ScreenTests: UITestCase {
         app.swipeUp()
         keepScreen("ios-project-largest2")
         goBack()
-        element("tab.inbox").tap()
+        // SwiftUI drops the identifiers of the tabs once a page was pushed and popped; the labels stay.
+        app.tabBars.buttons["Inbox"].tap()
         assertAppears(element("inbox.filter.all"), "the filter")
         keepScreen("ios-inbox-largest")
-        element("tab.account").tap()
+        app.tabBars.buttons["Account"].tap()
         keepScreen("ios-account-largest")
     }
 }
