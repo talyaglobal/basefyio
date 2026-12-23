@@ -5,7 +5,7 @@ import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { GithubMark } from "@/ui/glyph";
 import { TypedLogo } from "@/ui/typed-logo";
-import { isBeta, RELEASE_LABEL } from "@/lib/release-stage";
+import { isBeta } from "@/lib/release-stage";
 import { DesktopNav } from "./desktop-nav";
 import { HeaderFrame } from "./header-frame";
 import { MobileMenu } from "./mobile-menu";
@@ -68,7 +68,7 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
             trailing={
               isBeta() ? (
                 <Badge tone="brand" shape="pill" className="h-4 px-1.5 capitalize">
-                  {RELEASE_LABEL}
+                  {t("beta")}
                 </Badge>
               ) : undefined
             }

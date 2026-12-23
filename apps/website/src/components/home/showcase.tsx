@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { shotSourceLine } from "@/lib/shots";
+import { getShot } from "@/lib/shots";
 import { getAppPortalUrl } from "@/lib/site-url";
 import { Container } from "@/ui/container";
 import { Section } from "@/ui/section";
@@ -47,7 +47,7 @@ export function Showcase() {
                   <ProductShot name={id} alt={t(`views.${id}.alt`)} />
                 </Window>
                 <figcaption className="text-body-sm text-muted-foreground">
-                  {shotSourceLine(id)} {t("caption")}
+                  {t("captured", { version: getShot(id).version, date: getShot(id).capturedOn })} {t("caption")}
                 </figcaption>
               </figure>
             ),

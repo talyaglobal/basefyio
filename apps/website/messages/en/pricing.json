@@ -3,7 +3,7 @@
     "title": "Pricing",
     "description": "basefyio plans and limits, read live from the plans endpoint: what each limit counts, what happens when you reach one, usage rates and billing.",
     "productDescription": "Backend platform: its own SQL database per project, auth, storage, realtime and a REST API.",
-    "enterpriseOffer": "Starting price. Includes {limits}; higher limits are quoted.",
+    "enterpriseOffer": "Starting price. Includes {maxProjects, plural, one {# project} other {# projects}}, {databaseGb, number} GB database, {fileStorageGb, number} GB file storage, {egressGbPerMonth, number} GB bandwidth per month, {apiRequestsPerMonth, plural, one {# API request} other {# API requests}} per month; higher limits are quoted.",
     "enterprisePriceName": "Starting price per month"
   },
   "hero": {
@@ -157,7 +157,7 @@
     },
     "enterprise": {
       "question": "How is the Enterprise price set?",
-      "answer": "Enterprise starts at {price} per month{launch, select, active { (launch special price; the regular starting price is {regular} per month)} other {}}. That includes {limits}, and you can choose it right away. If your usage goes beyond these limits, the plan can be priced higher: you request an assessment, tell us what you run, and we quote the difference. Nothing is added to the bill automatically."
+      "answer": "Enterprise starts at {price} per month{launch, select, active { (launch special price; the regular starting price is {regular} per month)} other {}}. That includes {maxProjects, plural, one {# project} other {# projects}}, {databaseGb, number} GB database, {fileStorageGb, number} GB file storage, {egressGbPerMonth, number} GB bandwidth per month, {apiRequestsPerMonth, plural, one {# API request} other {# API requests}} per month, and you can choose it right away. If your usage goes beyond these limits, the plan can be priced higher: you request an assessment, tell us what you run, and we quote the difference. Nothing is added to the bill automatically."
     },
     "perProject": {
       "question": "Do the limits apply per project?",

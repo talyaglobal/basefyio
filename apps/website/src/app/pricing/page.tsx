@@ -20,7 +20,7 @@ import {
 } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getLaunchView } from "@/lib/launch-pricing";
-import { ENTERPRISE_LIMITS_PHRASE } from "@/lib/content/plan-facts";
+import { ENTERPRISE } from "@/lib/content/plan-facts";
 import { usd, type LaunchView } from "@/lib/launch-pricing-core";
 import {
   getPublicApiUrl,
@@ -45,6 +45,9 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t("description"),
   });
 }
+
+/** What the Enterprise starting price includes, as message values (the user limit is not one: there is none). */
+const { monthlyActiveUsers: _none, ...ENTERPRISE_LIMITS } = ENTERPRISE.limits;
 
 /** What each limit counts, as the platform measures it (fact sheet: plans.limits-scope, limits.*). */
 const WHAT_COUNTS = ["projects", "databaseSize", "fileStorage", "apiRequests", "bandwidth", "activeUsers", "members"] as const;
@@ -94,7 +97,7 @@ function pricingFaqs(
       price: usd(launch.enterpriseFromUsd),
       launch: launch.active ? "active" : "over",
       regular: usd(launch.enterpriseRegularFromUsd),
-      limits: ENTERPRISE_LIMITS_PHRASE,
+      ...ENTERPRISE_LIMITS,
     }),
   });
   faqs.push(
@@ -138,7 +141,7 @@ function productSchema(t: Translator<"pricing.meta">, base: string, reading: Pla
       {
         "@type": "Offer",
         name: "Enterprise",
-        description: t("enterpriseOffer", { limits: ENTERPRISE_LIMITS_PHRASE }),
+        description: t("enterpriseOffer", ENTERPRISE_LIMITS),
         price: launch.enterpriseFromUsd.toFixed(2),
         priceCurrency: "USD",
         url: `${base}/enterprise`,
