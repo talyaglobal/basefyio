@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { errorText } from '@/lib/i18n/error-text';
+import { validatePlatformPassword } from '@/lib/password-policy';
 import { PlanOption } from '@/components/plan-option';
 import type { DisplayPlan } from '@/lib/plan-display';
 import type { LaunchPricing } from '@/lib/types';
@@ -78,12 +79,7 @@ function SignupForm() {
   const [marketingConsent, setMarketingConsent] = useState(false);
   // Re-evaluated on every render, so editing a field back to invalid disables Sign up again.
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim());
-  const passwordValid =
-    form.password.length >= 8 &&
-    /[a-z]/.test(form.password) &&
-    /[A-Z]/.test(form.password) &&
-    /[0-9]/.test(form.password) &&
-    /[^A-Za-z0-9]/.test(form.password);
+  const passwordValid = validatePlatformPassword(form.password) === null;
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState<string | null>(null);
   const [providers, setProviders] = useState<string[]>(['github']);
@@ -457,6 +453,7 @@ function SignupForm() {
                     autoComplete="given-name"
                     value={form.firstName}
                     onChange={(e) => update('firstName', e.target.value)}
+                    maxLength={100}
                     placeholder={t('firstNamePlaceholder')}
                   />
                 </div>
@@ -468,6 +465,7 @@ function SignupForm() {
                     autoComplete="family-name"
                     value={form.lastName}
                     onChange={(e) => update('lastName', e.target.value)}
+                    maxLength={100}
                     placeholder={t('lastNamePlaceholder')}
                   />
                 </div>

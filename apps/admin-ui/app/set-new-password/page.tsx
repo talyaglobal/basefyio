@@ -12,21 +12,12 @@ import { isAuthenticated } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
+import { validatePlatformPassword } from '@/lib/password-policy';
 import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
 import { signOutThisTab } from '@/lib/sign-out';
 
 /** The messages of `auth.setNewPassword.rules`, in the order they are shown. */
 const RULES = ['length', 'uppercase', 'lowercase', 'number', 'punctuation'] as const;
-
-function isPasswordPolicyValid(password: string): boolean {
-  return (
-    password.length >= 8 &&
-    /[A-Z]/.test(password) &&
-    /[a-z]/.test(password) &&
-    /[0-9]/.test(password) &&
-    /[!-/:-@[-`{-~]/.test(password)
-  );
-}
 
 export default function SetNewPasswordPage() {
   const t = useTranslations('auth.setNewPassword');
@@ -59,7 +50,7 @@ export default function SetNewPasswordPage() {
       .finally(() => setChecking(false));
   }, [router]);
 
-  const policyValid = useMemo(() => isPasswordPolicyValid(newPassword), [newPassword]);
+  const policyValid = useMemo(() => validatePlatformPassword(newPassword) === null, [newPassword]);
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
   const canSubmit = policyValid && passwordsMatch && !saving;
 
