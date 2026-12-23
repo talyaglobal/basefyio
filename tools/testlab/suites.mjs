@@ -32,6 +32,7 @@ export const SUITES = [
   { id: 'api-projects', title: 'API: projects, REST, backups', kind: 'api', ...jest(PROJECTS) },
   { id: 'api-rest', title: 'API: every other module', kind: 'api', ...jest([], ['--testPathIgnorePatterns', '/node_modules/', '/dist/', ...NAMED]) },
   { id: 'db-functions', title: 'Real PostgreSQL: Functions triggers, schedules, history', kind: 'functions', needsDb: true, ...jest(['src/modules/edge-functions/.*pg\\.spec'], ['--runInBand']), weight: 1 },
+  { id: 'db-secrets', title: 'Real PostgreSQL: secrets at rest', kind: 'security', needsDb: true, ...jest(['src/prisma/.*pg\\.spec'], ['--runInBand']), weight: 1 },
   { id: 'db-realtime', title: 'Real PostgreSQL: realtime log stream', kind: 'api', needsDb: true, ...jest(['src/modules/realtime-data/.*pg\\.spec'], ['--runInBand']), weight: 1 },
   { id: 'db-migrations', title: 'Real databases: source migrations', kind: 'api', needsDb: true, ...jest(['src/modules/(source-migration|blueprint)/.*\\.(pg|mongo)\\.spec', 'supabase-import.row-limits'], ['--runInBand']), weight: 1 },
   { id: 'db-vectors', title: 'Real MongoDB: vectors and document backups', kind: 'api', needsDb: true, linuxOnly: true, ...jest(['src/modules/(data-engine|docstore-backup)/.*mongo\\.spec'], ['--runInBand']), weight: 1 },

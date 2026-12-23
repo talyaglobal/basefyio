@@ -141,13 +141,40 @@ describe('PrismaService credential middleware', () => {
     expect(row).toEqual({ dbPassword: 'pw', githubToken: 'gh', vercelToken: 'vc_plain' });
   });
 
-  it('writes integration tokens in the form a previous version reads', async () => {
+  it.each([
+    ['Team', 'githubOAuthToken'],
+    ['Project', 'vercelToken'],
+    ['ProjectAuthConfig', 'smtpPass'],
+  ])('stores %s.%s encrypted on every kind of write and reads it back', async (model, field) => {
     const mw = middleware();
-    const data = { githubOAuthToken: 'gh', vercelOAuthToken: 'vc' };
-    await mw({ model: 'Team', action: 'update', args: { data } }, async () => null);
-    expect(data).toEqual({ githubOAuthToken: 'gh', vercelOAuthToken: 'vc' });
-    const project = { githubToken: 'gh', vercelToken: 'vc' };
-    await mw({ model: 'Project', action: 'update', args: { data: project } }, async () => null);
-    expect(project).toEqual({ githubToken: 'gh', vercelToken: 'vc' });
+    for (const value of ['secret', 'enc:v1:typed-by-a-customer']) {
+      const row = { [field]: value, name: 'x' };
+      const writes: any[] = [];
+      const next = async (p: any) => {
+        for (const part of [p.args.data, p.args.create, p.args.update].flat()) if (part) writes.push(part);
+        return null;
+      };
+      await mw({ model, action: 'update', args: { data: row } }, next);
+      await mw({ model, action: 'createMany', args: { data: [row] } }, next);
+      await mw({ model, action: 'upsert', args: { create: row, update: row } }, next);
+      expect(writes).toHaveLength(4);
+      expect(row).toEqual({ [field]: value, name: 'x' }); // the caller's object is untouched
+      for (const w of writes) {
+        expect(w[field]).not.toBe(value);
+        expect(w.name).toBe('x');
+        const back: any = await mw({ model, action: 'findFirst', args: {} }, async () => ({ ...w }));
+        expect(back[field]).toBe(value);
+      }
+    }
+  });
+
+  it('leaves empty, null and absent secrets alone', async () => {
+    const mw = middleware();
+    let seen: any;
+    await mw({ model: 'ProjectAuthConfig', action: 'update', args: { data: { smtpPass: '', googleClientSecret: null, smtpHost: 'h' } } }, async (p) => {
+      seen = p.args.data;
+      return null;
+    });
+    expect(seen).toEqual({ smtpPass: '', googleClientSecret: null, smtpHost: 'h' });
   });
 });

@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import {
   decryptField,
   encryptField,
+  encryptRequired,
   isEncrypted,
   isEncryptionEnabled,
 } from '../common/crypto/field-crypto';
@@ -61,6 +62,8 @@ export class PrismaService
           if (a.create) encryptExtraRolePassword(a.create);
           if (a.update) encryptExtraRolePassword(a.update);
         }
+        const typed = params.model ? CUSTOMER_SECRET_FIELDS[params.model] : undefined;
+        if (typed) params = { ...params, args: withEncrypted(a, typed) };
       }
       const result = await next(params);
       if (params.model === 'Project') {
@@ -103,12 +106,11 @@ export class PrismaService
 const PROJECT_CREDENTIAL_FIELDS = ['dbPassword', 'dbReadonlyPassword'] as const;
 const EXTRA_ROLE_FIELDS = ['password'] as const;
 /**
- * Integration tokens are read in either form; the write side follows in a later release, once every running and
- * rollback version reads both. The Buildfyio tokens are handled by their own service.
+ * Integration tokens are stored encrypted; rows written before that are read as they are. The Buildfyio tokens are handled by their own service.
  */
 const PROJECT_TOKEN_FIELDS = ['githubToken', 'vercelToken'] as const;
 const TEAM_TOKEN_FIELDS = ['githubOAuthToken', 'vercelOAuthToken'] as const;
-/** Mail and sign-in provider secrets of a project, read in either form like the tokens above. captchaSecretKey has its own service. */
+/** Mail and sign-in provider secrets of a project, stored like the tokens above. captchaSecretKey has its own service. */
 export const AUTH_CONFIG_SECRET_FIELDS = [
   'smtpPass',
   'resendApiKey',
@@ -142,6 +144,32 @@ function encryptExtraRolePassword(obj: any) {
       obj[field] = encryptField(obj[field]);
     }
   }
+}
+
+/** Secrets a customer gives us. Every version since v5.17.2 reads these encrypted or not. */
+const CUSTOMER_SECRET_FIELDS: Partial<Record<string, readonly string[]>> = {
+  Project: PROJECT_TOKEN_FIELDS,
+  Team: TEAM_TOKEN_FIELDS,
+  ProjectAuthConfig: AUTH_CONFIG_SECRET_FIELDS,
+};
+
+/**
+ * The write arguments with the given fields encrypted. A copy, never the caller's object: these values are encrypted
+ * even when they look like ciphertext, so running the same object through twice would encrypt it twice.
+ */
+function withEncrypted(args: any, fields: readonly string[]) {
+  const one = (row: any) => {
+    if (!row || !fields.some((f) => typeof row[f] === 'string' && row[f])) return row;
+    const copy = { ...row };
+    for (const f of fields) if (typeof copy[f] === 'string' && copy[f]) copy[f] = encryptRequired(copy[f]);
+    return copy;
+  };
+  const out = { ...args };
+  // `data` is a list for createMany; `create` and `update` are the two halves of an upsert.
+  for (const part of ['data', 'create', 'update']) {
+    if (out[part]) out[part] = Array.isArray(out[part]) ? out[part].map(one) : one(out[part]);
+  }
+  return out;
 }
 
 /**

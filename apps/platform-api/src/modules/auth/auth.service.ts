@@ -57,6 +57,7 @@ import { sessionIdOf } from '../../common/auth/session-revocation';
 
 /** Marks a stored password reset token that is a digest, not the token itself. */
 const RESET_DIGEST_PREFIX = 'sha256:';
+const resetTokenDigest = (token: string) => RESET_DIGEST_PREFIX + createHash('sha256').update(token, 'utf8').digest('hex');
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
 
@@ -2301,7 +2302,8 @@ return 0
     const expiresAt = new Date(Date.now() + AuthService.PASSWORD_RESET_TTL_MS);
 
     await this.prisma.passwordResetToken.create({
-      data: { email: emailNorm, token, expiresAt },
+      // The digest only: whoever reads the table cannot use the link.
+      data: { email: emailNorm, token: resetTokenDigest(token), expiresAt },
     });
 
     const expiresInMinutes = Math.round(AuthService.PASSWORD_RESET_TTL_MS / 60_000);
@@ -2335,14 +2337,13 @@ return 0
   }
 
   /**
-   * A reset link's row, stored as the token or as its digest (`sha256:<hex>`; the write side follows in a later
-   * release). The stored digest itself is never accepted as a token.
+   * A reset link's row, stored as its digest (`sha256:<hex>`), or as the token itself when an older
+   * version wrote it. The stored digest itself is never accepted as a token.
    */
   private async findResetToken(token: string) {
     if (!token || token.startsWith(RESET_DIGEST_PREFIX)) return null;
-    const digest = RESET_DIGEST_PREFIX + createHash('sha256').update(token, 'utf8').digest('hex');
     return (
-      (await this.prisma.passwordResetToken.findUnique({ where: { token: digest } })) ??
+      (await this.prisma.passwordResetToken.findUnique({ where: { token: resetTokenDigest(token) } })) ??
       (await this.prisma.passwordResetToken.findUnique({ where: { token } }))
     );
   }
