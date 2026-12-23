@@ -15,13 +15,13 @@ extension Theme {
     }
 
     #if canImport(UIKit)
-    /// Gives the large titles of the system navigation bar the heading font. Its background stays the system's.
+    /// Gives the large titles of the system navigation bar the heading font and the ink of the other headings. Its background stays the system's.
     @MainActor
     public static func styleNavigationTitles() {
         registerFonts
         guard let font = UIFont(name: FontName.display, size: 32) else { return }
         UINavigationBar.appearance().largeTitleTextAttributes = [
-            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font),
+            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font), .foregroundColor: UIColor(textPrimary),
         ]
     }
     #endif

@@ -46,7 +46,9 @@ extension ProjectState {
 /// The state of a project as an icon in a tinted tile.
 struct StateTile: View {
     let state: ProjectState
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 38
+    @ScaledMetric(relativeTo: .body) private var scaledSize: CGFloat = 38
+    /// At the largest text sizes the width belongs to the text.
+    private var size: CGFloat { min(scaledSize, 56) }
 
     var body: some View {
         Image(systemName: state.symbol)

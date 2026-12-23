@@ -126,7 +126,7 @@ public struct SetupCard: View {
 
     public var body: some View {
         Card {
-            HStack(alignment: .firstTextBaseline) {
+            TextRow {
                 SectionTitle(Strings.projectSetupTitle).frame(maxWidth: .infinity, alignment: .leading)
                 Text(setup.progress).font(.subheadline).foregroundStyle(Theme.textSecondary)
             }
@@ -151,14 +151,16 @@ public struct SetupCard: View {
                     Image(systemName: step.state.symbol)
                         .foregroundStyle(step.state.iconColor)
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: step.title).fontWeight(.semibold).foregroundStyle(Theme.textPrimary)
-                        if let about = step.about {
-                            Text(about).font(.footnote).foregroundStyle(Theme.textSecondary)
+                    TextRow(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: step.title).fontWeight(.semibold).foregroundStyle(Theme.textPrimary)
+                            if let about = step.about {
+                                Text(about).font(.footnote).foregroundStyle(Theme.textSecondary)
+                            }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(step.state.title).font(.footnote.weight(.medium)).foregroundStyle(Theme.textSecondary)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(step.state.title).font(.footnote.weight(.medium)).foregroundStyle(Theme.textSecondary)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("project.setup.\(step.id)")
@@ -333,13 +335,16 @@ public struct BranchesCard: View {
                     Button { open(branch.id) } label: {
                         HStack(spacing: 12) {
                             StateTile(state: branch.state)
-                            Text(verbatim: branch.branchName ?? branch.name)
-                                .font(Theme.mono(15, relativeTo: .body))
-                                .foregroundStyle(Theme.textPrimary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Text(verbatim: branch.state.title)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(branch.state.color)
+                            TextRow(alignment: .center, spacing: 12) {
+                                Text(verbatim: branch.branchName ?? branch.name)
+                                    .font(Theme.mono(15, relativeTo: .body))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                Text(verbatim: branch.state.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(branch.state.color)
+                            }
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 10)

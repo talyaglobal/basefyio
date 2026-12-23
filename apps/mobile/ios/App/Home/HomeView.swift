@@ -85,7 +85,19 @@ struct HomeView: View {
 extension View {
     /// Continues the header of a screen under the navigation bar.
     func headerBar(_ color: Color, isDark: Bool) -> some View {
-        toolbarBackground(color, for: .navigationBar)
+        modifier(HeaderBar(color: color, isDark: isDark))
+    }
+}
+
+private struct HeaderBar: ViewModifier {
+    let color: Color
+    let isDark: Bool
+    @Environment(\.self) private var environment
+
+    func body(content: Content) -> some View {
+        content
+            // Resolved here: a dark bar would take the dark value of the colour, also above a light stage.
+            .toolbarBackground(Color(color.resolve(in: environment)), for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbarColorScheme(isDark ? .dark : nil, for: .navigationBar)
     }

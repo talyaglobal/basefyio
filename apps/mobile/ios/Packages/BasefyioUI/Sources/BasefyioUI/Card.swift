@@ -26,6 +26,20 @@ extension View {
     }
 }
 
+/// Parts in a row, or below each other at the accessibility text sizes, where a row would break words.
+struct TextRow<Content: View>: View {
+    var alignment: VerticalAlignment = .firstTextBaseline
+    var spacing: CGFloat = 8
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        layout { content }
+    }
+}
+
 /// The heading of a card or of a group of cards.
 public struct SectionTitle: View {
     private let title: LocalizedStringResource
@@ -53,7 +67,7 @@ public struct StaleNotice: View {
     }
 
     public var body: some View {
-        HStack(spacing: 12) {
+        TextRow(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 StatusLabel(Strings.commonRefreshFailed, tone: .warning)
                     .font(.subheadline.weight(.semibold))

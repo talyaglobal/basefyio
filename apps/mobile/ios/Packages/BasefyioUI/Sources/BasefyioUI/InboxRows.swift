@@ -31,7 +31,9 @@ private extension Notice.Severity {
 public struct NoticeRow: View {
     private let notice: Notice
     private let now: Date
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 38
+    @ScaledMetric(relativeTo: .body) private var scaledSize: CGFloat = 38
+    /// At the largest text sizes the width belongs to the text.
+    private var size: CGFloat { min(scaledSize, 56) }
 
     public init(notice: Notice, now: Date) {
         self.notice = notice
@@ -47,7 +49,7 @@ public struct NoticeRow: View {
                 .background(notice.severity.container, in: RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                TextRow {
                     if notice.severity != .info {
                         Text(notice.severity.title)
                             .font(.footnote.weight(.semibold))
@@ -118,7 +120,7 @@ public struct NoticeGroupHeader: View {
     public init(group: Inbox.Group) { self.group = group }
 
     public var body: some View {
-        HStack(alignment: .firstTextBaseline) {
+        TextRow {
             Group {
                 if group.projectID == nil { Text(Strings.inboxAccount) } else { Text(verbatim: group.projectName ?? group.id) }
             }

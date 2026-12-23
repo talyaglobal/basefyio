@@ -10,7 +10,7 @@ public struct UsageCard: View {
 
     public var body: some View {
         Card {
-            HStack(alignment: .firstTextBaseline) {
+            TextRow {
                 SectionTitle(Strings.homeUsageTitle).frame(maxWidth: .infinity, alignment: .leading)
                 if let plan = usage.planName {
                     Text(Strings.homeUsagePlan(plan: plan))
@@ -77,10 +77,10 @@ private struct MeterRow: View {
     }
 
     private var name: some View {
-        Text(meter.metric.title).font(.subheadline).foregroundStyle(Theme.textPrimary).fixedSize()
+        Text(meter.metric.title).font(.subheadline).foregroundStyle(Theme.textPrimary)
     }
 
     private var value: some View {
-        Text(meter.text()).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.textSecondary).fixedSize()
+        Text(meter.text()).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.textSecondary)
     }
 }

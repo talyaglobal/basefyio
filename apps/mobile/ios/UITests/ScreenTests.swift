@@ -153,9 +153,17 @@ final class ScreenTests: UITestCase {
     func testLargestText() {
         launch(demo: "data", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL")
         assertAppears(element("home.projects.count"), "the number of projects")
+        // Something wider than the screen would push the content over both edges.
+        XCTAssertGreaterThanOrEqual(element("home.projects.count").frame.minX, 16)
         keepScreen("ios-home-largest")
         app.swipeUp()
         keepScreen("ios-home-largest2")
+        openProject("invoice-archive")
+        XCTAssertGreaterThanOrEqual(element("project.name").frame.minX, 16)
+        keepScreen("ios-project-largest")
+        app.swipeUp()
+        keepScreen("ios-project-largest2")
+        goBack()
         element("tab.inbox").tap()
         assertAppears(element("inbox.filter.all"), "the filter")
         keepScreen("ios-inbox-largest")
