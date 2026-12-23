@@ -10,6 +10,7 @@ import type {
   SubscriberRole,
 } from './realtime-data.types';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { projectDbPassword } from '../../common/pg/project-password';
 
 export type RlsFilterMode = 'all' | 'jwt' | 'off';
 
@@ -672,7 +673,7 @@ export class RealtimePolicyService implements OnModuleDestroy {
       ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
-      password: project.dbPassword,
+      password: projectDbPassword(this.prisma, projectId, project.dbPassword),
       database: project.dbName,
       // Small on purpose: a policy check is one indexed lookup, and a project
       // pays for these connections only while it has checked subscribers.

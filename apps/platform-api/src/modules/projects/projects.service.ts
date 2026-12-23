@@ -1924,10 +1924,18 @@ export class ProjectsService implements OnApplicationBootstrap {
         `ALTER USER "${sanitizedUser}" WITH PASSWORD '${password.replace(/'/g, "''")}'`,
       );
 
-      await this.prisma.project.update({
-        where: { id: project.id },
-        data: { dbPassword: password },
-      });
+      try {
+        await this.prisma.project.update({
+          where: { id: project.id },
+          data: { dbPassword: password },
+        });
+      } catch (err) {
+        // The role must keep the password the platform has stored, or nothing could connect to the project any more.
+        await client
+          .query(`ALTER USER "${sanitizedUser}" WITH PASSWORD '${project.dbPassword.replace(/'/g, "''")}'`)
+          .catch((e: any) => this.logger.error(`Database password of ${project.id} was changed but not stored, and could not be put back: ${e?.code ?? 'no code'}`));
+        throw err;
+      }
 
       await this.activity.append(project.id, {
         userId,

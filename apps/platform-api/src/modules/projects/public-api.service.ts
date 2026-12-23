@@ -35,6 +35,7 @@ import {
 import { postgrestTypeParsers } from './postgrest/value-format';
 import { OPENAPI_COLUMNS_SQL, OPENAPI_FUNCTIONS_SQL, OpenApiColumn, OpenApiFunction } from './postgrest/openapi';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { projectDbPassword } from '../../common/pg/project-password';
 
 /**
  * A bigint (int8) arrives as a number while it is a safe integer, as it already
@@ -1255,7 +1256,7 @@ export class PublicApiService {
       ssl: platformPgSsl(project.dbHost),
       port: project.dbPort,
       user: project.dbUser,
-      password: project.dbPassword,
+      password: projectDbPassword(this.prisma, projectId, project.dbPassword),
       database: project.dbName,
       statement_timeout: 15_000,
       types: (postgrestTypes ? postgrestTypeParsers : bigintAsNumber) as any,
