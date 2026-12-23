@@ -17,12 +17,21 @@ const FORMAT = {
 
 const code = (locale: string, english: string) => (locale === DEFAULT_LOCALE ? english : (getLocale(locale)?.intl ?? locale));
 
+/** Creating a formatter costs far more than using it, and a page uses a few kinds hundreds of times. They hold no state. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+function formatter(language: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = `${language} ${JSON.stringify(options)}`;
+  let made = formatters.get(key);
+  if (!made) formatters.set(key, (made = new Intl.DateTimeFormat(language, options)));
+  return made;
+}
+
 /** `iso` is an ISO day or date-time; anything else comes back as it is. */
 export function formatDate(iso: string, locale: string, style: keyof typeof FORMAT = "long"): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   const { english, options } = FORMAT[style];
-  return new Intl.DateTimeFormat(code(locale, english), { ...options, timeZone: "UTC" }).format(d);
+  return formatter(code(locale, english), { ...options, timeZone: "UTC" }).format(d);
 }
 
 /** The day in figures: "2026-12-14" in English, "14.12.2026" and the like elsewhere. */
@@ -30,7 +39,7 @@ export function formatDay(iso: string, locale: string): string {
   if (locale === DEFAULT_LOCALE) return iso.slice(0, 10);
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(code(locale, "en-US"), { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC" }).format(d);
+  return formatter(code(locale, "en-US"), { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC" }).format(d);
 }
 
 /** "14 Dec 2026, 09:05 UTC" */
