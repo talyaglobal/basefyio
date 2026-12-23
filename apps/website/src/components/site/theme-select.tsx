@@ -30,7 +30,7 @@ export function ThemeSelect({ text }: { text: ThemeSelectText }) {
         value={mounted ? (theme ?? "system") : "system"}
         disabled={!mounted}
         onChange={(e) => setTheme(e.target.value)}
-        className="w-28"
+        className="min-w-28"
       />
     </span>
   );

@@ -19,7 +19,7 @@ import { getShellStatus } from "./shell-data";
 import { ThemeSelect } from "./theme-select";
 
 const itemClass =
-  "inline-flex min-h-6 items-center text-body text-muted-foreground transition-colors duration-fast ease-site hover:text-foreground";
+  "inline-flex min-h-6 items-center text-start text-body text-muted-foreground transition-colors duration-fast ease-site hover:text-foreground";
 const metaLink = "rounded-[4px] transition-colors duration-fast ease-site hover:text-foreground";
 
 export interface SiteFooterProps {
