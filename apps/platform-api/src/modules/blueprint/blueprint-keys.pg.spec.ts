@@ -40,6 +40,12 @@ d('Sheet to App keys and links on PostgreSQL', () => {
         },
         findUnique: async ({ where }: any) => runs.get(where.id),
         update: async ({ where, data }: any) => Object.assign(runs.get(where.id), data),
+        updateMany: async ({ where, data }: any) => {
+          const run = runs.get(where.id);
+          if (run?.status !== where.status || run.appliedAt) return { count: 0 };
+          Object.assign(run, data);
+          return { count: 1 };
+        },
       },
     };
     const collections = collectionsOn(db.url);
