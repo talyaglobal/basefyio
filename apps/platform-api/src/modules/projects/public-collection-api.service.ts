@@ -409,7 +409,8 @@ export class PublicCollectionApiService {
       const offsetIdx = params.length + 2;
 
       const dataResult = await client.query(
-        `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ${orderBy ? `ORDER BY ${orderBy}` : ''} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+        // created_at and id break ties (and order an unsorted list), so no document is skipped between pages.
+        `SELECT ${selectExpr} FROM ${qualified} ${whereClause} ORDER BY ${orderBy ? `${orderBy}, ` : ''}created_at, id LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
         [...params, limit, offset],
       );
       const countResult = await client.query(

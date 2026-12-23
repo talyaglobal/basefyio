@@ -128,6 +128,15 @@ describe('PublicCollectionApiService reads under row-level security', () => {
     expect(client.query.mock.calls.some((c: any[]) => String(c[0]).includes('pg_policies'))).toBe(false);
   });
 
+  it.each([
+    [{}, 'ORDER BY created_at, id LIMIT'],
+    [{ sort: { created_at: -1 } }, 'ORDER BY "created_at" DESC NULLS LAST, created_at, id LIMIT'],
+  ])('pages in a fixed order with %j', async (options, order) => {
+    const { svc, client } = reader({ count: 1, rls: true, hasPolicy: true });
+    await svc.findDocuments('p1', 'orders', options as any, { role: 'anon' } as any);
+    expect(client.query.mock.calls.map((c: any[]) => String(c[0])).filter((q) => q.includes(order))).toHaveLength(1);
+  });
+
   it('a malformed document id is a 404 without touching the database', async () => {
     const { svc } = reader({ count: 0, rls: true, hasPolicy: true });
     await expect(svc.findDocumentById('p1', 'orders', 'not-a-uuid', { role: 'anon' } as any)).rejects.toBeInstanceOf(

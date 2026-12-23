@@ -40,6 +40,7 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
+import { parseIntQuery } from '../../common/utils/query-int';
 import { ProjectActivityService } from './project-activity.service';
 import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
@@ -444,7 +445,7 @@ export class ProjectsController {
     @CurrentUser() user: JwtPayload,
     @Query('limit') limitRaw?: string,
   ) {
-    const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
+    const limit = parseIntQuery('limit', limitRaw);
     return this.projectsService.listDeletionReasons(user.sub, limit);
   }
 
@@ -460,8 +461,8 @@ export class ProjectsController {
     @Query('from') fromRaw?: string,
     @Query('to') toRaw?: string,
   ) {
-    const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
-    const page = pageRaw ? parseInt(pageRaw, 10) : undefined;
+    const limit = parseIntQuery('limit', limitRaw);
+    const page = parseIntQuery('page', pageRaw);
     const date = (v?: string) => {
       if (!v) return undefined;
       const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00Z` : v);

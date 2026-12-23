@@ -21,6 +21,7 @@ import { RlsContext } from './public-api.service';
 import { ApiKeyGuard, ApiKeyPayload } from '../../common/guards/api-key.guard';
 import { DataApiGuard } from '../../common/guards/data-api.guard';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { parseIntQuery } from '../../common/utils/query-int';
 import { parseJsonQuery } from './collection.controller';
 
 // Exempt from the global IP rate limiter (high-volume anonymous data API);
@@ -49,8 +50,8 @@ export class PublicCollectionApiController {
     const filter = parseJsonQuery('filter', filterRaw);
     const sort = parseJsonQuery('sort', sortRaw);
     const project = parseJsonQuery('project', projectRaw);
-    const limit = limitRaw ? parseInt(limitRaw, 10) : undefined;
-    const offset = offsetRaw ? parseInt(offsetRaw, 10) : undefined;
+    const limit = parseIntQuery('limit', limitRaw);
+    const offset = parseIntQuery('offset', offsetRaw);
 
     return this.collectionApi.findDocuments(
       payload.projectId,
