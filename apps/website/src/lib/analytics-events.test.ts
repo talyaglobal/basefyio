@@ -20,6 +20,12 @@ test("docsPageSlug reads both the docs host and the apex path", () => {
   assert.equal(docsPageSlug("/"), "index");
 });
 
+test("docsPageSlug leaves out the language prefix, so a page counts once whatever language it is read in", () => {
+  assert.equal(docsPageSlug("/tr/api"), "api");
+  assert.equal(docsPageSlug("/tr/docs/api"), "api");
+  assert.equal(docsPageSlug("/tr"), "index");
+});
+
 test("trackEvent does nothing without the analytics scripts, and does not throw", () => {
   assert.doesNotThrow(() => trackEvent("docs_page_copy", { page: "api" }));
 });

@@ -8,6 +8,8 @@
  * Never put anything personal in `params`: no account, no address, no free text beyond
  * `safeQuery`. Names are lower case and at most 64 characters, values at most 255 (DataFast's limits).
  */
+import { splitLocalePrefix } from "./i18n/href.ts";
+
 type Params = Record<string, string | number>;
 
 declare global {
@@ -30,9 +32,9 @@ export function trackEvent(name: string, params: Params = {}): void {
   }
 }
 
-/** The docs page a visitor is on, as a short slug: "/api" and "/docs/api" are both "api"; the home is "index". */
+/** The docs page a visitor is on, as a short slug: "/api", "/docs/api" and "/tr/api" are all "api"; the home is "index". */
 export function docsPageSlug(pathname: string): string {
-  const slug = pathname.replace(/^\/docs(?=\/|$)/, "").replace(/^\/+|\/+$/g, "");
+  const slug = splitLocalePrefix(pathname).path.replace(/^\/docs(?=\/|$)/, "").replace(/^\/+|\/+$/g, "");
   return slug || "index";
 }
 
