@@ -83,6 +83,40 @@ describe('ProjectExportService cloud backups', () => {
     expect(storage.removePlatformObject).toHaveBeenCalledTimes(1);
     expect(storage.removePlatformObject).toHaveBeenCalledWith('bf-platform-auto-backups', old);
   });
+
+  it('retention never drops the last backup of a project that still exists', async () => {
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().replace(/[:.]/g, '-');
+    const names = [
+      `failing/1-auto-backup-a-${day(20)}.zip`,
+      `failing/2-auto-backup-a-${day(18)}.zip`,
+      `deleted/3-auto-backup-b-${day(18)}.zip`,
+      `healthy/4-auto-backup-c-${day(18)}.zip`,
+      `healthy/5-auto-backup-c-${day(1)}.zip`,
+    ];
+    const { svc, storage } = build('MEMBER');
+    (storage as any).ensurePlatformBucket = jest.fn(async () => undefined);
+    storage.listPlatformObjects.mockImplementation((async () =>
+      names.map((name) => ({ name, size: 1, lastModified: new Date() }))) as any);
+    const findMany = jest.fn(async () => [{ id: 'failing' }]);
+    (svc as any).prisma.project = { findMany };
+    await svc.cleanupOldAutoBackups();
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: { in: ['failing', 'deleted'] } }) }),
+    );
+    const removed = (storage.removePlatformObject.mock.calls as any[]).map((c) => c[1]);
+    expect(removed.sort()).toEqual([names[2], names[0], names[3]].sort());
+  });
+
+  it('retention removes nothing when it cannot tell which projects still exist', async () => {
+    const { svc, storage } = build('MEMBER');
+    (storage as any).ensurePlatformBucket = jest.fn(async () => undefined);
+    storage.listPlatformObjects.mockImplementation((async () => [
+      { name: 'p1/1-auto-backup-a-2026-01-01T03-00-00-000Z.zip', size: 1, lastModified: new Date() },
+    ]) as any);
+    (svc as any).prisma.project = { findMany: jest.fn().mockRejectedValue(new Error('db down')) };
+    await expect(svc.cleanupOldAutoBackups()).rejects.toThrow('db down');
+    expect(storage.removePlatformObject).not.toHaveBeenCalled();
+  });
 });
 
 describe('ProjectExportService restore (#412)', () => {

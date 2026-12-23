@@ -507,6 +507,9 @@ export class ProjectExportService {
    * sweep). Age is measured from when the backup was taken, read from its key:
    * a bucket copy resets lastModified, and measuring from it kept every copied
    * backup a week past its window (#289).
+   *
+   * The newest backup of a project that still has its database is never dropped, however old: when
+   * the nightly job keeps failing (or stopped with a paused project) it is the only copy there is.
    */
   @Cron('30 4 * * *')
   async cleanupOldAutoBackups() {
@@ -514,9 +517,26 @@ export class ProjectExportService {
     const objects = await this.storage.listPlatformObjects(AUTO_BACKUP_BUCKET);
     const cutoff = Date.now() - AUTO_BACKUP_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
+    const newest = new Map<string, { name: string; at: number }>();
+    for (const object of objects) {
+      const projectId = object.name.split('/')[0];
+      const at = backupTakenAt(object).getTime();
+      const seen = newest.get(projectId);
+      if (!seen || at > seen.at) newest.set(projectId, { name: object.name, at });
+    }
+    const onlyOldOnes = [...newest].filter(([, n]) => n.at < cutoff).map(([projectId]) => projectId);
+    const keep = new Set<string>();
+    if (onlyOldOnes.length > 0) {
+      const living = await this.prisma.project.findMany({
+        where: { id: { in: onlyOldOnes }, status: { in: ['ACTIVE', 'PAUSED', 'DEACTIVATED'] } },
+        select: { id: true },
+      });
+      for (const p of living) keep.add(newest.get(p.id)!.name);
+    }
+
     let removed = 0;
     for (const object of objects) {
-      if (backupTakenAt(object).getTime() < cutoff) {
+      if (backupTakenAt(object).getTime() < cutoff && !keep.has(object.name)) {
         try {
           await this.storage.removePlatformObject(AUTO_BACKUP_BUCKET, object.name);
           removed++;
