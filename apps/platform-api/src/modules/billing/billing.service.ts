@@ -392,17 +392,22 @@ export class BillingService implements OnModuleInit {
       }
     }
 
-    const subscription = await this.prisma.subscription.create({
-      data: {
-        teamId,
-        planId: freePlan.id,
-        status: 'ACTIVE',
-        stripeCustomerId,
-      },
+    // Another request of the team may have made the row meanwhile: it stays as it is (atomic upsert),
+    // and only a missing Stripe customer is filled in.
+    let subscription = await this.prisma.subscription.upsert({
+      where: { teamId },
+      update: {},
+      create: { teamId, planId: freePlan.id, status: 'ACTIVE', stripeCustomerId },
     });
+    if (stripeCustomerId && !subscription.stripeCustomerId) {
+      await this.prisma.subscription.updateMany({ where: { teamId, stripeCustomerId: null }, data: { stripeCustomerId } });
+      subscription = await this.prisma.subscription.findUniqueOrThrow({ where: { teamId } });
+    }
 
-    await this.prisma.teamUsage.create({
-      data: {
+    await this.prisma.teamUsage.upsert({
+      where: { teamId },
+      update: {},
+      create: {
         teamId,
         projectCount: 0,
         storageBytes: BigInt(0),
