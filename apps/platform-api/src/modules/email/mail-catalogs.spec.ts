@@ -1,4 +1,5 @@
 import { CUSTOMER_MAILS, ENGLISH_MAILS, NOW, pseudoMessages, render, type Scenario, type SentMail } from '../../../test/mail-scenarios';
+import { readdirSync } from 'fs';
 import * as catalog from './i18n/mail-catalog';
 
 /**
@@ -101,6 +102,21 @@ describe('the pseudo-locale', () => {
     } finally {
       process.env.NODE_ENV = env;
     }
+  });
+});
+
+describe('the translated languages', () => {
+  const translated = readdirSync(catalog.MESSAGES_DIR).filter((dir) => dir !== 'en' && !dir.startsWith('.'));
+  const each = translated.length ? it.each(translated) : it.skip.each(['(none)']);
+
+  // The real catalogs through the real send sites: a message that does not compile, or that asks for a
+  // value its mail does not give, would be sent in English without anyone noticing.
+  each('%s: every customer mail is written in it and nothing falls back to English', async (locale) => {
+    process.env.I18N_EMAIL_LOCALES = locale;
+    const mails = await all(CUSTOMER_MAILS, locale);
+    expect(mails).toHaveLength(58);
+    for (const m of mails) expect([m.name, m.html.includes(`lang="${locale}" dir="ltr"`)]).toEqual([m.name, true]);
+    expect(read.mock.calls.filter(([from, key]) => from === 'en' && !key.startsWith('feedback.update.'))).toEqual([]);
   });
 });
 

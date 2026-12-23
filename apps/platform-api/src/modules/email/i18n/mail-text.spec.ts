@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { setCatalogForTest } from './mail-catalog';
+import { catalogMessage, setCatalogForTest } from './mail-catalog';
 import { mailText, raw } from './mail-text';
 
 beforeAll(() => Logger.overrideLogger(false));
@@ -26,8 +26,13 @@ describe('mailText', () => {
     expect(read()).toBe('Invited by Ada');
   });
 
-  it('falls back to English when the language has no catalog at all', () => {
+  it('falls back to English when the language has no messages at all', () => {
+    setCatalogForTest('ja', {});
     expect(mailText('ja', 'team.invite')('invitedBy', { inviter: 'Ada' })).toBe('Invited by Ada');
+    setCatalogForTest('ja', null);
+    // A language without a folder reads as empty too.
+    expect(catalogMessage('zz', KEY)).toBeUndefined();
+    setCatalogForTest('zz', null);
   });
 
   it('never prints a key', () => {
