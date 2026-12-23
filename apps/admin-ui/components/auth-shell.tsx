@@ -4,6 +4,7 @@
 import { BookOpen, Database, History, KeyRound } from 'lucide-react';
 import { Logo } from '@/components/ui/logo';
 import { BetaBadge } from '@/components/beta-badge';
+import { LanguageSwitcher } from '@/components/language-switcher';
 import { cn } from '@/lib/utils';
 
 const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com';
@@ -33,6 +34,7 @@ export function AuthShell({
         <div className="flex items-center gap-2 text-foreground">
           <Logo height={22} title="basefyio" className="text-logo" />
           <BetaBadge />
+          <LanguageSwitcher className="ml-auto" />
         </div>
         <div className="flex flex-1 items-center justify-center py-10">
           <div className={cn('w-full space-y-6', wide ? 'max-w-lg' : 'max-w-sm')}>

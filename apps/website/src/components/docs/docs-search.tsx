@@ -4,10 +4,13 @@ import { Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import { Fragment, useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useSiteLocale } from "@/components/i18n/locale-provider";
+import { localizeHref } from "@/lib/i18n/href";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { Input } from "@/ui/input";
 import { Kbd } from "@/ui/kbd";
+import { LocaleAnchor } from "@/ui/locale-link";
 import { TextButton } from "@/ui/text-button";
 import { trackDocsEvent, safeQuery } from "@/lib/analytics-events";
 import { queryTerms, searchDocs, type Hit, type SearchRecord } from "@/lib/docs-search-engine";
@@ -49,6 +52,7 @@ function Marked({ text, query }: { text: string; query: string }) {
  */
 export function DocsSearch({ className }: { className?: string }) {
   const router = useRouter();
+  const { locale } = useSiteLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [records, setRecords] = useState<SearchRecord[] | null>(null);
@@ -116,6 +120,7 @@ export function DocsSearch({ className }: { className?: string }) {
 
   useEffect(() => setActive(0), [query]);
 
+  /** The English address; the reader's prefix is added by LocaleAnchor and in go(). */
   function hrefOf(hit: Hit): string {
     return docsPath(hit.record.href) + (hit.record.anchor ? `#${hit.record.anchor}` : "");
   }
@@ -124,7 +129,7 @@ export function DocsSearch({ className }: { className?: string }) {
     trackDocsEvent("docs_search_click", { position, query_length: query.trim().length });
     setOpen(false);
     setQuery("");
-    router.push(hrefOf(hit));
+    router.push(localizeHref(hrefOf(hit), locale));
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -220,7 +225,7 @@ export function DocsSearch({ className }: { className?: string }) {
                       className={cx("rounded-[6px]", i === active ? "bg-selected" : "")}
                     >
                       {/* A real link: it opens in a new tab with Ctrl/Cmd-click and its address can be copied. A plain click stays in the page. */}
-                      <a
+                      <LocaleAnchor
                         href={hrefOf(hit)}
                         tabIndex={-1}
                         className="block rounded-[6px] px-3 py-2"
@@ -245,7 +250,7 @@ export function DocsSearch({ className }: { className?: string }) {
                             <Marked text={hit.snippet} query={marked} />
                           </p>
                         ) : null}
-                      </a>
+                      </LocaleAnchor>
                     </li>
                   ))}
                 </ul>

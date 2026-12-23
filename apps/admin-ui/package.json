@@ -1,6 +1,6 @@
 {
   "name": "@basefyio/admin-ui",
-  "version": "5.18.17",
+  "version": "5.19.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -21,10 +21,12 @@
     "prebuild": "npm run check:english-ui && npm run check:tours && npm run check:a11y && npm run check:contrast-classes",
     "build": "next build",
     "start": "next start",
+    "i18n:pseudo": "node ../../scripts/i18n/pseudo.mjs --app admin-ui",
     "test": "vitest run",
     "lint": "next lint"
   },
   "dependencies": {
+    "@basefyio/i18n": "file:../../packages/i18n",
     "@basefyio/ui": "file:../../packages/ui",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -49,6 +51,7 @@
     "jspdf": "4.2.1",
     "lucide-react": "^0.400.0",
     "next": "^16.5.1",
+    "next-intl": "^4.17.4",
     "next-themes": "0.4.6",
     "pptxgenjs": "4.0.1",
     "react": "^19.2.4",

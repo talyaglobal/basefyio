@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { CompanyBlock } from "@/components/page/company-block";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { Container } from "@/ui/container";
@@ -15,10 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/terms", title: TITLE, description: DESCRIPTION });
 }
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const body = await bodyLanguage("/terms");
   return (
     <SiteShell>
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
         <Measure>

@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { padVersion } from "@/lib/version-format";
-import NextLink from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import type { ChangelogReading } from "@/lib/platform-data";
 import { Container } from "@/ui/container";
 import { cx } from "@/ui/cx";
@@ -45,7 +45,7 @@ export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReadi
                         />
                       </svg>
                     </span>
-                    <NextLink
+                    <LocaleLink
                       href={`${changelogUrl}/${r.slug}`}
                       className="group -mx-3 flex flex-col gap-1 rounded-[10px] px-3 py-3.5 transition-colors duration-fast ease-site hover:bg-subtle sm:flex-row sm:items-baseline sm:gap-5"
                     >
@@ -58,7 +58,7 @@ export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReadi
                       <span className="min-w-0 text-prose text-foreground group-hover:underline group-hover:decoration-1 group-hover:underline-offset-[3px]">
                         {r.title}
                       </span>
-                    </NextLink>
+                    </LocaleLink>
                   </li>
                 ))}
               </ol>

@@ -1,0 +1,8 @@
+{
+  "language": {
+    "label": "Language",
+    "current": "Language: {name}",
+    "settingDescription": "The language of the interface. It is saved to your account, so it follows you to every device.",
+    "saveFailed": "The language changed in this browser, but it could not be saved to your account. Choose it again to retry."
+  }
+}

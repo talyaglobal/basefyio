@@ -1,15 +1,15 @@
 "use client";
 
-import NextLink from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { LocaleLink } from "@/ui/locale-link";
+import { useSitePathname } from "@/components/i18n/locale-provider";
 import { cx } from "@/ui/cx";
 import { docsPath, normalizeDocsPathname } from "@/lib/public-hosts";
 import { DOCS_PAGES, DOCS_TABS, type DocsTab } from "@/lib/docs/tree";
 
 /** The tab the current page belongs to (Guides for anything unknown). */
 export function useDocsLocation(): { href: string; tab: DocsTab } {
-  const href = normalizeDocsPathname(usePathname() || "/docs");
+  const href = normalizeDocsPathname(useSitePathname());
   const page = DOCS_PAGES.find((p) => p.href === href);
   const tab = DOCS_TABS.find((t) => t.id === page?.tab) ?? DOCS_TABS[0];
   return { href, tab };
@@ -43,7 +43,7 @@ function TabTree({ tab, current }: { tab: DocsTab; current: string }) {
               const active = page.href === current;
               return (
                 <li key={page.href}>
-                  <NextLink
+                  <LocaleLink
                     href={docsPath(page.href)}
                     aria-current={active ? "page" : undefined}
                     className={cx(
@@ -53,7 +53,7 @@ function TabTree({ tab, current }: { tab: DocsTab; current: string }) {
                     )}
                   >
                     {page.nav}
-                  </NextLink>
+                  </LocaleLink>
                 </li>
               );
             })}

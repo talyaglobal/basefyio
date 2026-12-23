@@ -1,9 +1,11 @@
+import { LocaleAnchor } from "@/ui/locale-link";
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { CookieSettingsButton } from "@/components/cookie-settings-button";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { RegionalPrivacy } from "@/components/regional-privacy";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { Container } from "@/ui/container";
 import { linkClass } from "@/ui/link";
 import { Prose } from "@/ui/prose";
@@ -19,10 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/privacy", title: TITLE, description: DESCRIPTION });
 }
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const body = await bodyLanguage("/privacy");
   return (
     <SiteShell>
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <PageHeader title={TITLE} meta={`Last updated: ${UPDATED}`} />
 
         <Measure>
@@ -76,7 +79,7 @@ export default function PrivacyPage() {
           </ul>
           <p>
             The current list, with the purpose and the data of each, is on the{" "}
-            <a href="/subprocessors">sub-processors page</a>.
+            <LocaleAnchor href="/subprocessors">sub-processors page</LocaleAnchor>.
           </p>
 
           <h2>Analytics and AI providers</h2>

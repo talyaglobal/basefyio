@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 export function projectInviteUserTemplate(data: {
   email: string;
@@ -12,14 +13,14 @@ export function projectInviteUserTemplate(data: {
         </div>
         <h1 class="greeting">You've been invited!</h1>
         <p class="text">
-          You've been invited to join <strong>${data.projectName}</strong>.
+          You've been invited to join <strong>${escapeHtml(data.projectName)}</strong>.
           Click the button below to create your account and get started.
         </p>
 
         <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 24px auto;">
           <tr>
             <td align="center" bgcolor="#2563eb" style="border-radius: 10px;">
-              <a href="${data.inviteUrl}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">Accept Invitation</a>
+              <a href="${escapeHtml(data.inviteUrl)}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">Accept Invitation</a>
             </td>
           </tr>
         </table>

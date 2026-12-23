@@ -1,3 +1,4 @@
+import { LocaleAnchor } from "@/ui/locale-link";
 import type { ReactNode } from "react";
 import { Prose } from "@/ui/prose";
 import { ProseTable } from "@/ui/prose-table";
@@ -130,7 +131,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
     else if (m[4]) {
       const href = safeHref(m[5]);
       if (!href) out.push(m[4]);
-      else if (href.startsWith("/") || href.startsWith("#")) out.push(<a key={key} href={href}>{inline(m[4], key)}</a>);
+      else if (href.startsWith("/") || href.startsWith("#")) out.push(<LocaleAnchor key={key} href={href}>{inline(m[4], key)}</LocaleAnchor>);
       else
         out.push(
           <a key={key} href={href} target="_blank" rel="noopener noreferrer nofollow ugc">

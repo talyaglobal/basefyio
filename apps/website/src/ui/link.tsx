@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { LocaleAnchor, LocaleLink } from "./locale-link";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { isExternalHref } from "@/lib/external-link";
 import { cx } from "./cx";
@@ -37,14 +37,14 @@ export function Link({ href, newTab: newTabProp,  variant = "prose", className, 
   const tabProps = newTab ? { target: "_blank", rel: cx(rel, "noopener noreferrer") } : { target, rel };
   if (isInternal(href) && !newTab) {
     return (
-      <NextLink href={href} className={cls} {...tabProps} {...rest}>
+      <LocaleLink href={href} className={cls} {...tabProps} {...rest}>
         {children}
-      </NextLink>
+      </LocaleLink>
     );
   }
   return (
-    <a href={href} className={cls} {...tabProps} {...rest}>
+    <LocaleAnchor href={href} className={cls} {...tabProps} {...rest}>
       {children}
-    </a>
+    </LocaleAnchor>
   );
 }

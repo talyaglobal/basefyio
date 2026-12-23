@@ -12,7 +12,12 @@ import { NotificationsProvider } from '@/lib/notifications-context';
 import { GlobalErrorCatcher } from '@/components/global-error-catcher';
 import { VersionSkewGuard } from '@/components/version-skew-guard';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog';
+import { I18nProvider } from '@/components/i18n-provider';
+import { getLocale } from '@basefyio/i18n';
+import { zoneHintScript } from '@basefyio/i18n/zone-hint';
 import { NONCE_HEADER } from '@/lib/csp';
+import { loadMessages } from '@/lib/i18n/messages';
+import { getRequestLocale, zoneHintLocales } from '@/lib/i18n/request-locale';
 import './globals.css';
 
 // The three families of the design system, from packages/ui: no network at build time and no
@@ -91,27 +96,45 @@ export default async function RootLayout({
   // Content-Security-Policy nonce on its scripts (lib/csp.ts). Do not remove it, and do not add a
   // `force-static` page: its scripts would be blocked.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
+  const { locale, source, enabled } = await getRequestLocale();
+  // Only when nothing told us the language: the script looks at the browser's time zone, stores the
+  // answer in a session cookie and reloads once (packages/i18n/README.md). '' while only English is on.
+  const zoneScript = source === 'default' ? zoneHintScript({ enabled: zoneHintLocales(process.env) }) : '';
   return (
     // .bf-scope on <html>: the base styles of packages/ui (fonts, mono, selection, focus, reduced
     // motion) apply to every page; next-themes adds .dark to the same element.
-    <html lang="en" suppressHydrationWarning className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}>
+    <html
+      lang={locale}
+      dir={getLocale(locale)?.dir ?? 'ltr'}
+      data-locale-source={source}
+      suppressHydrationWarning
+      className={`bf-scope ${Inter.variable} ${Manrope.variable} ${SourceCodePro.variable}`}
+    >
+      {zoneScript && (
+        <head>
+          {/* The browser hides a nonce from scripts, so React would report a mismatch on it. */}
+          <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: zoneScript }} />
+        </head>
+      )}
       <body>
-        <GlobalErrorCatcher />
-        <VersionSkewGuard />
-        <ThemeProvider nonce={nonce}>
-          <ImportProgressProvider>
-            <ExportProgressProvider>
-              <NotificationsProvider>
-                {children}
-                <ImportProgressToast />
-                <ExportProgressToast />
-                <ConfirmDialogHost />
-              </NotificationsProvider>
-            </ExportProgressProvider>
-          </ImportProgressProvider>
-          <Toaster position="bottom-right" richColors />
-          <RippleRoot />
-        </ThemeProvider>
+        <I18nProvider locale={locale} enabled={enabled} messages={await loadMessages(locale)}>
+          <GlobalErrorCatcher />
+          <VersionSkewGuard />
+          <ThemeProvider nonce={nonce}>
+            <ImportProgressProvider>
+              <ExportProgressProvider>
+                <NotificationsProvider>
+                  {children}
+                  <ImportProgressToast />
+                  <ExportProgressToast />
+                  <ConfirmDialogHost />
+                </NotificationsProvider>
+              </ExportProgressProvider>
+            </ImportProgressProvider>
+            <Toaster position="bottom-right" richColors />
+            <RippleRoot />
+          </ThemeProvider>
+        </I18nProvider>
       </body>
     </html>
   );

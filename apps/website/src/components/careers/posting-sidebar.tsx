@@ -46,10 +46,10 @@ export function PostingSidebar({ posting, accepting, applyHref }: { posting: Pub
 }
 
 /** Below lg the Apply button sticks to the bottom of the screen. */
-export function ApplyBar({ title, accepting, applyHref }: { title: string; accepting: boolean; applyHref: string }) {
+export function ApplyBar({ title, accepting, applyHref, lang, dir }: { title: string; accepting: boolean; applyHref: string; lang?: string; dir?: "ltr" }) {
   if (!accepting) return null;
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-6 py-3 lg:hidden">
+    <div lang={lang} dir={dir} className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background px-6 py-3 lg:hidden">
       <div className="mx-auto flex max-w-6xl items-center gap-4">
         <p className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{title}</p>
         <Button href={applyHref} variant="primary" size="lg" className="shrink-0">

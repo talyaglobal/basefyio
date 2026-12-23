@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import NextLink from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import type { PublicPosting } from "@/lib/platform-data";
 import { groupByTeam, metaParts } from "./posting";
 
@@ -18,7 +18,7 @@ export function RoleList({ items }: { items: PublicPosting[] }) {
           <ul className="border-t border-border">
             {roles.map((role) => (
               <li key={role.slug} className="border-b border-border">
-                <NextLink
+                <LocaleLink
                   href={`/careers/${role.slug}`}
                   className="group -mx-3 flex items-center justify-between gap-4 rounded-[10px] px-3 py-4 transition-colors duration-fast ease-site hover:bg-subtle"
                 >
@@ -32,7 +32,7 @@ export function RoleList({ items }: { items: PublicPosting[] }) {
                     strokeWidth={1.5}
                     className="shrink-0 text-faint transition-colors duration-fast ease-site group-hover:text-brand-text"
                   />
-                </NextLink>
+                </LocaleLink>
               </li>
             ))}
           </ul>

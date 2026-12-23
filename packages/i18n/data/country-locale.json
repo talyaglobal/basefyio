@@ -1,0 +1,13 @@
+{
+  "tr": ["TR"],
+  "es": ["ES", "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CU", "DO", "PR", "CO", "VE", "EC", "PE", "BO", "CL", "AR", "PY", "UY"],
+  "pt-BR": ["BR", "PT", "AO", "MZ", "CV", "ST"],
+  "fr": ["FR", "MC", "GP", "MQ", "GF", "RE", "YT", "PM", "BL", "MF", "NC", "PF", "WF", "SN", "CI", "ML", "BF", "NE", "TG", "BJ", "GN", "CG", "CD", "GA", "CF", "MG", "HT"],
+  "de": ["DE", "AT", "LI"],
+  "ru": ["RU", "BY"],
+  "zh-Hans": ["CN"],
+  "ja": ["JP"],
+  "ko": ["KR"],
+  "id": ["ID"],
+  "ar": ["SA", "EG", "IQ", "JO", "KW", "BH", "OM", "YE", "SY", "PS", "LY", "SD"]
+}

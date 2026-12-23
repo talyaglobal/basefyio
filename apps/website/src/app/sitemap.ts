@@ -15,6 +15,8 @@ import {
 } from "@/lib/seo/dates";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
 import { getOpenPostings } from "@/lib/platform-data";
+import { siteLocales } from "@/lib/i18n/enabled";
+import { sitemapLanguages } from "@/lib/i18n/sitemap";
 
 /**
  * Auto-discovering sitemap. Only the standalone pages are listed explicitly;
@@ -25,6 +27,9 @@ import { getOpenPostings } from "@/lib/platform-data";
  * A sitemap may only list URLs of the host that serves it, and this app answers
  * on three: the apex lists the marketing pages, docs.<apex> the docs and
  * status.<apex> the status page. On localhost there is one host and one list.
+ *
+ * With more than one language on, a page has one entry per language it exists in, each naming the
+ * others; with English alone the list is the plain one.
  */
 /** Newest "Last updated" among the hand-reviewed comparisons, if any. */
 function latestComparisonDate(): Date | undefined {
@@ -133,5 +138,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...glossary,
     ...integrations,
     ...careers,
-  ].filter((entry) => new URL(entry.url).host === host);
+  ]
+    .filter((entry) => new URL(entry.url).host === host)
+    .flatMap((entry) => sitemapLanguages(entry, siteLocales()));
 }

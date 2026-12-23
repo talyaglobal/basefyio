@@ -565,6 +565,8 @@ export interface UserProfile {
   hasPassword?: boolean;
   /** Two-factor authentication is on: a password change also asks for the authenticator code. */
   mfaEnrolled?: boolean;
+  /** Interface language the user chose; null when never chosen, absent when the API is older than this dashboard. */
+  locale?: string | null;
   /** Guided-tour preferences; absent when the API is older than this dashboard (then no automatic tours). */
   tours?: TourPreferences;
 }

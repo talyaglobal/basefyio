@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/site-shell";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
+import { bodyLanguage } from "@/lib/i18n/server";
 import { SUBPROCESSORS, SUBPROCESSORS_UPDATED } from "@/lib/subprocessors";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
@@ -16,10 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/subprocessors", title: TITLE, description: DESCRIPTION });
 }
 
-export default function SubprocessorsPage() {
+export default async function SubprocessorsPage() {
+  const body = await bodyLanguage("/subprocessors");
   return (
     <SiteShell>
-      <Container className="py-10 md:py-14">
+      <Container {...body} className="py-10 md:py-14">
         <PageHeader title={TITLE} meta={`Last updated: ${SUBPROCESSORS_UPDATED}`} />
 
         <Measure className="max-w-none">

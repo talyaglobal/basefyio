@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { externalLinkProps } from "@/lib/external-link";
 import { Partners } from "./partners";
 import { padVersion } from "@/lib/version-format";
-import NextLink from "next/link";
+import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { GITHUB_URL } from "@/components/site/nav";
 import { statusUrl } from "@/lib/public-hosts";
 import { formatPlanBytes, formatPlanCount, formatPlanPrice, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
@@ -171,7 +171,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
     <Section rule={false} className="pb-16 pt-10 md:pb-24 md:pt-16" data-home-section="hero" aria-labelledby="home-title">
       <Container className="flex flex-col">
         {release?.version ? (
-          <NextLink
+          <LocaleLink
             href={`${changelogUrl}/${release.slug}`}
             className="mb-6 inline-flex h-8 max-w-full items-center gap-2 self-start rounded-[10px] border border-border bg-background pl-1.5 pr-2.5 text-body-sm text-muted-foreground shadow-soft-sm transition-colors duration-fast ease-site hover:border-border-strong hover:text-foreground md:mb-8"
           >
@@ -180,7 +180,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             </span>
             <span className="min-w-0 truncate">{release.title}</span>
             <ChevronRight aria-hidden="true" size={14} strokeWidth={1.75} className="shrink-0" />
-          </NextLink>
+          </LocaleLink>
         ) : null}
 
         <div className="flex flex-col gap-8 lg:grid lg:grid-cols-12 lg:gap-10">
@@ -232,9 +232,9 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             {versionValue ? (
               <span className="whitespace-nowrap">
                 Version{" "}
-                <a href={versionHref} className={stageLink}>
+                <LocaleAnchor href={versionHref} className={stageLink}>
                   {versionValue}
-                </a>
+                </LocaleAnchor>
               </span>
             ) : null}
             <span className="whitespace-nowrap">

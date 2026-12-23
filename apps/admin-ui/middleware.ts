@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { NONCE_HEADER, buildCsp, createNonce, cspHeader, type CspEnv } from '@/lib/csp';
+import { SURFACE_HEADER, isConsolePath, uiSurface } from '@/lib/i18n/surface';
 
 const PUBLIC_PATHS = ['/login', '/signup', '/'];
 const FORCE_PASSWORD_CHANGE_PATH = '/set-new-password';
-
-const isConsolePath = (pathname: string) => pathname === '/console' || pathname.startsWith('/console/');
 
 /** The old in-app admin routes, mapped onto their place in the root console. */
 function legacyAdminToConsole(pathname: string): string | null {
@@ -43,7 +42,7 @@ function splitConsoleHost(request: NextRequest): NextResponse | null {
   return null;
 }
 
-/** `next()` for a page: hands the renderer the nonce through the request headers. */
+/** `next()` for a page: hands the renderer the nonce and the surface through the request headers. */
 type Continue = () => NextResponse;
 
 /**
@@ -62,11 +61,12 @@ export function middleware(request: NextRequest) {
     NODE_ENV: process.env.NODE_ENV,
   };
   const first = (name: string) => (request.headers.get(name) || '').split(',')[0].trim();
+  const host = first('x-forwarded-host') || first('host');
   const nonce = createNonce();
   const policy = buildCsp(
     {
       nonce,
-      host: first('x-forwarded-host') || first('host'),
+      host,
       protocol: first('x-forwarded-proto') || request.nextUrl.protocol.replace(':', ''),
     },
     env,
@@ -74,6 +74,7 @@ export function middleware(request: NextRequest) {
   const response = route(request, () => {
     const headers = new Headers(request.headers);
     headers.set(NONCE_HEADER, nonce);
+    headers.set(SURFACE_HEADER, uiSurface(host, request.nextUrl.pathname));
     headers.set('Content-Security-Policy', policy);
     return NextResponse.next({ request: { headers } });
   });

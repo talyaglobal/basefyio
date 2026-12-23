@@ -105,3 +105,6 @@ apps/website/scripts/geo-probe/results/
 *.pem
 mcp-registry-key*
 .mcpregistry_*
+
+# Generated pseudo-locale (scripts/i18n/pseudo.mjs)
+apps/*/messages/en-XA/

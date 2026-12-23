@@ -257,6 +257,12 @@ jobs:
       # The tour guard itself: a step that loses its anchor (or keeps it only in a comment) must fail.
       - name: Guided tours check tests
         run: node --test scripts/check-tours.test.mjs
+      # Hardcoded user-visible text (docs/ops/i18n-guards.md). It parses JSX with this app's typescript
+      # package, so it runs here and not in the "Design guards" job, which installs nothing.
+      - name: i18n lint (hardcoded text; only armed buckets fail)
+        run: node ../../scripts/i18n-lint.mjs
+      - name: i18n lint tests
+        run: node --test ../../scripts/i18n-lint.test.mjs
 
   # Design guards (docs/ops/design-guards.md). Plain Node scripts that read the tree from the
   # repository root and need no install, so a broken app install cannot hide them.
@@ -272,6 +278,14 @@ jobs:
         run: node scripts/design-lint.mjs
       - name: Design lint tests
         run: node --test scripts/design-lint.test.mjs scripts/audit-check.test.mjs tests/live-read-check/routes.test.mjs
+      # Translations (docs/ops/i18n-guards.md). Missing and stale translations are reported but do not
+      # fail here: English text may change between releases. The release check runs without the flag.
+      - name: Translation catalogs (structure, glossary)
+        run: node scripts/i18n-verify.mjs --structure-only
+      - name: i18n tests (package, catalog check, pseudo-locale)
+        run: node --test packages/i18n/test/i18n.test.mjs scripts/i18n-verify.test.mjs scripts/i18n/pseudo.test.mjs
+      - name: Time zone table is generated from the country table
+        run: node packages/i18n/scripts/build-zones.mjs --check-locales
       # The guided tours check needs the dashboard's typescript package, so it runs with its tests
       # in the "Admin UI — typecheck" job, which installs the dashboard's dependencies.
       - name: Evidence redaction tests
@@ -280,6 +294,8 @@ jobs:
         run: node packages/ui/scripts/check-contrast.mjs
       - name: Design token files are generated from tokens.json
         run: node packages/ui/scripts/build-tokens.mjs --check
+      - name: Font coverage (every supported alphabet)
+        run: node packages/ui/scripts/check-fonts.mjs
 
   typecheck-website:
     name: Website — typecheck
@@ -309,6 +325,17 @@ jobs:
       - name: Upstream loader
         working-directory: apps/website
         run: npm run upstream:check
+      # Dead links, raw next/link and hand-written language prefixes (docs/ops/i18n-guards.md).
+      - name: SEO links and locale-aware links
+        working-directory: apps/website
+        run: npm run seo:check
+      # The unit tests are TypeScript that Node runs as it is, which needs a newer Node than the build.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Unit tests (host and language routing, hreflang, link prefixes)
+        working-directory: apps/website
+        run: npm test
 
   test-cli:
     name: CLI — build + test

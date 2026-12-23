@@ -1,4 +1,4 @@
-import NextLink from "next/link";
+import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { externalLinkProps } from "@/lib/external-link";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 
@@ -15,14 +15,14 @@ export interface NavLinkProps extends Omit<AnchorHTMLAttributes<HTMLAnchorElemen
 export function NavLink({ href, children, ...rest }: NavLinkProps) {
   if (href.startsWith("/") && !href.startsWith("//")) {
     return (
-      <NextLink href={href} {...rest}>
+      <LocaleLink href={href} {...rest}>
         {children}
-      </NextLink>
+      </LocaleLink>
     );
   }
   return (
-    <a href={href} {...externalLinkProps(href)} {...rest}>
+    <LocaleAnchor href={href} {...externalLinkProps(href)} {...rest}>
       {children}
-    </a>
+    </LocaleAnchor>
   );
 }

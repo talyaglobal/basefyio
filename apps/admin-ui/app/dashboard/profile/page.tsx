@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { LanguageSetting } from '@/components/language-switcher';
 import { PageHeader } from '@/components/ui/page-header';
 import { useDashboard } from '@/app/dashboard/layout';
 import { useNotifications } from '@/lib/notifications-context';
@@ -426,6 +427,8 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      <LanguageSetting />
 
       {/* Notification Settings */}
       <div className="rounded-lg border bg-card p-6 space-y-4">

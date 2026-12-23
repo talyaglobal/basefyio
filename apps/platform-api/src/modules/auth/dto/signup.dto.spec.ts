@@ -28,3 +28,11 @@ describe('SignupDto marketing consent', () => {
     expect(errs.map((e) => e.property)).toContain('marketingConsent');
   });
 });
+
+describe('SignupDto names', () => {
+  it.each(['firstName', 'lastName'])('%s has the limit of the profile page', async (field) => {
+    expect(await errorsFor({ ...base, acceptedTerms: true, [field]: 'a'.repeat(100) })).toHaveLength(0);
+    const errs = await errorsFor({ ...base, acceptedTerms: true, [field]: 'a'.repeat(101) });
+    expect(errs.map((e) => e.property)).toEqual([field]);
+  });
+});

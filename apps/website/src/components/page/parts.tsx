@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import NextLink from "next/link";
+import { LocaleLink } from "@/ui/locale-link";
 import { ArrowRight } from "lucide-react";
 import { Accordion } from "@/ui/accordion";
 import { Button } from "@/ui/button";
@@ -133,12 +133,12 @@ export function IndexList({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <H className="text-prose font-medium text-foreground transition-colors duration-fast ease-site group-hover:text-brand-text">
-                  <NextLink
+                  <LocaleLink
                     href={item.href}
                     className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-lg focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring"
                   >
                     {item.title}
-                  </NextLink>
+                  </LocaleLink>
                 </H>
                 {item.meta ? <span className="text-body-sm text-muted-foreground">{item.meta}</span> : null}
               </div>
@@ -175,12 +175,12 @@ export function LinkRow({ items }: { items: Array<{ href: string; label: string 
     <ul className="flex flex-wrap gap-2">
       {items.map((item) => (
         <li key={item.href}>
-          <NextLink
+          <LocaleLink
             href={item.href}
             className="inline-flex h-control items-center rounded-[10px] border border-border bg-background px-3 text-body text-foreground transition-colors duration-fast ease-site hover:border-brand-border hover:text-brand-text"
           >
             {item.label}
-          </NextLink>
+          </LocaleLink>
         </li>
       ))}
     </ul>

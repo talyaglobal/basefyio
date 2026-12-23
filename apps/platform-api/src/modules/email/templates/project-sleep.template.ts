@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 /**
  * The two notices an idle project produces: a warning while there is still
@@ -29,7 +30,7 @@ export function projectSleepWarningTemplate(data: {
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9203;</div>
         </div>
-        <h1 class="greeting">${data.projectName} is about to be deactivated</h1>
+        <h1 class="greeting">${escapeHtml(data.projectName)} is about to be deactivated</h1>
         <p class="text">
           It has had no API requests for ${days(data.idleDays)}. Projects that stay
           quiet are deactivated so we are not running a database nobody is
@@ -72,7 +73,7 @@ export function projectAsleepTemplate(data: {
         <div style="text-align: center;">
           <div class="icon-circle icon-blue">&#9208;</div>
         </div>
-        <h1 class="greeting">${data.projectName} has been deactivated</h1>
+        <h1 class="greeting">${escapeHtml(data.projectName)} has been deactivated</h1>
         <p class="text">
           It had no API requests for ${days(data.idleDays)}, so we have deactivated
           it. Its API is not answering right now — anything pointed at it will

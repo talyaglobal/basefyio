@@ -1,0 +1,42 @@
+{
+  "name": "@basefyio/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "description": "basefyio locale registry, language negotiation, time zone fallback, locale cookie, glossary and style guides. No dependencies, no build step.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./index.cjs",
+  "types": "./index.d.ts",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.cjs"
+    },
+    "./zones": {
+      "types": "./zones.d.ts",
+      "default": "./zones.cjs"
+    },
+    "./zone-locales": {
+      "types": "./zone-locales.d.ts",
+      "default": "./zone-locales.cjs"
+    },
+    "./zone-hint": {
+      "types": "./zone-hint.d.ts",
+      "default": "./zone-hint.cjs"
+    },
+    "./locales.json": "./data/locales.json",
+    "./glossary.json": "./glossary.json",
+    "./style/*": "./style/*",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build:zones": "node scripts/build-zones.mjs",
+    "check": "node scripts/build-zones.mjs --check-locales",
+    "test": "node --test test/i18n.test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/talyaglobal/basefyio.git",
+    "directory": "packages/i18n"
+  }
+}
