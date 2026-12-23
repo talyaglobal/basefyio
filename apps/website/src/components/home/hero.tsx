@@ -154,8 +154,8 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
           </div>
           {/* Right column: the install command with the one action beside it, then the Free plan in a sentence. */}
           <div className="flex flex-col gap-4 lg:col-span-5 lg:justify-end lg:pb-1">
-            <div className="flex flex-col gap-3 sm:flex-row lg:max-xl:flex-col">
-              <CommandPill command="npm install basefyio-js" shape="control" className="min-w-0 sm:flex-1 lg:max-xl:flex-none" />
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:max-xl:flex-col lg:max-xl:flex-nowrap">
+              <CommandPill command="npm install basefyio-js" shape="control" className="min-w-0 sm:flex-auto lg:max-xl:flex-none" />
               <Button href={signupUrl} variant="primary" size="lg">
                 {common("start")}
               </Button>
@@ -195,7 +195,8 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
                 })}
               </span>
             ) : null}
-            <span className="whitespace-nowrap">
+            {/* May wrap on a phone: a longer language does not fit on one line there. */}
+            <span className="whitespace-nowrap max-sm:whitespace-normal">
               {t.rich("licence", {
                 link: (words) => (
                   <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} {...externalLinkProps(GITHUB_URL)} className={stageLink}>
