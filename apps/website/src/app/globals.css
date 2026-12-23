@@ -88,3 +88,13 @@ html:lang(ja) body {
 html:lang(ja) :is(h1, h2, h3) {
   word-break: auto-phrase;
 }
+
+/*
+ * Japanese and Chinese have no spaces between words, so a narrow column squeezes a table header to one
+ * character per line, or splits a word in two. A header cell breaks at spaces and punctuation only; a
+ * table too wide for the screen scrolls in its own region (ui/table.tsx).
+ */
+html:lang(ja) th,
+html:lang(zh) th {
+  word-break: keep-all;
+}

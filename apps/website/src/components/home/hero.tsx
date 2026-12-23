@@ -147,7 +147,8 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               id="home-title"
               className="max-w-[15ch] text-balance text-display font-semibold text-foreground md:max-w-none lg:col-span-7 lg:row-start-1"
             >
-              {t.rich("title", { accent: (words) => <span className="text-brand-text md:block">{words}</span> })}
+              {/* In Chinese the accent is a line of its own on a phone too: run on, it breaks inside a word. */}
+              {t.rich("title", { accent: (words) => <span className="text-brand-text md:block [&:lang(zh)]:block">{words}</span> })}
             </h1>
             <p className="max-w-[56ch] text-pretty text-prose-lg text-muted-foreground md:text-lead lg:col-span-7 lg:row-start-2 lg:self-baseline">
               {t("lead")}
