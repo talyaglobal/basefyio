@@ -67,7 +67,11 @@ for (const route of inventory.dashboard) {
     // Give client-side redirects (legacy routes) a moment, then make sure we did not land on sign-in.
     await settled(20_000);
     await expect(page).not.toHaveURL(/\/login/);
-    const body = (await page.locator('body').innerText().catch(() => '')) || '';
+    let body = (await page.locator('body').innerText().catch(() => '')) || '';
+    // A release note may quote an error message; its own text is not an error page.
+    if (route.endsWith('changelog/[slug]')) {
+      for (const text of await page.locator('article').allInnerTexts()) body = body.replace(text, '');
+    }
     for (const marker of ERROR_MARKERS) expect(body, `${target} shows "${marker}"`).not.toContain(marker);
   });
 }
