@@ -2,36 +2,28 @@
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { ShieldCheck } from 'lucide-react';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
+import { errorText } from '@/lib/i18n/error-text';
 import { isAuthenticated } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
+import { validatePlatformPassword } from '@/lib/password-policy';
 import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
 import { signOutThisTab } from '@/lib/sign-out';
 
-const RULES = [
-  'At least 8 characters',
-  'At least one uppercase letter',
-  'At least one lowercase letter',
-  'At least one number',
-  'At least one punctuation character',
-] as const;
-
-function isPasswordPolicyValid(password: string): boolean {
-  return (
-    password.length >= 8 &&
-    /[A-Z]/.test(password) &&
-    /[a-z]/.test(password) &&
-    /[0-9]/.test(password) &&
-    /[!-/:-@[-`{-~]/.test(password)
-  );
-}
+/** The messages of `auth.setNewPassword.rules`, in the order they are shown. */
+const RULES = ['length', 'uppercase', 'lowercase', 'number', 'punctuation'] as const;
 
 export default function SetNewPasswordPage() {
+  const t = useTranslations('auth.setNewPassword');
+  const tErrors = useTranslations('errors');
+  const tSessions = useTranslations('common.sessions');
   const router = useRouter();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -59,7 +51,7 @@ export default function SetNewPasswordPage() {
       .finally(() => setChecking(false));
   }, [router]);
 
-  const policyValid = useMemo(() => isPasswordPolicyValid(newPassword), [newPassword]);
+  const policyValid = useMemo(() => validatePlatformPassword(newPassword) === null, [newPassword]);
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
   const canSubmit = policyValid && passwordsMatch && !saving;
 
@@ -76,11 +68,11 @@ export default function SetNewPasswordPage() {
         signOutThisTab(LOGIN_NOTICE.passwordChanged);
         return;
       }
-      toast.success('Password updated. Redirecting to dashboard...');
-      if (next.warning) toast.warning(next.warning);
+      toast.success(t('updatedToast'));
+      if (next.warning) toast.warning(tSessions('othersNotEnded'));
       router.replace('/dashboard');
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to update password');
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('failed') }));
     } finally {
       setSaving(false);
     }
@@ -102,56 +94,56 @@ export default function SetNewPasswordPage() {
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl font-semibold">Set New Password</h1>
+            <h1 className="text-xl font-semibold">{t('title')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              For security, you must set a new password before accessing your dashboard.
+              {t('intro')}
             </p>
           </div>
         </div>
 
         <form className="space-y-4" onSubmit={onSubmit}>
           <div className="space-y-2">
-            <Label htmlFor="new-password">New password</Label>
+            <Label htmlFor="new-password">{t('newPassword')}</Label>
             <PasswordInput
               id="new-password"
               name="new-password"
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Enter your new password"
+              placeholder={t('newPasswordPlaceholder')}
               required
               autoFocus
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm new password</Label>
+            <Label htmlFor="confirm-password">{t('confirmPassword')}</Label>
             <PasswordInput
               id="confirm-password"
               name="confirm-password"
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Re-enter your new password"
+              placeholder={t('confirmPasswordPlaceholder')}
               required
             />
           </div>
 
           <div className="rounded-lg border bg-muted/30 p-3">
-            <p className="mb-2 text-xs font-medium text-foreground">Password rules</p>
+            <p className="mb-2 text-xs font-medium text-foreground">{t('rulesTitle')}</p>
             <ul className="space-y-1 text-xs text-muted-foreground">
               {RULES.map((rule) => (
-                <li key={rule}>- {rule}</li>
+                <li key={rule}>- {t(`rules.${rule}`)}</li>
               ))}
             </ul>
           </div>
 
           {confirmPassword.length > 0 && !passwordsMatch && (
-            <p className="text-xs text-destructive">Passwords do not match.</p>
+            <p className="text-xs text-destructive">{t('mismatch')}</p>
           )}
 
           <Button type="submit" className="w-full" disabled={!canSubmit}>
-            {saving ? 'Saving...' : 'Save new password'}
+            {saving ? t('submitting') : t('submit')}
           </Button>
         </form>
       </section>

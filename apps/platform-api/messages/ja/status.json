@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "basefyioステータス更新の購読を確認してください",
+    "title": "ステータス更新の購読の確認",
+    "intro": "basefyioのステータスページで、インシデントのお知らせを希望されました。このアドレスを確認すると、お知らせの受信が始まります。",
+    "submit": "購読を確認",
+    "ignore": "心当たりがない場合は、このメールを無視してください。確認されない限り、何も送信されません。"
+  },
+  "incident": {
+    "opened": {
+      "subject": "[basefyioステータス] 新しいインシデント：{title}",
+      "title": "新しいインシデント：{title}"
+    },
+    "updated": {
+      "subject": "[basefyioステータス] 更新：{title}",
+      "title": "更新：{title}"
+    },
+    "resolved": {
+      "subject": "[basefyioステータス] 解決済み：{title}",
+      "title": "解決済み：{title}"
+    },
+    "state": {
+      "INVESTIGATING": "調査中",
+      "IDENTIFIED": "原因特定",
+      "MONITORING": "監視中",
+      "RESOLVED": "解決済み",
+      "MAINTENANCE": "メンテナンス"
+    },
+    "impact": {
+      "MINOR": "影響：小",
+      "MAJOR": "影響：大",
+      "CRITICAL": "影響：重大"
+    },
+    "started": "開始：{start}",
+    "startedResolved": "開始：{start} · 解決：{end}",
+    "open": "ステータスページを開く",
+    "reason": "このメールは、ステータスページで購読された方にお送りしています。<link>購読解除</link>"
+  }
+}

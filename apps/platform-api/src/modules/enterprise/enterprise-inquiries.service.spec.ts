@@ -74,7 +74,7 @@ describe('EnterpriseInquiriesService.submit', () => {
       projects: '6-20',
       stack: null,
     });
-    expect(email.sendEnterpriseInquiryReceived).toHaveBeenCalledWith('ana@example.com', { reference: res.reference });
+    expect(email.sendEnterpriseInquiryReceived).toHaveBeenCalledWith('ana@example.com', { reference: res.reference }, { locale: null });
     expect(logs).toContain(`Enterprise inquiry ${res.reference} received`);
   });
 

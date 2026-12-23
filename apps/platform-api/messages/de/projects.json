@@ -1,0 +1,62 @@
+{
+  "ownerReason": "Sie erhalten diese E-Mail, weil Sie Inhaber der Organisation sind, zu der dieses Projekt bei basefyio gehört.",
+  "sleepWarning": {
+    "subject": "{days, plural, one {{project} wird in # Tag deaktiviert} other {{project} wird in # Tagen deaktiviert}}",
+    "title": "{project} wird bald deaktiviert",
+    "intro": "{days, plural, one {Seit # Tag gab es keine API-Anfragen.} other {Seit # Tagen gab es keine API-Anfragen.}} Projekte ohne Aktivität werden deaktiviert, damit wir keine Datenbank betreiben, die niemand aufruft – so bleibt die Plattform für alle schnell und Ihre Rechnung niedrig.",
+    "deadline": "Zeit bis zur Deaktivierung, wenn sich nichts ändert",
+    "daysLeft": "{days, plural, one {# Tag} other {# Tage}}",
+    "safe": "<b>Es wird nichts gelöscht.</b> Ihre Tabellen, Zeilen, Dateien und Nutzer bleiben genau so, wie sie sind. Ein deaktiviertes Projekt beantwortet lediglich keine Anfragen mehr, bis Sie es wieder aktivieren – mit einem Klick im Dashboard.",
+    "keep": "Damit es aktiv bleibt, nutzen Sie es einfach – ein einziger API-Aufruf genügt.",
+    "open": "Projekt öffnen"
+  },
+  "asleep": {
+    "subject": "{project} wurde deaktiviert – jederzeit aktivierbar",
+    "title": "{project} wurde deaktiviert",
+    "intro": "{days, plural, one {Es gab # Tag lang keine API-Anfragen, daher haben wir das Projekt deaktiviert.} other {Es gab # Tage lang keine API-Anfragen, daher haben wir das Projekt deaktiviert.}} Seine API antwortet derzeit nicht – alles, was darauf zugreift, erhält einen Fehler, bis Sie es wieder aktivieren.",
+    "safe": "<b>Nichts wurde gelöscht und nichts wird gelöscht.</b> Ihre Datenbank, Ihre Dateien und Ihre Nutzer sind alle unversehrt und warten auf Sie. Wenn Sie das Projekt aktivieren, ist alles genau so, wie Sie es verlassen haben.",
+    "activate": "Projekt aktivieren"
+  },
+  "purge": {
+    "subject": "{hours, plural, one {{project} wird in etwa # Stunde endgültig gelöscht} other {{project} wird in etwa # Stunden endgültig gelöscht}}",
+    "title": "{project} wird endgültig gelöscht",
+    "intro": "Dieses Projekt liegt im Papierkorb. Wenn die Frist im Papierkorb endet, werden seine Datenbank, Dateien, Nutzer und Schlüssel gelöscht und können nicht wiederhergestellt werden.",
+    "deadline": "Endgültige Löschung in etwa",
+    "hoursLeft": "{hours, plural, one {# Stunde} other {# Stunden}}",
+    "keep": "Um das Projekt zu behalten, öffnen Sie den Papierkorb und stellen Sie es vorher wieder her. Wenn Sie es absichtlich gelöscht haben, müssen Sie nichts tun.",
+    "open": "Papierkorb öffnen",
+    "reason": "Sie erhalten diese E-Mail, weil Sie dieses Projekt bei basefyio erstellt haben oder Inhaber der Organisation sind, zu der es gehört."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "Projekt: {project}",
+    "open": "Funktion im Dashboard öffnen",
+    "reason": "Sie erhalten diese E-Mail aufgrund der Alarm-Einstellungen auf der Seite „Functions“ des Projekts.",
+    "errorRate": {
+      "title": "Funktion {function} schlägt fehl: {rate} Fehler",
+      "figure": "{minutes, plural, one {{failed, number, ::group-off} von {calls, number, ::group-off} Aufrufen der Funktion {function} sind in der letzten # Minute fehlgeschlagen ({rate}; die Alarmschwelle liegt bei {threshold}).} other {{failed, number, ::group-off} von {calls, number, ::group-off} Aufrufen der Funktion {function} sind in den letzten # Minuten fehlgeschlagen ({rate}; die Alarmschwelle liegt bei {threshold}).}}",
+      "meaning": "Als Fehlschläge zählen 5xx-Antworten, Zeitüberschreitungen und Abstürze. Die Seite der Funktion zeigt ihre Logs, Aufrufe und Metriken.",
+      "next": "Sie erhalten eine weitere Nachricht, wenn die Fehlerrate wieder sinkt."
+    },
+    "recovered": {
+      "title": "Funktion {function} läuft wieder",
+      "figure": "{minutes, plural, one {Die Fehlerrate der Funktion {function} liegt in der letzten # Minute wieder unter {threshold} ({failed, number, ::group-off} von {calls, number, ::group-off} Aufrufen fehlgeschlagen).} other {Die Fehlerrate der Funktion {function} liegt in den letzten # Minuten wieder unter {threshold} ({failed, number, ::group-off} von {calls, number, ::group-off} Aufrufen fehlgeschlagen).}}"
+    },
+    "scheduleFailed": {
+      "title": "Geplanter Lauf von {function} fehlgeschlagen",
+      "figure": "{attempts, plural, one {Der Zeitplan {schedule} der Funktion {function} ist nach # Versuch fehlgeschlagen: {error}.} other {Der Zeitplan {schedule} der Funktion {function} ist nach # Versuchen fehlgeschlagen: {error}.}}",
+      "next": "Weitere Fehlschläge dieses Zeitplans innerhalb der Stunde werden nicht erneut per E-Mail gemeldet. Der Zeitplan läuft zum nächsten Termin weiter."
+    },
+    "quota": {
+      "title80": "Funktionsaufrufe bei 80 % des Monatslimits",
+      "title100": "Funktionsaufrufe gestoppt: Monatslimit erreicht",
+      "figure": "Dieses Projekt hat in diesem Monat {used, number} seiner {limit, number} Funktionsaufrufe verbraucht ({rate}).",
+      "next80": "Noch ändert sich nichts. Bei 100 % werden Aufrufe abgelehnt, bis der Zähler am 1. des nächsten Monats (UTC) zurückgesetzt wird.",
+      "next100": "Aufrufe werden abgelehnt (HTTP 429, quota_exceeded), bis der Zähler am 1. des nächsten Monats (UTC) zurückgesetzt oder auf einen höheren Tarif gewechselt wird. Für Functions wird nichts berechnet."
+    },
+    "test": {
+      "title": "Testalarm von basefyio Functions",
+      "text": "Dies ist ein Test der Alarm-Einstellungen dieses Projekts. Es liegt kein Problem vor."
+    }
+  }
+}

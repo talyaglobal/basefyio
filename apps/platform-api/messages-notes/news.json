@@ -1,0 +1,8 @@
+{
+  "digest": "A short list of changelog entries, sent at most once a week. The entries themselves stay in English.",
+  "digest.subject": "{title} is the English title of a changelog entry; {more} is how many other entries the mail has.",
+  "digest.feature": "Label of an entry: a new feature. Room for one word.",
+  "digest.improvement": "Label of an entry: an improved feature. Room for one word.",
+  "digest.open": "Button.",
+  "digest.preferences": "Link to the account page."
+}

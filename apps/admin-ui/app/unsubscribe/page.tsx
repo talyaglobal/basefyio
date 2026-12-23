@@ -2,9 +2,11 @@
 
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, Loader2, MailX } from 'lucide-react';
 import { api } from '@/lib/api';
+import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { Button } from '@/components/ui/button';
 
 type State = 'confirm' | 'working' | 'done' | 'resubscribed' | 'invalid' | 'error';
@@ -15,6 +17,7 @@ type State = 'confirm' | 'working' | 'done' | 'resubscribed' | 'invalid' | 'erro
  * click instead of acting on load, because mail scanners open every link.
  */
 function UnsubscribeContent() {
+  const t = useTranslations('auth.unsubscribe');
   const token = useSearchParams().get('token') ?? '';
   const [state, setState] = useState<State>(token ? 'confirm' : 'invalid');
 
@@ -23,8 +26,9 @@ function UnsubscribeContent() {
     try {
       await api.auth.unsubscribeProductNews(token);
       setState('done');
-    } catch (err: any) {
-      setState(err?.status === 400 || /invalid/i.test(String(err?.message)) ? 'invalid' : 'error');
+    } catch (err) {
+      const { code, status } = authRefusal(err);
+      setState(code === 'UNSUBSCRIBE_LINK_INVALID' || status === 400 ? 'invalid' : 'error');
     }
   };
 
@@ -44,57 +48,55 @@ function UnsubscribeContent() {
         {state === 'confirm' || state === 'working' ? (
           <>
             <MailX className="mx-auto h-10 w-10 text-muted-foreground" />
-            <h1 className="text-xl font-semibold">Unsubscribe from product news</h1>
+            <h1 className="text-xl font-semibold">{t('title')}</h1>
             <p className="text-sm text-muted-foreground">
-              You will stop getting product news and feature announcement emails from basefyio. Account,
-              billing and security emails are not affected.
+              {t('intro')}
             </p>
             <Button onClick={() => void unsubscribe()} disabled={state === 'working'}>
               {state === 'working' && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              Unsubscribe
+              {t('submit')}
             </Button>
           </>
         ) : null}
         {state === 'done' && (
           <>
             <CheckCircle2 className="mx-auto h-10 w-10 text-success-text" />
-            <h1 className="text-xl font-semibold">You are unsubscribed</h1>
+            <h1 className="text-xl font-semibold">{t('doneTitle')}</h1>
             <p className="text-sm text-muted-foreground">
-              You will no longer get product news emails. Changed your mind?
+              {t('doneText')}
             </p>
             <Button variant="outline" onClick={() => void resubscribe()}>
-              Subscribe again
+              {t('subscribeAgain')}
             </Button>
           </>
         )}
         {state === 'resubscribed' && (
           <>
             <CheckCircle2 className="mx-auto h-10 w-10 text-success-text" />
-            <h1 className="text-xl font-semibold">You are subscribed again</h1>
-            <p className="text-sm text-muted-foreground">We will keep you posted about new features.</p>
+            <h1 className="text-xl font-semibold">{t('subscribedTitle')}</h1>
+            <p className="text-sm text-muted-foreground">{t('subscribedText')}</p>
           </>
         )}
         {state === 'invalid' && (
           <>
-            <h1 className="text-xl font-semibold">This link is not valid</h1>
+            <h1 className="text-xl font-semibold">{t('invalidTitle')}</h1>
             <p className="text-sm text-muted-foreground">
-              The unsubscribe link is incomplete or was changed. You can turn product news off in your
-              account settings instead.
+              {t('invalidText')}
             </p>
           </>
         )}
         {state === 'error' && (
           <>
-            <h1 className="text-xl font-semibold">Something went wrong</h1>
-            <p className="text-sm text-muted-foreground">Please try again in a moment.</p>
+            <h1 className="text-xl font-semibold">{t('errorTitle')}</h1>
+            <p className="text-sm text-muted-foreground">{t('errorText')}</p>
             <Button variant="outline" onClick={() => setState('confirm')}>
-              Try again
+              {t('retry')}
             </Button>
           </>
         )}
         <p className="pt-2 text-xs text-muted-foreground">
           <Link href="/dashboard/account" className="underline">
-            Manage email preferences
+            {t('managePreferences')}
           </Link>
         </p>
       </div>

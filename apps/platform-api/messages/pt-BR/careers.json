@@ -1,0 +1,14 @@
+{
+  "received": {
+    "subject": "Recebemos sua candidatura ({reference})",
+    "title": "Candidatura recebida",
+    "intro": "Olá, <b>{name}</b>. Agradecemos sua candidatura à vaga de <b>{role}</b> no basefyio. Esta é a sua cópia; não é preciso responder.",
+    "reference": "Sua referência",
+    "next": {
+      "read": "Uma pessoa da equipe lê sua candidatura. Nada é eliminado automaticamente.",
+      "talk": "Se houver compatibilidade, convidamos você para uma conversa com alguém com quem você trabalharia.",
+      "answer": "Em qualquer caso, escreveremos para você com a nossa resposta."
+    },
+    "privacy": "Como tratamos seus dados, por quanto tempo os guardamos e como pedir que sejam excluídos: <link>aviso de privacidade para candidatos</link>. Informe sua referência quando escrever para nós."
+  }
+}

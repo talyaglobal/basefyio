@@ -1,8 +1,38 @@
 {
+  "meta": {
+    "title": "basefyio — 后端平台",
+    "description": "后端平台：每个项目独立的数据库、认证、存储、实时 API 和团队协作，可在云端运行，也可在你自己的服务器上运行。",
+    "socialDescription": "提供数据库管理、认证、存储、实时 API 和团队协作的后端平台。"
+  },
+  "notifications": "通知",
+  "newVersion": {
+    "message": "有新版本可用。",
+    "reload": "重新加载",
+    "dismiss": "忽略"
+  },
   "language": {
     "label": "语言",
     "current": "语言：{name}",
     "settingDescription": "界面显示语言。该设置保存在你的账户中，在任何设备上都会生效。",
     "saveFailed": "此浏览器中的语言已更改，但未能保存到你的账户。请重新选择一次以重试。"
+  },
+  "beta": {
+    "badge": "beta",
+    "label": "beta 版本"
+  },
+  "passwordInput": {
+    "show": "显示内容",
+    "hide": "隐藏内容"
+  },
+  "planOption": {
+    "launchPrice": "首发特惠价",
+    "startingAt": "起价",
+    "regularStartingPrice": "标准起价",
+    "perMonth": "每月",
+    "regularPrice": "标准价每月 {price}",
+    "needMore": "需要超出这些限额？价格随你的需求增长。<link>申请评估</link>"
+  },
+  "sessions": {
+    "othersNotEnded": "无法退出你的其他设备。请使用 Sign out of all devices（退出所有设备）。"
   }
 }

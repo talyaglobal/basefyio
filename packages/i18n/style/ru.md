@@ -68,3 +68,18 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - generally available → выпущен в общий доступ (GA); "общедоступный" reads as "public/free"
 - incident resolved (running text) → закрывается; badge "Решён"
 - learn (menu heading, breadcrumb) → обучение
+- sign out, sign out of all devices → "Выйти", "выйти на всех устройствах"; a sign-out that happened → "Выход выполнен"
+- account → аккаунт (not "учётная запись")
+- password reset, reset link → сброс пароля, ссылка для сброса
+- verification code → код подтверждения
+- two-factor authentication, authenticator app, authenticator code → двухфакторная аутентификация, приложение-аутентификатор, код аутентификатора
+- human check → проверка на робота ("пройти проверку на робота"); captcha → капча
+- invitation, invite → приглашение, пригласить; join → вступить (organization), присоединиться (product)
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Условия использования, Политика конфиденциальности, Уведомление о данных (KVKK)
+- unsubscribe, subscribe → отписаться, подписаться; product news → новости о продукте
+- e-mail greeting → "Здравствуйте, {name}!" (without a name "Здравствуйте!"); small print reason → "Вы получили это письмо, потому что …"; support → поддержка
+- feedback (an item) → отзыв; reply (noun) → ответ
+- frozen, grace period, overage → заморожен, льготный период, доплата за превышение
+- deactivate, activate, trash → деактивировать, активировать, корзина
+- alert, error rate → оповещение, доля ошибок
+- reference (of a request) → номер (отклика, запроса)

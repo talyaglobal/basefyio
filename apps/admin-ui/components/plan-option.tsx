@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_CONTACT_HREF } from '@/lib/plan-resources';
 import { formatPlanUsd, planLimitRows, type DisplayPlan } from '@/lib/plan-display';
@@ -28,6 +29,7 @@ export function PlanOption({
   /** When set, the plan cannot be picked and this sentence says why. */
   disabledNote?: string;
 }) {
+  const t = useTranslations('common.planOption');
   const free = plan.priceMonthly <= 0;
   const enterprise = plan.name === 'enterprise';
   const special = !!launch?.active && (plan.name === 'pro' || enterprise);
@@ -49,20 +51,20 @@ export function PlanOption({
         className="flex flex-1 flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="text-sm font-semibold">{plan.displayName}</span>
-        {special ? <span className="mt-1 text-xs font-medium text-brand-text">Launch special price</span> : null}
+        {special ? <span className="mt-1 text-xs font-medium text-brand-text">{t('launchPrice')}</span> : null}
         <span className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
-          {enterprise ? <span className="text-xs text-muted-foreground">Starting at</span> : null}
+          {enterprise ? <span className="text-xs text-muted-foreground">{t('startingAt')}</span> : null}
           <span className="text-2xl font-semibold tabular-nums">{free ? '$0' : formatPlanUsd(plan.priceMonthly)}</span>
           {special && enterprise ? (
             <s className="text-sm tabular-nums text-muted-foreground/70">
-              <span className="sr-only">Regular starting price </span>
+              <span className="sr-only">{t('regularStartingPrice')} </span>
               {formatPlanUsd(launch!.enterpriseRegularFromUsd * 100)}
             </s>
           ) : null}
-          <span className="text-xs text-muted-foreground">per month</span>
+          <span className="text-xs text-muted-foreground">{t('perMonth')}</span>
         </span>
         {special && plan.name === 'pro' ? (
-          <span className="mt-1 text-xs text-muted-foreground">Regular price {formatPlanUsd(launch!.proRegularUsd * 100)} per month</span>
+          <span className="mt-1 text-xs text-muted-foreground">{t('regularPrice', { price: formatPlanUsd(launch!.proRegularUsd * 100) })}</span>
         ) : null}
         {compact ? null : <dl className="mt-3 divide-y divide-border border-y border-border text-xs">
           {planLimitRows(plan).map(([label, value]) => (
@@ -76,10 +78,13 @@ export function PlanOption({
       {disabledNote ? <p className="mt-3 text-xs text-muted-foreground">{disabledNote}</p> : null}
       {enterprise && !compact ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          Need more than these limits? The price grows with what you need.{' '}
-          <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">
-            Request an assessment
-          </a>
+          {t.rich('needMore', {
+            link: (words) => (
+              <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">
+                {words}
+              </a>
+            ),
+          })}
         </p>
       ) : null}
     </div>

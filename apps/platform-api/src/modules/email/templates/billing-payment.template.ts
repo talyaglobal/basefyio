@@ -1,5 +1,6 @@
 import { baseLayout, ctaButton } from './base.template';
-import { escapeHtml } from '../html-to-text';
+import { mailDay, mailMoney } from '../i18n/mail-format';
+import { mailText } from '../i18n/mail-text';
 
 /**
  * Billing mail to an organization's owners: a renewal payment failed (one per
@@ -17,70 +18,67 @@ export function paymentFailedTemplate(data: {
   /** The first upgrade of an organization on Free: it stays on Free when this is not paid. */
   firstUpgrade?: boolean;
   billingUrl: string;
-}): string {
-  const reason = data.actionRequired
-    ? 'Your bank asked you to confirm this payment before it can go through. Open Billing and pay again to confirm it, or add a different card.'
-    : 'Your card was declined or could not be charged. Check the card, or add a different one, and pay again from Billing.';
-  const freeze = data.firstUpgrade
-    ? 'We retry the card for up to three days. If the payment does not go through, the upgrade is cancelled and the organization stays on the Free plan.'
-    : data.freezeOn
-    ? `If it stays unpaid, the organization is frozen on <strong>${escapeHtml(data.freezeOn)}</strong>. We retry the card automatically until then.`
-    : 'If it stays unpaid, the organization is frozen. We retry the card automatically until then.';
+}, locale = 'en'): string {
+  const common = mailText(locale, 'common');
+  const t = mailText(locale, 'billing.paymentFailed');
+  const confirm = mailText(locale, 'billing.confirmPayment');
   const content = `
       <div class="body">
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9888;</div>
         </div>
-        <h1 class="greeting">${data.actionRequired ? 'Action needed: confirm your payment' : 'Your payment failed'}</h1>
+        <h1 class="greeting">${data.actionRequired ? confirm('title') : t('title')}</h1>
         <p class="text">
-          We could not collect <strong>${escapeHtml(data.amount)}</strong> ${data.firstUpgrade ? 'for the upgrade' : `for the ${escapeHtml(data.planName)} plan`} of
-          <strong>${escapeHtml(data.teamName)}</strong>.
+          ${data.firstUpgrade
+            ? t('introUpgrade', { amount: mailMoney(locale, data.amount), team: data.teamName })
+            : t('intro', { amount: mailMoney(locale, data.amount), plan: data.planName, team: data.teamName })}
         </p>
 
         <div class="info-card">
-          <div class="info-card-title">What to do</div>
-          <div class="info-card-value" style="font-size: 15px; font-weight: 500;">${reason}</div>
+          <div class="info-card-title">${common('whatToDo')}</div>
+          <div class="info-card-value" style="font-size: 15px; font-weight: 500;">${data.actionRequired ? confirm('reason') : t('reason')}</div>
         </div>
 
-        <p class="text">${freeze} Nothing is deleted.</p>
+        <p class="text">${data.firstUpgrade ? t('upgradeCancelled') : data.freezeOn ? t('freezeOn', { date: mailDay(locale, data.freezeOn) }) : t('freeze')}</p>
 
-        ${ctaButton(data.billingUrl, data.actionRequired ? 'Confirm payment' : 'Open Billing')}
+        ${ctaButton(data.billingUrl, data.actionRequired ? confirm('submit') : common('openBilling'))}
 
         <div class="divider"></div>
 
         <p class="text" style="font-size: 13px; color: #94a3b8;">
-          You are getting this because you are an owner of this organization on basefyio.
+          ${common('ownerReason')}
         </p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }
 
-export function accountFrozenTemplate(data: { teamName: string; planName: string; billingUrl: string }): string {
+export function accountFrozenTemplate(data: { teamName: string; planName: string; billingUrl: string }, locale = 'en'): string {
+  const common = mailText(locale, 'common');
+  const t = mailText(locale, 'billing.frozen');
   const content = `
       <div class="body">
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9888;</div>
         </div>
-        <h1 class="greeting">${escapeHtml(data.teamName)} is frozen</h1>
+        <h1 class="greeting">${t('title', { team: data.teamName })}</h1>
         <p class="text">
-          The payment for the ${escapeHtml(data.planName)} plan stayed unpaid after the grace period, so the
-          organization is frozen. Nothing is deleted.
+          ${t('intro', { plan: data.planName })}
         </p>
 
         <div class="info-card">
-          <div class="info-card-title">What to do</div>
+          <div class="info-card-title">${common('whatToDo')}</div>
           <div class="info-card-value" style="font-size: 15px; font-weight: 500;">
-            Open Billing and pay the outstanding amount. The organization is active again as soon as the payment goes through.
+            ${t('whatToDo')}
           </div>
         </div>
 
-        ${ctaButton(data.billingUrl, 'Pay now')}
+        ${ctaButton(data.billingUrl, t('submit'))}
 
         <div class="divider"></div>
 
         <p class="text" style="font-size: 13px; color: #94a3b8;">
-          You are getting this because you are an owner of this organization on basefyio.
+          ${common('ownerReason')}
         </p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

@@ -55,3 +55,15 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - large numbers → where the page also prints figures (limits, form choices) type digits with Indian grouping (10,00,000); लाख / करोड़ only in free-standing prose or unit phrases ("प्रति 10 लाख")
 - down (an outage state) → डाउन ("बंद" is for closing and switching off)
 - warn / enforce (positions of the limit setting) → “सिर्फ़ चेतावनी” / “लिमिट लागू”
+- sign out → साइन आउट करें; password reset → पासवर्ड रीसेट; forgot password → पासवर्ड भूल गए?
+- verification code → वेरिफ़िकेशन कोड; verify → वेरिफ़ाई करें; confirm → पुष्टि करें (status subscription button: कन्फ़र्म करें)
+- two-factor authentication → टू-फ़ैक्टर ऑथेंटिकेशन; authenticator (app) → ऑथेंटिकेटर (ऐप)
+- human check → इंसान होने की जाँच; captcha → कैप्चा
+- invitation, invite → निमंत्रण, आमंत्रित करें; pending → लंबित; accept, decline → स्वीकार करें, अस्वीकार करें
+- account, account settings → अकाउंट, अकाउंट की सेटिंग; password, character, punctuation character → पासवर्ड, कैरेक्टर, विराम चिह्न; uppercase, lowercase letter → अपरकेस, लोअरकेस अक्षर
+- expire → एक्सपायर; invalid → अमान्य; request (someone asks) → अनुरोध, (API) → रिक्वेस्ट
+- Terms of Use, Privacy Policy, Data Notice → उपयोग की शर्तें, प्राइवेसी पॉलिसी, डेटा नोटिस (KVKK)
+- delete, permanently → डिलीट, हमेशा के लिए; trash → ट्रैश; deactivate, activate → डीऐक्टिवेट, ऐक्टिवेट; freeze → फ़्रीज़
+- subscribe, unsubscribe → सब्सक्राइब, अनसब्सक्राइब; product news → प्रोडक्ट की खबरें
+- e-mail greeting → नमस्ते {name},; small print "why you get this" → "आपको यह ईमेल इसलिए मिल रहा है क्योंकि …"; e-mails have no closing line
+- on-screen labels of the English dashboard (Billing, Account, Sign out of all devices) stay English, with a Hindi gloss where it helps

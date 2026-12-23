@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "Atualização sobre seu feedback: {title}",
+    "title": "Atualização sobre seu feedback",
+    "comment": "Comentário",
+    "open": "Abrir seu feedback",
+    "commented": "{name} fez um comentário.",
+    "statusChanged": "Status alterado de {from, select, OPEN {aberto} IN_PROGRESS {em andamento} AWAITING_REPLY {aguardando resposta} DONE {concluído} CLOSED {fechado} other {outro status}} para {to, select, OPEN {aberto} IN_PROGRESS {em andamento} AWAITING_REPLY {aguardando resposta} DONE {concluído} CLOSED {fechado} other {outro status}}.",
+    "replyNeeded": "Precisamos da sua resposta para continuar.",
+    "edited": "{name} editou o título ou a descrição.",
+    "autoClosed": "Este item foi fechado automaticamente 3 dias depois de ser marcado como concluído. Responda para reabri-lo."
+  }
+}

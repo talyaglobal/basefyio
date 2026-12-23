@@ -1,6 +1,9 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
+import { useLocale } from 'next-intl';
+import { EnabledLocalesContext } from '@/components/i18n-provider';
+import { turnstileLanguage } from '@/lib/i18n/turnstile-language';
 
 declare global {
   interface Window {
@@ -37,6 +40,9 @@ function loadScript(): Promise<void> {
  * Cloudflare Turnstile human check. `onToken(null)` is sent when the token expires or the
  * widget errors; a script that cannot load (blocked network) leaves the token empty and the
  * server decides (it fails open only when Cloudflare is unreachable from the server).
+ *
+ * It speaks the language of the page. While English is the only language switched on it keeps its
+ * default, the browser's language.
  */
 export function TurnstileWidget({
   siteKey,
@@ -57,6 +63,9 @@ export function TurnstileWidget({
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
+  const locale = useLocale();
+  const language = useContext(EnabledLocalesContext).length > 1 ? turnstileLanguage(locale) : undefined;
+
   useEffect(() => {
     let widgetId: string | undefined;
     let cancelled = false;
@@ -66,6 +75,7 @@ export function TurnstileWidget({
         widgetId = window.turnstile.render(ref.current, {
           sitekey: siteKey,
           ...(action ? { action } : {}),
+          ...(language ? { language } : {}),
           callback: (t: string) => onTokenRef.current(t),
           'expired-callback': () => onTokenRef.current(null),
           'error-callback': () => {
@@ -82,7 +92,7 @@ export function TurnstileWidget({
       cancelled = true;
       if (widgetId && window.turnstile) window.turnstile.remove(widgetId);
     };
-  }, [siteKey, action]);
+  }, [siteKey, action, language]);
 
   return <div ref={ref} className="min-h-[65px]" />;
 }

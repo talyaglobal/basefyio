@@ -1,0 +1,90 @@
+{
+  "signupCode": {
+    "subject": "basefyio’ya katılmak için e-postanızı doğrulayın",
+    "title": "E-posta adresinizi doğrulayın",
+    "introNamed": "Merhaba {name}, <b>basefyio</b>’ya kaydoluyorsunuz. E-posta adresinizi doğrulayıp kaydı tamamlamak için lütfen aşağıdaki kodu girin.",
+    "intro": "Merhaba, <b>basefyio</b>’ya kaydoluyorsunuz. E-posta adresinizi doğrulayıp kaydı tamamlamak için lütfen aşağıdaki kodu girin.",
+    "code": "Doğrulama kodunuz",
+    "expiry": "Bu kodun süresi 10 dakika sonra dolar. basefyio’ya kaydolmadıysanız bu e-postayı dikkate almayabilirsiniz."
+  },
+  "studentCode": {
+    "subject": "basefyio öğrenci doğrulama kodunuz"
+  },
+  "welcome": {
+    "subject": "basefyio’ya hoş geldiniz, {name}! 🚀",
+    "title": "basefyio’ya hoş geldiniz, {name}!",
+    "intro": "Hesabınız oluşturuldu. Artık veritabanları, kimlik doğrulama, depolama ve gerçek zamanlı API’ler sunan güçlü bir açık kaynak backend platformuna erişebilirsiniz.",
+    "details": "Hesap bilgileri",
+    "name": "Ad soyad",
+    "email": "E-posta",
+    "open": "Panele git →",
+    "next": "Sırada şunları yapabilirsiniz:",
+    "createProject": {
+      "title": "İlk projenizi oluşturun",
+      "text": "Veritabanını, kimlik doğrulamayı ve depolamayı saniyeler içinde kurun"
+    },
+    "inviteTeam": {
+      "title": "Ekibinizi davet edin",
+      "text": "Ekip arkadaşlarınızla birlikte çalışın"
+    },
+    "connectApp": {
+      "title": "Uygulamanızı bağlayın",
+      "text": "SDK’mızla istediğiniz framework’e entegre edin"
+    }
+  },
+  "signIn": {
+    "subject": "basefyio hesabınıza yeni bir giriş yapıldı",
+    "title": "Yeni bir giriş algılandı",
+    "intro": "Merhaba <b>{name}</b>, basefyio hesabınıza yeni bir giriş yapıldığını fark ettik. Giriş yapan sizseniz bir şey yapmanız gerekmiyor.",
+    "details": "Giriş bilgileri",
+    "time": "Zaman",
+    "ipAddress": "IP adresi",
+    "device": "Cihaz",
+    "open": "Paneli aç",
+    "notYou": "<b>Siz değil miydiniz?</b> Bu girişi siz yapmadıysanız lütfen parolanızı hemen değiştirin ve destek ekibimizle iletişime geçin."
+  },
+  "passwordReset": {
+    "subject": "basefyio parolanızı sıfırlayın",
+    "title": "Parolanızı sıfırlayın",
+    "intro": "Merhaba <b>{name}</b>, parolanızı sıfırlamak için bir istek aldık. Yeni bir parola belirlemek için aşağıdaki düğmeye tıklayın.",
+    "submit": "Parolayı sıfırla",
+    "important": "Önemli",
+    "expiry": "Bu bağlantının süresi <b>{minutes, plural, one {# dakika} other {# dakika}}</b> sonra dolar. Parola sıfırlama isteğinde bulunmadıysanız bu e-postayı dikkate almayabilirsiniz.",
+    "copyLink": "Düğme çalışmazsa aşağıdaki URL’yi kopyalayıp tarayıcınıza yapıştırın:"
+  },
+  "socialReset": {
+    "subject": "basefyio’ya giriş yönteminiz",
+    "title": "Hesabınıza {provider} ile giriş yapılıyor",
+    "intro": "Merhaba <b>{name}</b>, basefyio hesabınızın parolasını sıfırlamak için bir istek aldık. Hesabınız {provider} ile oluşturulduğu için bir basefyio parolası yok, dolayısıyla sıfırlanacak bir şey de yok: bunun yerine “{provider} ile devam et” düğmesiyle giriş yapın.",
+    "submit": "{provider} ile giriş yap",
+    "ignore": "Bu e-postayı dikkate almayabilirsiniz; hesabınızda hiçbir şey değişmedi."
+  },
+  "exportReady": {
+    "subject": "basefyio veri dışa aktarımınız hazır",
+    "title": "Veri dışa aktarımınız hazır",
+    "intro": "Merhaba <b>{name}</b>, basefyio hesap verilerinizin istediğiniz kopyası hazır. Giriş yapıp “Account” (Hesap) sayfanızdan indirin.",
+    "download": "Verilerimi indir",
+    "expiry": "Dosyayı <b>{date}</b> tarihine kadar indirebilirsiniz; bu tarihten sonra dosya silinir. Proje verileri bu arşive dahil değildir: onları her projenin kendi dışa aktarımıyla indirin.",
+    "notYou": "Parolanızı bilen biri hesap verilerinizin bir kopyasını istedi. Parolanızı hemen değiştirin ve destek ekibine başvurun."
+  },
+  "exportCode": {
+    "subject": "basefyio veri dışa aktarma kodunuz",
+    "title": "Veri dışa aktarımını onaylayın",
+    "intro": "Merhaba <b>{name}</b>, basefyio hesap verilerinizin dışa aktarımını başlatmak için bu kodu “Account” (Hesap) sayfanıza girin:",
+    "expiry": "Kod 10 dakika geçerlidir ve yalnızca bir kez kullanılabilir.",
+    "notYou": "Hesabınıza giriş yapmış biri verilerinizin bir kopyasını istedi. “Account” (Hesap) sayfanızdan tüm cihazlardan çıkış yapın ve destek ekibine başvurun."
+  },
+  "twoFactor": {
+    "enabled": {
+      "subject": "[basefyio] İki adımlı doğrulama açıldı",
+      "title": "İki adımlı doğrulama açıldı",
+      "text": "basefyio hesabınıza bir doğrulama uygulaması eklendi. Artık giriş yaparken bu uygulamadan bir kod istenecek."
+    },
+    "disabled": {
+      "subject": "[basefyio] İki adımlı doğrulama kapatıldı",
+      "title": "İki adımlı doğrulama kapatıldı",
+      "text": "Doğrulama uygulaması basefyio hesabınızdan kaldırıldı. Artık giriş yaparken kod istenmeyecek."
+    },
+    "notYou": "Bunu siz yapmadıysanız parolanızı hemen değiştirin ve destek ekibine başvurun."
+  }
+}

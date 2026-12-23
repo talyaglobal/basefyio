@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "Geri bildiriminizde gelişme var: {title}",
+    "title": "Geri bildiriminizde gelişme var",
+    "comment": "Yorum",
+    "open": "Geri bildiriminizi açın",
+    "commented": "{name} yorum yazdı.",
+    "statusChanged": "Durum değişti: {from, select, OPEN {açık} IN_PROGRESS {üzerinde çalışılıyor} AWAITING_REPLY {yanıt bekleniyor} DONE {tamamlandı} CLOSED {kapatıldı} other {başka bir durum}} → {to, select, OPEN {açık} IN_PROGRESS {üzerinde çalışılıyor} AWAITING_REPLY {yanıt bekleniyor} DONE {tamamlandı} CLOSED {kapatıldı} other {başka bir durum}}.",
+    "replyNeeded": "Devam edebilmemiz için yanıtınıza ihtiyacımız var.",
+    "edited": "{name} başlığı veya açıklamayı düzenledi.",
+    "autoClosed": "Bu kayıt, tamamlandı olarak işaretlendikten 3 gün sonra otomatik olarak kapatıldı. Yeniden açmak için yanıt yazın."
+  }
+}

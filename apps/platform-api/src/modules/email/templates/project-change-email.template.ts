@@ -22,7 +22,7 @@ export function projectChangeEmailTemplate(data: {
         <div class="info-card" style="text-align: center;">
           <div class="info-card-title">Confirmation Code</div>
           <div style="font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #2563eb; font-family: monospace; padding: 8px 0;">
-            ${data.otp}
+            ${escapeHtml(data.otp)}
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import { headers } from 'next/headers';
+import { getTranslations } from 'next-intl/server';
 import { Toaster } from 'sonner';
 import { RippleRoot } from '@/components/ui/state-layer';
 import { ImportProgressProvider } from '@/lib/import-progress-context';
@@ -16,7 +17,7 @@ import { I18nProvider } from '@/components/i18n-provider';
 import { getLocale } from '@basefyio/i18n';
 import { zoneHintScript } from '@basefyio/i18n/zone-hint';
 import { NONCE_HEADER } from '@/lib/csp';
-import { loadMessages } from '@/lib/i18n/messages';
+import { ROOT_NAMESPACES, pickMessages } from '@/lib/i18n/messages';
 import { getRequestLocale, zoneHintLocales } from '@/lib/i18n/request-locale';
 import './globals.css';
 
@@ -55,37 +56,37 @@ const SourceCodePro = localFont({
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://app.basefyio.com';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com';
 
-export const metadata: Metadata = {
-  title: {
-    default: 'basefyio — Backend Platform',
-    template: process.env.NEXT_PUBLIC_RELEASE_STAGE?.toLowerCase() === 'beta' ? '%s | basefyio beta' : '%s | basefyio',
-  },
-  description:
-    'Backend platform with a dedicated database per project, authentication, storage, real-time APIs, and team collaboration — run it in the cloud or on your own server.',
-  metadataBase: new URL(APP_URL),
-  icons: {
-    icon: '/icon.svg',
-    apple: '/apple-icon.svg',
-  },
-  openGraph: {
-    type: 'website',
-    siteName: 'basefyio',
-    title: 'basefyio — Backend Platform',
-    description:
-      'Backend platform with database management, authentication, storage, real-time APIs, and team collaboration.',
-    url: SITE_URL,
-  },
-  twitter: {
-    card: 'summary',
-    title: 'basefyio — Backend Platform',
-    description:
-      'Backend platform with database management, authentication, storage, real-time APIs, and team collaboration.',
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('common.meta');
+  return {
+    title: {
+      default: t('title'),
+      template: process.env.NEXT_PUBLIC_RELEASE_STAGE?.toLowerCase() === 'beta' ? '%s | basefyio beta' : '%s | basefyio',
+    },
+    description: t('description'),
+    metadataBase: new URL(APP_URL),
+    icons: {
+      icon: '/icon.svg',
+      apple: '/apple-icon.svg',
+    },
+    openGraph: {
+      type: 'website',
+      siteName: 'basefyio',
+      title: t('title'),
+      description: t('socialDescription'),
+      url: SITE_URL,
+    },
+    twitter: {
+      card: 'summary',
+      title: t('title'),
+      description: t('socialDescription'),
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -97,6 +98,7 @@ export default async function RootLayout({
   // `force-static` page: its scripts would be blocked.
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   const { locale, source, enabled } = await getRequestLocale();
+  const t = await getTranslations('common');
   // Only when nothing told us the language: the script looks at the browser's time zone, stores the
   // answer in a session cookie and reloads once (packages/i18n/README.md). '' while only English is on.
   const zoneScript = source === 'default' ? zoneHintScript({ enabled: zoneHintLocales(process.env) }) : '';
@@ -117,9 +119,9 @@ export default async function RootLayout({
         </head>
       )}
       <body>
-        <I18nProvider locale={locale} enabled={enabled} messages={await loadMessages(locale)}>
+        <I18nProvider locale={locale} enabled={enabled} messages={await pickMessages(locale, ROOT_NAMESPACES)}>
           <GlobalErrorCatcher />
-          <VersionSkewGuard text={{ message: 'A new version is available.', reload: 'Reload', dismiss: 'Dismiss' }} />
+          <VersionSkewGuard text={{ message: t('newVersion.message'), reload: t('newVersion.reload'), dismiss: t('newVersion.dismiss') }} />
           <ThemeProvider nonce={nonce}>
             <ImportProgressProvider>
               <ExportProgressProvider>
@@ -131,7 +133,7 @@ export default async function RootLayout({
                 </NotificationsProvider>
               </ExportProgressProvider>
             </ImportProgressProvider>
-            <Toaster position="bottom-right" richColors />
+            <Toaster position="bottom-right" richColors containerAriaLabel={t('notifications')} />
             <RippleRoot />
           </ThemeProvider>
         </I18nProvider>

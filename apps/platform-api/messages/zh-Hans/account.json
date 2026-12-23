@@ -1,0 +1,90 @@
+{
+  "signupCode": {
+    "subject": "验证邮箱以加入 basefyio",
+    "title": "验证你的邮箱",
+    "introNamed": "{name}，你好！你正在注册 <b>basefyio</b>。请输入下方的验证码，以验证邮箱并完成注册。",
+    "intro": "你好！你正在注册 <b>basefyio</b>。请输入下方的验证码，以验证邮箱并完成注册。",
+    "code": "你的验证码",
+    "expiry": "此验证码将在 10 分钟后过期。如果你并未注册 basefyio，可以放心忽略本邮件。"
+  },
+  "studentCode": {
+    "subject": "你的 basefyio 学生验证码"
+  },
+  "welcome": {
+    "subject": "欢迎使用 basefyio，{name}！🚀",
+    "title": "欢迎使用 basefyio，{name}！",
+    "intro": "你的账户已创建成功。现在你可以使用功能强大的开源后端平台，包括数据库、身份认证、存储和实时 API。",
+    "details": "账户信息",
+    "name": "姓名",
+    "email": "邮箱",
+    "open": "前往控制台 →",
+    "next": "接下来你可以：",
+    "createProject": {
+      "title": "创建第一个项目",
+      "text": "几秒钟即可配置好数据库、认证和存储"
+    },
+    "inviteTeam": {
+      "title": "邀请你的团队",
+      "text": "与团队成员协作"
+    },
+    "connectApp": {
+      "title": "连接你的应用",
+      "text": "使用我们的 SDK 与任意框架集成"
+    }
+  },
+  "signIn": {
+    "subject": "你的 basefyio 账户有新的登录",
+    "title": "检测到新的登录",
+    "intro": "<b>{name}</b>，你好！我们发现你的 basefyio 账户有一次新的登录。如果是你本人操作，无需做任何处理。",
+    "details": "登录信息",
+    "time": "时间",
+    "ipAddress": "IP 地址",
+    "device": "设备",
+    "open": "打开控制台",
+    "notYou": "<b>不是你本人？</b>如果你没有登录，请立即修改密码并联系我们的支持团队。"
+  },
+  "passwordReset": {
+    "subject": "重置你的 basefyio 密码",
+    "title": "重置密码",
+    "intro": "<b>{name}</b>，你好！我们收到了重置你密码的请求。请点击下方按钮设置新密码。",
+    "submit": "重置密码",
+    "important": "重要提示",
+    "expiry": "此链接将在 <b>{minutes, plural, other {# 分钟}}</b>后过期。如果你没有申请重置密码，可以放心忽略本邮件。",
+    "copyLink": "如果按钮无法使用，请将此 URL 复制并粘贴到浏览器中："
+  },
+  "socialReset": {
+    "subject": "你登录 basefyio 的方式",
+    "title": "你的账户使用 {provider} 登录",
+    "intro": "<b>{name}</b>，你好！我们收到了重置你 basefyio 账户密码的请求。你的账户是通过 {provider} 创建的，没有 basefyio 密码，因此无需重置：请改用“使用 {provider} 继续”按钮登录。",
+    "submit": "使用 {provider} 登录",
+    "ignore": "可以放心忽略本邮件；你的账户没有任何变化。"
+  },
+  "exportReady": {
+    "subject": "你的 basefyio 数据导出已就绪",
+    "title": "数据导出已就绪",
+    "intro": "<b>{name}</b>，你好！你申请的 basefyio 账户数据副本已准备好。请登录后在 Account（账户）页面下载。",
+    "download": "下载我的数据",
+    "expiry": "下载有效期至 <b>{date}</b>，之后该文件将被删除。项目数据不包含在此归档中：请通过各项目的导出功能下载。",
+    "notYou": "有人使用你的密码申请了你账户数据的副本。请立即修改密码并联系支持团队。"
+  },
+  "exportCode": {
+    "subject": "你的 basefyio 数据导出验证码",
+    "title": "确认数据导出",
+    "intro": "<b>{name}</b>，你好！请在 Account（账户）页面输入此验证码，以开始导出你的 basefyio 账户数据：",
+    "expiry": "验证码 10 分钟内有效，且只能使用一次。",
+    "notYou": "有人登录了你的账户并申请了你的数据副本。请在 Account（账户）页面使用 Sign out of all devices（退出所有设备），并联系支持团队。"
+  },
+  "twoFactor": {
+    "enabled": {
+      "subject": "[basefyio] 两步验证已开启",
+      "title": "两步验证已开启",
+      "text": "你的 basefyio 账户已添加身份验证器应用。现在登录时需要输入其中的验证码。"
+    },
+    "disabled": {
+      "subject": "[basefyio] 两步验证已关闭",
+      "title": "两步验证已关闭",
+      "text": "身份验证器已从你的 basefyio 账户中移除。登录时不再需要输入验证码。"
+    },
+    "notYou": "如果不是你本人操作，请立即修改密码并联系支持团队。"
+  }
+}

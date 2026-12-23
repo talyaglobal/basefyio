@@ -1,0 +1,62 @@
+{
+  "ownerReason": "Recibes este correo porque figuras como propietario de la organización a la que pertenece este proyecto en basefyio.",
+  "sleepWarning": {
+    "subject": "{days, plural, one {{project} se desactivará en # día} many {{project} se desactivará en # de días} other {{project} se desactivará en # días}}",
+    "title": "{project} está a punto de desactivarse",
+    "intro": "{days, plural, one {No ha tenido solicitudes de API durante # día.} many {No ha tenido solicitudes de API durante # de días.} other {No ha tenido solicitudes de API durante # días.}} Los proyectos sin actividad se desactivan para no tener en marcha una base de datos a la que nadie llama: así la plataforma sigue siendo rápida para todos y tu factura se mantiene baja.",
+    "deadline": "Si nada cambia, se desactivará en",
+    "daysLeft": "{days, plural, one {# día} many {# de días} other {# días}}",
+    "safe": "<b>No se elimina nada.</b> Tus tablas, filas, archivos y usuarios se quedan exactamente como están. Un proyecto desactivado simplemente deja de responder a las solicitudes hasta que lo vuelvas a activar, con un solo clic en el panel.",
+    "keep": "Para mantenerlo activo, basta con usarlo: una sola llamada a la API es suficiente.",
+    "open": "Abrir el proyecto"
+  },
+  "asleep": {
+    "subject": "{project} se ha desactivado; actívalo cuando quieras",
+    "title": "{project} se ha desactivado",
+    "intro": "{days, plural, one {No ha tenido solicitudes de API durante # día, así que lo hemos desactivado.} many {No ha tenido solicitudes de API durante # de días, así que lo hemos desactivado.} other {No ha tenido solicitudes de API durante # días, así que lo hemos desactivado.}} Su API no responde ahora mismo: todo lo que apunte a ella recibirá un error hasta que lo vuelvas a activar.",
+    "safe": "<b>No se ha eliminado nada ni se eliminará.</b> Tu base de datos, tus archivos y tus usuarios están intactos y esperando. Al activar el proyecto se recupera exactamente como lo dejaste.",
+    "activate": "Activar el proyecto"
+  },
+  "purge": {
+    "subject": "{hours, plural, one {{project} se eliminará de forma permanente en aproximadamente # hora} many {{project} se eliminará de forma permanente en aproximadamente # de horas} other {{project} se eliminará de forma permanente en aproximadamente # horas}}",
+    "title": "{project} se eliminará de forma permanente",
+    "intro": "Este proyecto está en la papelera. Cuando termine el periodo de la papelera, su base de datos, archivos, usuarios y claves se eliminarán y no se podrán recuperar.",
+    "deadline": "Eliminación permanente en aproximadamente",
+    "hoursLeft": "{hours, plural, one {# hora} many {# de horas} other {# horas}}",
+    "keep": "Para conservarlo, abre la papelera y restaura el proyecto antes de ese momento. Si lo eliminaste a propósito, no tienes que hacer nada.",
+    "open": "Abrir la papelera",
+    "reason": "Recibes este correo porque creaste este proyecto o figuras como propietario de la organización a la que pertenece en basefyio."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "Proyecto: {project}",
+    "open": "Abrir la función en el panel",
+    "reason": "Recibes este correo por los ajustes de alertas de la página Functions del proyecto.",
+    "errorRate": {
+      "title": "La función {function} está fallando: {rate} de errores",
+      "figure": "{minutes, plural, one {Llamadas fallidas a la función {function} en el último # minuto: {failed, number, ::group-off} de {calls, number, ::group-off} ({rate}; el umbral de alerta es {threshold}).} many {Llamadas fallidas a la función {function} en los últimos # de minutos: {failed, number, ::group-off} de {calls, number, ::group-off} ({rate}; el umbral de alerta es {threshold}).} other {Llamadas fallidas a la función {function} en los últimos # minutos: {failed, number, ::group-off} de {calls, number, ::group-off} ({rate}; el umbral de alerta es {threshold}).}}",
+      "meaning": "Los fallos son respuestas 5xx, tiempos de espera agotados y caídas de la función. La página de la función muestra sus logs, llamadas y métricas.",
+      "next": "Recibirás un mensaje más cuando la tasa de errores vuelva a bajar."
+    },
+    "recovered": {
+      "title": "La función {function} se ha recuperado",
+      "figure": "{minutes, plural, one {La tasa de errores de la función {function} vuelve a estar por debajo de {threshold} en el último # minuto (llamadas fallidas: {failed, number, ::group-off} de {calls, number, ::group-off}).} many {La tasa de errores de la función {function} vuelve a estar por debajo de {threshold} en los últimos # de minutos (llamadas fallidas: {failed, number, ::group-off} de {calls, number, ::group-off}).} other {La tasa de errores de la función {function} vuelve a estar por debajo de {threshold} en los últimos # minutos (llamadas fallidas: {failed, number, ::group-off} de {calls, number, ::group-off}).}}"
+    },
+    "scheduleFailed": {
+      "title": "Ha fallado la ejecución programada de {function}",
+      "figure": "{attempts, plural, one {La programación {schedule} de la función {function} ha fallado tras # intento: {error}.} many {La programación {schedule} de la función {function} ha fallado tras # de intentos: {error}.} other {La programación {schedule} de la función {function} ha fallado tras # intentos: {error}.}}",
+      "next": "Los siguientes fallos de esta programación en la hora siguiente no se vuelven a notificar por correo. La programación sigue activa y se ejecutará en su próximo turno."
+    },
+    "quota": {
+      "title80": "Llamadas a funciones al 80 % del límite mensual",
+      "title100": "Llamadas a funciones detenidas: límite mensual alcanzado",
+      "figure": "Este proyecto ha usado {used, number} de sus {limit, number} llamadas a funciones de este mes ({rate}).",
+      "next80": "Todavía no cambia nada. Al 100 %, las llamadas se rechazan hasta que el contador se reinicie el día 1 del mes siguiente (UTC).",
+      "next100": "Las llamadas se rechazan (HTTP 429, quota_exceeded) hasta que el contador se reinicie el día 1 del mes siguiente (UTC) o se pase a un plan superior. Functions no se factura."
+    },
+    "test": {
+      "title": "Alerta de prueba de basefyio Functions",
+      "text": "Esta es una prueba de los ajustes de alertas de este proyecto. No hay ningún problema."
+    }
+  }
+}

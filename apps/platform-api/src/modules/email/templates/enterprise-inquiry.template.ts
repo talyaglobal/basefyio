@@ -1,5 +1,6 @@
 import { baseLayout } from './base.template';
 import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 import { choiceLabel } from '../../enterprise/enterprise.constants';
 
 /**
@@ -73,25 +74,24 @@ export function enterpriseInquiryNotificationTemplate(d: EnterpriseInquiryNotifi
   return baseLayout(content);
 }
 
-export function enterpriseInquiryReceivedTemplate(d: EnterpriseInquiryReceivedData): string {
+export function enterpriseInquiryReceivedTemplate(d: EnterpriseInquiryReceivedData, locale = 'en'): string {
+  const t = mailText(locale, 'enterprise.received');
   const content = `
       <div class="body">
-        <h1 class="greeting">Request received</h1>
+        <h1 class="greeting">${t('title')}</h1>
         <p class="text">
-          Thank you. We received your request for a basefyio Enterprise assessment. This is your copy;
-          you do not need to reply to it.
+          ${t('intro')}
         </p>
-        ${row('Your reference', `<span style="font-family: monospace;">${escapeHtml(d.reference)}</span>`)}
+        ${row(t('reference'), `<span style="font-family: monospace;">${escapeHtml(d.reference)}</span>`)}
         <div class="info-card">
-          <div class="info-card-title">What happens next</div>
+          <div class="info-card-title">${mailText(locale, 'common')('whatNext')}</div>
           <p class="info-card-value">
-            A person on our team reads your request and replies by e-mail, with questions about your
-            workload or with a quote.
+            ${t('next')}
           </p>
         </div>
         <p class="text" style="font-size: 13px; color: #64748b;">
-          If you did not send this request, you can ignore this mail. Quote your reference when you write to us.
+          ${t('ignore')}
         </p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

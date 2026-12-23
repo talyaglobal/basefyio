@@ -69,14 +69,13 @@ export class FeedbackNotifierService implements OnModuleDestroy {
     const lines = describeChange(change);
     if (!lines.length) return;
     try {
-      const reporter = await this.prisma.user.findUnique({ where: { id: item.userId }, select: { email: true } });
+      const reporter = await this.prisma.user.findUnique({ where: { id: item.userId }, select: { email: true, locale: true } });
       if (reporter?.email) {
         await this.email.sendFeedbackUpdate(reporter.email, {
           feedbackId: item.id,
           title: item.title,
-          lines,
-          comment: change.comments?.join('\n\n'),
-        });
+          change,
+        }, { userLocale: reporter.locale });
       }
     } catch (err: any) {
       this.logger.error(`Feedback update mail failed for ${item.id}: ${err?.message ?? err}`);
@@ -118,7 +117,7 @@ export class FeedbackNotifierService implements OnModuleDestroy {
       for (const f of done.filter((d) => notify.includes(d.id))) {
         await this.deliver(f, undefined, {
           actorName: 'basefyio',
-          note: 'This item was closed automatically 3 days after it was marked done. Reply to reopen it.',
+          autoClosed: true,
         });
       }
     } catch (err: any) {

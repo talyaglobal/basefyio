@@ -17,6 +17,7 @@ const SESSION_GONE_MESSAGES = new Set(['Session expired', 'Unauthorized']);
 export function classifyCliStateError(err: unknown): CliStateFailure {
   const e = (err ?? {}) as { status?: unknown; message?: unknown; code?: unknown };
   const status = typeof e.status === 'number' ? e.status : undefined;
+  if (e.code === 'CLI_SESSION_EXPIRED') return 'expired';
   if (status === 401) return 'relogin';
   if (status === undefined && typeof e.message === 'string' && SESSION_GONE_MESSAGES.has(e.message)) {
     return 'relogin';

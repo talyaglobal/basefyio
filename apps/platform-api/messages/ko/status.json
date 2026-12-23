@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "basefyio 상태 업데이트 구독을 확인하세요",
+    "title": "상태 업데이트 구독 확인",
+    "intro": "basefyio 상태 페이지의 장애 알림을 요청하셨습니다. 알림을 받으려면 이 주소를 확인하세요.",
+    "submit": "구독 확인",
+    "ignore": "요청하신 적이 없다면 이 메일은 무시하세요. 확인하지 않으면 아무것도 발송되지 않습니다."
+  },
+  "incident": {
+    "opened": {
+      "subject": "[basefyio 상태] 새 장애: {title}",
+      "title": "새 장애: {title}"
+    },
+    "updated": {
+      "subject": "[basefyio 상태] 업데이트: {title}",
+      "title": "업데이트: {title}"
+    },
+    "resolved": {
+      "subject": "[basefyio 상태] 해결됨: {title}",
+      "title": "해결됨: {title}"
+    },
+    "state": {
+      "INVESTIGATING": "조사 중",
+      "IDENTIFIED": "원인 확인",
+      "MONITORING": "모니터링 중",
+      "RESOLVED": "해결됨",
+      "MAINTENANCE": "점검"
+    },
+    "impact": {
+      "MINOR": "경미한 영향",
+      "MAJOR": "중대한 영향",
+      "CRITICAL": "심각한 영향"
+    },
+    "started": "시작: {start}",
+    "startedResolved": "시작: {start} · 해결: {end}",
+    "open": "상태 페이지 열기",
+    "reason": "상태 페이지에서 구독하셨으므로 이 메일을 받으셨습니다. <link>수신 거부</link>"
+  }
+}

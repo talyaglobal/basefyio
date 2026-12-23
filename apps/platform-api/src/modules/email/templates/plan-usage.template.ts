@@ -1,3 +1,7 @@
+import type { EnforcedMetric } from '../../billing/plan-enforcement.rules';
+import { escapeHtml } from '../html-to-text';
+import { mailFigure } from '../i18n/mail-format';
+import { mailText } from '../i18n/mail-text';
 import { baseLayout } from './base.template';
 
 /**
@@ -10,50 +14,52 @@ const BUTTON =
   "padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, " +
   "'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;";
 
-const escape = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-export function planUsageTemplate(data: {
+export interface PlanUsageData {
   teamName: string;
   planName: string;
-  label: string;
-  current: string;
-  limit: string;
+  metric: EnforcedMetric | 'function_calls';
+  unit: 'count' | 'bytes';
+  current: number;
+  limit: number;
   threshold: 80 | 100;
-  consequence: string;
-  billingUrl: string;
-}): string {
-  const reached = data.threshold >= 100;
+}
+
+export function planUsageTemplate(data: PlanUsageData & { billingUrl: string }, locale = 'en'): string {
+  const common = mailText(locale, 'common');
+  const t = mailText(locale, 'billing.planUsage');
+  const figures = {
+    current: mailFigure(locale, data.current, data.unit),
+    limit: mailFigure(locale, data.limit, data.unit),
+    plan: data.planName,
+  };
   const content = `
       <div class="body">
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9888;</div>
         </div>
-        <h1 class="greeting">${escape(data.teamName)} has ${reached ? 'reached' : 'used 80% of'} a plan limit</h1>
+        <h1 class="greeting">${t(`title${data.threshold}`, { team: data.teamName })}</h1>
         <p class="text">
-          ${escape(data.label)} for this organization is at <strong>${escape(data.current)}</strong>
-          of the ${escape(data.planName)} plan's <strong>${escape(data.limit)}</strong>.
+          ${t(`${data.metric}.figure`, figures)}
         </p>
 
         <div class="info-card">
-          <div class="info-card-title">What happens next</div>
-          <div class="info-card-value" style="font-size: 15px; font-weight: 500;">${escape(data.consequence)}</div>
+          <div class="info-card-title">${common('whatNext')}</div>
+          <div class="info-card-value" style="font-size: 15px; font-weight: 500;">${t(`${data.metric}.next${data.threshold}`)}</div>
         </div>
 
         <p class="text">
-          Nothing is deleted. You can upgrade the plan any time, and the change applies at once.
+          ${t('upgrade')}
         </p>
 
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${data.billingUrl}" target="_blank" style="${BUTTON}">Open Billing</a>
+          <a href="${escapeHtml(data.billingUrl)}" target="_blank" style="${BUTTON}">${common('openBilling')}</a>
         </div>
 
         <div class="divider"></div>
 
         <p class="text" style="font-size: 13px; color: #94a3b8;">
-          You are getting this because you are an owner of this organization on basefyio. We send it once per
-          month for each limit and threshold.
+          ${t('reason')}
         </p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

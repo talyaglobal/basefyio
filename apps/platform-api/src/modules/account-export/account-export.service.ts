@@ -15,6 +15,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { Job, Queue } from 'bullmq';
 import { firstValueFrom } from 'rxjs';
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'crypto';
+import { rateLimited, windowLeft } from '../../common/errors/auth-errors';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { StorageService } from '../storage/storage.service';
@@ -248,7 +249,7 @@ export class AccountExportService {
       await this.redis.getClient().eval(COUNT_HIT, 1, keys.reauthHits(userId), String(REAUTH_WINDOW_S)),
     );
     if (hits > REAUTH_MAX_ATTEMPTS) {
-      throw new HttpException('Too many attempts. Please try again later.', HttpStatus.TOO_MANY_REQUESTS);
+      throw rateLimited('Too many attempts. Please try again later.', await windowLeft(this.redis.getClient(), keys.reauthHits(userId)));
     }
   }
 
@@ -324,7 +325,7 @@ export class AccountExportService {
   async sendEmailCode(userId: string): Promise<{ sent: true; expiresInSeconds: number }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, firstName: true },
+      select: { email: true, firstName: true, locale: true },
     });
     if (!user) throw new NotFoundException('User not found');
     if ((await this.reauthMethod(userId, user.email)) !== 'email_code') {
@@ -339,7 +340,7 @@ export class AccountExportService {
     }
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.kv().set(keys.emailCode(userId), sha256(code).toString('hex'), 'EX', EMAIL_CODE_TTL_S);
-    await this.email.sendAccountExportCode(user.email, user.firstName || user.email, code);
+    await this.email.sendAccountExportCode(user.email, user.firstName || user.email, code, { userLocale: user.locale });
     return { sent: true, expiresInSeconds: EMAIL_CODE_TTL_S };
   }
 

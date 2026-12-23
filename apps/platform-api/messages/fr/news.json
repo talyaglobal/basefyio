@@ -1,0 +1,15 @@
+{
+  "digest": {
+    "subject": "{more, plural, =0 {Nouveau dans basefyio : {title}} one {Nouveau dans basefyio : {title} et # autre nouveauté} many {Nouveau dans basefyio : {title} et # autres nouveautés} other {Nouveau dans basefyio : {title} et # autres nouveautés}}",
+    "title": "Les nouveautés de basefyio",
+    "introNamed": "Bonjour {name}, voici un bref résumé de ce que nous avons livré récemment.",
+    "intro": "Bonjour, voici un bref résumé de ce que nous avons livré récemment.",
+    "feature": "Nouveau",
+    "improvement": "Amélioré",
+    "more": "{count, plural, one {Et # autre nouveauté dans le changelog.} many {Et # autres nouveautés dans le changelog.} other {Et # autres nouveautés dans le changelog.}}",
+    "open": "Lire le changelog",
+    "reason": "Vous recevez cet e-mail parce que vous avez un compte basefyio. Nous envoyons les actualités produit au maximum une fois par semaine.",
+    "unsubscribe": "Se désabonner des actualités produit",
+    "preferences": "Préférences e-mail"
+  }
+}

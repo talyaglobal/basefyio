@@ -1,0 +1,14 @@
+{
+  "received": {
+    "subject": "Hemos recibido tu solicitud ({reference})",
+    "title": "Solicitud recibida",
+    "intro": "Hola, <b>{name}</b>. Gracias por solicitar el puesto de <b>{role}</b> en basefyio. Esta es tu copia; no hace falta que respondas.",
+    "reference": "Tu referencia",
+    "next": {
+      "read": "Una persona del equipo lee tu solicitud. No se descarta nada de forma automática.",
+      "talk": "Si encaja, te invitamos a una conversación con alguien con quien trabajarías.",
+      "answer": "En cualquier caso, te escribimos con nuestra respuesta."
+    },
+    "privacy": "Cómo tratamos tus datos, cuánto tiempo los conservamos y cómo pedirnos que los eliminemos: <link>aviso de privacidad para solicitantes</link>. Indica tu referencia cuando nos escribas."
+  }
+}

@@ -7,7 +7,8 @@
     "assets": [
       { "include": "modules/projects/sql/*.sql", "outDir": "dist" },
       { "include": "modules/tenant-embedding/sql/*.sql", "outDir": "dist" },
-      { "include": "modules/root-console/test-lab-data/*.json", "outDir": "dist" }
+      { "include": "modules/root-console/test-lab-data/*.json", "outDir": "dist" },
+      { "include": "../messages/*/*.json", "outDir": "dist/messages" }
     ],
     "watchAssets": true
   }

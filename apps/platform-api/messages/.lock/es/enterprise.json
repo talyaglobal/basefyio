@@ -1,0 +1,26 @@
+{
+  "received.ignore": [
+    "52a59c129b59",
+    "88154f6498d9"
+  ],
+  "received.intro": [
+    "f0ceb9bb6ba1",
+    "295a10c60610"
+  ],
+  "received.next": [
+    "7e3907a92627",
+    "f1c44c4a3d69"
+  ],
+  "received.reference": [
+    "d37f59746fc9",
+    "3eee5d12ea8c"
+  ],
+  "received.subject": [
+    "bc78220b332c",
+    "11d16f1c7305"
+  ],
+  "received.title": [
+    "4f2273f73624",
+    "492a7a8e4e39"
+  ]
+}

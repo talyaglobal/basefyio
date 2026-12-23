@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "Confirmez vos notifications d’état basefyio",
+    "title": "Confirmez vos notifications d’état",
+    "intro": "Vous avez demandé à être informé des incidents sur la page d’état de basefyio. Confirmez cette adresse pour commencer à les recevoir.",
+    "submit": "Confirmer l’abonnement",
+    "ignore": "Si vous n’avez rien demandé, ignorez cet e-mail : rien n’est envoyé sans confirmation."
+  },
+  "incident": {
+    "opened": {
+      "subject": "[État de basefyio] Nouvel incident : {title}",
+      "title": "Nouvel incident : {title}"
+    },
+    "updated": {
+      "subject": "[État de basefyio] Mise à jour : {title}",
+      "title": "Mise à jour : {title}"
+    },
+    "resolved": {
+      "subject": "[État de basefyio] Résolu : {title}",
+      "title": "Résolu : {title}"
+    },
+    "state": {
+      "INVESTIGATING": "Analyse en cours",
+      "IDENTIFIED": "Cause identifiée",
+      "MONITORING": "Sous surveillance",
+      "RESOLVED": "Résolu",
+      "MAINTENANCE": "Maintenance"
+    },
+    "impact": {
+      "MINOR": "impact mineur",
+      "MAJOR": "impact majeur",
+      "CRITICAL": "impact critique"
+    },
+    "started": "Début : {start}",
+    "startedResolved": "Début : {start} · résolu : {end}",
+    "open": "Ouvrir la page d’état",
+    "reason": "Vous recevez cet e-mail parce que vous vous êtes abonné sur la page d’état. <link>Se désabonner</link>"
+  }
+}

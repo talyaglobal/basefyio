@@ -24,11 +24,12 @@ function build(registered: boolean) {
     },
     user: {
       findFirst: jest.fn(async () => (registered ? { id: 'u2', email: 'ada@example.com', firstName: 'Ada', lastName: null } : null)),
-      findUnique: jest.fn(async () => ({ email: 'owner@example.com', firstName: 'O', lastName: null })),
+      findUnique: jest.fn(async () => ({ email: 'owner@example.com', firstName: 'O', lastName: null, locale: 'de' })),
     },
     team: { findUnique: jest.fn(async () => ({ name: 'Acme' })) },
     teamInvite: {
       findUnique: jest.fn(async () => null),
+      findFirst: jest.fn(),
       create: jest.fn().mockResolvedValueOnce({ id: 'inv-1' }).mockRejectedValueOnce(uniqueViolation()),
       update: jest.fn(),
     },
@@ -64,5 +65,39 @@ describe('TeamsService.sendInvite concurrent repeats', () => {
     const { svc, prisma } = build(false);
     prisma.teamInvite.create.mockReset().mockRejectedValue(new Error('connection reset'));
     await expect(svc.sendInvite('team1', 'owner1', 'ada@example.com')).rejects.toThrow('connection reset');
+  });
+});
+
+describe('the language of an invitation', () => {
+  const recipient = (email: any) => email.sendTeamInvite.mock.calls.at(-1)[5];
+
+  it('is stored when the page states one, and is the inviter’s own otherwise', async () => {
+    const stated = build(false);
+    await stated.svc.sendInvite('team1', 'owner1', 'ada@example.com', 'tr');
+    expect(stated.prisma.teamInvite.create.mock.calls[0][0].data.locale).toBe('tr');
+    expect(recipient(stated.email)).toEqual({ storedLocale: 'tr' });
+
+    const silent = build(false);
+    await silent.svc.sendInvite('team1', 'owner1', 'ada@example.com');
+    expect(silent.prisma.teamInvite.create.mock.calls[0][0].data.locale).toBeNull();
+    expect(recipient(silent.email)).toEqual({ storedLocale: 'de' });
+  });
+
+  it('leaves the first word to the account of the invited person', async () => {
+    const { svc, prisma, email } = build(true);
+    prisma.user.findFirst.mockResolvedValue({ id: 'u2', email: 'ada@example.com', firstName: 'Ada', lastName: null, locale: 'fr' } as any);
+    await svc.sendInvite('team1', 'owner1', 'ada@example.com', 'tr');
+    expect(recipient(email)).toEqual({ userLocale: 'fr', storedLocale: 'tr' });
+  });
+
+  it('is the stored one when the invitation is sent again', async () => {
+    const { svc, prisma, email } = build(false);
+    prisma.teamInvite.findFirst.mockResolvedValue({ id: 'inv-1', invitedEmail: 'ada@example.com', invitedUserId: null, invitedUser: null, locale: 'tr' });
+    await svc.reInvite('team1', 'inv-1', 'owner1');
+    expect(recipient(email)).toEqual({ userLocale: undefined, storedLocale: 'tr' });
+    // An invitation from before the column existed.
+    prisma.teamInvite.findFirst.mockResolvedValue({ id: 'inv-1', invitedEmail: 'ada@example.com', invitedUserId: null, invitedUser: null, locale: null });
+    await svc.reInvite('team1', 'inv-1', 'owner1');
+    expect(recipient(email)).toEqual({ userLocale: undefined, storedLocale: 'de' });
   });
 });

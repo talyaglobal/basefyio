@@ -1,0 +1,130 @@
+{
+  "ACCOUNT_EXISTS": [
+    "35a385f1d90f",
+    "214dfd28d4a9"
+  ],
+  "CAPTCHA_REQUIRED": [
+    "7cca35818b2c",
+    "d682e542c88f"
+  ],
+  "EMAIL_INVALID": [
+    "8a966af884a0",
+    "d438f71c01ec"
+  ],
+  "NETWORK_ERROR": [
+    "9de78b4b5b2b",
+    "13d072582682"
+  ],
+  "PASSWORD_CHANGE_NOT_REQUIRED": [
+    "4d1063314112",
+    "9953271d977d"
+  ],
+  "PASSWORD_TOO_WEAK": [
+    "3ddd989a2dd8",
+    "a331cd49a4c0"
+  ],
+  "RATE_LIMITED": [
+    "65e299e97186",
+    "21281c90ef4d"
+  ],
+  "REQUEST_FAILED": [
+    "f61d75a58822",
+    "b300c0451d0c"
+  ],
+  "REQUEST_TIMED_OUT": [
+    "ea3c96866f48",
+    "3774240e3aab"
+  ],
+  "RESET_LINK_INVALID": [
+    "4c2c46433f6e",
+    "f53f5e18b1b5"
+  ],
+  "SERVICE_UNAVAILABLE": [
+    "43d4ef3ed32a",
+    "e193e8cabf8d"
+  ],
+  "SESSION_ENDED": [
+    "7ab119aa0cf9",
+    "7a6638498b77"
+  ],
+  "SESSION_EXPIRED": [
+    "e5ee1e7e84aa",
+    "a19af81373f1"
+  ],
+  "SESSION_REFRESH_FAILED": [
+    "eac7c73a44de",
+    "69e016e8bf66"
+  ],
+  "SIGNUP_CODE_EXPIRED": [
+    "acc04d870394",
+    "a889beaa99c6"
+  ],
+  "SIGNUP_CODE_TOO_SOON": [
+    "bd39747b45ab",
+    "ed67de243bf8"
+  ],
+  "SIGNUP_NOT_FOUND": [
+    "87d3b4f80f60",
+    "b2688d4b2c7d"
+  ],
+  "SIGNUP_OTP_INVALID": [
+    "4ed23ad3f0fc",
+    "aa440ce4373c"
+  ],
+  "SIGNUP_OTP_LOCKED": [
+    "258ba66a5672",
+    "9286895feaa0"
+  ],
+  "SIGNUP_RELOAD_REQUIRED": [
+    "c98a29a19405",
+    "0e28b841939b"
+  ],
+  "SIGNUP_REQUEST_REPLACED": [
+    "aad8d567d058",
+    "09f945749136"
+  ],
+  "SIGNUP_SESSION_EXPIRED": [
+    "68453f2780c2",
+    "1eed7939ee86"
+  ],
+  "SIGN_IN_IN_PROGRESS": [
+    "4cb22a98c605",
+    "623cd6316322"
+  ],
+  "SOCIAL_LOGIN_ONLY": [
+    "3a5542f5400b",
+    "3c720bb1b4a3"
+  ],
+  "SOCIAL_PASSWORD_DISABLED": [
+    "a444499f0e10",
+    "eefc93901495"
+  ],
+  "TERMS_NOT_ACCEPTED": [
+    "3dc28cb64458",
+    "e03ceca17558"
+  ],
+  "USER_ACCOUNT_NOT_FOUND": [
+    "a92670b5ba3c",
+    "b220b7f8991c"
+  ],
+  "auth_service_unavailable": [
+    "4398b73d6360",
+    "c14ba5571c00"
+  ],
+  "captcha_expired": [
+    "83af663d07e8",
+    "251f5ee4cae5"
+  ],
+  "captcha_failed": [
+    "c48d525050b8",
+    "bad05eda94ac"
+  ],
+  "captcha_required": [
+    "4b56ad183721",
+    "d9b946d27b75"
+  ],
+  "captcha_unavailable": [
+    "224eba25e8e1",
+    "c8b11aea80bd"
+  ]
+}

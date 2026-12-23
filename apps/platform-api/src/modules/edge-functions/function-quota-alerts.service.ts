@@ -11,12 +11,6 @@ import { FunctionAlertsService } from './function-alerts.service';
 /** A sent notice is remembered a little longer than the month it belongs to. */
 const SENT_TTL_SECONDS = 40 * 24 * 60 * 60;
 
-export const FUNCTION_QUOTA_CONSEQUENCE = {
-  at80: "Nothing changes yet. At 100% of the limit, calls to this project's functions are refused (HTTP 429, quota_exceeded) until the counter resets on the 1st of next month (UTC) or you upgrade the plan. Nothing is billed for Functions.",
-  at100:
-    "Calls to this project's functions are now refused (HTTP 429, quota_exceeded) until the counter resets on the 1st of next month (UTC) or you upgrade the plan. Nothing is billed for Functions; there is no overage charge.",
-} as const;
-
 export function functionQuotaAlertKey(projectId: string, month: string, threshold: 80 | 100): string {
   return `fn_quota_alert:${projectId}:${month}:${threshold}`;
 }
@@ -89,11 +83,11 @@ export class FunctionQuotaAlertsService {
         await this.email.sendPlanUsageNotice(address, {
           teamName: `${project.team?.name ?? 'Your organization'} / ${project.name}`,
           planName: sub?.plan?.displayName ?? sub?.plan?.name ?? 'Free',
-          label: 'Function calls',
-          current: Math.min(used, limit).toLocaleString('en-US'),
-          limit: limit.toLocaleString('en-US'),
+          metric: 'function_calls',
+          unit: 'count',
+          current: Math.min(used, limit),
+          limit,
           threshold,
-          consequence: threshold >= 100 ? FUNCTION_QUOTA_CONSEQUENCE.at100 : FUNCTION_QUOTA_CONSEQUENCE.at80,
         });
         delivered++;
       } catch (err: any) {

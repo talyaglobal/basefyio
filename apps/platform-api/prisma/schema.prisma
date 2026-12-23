@@ -282,6 +282,8 @@ model TeamInvite {
   invitedEmail  String?      @map("invited_email")
   invitedById   String       @map("invited_by_id")
   status        InviteStatus @default(PENDING)
+  /// Language of the invitation mail when the inviter's page stated one (packages/i18n code).
+  locale        String?
   createdAt     DateTime     @default(now()) @map("created_at")
 
   team        Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
@@ -2743,6 +2745,8 @@ model PlatformStatusSubscriber {
   confirmedAt    DateTime? @map("confirmed_at")
   unsubscribedAt DateTime? @map("unsubscribed_at")
   lastNotifiedAt DateTime? @map("last_notified_at")
+  /// Language of the page the address subscribed on (packages/i18n code). NULL = English.
+  locale         String?
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
@@ -3203,6 +3207,8 @@ model JobApplication {
   retainUntil          DateTime             @map("retain_until")
   ipHash               String?              @map("ip_hash") @db.VarChar(64)
   userAgent            String?              @map("user_agent") @db.VarChar(300)
+  /// Language of the page the application was sent from (packages/i18n code). NULL = English.
+  locale               String?
   createdAt            DateTime             @default(now()) @map("created_at")
   updatedAt            DateTime             @updatedAt @map("updated_at")
 

@@ -1,0 +1,90 @@
+{
+  "signupCode": {
+    "subject": "Verifikasi email Anda untuk bergabung dengan basefyio",
+    "title": "Verifikasi email Anda",
+    "introNamed": "Halo {name}, Anda sedang mendaftar di <b>basefyio</b>. Masukkan kode di bawah ini untuk memverifikasi email Anda dan menyelesaikan pendaftaran.",
+    "intro": "Halo, Anda sedang mendaftar di <b>basefyio</b>. Masukkan kode di bawah ini untuk memverifikasi email Anda dan menyelesaikan pendaftaran.",
+    "code": "Kode verifikasi Anda",
+    "expiry": "Kode ini kedaluwarsa dalam 10 menit. Jika Anda tidak mendaftar di basefyio, abaikan saja email ini."
+  },
+  "studentCode": {
+    "subject": "Kode verifikasi pelajar basefyio Anda"
+  },
+  "welcome": {
+    "subject": "Selamat datang di basefyio, {name}! 🚀",
+    "title": "Selamat datang di basefyio, {name}!",
+    "intro": "Akun Anda berhasil dibuat. Sekarang Anda punya akses ke platform backend open source yang andal dengan database, autentikasi, penyimpanan, dan API realtime.",
+    "details": "Detail akun",
+    "name": "Nama",
+    "email": "Email",
+    "open": "Buka dashboard →",
+    "next": "Berikut yang bisa Anda lakukan selanjutnya:",
+    "createProject": {
+      "title": "Buat proyek pertama Anda",
+      "text": "Siapkan database, auth, dan penyimpanan dalam hitungan detik"
+    },
+    "inviteTeam": {
+      "title": "Undang tim Anda",
+      "text": "Berkolaborasi dengan anggota tim Anda"
+    },
+    "connectApp": {
+      "title": "Hubungkan aplikasi Anda",
+      "text": "Gunakan SDK kami untuk integrasi dengan framework apa pun"
+    }
+  },
+  "signIn": {
+    "subject": "Login baru ke akun basefyio Anda",
+    "title": "Terdeteksi login baru",
+    "intro": "Halo <b>{name}</b>, kami mendeteksi login baru ke akun basefyio Anda. Jika itu Anda, tidak perlu melakukan apa pun.",
+    "details": "Detail login",
+    "time": "Waktu",
+    "ipAddress": "Alamat IP",
+    "device": "Perangkat",
+    "open": "Buka dashboard",
+    "notYou": "<b>Bukan Anda?</b> Jika Anda tidak merasa login, segera ubah kata sandi Anda dan hubungi tim dukungan kami."
+  },
+  "passwordReset": {
+    "subject": "Reset kata sandi basefyio Anda",
+    "title": "Reset kata sandi Anda",
+    "intro": "Halo <b>{name}</b>, kami menerima permintaan untuk mereset kata sandi Anda. Klik tombol di bawah ini untuk memilih kata sandi baru.",
+    "submit": "Reset kata sandi",
+    "important": "Penting",
+    "expiry": "Tautan ini akan kedaluwarsa dalam <b>{minutes, plural, other {# menit}}</b>. Jika Anda tidak meminta reset kata sandi, abaikan saja email ini.",
+    "copyLink": "Jika tombol tidak berfungsi, salin dan tempel URL ini ke browser Anda:"
+  },
+  "socialReset": {
+    "subject": "Cara Anda login ke basefyio",
+    "title": "Akun Anda login dengan {provider}",
+    "intro": "Halo <b>{name}</b>, kami menerima permintaan untuk mereset kata sandi akun basefyio Anda. Akun Anda dibuat dengan {provider} dan tidak memiliki kata sandi basefyio, jadi tidak ada yang perlu direset: gunakan tombol “Lanjutkan dengan {provider}” untuk login.",
+    "submit": "Masuk dengan {provider}",
+    "ignore": "Anda bisa mengabaikan email ini; tidak ada yang berubah di akun Anda."
+  },
+  "exportReady": {
+    "subject": "Ekspor data basefyio Anda sudah siap",
+    "title": "Ekspor data Anda sudah siap",
+    "intro": "Halo <b>{name}</b>, salinan data akun basefyio yang Anda minta sudah siap. Login lalu unduh dari halaman Account (Akun) Anda.",
+    "download": "Unduh data saya",
+    "expiry": "Unduhan tersedia sampai <b>{date}</b>; setelah itu file dihapus. Data proyek tidak termasuk dalam arsip ini: unduh lewat fitur ekspor di masing-masing proyek.",
+    "notYou": "Seseorang yang mengetahui kata sandi Anda meminta salinan data akun Anda. Ubah kata sandi Anda sekarang dan hubungi dukungan."
+  },
+  "exportCode": {
+    "subject": "Kode ekspor data basefyio Anda",
+    "title": "Konfirmasi ekspor data Anda",
+    "intro": "Halo <b>{name}</b>, masukkan kode ini di halaman Account (Akun) Anda untuk memulai ekspor data akun basefyio Anda:",
+    "expiry": "Kode ini berlaku selama 10 menit dan hanya bisa dipakai sekali.",
+    "notYou": "Seseorang yang login ke akun Anda meminta salinan data Anda. Gunakan Sign out of all devices (logout dari semua perangkat) di halaman Account (Akun) Anda dan hubungi dukungan."
+  },
+  "twoFactor": {
+    "enabled": {
+      "subject": "[basefyio] Autentikasi dua faktor diaktifkan",
+      "title": "Autentikasi dua faktor diaktifkan",
+      "text": "Aplikasi autentikator ditambahkan ke akun basefyio Anda. Mulai sekarang, login meminta kode dari aplikasi tersebut."
+    },
+    "disabled": {
+      "subject": "[basefyio] Autentikasi dua faktor dinonaktifkan",
+      "title": "Autentikasi dua faktor dinonaktifkan",
+      "text": "Autentikator dihapus dari akun basefyio Anda. Login tidak lagi meminta kode."
+    },
+    "notYou": "Jika ini bukan Anda, ubah kata sandi Anda sekarang dan hubungi dukungan."
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "layout.rights": "Footer of every mail. {year} is the current year.",
+  "notYou": "Heading above what to do when somebody else asked for this mail.",
+  "whatToDo": "Heading above an instruction.",
+  "whatNext": "Heading above what happens after this mail.",
+  "openBilling": "Button. Billing is the name of a page in the dashboard: use the same word as there.",
+  "ownerReason": "Small print: why the person gets this mail."
+}

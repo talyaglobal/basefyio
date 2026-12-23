@@ -1,0 +1,66 @@
+{
+  "paymentFailed": {
+    "subject": "Pago fallido de {team}",
+    "title": "Tu pago ha fallado",
+    "intro": "No hemos podido cobrar <b>{amount}</b> por el plan {plan} de <b>{team}</b>.",
+    "introUpgrade": "No hemos podido cobrar <b>{amount}</b> por la mejora de plan de <b>{team}</b>.",
+    "reason": "Tu tarjeta ha sido rechazada o no se ha podido hacer el cargo. Revisa la tarjeta, o añade otra, y vuelve a pagar desde Billing (Facturación).",
+    "freeze": "Si sigue sin pagarse, la organización se congela. Hasta entonces volvemos a intentar el cobro en la tarjeta automáticamente. No se elimina nada.",
+    "freezeOn": "Si sigue sin pagarse, la organización se congela el <b>{date}</b>. Hasta entonces volvemos a intentar el cobro en la tarjeta automáticamente. No se elimina nada.",
+    "upgradeCancelled": "Volvemos a intentar el cobro en la tarjeta durante un máximo de tres días. Si el pago no se completa, la mejora se cancela y la organización sigue en el plan Free. No se elimina nada."
+  },
+  "confirmPayment": {
+    "subject": "Acción necesaria: confirma el pago de {team}",
+    "title": "Acción necesaria: confirma tu pago",
+    "reason": "Tu banco te pide que confirmes este pago antes de que pueda completarse. Abre Billing (Facturación) y vuelve a pagar para confirmarlo, o añade otra tarjeta.",
+    "submit": "Confirmar pago"
+  },
+  "frozen": {
+    "subject": "{team} está congelada: se requiere el pago",
+    "title": "{team} está congelada",
+    "intro": "El pago del plan {plan} seguía pendiente tras el periodo de gracia, así que la organización se ha congelado. No se elimina nada.",
+    "whatToDo": "Abre Billing (Facturación) y paga el importe pendiente. La organización vuelve a estar activa en cuanto se complete el pago.",
+    "submit": "Pagar ahora"
+  },
+  "planUsage": {
+    "title80": "{team} ha usado el 80 % de un límite del plan",
+    "title100": "{team} ha alcanzado un límite del plan",
+    "upgrade": "No se elimina nada. Puedes pasar a un plan superior cuando quieras, y el cambio se aplica al instante.",
+    "reason": "Recibes este correo porque figuras como propietario de esta organización en basefyio. Lo enviamos una vez al mes por cada límite y umbral.",
+    "api_requests": {
+      "subject80": "{team} ha usado el 80 % de su límite mensual de solicitudes de API",
+      "subject100": "{team} ha alcanzado su límite mensual de solicitudes de API",
+      "figure": "Solicitudes de API de este mes: <b>{current}</b> de un límite de <b>{limit}</b> del plan {plan}.",
+      "next80": "Todavía no cambia nada. Al 110 % del límite, las solicitudes de API se rechazan (HTTP 429) hasta que el contador se reinicie el día 1 o pases a un plan superior.",
+      "next100": "Estás en un margen de gracia del 10 %. Al 110 % del límite, las solicitudes de API se rechazan (HTTP 429) hasta que el contador se reinicie el día 1 o pases a un plan superior."
+    },
+    "egress": {
+      "subject80": "{team} ha usado el 80 % de su límite mensual de tráfico saliente",
+      "subject100": "{team} ha alcanzado su límite mensual de tráfico saliente",
+      "figure": "Tráfico saliente de este mes: <b>{current}</b> de un límite de <b>{limit}</b> del plan {plan}.",
+      "next80": "Todavía no cambia nada. Al 110 % del límite, las solicitudes se rechazan (HTTP 429) hasta que el contador se reinicie el día 1 o pases a un plan superior.",
+      "next100": "Estás en un margen de gracia del 10 %. Al 110 % del límite, las solicitudes se rechazan (HTTP 429) hasta que el contador se reinicie el día 1 o pases a un plan superior."
+    },
+    "mau": {
+      "subject80": "{team} ha usado el 80 % de su límite de usuarios activos al mes",
+      "subject100": "{team} ha alcanzado su límite de usuarios activos al mes",
+      "figure": "Usuarios activos al mes: <b>{current}</b> de un límite de <b>{limit}</b> del plan {plan}.",
+      "next80": "Todavía no cambia nada. Al 110 % del límite, los nuevos registros en tus proyectos se rechazan; los usuarios existentes pueden seguir iniciando sesión.",
+      "next100": "Estás en un margen de gracia del 10 %. Al 110 % del límite, los nuevos registros en tus proyectos se rechazan; los usuarios existentes pueden seguir iniciando sesión."
+    },
+    "db_size": {
+      "subject80": "{team} ha usado el 80 % de su límite de tamaño de la base de datos",
+      "subject100": "{team} ha alcanzado su límite de tamaño de la base de datos",
+      "figure": "Tamaño de la base de datos: <b>{current}</b> de un límite de <b>{limit}</b> del plan {plan}.",
+      "next80": "Todavía no cambia nada. Al 110 % del límite, las escrituras que añaden datos se rechazan (HTTP 402); la lectura y la eliminación siguen funcionando.",
+      "next100": "Estás en un margen de gracia del 10 %. Al 110 % del límite, las escrituras que añaden datos se rechazan (HTTP 402); la lectura y la eliminación siguen funcionando."
+    },
+    "function_calls": {
+      "subject80": "{team} ha usado el 80 % de su límite de llamadas a funciones",
+      "subject100": "{team} ha alcanzado su límite de llamadas a funciones",
+      "figure": "Llamadas a funciones de este mes: <b>{current}</b> de un límite de <b>{limit}</b> del plan {plan}.",
+      "next80": "Todavía no cambia nada. Al 100 % del límite, las llamadas a las funciones de este proyecto se rechazan (HTTP 429, quota_exceeded) hasta que el contador se reinicie el día 1 del mes siguiente (UTC) o pases a un plan superior. Functions no se factura.",
+      "next100": "Las llamadas a las funciones de este proyecto ahora se rechazan (HTTP 429, quota_exceeded) hasta que el contador se reinicie el día 1 del mes siguiente (UTC) o pases a un plan superior. Functions no se factura; no hay ningún cargo por exceso de uso."
+    }
+  }
+}

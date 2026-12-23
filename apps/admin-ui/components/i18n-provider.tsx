@@ -31,7 +31,8 @@ export function I18nProvider({
 }: {
   locale: AnyLocaleCode;
   enabled: readonly AnyLocaleCode[];
-  messages: AppMessages;
+  /** Of ROOT_NAMESPACES; the segments add theirs (components/segment-messages.tsx). */
+  messages: Partial<AppMessages>;
   children: ReactNode;
 }) {
   // While rendering, not in an effect: the components below format dates and numbers in this very pass.

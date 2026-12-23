@@ -1,0 +1,15 @@
+{
+  "digest": {
+    "subject": "{more, plural, =0 {Baru di basefyio: {title}} other {Baru di basefyio: {title} dan # pembaruan lainnya}}",
+    "title": "Yang baru di basefyio",
+    "introNamed": "Halo {name}, berikut ringkasan singkat dari apa yang baru kami rilis.",
+    "intro": "Halo, berikut ringkasan singkat dari apa yang baru kami rilis.",
+    "feature": "Baru",
+    "improvement": "Ditingkatkan",
+    "more": "{count, plural, other {Dan # pembaruan lainnya di changelog.}}",
+    "open": "Baca changelog",
+    "reason": "Anda menerima email ini karena Anda memiliki akun basefyio. Kami mengirim berita produk paling banyak sekali seminggu.",
+    "unsubscribe": "Berhenti berlangganan berita produk",
+    "preferences": "Preferensi email"
+  }
+}

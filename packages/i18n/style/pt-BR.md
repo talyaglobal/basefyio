@@ -68,3 +68,22 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - Learn (section name) → Aprender
 - GDPR → GDPR (not the European Portuguese "RGPD")
 - "being opened project by project" → "Liberação gradual, projeto por projeto"
+- sign out → sair ("Sair de todos os dispositivos" in prose; a dashboard button keeps its English label)
+- sign-up (the process) → cadastro; to sign up (running text) → cadastrar-se / fazer o cadastro
+- password reset → redefinição de senha; reset (verb) → redefinir
+- verification code → código de verificação
+- two-factor authentication → autenticação em duas etapas
+- authenticator app → app autenticador
+- human check → verificação humana
+- invitation, invite → convite, convidar
+- unsubscribe, subscribe → cancelar inscrição, inscrever-se
+- product news → novidades do produto
+- welcome → "Boas-vindas" (gender-neutral; "Welcome back" → "Que bom ver você de novo")
+- e-mail greeting → "Olá, {name}." / "Olá!"; footer reason → "Você está recebendo este e-mail porque…"
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Termos de Uso, Política de Privacidade, Aviso de Dados (KVKK)
+- owner → proprietário
+- deactivate, activate (project) → desativar, ativar; frozen (organization) → congelada; trash → lixeira
+- support → suporte
+- punctuation character → caractere de pontuação
+- upgrade (a plan) → subir de plano; monthly active users → usuários ativos por mês
+- the plural branch `many` reads like `other` with "de" ("# de dias")
