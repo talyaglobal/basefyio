@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise: higher limits and priority support at a starting price you can choose right away. Need more? Request an assessment and we quote it.",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "Home",
+    "lead": "For organizations that need limits beyond the Pro plan. Starting at {price} per month."
+  },
+  "includes": {
+    "title": "What Enterprise includes",
+    "limit": "{name}: {value}",
+    "everythingPro": "Everything on the Pro plan, including the AI assistant and embeddings on the platform's key",
+    "support": "Priority support",
+    "note": "These are the starting limits, for the whole organization. Every project runs on the platform's shared database server, as on the other plans."
+  },
+  "price": {
+    "title": "How the price is set",
+    "starts": "Enterprise starts at {price} per month.",
+    "startsLaunch": "Enterprise starts at {price} per month. That is a launch special price; when the launch ends, the regular starting price of {regular} per month applies.",
+    "higher": "If your usage goes beyond the starting limits, the plan can be priced higher. You tell us what you run and what you expect; we assess it and quote the difference. Nothing is added to the bill automatically.",
+    "currency": "Prices are in US dollars and exclude applicable taxes. To compare with the other plans, see <link>pricing</link>."
+  },
+  "assessment": {
+    "title": "Request an assessment"
+  },
+  "modal": {
+    "button": "Request an assessment",
+    "title": "Request an Enterprise assessment",
+    "intro": "Enterprise includes everything on Pro, higher limits and priority support. Tell us what you run and we quote what you need beyond the starting limits.",
+    "close": "Close",
+    "loading": "Loading the form…"
+  },
+  "form": {
+    "intro": "Fields marked required are needed; the rest help us size the quote.",
+    "about": "About you",
+    "name": "Name",
+    "email": "Work e-mail",
+    "company": "Company or organization",
+    "system": "Your system",
+    "building": "What are you building?",
+    "buildingHint": "The product, who uses it and what you need from the backend.",
+    "stack": "Current stack",
+    "stackHint": "Database, hosting, frameworks you use today.",
+    "scale": "Expected scale",
+    "projects": "Projects",
+    "databaseSize": "Database size",
+    "apiRequests": "API requests per month",
+    "monthlyActiveUsers": "Monthly active users",
+    "startWhen": "When do you want to start?",
+    "compliance": "Compliance or region needs",
+    "complianceHint": "For example data residency or a certification your customers ask for.",
+    "chooseOne": "Choose one",
+    "choices": {
+      "projects": {
+        "1-5": "1 to 5",
+        "6-20": "6 to 20",
+        "21-100": "21 to 100",
+        "100+": "More than 100",
+        "unsure": "Not sure yet"
+      },
+      "databaseSize": {
+        "under-10gb": "Under 10 GB",
+        "10-100gb": "10 to 100 GB",
+        "100gb-1tb": "100 GB to 1 TB",
+        "over-1tb": "More than 1 TB",
+        "unsure": "Not sure yet"
+      },
+      "apiRequests": {
+        "under-1m": "Under 1 million",
+        "1m-10m": "1 to 10 million",
+        "10m-100m": "10 to 100 million",
+        "over-100m": "More than 100 million",
+        "unsure": "Not sure yet"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "Under 10,000",
+        "10k-100k": "10,000 to 100,000",
+        "100k-1m": "100,000 to 1 million",
+        "over-1m": "More than 1 million",
+        "unsure": "Not sure yet"
+      },
+      "startWhen": {
+        "now": "As soon as possible",
+        "1-3-months": "In 1 to 3 months",
+        "3-6-months": "In 3 to 6 months",
+        "later": "Later than that",
+        "exploring": "Only exploring for now"
+      }
+    },
+    "errors": {
+      "name": "Enter your name.",
+      "tooLong": "Use at most {max, plural, one {# character} other {# characters}}.",
+      "email": "Enter your work e-mail address.",
+      "emailFormat": "Enter an e-mail address like name@company.com.",
+      "company": "Enter your company or organization.",
+      "tooShort": "Tell us a little more: at least {min, plural, one {# character} other {# characters}}."
+    },
+    "banner": {
+      "captchaNeededTitle": "Complete the human check",
+      "captchaNeeded": "Tick the check above the button, then send again.",
+      "unreachableTitle": "We could not reach the server",
+      "unreachable": "Check your connection and send again. Your answers are kept on this page.",
+      "rateTitle": "Too many requests",
+      "rate": "Please try again later.",
+      "captchaFailedTitle": "The human check did not pass",
+      "captchaFailed": "Complete the check again and send.",
+      "failedTitle": "Your request was not sent",
+      "failed": "Something went wrong on our side. Your answers are kept on this page; try again in a few minutes or write to {email}."
+    },
+    "captchaBroken": "The human check could not load. Reload the page, or write to {email}.",
+    "privacy": "We use your answers only to assess your request and reply to you.",
+    "sending": "Sending…",
+    "submit": "Request an assessment",
+    "done": {
+      "title": "Thank you, we received your request",
+      "body": "Your reference is <strong>{reference}</strong>. A person on our team reads it and answers by e-mail, with questions about your system or with a quote. We also sent a short confirmation to the address you gave.",
+      "close": "Close"
+    }
+  }
+}

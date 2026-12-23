@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ClientMessages } from "@/components/i18n/client-messages";
 import { Block, Measure, PageHeader } from "@/components/page/parts";
-import { ENTERPRISE_EXTRAS, ENTERPRISE_STARTING_LIMITS } from "@/components/pricing/plan-cards";
+import { ENTERPRISE_STARTING_LIMITS } from "@/components/pricing/plan-cards";
 import { InquiryForm } from "@/components/enterprise/inquiry-form";
 import { CONTACT_EMAIL } from "@/components/site/nav";
+import { ENTERPRISE } from "@/lib/content/plan-facts";
 import { getLaunchView } from "@/lib/launch-pricing";
 import { usd } from "@/lib/launch-pricing-core";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -15,13 +17,13 @@ import { Button } from "@/ui/button";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
 
-const TITLE = "Enterprise";
-const DESCRIPTION =
-  "basefyio Enterprise: higher limits and priority support at a starting price you can choose right away. Need more? Request an assessment and we quote it.";
-
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({ path: "/enterprise", title: TITLE, description: DESCRIPTION });
+  const t = await getTranslations("enterprise.meta");
+  return buildMetadata({ path: "/enterprise", title: t("title"), description: t("description") });
 }
+
+/** What Enterprise adds beside its limits (entitlement.service.ts, default-plans.ts features). */
+const EXTRAS = ["everythingPro", "support"] as const;
 
 /** The enterprise plan: the limits it starts with, how the price is set, then the assessment form for more. */
 export default async function EnterprisePage() {
@@ -29,6 +31,15 @@ export default async function EnterprisePage() {
   const base = siteUrl.replace(/\/$/, "");
   const url = `${base}/enterprise`;
   const from = usd(launch.enterpriseFromUsd);
+  const [t, pricing, limitNames] = await Promise.all([
+    getTranslations("enterprise"),
+    getTranslations("pricing"),
+    getTranslations("pricing.limitNames"),
+  ]);
+  const included = [
+    ...ENTERPRISE_STARTING_LIMITS.map(([name, value]) => ({ key: name, line: t("includes.limit", { name: limitNames(name), value }) })),
+    ...EXTRAS.map((key) => ({ key, line: t(`includes.${key}`) })),
+  ];
 
   return (
     <SiteShell closing={false}>
@@ -38,68 +49,59 @@ export default async function EnterprisePage() {
           "@type": "WebPage",
           "@id": `${url}#webpage`,
           url,
-          name: "basefyio Enterprise",
-          description: DESCRIPTION,
+          name: t("meta.schemaName"),
+          description: t("meta.description"),
           isPartOf: { "@id": `${base}/#website` },
         }}
       />
       <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Pricing", url: `${base}/pricing` },
-            { name: "Enterprise", url },
+            { name: t("page.breadcrumbHome"), url: `${base}/` },
+            { name: pricing("meta.title"), url: `${base}/pricing` },
+            { name: t("meta.title"), url },
           ]}
         />
         <PageHeader
-          title="Enterprise"
-          lead={`For organizations that need limits beyond the Pro plan. Starting at ${from} per month.`}
+          title={t("meta.title")}
+          lead={t("page.lead", { price: from })}
         />
 
-        <Block title="What Enterprise includes" first>
+        <Block title={t("includes.title")} first>
           <Measure>
             <ul className="flex flex-col border-t border-border text-prose text-foreground">
-              {[...ENTERPRISE_STARTING_LIMITS.map(([label, value]) => `${label}: ${value}`), ...ENTERPRISE_EXTRAS].map((line) => (
-                <li key={line} className="border-b border-border py-3">
+              {included.map(({ key, line }) => (
+                <li key={key} className="border-b border-border py-3">
                   {line}
                 </li>
               ))}
             </ul>
             <p className="mt-4 text-prose text-muted-foreground">
-              These are the starting limits, for the whole organization. Every project runs on the platform&apos;s
-              shared database server, as on the other plans.
+              {t("includes.note")}
             </p>
             <Button href={signupUrl("enterprise")} variant="primary" size="lg" className="mt-6">
-              Choose Enterprise
+              {pricing("cards.choose", { plan: ENTERPRISE.name })}
             </Button>
           </Measure>
         </Block>
 
-        <Block title="How the price is set">
+        <Block title={t("price.title")}>
           <Measure>
             <div className="flex flex-col gap-4 text-prose text-foreground">
               <p>
-                Enterprise starts at {from} per month
                 {launch.active
-                  ? `. That is a launch special price; when the launch ends, the regular starting price of ${usd(launch.enterpriseRegularFromUsd)} per month applies.`
-                  : "."}
+                  ? t("price.startsLaunch", { price: from, regular: usd(launch.enterpriseRegularFromUsd) })
+                  : t("price.starts", { price: from })}
               </p>
-              <p>
-                If your usage goes beyond the starting limits, the plan can be priced higher. You tell us what you run
-                and what you expect; we assess it and quote the difference. Nothing is added to the bill
-                automatically.
-              </p>
-              <p>
-                Prices are in US dollars and exclude applicable taxes. To compare with the other plans, see{" "}
-                <Link href="/pricing">pricing</Link>.
-              </p>
+              <p>{t("price.higher")}</p>
+              <p>{t.rich("price.currency", { link: (words) => <Link href="/pricing">{words}</Link> })}</p>
             </div>
           </Measure>
         </Block>
 
-        <Block title="Request an assessment" id="assessment">
+        <Block title={t("assessment.title")} id="assessment">
           <Measure>
-            <ClientMessages paths={["ui.field", "ui.errorSummary", "ui.countedTextarea"]}>
+            <ClientMessages paths={["ui.field", "ui.errorSummary", "ui.countedTextarea", "enterprise.form"]}>
               <InquiryForm apiUrl={getPublicApiUrl()} contactEmail={CONTACT_EMAIL} />
             </ClientMessages>
           </Measure>

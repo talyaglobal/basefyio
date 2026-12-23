@@ -1,0 +1,179 @@
+{
+  "meta": {
+    "title": "Pricing",
+    "description": "basefyio plans and limits, read live from the plans endpoint: what each limit counts, what happens when you reach one, usage rates and billing.",
+    "productDescription": "Backend platform: its own SQL database per project, auth, storage, realtime and a REST API.",
+    "enterpriseOffer": "Starting price. Includes {limits}; higher limits are quoted.",
+    "enterprisePriceName": "Starting price per month"
+  },
+  "hero": {
+    "lead": "A clear monthly price and clear limits for your whole organization. Start free, move up when you grow. Usage beyond a limit is never added to the bill."
+  },
+  "unavailable": {
+    "body": "Plans are not available right now. Try again in a minute, or read the limits in the <link>docs</link>."
+  },
+  "cards": {
+    "price": "<amount>{price}</amount><regular></regular><unit>per month</unit>",
+    "enterprisePrice": "<from>Starting at</from><amount>{price}</amount><regular></regular><unit>/ month</unit>",
+    "regularPrice": "Regular price",
+    "regularPriceTitle": "Regular price after the launch",
+    "regularStartingPrice": "Regular starting price",
+    "regularStartingPriceTitle": "Regular starting price after the launch",
+    "launchBadge": "Launch special price",
+    "noCard": "No credit card needed",
+    "startingLimits": "With the starting limits below",
+    "flatPrice": "Flat monthly price",
+    "start": "Start a project",
+    "choose": "Choose {plan}",
+    "audience": {
+      "free": "For trying things out and small projects.",
+      "pro": "For apps in production.",
+      "enterprise": "For workloads that need higher limits."
+    },
+    "includes": {
+      "free": "The whole backend: SQL database, REST API, auth, file storage and realtime.",
+      "pro": "Everything on the Free plan, plus the AI assistant and embeddings on the platform's key.",
+      "enterprise": "Everything on the Pro plan, plus priority support."
+    },
+    "needMore": {
+      "free": "Need more than these limits? Move up to Pro whenever you are ready. Usage beyond a limit is never added to the bill.",
+      "pro": "Need more than these limits? Choose Enterprise, or request an assessment and we quote what you need. Usage beyond a limit is never added to the bill.",
+      "enterprise": "Need more than these limits? Request an assessment and we quote the difference. Higher usage can mean a higher price, never automatically."
+    }
+  },
+  "limitNames": {
+    "projects": "Projects",
+    "databaseSize": "Database size",
+    "fileStorage": "File storage",
+    "bandwidth": "Bandwidth per month",
+    "apiRequests": "API requests per month",
+    "activeUsers": "Monthly active users"
+  },
+  "basics": {
+    "title": "What every plan includes",
+    "backend": {
+      "title": "The whole backend",
+      "text": "A SQL database, REST API, auth, file storage and realtime in every project."
+    },
+    "functions": {
+      "title": "Functions",
+      "text": "Your own server code, up to the plan's limits. Being opened project by project."
+    },
+    "backups": {
+      "title": "Daily backups",
+      "text": "Every active project is backed up each night. Backups are kept {days, plural, one {# day} other {# days}}."
+    },
+    "overage": {
+      "title": "No overage charges",
+      "text": "Usage beyond a limit is never added to the bill. Free needs no credit card."
+    }
+  },
+  "education": {
+    "line": "Education discount: {discount} off the Pro plan's monthly price once you verify an academic <nowrap>e-mail</nowrap> address."
+  },
+  "table": {
+    "title": "Plans and their limits",
+    "limitColumn": "Limit",
+    "notIncluded": "Not included"
+  },
+  "counts": {
+    "title": "What counts",
+    "caption": "How each limit is measured",
+    "source": "Pricing and limits, in the docs",
+    "limitColumn": "Limit",
+    "countsColumn": "What counts",
+    "projects": {
+      "limit": "Projects",
+      "counts": "Projects of the organization. Projects in the trash, deactivated projects and preview branches do not count."
+    },
+    "databaseSize": {
+      "limit": "Database size",
+      "counts": "The databases of all projects of the organization added together, measured every hour."
+    },
+    "fileStorage": {
+      "limit": "File storage",
+      "counts": "The files in all buckets of the organization added together. A finished upload counts at once; the total is measured again every {hours, plural, one {# hour} other {# hours}}."
+    },
+    "apiRequests": {
+      "limit": "API requests",
+      "counts": "Requests to the projects of the organization, per calendar month."
+    },
+    "bandwidth": {
+      "limit": "Bandwidth",
+      "counts": "Outbound traffic: the bytes of the responses the API sends, per calendar month, file downloads through the API included. Uploads do not count."
+    },
+    "activeUsers": {
+      "limit": "Monthly active users",
+      "counts": "Distinct end users of the organization's projects who signed in, refreshed a session or called the API with their token in a calendar month. Counted with an estimate (about {error} error) that is recalculated every hour."
+    },
+    "members": {
+      "limit": "Team members",
+      "counts": "Members of the organization."
+    },
+    "reset": "Monthly counters (API requests, bandwidth, monthly active users) start again at 00:00 UTC on the 1st of each month."
+  },
+  "reach": {
+    "title": "When you reach a limit",
+    "add": "Projects, team members and file storage are checked when you add one. A new project, an invitation or an upload that would go past the limit is refused with HTTP <code>{status}</code> and a message that names the limit and the plan.",
+    "addExample": "Projects, team members and file storage are checked when you add one. A new project, an invitation or an upload that would go past the limit is refused with HTTP <code>{status}</code> and a message that names the limit and the plan, for example: “You have reached the maximum of {count, plural, one {{projects} project} other {{projects} projects}} on the Free plan. Please upgrade to create more projects.”",
+    "measured": "API requests, bandwidth, monthly active users and database size are measured continuously. For each of the four the platform has an enforcement setting. While it is set to warn, nothing is refused and the usage beyond the limit shows in Billing. Where it is set to enforce, the organization's owners get an e-mail at {first} and at {second} of the limit, and only past {third} is anything refused: requests with HTTP <code>{rateStatus}</code> until the 1st of the next month (API requests, bandwidth), new sign-ups with <code>{paymentStatus}</code> while existing users can still sign in (monthly active users), and writes that add data with <code>{paymentStatus}</code> while reads and deletes keep working (database size).",
+    "keep": "Nothing is deleted when you pass a limit. To move to a smaller plan, the organization first has to fit its projects, members, file storage and database size."
+  },
+  "rates": {
+    "title": "Usage rates",
+    "intro": "These rates feed the cost estimate per project in Billing. They are an estimate only and are not charged on top of the plan.",
+    "usageCaption": "Storage, egress and requests",
+    "itemColumn": "Item",
+    "rateColumn": "Rate",
+    "storage": "Database and file storage",
+    "egress": "Egress",
+    "apiRequests": "API requests",
+    "perGbMonth": "{rate} per GB-month",
+    "perGb": "{rate} per GB",
+    "perMillion": "{rate} per million",
+    "included": "Included",
+    "computeCaption": "Planned dedicated compute sizes",
+    "sizeColumn": "Size",
+    "memoryColumn": "Memory",
+    "perHourColumn": "Per hour",
+    "perMonthColumn": "Per month",
+    "shared": "Today every project runs on the shared database server, and no CPU or memory is reserved for a single project. The dedicated sizes above are planned and cannot be selected yet.",
+    "unavailable": "The usage rates are not available right now."
+  },
+  "billing": {
+    "title": "Billing",
+    "advance": "Plans are charged at their monthly price, in US dollars, in advance. Prices exclude applicable taxes. Enterprise limits above the starting limits are billed as agreed in a quote.",
+    "upgrade": "Moving to a higher plan is charged at once, with credit for the unused part of the current period (pro rata).",
+    "cancel": "Cancel any time in Dashboard > Billing. A cancellation, or a move to a cheaper plan or to Free, takes effect at the end of the paid period. Moving to Free also needs any open balance paid first.",
+    "card": "A paid plan keeps a card on file. The Free plan needs no card.",
+    "trial": "There is no free trial: the Free plan is the plan without a cost.",
+    "failed": "If a renewal payment fails and is still unpaid after {days, plural, one {# day} other {# days}}, the organization’s account is frozen until the payment goes through."
+  },
+  "faq": {
+    "title": "Questions",
+    "cost": {
+      "question": "How much does basefyio cost?",
+      "answer": "basefyio has three plans: {free, select, listed {Free {freePrice} ({count, plural, one {{projects} project} other {{projects} projects}}, {database} database, {storage} file storage)} other {Free {freePrice}}}{pro, select, launch {; Pro {proPrice} per month, a launch special price; the regular price of {proRegular} per month applies when the launch ends} regular {; Pro {proPrice} per month} other {}}; {launch, select, active {Enterprise starting at {enterprisePrice} per month, a launch special price (regular starting price {enterpriseRegular} per month)} other {Enterprise starting at {enterprisePrice} per month}}. Prices are in US dollars, exclude applicable taxes and are charged monthly; limits apply to the whole organization."
+    },
+    "enterprise": {
+      "question": "How is the Enterprise price set?",
+      "answer": "Enterprise starts at {price} per month{launch, select, active { (launch special price; the regular starting price is {regular} per month)} other {}}. That includes {limits}, and you can choose it right away. If your usage goes beyond these limits, the plan can be priced higher: you request an assessment, tell us what you run, and we quote the difference. Nothing is added to the bill automatically."
+    },
+    "perProject": {
+      "question": "Do the limits apply per project?",
+      "answer": "No. Every limit applies to the whole organization: the database size and the file storage are the totals over all of its projects."
+    },
+    "overage": {
+      "question": "Is usage above the plan added to the bill?",
+      "answer": "No. Every plan is charged at its monthly price, and Enterprise at its starting price unless we agreed a quote for higher limits. Database size, file storage, bandwidth and API requests are never added to the charge."
+    },
+    "trial": {
+      "question": "Is there a free trial?",
+      "answer": "No. The Free plan is the plan without a cost, and it needs no card. A paid plan is charged from the day you choose it."
+    },
+    "education": {
+      "question": "Is there a discount for education?",
+      "answer": "Yes. An organization gets {discount} off the Pro plan's monthly price once its owner verifies an academic e-mail address with a code sent to it."
+    }
+  }
+}
