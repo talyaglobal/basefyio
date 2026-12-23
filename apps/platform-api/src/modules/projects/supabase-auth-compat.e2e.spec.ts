@@ -347,6 +347,7 @@ function fakeMfaTable() {
       return row;
     },
     update: async ({ where, data }: any) => { const row = { ...rows.get(key(where)), ...data }; rows.set(key(where), row); return row; },
+    updateMany: async ({ where, data }: any) => { const k = `${where.projectId}:${where.keycloakUserId}`; const cur = rows.get(k); if (!cur || cur.lastUsedStep !== where.lastUsedStep) return { count: 0 }; rows.set(k, { ...cur, ...data }); return { count: 1 }; },
     deleteMany: async ({ where }: any) => { rows.delete(`${where.projectId}:${where.keycloakUserId}`); return { count: 1 }; },
   };
 }

@@ -122,7 +122,9 @@ describe('ApiTokensService — revocation is final (feedback #8)', () => {
     const prisma = makePrisma({ platformApiToken: { findFirst: jest.fn().mockResolvedValue(tokenRow('active')), update } });
     const res = await new ApiTokensService(prisma).roll('u1', 't1');
     expect(res.token).toMatch(/^bf_pat_/);
-    expect(update.mock.calls[0][0].data.status).toBe('active');
+    // Only while it is still active: a revocation in the meantime stays.
+    expect(update.mock.calls[0][0].where).toEqual({ id: 't1', status: 'active' });
+    expect(update.mock.calls[0][0].data).not.toHaveProperty('status');
   });
 
   it('revokes an active token, and removes an already revoked one from the list', async () => {
