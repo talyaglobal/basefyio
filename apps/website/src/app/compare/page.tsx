@@ -47,7 +47,7 @@ export default async function CompareIndex() {
           path="/compare"
           name="Compare basefyio"
           description={DESCRIPTION}
-          paragraphs={["These pages compare basefyio with other backend platforms, one platform per page. Each page has a feature table, a short verdict, and a list of when the other platform is the better pick.", "Competitor details come from their public pages, with sources listed at the bottom of each comparison. Where basefyio is the weaker choice, the page says so.", `The Free plan of basefyio includes ${PLAN.free.projects} and a ${PLAN.free.database} per team; Pro costs ${PLAN.pro.perMonth}.`]}
+          paragraphs={["These pages compare basefyio with other backend platforms, one platform per page. Each page has a feature table, a short verdict, and a list of when the other platform is the better pick.", "Competitor details come from their public pages, with sources listed at the bottom of each comparison. Where basefyio is the weaker choice, the page says so.", `The Free plan of basefyio includes ${PLAN.free.projects} and a ${PLAN.free.database} per organization; Pro costs ${PLAN.pro.perMonth}.`]}
           items={COMPARISONS.map((c) => ({ name: c.title, url: `${base}/compare/${c.slug}` }))}
         />
 
