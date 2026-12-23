@@ -17,6 +17,7 @@ import {
 } from '@/components/console/format';
 import {
   ErrorState,
+  RefreshFailed,
   Meter,
   PageHeader,
   Panel,
@@ -62,7 +63,7 @@ export default function ConsoleProjectPage() {
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
-  if (!data) return null;
+  if (!data) return <Spinner />;
 
   const { project, team, cost, storage, database } = data;
   const footprint = (database.sizeBytes ?? 0) + storage.totalBytes;
@@ -99,6 +100,8 @@ export default function ConsoleProjectPage() {
           </Button>
         }
       />
+
+      <RefreshFailed message={error} onRetry={() => void load()} />
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard

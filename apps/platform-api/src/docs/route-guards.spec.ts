@@ -16,6 +16,8 @@ import { MANAGEMENT_PERMISSION_KEY } from '../common/decorators/management-permi
  * 4. a route of the root console carries a root or management guard, and the management guard is told which permission.
  */
 const OPEN_ROUTES = new Set([
+  // Takes a refresh token; limited per token and per address by RefreshLimitInterceptor.
+  'AuthController.refresh',
   'AuthController.cliExchange',
   'AuthController.getLoginCaptcha',
   'AuthController.getOAuthProviders',
@@ -99,11 +101,13 @@ const LIMITED_OPEN_ROUTES = new Set<string>([
   'AuthController.verifySignupOtp',
   'AuthController.resendSignupOtp',
   'AuthController.login',
-  'AuthController.refresh',
   'AuthController.forgotPassword',
   'AuthController.cliLogin',
   'AuthController.cliLoginState',
   'CareersPublicController.apply',
+  // The app has no session yet. start stores its nonce; exchange takes a one-time code plus that nonce, as cliExchange.
+  'MobileAuthController.startMobileLogin',
+  'MobileAuthController.exchangeMobileCode',
   'StorageV1PublicController.signedUpload',
 ]);
 

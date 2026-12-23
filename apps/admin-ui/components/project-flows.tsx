@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { useCallback, useEffect, useState } from 'react';
@@ -106,14 +107,7 @@ function webhookUrlFor(restUrl: string | null, flowId: string): string | null {
   return `${restUrl.replace(/\/rest\/v1\/?$/, '')}/webhooks/flows/${flowId}`;
 }
 
-async function copy(text: string, what: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(`${what} copied`);
-  } catch {
-    toast.error('Could not copy');
-  }
-}
+const copy = (text: string, what: string) => copyText(text, `${what} copied`);
 
 export function ProjectFlows({ projectId }: { projectId: string }) {
   const [flows, setFlows] = useState<Flow[]>([]);
@@ -205,7 +199,8 @@ export function ProjectFlows({ projectId }: { projectId: string }) {
       />
 
       <Dialog open={secret !== null} onOpenChange={(v) => !v && setSecret(null)}>
-        <DialogContent className="max-w-lg">
+        {/* Shown once: only a button closes it, never a stray click or Escape. */}
+        <DialogContent className="max-w-lg" onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Webhook secret</DialogTitle>
             <DialogDescription>
@@ -740,6 +735,23 @@ function FlowDialog({
   const [touched, setTouched] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
+  const typed = JSON.stringify([name, triggerType, cron, actions]);
+  const [opened] = useState(typed);
+  /** Cancel, Escape or a click beside the dialog: a flow that was typed is not thrown away without a question. */
+  const close = async () => {
+    if (saving) return;
+    if (typed !== opened) {
+      const ok = await confirmDialog({
+        title: 'Discard your changes?',
+        description: 'This flow has changes that are not saved.',
+        confirmText: 'Discard changes',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    onOpenChange(false);
+  };
+
   const problems = problemsOf(name, triggerType, cron, actions);
   const hasProblems =
     !!problems.name || !!problems.cron || Object.keys(problems.actions).length > 0 || actions.length === 0;
@@ -788,7 +800,7 @@ function FlowDialog({
   const err = (msg?: string) => (touched && msg ? <p className="text-xs text-danger-text">{msg}</p> : null);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : void close())}>
       <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{flow ? `Edit ${flow.name}` : 'New flow'}</DialogTitle>
@@ -985,7 +997,7 @@ function FlowDialog({
         {saveErrorNode}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button variant="outline" onClick={() => void close()} disabled={saving}>
             Cancel
           </Button>
           <Button onClick={save} disabled={saving}>

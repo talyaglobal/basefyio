@@ -182,7 +182,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       </form>
       {triggers === null ? (
         <Skeleton className="h-24 w-full" />
-      ) : triggers.length === 0 ? (
+      ) : triggers.length === 0 && error ? null : triggers.length === 0 ? (
         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No triggers yet.</p>
       ) : (
         <DataTable caption="Triggers of this function">
@@ -238,7 +238,7 @@ export function TriggersTab({ projectId, slug }: { projectId: string; slug: stri
       </div>
       {events === null ? (
         <Skeleton className="h-24 w-full" />
-      ) : events.length === 0 ? (
+      ) : events.length === 0 && error ? null : events.length === 0 ? (
         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{deadOnly ? 'No dead events.' : 'No events yet.'}</p>
       ) : (
         <DataTable caption="Recent events of this function">

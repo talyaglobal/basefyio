@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
  */
 describe('login form', () => {
   const src = readFileSync(join(__dirname, '../../app/login/page.tsx'), 'utf8');
-  const form = src.slice(src.indexOf('<form onSubmit={handleSubmit}'), src.indexOf('</form>'));
+  const form = src.slice(src.indexOf('<form method="post" onSubmit={handleSubmit}'), src.indexOf('</form>'));
 
   it('has a submit button and no second submit path on that button', () => {
     expect(form).toMatch(/<Button\s+type="submit"/);

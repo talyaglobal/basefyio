@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { browserStores, stripStoredQueryResults } from '@/lib/query-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -259,7 +260,18 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
     setActiveTabId(next.id);
   }
 
-  function closeTab(tabId: string) {
+  async function closeTab(tabId: string) {
+    const tab = tabs.find((t) => t.id === tabId);
+    const q = tab?.query.trim() ?? '';
+    if (tab && (tab.result || (q !== '' && q !== DEFAULT_QUERY && q !== DEFAULT_PIPELINE))) {
+      const ok = await confirmDialog({
+        title: 'Close tab',
+        description: `Close "${tab.title}"? Its query and result will be lost.`,
+        confirmText: 'Close tab',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setTabs((prev) => {
       const next = prev.filter((t) => t.id !== tabId);
       if (next.length === 0) {
@@ -356,14 +368,13 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
 
   function copyResultAsMarkdown() {
     if (!result) return;
-    navigator.clipboard.writeText(buildMarkdownTable(result));
-    toast.success('Result copied as Markdown');
+    void copyText(buildMarkdownTable(result), 'Result copied as Markdown');
   }
 
   function copyResultAsJson() {
     if (!result) return;
-    navigator.clipboard.writeText(JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2));
-    toast.success('Result copied as JSON');
+    const json = JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2);
+    void copyText(json, 'Result copied as JSON');
   }
 
   function downloadResultAsCsv() {
@@ -537,7 +548,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                closeTab(tab.id);
+                void closeTab(tab.id);
               }}
               className="-m-1 rounded p-2 hover:bg-muted"
               aria-label={`Close ${tab.title}`}
@@ -812,8 +823,8 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
             variant="ghost"
             size="icon"
             className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-            onClick={() => {
-              navigator.clipboard.writeText(error);
+            onClick={async () => {
+              if (!(await copyText(error))) return;
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}

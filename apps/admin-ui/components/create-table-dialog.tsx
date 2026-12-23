@@ -158,6 +158,15 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
       return;
     }
 
+    // An untouched empty row is ignored; one that was filled in must not vanish from the table silently.
+    const unnamed = columns.find(
+      (c) => !c.name.trim() && (c.type !== 'text' || !c.nullable || c.isPrimary || c.isUnique || c.defaultValue.trim()),
+    );
+    if (unnamed) {
+      toast.error('A column has settings but no name. Name it or remove it.');
+      return;
+    }
+
     const validCols = columns.filter((c) => c.name.trim());
     if (validCols.length === 0) {
       toast.error('At least one column is required');

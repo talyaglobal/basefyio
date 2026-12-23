@@ -102,7 +102,7 @@ export function trackJob(opts: TrackJobOptions): { stop(): void } {
   return { stop };
 }
 
-const PUBLIC_AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth', '/cli-authorize'];
+const PUBLIC_AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', '/set-new-password', '/auth', '/cli-authorize', '/mobile-authorize', '/mobile-callback'];
 
 /** Sign-in and password pages, where a saved job is not picked up again (#276). */
 export function isPublicAuthPath(pathname: string | null): boolean {

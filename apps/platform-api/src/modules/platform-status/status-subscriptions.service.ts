@@ -68,7 +68,9 @@ export class StatusSubscriptionsService {
     const existing = await this.prisma.platformStatusSubscriber.findUnique({ where: { email } });
     if (existing?.confirmedAt && !existing.unsubscribedAt) return { state: 'already' };
 
-    const token = randomBytes(24).toString('hex');
+    // Asked twice before confirming: both mails carry the same link, so the older one still works.
+    const pending = existing && !existing.confirmedAt && !existing.unsubscribedAt;
+    const token = pending ? existing.token : randomBytes(24).toString('hex');
     await this.prisma.platformStatusSubscriber.upsert({
       where: { email },
       create: { email, token, locale },
@@ -149,8 +151,8 @@ export class StatusSubscriptionsService {
     }
   }
 
-  /** A few requests per address and a global ceiling per hour: the form is public. */
   /**
+   * A few requests per address and a global ceiling per hour: the form is public.
    * Checked from the narrowest limit to the shared one, and a refused request never reaches the shared
    * count: one client could otherwise use it up and close the form to everybody.
    */

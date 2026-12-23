@@ -101,7 +101,7 @@ export default function SetNewPasswordPage() {
           </div>
         </div>
 
-        <form className="space-y-4" onSubmit={onSubmit}>
+        <form method="post" className="space-y-4" onSubmit={onSubmit}>
           <div className="space-y-2">
             <Label htmlFor="new-password">{t('newPassword')}</Label>
             <PasswordInput

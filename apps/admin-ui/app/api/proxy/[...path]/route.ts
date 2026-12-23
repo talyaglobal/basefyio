@@ -42,10 +42,15 @@ const NEEDS_REFRESH_TOKEN = new Set(['auth/refresh', 'auth/logout', 'auth/cli-au
 /**
  * Responses whose `refreshToken` moves into the HttpOnly cookie (#15): every
  * platform auth answer (login, refresh, signup, password reset, ...) except
- * the CLI exchange, whose caller is the CLI and not this browser.
+ * the CLI and mobile exchanges, whose caller is the CLI or the app and not this browser.
  */
 function movesRefreshToken(apiPath: string): boolean {
-  return apiPath.startsWith('auth/') && !apiPath.startsWith('auth/cli/') && apiPath !== 'auth/logout';
+  return (
+    apiPath.startsWith('auth/') &&
+    !apiPath.startsWith('auth/cli/') &&
+    !apiPath.startsWith('auth/mobile/') &&
+    apiPath !== 'auth/logout'
+  );
 }
 
 async function proxy(

@@ -48,7 +48,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Alert } from '@/components/ui/alert';
 import { PageHeader } from '@/components/ui/page-header';
+import { copyText } from '@/lib/copy-text';
 
 /** Select value meaning "no project override — follow the platform setting". */
 const PLATFORM_DEFAULT = '__platform__';
@@ -60,6 +62,7 @@ export default function EmbeddingsPage() {
   const [disclosure, setDisclosure] = useState<EmbeddingDisclosure | null>(null);
   const [catalogue, setCatalogue] = useState<EmbeddingProviderCatalogue | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
   // The disable dialog: whether the stored embeddings go too (off by default).
   const [disableOpen, setDisableOpen] = useState(false);
@@ -92,8 +95,9 @@ export default function EmbeddingsPage() {
       ]);
       setStatus(s);
       setDisclosure(d);
+      setLoadError(null);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to load embedding status');
+      setLoadError(err.message || 'Failed to load embedding status');
     } finally {
       setLoading(false);
     }
@@ -295,14 +299,7 @@ export default function EmbeddingsPage() {
     }
   };
 
-  const copyToClipboard = async (text: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast.success(`${label} copied`);
-    } catch {
-      toast.error('Could not copy to clipboard');
-    }
-  };
+  const copyToClipboard = (text: string, label: string) => copyText(text, `${label} copied`);
 
   if (!project) return null;
 
@@ -310,6 +307,22 @@ export default function EmbeddingsPage() {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  // Without the status the form would show the platform default, and saving it would remove the project's own provider.
+  if (!status) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title="AI / Embeddings" />
+        <Alert
+          variant="danger"
+          title="The embedding settings could not be loaded."
+          action={<Button size="sm" variant="outline" onClick={() => void fetchStatus()}>Try again</Button>}
+        >
+          {loadError}
+        </Alert>
       </div>
     );
   }

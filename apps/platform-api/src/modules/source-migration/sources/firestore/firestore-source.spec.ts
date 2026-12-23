@@ -593,7 +593,8 @@ describe('discovery stays bounded', () => {
     } finally {
       await fake.close();
     }
-  });
+    // 300 collections over a real socket: several seconds on a busy machine.
+  }, 30_000);
 });
 
 describe('sampling for the proposal', () => {

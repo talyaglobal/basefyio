@@ -223,7 +223,7 @@ export function SchedulesTab({ projectId, slug }: { projectId: string; slug: str
       </form>
       {items === null ? (
         <Skeleton className="h-24 w-full" />
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && error ? null : items.length === 0 ? (
         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No schedules yet.</p>
       ) : (
         <DataTable caption="Schedules of this function">

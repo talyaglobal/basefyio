@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { pastedDocument } from '@/lib/json-paste';
 import { lastFilledPage, latestRequest } from '@/lib/latest-request';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -507,7 +508,7 @@ export function EntityDocumentsPanel({
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Button variant="ghost" size="icon" className="h-7 w-7" title="Copy ID"
-                        onClick={() => { navigator.clipboard.writeText(doc._id); toast.success('ID copied'); }}>
+                        onClick={() => void copyText(doc._id, 'ID copied')}>
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
                       <Button variant="ghost" size="icon" className="h-7 w-7" title="Edit"

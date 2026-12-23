@@ -32,6 +32,8 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
   const [name, setName] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [scopes, setScopes] = useState<Set<string>>(new Set());
+  // The day the saved token ends: the field holds a day only, so an unchanged one is not sent back.
+  const [savedExpiry, setSavedExpiry] = useState('');
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<CreatedApiToken | null>(null);
   // A token reaches every organization of its owner unless it is tied to one (#535). New tokens
@@ -63,7 +65,9 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
         }
         setName(t.name);
         setScopes(new Set(t.scopes));
-        setExpiresAt(t.expiresAt ? new Date(t.expiresAt).toISOString().slice(0, 10) : '');
+        const day = t.expiresAt ? new Date(t.expiresAt).toISOString().slice(0, 10) : '';
+        setExpiresAt(day);
+        setSavedExpiry(day);
       }
     } catch (e: any) {
       toast.error(e?.message || 'Failed to load token');
@@ -130,7 +134,8 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
     toast.dismiss(FORM_TOAST);
     if (!name.trim()) return toast.error('Name is required', { id: FORM_TOAST });
     if (scopes.size === 0) return toast.error('Enable at least one scope', { id: FORM_TOAST });
-    if (expiresAt && expiresAt < tomorrow()) {
+    const expiryChanged = expiresAt !== savedExpiry;
+    if (expiryChanged && expiresAt && expiresAt < tomorrow()) {
       return toast.error('Choose an expiry date in the future, or leave it empty.', { id: FORM_TOAST });
     }
     setSaving(true);
@@ -139,7 +144,7 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
         await api.apiTokens.update(tokenId, {
           name: name.trim(),
           scopes: [...scopes],
-          expiresAt: expiresAt || null,
+          ...(expiryChanged ? { expiresAt: expiresAt || null } : {}),
         });
         toast.success('Token updated');
         router.push('/dashboard/account/api-tokens');
@@ -375,8 +380,14 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
 
 function SecretReveal({ token, onDone }: { token: CreatedApiToken; onDone: () => void }) {
   const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard.writeText(token.token);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(token.token);
+    } catch {
+      // The token is shown once: never claim a copy that did not happen.
+      toast.error('Could not copy. Select the token and copy it by hand.');
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

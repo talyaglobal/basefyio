@@ -67,7 +67,7 @@ export const PROFILE_IDENTITY_DEADLINE_MS = 4_000;
 
 /** `p`, or a rejection after `ms`; the slow call itself is left to finish in the background. */
 /** Equal strings, compared in constant time (hashes first, so lengths do not leak). */
-function sameSecret(a: string, b: string): boolean {
+export function sameSecret(a: string, b: string): boolean {
   const ha = createHash('sha256').update(a, 'utf8').digest();
   const hb = createHash('sha256').update(b, 'utf8').digest();
   return timingSafeEqual(ha, hb);
@@ -110,7 +110,7 @@ export class AuthService {
   private readonly minioPublicSsl: boolean;
   private static readonly AVATAR_BUCKET = 'bf-platform-avatars';
   private static readonly MAX_FAILED_ATTEMPTS = 10;
-  private static readonly CAPTCHA_AFTER_CONSECUTIVE_FAILED = 4;
+  static readonly CAPTCHA_AFTER_CONSECUTIVE_FAILED = 4;
   private static readonly CAPTCHA_TTL_MS = 5 * 60 * 1000;
   private static readonly ACCOUNT_LOCK_MS = 30 * 60 * 1000;
   private static readonly PASSWORD_PUNCTUATION_REGEX = /[!-/:-@[-`{-~]/;
@@ -336,7 +336,7 @@ export class AuthService {
    * other's count, so a burst of wrong passwords counted as one and never
    * reached the challenge or the lock.
    */
-  private async registerFailedLogin(email: string): Promise<{
+  async registerFailedLogin(email: string): Promise<{
     failedAttempts: number;
     consecutiveFailed: number;
     locked: boolean;
@@ -1328,6 +1328,7 @@ return 0
   ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
     try {
       const { keptCurrent } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
+      await this.retireMobileDevices(userId);
       return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
@@ -1351,12 +1352,28 @@ return 0
   }
 
   /**
+   * After every session of an account ended: its phones leave the device list and get no more push notifications.
+   * `userId` is the basefyio or the Keycloak id. Never throws: the sessions are ended either way.
+   */
+  private async retireMobileDevices(userId: string): Promise<void> {
+    try {
+      await this.prisma.device.updateMany({
+        where: { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null },
+        data: { revokedAt: new Date(), pushToken: null, pushTokenHash: null, pushEnvironment: null },
+      });
+    } catch (err: any) {
+      this.logger.error(`Could not retire the mobile devices of user ${userId}: ${err?.message ?? err}`);
+    }
+  }
+
+  /**
    * "Sign out of all devices": ends every session of the account, browser and CLI, this one
    * too. The caller then signs its own tab out.
    */
   async signOutEverywhere(userId: string, email?: string) {
     try {
       await this.endPlatformSessionsWithRetry(userId, email);
+      await this.retireMobileDevices(userId);
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
@@ -3076,6 +3093,7 @@ return 0
       // and recorded (SEC-61). Best effort: the account is disabled either way.
       try {
         await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email });
+        await this.retireMobileDevices(targetUserId);
       } catch (err: any) {
         this.logger.warn(`Could not end the sessions of deactivated user ${targetUserId}: ${err?.message ?? err}`);
       }

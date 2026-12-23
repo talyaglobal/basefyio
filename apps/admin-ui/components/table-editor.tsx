@@ -631,13 +631,19 @@ function AddForeignKeyDialog({
   }
 
   useEffect(() => {
-    if (foreignTableName && foreignTableName !== tableName) {
-      api.projects.columns(projectId, foreignTableName).then(setForeignColumns);
-    } else {
-      setForeignColumns([]);
-      setForeignColumnName('');
-    }
-  }, [projectId, foreignTableName, tableName]);
+    // The column belongs to the table that was chosen before: never keep it for another one.
+    setForeignColumns([]);
+    setForeignColumnName('');
+    if (!foreignTableName) return;
+    let current = true;
+    api.projects
+      .columns(projectId, foreignTableName)
+      .then((cols) => current && setForeignColumns(cols))
+      .catch((err: any) => current && toast.error(err?.message || `Could not load the columns of "${foreignTableName}"`));
+    return () => {
+      current = false;
+    };
+  }, [projectId, foreignTableName]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -663,15 +669,13 @@ function AddForeignKeyDialog({
     }
   }
 
-  const otherTables = tables.filter((t) => t.name !== tableName);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add Foreign Key</DialogTitle>
           <DialogDescription>
-            Add a relation from <span className="font-mono font-semibold">{tableName}</span> to another table.
+            Add a relation from <span className="font-mono font-semibold">{tableName}</span> to another table, or to itself (a parent row, for example).
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -698,8 +702,8 @@ function AddForeignKeyDialog({
               required
 >
               <option value="">Select table</option>
-              {otherTables.map((t) => (
-                <option key={t.name} value={t.name}>{t.name}</option>
+              {tables.map((t) => (
+                <option key={t.name} value={t.name}>{t.name === tableName ? `${t.name} (this table)` : t.name}</option>
               ))}
             </FormSelect>
           </div>

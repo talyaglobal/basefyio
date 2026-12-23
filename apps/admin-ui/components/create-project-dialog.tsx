@@ -9,6 +9,9 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { createdByThisRequest } from '@/lib/created-project';
 import { latestRequest } from '@/lib/latest-request';
 import { api, type EventStreamHandle } from '@/lib/api';
+import { strongPassword } from '@/lib/strong-password';
+import { isNetworkError } from '@/lib/network-error';
+import { answerWasLost } from '@/lib/transient-read';
 import { useImportProgress } from '@/lib/import-progress-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -433,26 +436,6 @@ function passwordProblems(pw: string): string[] {
   if (!/[^A-Za-z0-9]/.test(pw)) out.push('a special character');
   if (/\s/.test(pw)) out.push('no spaces');
   return out;
-}
-
-/** 32 characters from the browser's CSPRNG, with every character class the rules ask for. */
-function generateDbPassword(): string {
-  const lower = 'abcdefghijkmnopqrstuvwxyz';
-  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-  const digits = '23456789';
-  const special = '-_.~';
-  const all = lower + upper + digits + special;
-  const words = new Uint32Array(64);
-  crypto.getRandomValues(words);
-  const pick = (set: string, n: number) => set[n % set.length];
-  const chars = [pick(lower, words[0]), pick(upper, words[1]), pick(digits, words[2]), pick(special, words[3])];
-  for (let i = 4; i < 32; i++) chars.push(pick(all, words[i]));
-  // Fisher-Yates with fresh random words, so the four fixed classes are not always first.
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = words[32 + i] % (i + 1);
-    [chars[i], chars[j]] = [chars[j], chars[i]];
-  }
-  return chars.join('');
 }
 
 /** One row of the New project form: label (and hint) on the left from md up, the control on the right. */
@@ -3346,7 +3329,16 @@ export function CreateProjectDialog({
       onOpenChange(false);
       router.push(`/dashboard/projects/${result.project.id}`);
     } catch (err: any) {
-      toast.error(err.message || 'ZIP import failed');
+      if (answerWasLost(err) || isNetworkError(err)) {
+        // The server keeps importing after the connection is gone: a second import would make a second project.
+        toast.warning(
+          'The connection ended before the import answered. It may still be running: check your project list before you import the file again.',
+          { duration: 20_000 },
+        );
+        onCreated();
+      } else {
+        toast.error(err.message || 'ZIP import failed');
+      }
     } finally {
       setZipImporting(false);
     }
@@ -3928,7 +3920,7 @@ export function CreateProjectDialog({
                       maxLength={128}
                     />
                   </div>
-                  <Button type="button" variant="outline" onClick={() => setDbPassword(generateDbPassword())}>
+                  <Button type="button" variant="outline" onClick={() => setDbPassword(strongPassword(32, '-_.~'))}>
                     Generate
                   </Button>
                 </div>

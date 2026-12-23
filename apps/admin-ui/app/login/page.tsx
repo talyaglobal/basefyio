@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { oauthLoginError } from '@/lib/oauth-errors';
 import { loginNoticeKey } from '@/lib/session-end';
+import { pendingMobileLogin } from '@/lib/mobile-authorize';
 import { api } from '@/lib/api';
 import { authRefusal } from '@/lib/i18n/auth-refusal';
 import { providerName } from '@/lib/i18n/provider-name';
@@ -62,6 +63,9 @@ function LoginForm() {
     // A backslash or control character lets a browser read `/\host` as `//host`.
     // eslint-disable-next-line no-control-regex
     if (n && n.startsWith('/') && !n.startsWith('//') && !/[\\\u0000-\u001f\u007f]/.test(n)) return n;
+    // The mobile app waits for this sign-in, and `next` was lost on the way (social sign-in, sign-up).
+    const mobileLogin = pendingMobileLogin();
+    if (mobileLogin) return mobileLogin;
     return window.location.hostname.startsWith('admin.') ? '/console' : '/dashboard';
   };
   const [email, setEmail] = useState('');
@@ -365,7 +369,7 @@ function LoginForm() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">{tShared('email')}</Label>
             <Input

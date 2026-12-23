@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { latestRequest } from '@/lib/latest-request';
 import { api } from '@/lib/api';
 import type { ColumnInfo } from '@/lib/types';
 import { Button } from '@/components/ui/button';
@@ -57,8 +58,19 @@ export function DuplicateCleanerDialog({
     return sortedColumns.filter((c) => c.name.toLowerCase().includes(q));
   }, [sortedColumns, colSearch]);
 
+  // The choice is made once per opening. A live refresh brings the columns again as a new list; it
+  // must not put back columns the person took out, or drop the preview they are reading.
+  const preparedFor = useRef<string | null>(null);
+  const [previews] = useState(latestRequest);
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      preparedFor.current = null;
+      return;
+    }
+    if (columns.length === 0 || preparedFor.current === tableName) return;
+    preparedFor.current = tableName;
+    previews.next();
+    setPreviewLoading(false);
     setPreviewCount(null);
     setPreviewCapped(false);
     setColSearch('');
@@ -66,7 +78,7 @@ export function DuplicateCleanerDialog({
     // Start from "every other column match": rows that differ only by their key.
     const nonPk = columns.filter((c) => !c.isPrimary).map((c) => c.name);
     setSelectedCols(new Set(nonPk.length > 0 ? nonPk : columns.map((c) => c.name)));
-  }, [open, tableName, columns]);
+  }, [open, tableName, columns, previews]);
 
   function toggleCol(name: string) {
     setSelectedCols((prev) => {
@@ -75,6 +87,9 @@ export function DuplicateCleanerDialog({
       else next.add(name);
       return next;
     });
+    // A count that is still on its way belongs to the columns chosen before.
+    previews.next();
+    setPreviewLoading(false);
     setPreviewCount(null);
     setPreviewCapped(false);
   }
@@ -86,6 +101,7 @@ export function DuplicateCleanerDialog({
       toast.error('Select at least one column that defines a duplicate.');
       return;
     }
+    const isNewest = previews.next();
     setPreviewLoading(true);
     setPreviewCount(null);
     setPreviewCapped(false);
@@ -96,12 +112,13 @@ export function DuplicateCleanerDialog({
         { keyColumns: keyList, preview: true },
         schema,
       );
+      if (!isNewest()) return;
       setPreviewCount(res.rowsToDelete ?? 0);
       setPreviewCapped(Boolean(res.previewCapped));
     } catch (err: any) {
-      toast.error(err.message || 'Preview failed');
+      if (isNewest()) toast.error(err.message || 'Preview failed');
     } finally {
-      setPreviewLoading(false);
+      if (isNewest()) setPreviewLoading(false);
     }
   }
 

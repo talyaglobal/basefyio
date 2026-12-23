@@ -7,6 +7,7 @@ import { ArrowLeft, Download, Loader2, Minimize2, PackageCheck, Play, Trash2 } f
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { PageHeader } from '@/components/ui/page-header';
 import { api, REQUEST_TIMED_OUT_MESSAGE } from '@/lib/api';
+import { answerWasLost } from '@/lib/transient-read';
 import { useProject } from '@/contexts/project-context';
 import { useLiveProjectRefresh, useLiveArea } from '@/lib/use-live-refresh';
 import type { BackupHealth, CloudBackupItem, ExportJobProgressEvent, ExportJobResult, Team } from '@/lib/types';
@@ -259,7 +260,7 @@ export default function ProjectExportPage() {
       // A timeout or a gateway error does not mean the restore failed: the server keeps going.
       // Say so instead of inviting a second restore, and watch for the new project (#412).
       const stillRunning =
-        err?.message === REQUEST_TIMED_OUT_MESSAGE || err?.isNetworkError || err?.status === 502 || err?.status === 504;
+        err?.message === REQUEST_TIMED_OUT_MESSAGE || answerWasLost(err);
       if (stillRunning && mode === 'new' && teamId && knownIds) {
         toast.loading('The restore is still running on the server. Do not start it again: the new project opens here when it is ready.', {
           id: progress,

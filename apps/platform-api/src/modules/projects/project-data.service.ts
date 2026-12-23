@@ -15,6 +15,7 @@ import { bindValue, loadColumnTypes } from './postgrest/column-types';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { exactValueTypes } from '../../common/pg/exact-values';
 import { databaseCallFailed } from '../../common/pg/database-unavailable';
+import { escapeLike } from '../../common/utils/escape-like';
 
 export interface TableInfo {
   name: string;
@@ -445,7 +446,8 @@ export class ProjectDataService {
           'time without time zone', 'time with time zone',
           'boolean',
         ]);
-        params.push(`%${trimmedSearch}%`);
+        // `_` and `%` are part of real names and values (`order_items`, `50%`): search for them as typed.
+        params.push(`%${escapeLike(trimmedSearch)}%`);
         const orClauses: string[] = [];
         for (const c of colMeta.rows) {
           const safe = c.column_name.replace(/"/g, '""');

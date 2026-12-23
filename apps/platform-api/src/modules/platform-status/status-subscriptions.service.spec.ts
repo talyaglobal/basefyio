@@ -64,6 +64,18 @@ it('somebody else cannot sign an address up again after it unsubscribed', async 
   await expect(w.notify()).resolves.toBe(1);
 });
 
+it('a second request keeps the link of the first mail; after an unsubscribe the link is new', async () => {
+  const w = world();
+  await w.service.subscribe(mail);
+  const first = w.rows[0].token;
+  await w.service.subscribe(mail);
+  expect(w.rows[0].token).toBe(first);
+  await expect(w.service.confirm(first)).resolves.toBe(true);
+  await w.service.unsubscribe(first);
+  await w.service.subscribe(mail);
+  expect(w.rows[0].token).not.toBe(first);
+});
+
 it('escapes the incident text in the mail', async () => {
   const w = world();
   await w.service.subscribe(mail);

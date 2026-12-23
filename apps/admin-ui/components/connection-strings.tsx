@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { copyText } from '@/lib/copy-text';
 import { z } from '@/lib/zod';
 import { api } from '@/lib/api';
+import { strongPassword } from '@/lib/strong-password';
 import { PageHeader } from '@/components/ui/page-header';
 import { useProject } from '@/contexts/project-context';
 import type { ConnectionSecrets, ConnectionStrings, DatabaseTlsStatus } from '@/lib/types';
@@ -58,33 +60,6 @@ const passwordSchema = z
   .regex(/[0-9]/, 'At least one number')
   .regex(/[^A-Za-z0-9]/, 'At least one special character')
   .regex(/^\S+$/, 'No spaces allowed');
-
-function generateStrongPassword(length = 24): string {
-  const lower = 'abcdefghijklmnopqrstuvwxyz';
-  const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  const digits = '0123456789';
-  const symbols = '!@#$%^&*()-_=+[]{};:,.?';
-  const all = `${lower}${upper}${digits}${symbols}`;
-  const pick = (chars: string) => chars[Math.floor(Math.random() * chars.length)];
-
-  const seeded = [
-    pick(lower),
-    pick(upper),
-    pick(digits),
-    pick(symbols),
-  ];
-
-  for (let i = seeded.length; i < length; i += 1) {
-    seeded.push(pick(all));
-  }
-
-  for (let i = seeded.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [seeded[i], seeded[j]] = [seeded[j], seeded[i]];
-  }
-
-  return seeded.join('');
-}
 
 function getHostnameFromUrl(value: string): string | null {
   try {
@@ -218,9 +193,13 @@ function CopyBlock({
   icon?: React.ElementType;
   mono?: boolean;
 }) {
-  function copy() {
-    navigator.clipboard.writeText(value);
-    toast.success(`${label} copied`);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(value);
+      toast.success(`${label} copied`);
+    } catch {
+      toast.error('The browser blocked the clipboard; try Copy again');
+    }
   }
 
   return (
@@ -358,8 +337,7 @@ function CodeExample({
   code: string;
 }) {
   function copy() {
-    navigator.clipboard.writeText(code);
-    toast.success(`${label} copied`);
+    void copyText(code, `${label} copied`);
   }
 
   return (
@@ -618,13 +596,17 @@ export function ConnectionStringsView({
   // The CA and its fingerprint; asked for only when the connection details say a verified path is live.
   const [tlsStatus, setTlsStatus] = useState<DatabaseTlsStatus | null>(null);
 
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let live = true;
+    setLoading(true);
     api.projects
       .connect(projectId)
-      .then(setConn)
-      .catch((err) => toast.error(err.message))
-      .finally(() => setLoading(false));
-  }, [projectId]);
+      .then((c) => { if (live) setConn(c); })
+      .catch((err) => { if (live) toast.error(err.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [projectId, attempt]);
 
   const verifiedLive = Boolean(conn?.databaseTls?.certificateReady && (conn.directUri || conn.verifiedPoolerUri));
   useEffect(() => {
@@ -667,6 +649,15 @@ export function ConnectionStringsView({
       );
     }
   }, [loading, activeTab, isLocalPublicBase]);
+
+  if (!loading && !conn) {
+    return (
+      <div role="alert" className="flex h-64 flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+        <p>The connection details could not be loaded.</p>
+        <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
+      </div>
+    );
+  }
 
   if (loading || !conn) {
     return (
@@ -828,13 +819,14 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
       ? null
       : passwordSchema.safeParse(nextPassword);
 
-  async function handleRotatePassword(useGenerated: boolean) {
+  /** Whether the password was changed; the dialog stays open when it was not. */
+  async function handleRotatePassword(useGenerated: boolean): Promise<boolean> {
     const candidate = useGenerated ? undefined : nextPassword;
     if (!useGenerated) {
       const parsed = passwordSchema.safeParse(nextPassword);
       if (!parsed.success) {
         toast.error(parsed.error.issues[0]?.message || 'Invalid password');
-        return;
+        return false;
       }
     }
 
@@ -842,22 +834,26 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
     try {
       const result = await api.projects.rotateDbPassword(projectId, candidate);
       setNextPassword(result.password);
-      const fresh = await api.projects.connect(projectId);
-      setConn(fresh);
-      setSecrets(null);
+      await refreshConnection();
       toast.success('Database password reset');
+      return true;
     } catch (err: any) {
       toast.error(err.message || 'Password reset failed');
+      return false;
     } finally {
       setRotatingPassword(false);
     }
   }
 
+  /** After a change that has succeeded: a failed reload must not be reported as a failed change. */
   async function refreshConnection() {
-    const fresh = await api.projects.connect(projectId);
-    setConn(fresh);
-    // Passwords may have changed: fetch them again on the next Reveal or Copy.
+    // Passwords or keys changed: the old ones must not be copied again. The next Reveal or Copy fetches them.
     setSecrets(null);
+    try {
+      setConn(await api.projects.connect(projectId));
+    } catch {
+      toast.warning('The change is done, but this page could not be refreshed. Reload it to see the new details.');
+    }
   }
 
   async function handleReadonlyRole(action: 'create' | 'rotate' | 'remove') {
@@ -1149,10 +1145,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 variant="secondary"
                 size="sm"
                 className="shrink-0 border-info-border bg-background hover:bg-info-subtle"
-                onClick={() => {
-                  navigator.clipboard.writeText(aiQuickConnectPrompt);
-                  toast.success('AI prompt copied');
-                }}
+                onClick={() => void copyText(aiQuickConnectPrompt, 'AI prompt copied')}
               >
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
                 Copy prompt
@@ -1285,7 +1278,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 <Button
                   type="button"
                   variant="secondary"
-                  onClick={() => setNextPassword(generateStrongPassword())}
+                  onClick={() => setNextPassword(strongPassword(24, '-_.~'))}
                   disabled={rotatingPassword}
                 >
                   Generate
@@ -1306,8 +1299,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 <Button
                   type="button"
                   onClick={async () => {
-                    await handleRotatePassword(false);
-                    setShowPasswordModal(false);
+                    if (await handleRotatePassword(false)) setShowPasswordModal(false);
                   }}
                   disabled={rotatingPassword || nextPassword.length === 0}
                   className="flex-1"
@@ -1318,8 +1310,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                   type="button"
                   variant="outline"
                   onClick={async () => {
-                    await handleRotatePassword(true);
-                    setShowPasswordModal(false);
+                    if (await handleRotatePassword(true)) setShowPasswordModal(false);
                   }}
                   disabled={rotatingPassword}
                   className="flex-1"
@@ -1774,12 +1765,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
         <ApiKeysPanel
           projectId={projectId}
           // A rotated key changes the .env block and the snippets above: load them again.
-          onKeysChanged={() => {
-            api.projects
-              .connect(projectId)
-              .then(setConn)
-              .catch((err) => toast.error(err.message));
-          }}
+          onKeysChanged={() => void refreshConnection()}
         />
         <div className="rounded-md border border-danger-border bg-danger-subtle px-4 py-3 text-sm">
           <p className="font-medium text-danger-text">

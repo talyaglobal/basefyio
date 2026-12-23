@@ -4,7 +4,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, ListChecks, PlayCircle, XCircle } from 'lucide-react';
 import { api } from '@/lib/api';
 import { formatDuration, groupBySprint, type TestLabOverview, type TestRunDetail } from '@/lib/test-lab';
-import { PageHeader, StatCard, Panel, Spinner, ErrorState, Meter, th, td, thRight, tdRight } from '@/components/console/ui';
+import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, Meter, th, td, thRight, tdRight } from '@/components/console/ui';
 import { formatCount, formatDateTime, timeAgo } from '@/components/console/format';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -60,6 +60,8 @@ export default function ConsoleTestsPage() {
         description="Planned checks by sprint and every recorded test run. Refreshes every 30 seconds."
         actions={<Button variant="outline" size="sm" onClick={() => void load()}>Refresh</Button>}
       />
+
+      <RefreshFailed message={error} onRetry={() => void load()} />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Last run" icon={PlayCircle} value={last ? timeAgo(last.startedAt) : 'None yet'} hint={last?.label} />

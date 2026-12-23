@@ -107,8 +107,43 @@ model User {
   feedbackComments FeedbackComment[]
   feedbackEvents   FeedbackEvent[]
   notifications    Notification[]
+  devices          Device[]
 
   @@map("users")
+}
+
+/// A phone or tablet signed in to the basefyio mobile app. Written at mobile sign-in; signing out sets revoked_at.
+model Device {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  /// ios or android.
+  platform        String    @db.VarChar(16)
+  /// Chosen by the app; shown to the user, never trusted.
+  name            String    @db.VarChar(64)
+  model           String?   @db.VarChar(64)
+  osVersion       String?   @map("os_version") @db.VarChar(64)
+  appVersion      String    @map("app_version") @db.VarChar(32)
+  locale          String?   @db.VarChar(64)
+  timezone        String?   @db.VarChar(64)
+  pushToken       String?   @map("push_token")
+  /// SHA-256 of push_token, hex. Indexed in its place: a long token does not fit in an index entry.
+  pushTokenHash   String?   @map("push_token_hash") @db.Char(64)
+  /// sandbox or production (APNs).
+  pushEnvironment String?   @map("push_environment") @db.VarChar(16)
+  /// Owner of the session in Keycloak. Can differ from user_id, which JwtStrategy may have matched by e-mail.
+  keycloakUserId  String    @map("keycloak_user_id")
+  /// The device's own Keycloak offline session. No browser and no other device has it.
+  sessionId       String    @map("session_id")
+  lastSeenAt      DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([keycloakUserId])
+  @@index([pushTokenHash])
+  @@map("devices")
 }
 
 /// One row per user and changelog entry announced to them by mail, so a re-run never sends the same entry twice.

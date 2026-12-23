@@ -1144,6 +1144,30 @@ export const api = {
         body: JSON.stringify({ id }),
       });
     },
+    /** The device behind a mobile sign-in request (/mobile-authorize). */
+    getMobileLoginRequest(state: string) {
+      return request<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string; startedAt: string }>(
+        `/auth/mobile/request?state=${encodeURIComponent(state)}`,
+      );
+    },
+    authorizeMobileLogin(state: string) {
+      return request<
+        | { next: 'password'; confirmId: string; totp: boolean; provider: 'google' | 'github' | null }
+        | { next: 'redirect'; url: string }
+      >('/auth/mobile/authorize', { method: 'POST', body: JSON.stringify({ state }) });
+    },
+    confirmMobileLogin(id: string, password: string, totp?: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ id, password, ...(totp ? { totp } : {}) }),
+      });
+    },
+    useMobileLoginProvider(id: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/use-provider', { method: 'POST', body: JSON.stringify({ id }) });
+    },
+    denyMobileLogin(state: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/deny', { method: 'POST', body: JSON.stringify({ state }) });
+    },
     managementUsers(params?: { page?: number; pageSize?: number; q?: string }) {
       const sp = new URLSearchParams();
       if (params?.page != null && params.page > 0) {
@@ -1861,10 +1885,7 @@ export const api = {
         body: form,
       });
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `ZIP import failed: ${res.status}`);
-      }
+      if (!res.ok) throw await refusedError('/projects/import-export-zip', res);
       return (await res.json()) as ProjectArchiveImportResponse;
     },
     /** The database password is optional: with it the source catalogue is read once (rows, indexes, keys). */
@@ -4109,7 +4130,7 @@ export const api = {
         if (isNetworkError(err)) return fallback();
         throw err;
       }
-      if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
+      if ([404, 502, 503, 504, 520, 521, 522, 523, 524].includes(res.status)) {
         return fallback();
       }
       if (!res.ok) throw await responseError(res, 'AI request failed');

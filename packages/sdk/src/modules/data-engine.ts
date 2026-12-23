@@ -12,6 +12,7 @@
 
 import type { BasefyioFetchClient } from '../lib/fetch.js';
 import type { BasefyioResponse, BasefyioError } from '../lib/types.js';
+import { idSegment } from '../lib/id-segment.js';
 
 // ── Types ──────────────────────────────────────────────────
 
@@ -313,7 +314,7 @@ export class EntityClient<T = Record<string, unknown>> {
    */
   async get(id: string): Promise<BasefyioResponse<DataEngineDocument<T>>> {
     try {
-      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${id}`);
+      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${idSegment(id)}`);
       return { data, error: null };
     } catch (err: unknown) {
       return { data: null, error: err as BasefyioError };
@@ -332,7 +333,7 @@ export class EntityClient<T = Record<string, unknown>> {
     opts?: { ifMatch?: number },
   ): Promise<BasefyioResponse<DataEngineDocument<T>>> {
     try {
-      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${id}`, {
+      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${idSegment(id)}`, {
         method: 'PATCH',
         body: JSON.stringify(patch),
         ...ifMatchHeader(opts),
@@ -348,7 +349,7 @@ export class EntityClient<T = Record<string, unknown>> {
    */
   async replace(id: string, doc: T, opts?: { ifMatch?: number }): Promise<BasefyioResponse<DataEngineDocument<T>>> {
     try {
-      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${id}`, {
+      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${idSegment(id)}`, {
         method: 'PUT',
         body: JSON.stringify(doc),
         ...ifMatchHeader(opts),
@@ -364,7 +365,7 @@ export class EntityClient<T = Record<string, unknown>> {
    */
   async delete(id: string): Promise<BasefyioResponse<void>> {
     try {
-      await this.http.json<void>(`${this.basePath}/${id}`, { method: 'DELETE' });
+      await this.http.json<void>(`${this.basePath}/${idSegment(id)}`, { method: 'DELETE' });
       return { data: null, error: null };
     } catch (err: unknown) {
       return { data: null, error: err as BasefyioError };
@@ -393,7 +394,7 @@ export class EntityClient<T = Record<string, unknown>> {
     vector: number[],
   ): Promise<BasefyioResponse<Omit<VectorInfo, 'vector' | 'hash'>>> {
     return call(() =>
-      this.http.json<Omit<VectorInfo, 'vector' | 'hash'>>(`${this.basePath}/${encodeURIComponent(id)}/vector`, {
+      this.http.json<Omit<VectorInfo, 'vector' | 'hash'>>(`${this.basePath}/${idSegment(id)}/vector`, {
         method: 'PUT',
         body: JSON.stringify({ vector }),
       }),
@@ -402,13 +403,13 @@ export class EntityClient<T = Record<string, unknown>> {
 
   /** The record's stored (unit-length) vector. */
   getVector(id: string): Promise<BasefyioResponse<VectorInfo>> {
-    return call(() => this.http.json<VectorInfo>(`${this.basePath}/${encodeURIComponent(id)}/vector`));
+    return call(() => this.http.json<VectorInfo>(`${this.basePath}/${idSegment(id)}/vector`));
   }
 
   /** Remove the record's vector. */
   deleteVector(id: string): Promise<BasefyioResponse<void>> {
     return call(async () => {
-      await this.http.json<void>(`${this.basePath}/${encodeURIComponent(id)}/vector`, { method: 'DELETE' });
+      await this.http.json<void>(`${this.basePath}/${idSegment(id)}/vector`, { method: 'DELETE' });
       return null as unknown as void;
     });
   }
@@ -419,7 +420,7 @@ export class EntityClient<T = Record<string, unknown>> {
    */
   async restore(id: string): Promise<BasefyioResponse<DataEngineDocument<T>>> {
     try {
-      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${id}/restore`, { method: 'POST' });
+      const data = await this.http.json<DataEngineDocument<T>>(`${this.basePath}/${idSegment(id)}/restore`, { method: 'POST' });
       return { data, error: null };
     } catch (err: unknown) {
       return { data: null, error: err as BasefyioError };

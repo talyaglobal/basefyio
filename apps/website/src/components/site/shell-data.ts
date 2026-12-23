@@ -1,19 +1,14 @@
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { hasSignedInMarker } from "@/lib/signed-in";
 import { padVersion } from "@/lib/version-format";
 import { getChangelog, getStatusSummary, latestRelease } from "@/lib/platform-data";
 import type { ComponentState, PublicStatus } from "@/lib/status-types";
 import type { ServiceState } from "@/ui/status-pill";
 
-/**
- * The dashboard writes `basefyio_logged_in` on the parent domain; `bf_logged_in` is the older
- * name of the same marker. Either one set to "1" means the visitor has a session there.
- */
-const SIGNED_IN_MARKERS = ["bf_logged_in", "basefyio_logged_in"];
-
 export async function isSignedIn(): Promise<boolean> {
   const store = await cookies();
-  return SIGNED_IN_MARKERS.some((key) => store.get(key)?.value === "1");
+  return hasSignedInMarker((name) => store.get(name)?.value);
 }
 
 /** The newest release, as the menus and the footer show it. */

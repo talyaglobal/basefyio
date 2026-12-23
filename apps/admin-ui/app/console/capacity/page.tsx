@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Gauge } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { CapacityBenchmarkRun, CapacityHistoryPoint, CapacityOverview, SimulationInput } from '@/lib/capacity-types';
-import { PageHeader, StatCard, Panel, Spinner, ErrorState, th, td } from '@/components/console/ui';
+import { PageHeader, StatCard, Panel, Spinner, ErrorState, RefreshFailed, th, td } from '@/components/console/ui';
 import { formatCount, formatDate, timeAgo } from '@/components/console/format';
 import { cn } from '@/lib/utils';
 import { CapacityMeter, Sparkline, fmtUnit, utilizationTone } from '@/components/console/capacity/meters';
@@ -47,13 +47,23 @@ export default function CapacityPage() {
 
   useEffect(() => {
     void load();
-    const t = setInterval(() => void api.capacity.overview().then(setData).catch(() => {}), 30_000);
+    const t = setInterval(
+      () =>
+        void api.capacity
+          .overview()
+          .then((next) => {
+            setData(next);
+            setError(null);
+          })
+          .catch((err: any) => setError(err?.message || 'Could not load the capacity data')),
+      30_000,
+    );
     return () => clearInterval(t);
   }, [load]);
 
   if (loading && !data) return <Spinner />;
   if (error && !data) return <ErrorState message={error} onRetry={load} />;
-  if (!data) return null;
+  if (!data) return <Spinner />;
 
   const m = data.model;
   const t = data.metrics?.tenancy;
@@ -65,6 +75,8 @@ export default function CapacityPage() {
         title="Capacity"
         description="How much the platform carries, how much more fits at today's usage profile, and what a different platform would do."
       />
+
+      <RefreshFailed message={error} onRetry={() => void load()} />
 
       {(!data.enabled || data.seedValues || !data.fresh) && (
         <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { copyText } from '@/lib/copy-text';
 import { keepListed, latestRequest } from '@/lib/latest-request';
 import { api, authorizedFetch } from '@/lib/api';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
@@ -91,8 +92,7 @@ function formatDate(d: string): string {
 }
 
 function copyToClipboard(text: string, label = 'URL') {
-  navigator.clipboard.writeText(text);
-  toast.success(`${label} copied`);
+  void copyText(text, `${label} copied`);
 }
 
 /** Suggest a free name by appending _2, _3, … (keeping any file extension). */

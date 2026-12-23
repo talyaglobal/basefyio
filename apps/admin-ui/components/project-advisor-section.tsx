@@ -212,6 +212,7 @@ export function ProjectAdvisorSection({
   const [liveGh, setLiveGh] = useState<GitHubIntegration | null>(null);
   const [liveVc, setLiveVc] = useState<VercelIntegration | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<string | null | undefined>(undefined);
+  const backupTime = lastBackupAt && lastBackupAt !== 'unknown' ? lastBackupAt : null;
   // The project record does not always carry the connection state, so ask the integrations themselves.
   const loadTiles = useCallback(() => {
     api.integrations.getGitHub(project.id).then((s) => setLiveGh(s as GitHubIntegration)).catch(() => {});
@@ -222,7 +223,8 @@ export function ProjectAdvisorSection({
         const times = list.map((b) => b.takenAt ?? b.lastModified).filter(Boolean).sort();
         setLastBackupAt(times.length ? times[times.length - 1] : null);
       })
-      .catch(() => setLastBackupAt(null));
+      // A failed check is not "no backup": keep the last known time, or say that it is unknown.
+      .catch(() => setLastBackupAt((known) => known ?? 'unknown'));
   }, [project.id]);
   useEffect(() => { loadTiles(); }, [loadTiles]);
   useLiveArea({ project: project.id }, ['integrations', 'backups', 'export', 'pitr'], loadTiles);
@@ -246,11 +248,12 @@ export function ProjectAdvisorSection({
   const items = useMemo(
     () =>
       buildAdvisorItems(
-        project,
+        // The same connection state as the tile above, so a linked repository is not suggested again.
+        { ...project, github: gh ?? undefined, vercel: vc ?? undefined },
         importLog,
         `/dashboard/projects/${project.id}`,
       ),
-    [project, importLog],
+    [project, importLog, gh, vc],
   );
 
   return (
@@ -261,8 +264,8 @@ export function ProjectAdvisorSection({
           tone="success"
           label="Last backup"
           href={`${base}/backup`}
-          value={lastBackupAt === undefined ? '…' : lastBackupAt ? ago(lastBackupAt) : 'No backup yet'}
-          sub={lastBackupAt ? formatDateTime(lastBackupAt) : undefined}
+          value={lastBackupAt === undefined ? '…' : lastBackupAt === 'unknown' ? 'Could not check' : backupTime ? ago(backupTime) : 'No backup yet'}
+          sub={backupTime ? formatDateTime(backupTime) : undefined}
         />
         <StatusTile
           icon={History}

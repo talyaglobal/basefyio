@@ -1,10 +1,13 @@
 /**
  * The processors that appear in the platform code, the dashboard or the website. Each one was
  * checked against the source (the billing, auth, mail, AI and embedding modules, the sign-in
- * screens and the analytics components). Add a row only when the code calls the provider, and
- * change `SUBPROCESSORS_UPDATED` in the same edit.
+ * screens and the analytics components). Add a row only when the code calls the provider, or when
+ * the provider carries or keeps the data without a call from the code (the network in front of a
+ * host, the store that holds the backups), and change `SUBPROCESSORS_UPDATED` in the same edit.
+ * The privacy policy (section 4) and the KVKK notice (section 5) name the same providers: change
+ * them together.
  */
-export const SUBPROCESSORS_UPDATED = "December 17, 2026";
+export const SUBPROCESSORS_UPDATED = "December 23, 2026";
 
 export interface Subprocessor {
   name: string;
@@ -38,6 +41,11 @@ export const SUBPROCESSORS: Subprocessor[] = [
     data: "IP address and browser signals sent with the challenge",
   },
   {
+    name: "Cloudflare (network)",
+    purpose: "Carries and protects the requests to the website and the dashboard",
+    data: "IP address, browser information and the content of requests and answers while they pass through, on basefyio.com, docs.basefyio.com, status.basefyio.com and app.basefyio.com",
+  },
+  {
     name: "Google (Sign in with Google)",
     purpose: "Signing in or signing up with a Google account",
     data: "Name, e-mail address and profile information Google shares with the sign-in",
@@ -58,6 +66,11 @@ export const SUBPROCESSORS: Subprocessor[] = [
     name: "Hetzner",
     purpose: "Server hosting for the platform and its projects",
     data: "All data the Service stores, in the region the project runs in",
+  },
+  {
+    name: "Cloudflare (R2 storage)",
+    purpose: "Keeps backups of the platform's databases outside the hosting cluster",
+    data: "Backup copies of the PostgreSQL databases: account and sign-in data and the contents of project databases",
   },
   {
     name: "Anthropic",

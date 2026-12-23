@@ -1,6 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
+export type NotificationSeverity = 'critical' | 'warning' | 'info';
+
+/** Notifications carry no severity of their own; until they do it follows from the type. Anything unlisted is info. */
+const SEVERITY_BY_TYPE: Record<string, NotificationSeverity> = { 'project.purge_warning': 'warning' };
+
 @Injectable()
 export class NotificationsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -22,6 +27,17 @@ export class NotificationsService {
       take: 100,
     });
     return { items: [...items, ...sameMoment], unreadCount, nextBefore: last.createdAt };
+  }
+
+  async unreadBySeverity(userId: string): Promise<Record<NotificationSeverity, number>> {
+    const groups = await this.prisma.notification.groupBy({
+      by: ['type'],
+      where: { userId, readAt: null },
+      _count: { _all: true },
+    });
+    const counts = { critical: 0, warning: 0, info: 0 };
+    for (const g of groups) counts[SEVERITY_BY_TYPE[g.type] ?? 'info'] += g._count._all;
+    return counts;
   }
 
   async markRead(userId: string, id: string) {

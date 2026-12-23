@@ -73,9 +73,11 @@ export default async function PrivacyPage() {
           <ul>
             <li><strong>Payments:</strong> Stripe, PayPal and payfyio.</li>
             <li><strong>Human verification at sign-up:</strong> Cloudflare Turnstile.</li>
+            <li><strong>Network in front of the website and the dashboard:</strong> Cloudflare.</li>
             <li><strong>Sign-in with a social account:</strong> Google and GitHub, only if you choose them.</li>
             <li><strong>Transactional e-mail:</strong> our mail provider, tsmartSend.</li>
             <li><strong>Hosting:</strong> Hetzner.</li>
+            <li><strong>Database backups:</strong> Cloudflare (R2 storage).</li>
             <li><strong>AI features:</strong> Anthropic, OpenAI and Google (Gemini), only if you use an AI feature that runs on them.</li>
             <li><strong>Website analytics:</strong> Google Analytics and DataFast.</li>
           </ul>
@@ -175,6 +177,12 @@ export default async function PrivacyPage() {
                 <Th scope="row"><code>basefyio_rt_set</code>, <code>basefyio_logged_in</code>, <code>basefyio_root</code></Th>
                 <Td>Cookies, dashboard</Td>
                 <Td>Markers that a session exists, so the dashboard and the website can show the right links.</Td>
+                <Td>No</Td>
+              </Tr>
+              <Tr>
+                <Th scope="row"><code>basefyio_mobile_login</code></Th>
+                <Td>Session storage, dashboard</Td>
+                <Td>Remembers that a sign-in request from the mobile app is waiting, so that signing in returns to it. It holds a page address and a time, is used for 15 minutes and ends with the tab.</Td>
                 <Td>No</Td>
               </Tr>
               <Tr>

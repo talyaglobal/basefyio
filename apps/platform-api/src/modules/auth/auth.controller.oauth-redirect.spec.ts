@@ -95,3 +95,39 @@ describe('AuthController.oauthCallback — tokens never leave the app origin', (
     expect(loc.hash).toContain('refresh_token=REFRESH');
   });
 });
+
+describe("AuthController.oauthCallback — a phone's sign-in", () => {
+  const state = `mobile-${'a'.repeat(32)}`;
+  async function callback(args: [string?, string?], as = state, enabled = true) {
+    const authService = { handleOAuthCallback: jest.fn(async () => ({ accessToken: 'ACCESS', refreshToken: 'REFRESH', redirectTo: '/login' })) };
+    const mobile = { enabled, finishRoundTrip: jest.fn(async () => 'https://app.example/mobile-callback?code=c') };
+    const controller = new AuthController(authService as any, {} as any, {} as any, {} as any, {} as any, mobile as any);
+    const res = { redirect: jest.fn() };
+    await controller.oauthCallback(res as any, args[0] as any, as, args[1] as any, undefined as any);
+    return { authService, mobile, to: String(res.redirect.mock.calls[0][0]) };
+  }
+
+  it('ends at the mobile callback, and never signs the browser in', async () => {
+    const { authService, mobile, to } = await callback(['kc-code']);
+    expect(mobile.finishRoundTrip).toHaveBeenCalledWith(state, 'kc-code');
+    expect(authService.handleOAuthCallback).not.toHaveBeenCalled();
+    expect(to).toBe('https://app.example/mobile-callback?code=c');
+  });
+
+  it('an error of the provider is no code, even when one is sent along', async () => {
+    const { mobile } = await callback(['kc-code', 'access_denied']);
+    expect(mobile.finishRoundTrip).toHaveBeenCalledWith(state, undefined);
+  });
+
+  it('mobile API switched off: the state is treated like any other', async () => {
+    const { authService, mobile, to } = await callback(['kc-code'], state, false);
+    expect(mobile.finishRoundTrip).not.toHaveBeenCalled();
+    expect(authService.handleOAuthCallback).toHaveBeenCalledWith('kc-code', state);
+    expect(to).toContain('/login#access_token=ACCESS');
+  });
+
+  it.each(['mobile-x', 'a'.repeat(32), `mobile-${'A'.repeat(32)}`])('state %s is not one of its own', async (other) => {
+    const { mobile } = await callback(['kc-code'], other);
+    expect(mobile.finishRoundTrip).not.toHaveBeenCalled();
+  });
+});

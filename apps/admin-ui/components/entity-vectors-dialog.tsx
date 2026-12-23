@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import type { EntityVectorSearchResult, EntityVectorStatus } from '@/lib/types';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { cn } from '@/lib/utils';
+import { latestRequest } from '@/lib/latest-request';
 import { clientVectorSnippets } from '@/lib/client-vectors';
 import {
   Dialog,
@@ -65,6 +66,8 @@ export function EntityVectorsDialog({
 }) {
   const [status, setStatus] = useState<EntityVectorStatus | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   const [unsupported, setUnsupported] = useState<string | null>(null);
   const [mode, setMode] = useState<'platform' | 'client'>('platform');
   const [paths, setPaths] = useState<string[]>([]);
@@ -102,26 +105,44 @@ export function EntityVectorsDialog({
     [apiUrl, projectId, entityName, dimensions],
   );
 
+  // One dialog serves every entity: an answer for the previous one must not be shown for this one.
+  const loads = useRef(latestRequest());
   const load = useCallback(async () => {
+    const newest = loads.current.next();
     setLoading(true);
     try {
       const s = await api.projects.entityVectorStatus(projectId, entityName);
+      if (!newest()) return null;
       setStatus(s);
       setUnsupported(null);
+      setLoadFailed(false);
       return s;
     } catch (err: any) {
+      if (!newest()) return null;
+      setLoadFailed(true);
       if (err?.code === 'VECTOR_NOT_SUPPORTED' || err?.status === 501) setUnsupported(errorText(err));
       else toast.error(errorText(err));
       return null;
     } finally {
-      setLoading(false);
+      if (newest()) setLoading(false);
     }
   }, [projectId, entityName]);
+
+  const searches = useRef(latestRequest());
 
   // Load on open, and take the form defaults from the current setup.
   useEffect(() => {
     if (!open) return;
+    searches.current.next();
     setResults(null);
+    setSearching(false);
+    setQuery('');
+    setStatus(null);
+    setUnsupported(null);
+    setLoadFailed(false);
+    setMode('platform');
+    setPaths([]);
+    setDimensions('1536');
     load().then((s) => {
       if (!s) return;
       if (s.mode === 'client') {
@@ -132,7 +153,7 @@ export function EntityVectorsDialog({
         setPaths(s.sourcePaths ?? []);
       }
     });
-  }, [open, load]);
+  }, [open, load, reload]);
 
   // Follow a running re-embed.
   const running = status?.reembed?.status === 'QUEUED' || status?.reembed?.status === 'RUNNING';
@@ -222,14 +243,17 @@ export function EntityVectorsDialog({
   async function search(e: React.FormEvent) {
     e.preventDefault();
     if (!query.trim()) return;
+    const newest = searches.current.next();
     setSearching(true);
     try {
-      setResults(await api.projects.searchEntityVectors(projectId, entityName, { query: query.trim(), limit: 10 }));
+      const found = await api.projects.searchEntityVectors(projectId, entityName, { query: query.trim(), limit: 10 });
+      if (newest()) setResults(found);
     } catch (err: any) {
+      if (!newest()) return;
       setResults(null);
       toast.error(errorText(err));
     } finally {
-      setSearching(false);
+      if (newest()) setSearching(false);
     }
   }
 
@@ -249,6 +273,11 @@ export function EntityVectorsDialog({
 
         {unsupported ? (
           <p className="text-sm text-muted-foreground">{unsupported}</p>
+        ) : !status && loadFailed && !loading ? (
+          <div className="space-y-3 py-6 text-center text-sm text-muted-foreground" role="alert">
+            <p>The vector settings of this entity could not be loaded.</p>
+            <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>Try again</Button>
+          </div>
         ) : !status ? (
           <div className="flex items-center justify-center py-10">
             <div className="h-5 w-5 animate-spin rounded-full border-4 border-primary border-t-transparent" />

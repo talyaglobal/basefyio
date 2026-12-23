@@ -12,6 +12,7 @@
 
 import { useEffect, useRef } from 'react';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
+import { catchUpOnReconnect } from '@/lib/realtime-catch-up';
 
 export function useLiveProjectRefresh(
   projectId: string | undefined,
@@ -28,6 +29,7 @@ export function useLiveProjectRefresh(
     const prefixes = prefixesKey.split('|').filter((p) => p !== undefined);
     let timer: ReturnType<typeof setTimeout> | null = null;
 
+    const catchUp = catchUpOnReconnect(() => refreshRef.current());
     const unsubscribe = subscribebasefyioRealtime(`project:${projectId}`, (event) => {
       const kind = (event.payload as { kind?: string } | undefined)?.kind ?? '';
       if (!prefixes.some((p) => kind.startsWith(p))) return;
@@ -35,10 +37,11 @@ export function useLiveProjectRefresh(
       timer = setTimeout(() => {
         void refreshRef.current();
       }, debounceMs);
-    });
+    }, catchUp.reconnected);
 
     return () => {
       if (timer) clearTimeout(timer);
+      catchUp.cancel();
       unsubscribe?.();
     };
   }, [projectId, prefixesKey, debounceMs]);
@@ -64,15 +67,17 @@ export function useLiveArea(
     if (!channel) return;
     const wanted = areasKey.split('|');
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const catchUp = catchUpOnReconnect(() => refreshRef.current());
     const unsubscribe = subscribebasefyioRealtime(channel, (event) => {
       if (event.entityType !== 'project_change' && event.entityType !== 'team_change' && event.entityType !== 'user_change') return;
       const area = (event.payload as { area?: string } | undefined)?.area ?? '';
       if (!wanted.includes(area)) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => { void refreshRef.current(); }, debounceMs);
-    });
+    }, catchUp.reconnected);
     return () => {
       if (timer) clearTimeout(timer);
+      catchUp.cancel();
       unsubscribe?.();
     };
   }, [channel, areasKey, debounceMs]);

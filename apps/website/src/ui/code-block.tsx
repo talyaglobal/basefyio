@@ -110,7 +110,7 @@ export async function CodeBlock({
           {lines.map((line, i) => {
             const tokens = line.map((t, j) =>
               t.color || t.italic ? (
-                <span key={j} style={{ color: t.color, fontStyle: t.italic ? "italic" : undefined }}>
+                <span key={j} style={t.italic ? { color: t.color, fontStyle: "italic" } : { color: t.color }}>
                   {t.content}
                 </span>
               ) : (

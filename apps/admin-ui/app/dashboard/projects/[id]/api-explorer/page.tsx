@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { copyText } from '@/lib/copy-text';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
 import type { TableInfo, ColumnInfo, ConnectionStrings } from '@/lib/types';
@@ -43,10 +44,7 @@ function exampleFilterValue(type: string): string {
   return 'value';
 }
 
-function copyText(text: string, label: string) {
-  navigator.clipboard.writeText(text);
-  toast.success(`${label} copied`);
-}
+const copyLabelled = (text: string, label: string) => void copyText(text, `${label} copied`);
 
 // ── method badge ───────────────────────────────────────────
 
@@ -125,7 +123,7 @@ function EndpointCard({
                     variant="ghost"
                     size="icon"
                     className="h-5 w-5 shrink-0"
-                    onClick={() => copyText(h.value, h.key)}
+                    onClick={() => copyLabelled(h.value, h.key)}
                   >
                     <Copy className="h-3 w-3" />
                   </Button>
@@ -159,7 +157,7 @@ function EndpointCard({
           {/* Copy curl */}
           <div className="flex justify-end gap-2">
             {fetchCommand && (
-              <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => copyText(fetchCommand, 'fetch snippet')}>
+              <Button variant="outline" size="sm" className="text-xs gap-1.5" onClick={() => copyLabelled(fetchCommand, 'fetch snippet')}>
                 <Copy className="h-3 w-3" />
                 Copy as fetch (JS)
               </Button>
@@ -168,7 +166,7 @@ function EndpointCard({
               variant="outline"
               size="sm"
               className="text-xs gap-1.5"
-              onClick={() => copyText(curlCommand, 'curl command')}
+              onClick={() => copyLabelled(curlCommand, 'curl command')}
             >
               <Copy className="h-3 w-3" />
               Copy as curl
@@ -266,7 +264,12 @@ export default function ApiExplorerPage() {
   useEffect(() => {
     if (!selected) return;
     setColumns([]);
-    api.projects.columns(projectId, selected).then(setColumns).catch(() => {});
+    let current = true;
+    api.projects.columns(projectId, selected).then((cols) => current && setColumns(cols)).catch(() => {});
+    // The columns of the table chosen before must not end up in the examples of this one.
+    return () => {
+      current = false;
+    };
   }, [projectId, selected]);
 
   if (loading) {
@@ -328,7 +331,7 @@ export default function ApiExplorerPage() {
         <div className="flex items-center gap-2 min-w-0" data-tour="project-api-explorer-base-url">
           <span className="text-xs text-muted-foreground shrink-0">Base URL:</span>
           <code className="truncate text-xs bg-muted px-2 py-1 rounded">{restUrl}</code>
-          <Button aria-label="Copy REST URL" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyText(restUrl, 'REST URL')}>
+          <Button aria-label="Copy REST URL" variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => copyLabelled(restUrl, 'REST URL')}>
             <Copy className="h-3 w-3" />
           </Button>
         </div>

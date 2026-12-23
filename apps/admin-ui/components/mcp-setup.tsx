@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { copyText } from '@/lib/copy-text';
 import { Button } from '@/components/ui/button';
 import { Bot, Check, Copy } from 'lucide-react';
 
@@ -50,8 +51,8 @@ export function holdsMcpScope(scopes: string[]): boolean {
 
 function CopyBlock({ label, text }: { label: string; text: string }) {
   const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard.writeText(text);
+  const copy = async () => {
+    if (!(await copyText(text))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

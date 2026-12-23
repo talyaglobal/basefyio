@@ -6,6 +6,8 @@
  * `ai-assistant.tsx` stays the shipped panel until this one is proven.
  */
 
+import { copyText } from '@/lib/copy-text';
+import { answerWasLost, isTransientReadError } from '@/lib/transient-read';
 import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth, setAiPanelOpenSignal } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -130,20 +132,9 @@ class StoppedError extends Error {
   }
 }
 
-/** Copy text and say whether it worked; the clipboard can be missing (http) or denied. */
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success('Copied');
-  } catch {
-    toast.error('Copy failed. Select the text and copy it by hand.');
-  }
-}
-
 /** A proxy or network failure that usually clears in a moment (a rolling deploy, a dropped connection). */
 function isTransient(err: any): boolean {
-  const status = Number(err?.status);
-  return status === 502 || status === 503 || status === 504 || !!err?.isNetworkError || /timed out/i.test(String(err?.message));
+  return answerWasLost(err) || isTransientReadError(err) || /timed out/i.test(String(err?.message));
 }
 
 /** Run a call, and once more after a short pause when it failed transiently. Never used for logouts: 5xx keeps the session. */
@@ -1849,7 +1840,7 @@ function AssistantBody({
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => void copyText(code)}
+                      onClick={() => void copyText(code, 'Copied')}
                       aria-label={`Copy ${isSql ? 'SQL' : 'code'}`}
                       className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
@@ -1998,7 +1989,7 @@ function SqlBlock({
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => void copyText(sql)}
+            onClick={() => void copyText(sql, 'Copied')}
             aria-label="Copy SQL"
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
             <Copy className="h-3 w-3" />

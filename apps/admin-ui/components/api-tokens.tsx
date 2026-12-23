@@ -294,15 +294,22 @@ function StatusBadge({ state }: { state: ApiTokenState }) {
 
 function SecretModal({ token, onClose }: { token: CreatedApiToken | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
-  const copy = () => {
+  const copy = async () => {
     if (!token) return;
-    navigator.clipboard.writeText(token.token);
+    try {
+      await navigator.clipboard.writeText(token.token);
+    } catch {
+      // The token is shown once: never claim a copy that did not happen.
+      toast.error('Could not copy. Select the token and copy it by hand.');
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
   return (
     <Dialog open={!!token} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-lg grid-cols-[minmax(0,1fr)] overflow-y-auto">
+      {/* Shown once: only a button closes it, never a stray click or Escape. */}
+      <DialogContent className="max-h-[90vh] max-w-lg grid-cols-[minmax(0,1fr)] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Copy your API token</DialogTitle>
           <DialogDescription className="text-danger-text">

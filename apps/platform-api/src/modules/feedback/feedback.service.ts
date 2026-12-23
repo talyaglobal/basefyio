@@ -12,6 +12,7 @@ import { StorageService } from '../storage/storage.service';
 import { FeedbackStatus, FeedbackType, UserRole } from '@prisma/client';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { FeedbackNotifierService } from './feedback-notifier.service';
+import { escapeLike } from '../../common/utils/escape-like';
 
 export interface FeedbackAttachmentRef {
   url: string;
@@ -280,7 +281,7 @@ export class FeedbackService {
     const withComments = query.withComments !== false;
 
     const scope: Prisma.FeedbackWhereInput = isRoot ? {} : { userId };
-    const q = (query.q ?? '').trim().slice(0, 200);
+    const q = escapeLike((query.q ?? '').trim().slice(0, 200));
     const search: Prisma.FeedbackWhereInput = q
       ? {
           OR: [

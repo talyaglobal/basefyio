@@ -15,6 +15,8 @@ export const AUTH_PATHS: readonly string[] = [
   '/cli-authorize',
   '/forgot-password',
   '/login',
+  '/mobile-authorize',
+  '/mobile-callback',
   '/reset-password',
   '/set-new-password',
   '/signup',

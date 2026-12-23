@@ -198,6 +198,16 @@ describe('filterless mutation guard — update() and delete() without filters th
     expect(() => table().delete().toSQL()).toThrow(/delete\(\) requires at least one filter/);
   });
 
+  it.each(['limit', 'offset', 'range'] as const)('%s() on a write is refused, because every matching row would change', (method) => {
+    const page = (q: any) => (method === 'range' ? q.range(0, 0) : q[method](1));
+    expect(() => page(table().delete().eq('status', 'old')).toQuery()).toThrow(`${method}() cannot be combined with delete()`);
+    expect(() => page(table().update({ title: 'x' }).eq('status', 'old')).toQuery()).toThrow(`${method}() cannot be combined with update()`);
+  });
+
+  it('single() on a write still works', () => {
+    expect(table().delete().eq('id', 1).single().toQuery().text).toContain('DELETE FROM');
+  });
+
   it('update() with a filter proceeds normally', () => {
     const { text } = table().update({ title: 'x' }).eq('id', 1).toQuery();
     expect(text).toBe('UPDATE "agency_plan" SET "title" = $1 WHERE "id" = $2 RETURNING *');

@@ -1,4 +1,4 @@
-import { RedisThrottlerStorage } from './redis-throttler-storage';
+import { ENFORCED_KEY_PREFIX, RedisThrottlerStorage } from './redis-throttler-storage';
 
 /**
  * The window is counted in Redis so every replica shares it, and counted in
@@ -69,5 +69,19 @@ describe('RedisThrottlerStorage', () => {
     const again = await storage.increment('1.2.3.4', 1, 300, 0, 'default');
 
     expect(again.totalHits).toBe(1);
+  });
+
+  it.each([false, true])('refuses past the limit only for enforced keys (Redis down: %s)', async (down) => {
+    const storage = new RedisThrottlerStorage(fakeRedis({ down }).redis);
+    const third = async (key: string) => {
+      await storage.increment(key, 60_000, 2, 0, 'default');
+      const atLimit = await storage.increment(key, 60_000, 2, 0, 'default');
+      expect(atLimit.isBlocked).toBe(false);
+      return storage.increment(key, 60_000, 2, 0, 'default');
+    };
+    expect((await third('a')).isBlocked).toBe(false);
+    const refused = await third(`${ENFORCED_KEY_PREFIX}a`);
+    expect(refused.isBlocked).toBe(true);
+    expect(refused.timeToBlockExpire).toBe(60);
   });
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth, setAiPanelOpenSignal } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -26,6 +27,7 @@ import {
   grantsPublicWrite,
   isReadStatement,
   outcomeSentence,
+  runPanelSql,
   stepCounts,
   type AgentStepStatus,
 } from '@/lib/agent-sql';
@@ -805,9 +807,18 @@ export function AiAssistant() {
       toast.error('Open a project to run SQL');
       return;
     }
+    const projectId = context.projectId;
     setRunningSQL(sql);
     try {
-      const result = await api.sql.execute(context.projectId, sql);
+      // The same rule as the new panel: a read runs at once, read only; a change is confirmed first.
+      const result = await runPanelSql(sql, {
+        execute: (q, readOnly) => api.sql.execute(projectId, q, readOnly ? { readOnly: true } : undefined),
+        confirm: (c) => confirmDialog({
+          ...c,
+          description: context.projectName ? `${c.description} It runs on "${context.projectName}".` : c.description,
+        }),
+      });
+      if (!result) return;
       const rows = result.rowCount ?? 0;
       toast.success(`Query finished — ${rows} row${rows === 1 ? '' : 's'}`);
       const preview = result.rows?.length
@@ -1435,10 +1446,7 @@ function MessageBubble({
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(part.value);
-                        toast.success('Copied');
-                      }}
+                      onClick={() => void copyText(part.value, 'Copied')}
                       className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
                       <span className="text-xs">Copy</span>
@@ -1557,10 +1565,7 @@ function SqlBlock({
         </div>
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => {
-              navigator.clipboard.writeText(sql);
-              toast.success('Copied');
-            }}
+            onClick={() => void copyText(sql, 'Copied')}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
             <Copy className="h-3 w-3" />
             <span className="text-xs">Copy</span>
