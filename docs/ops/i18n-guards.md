@@ -166,6 +166,8 @@ Only page loads are redirected for language. A `fetch` from an open page is not,
 
 **English-only bodies.** `hasTranslation(kind, slug, locale)` in `src/lib/i18n/translations.ts` decides whether the body of a page exists in a language. It covers blog posts, releases, docs pages, the detail pages of `compare`, `guides`, `learn`, `integrations` and `use-cases`, job postings and their apply pages, and the legal pages (`/privacy`, `/terms`, `/subprocessors`, `/careers/privacy`). While it says no, which it does for all of them today, the prefixed page shows the English body in the localized frame, marked `lang="en" dir="ltr"` (`bodyLanguage`), its canonical is the English address, and it has no hreflang and no sitemap entry. Index and marketing pages follow the catalogs. A new page with its own English body goes into `contentOf` and spreads `bodyLanguage(path)` on the element that holds it. `llms.txt`, `llms-full.txt`, `feed.xml`, the Open Graph images and the `.md` twins are English only.
 
+**Text an API delivers** (incident titles and updates, job postings) stays as delivered. Put `lang="en" dir="ltr"` on the element that holds it, only on another language, and not on a container that also holds translated text (`components/careers/api-text.ts`).
+
 **Never** delete or expire `bf_tz_locale` on the server (it is the reload guard), and show native language names only in an open menu: a visible "Русский" makes every reader download the Cyrillic font.
 
 ## Website: writing text

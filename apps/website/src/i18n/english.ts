@@ -5,6 +5,7 @@
  */
 import about from "../../messages/en/about.json";
 import careers from "../../messages/en/careers.json";
+import cliConnect from "../../messages/en/cliConnect.json";
 import content from "../../messages/en/content.json";
 import docs from "../../messages/en/docs.json";
 import enterprise from "../../messages/en/enterprise.json";
@@ -15,6 +16,7 @@ import llms from "../../messages/en/llms.json";
 import meta from "../../messages/en/meta.json";
 import pricing from "../../messages/en/pricing.json";
 import shell from "../../messages/en/shell.json";
+import status from "../../messages/en/status.json";
 import ui from "../../messages/en/ui.json";
 
-export const ENGLISH = { about, careers, content, docs, enterprise, errors, home, language, llms, meta, pricing, shell, ui };
+export const ENGLISH = { about, careers, cliConnect, content, docs, enterprise, errors, home, language, llms, meta, pricing, shell, status, ui };

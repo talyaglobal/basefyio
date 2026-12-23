@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import type { Translator } from "@/i18n/translator";
 import { getTranslations } from "next-intl/server";
 import {
   formatPlanBytes,
@@ -21,28 +22,35 @@ type LimitRow = readonly [name: LimitName, value: string];
 type LimitName = "projects" | "databaseSize" | "fileStorage" | "bandwidth" | "apiRequests" | "activeUsers";
 
 /** The six limits a card shows; the full list is in the limits table. */
-function keyLimits(p: Pick<PublicPlan, "maxProjects" | "maxDbSizeBytes" | "maxStorageBytes" | "maxBandwidthBytes" | "maxApiRequests" | "maxMau">): LimitRow[] {
+function keyLimits(
+  p: Pick<PublicPlan, "maxProjects" | "maxDbSizeBytes" | "maxStorageBytes" | "maxBandwidthBytes" | "maxApiRequests" | "maxMau">,
+  t: Translator<"pricing">,
+): LimitRow[] {
   return [
-    ["projects", formatPlanCount(p.maxProjects)],
-    ["databaseSize", formatPlanBytes(p.maxDbSizeBytes)],
-    ["fileStorage", formatPlanBytes(p.maxStorageBytes)],
-    ["bandwidth", formatPlanBytes(p.maxBandwidthBytes)],
-    ["apiRequests", formatPlanCount(p.maxApiRequests)],
-    ["activeUsers", formatPlanCount(p.maxMau)],
+    ["projects", formatPlanCount(p.maxProjects, t)],
+    ["databaseSize", formatPlanBytes(p.maxDbSizeBytes, t)],
+    ["fileStorage", formatPlanBytes(p.maxStorageBytes, t)],
+    ["bandwidth", formatPlanBytes(p.maxBandwidthBytes, t)],
+    ["apiRequests", formatPlanCount(p.maxApiRequests, t)],
+    ["activeUsers", formatPlanCount(p.maxMau, t)],
   ];
 }
 
 const GIB = 1024 ** 3;
 
 /** What the Enterprise starting price includes (plan-facts.json; ENTERPRISE_PLAN in platform-api). */
-export const ENTERPRISE_STARTING_LIMITS: readonly LimitRow[] = keyLimits({
-  maxProjects: ENTERPRISE.limits.maxProjects,
-  maxDbSizeBytes: ENTERPRISE.limits.databaseGb * GIB,
-  maxStorageBytes: ENTERPRISE.limits.fileStorageGb * GIB,
-  maxBandwidthBytes: ENTERPRISE.limits.egressGbPerMonth * GIB,
-  maxApiRequests: ENTERPRISE.limits.apiRequestsPerMonth,
-  maxMau: ENTERPRISE.limits.monthlyActiveUsers,
-});
+export const enterpriseStartingLimits = (t: Translator<"pricing">): readonly LimitRow[] =>
+  keyLimits(
+    {
+      maxProjects: ENTERPRISE.limits.maxProjects,
+      maxDbSizeBytes: ENTERPRISE.limits.databaseGb * GIB,
+      maxStorageBytes: ENTERPRISE.limits.fileStorageGb * GIB,
+      maxBandwidthBytes: ENTERPRISE.limits.egressGbPerMonth * GIB,
+      maxApiRequests: ENTERPRISE.limits.apiRequestsPerMonth,
+      maxMau: ENTERPRISE.limits.monthlyActiveUsers,
+    },
+    t,
+  );
 
 /**
  * The plans with sentences of their own under `pricing.cards`: `audience` (who the plan is for),
@@ -60,6 +68,7 @@ const cardPlan = (name: string) => CARD_PLANS.find((plan) => plan === name);
  */
 export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: LaunchView }) {
   const t = useTranslations("pricing.cards");
+  const pricing = useTranslations("pricing");
   return (
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:gap-5">
       {plans.map((p) => {
@@ -89,7 +98,7 @@ export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: Laun
             <p className="mt-1 text-body text-muted-foreground">
               {free ? t("noCard") : pro && launch.active ? t("startingLimits") : t("flatPrice")}
             </p>
-            <Limits rows={keyLimits(p)} />
+            <Limits rows={keyLimits(p, pricing)} />
             {known ? <p className="mt-4 text-body text-foreground">{t(`includes.${known}`)}</p> : null}
             {known ? <p className="mt-2 text-body text-muted-foreground">{t(`needMore.${known}`)}</p> : null}
             <div className="mt-auto pt-6">
@@ -152,7 +161,11 @@ function Limits({ rows }: { rows: readonly LimitRow[] }) {
  * starting price stands struck through beside the launch price.
  */
 export async function EnterpriseCard({ launch }: { launch: LaunchView }) {
-  const [t, modal] = await Promise.all([getTranslations("pricing.cards"), getTranslations("enterprise.modal")]);
+  const [t, modal, pricing] = await Promise.all([
+    getTranslations("pricing.cards"),
+    getTranslations("enterprise.modal"),
+    getTranslations("pricing"),
+  ]);
   return (
     <li className="flex min-w-0 flex-col rounded-lg border border-border bg-background p-6 shadow-soft-sm lg:max-xl:p-4 md:max-lg:col-span-2">
       <CardHead name={ENTERPRISE.name} audience={t("audience.enterprise")} launch={launch.active} />
@@ -173,7 +186,7 @@ export async function EnterpriseCard({ launch }: { launch: LaunchView }) {
         })}
       </p>
       <p className="mt-1 text-body text-muted-foreground">{t("startingLimits")}</p>
-      <Limits rows={ENTERPRISE_STARTING_LIMITS} />
+      <Limits rows={enterpriseStartingLimits(pricing)} />
       <p className="mt-4 text-body text-foreground">{t("includes.enterprise")}</p>
       <p className="mt-2 text-body text-muted-foreground">
         {t("needMore.enterprise")}
