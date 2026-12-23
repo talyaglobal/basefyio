@@ -134,17 +134,18 @@ async function proxy(
 
     const upstreamCt = upstream.headers.get('content-type') || '';
 
-    // Pass binary responses through untouched — reading them as text mangles
-    // bytes > 127 and corrupts the file (e.g. a PDF then renders as a blank page).
-    if (
-      upstreamCt.includes('application/octet-stream') ||
-      upstreamCt.includes('application/zip') ||
-      upstreamCt.includes('application/pdf') ||
-      upstreamCt.includes('image/') ||
-      upstreamCt.includes('application/vnd.') ||
-      upstreamCt.includes('octet') ||
-      /application\/(x-)?(gzip|tar|x-tar|x-compressed-tar)/i.test(upstreamCt)
-    ) {
+    const disposition = upstream.headers.get('content-disposition');
+    // Kept on every answer: what a download is called, what an export left out, how long to wait after a 429.
+    const passed: Record<string, string> = {};
+    for (const name of ['content-disposition', 'x-export-errors', 'retry-after']) {
+      const value = upstream.headers.get(name);
+      if (value) passed[name] = value;
+    }
+
+    // Only the API's own JSON and plain text are read as text. A stored file can have any type (audio,
+    // video, fonts, text in another encoding) and decoding it replaces every byte that is not UTF-8.
+    const isFile = !!disposition || !/^(\s*$|text\/|application\/([\w.-]+\+)?json)/i.test(upstreamCt);
+    if (isFile) {
       // Streamed, never buffered: a project export or backup can be hundreds of MB,
       // and holding it in memory here could take the dashboard pod down (#417).
       // The length is passed on only when fetch did not decode the body, so the
@@ -153,11 +154,9 @@ async function proxy(
       return new NextResponse(upstream.body, {
         status: upstream.status,
         headers: {
-          'content-type': upstreamCt,
+          'content-type': upstreamCt || 'application/octet-stream',
           ...(length ? { 'content-length': length } : {}),
-          ...(upstream.headers.get('content-disposition')
-            ? { 'content-disposition': upstream.headers.get('content-disposition')! }
-            : {}),
+          ...passed,
         },
       });
     }
@@ -199,8 +198,7 @@ async function proxy(
       headers: {
         'content-type': upstreamCt || 'application/json',
         ...(apiPath.startsWith('auth/') ? { 'cache-control': 'no-store' } : {}),
-        ...(upstream.headers.get('content-disposition') ? { 'content-disposition': upstream.headers.get('content-disposition')! } : {}),
-        ...(upstream.headers.get('x-export-errors') ? { 'x-export-errors': upstream.headers.get('x-export-errors')! } : {}),
+        ...passed,
       },
     });
 
