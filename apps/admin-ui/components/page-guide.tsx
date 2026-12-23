@@ -40,7 +40,9 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import { resolvePageGuide, type PageGuideIcon } from '@/lib/page-guides';
+import { useTranslations } from 'next-intl';
+import { messageList } from '@/lib/i18n/message-list';
+import { PAGE_GUIDE_VALUES, resolvePageGuide, type PageGuide as Guide, type PageGuideIcon, type PageGuideSection } from '@/lib/page-guides';
 
 /** The sidebar's icons, so the guide shows the same symbol as the menu entry. */
 const ICONS: Record<PageGuideIcon, LucideIcon> = {
@@ -90,29 +92,61 @@ function readOpen(): boolean {
   }
 }
 
+type Line = { key: string; text: string };
+interface GuideText {
+  section: string;
+  title: string;
+  summary: string;
+  items: Line[];
+  tips: Line[];
+  details: Line[];
+}
+
+/** The guide of the page on screen. The operators' own guide is components/console/admin-page-guide.tsx. */
+export function PageGuide({ asTab = false }: { asTab?: boolean }) {
+  const t = useTranslations('pageGuide');
+  const tPage = useTranslations('shell.tab.page');
+  const pathname = usePathname() ?? '';
+  const guide = useMemo(() => resolvePageGuide(pathname), [pathname]);
+  const id = guide.id === 'admin' ? 'fallback' : guide.id;
+  return (
+    <PageGuideView
+      asTab={asTab}
+      guide={guide}
+      text={{
+        section: t(`section.${guide.section as PageGuideSection}`),
+        title: guide.tab ? tPage(guide.tab) : t(`pages.${id}.title`),
+        summary: t(`pages.${id}.summary`),
+        items: messageList(t, `pages.${id}.items`, PAGE_GUIDE_VALUES),
+        tips: messageList(t, `pages.${id}.tips`, PAGE_GUIDE_VALUES),
+        details: messageList(t, `pages.${id}.details`, PAGE_GUIDE_VALUES),
+      }}
+    />
+  );
+}
+
 /**
- * The page guide at the top of the AI panel: what the current dashboard page is for, what is on
+ * The page guide of the AI panel: what the current dashboard page is for, what is on
  * it, tips and a longer explanation. Native <details> elements, so it works with the keyboard and
  * screen readers without script; folding it gives the chat its space back and is remembered.
  */
-export function PageGuide({ asTab = false }: { asTab?: boolean } = {}) {
-  const pathname = usePathname() ?? '';
-  const guide = useMemo(() => resolvePageGuide(pathname), [pathname]);
+export function PageGuideView({ guide, text, asTab = false }: { guide: Pick<Guide, 'id' | 'icon'>; text: GuideText; asTab?: boolean }) {
+  const t = useTranslations('pageGuide');
   const [open, setOpen] = useState(readOpen);
   const uid = useId();
   const Icon = ICONS[guide.icon] ?? FileText;
 
   const body = (
   <div className={asTab ? 'space-y-3 px-3 pb-3' : 'max-h-[40vh] space-y-3 overflow-y-auto px-3 pb-3'}>
-    <p className="text-body-sm text-muted-foreground">{guide.summary}</p>
+    <p className="text-body-sm text-muted-foreground">{text.summary}</p>
 
     <section aria-labelledby={`${uid}-items`} className="rounded-md border bg-background p-3">
       <h3 id={`${uid}-items`} className="mb-2 text-caption text-foreground">
-        What&apos;s on this page?
+        {t('onPage')}
       </h3>
       <ul className="space-y-1.5">
-        {guide.items.map((item) => (
-          <li key={item} className="flex gap-2 text-body-sm text-foreground">
+        {text.items.map(({ key, text: item }) => (
+          <li key={key} className="flex gap-2 text-body-sm text-foreground">
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-success-text" aria-hidden />
             <span className="min-w-0">{item}</span>
           </li>
@@ -123,11 +157,11 @@ export function PageGuide({ asTab = false }: { asTab?: boolean } = {}) {
     <section aria-labelledby={`${uid}-tips`}>
       <h3 id={`${uid}-tips`} className="mb-1.5 flex items-center gap-1.5 text-caption text-foreground">
         <Lightbulb className="size-3.5 text-warning-text" aria-hidden />
-        Tips
+        {t('tips')}
       </h3>
       <ul className="space-y-1 border-l-2 border-border pl-3">
-        {guide.tips.map((tip) => (
-          <li key={tip} className="text-body-sm text-muted-foreground">
+        {text.tips.map(({ key, text: tip }) => (
+          <li key={key} className="text-body-sm text-muted-foreground">
             {tip}
           </li>
         ))}
@@ -145,11 +179,11 @@ export function PageGuide({ asTab = false }: { asTab?: boolean } = {}) {
           aria-hidden
         />
         <BookOpen className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-        Details
+        {t('details')}
       </summary>
       <div className="space-y-2 px-3 pb-3 text-body-sm text-muted-foreground">
-        {guide.details.map((p) => (
-          <p key={p}>{p}</p>
+        {text.details.map(({ key, text: p }) => (
+          <p key={key}>{p}</p>
         ))}
       </div>
     </details>
@@ -159,14 +193,14 @@ export function PageGuide({ asTab = false }: { asTab?: boolean } = {}) {
   if (asTab) {
     // The guide as its own tab of the AI panel: always open, scrolls on its own, takes the chat's place.
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto" role="tabpanel" aria-label={`Page guide: ${guide.title}`}>
+      <div className="flex-1 min-h-0 overflow-y-auto" role="tabpanel" aria-label={t('label', { title: text.title })}>
         <div className="flex items-center gap-2.5 px-3 py-2.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-sm border bg-background text-brand-text" aria-hidden>
             <Icon className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-caption font-normal text-muted-foreground">{guide.section}</span>
-            <span className="block text-body-sm font-semibold text-foreground">{guide.title}</span>
+            <span className="block text-caption font-normal text-muted-foreground">{text.section}</span>
+            <span className="block text-body-sm font-semibold text-foreground">{text.title}</span>
           </span>
         </div>
         {body}
@@ -191,16 +225,16 @@ export function PageGuide({ asTab = false }: { asTab?: boolean } = {}) {
     >
       <summary
         className="flex cursor-pointer list-none items-center gap-2.5 px-3 py-2.5 transition-colors duration-fast hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
-        aria-label={`Page guide: ${guide.title}`}
+        aria-label={t('label', { title: text.title })}
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-sm border bg-background text-brand-text" aria-hidden>
           <Icon className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-caption font-normal text-muted-foreground">{guide.section}</span>
-          <span className="block truncate text-body-sm font-semibold text-foreground">{guide.title}</span>
+          <span className="block truncate text-caption font-normal text-muted-foreground">{text.section}</span>
+          <span className="block truncate text-body-sm font-semibold text-foreground">{text.title}</span>
         </span>
-        <span className="shrink-0 rounded-xs border bg-background px-1.5 text-caption text-muted-foreground">Page</span>
+        <span className="shrink-0 rounded-xs border bg-background px-1.5 text-caption text-muted-foreground">{t('badge')}</span>
         <ChevronDown
           className="size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-fast group-open/guide:rotate-180"
           aria-hidden

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import type { ProjectListItem, TeamMember } from '@/lib/types';
-import { useActiveTeam, useDashboard, useOrgNoun } from './layout';
+import { useActiveTeam, useDashboard, useOrgNoun } from '@/lib/dashboard-context';
 import { Badge, StatusDot } from '@/components/ui/badge';
 import { IconTile, SectionHeader } from '@/components/ui/icon-tile';
 import Link from 'next/link';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useActiveTeam } from '../../layout';
+import { useActiveTeam } from '@/lib/dashboard-context';
 import { BlueprintDetailView } from '@/components/blueprints';
 
 export default function BlueprintPage() {

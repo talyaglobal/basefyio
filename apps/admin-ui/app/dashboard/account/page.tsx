@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import Cookies from 'js-cookie';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { useTourPrefs } from '@/lib/tour-prefs';
 import type { UserProfile } from '@/lib/types';
 import { confirmDialog } from '@/components/ui/confirm-dialog';

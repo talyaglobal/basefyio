@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { FolderOpen, Mail, Users, CreditCard, ExternalLink } from 'lucide-react';
 import { useOrganization } from '@/contexts/organization-context';
-import { orgPath } from '@/app/dashboard/layout';
+import { orgPath } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
 import { safeHref } from '@/lib/ai-markdown';
 

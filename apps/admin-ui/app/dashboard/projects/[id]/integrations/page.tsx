@@ -14,7 +14,7 @@ import {
   RECONNECT_GITHUB_ASK_NOTE,
   canManageIntegrations,
 } from '@/lib/integration-access';
-import { orgPath, useActiveTeam } from '@/app/dashboard/layout';
+import { orgPath, useActiveTeam } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';

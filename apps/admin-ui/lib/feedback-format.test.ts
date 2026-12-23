@@ -1,7 +1,12 @@
+import { createTranslator } from 'next-intl';
 import { describe, expect, it } from 'vitest';
-import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeTitle, rootAttentionCount, unreadByStatus, newCommentIds, feedbackIsNew, typeCountsNote } from './feedback-format';
+import shell from '../messages/en/shell.json';
+import { activityDetailLabel, feedbackBadgeCounts, feedbackBadgeKind, rootAttentionCount, unreadByStatus, newCommentIds, feedbackIsNew, typeCountsNote } from './feedback-format';
 
-describe('feedbackBadgeTitle', () => {
+const t = createTranslator({ locale: 'en', messages: { shell }, namespace: 'shell.nav.feedbackBadge' });
+const feedbackBadgeTitle = (changed: number, awaiting = 0) => t(feedbackBadgeKind(changed, awaiting), { changed, awaiting });
+
+describe('feedbackBadgeKind and its message', () => {
   it('says the badge counts changes, not Open items', () => {
     expect(feedbackBadgeTitle(3)).toBe(
       '3 of your feedbacks have a new status or reply since you last looked. This is not the number of Open feedbacks.',

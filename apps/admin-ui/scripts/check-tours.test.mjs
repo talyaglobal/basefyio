@@ -63,7 +63,7 @@ test('removing a literal anchor that a step targets fails', () => {
 
 test('removing a tourAnchor field that a step targets fails', () => {
   const dir = fixture();
-  edit(dir, 'app/dashboard/projects/[id]/layout.tsx', "tourAnchor: 'project-shell-nav-tables', ", '');
+  edit(dir, 'components/project-shell.tsx', "tourAnchor: 'project-shell-nav-tables', ", '');
   const r = run(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(r.status, 1);

@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { LanguageSetting } from '@/components/language-switcher';
 import { PageHeader } from '@/components/ui/page-header';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { useNotifications } from '@/lib/notifications-context';
 import type { UserProfile } from '@/lib/types';
 import { Button } from '@/components/ui/button';

@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import {
   Dialog,
   DialogContent,
@@ -67,6 +68,7 @@ export function promptDialog(options: PromptOptions | string): Promise<string | 
 }
 
 export function ConfirmDialogHost() {
+  const t = useTranslations('common.confirm');
   const [queue, setQueue] = React.useState<PendingRequest[]>([]);
   const [open, setOpen] = React.useState(false);
   const [inputValue, setInputValue] = React.useState('');
@@ -110,9 +112,9 @@ export function ConfirmDialogHost() {
   const isPrompt = current.kind === 'prompt';
   const options = current.options;
   const destructive = !isPrompt && (current.options as ConfirmOptions).destructive;
-  const title = options.title ?? (isPrompt ? 'Enter a value' : 'Are you sure?');
-  const confirmText = options.confirmText ?? (isPrompt ? 'OK' : destructive ? 'Delete' : 'Confirm');
-  const cancelText = options.cancelText ?? 'Cancel';
+  const title = options.title ?? t(isPrompt ? 'promptTitle' : 'title');
+  const confirmText = options.confirmText ?? t(isPrompt ? 'ok' : destructive ? 'delete' : 'confirm');
+  const cancelText = options.cancelText ?? t('cancel');
 
   const requireText = !isPrompt ? (current.options as ConfirmOptions).requireText : undefined;
   const typedOk = requireText == null || inputValue.trim() === requireText;
@@ -138,12 +140,12 @@ export function ConfirmDialogHost() {
         {requireText != null && (
           <div className="space-y-2">
             <p className="text-sm">
-              Type <span className="font-semibold">{requireText}</span> to confirm.
+              {t.rich('typeToConfirm', { text: requireText, strong: (words) => <span className="font-semibold">{words}</span> })}
             </p>
             <Input
               autoFocus
               value={inputValue}
-              placeholder="Type the name here"
+              placeholder={t('typePlaceholder')}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {

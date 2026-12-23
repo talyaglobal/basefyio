@@ -194,14 +194,13 @@ export function rootBadgeTitle(n: number): string {
   return `${n} feedback${n === 1 ? '' : 's'} need${n === 1 ? 's' : ''} the team's attention and ${n === 1 ? 'is' : 'are'} unread (new, or the reporter replied last).`;
 }
 
-const feedbacksOf = (n: number, one: string, many: string) => `${n} of your feedbacks ${n === 1 ? one : many}`;
-
-/** Tooltip of the sidebar badge: explains both counts. It is not the number of Open feedbacks. */
-export function feedbackBadgeTitle(changed: number, awaiting = 0): string {
-  const parts: string[] = [];
-  if (awaiting > 0) parts.push(`${feedbacksOf(awaiting, 'is', 'are')} awaiting your reply`);
-  if (changed > 0) parts.push(`${feedbacksOf(changed, 'has', 'have')} a new status or reply since you last looked`);
-  return `${parts.join('; ')}. This is not the number of Open feedbacks.`;
+/**
+ * Which message explains the sidebar badge (`shell.nav.feedbackBadge`): it names both counts, or the one
+ * there is. The badge is not the number of Open feedbacks.
+ */
+export function feedbackBadgeKind(changed: number, awaiting = 0): 'awaiting' | 'changed' | 'both' {
+  if (awaiting > 0) return changed > 0 ? 'both' : 'awaiting';
+  return 'changed';
 }
 
 /** Says which items the Issues and Ideas counts include: they follow the selected status (and search). */

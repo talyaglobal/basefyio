@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { PageHeader } from '@/components/ui/page-header';
 import type { ApiTokenScopeGroup, CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';

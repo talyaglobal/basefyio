@@ -36,7 +36,7 @@ import {
   startProactiveRefresh,
 } from '@/lib/auth';
 import type { UserProfile } from '@/lib/types';
-import { DashboardContext, DEFAULT_FEATURES } from '@/app/dashboard/layout';
+import { DashboardContext, DEFAULT_FEATURES } from '@/lib/dashboard-context';
 import { ConsoleAlertBar } from '@/components/console/alert-bar';
 import { LanguageSwitcher } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';

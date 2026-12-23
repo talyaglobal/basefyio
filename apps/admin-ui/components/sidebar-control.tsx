@@ -1,15 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Circle, PanelLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { SidebarMode } from '@/lib/sidebar-mode';
 
-const OPTIONS: { mode: SidebarMode; label: string }[] = [
-  { mode: 'open', label: 'Expanded' },
-  { mode: 'collapsed', label: 'Collapsed' },
-  { mode: 'auto', label: 'Expand on hover' },
-];
+/** Named by the messages `shell.sidebar.<mode>`. */
+const OPTIONS: SidebarMode[] = ['open', 'collapsed', 'auto'];
 
 /** One icon button at the bottom of a sidebar; its menu picks Expanded, Collapsed or Expand on hover. */
 export function SidebarControl({
@@ -19,6 +17,7 @@ export function SidebarControl({
   mode: SidebarMode;
   onModeChange: (m: SidebarMode) => void;
 }) {
+  const t = useTranslations('shell.sidebar');
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
@@ -26,10 +25,10 @@ export function SidebarControl({
         type="button"
         variant="ghost"
         size="icon"
-        aria-label="Sidebar control"
+        aria-label={t('label')}
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Sidebar control"
+        title={t('label')}
         onClick={() => setOpen((o) => !o)}
         className="h-8 w-8 text-muted-foreground"
       >
@@ -40,28 +39,28 @@ export function SidebarControl({
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
             role="menu"
-            aria-label="Sidebar control"
+            aria-label={t('label')}
             className="absolute bottom-full left-0 z-50 mb-2 w-56 rounded-lg border bg-card shadow-float"
           >
-            <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">Sidebar control</p>
+            <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">{t('label')}</p>
             <div className="p-1.5">
-              {OPTIONS.map((o) => (
+              {OPTIONS.map((option) => (
                 <Button
-                  key={o.mode}
+                  key={option}
                   type="button"
                   variant="ghost"
                   role="menuitemradio"
-                  aria-checked={mode === o.mode}
+                  aria-checked={mode === option}
                   onClick={() => {
-                    onModeChange(o.mode);
+                    onModeChange(option);
                     setOpen(false);
                   }}
                   className="w-full justify-start gap-3 px-3 font-normal"
                 >
                   <span className="flex h-3 w-3 shrink-0 items-center justify-center">
-                    {mode === o.mode && <Circle className="size-2 fill-current" />}
+                    {mode === option && <Circle className="size-2 fill-current" />}
                   </span>
-                  {o.label}
+                  {t(option)}
                 </Button>
               ))}
             </div>

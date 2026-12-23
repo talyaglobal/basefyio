@@ -13,7 +13,7 @@ import { Elements, CardNumberElement, CardExpiryElement, CardCvcElement, useStri
 import { toast } from 'sonner';
 import { api, type DowngradePreview, type SavedCards } from '@/lib/api';
 import { FunctionsUsageCard } from '@/components/functions/functions-usage-card';
-import { useDashboard, orgPath } from '../layout';
+import { useDashboard, orgPath } from '@/lib/dashboard-context';
 import { CARDS_CHANGED_EVENT } from '@/lib/card-gate';
 import { OrganizationChooser } from '@/components/organization-chooser';
 import { billingEntry, formatMoney, invoiceStatusLabel, isBillingActionQuery, PLAN_CURRENCY } from '@/lib/billing-summary';

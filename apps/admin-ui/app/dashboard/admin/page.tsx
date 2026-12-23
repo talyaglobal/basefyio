@@ -32,11 +32,13 @@ import { countryName } from '@/lib/country-names';
 import { formatChartDate, utcTimeWithLocal } from '@/lib/chart-dates';
 import { StatCard } from '@/components/console/ui';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
 import { auditFilterKey } from '@/lib/audit-log-filters';
 import { getDisplayName } from '@/lib/display-name';
-import { OrganizationKindBadge, SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
+import { useTranslations } from 'next-intl';
+import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
+import { OrganizationKindBadge } from '@/components/organization-kind-badge';
 import { Switch } from '@/components/ui/switch';
 import type { FeatureFlags, FeatureFlagManagement } from '@/lib/types';
 import type {
@@ -170,6 +172,7 @@ const ROLE_PERMISSION_COLUMNS = [
 ] as const;
 
 export default function ManagementPage() {
+  const tKind = useTranslations('organizations.kind');
   const router = useRouter();
   const { profile } = useDashboard();
   const plansHydratedRef = useRef(false);
@@ -2723,7 +2726,7 @@ export default function ManagementPage() {
                 <option value="all">All</option>
                 <option value="PERSONAL">Personal</option>
                 {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
-                  <option key={k.value} value={k.value}>{k.label}</option>
+                  <option key={k.value} value={k.value}>{tKind(`${k.value}.label`)}</option>
                 ))}
               </FormSelect>
             </label>

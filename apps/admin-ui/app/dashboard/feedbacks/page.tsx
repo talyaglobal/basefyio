@@ -6,7 +6,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { markFeedbackSeen, readSeenSnapshot, useFeedbackUpdateCount } from '@/lib/feedback-updates';
 import { feedbackIsNew, newCommentIds } from '@/lib/feedback-format';
 import { api } from '@/lib/api';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -38,6 +38,8 @@ import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { MarkdownView } from '@/components/markdown-view';
 import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor, typeCountsNote } from '@/lib/feedback-format';
+import { useTranslations } from 'next-intl';
+import { feedbackErrorText } from '@/lib/feedback-error-text';
 import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
 import { FormSelect } from '@/components/ui/form-select';
 import { readPreference, savePreference } from '@/lib/preferences';
@@ -89,6 +91,8 @@ function FileThumb({ file }: { file: File }) {
 }
 
 export default function FeedbacksPage() {
+  const tFile = useTranslations('feedbackComposer.file');
+  const tErrors = useTranslations('errors');
   const { profile } = useDashboard();
   const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -271,7 +275,7 @@ export default function FeedbacksPage() {
     for (const f of incoming) {
       const problem = feedbackFileProblem(f);
       if (problem) {
-        toast.error(problem);
+        toast.error(tFile(problem.key, { name: problem.name }));
         continue;
       }
       if (next.length >= MAX_COMMENT_FILES) {
@@ -933,7 +937,7 @@ export default function FeedbacksPage() {
                                 setReplyToByFeedback((prev) => ({ ...prev, [fb.id]: null }));
                                 toast.success('Comment added');
                               } catch (err: any) {
-                                toast.error(err.message || 'Failed to comment');
+                                toast.error(feedbackErrorText(err, tFile, tErrors, 'Failed to comment'));
                               } finally {
                                 setCommentLoadingId(null);
                                 setCommentUploadStatus('');

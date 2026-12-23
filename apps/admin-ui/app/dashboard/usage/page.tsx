@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
 import Link from 'next/link';
-import { billingPlansPath, useDashboard, useViewTeam } from '../layout';
+import { billingPlansPath, useDashboard, useViewTeam } from '@/lib/dashboard-context';
 import { Button } from '@/components/ui/button';
 import { OrganizationChooser } from '@/components/organization-chooser';
 import { showsAllOrganizations } from '@/lib/billing-summary';

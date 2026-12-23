@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { Command } from 'cmdk';
 import { Check, ChevronsUpDown, Search } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 export interface ComboboxOption {
@@ -26,11 +27,12 @@ export function Combobox({
   options,
   value,
   onValueChange,
-  placeholder = 'Select...',
-  searchPlaceholder = 'Search...',
-  emptyText = 'No results found.',
+  placeholder,
+  searchPlaceholder,
+  emptyText,
   className,
 }: ComboboxProps) {
+  const t = useTranslations('common.ui');
   const [open, setOpen] = React.useState(false);
   const selected = options.find((o) => o.value === value);
 
@@ -47,7 +49,7 @@ export function Combobox({
           )}
         >
           <span className="truncate text-left">
-            {selected ? selected.label : <span className="text-muted-foreground">{placeholder}</span>}
+            {selected ? selected.label : <span className="text-muted-foreground">{placeholder ?? t('select')}</span>}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </button>
@@ -62,13 +64,13 @@ export function Combobox({
             <div className="flex items-center border-b bg-popover px-3">
               <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
               <Command.Input
-                placeholder={searchPlaceholder}
+                placeholder={searchPlaceholder ?? t('search')}
                 className="flex h-10 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
               />
             </div>
             <Command.List className="max-h-60 overflow-y-auto bg-popover p-1">
               <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
-                {emptyText}
+                {emptyText ?? t('noResults')}
               </Command.Empty>
               {options.map((option) => (
                 <Command.Item

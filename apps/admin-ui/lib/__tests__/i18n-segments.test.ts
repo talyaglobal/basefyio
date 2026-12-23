@@ -15,36 +15,55 @@ const read = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\
 const file = (path: string) =>
   [path, `${path}.tsx`, `${path}.ts`, join(path, 'index.ts'), join(path, 'index.tsx')].find((f) => existsSync(f) && statSync(f).isFile());
 
-interface Module { imports: string[]; reads: string[] }
+/** A component behind onDemand(), and the namespaces that come with it. */
+interface Lazy { target: string; brings: string[] }
+interface Module { imports: string[]; reads: string[]; lazy: Lazy[] }
+const ON_DEMAND = /\bonDemand(?:<[^>]*>)?\(\{[\s\S]*?\n\}\)/g;
 const modules = new Map<string, Module>();
 function moduleOf(path: string): Module {
   let found = modules.get(path);
   if (!found) {
-    const source = read(path);
+    const whole = read(path);
+    const source = whole.replace(ON_DEMAND, '');
+    const target = (t: string) => {
+      const base = t.startsWith('@/') ? join(APP, t.slice(2)) : t.startsWith('.') ? join(dirname(path), t) : null;
+      const hit = base && file(base);
+      return hit && /\.tsx?$/.test(hit) ? [hit] : [];
+    };
     const targets = [...source.matchAll(/(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^'";]*?\sfrom\s+)?['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1] ?? m[2]);
     found = {
-      imports: targets.flatMap((t) => {
-        const base = t.startsWith('@/') ? join(APP, t.slice(2)) : t.startsWith('.') ? join(dirname(path), t) : null;
-        const hit = base && file(base);
-        return hit && /\.tsx?$/.test(hit) ? [hit] : [];
-      }),
+      imports: targets.flatMap(target),
       reads: [...source.matchAll(/\buseTranslations\(\s*['"]([^'".]+)/g)].map((m) => m[1]),
+      lazy: [...whole.matchAll(ON_DEMAND)].flatMap(([block]) => {
+        const brings = [...block.matchAll(/(\w+): \(locale\) =>\s*import\(`[^`]*\/\$\{locale\}\/(\w+)\.json`\)/g)].map((m) => {
+          if (m[1] !== m[2]) throw new Error(`${relative(APP, path)}: "${m[1]}" loads ${m[2]}.json`);
+          return m[1];
+        });
+        return [...block.matchAll(/load: \(\) =>\s*import\(['"]([^'"]+)['"]/g)].flatMap((m) => target(m[1])).map((t) => ({ target: t, brings }));
+      }),
     };
     modules.set(path, found);
   }
   return found;
 }
 
-/** The namespaces read by the client components reachable from a file, each with one file that reads it. */
-function namespacesReadBy(entry: string): Map<string, string> {
+/**
+ * The namespaces the client components reachable from a file need from the layouts, each with one file that
+ * reads it. What an on-demand component brings itself is not needed from them.
+ */
+function namespacesReadBy(entry: string, opening: string[] = []): Map<string, string> {
   const reads = new Map<string, string>();
   const seen = new Set<string>();
   const visit = (path: string) => {
     if (seen.has(path)) return;
     seen.add(path);
-    const { imports, reads: own } = moduleOf(path);
+    const { imports, reads: own, lazy } = moduleOf(path);
     for (const n of own) if (!reads.has(n)) reads.set(n, relative(APP, path));
     imports.forEach(visit);
+    for (const { target, brings } of lazy) {
+      if (opening.includes(target)) continue;
+      for (const [n, reader] of namespacesReadBy(target, [...opening, target])) if (!brings.includes(n) && !reads.has(n)) reads.set(n, reader);
+    }
   };
   visit(entry);
   return reads;
@@ -58,6 +77,7 @@ const providedBy = (layout: string) =>
   [...read(layout).matchAll(/<SegmentMessages\s+namespaces=\{\[([^\]]*)\]\}/g)].flatMap((m) => [...m[1].matchAll(/['"]([^'"]+)['"]/g)].map((n) => n[1]));
 
 const appDir = join(APP, 'app');
+const sources = ['app', 'components', 'lib', 'contexts'].flatMap((d) => (existsSync(join(APP, d)) ? files(join(APP, d)) : [])).filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
 const all = files(appDir);
 const layouts = all.filter((f) => /\/layout\.tsx$/.test(f));
 /** The layouts around a file, a layout not counting for itself. */
@@ -95,12 +115,44 @@ describe('segments', () => {
     expect(providedBy(join(appDir, 'login/layout.tsx'))).toEqual(['auth']);
   });
 
+  const lazy = sources.flatMap((f) => moduleOf(f).lazy.map((l) => ({ from: relative(APP, f), ...l })));
+
+  it('sees every onDemand component', () => {
+    const calls = sources.filter((f) => f !== join(APP, 'components/on-demand.tsx')).flatMap((f) => read(f).match(/= onDemand\b/g) ?? []);
+    expect(lazy.length).toBe(calls.length);
+    expect(lazy.find((l) => l.target.endsWith('/feedback-modal.tsx'))).toMatchObject({ from: 'components/header.tsx', brings: ['feedbackComposer'] });
+    expect(namespacesReadBy(join(APP, 'components/feedback-modal.tsx')).has('feedbackComposer')).toBe(true);
+    expect(namespacesReadBy(join(APP, 'components/header.tsx')).has('feedbackComposer')).toBe(false);
+  });
+
+  it('brings no text with an onDemand component that it does not read', () => {
+    const unused = lazy.flatMap(({ from, target, brings }) => {
+      const read = namespacesReadBy(target);
+      return brings.filter((n) => !read.has(n)).map((n) => `${from} brings "${n}"`);
+    });
+    expect(unused).toEqual([]);
+  });
+
+  it('downloads an onDemand component only when it opens', () => {
+    const early = lazy.flatMap(({ target }) =>
+      sources.filter((f) => moduleOf(f).imports.includes(target) && !lazy.some((l) => l.target === f)).map((f) => `${relative(APP, f)} imports ${relative(APP, target)}`),
+    );
+    expect(early).toEqual([]);
+  });
+
+  it('keeps the text of the operator pages out of the customer pages', () => {
+    const operator = /^app\/(?:console|dashboard\/admin)\//;
+    const leaks = layouts.filter((l) => !operator.test(relative(APP, l))).flatMap((l) => providedBy(l).filter((n) => n.startsWith('console')));
+    expect(leaks).toEqual([]);
+    expect(lazy.filter((l) => l.brings.some((n) => n.startsWith('console'))).map((l) => relative(APP, l.target))).toEqual(['components/console/admin-page-guide.tsx']);
+  });
+
   it('never sends the catalog registry to the browser', () => {
     const value = /(?:^|\n)import\s+(?!type\b)[^;]*?from\s+['"](?:@\/lib\/i18n\/messages|\.\/messages|[./\w]*messages\/en\/\w+\.json)['"]/;
-    const sources = ['app', 'components', 'lib', 'contexts'].flatMap((d) => (existsSync(join(APP, d)) ? files(join(APP, d)) : []));
-    const importers = sources.filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f) && value.test(read(f)));
-    expect(importers.map((f) => relative(APP, f)).sort()).toEqual(['app/layout.tsx', 'components/segment-messages.tsx', 'lib/i18n/messages.ts']);
-    expect(importers.filter((f) => /^\s*['"]use client['"]/.test(read(f)))).toEqual([]);
+    const importers = sources.filter((f) => value.test(read(f)));
+    // The global error page has no provider and carries its own five sentences.
+    expect(importers.map((f) => relative(APP, f)).sort()).toEqual(['app/global-error.tsx', 'app/layout.tsx', 'components/segment-messages.tsx', 'lib/i18n/messages.ts']);
+    expect(importers.filter((f) => /^\s*['"]use client['"]/.test(read(f))).map((f) => relative(APP, f))).toEqual(['app/global-error.tsx']);
   });
 });
 

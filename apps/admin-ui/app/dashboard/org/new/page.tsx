@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
@@ -10,7 +11,7 @@ import type { LaunchPricing, OrganizationKind } from '@/lib/types';
 import { PlanOption } from '@/components/plan-option';
 import type { DisplayPlan } from '@/lib/plan-display';
 import { ownsFreeOrganization } from '@/lib/owns-free-org';
-import { useDashboard, orgPath } from '@/app/dashboard/layout';
+import { useDashboard, orgPath } from '@/lib/dashboard-context';
 import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +27,7 @@ const STEPS = ['Name', 'Type', 'Plan'] as const;
  * the payment succeeds, never before.
  */
 export default function NewOrganizationPage() {
+  const tKind = useTranslations('organizations.kind');
   const router = useRouter();
   const { features, featuresLoaded, setActiveTeamId, refreshTeams, teams } = useDashboard();
   // The server refuses a second free organization; this only tells the person before they try.
@@ -166,8 +168,8 @@ export default function NewOrganizationPage() {
               >
                 <k.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 <span>
-                  <span className="block text-sm font-medium">{k.label}</span>
-                  <span className="block text-xs text-muted-foreground">{k.description}</span>
+                  <span className="block text-sm font-medium">{tKind(`${k.value}.label`)}</span>
+                  <span className="block text-xs text-muted-foreground">{tKind(`${k.value}.description`)}</span>
                 </span>
               </button>
             ))}

@@ -3,8 +3,9 @@
 import { SessionEndedNotice } from '@/components/session-ended-notice';
 import { tabTitle } from '@/lib/section-title';
 import { useTabOrgName, useTabProjectName } from '@/lib/tab-title';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { ContentLoader } from '@/components/ui/content-loader';
 import Link from 'next/link';
 import Cookies from 'js-cookie';
@@ -31,106 +32,18 @@ import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { followActiveTeam } from '@/lib/view-team';
 import { useLocaleProfileSync } from '@/lib/i18n/use-language';
 import { readPreference, savePreference } from '@/lib/preferences';
-
-interface DashboardContextValue {
-  activeTeamId: string;
-  setActiveTeamId: (id: string) => void;
-  /** 'all' or a specific teamId — controls which data is shown across pages */
-  viewTeamId: string;
-  setViewTeamId: (id: string) => void;
-  refreshUser: () => void;
-  refreshKey: number;
-  refreshTeams: () => void;
-  profile: UserProfile | null;
-  refreshProfile: () => void;
-  teams: Team[];
-  inviteCount: number;
-  /** Runtime switches from `GET /api/features`; everything is off until the API answers. */
-  features: FeatureFlags;
-  /** True once the flags were read (or the read failed); pages that redirect on a flag wait for it. */
-  featuresLoaded: boolean;
-}
-
-export const DEFAULT_FEATURES: FeatureFlags = { organizations_ui: false, nav_v2: false, guided_tours: false, ai_panel_v2: false, careers: false };
-
-/** Whether the simplified navigation (Phase 1) is on for this user. */
-export function useNavV2() {
-  return useContext(DashboardContext).features.nav_v2;
-}
-
-export const DashboardContext = createContext<DashboardContextValue>({
-  activeTeamId: '',
-  setActiveTeamId: () => {},
-  viewTeamId: 'all',
-  setViewTeamId: () => {},
-  refreshUser: () => {},
-  refreshKey: 0,
-  refreshTeams: () => {},
-  profile: null,
-  refreshProfile: () => {},
-  teams: [],
-  inviteCount: 0,
-  features: DEFAULT_FEATURES,
-  featuresLoaded: false,
-});
-
-export function useActiveTeam() {
-  return useContext(DashboardContext);
-}
-
-export function useFeatureFlags() {
-  return useContext(DashboardContext).features;
-}
-
-/**
- * The word the dashboard uses for a team: "Organization" once the operator
- * has switched the organization pages on, "Team" until then. Identifiers,
- * routes and the API never change — only what people read.
- */
-export function useOrgNoun() {
-  const on = useContext(DashboardContext).features.organizations_ui;
-  return on
-    ? { on, noun: 'Organization', nouns: 'Organizations', lower: 'organization', lowers: 'organizations' }
-    : { on, noun: 'Team', nouns: 'Teams', lower: 'team', lowers: 'teams' };
-}
+import { DashboardContext, DEFAULT_FEATURES, orgPath } from '@/lib/dashboard-context';
 
 /** Waits between profile retries after a failed load (#338). */
 const PROFILE_RETRY_DELAYS_MS = [1_000, 3_000, 8_000, 15_000];
 
-/** The organization route for a team, when the organization pages are on and the team has a public id. */
-export function orgPath(team: Pick<Team, 'id' | 'publicId'> | null | undefined, sub = ''): string {
-  const id = team?.publicId || team?.id;
-  return id ? `/dashboard/org/${id}${sub}` : '/dashboard/projects';
-}
-
-/** The plans block of a team's billing page; the plain billing route when the team is not known yet. */
-export function billingPlansPath(team: Pick<Team, 'id' | 'publicId'> | null | undefined): string {
-  return `${team?.publicId || team?.id ? orgPath(team, '/billing') : '/dashboard/billing'}#plans`;
-}
-
-export function useDashboard() {
-  return useContext(DashboardContext);
-}
-
-export function useViewTeam() {
-  const ctx = useContext(DashboardContext);
-  return { viewTeamId: ctx.viewTeamId, setViewTeamId: ctx.setViewTeamId, teams: ctx.teams };
-}
-
-export function useTeams() {
-  return useContext(DashboardContext).teams;
-}
-
-export function useInviteCount() {
-  return useContext(DashboardContext).inviteCount;
-}
-
-
-export default function DashboardLayout({
+export function DashboardShell({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const t = useTranslations('shell');
+  const tTab = useTranslations('shell.tab');
   const router = useRouter();
   const [user, setUser] = useState<UserInfo | null>(null);
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
@@ -175,8 +88,8 @@ export default function DashboardLayout({
   const [billingBanner, setBillingBanner] = useState<{
     planName: string;
     type: 'warning' | 'error';
-    message: string;
-    action: string;
+    /** Which message of `shell.billingBanner` says what is wrong, and which button puts it right. */
+    kind: 'suspended' | 'pastDue' | 'noCard';
   } | null>(null);
   // Reads the first load already started or finished; each is used once, by the effect that owns it.
   const subscriptionAhead = useRef<{ teamId: string; promise: ReturnType<typeof api.billing.subscription> } | null>(null);
@@ -194,7 +107,7 @@ export default function DashboardLayout({
   const tabProjectName = useTabProjectName();
   const tabOrgName = useTabOrgName();
   useEffect(() => {
-    const wanted = tabTitle(pathname, { projectName: tabProjectName, orgName: tabOrgName });
+    const wanted = tabTitle(pathname, { projectName: tabProjectName, orgName: tabOrgName }, tTab);
     if (!wanted) return;
     document.title = wanted;
     // Next re-applies the layout's static metadata title after a client navigation and would put
@@ -206,7 +119,7 @@ export default function DashboardLayout({
     });
     observer.observe(el, { childList: true, characterData: true, subtree: true });
     return () => observer.disconnect();
-  }, [pathname, tabProjectName, tabOrgName]);
+  }, [pathname, tabProjectName, tabOrgName, tTab]);
 
   useEffect(() => {
     const forcePasswordChange = Cookies.get('basefyio_force_password_change') === '1';
@@ -395,7 +308,7 @@ export default function DashboardLayout({
       router.replace(redirectTo);
       if (!frozenRedirectToastShown.current) {
         frozenRedirectToastShown.current = true;
-        toast.error('Your account is suspended. Please update your payment method to access this page.');
+        toast.error(t('accountSuspended'));
       }
     }
 
@@ -405,27 +318,24 @@ export default function DashboardLayout({
       setBillingBanner({
         planName: sub.plan.displayName,
         type: 'error',
-        message: 'Account suspended due to payment failure. Please update your payment method.',
-        action: 'Retry Payment',
+        kind: 'suspended',
       });
     } else if (subscriptionStatus === 'PAST_DUE' && isPaidPlan) {
       setBillingBanner({
         planName: sub.plan.displayName,
         type: 'warning',
-        message: 'Payment failed. Please update your payment method to avoid service interruption.',
-        action: 'Update Card',
+        kind: 'pastDue',
       });
     } else if (isPaidPlan && !hasPaymentMethod) {
       setBillingBanner({
         planName: sub.plan.displayName,
         type: 'warning',
-        message: 'Add a payment method to keep your subscription active.',
-        action: 'Add Payment Method',
+        kind: 'noCard',
       });
     } else {
       setBillingBanner(null);
     }
-  }, [billingData, pathname, router, teams, activeTeamId, featuresLoaded, features.organizations_ui, setViewTeamId]);
+  }, [billingData, pathname, router, teams, activeTeamId, featuresLoaded, features.organizations_ui, setViewTeamId, t]);
 
   const handleTeamChange = useCallback((id: string) => {
     setActiveTeamId(id);
@@ -600,17 +510,16 @@ export default function DashboardLayout({
           </svg>
         </div>
         <div>
-          <h2 className="text-lg font-semibold">Can&apos;t reach the server</h2>
+          <h2 className="text-lg font-semibold">{t('unreachable.title')}</h2>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            We couldn&apos;t load your workspace. This is usually temporary — please try again
-            in a moment. Your session is still active.
+            {t('unreachable.description')}
           </p>
         </div>
         <button
           onClick={() => window.location.reload()}
           className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
-          Try again
+          {t('unreachable.retry')}
         </button>
       </div>
     );
@@ -638,7 +547,7 @@ export default function DashboardLayout({
         autoBlocked={billingBanner?.type === 'error'}
       >
       <div className="flex h-screen flex-col overflow-hidden">
-        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-ring">Skip to content</a>
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[100] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-ring">{t('skipToContent')}</a>
         <SessionEndedNotice />
         <Header user={user} activeTeamId={activeTeamId} onTeamChange={handleHeaderTeamChange} refreshKey={refreshKey} profile={profile} />
         <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -668,7 +577,10 @@ export default function DashboardLayout({
                 }`}>
                   <CreditCard className="h-4 w-4 shrink-0" />
                   <span>
-                    <strong>{billingBanner.planName}</strong> plan: {billingBanner.message}
+                    {t.rich(`billingBanner.${billingBanner.kind}`, {
+                      planName: billingBanner.planName,
+                      plan: (name) => <strong>{name}</strong>,
+                    })}
                   </span>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
@@ -680,7 +592,7 @@ export default function DashboardLayout({
                         : 'bg-warning text-warning-foreground hover:bg-warning/90'
                     }`}
                   >
-                    {billingBanner.action}
+                    {t(`billingBanner.action.${billingBanner.kind}`)}
                   </Link>
                   <button
                     onClick={() => setBannerDismissed(true)}
@@ -690,7 +602,7 @@ export default function DashboardLayout({
                         : 'text-warning-text hover:opacity-80'
                     }`}
                   >
-                    Dismiss
+                    {t('billingBanner.dismiss')}
                   </button>
                 </div>
               </div>

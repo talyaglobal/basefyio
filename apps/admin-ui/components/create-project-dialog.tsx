@@ -65,7 +65,7 @@ import {
   type PocketbaseValidateResult,
   type AppwriteValidateResult,
 } from '@/lib/types';
-import { billingPlansPath, useDashboard, useOrgNoun } from '@/app/dashboard/layout';
+import { billingPlansPath, useDashboard, useOrgNoun } from '@/lib/dashboard-context';
 import { saveProjectSupabaseImportLog } from '@/lib/import-log-storage';
 import { DatabaseAdvisor } from '@/components/database-advisor';
 import { DatabaseTypeStep, type ProjectDatabaseType } from '@/components/create-project-type-step';

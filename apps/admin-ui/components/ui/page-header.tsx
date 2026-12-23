@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 /**
@@ -19,12 +20,13 @@ export function PageHeader({ breadcrumb, title, badge, description, actions, tab
   icon?: React.ReactNode;
   className?: string;
 }) {
+  const t = useTranslations('common.ui');
   return (
     <header className={cn('flex flex-col gap-4', className)}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {breadcrumb && (
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-caption font-normal text-muted-foreground">
+            <nav aria-label={t('breadcrumb')} className="flex items-center gap-1.5 text-caption font-normal text-muted-foreground">
               {breadcrumb.map((b, i) => i < breadcrumb.length - 1
                 ? <span key={i} className="flex items-center gap-1.5">{b.href ? <Link href={b.href} className="hover:text-foreground">{b.label}</Link> : b.label}<ChevronRight className="size-3" aria-hidden /></span>
                 : <span key={i} aria-current="page" className="text-foreground">{b.label}</span>)}

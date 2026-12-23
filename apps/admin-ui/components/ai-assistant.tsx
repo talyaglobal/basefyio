@@ -13,7 +13,7 @@ import {
   type BasefyioAiSendDetail,
 } from '@/lib/basefyio-ai-events';
 import { dispatchbasefyioNotification } from '@/lib/notifications-context';
-import { useActiveTeam } from '@/app/dashboard/layout';
+import { useActiveTeam } from '@/lib/dashboard-context';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';

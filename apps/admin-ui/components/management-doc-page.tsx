@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { MarkdownView } from '@/components/markdown-view';

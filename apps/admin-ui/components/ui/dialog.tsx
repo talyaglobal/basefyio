@@ -1,6 +1,7 @@
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 /**
@@ -39,6 +40,7 @@ const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { hideClose?: boolean; overlayClassName?: string }
 >(({ className, children, hideClose, overlayClassName, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+  const t = useTranslations('common.ui');
   // Radix returns focus only to a <DialogTrigger>; most dialogs here are opened by state, so remember the opener ourselves.
   const opener = React.useRef<HTMLElement | null>(null);
   return (
@@ -69,7 +71,7 @@ const DialogContent = React.forwardRef<
       {!hideClose && (
         <DialogPrimitive.Close className={dialogCloseClass}>
           <X className="h-4 w-4" />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">{t('close')}</span>
         </DialogPrimitive.Close>
       )}
     </DialogPrimitive.Content>

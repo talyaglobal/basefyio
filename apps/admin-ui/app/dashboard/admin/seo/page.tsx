@@ -14,7 +14,7 @@ import {
   Search,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { authorizedFetch } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';

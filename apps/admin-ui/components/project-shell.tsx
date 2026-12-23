@@ -5,6 +5,7 @@ import { ProjectProvisioningView } from '@/components/project-provisioning-view'
 import { showsSetupView } from '@/lib/project-provisioning';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { SidebarControl } from '@/components/sidebar-control';
 import { writeSidebarMode, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
@@ -14,11 +15,12 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { api } from '@/lib/api';
 import type { Project } from '@/lib/types';
 import { NAV_ACTIVE_MARKER } from '@/lib/nav-style';
+import { errorText } from '@/lib/i18n/error-text';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ProjectProvider } from '@/contexts/project-context';
 import { setTabProjectName } from '@/lib/tab-title';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { ContentLoader } from '@/components/ui/content-loader';
 import { NotFoundView } from '@/components/not-found-view';
 import { DbTlsNotice } from '@/components/db-tls-notice';
@@ -80,32 +82,39 @@ function readStoredWidth(): number {
 }
 
 // tourAnchor is `project-shell-nav-${href.slice(1) || 'overview'}`, written out so scripts/check-tours.js can see it.
+// `label` is a message of `projectShell.nav`.
 const baseNavItems = [
-  { label: 'Overview', href: '', tourAnchor: 'project-shell-nav-overview', icon: Database },
+  { label: 'overview', href: '', tourAnchor: 'project-shell-nav-overview', icon: Database },
   // Tables, collections, and Data Engine entities live in one unified editor.
-  { label: 'Data', href: '/tables', tourAnchor: 'project-shell-nav-tables', icon: Table2 },
-  { label: 'SQL Editor', href: '/sql', tourAnchor: 'project-shell-nav-sql', icon: Terminal },
-  { label: 'Database', href: '/database', tourAnchor: 'project-shell-nav-database', icon: Wrench },
-  { label: 'Advisors', href: '/advisors', tourAnchor: 'project-shell-nav-advisors', icon: Lightbulb },
-  { label: 'Storage', href: '/storage', tourAnchor: 'project-shell-nav-storage', icon: FolderOpen },
-  { label: 'Auth', href: '/auth', tourAnchor: 'project-shell-nav-auth', icon: Shield },
-  { label: 'REST API', href: '/api-explorer', tourAnchor: 'project-shell-nav-api-explorer', icon: Globe },
-  { label: 'Realtime', href: '/realtime', tourAnchor: 'project-shell-nav-realtime', icon: Radio },
-  { label: 'Connection', href: '/connect', tourAnchor: 'project-shell-nav-connect', icon: Link2 },
-  { label: 'Backup & Export', href: '/backup', tourAnchor: 'project-shell-nav-backup', icon: Download },
-  { label: 'Branches', href: '/branches', tourAnchor: 'project-shell-nav-branches', icon: GitBranch },
-  { label: 'Integrations', href: '/integrations', tourAnchor: 'project-shell-nav-integrations', icon: Plug },
-  { label: 'Flows', href: '/flows', tourAnchor: 'project-shell-nav-flows', icon: Workflow },
-  { label: 'Functions', href: '/functions', tourAnchor: 'project-shell-nav-functions', icon: Zap },
-  { label: 'AI / Embeddings', href: '/embeddings', tourAnchor: 'project-shell-nav-embeddings', icon: BrainCircuit },
-  { label: 'Settings', href: '/settings', tourAnchor: 'project-shell-nav-settings', icon: Settings },
-];
+  { label: 'data', href: '/tables', tourAnchor: 'project-shell-nav-tables', icon: Table2 },
+  { label: 'sqlEditor', href: '/sql', tourAnchor: 'project-shell-nav-sql', icon: Terminal },
+  { label: 'database', href: '/database', tourAnchor: 'project-shell-nav-database', icon: Wrench },
+  { label: 'advisors', href: '/advisors', tourAnchor: 'project-shell-nav-advisors', icon: Lightbulb },
+  { label: 'storage', href: '/storage', tourAnchor: 'project-shell-nav-storage', icon: FolderOpen },
+  { label: 'auth', href: '/auth', tourAnchor: 'project-shell-nav-auth', icon: Shield },
+  { label: 'restApi', href: '/api-explorer', tourAnchor: 'project-shell-nav-api-explorer', icon: Globe },
+  { label: 'realtime', href: '/realtime', tourAnchor: 'project-shell-nav-realtime', icon: Radio },
+  { label: 'connection', href: '/connect', tourAnchor: 'project-shell-nav-connect', icon: Link2 },
+  { label: 'backup', href: '/backup', tourAnchor: 'project-shell-nav-backup', icon: Download },
+  { label: 'branches', href: '/branches', tourAnchor: 'project-shell-nav-branches', icon: GitBranch },
+  { label: 'integrations', href: '/integrations', tourAnchor: 'project-shell-nav-integrations', icon: Plug },
+  { label: 'flows', href: '/flows', tourAnchor: 'project-shell-nav-flows', icon: Workflow },
+  { label: 'functions', href: '/functions', tourAnchor: 'project-shell-nav-functions', icon: Zap },
+  { label: 'embeddings', href: '/embeddings', tourAnchor: 'project-shell-nav-embeddings', icon: BrainCircuit },
+  { label: 'settings', href: '/settings', tourAnchor: 'project-shell-nav-settings', icon: Settings },
+] as const;
 
-export default function ProjectLayout({
+export function ProjectShell({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const t = useTranslations('projectShell');
+  const tErrors = useTranslations('errors');
+  // Read by the callbacks that load the project: `t` changes with the language and the time zone, and as
+  // a dependency it would load the project again.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const router = useRouter();
@@ -122,7 +131,7 @@ export default function ProjectLayout({
   // Functions shows in the menu only where the server says it is open for this project.
   const functionsCapability = useFunctionsCapability(id);
   const navItems = useMemo(
-    () => filterNavByFunctions(baseNavItems, functionsCapability),
+    () => filterNavByFunctions([...baseNavItems], functionsCapability),
     [functionsCapability],
   );
 
@@ -265,7 +274,7 @@ export default function ProjectLayout({
       // 404: the project is gone, usually because this tab just moved it to trash and
       // already said so. There is nothing to refresh and nothing to report.
       if ((err as { status?: number }).status === 404) return;
-      toast.error('Failed to refresh project');
+      toast.error(text.current.t('refreshFailed'));
     }
   }, [id]);
 
@@ -280,7 +289,7 @@ export default function ProjectLayout({
       // is an idempotent GET so the acting tab reloading too is harmless.
       if (event.action === 'deleted' && event.entityId === id) {
         // This tab moved it to trash and already said so; only other tabs and other members learn it here.
-        if (!movedToTrashHere(id)) toast.info('This project was moved to trash');
+        if (!movedToTrashHere(id)) toast.info(text.current.t('movedToTrash'));
         router.push('/dashboard/projects');
         return;
       }
@@ -304,13 +313,12 @@ export default function ProjectLayout({
       } catch {
         // storage unavailable: ask every time
       }
+      const { t, tErrors } = text.current;
       const yes = await confirmDialog({
-        title: 'This project is deactivated',
-        description: byMember
-          ? `A team member deactivated "${name}". Its API, sign-in, storage and realtime answer nothing until it is activated. Nothing was deleted. Do you want to activate it now?`
-          : `"${name}" had no requests for a while, so it was deactivated. Nothing was deleted. Do you want to activate it now?`,
-        confirmText: 'Yes, activate it',
-        cancelText: 'No, not now',
+        title: t('wake.title'),
+        description: byMember ? t('wake.byMember', { name }) : t('wake.idle', { name }),
+        confirmText: t('wake.confirm'),
+        cancelText: t('wake.cancel'),
       });
       if (!yes) {
         try {
@@ -323,9 +331,9 @@ export default function ProjectLayout({
       try {
         const res = await api.projects.reactivate(id);
         await refreshProject();
-        toast.success(res?.message || 'Project is active again');
+        toast.success(res?.message || t('wake.done'));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : 'Failed to activate the project');
+        toast.error(errorText(err, tErrors, { fallback: t('wake.failed') }));
       }
     },
     [id, refreshProject],
@@ -369,13 +377,11 @@ export default function ProjectLayout({
         <div className="flex min-h-64 items-center justify-center">
           <NotFoundView
             code={null}
-            title={loadFailure === 'error' ? 'Could not load the project' : 'Project not found'}
+            title={loadFailure === 'error' ? t('loadFailed.title') : t('missing.title')}
             description={
-              loadFailure === 'error'
-                ? 'Something went wrong while loading this project. Try again in a moment.'
-                : 'This project does not exist, or you do not have access to it.'
+              loadFailure === 'error' ? t('loadFailed.description') : t('missing.description')
             }
-            actions={[{ label: 'All projects', href: '/dashboard/projects', icon: 'projects' }]}
+            actions={[{ label: t('allProjects'), href: '/dashboard/projects', icon: 'projects' }]}
             showBack={false}
             onRetry={loadFailure === 'error' ? () => setLoadAttempt((n) => n + 1) : undefined}
           />
@@ -398,7 +404,8 @@ export default function ProjectLayout({
   const basePath = `/dashboard/projects/${id}`;
   // NOSQL projects surface the JS Query editor on /sql, so the nav label adapts.
   const navLabel = (item: (typeof baseNavItems)[number]) =>
-    item.href === '/sql' && project?.databaseType === 'NOSQL' ? 'Query' : item.label;
+    t(`nav.${item.href === '/sql' && project?.databaseType === 'NOSQL' ? 'query' : item.label}`);
+  const openItem = navItems.find((item) => (item.href === '' ? pathname === basePath : pathname.startsWith(`${basePath}${item.href}`)));
   const isLogsRoute = pathname.startsWith(`${basePath}/logs`);
   const isFullHeightRoute = pathname.startsWith(`${basePath}/tables`) || pathname.startsWith(`${basePath}/sql`);
 
@@ -415,7 +422,7 @@ export default function ProjectLayout({
       )}
       <aside
         id="project-menu-drawer"
-        aria-label="Project"
+        aria-label={t('label')}
         className={cn(
           'h-full shrink-0 md:w-[var(--aside-w)]',
           'border-r bg-card flex flex-col overflow-hidden',
@@ -429,7 +436,7 @@ export default function ProjectLayout({
       >
         {showExpanded ? (
           <>
-            <nav aria-label="Project sections" data-tour="project-shell-nav" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
+            <nav aria-label={t('sections')} data-tour="project-shell-nav" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-2">
               {navItems.map((item) => {
                 const href = `${basePath}${item.href}`;
                 const active =
@@ -461,21 +468,21 @@ export default function ProjectLayout({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <Key className="h-3 w-3 shrink-0" />
-                  API Keys
+                  {t('apiKeys.title')}
                 </div>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground"
-                  title="Copy anon key"
-                  aria-label="Copy anon key"
+                  title={t('apiKeys.copy')}
+                  aria-label={t('apiKeys.copy')}
                   onClick={async () => {
                     try {
                       await navigator.clipboard.writeText(project.anonKey);
-                      toast.success('Anon key copied');
+                      toast.success(t('apiKeys.copied'));
                     } catch {
-                      toast.error('Could not copy to clipboard');
+                      toast.error(t('apiKeys.copyFailed'));
                     }
                   }}
                 >
@@ -486,6 +493,7 @@ export default function ProjectLayout({
                 className="mt-1.5 truncate font-mono text-xs text-muted-foreground"
                 title={project.anonKey}
               >
+                {/* i18n-lint-disable-next-line -- the name of the API key */}
                 anon: {project.anonKey}
               </p>
             </div>
@@ -503,7 +511,7 @@ export default function ProjectLayout({
                 )}
               >
                 <ScrollText className="h-4 w-4 shrink-0" />
-                Project logs
+                {t('nav.logs')}
               </Link>
               <a
                 href={`${process.env.NEXT_PUBLIC_DOCS_URL || 'https://basefyio.com'}/docs`}
@@ -512,7 +520,7 @@ export default function ProjectLayout({
                 className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
               >
                 <Book className="h-4 w-4 shrink-0" />
-                Documentation
+                {t('nav.documentation')}
                 <ExternalLink className="ml-auto h-3 w-3 opacity-50" />
               </a>
             </div>
@@ -529,7 +537,7 @@ export default function ProjectLayout({
           </>
         ) : (
           <>
-            <nav aria-label="Project sections" data-tour="project-shell-nav" className="flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto py-2">
+            <nav aria-label={t('sections')} data-tour="project-shell-nav" className="flex min-h-0 flex-1 flex-col items-center gap-0.5 overflow-y-auto py-2">
               {navItems.map((item) => {
                 const href = `${basePath}${item.href}`;
                 const active =
@@ -559,7 +567,7 @@ export default function ProjectLayout({
               <Link prefetch={false} onMouseEnter={prefetchLink} onFocus={prefetchLink}
                 href={`${basePath}/logs`}
                 data-tour="project-shell-nav-logs"
-                title="Project logs"
+                title={t('nav.logs')}
                 className={cn(
                   'flex h-9 w-9 items-center justify-center rounded-md transition-colors',
                   pathname.startsWith(`${basePath}/logs`)
@@ -573,7 +581,7 @@ export default function ProjectLayout({
                 href={`${process.env.NEXT_PUBLIC_DOCS_URL || 'https://basefyio.com'}/docs`}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Documentation"
+                title={t('nav.documentation')}
                 className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               >
                 <Book className="h-4 w-4" />
@@ -593,7 +601,7 @@ export default function ProjectLayout({
         {sidebarExpanded && (
           <button
             type="button"
-            aria-label="Resize sidebar"
+            aria-label={t('menu.resize')}
             onMouseDown={startResize}
             className={cn(
               'absolute right-0 top-0 z-20 h-full w-2 -translate-x-1/2 cursor-col-resize border-0 bg-transparent p-0 max-md:hidden',
@@ -611,13 +619,13 @@ export default function ProjectLayout({
           size="sm"
           className="h-8 gap-1.5"
           ref={menuButtonRef}
-          aria-label="Open project menu"
+          aria-label={t('menu.open')}
           aria-expanded={mobileNavOpen}
           aria-controls="project-menu-drawer"
           onClick={() => setMobileNavOpen(true)}
         >
           <Menu className="h-4 w-4" />
-          Menu
+          {t('menu.button')}
         </Button>
         <span className="min-w-0 truncate text-sm font-medium">{project?.name}</span>
       </div>
@@ -634,9 +642,7 @@ export default function ProjectLayout({
         >
           {/* Every project page gets a level-one heading (#155); pages that show their own title keep it. */}
           <h1 className="sr-only">
-            {(navItems.find((item) => (item.href === '' ? pathname === basePath : pathname.startsWith(`${basePath}${item.href}`)))?.label ?? 'Project')}
-            {' · '}
-            {project?.name}
+            {t('heading', { page: openItem ? t(`nav.${openItem.label}`) : t('headingFallback'), project: project?.name ?? '' })}
           </h1>
           {projectLoading ? <ContentLoader /> : (isLogsRoute || isFullHeightRoute) ? children : (
             <div className="mx-auto w-full max-w-[1200px]">{children}</div>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Code2, RefreshCw, RotateCcw } from 'lucide-react';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
 import { collectPlaceholders, parseDeck, type Deck } from '@/lib/decks/schema';
 import { Button } from '@/components/ui/button';

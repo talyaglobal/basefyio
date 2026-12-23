@@ -15,7 +15,7 @@ import {
   Video,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

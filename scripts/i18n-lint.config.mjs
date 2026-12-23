@@ -108,6 +108,20 @@ export const STRICT_PATHS = [
   'apps/website/src/app/compare/page.tsx', 'apps/website/src/app/guides/page.tsx', 'apps/website/src/app/integrations/page.tsx', 'apps/website/src/app/learn/page.tsx',
   // /status, /cli-connect and the plan helpers.
   'apps/website/src/app/status/**', 'apps/website/src/app/cli-connect/**', 'apps/website/src/lib/platform-data.ts',
+  // The dashboard's shell, its helpers and primitives (docs/ops/i18n-extraction.md).
+  'apps/admin-ui/app/dashboard/layout.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/layout.tsx',
+  'apps/admin-ui/app/dashboard/error.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/error.tsx', 'apps/admin-ui/app/error.tsx', 'apps/admin-ui/app/global-error.tsx',
+  'apps/admin-ui/components/dashboard-shell.tsx', 'apps/admin-ui/components/project-shell.tsx', 'apps/admin-ui/components/header.tsx',
+  'apps/admin-ui/components/dashboard-sidebar.tsx', 'apps/admin-ui/components/sidebar-control.tsx', 'apps/admin-ui/components/notifications-bell.tsx',
+  'apps/admin-ui/components/organization-chooser.tsx', 'apps/admin-ui/components/organization-kind.tsx', 'apps/admin-ui/components/organization-kind-badge.tsx',
+  'apps/admin-ui/components/active-team-note.tsx', 'apps/admin-ui/components/page-guide.tsx', 'apps/admin-ui/components/page-guide-panel.tsx', 'apps/admin-ui/components/console/admin-page-guide.tsx',
+  'apps/admin-ui/components/context-help-panel.tsx', 'apps/admin-ui/components/context-help-content.tsx', 'apps/admin-ui/components/feedback-modal.tsx',
+  'apps/admin-ui/components/theme-toggle.tsx', 'apps/admin-ui/components/beta-badge.tsx', 'apps/admin-ui/components/not-found-view.tsx', 'apps/admin-ui/components/session-ended-notice.tsx',
+  'apps/admin-ui/components/changelog-popup.tsx', 'apps/admin-ui/components/changelog-widget.tsx', 'apps/admin-ui/components/side-panel-backdrop.tsx',
+  'apps/admin-ui/components/ai-availability-notice.tsx', 'apps/admin-ui/components/project-paused-notice.tsx', 'apps/admin-ui/components/card-required-notice.tsx',
+  'apps/admin-ui/components/on-demand.tsx', 'apps/admin-ui/components/messages-provider.tsx', 'apps/admin-ui/components/segment-messages.tsx', 'apps/admin-ui/components/ui/**',
+  'apps/admin-ui/lib/i18n/**', 'apps/admin-ui/lib/dashboard-context.tsx', 'apps/admin-ui/lib/page-guides.ts', 'apps/admin-ui/lib/context-help-data.ts',
+  'apps/admin-ui/lib/section-title.ts', 'apps/admin-ui/lib/feedback-media.ts', 'apps/admin-ui/lib/feedback-error-text.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

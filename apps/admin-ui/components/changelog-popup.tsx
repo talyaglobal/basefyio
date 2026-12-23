@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X, Sparkles } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useImportProgress } from '@/lib/import-progress-context';
 import type { ChangelogKind } from '@/lib/changelog';
 import { fetchLatestChangelog } from '@/lib/latest-changelog';
@@ -26,14 +27,8 @@ const KIND_COLORS: Record<ChangelogKind, string> = {
   breaking: 'bg-danger-subtle text-danger-text',
 };
 
-const KIND_LABEL: Record<ChangelogKind, string> = {
-  feature: 'New feature',
-  bugfix: 'Bug fix',
-  improvement: 'Improvement',
-  breaking: 'Breaking change',
-};
-
 export function ChangelogPopup() {
+  const t = useTranslations('shell.changelog');
   const [entry, setEntry] = useState<LatestEntry | null>(null);
   const [visible, setVisible] = useState(false);
   const { activeImport } = useImportProgress();
@@ -95,12 +90,12 @@ export function ChangelogPopup() {
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Sparkles className="h-4 w-4 text-warning-text shrink-0" />
-              What&apos;s New
+              {t('heading')}
             </div>
             <button
               onClick={handleDismiss}
               className="shrink-0 rounded-md p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              aria-label="Dismiss"
+              aria-label={t('dismiss')}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -109,7 +104,7 @@ export function ChangelogPopup() {
           <div className="mt-2.5">
             <div className="flex items-center gap-2 flex-wrap">
               <span className={`inline-flex items-center rounded-xs px-2 py-0.5 text-xs font-semibold ${KIND_COLORS[entry.kind]}`}>
-                {KIND_LABEL[entry.kind]}
+                {t(`kind.${entry.kind}`)}
               </span>
               {entry.version && (
                 <span className="text-xs font-mono text-muted-foreground">
@@ -128,7 +123,7 @@ export function ChangelogPopup() {
           </div>
 
           <div className="mt-2 text-xs font-medium text-link group-hover:underline sm:mt-3">
-            Read more &rarr;
+            {t('readMore')}
           </div>
         </div>
       </Link>

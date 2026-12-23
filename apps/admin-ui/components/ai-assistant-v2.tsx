@@ -2,7 +2,7 @@
 
 /**
  * #161: the rebuilt AI assistant panel, shown only while the `ai_panel_v2`
- * feature flag is on for the signed-in person (see dashboard/layout.tsx).
+ * feature flag is on for the signed-in person (see dashboard-shell.tsx).
  * `ai-assistant.tsx` stays the shipped panel until this one is proven.
  */
 
@@ -19,7 +19,7 @@ import {
   type BasefyioAiSendDetail,
 } from '@/lib/basefyio-ai-events';
 import { dispatchbasefyioNotification } from '@/lib/notifications-context';
-import { useActiveTeam } from '@/app/dashboard/layout';
+import { useActiveTeam } from '@/lib/dashboard-context';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';

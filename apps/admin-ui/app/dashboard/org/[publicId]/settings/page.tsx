@@ -1,14 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Copy, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { OrganizationKind } from '@/lib/types';
-import { useDashboard } from '@/app/dashboard/layout';
+import { useDashboard } from '@/lib/dashboard-context';
 import { useOrganization } from '@/contexts/organization-context';
-import { SELECTABLE_ORGANIZATION_KINDS, kindMeta } from '@/components/organization-kind';
+import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { FormSelect } from '@/components/ui/form-select';
 
 export default function OrganizationSettingsPage() {
+  const tOrganizations = useTranslations('organizations');
   const router = useRouter();
   const { organization, refresh } = useOrganization();
   const { teams, refreshTeams, setActiveTeamId } = useDashboard();
@@ -132,8 +134,7 @@ export default function OrganizationSettingsPage() {
           <Label htmlFor="org-kind">Type</Label>
           {organization.isPersonal ? (
             <p className="text-sm text-muted-foreground">
-              {kindMeta('PERSONAL').label} — {kindMeta('PERSONAL').description.toLowerCase()}. Create another organization for a
-              company or a team.
+              {tOrganizations('personalNote')}
             </p>
           ) : (
             <FormSelect
@@ -145,7 +146,7 @@ export default function OrganizationSettingsPage() {
 >
               {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
                 <option key={k.value} value={k.value}>
-                  {k.label}
+                  {tOrganizations(`kind.${k.value}.label`)}
                 </option>
               ))}
             </FormSelect>

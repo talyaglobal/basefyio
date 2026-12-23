@@ -3,6 +3,7 @@
 import type { ElementType } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import Cookies from 'js-cookie';
 import {
@@ -31,9 +32,11 @@ import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { api } from '@/lib/api';
 import { useFeedbackUpdateCount } from '@/lib/feedback-updates';
-import { feedbackBadgeTitle, rootBadgeTitle } from '@/lib/feedback-format';
+import { feedbackBadgeKind, rootBadgeTitle } from '@/lib/feedback-format';
+import type { AppMessages } from '@/lib/i18n/messages';
+import type { Translator } from '@/lib/i18n/translator';
 import type { Team } from '@/lib/types';
-import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
+import { useDashboard, useOrgNoun, orgPath, type OrgNoun } from '@/lib/dashboard-context';
 import { useTourActive } from '@/components/tour/tour-provider';
 import { appVersionLabel, fetchLatestChangelog } from '@/lib/latest-changelog';
 
@@ -48,7 +51,8 @@ function isProjectDetailPath(pathname: string) {
 
 type NavItem = {
   href: string;
-  label: string;
+  /** Its name: a message of `shell.nav`. */
+  label: Exclude<keyof AppMessages['shell']['nav'], 'feedbackBadge' | 'updates'>;
   icon: ElementType;
   isActive: (pathname: string) => boolean;
   /** Stable identity for React keys; the href of an entry may change once the teams are known. */
@@ -58,43 +62,43 @@ type NavItem = {
 const ALL_NAV_ITEMS: NavItem[] = [
   {
     href: '/dashboard',
-    label: 'Overview',
+    label: 'overview',
     icon: LayoutDashboard,
     isActive: (p) => p === '/dashboard',
   },
   {
     href: '/dashboard/projects',
-    label: 'Projects',
+    label: 'projects',
     icon: Box,
     isActive: (p) => p === '/dashboard/projects',
   },
   {
     href: '/dashboard/team',
-    label: 'Team',
+    label: 'team',
     icon: Users,
     isActive: (p) => p.startsWith('/dashboard/team'),
   },
   {
     href: '/dashboard/usage',
-    label: 'Usage',
+    label: 'usage',
     icon: Gauge,
     isActive: (p) => p.startsWith('/dashboard/usage'),
   },
   {
     href: '/dashboard/team#integrations',
-    label: 'Integrations',
+    label: 'integrations',
     icon: Plug,
     isActive: () => false,
   },
   {
     href: '/dashboard/billing',
-    label: 'Billing',
+    label: 'billing',
     icon: CreditCard,
     isActive: isBillingPath,
   },
   {
     href: '/dashboard/account',
-    label: 'Account',
+    label: 'account',
     icon: UserCircle,
     isActive: (p) =>
       p.startsWith('/dashboard/profile') ||
@@ -103,19 +107,19 @@ const ALL_NAV_ITEMS: NavItem[] = [
   },
   {
     href: '/dashboard/account/api-tokens',
-    label: 'API Tokens',
+    label: 'apiTokens',
     icon: KeyRound,
     isActive: (p) => p.startsWith('/dashboard/account/api-tokens'),
   },
   {
     href: '/dashboard/account/mcp',
-    label: 'MCP',
+    label: 'mcp',
     icon: Bot,
     isActive: (p) => p.startsWith('/dashboard/account/mcp'),
   },
   {
     href: '/dashboard/feedbacks',
-    label: 'Your Feedbacks',
+    label: 'yourFeedbacks',
     icon: MessageSquareText,
     isActive: (p) => p.startsWith('/dashboard/feedbacks'),
   },
@@ -127,7 +131,7 @@ const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com'
 const ROOT_NAV_ITEMS: NavItem[] = [
   {
     href: '/console',
-    label: 'Admin',
+    label: 'admin',
     icon: ShieldCheck,
     isActive: () => false,
   },
@@ -144,7 +148,9 @@ function hrefForHost(href: string, host: string) {
 }
 
 function renderNavLink(
-  { href, label, icon: Icon, isActive, id }: NavItem,
+  { href, label: labelKey, icon: Icon, isActive, id }: NavItem,
+  t: Translator<'shell.nav'>,
+  org: OrgNoun,
   pathname: string,
   collapsed: boolean,
   host: string,
@@ -152,6 +158,7 @@ function renderNavLink(
   updates = 0,
   badgeTitle?: string,
 ) {
+  const label = t(labelKey, { org });
   const active = isActive(pathname);
   const target = hrefForHost(href, host);
   // Every sidebar link used to prefetch as soon as it was on screen: a dozen background
@@ -185,7 +192,7 @@ function renderNavLink(
             'flex h-4 min-w-4 items-center justify-center rounded-sm bg-danger px-1 text-caption font-semibold leading-none text-danger-foreground',
             collapsed ? 'absolute right-1 top-0.5' : 'ml-auto',
           )}
-          aria-label={`${updates} update${updates === 1 ? '' : 's'}`}
+          aria-label={t('updates', { count: updates })}
           title={badgeTitle}
         >
           {updates > 9 ? '9+' : updates}
@@ -206,11 +213,12 @@ export function DashboardSidebar({
   isRoot?: boolean;
   onTeamChange: (teamId: string, opts?: { source?: 'user-switch' | 'route-sync' }) => void;
 }) {
+  const t = useTranslations('shell.nav');
   const router = useRouter();
   const pathname = usePathname() ?? '';
   const { teams, viewTeamId } = useDashboard();
-  const { on: orgUi, noun } = useOrgNoun();
-  const team = teams.find((t) => t.id === activeTeamId) ?? null;
+  const { on: orgUi, org } = useOrgNoun();
+  const team = teams.find((item) => item.id === activeTeamId) ?? null;
   const [sidebarMode, setSidebarMode] = useState<SidebarMode>('open');
   const [autoExpanded, setAutoExpanded] = useState(false);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
@@ -287,7 +295,6 @@ export function DashboardSidebar({
               ...item,
               id: item.href,
               href: team ? orgPath(team, '/members') : item.href,
-              label: noun,
               isActive: isOrganizationPath,
             }
           : item.href === '/dashboard/billing'
@@ -315,9 +322,15 @@ export function DashboardSidebar({
     }
   }
 
+  const { awaiting, changed } = feedbackUpdates;
+  // The operators' own count stays English, like the rest of what only they see.
+  const badgeTitle = isRoot
+    ? rootBadgeTitle(feedbackUpdates.total)
+    : t(`feedbackBadge.${feedbackBadgeKind(changed, awaiting)}`, { awaiting, changed });
+
   return (
     <aside
-      aria-label="Dashboard"
+      aria-label={t('label')}
       className={cn(
         'hidden md:flex shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 ease-out',
         !hydrated && 'opacity-0',
@@ -332,16 +345,16 @@ export function DashboardSidebar({
       }}
     >
 
-      <nav aria-label="Dashboard sections" data-tour="shell-sidebar" className="flex flex-1 flex-col gap-0.5 p-2 overflow-y-auto">
-        {items.map((item) => renderNavLink(item, pathname, collapsed, host, router, item.href === '/dashboard/feedbacks' ? feedbackUpdates.total : 0, item.href === '/dashboard/feedbacks' ? (isRoot ? rootBadgeTitle(feedbackUpdates.total) : feedbackBadgeTitle(feedbackUpdates.changed, feedbackUpdates.awaiting)) : undefined))}
+      <nav aria-label={t('sections')} data-tour="shell-sidebar" className="flex flex-1 flex-col gap-0.5 p-2 overflow-y-auto">
+        {items.map((item) => renderNavLink(item, t, org, pathname, collapsed, host, router, item.href === '/dashboard/feedbacks' ? feedbackUpdates.total : 0, item.href === '/dashboard/feedbacks' ? badgeTitle : undefined))}
 
         <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
-          {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}
+          {rootItems.map((item) => renderNavLink(item, t, org, pathname, collapsed, host, router))}
           <a
             href={DOCS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            title={collapsed ? 'Docs' : undefined}
+            title={collapsed ? t('docs') : undefined}
             className={cn(
               'relative flex items-center gap-3 rounded-sm px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-hover hover:text-foreground',
               collapsed && 'justify-center px-0',
@@ -350,7 +363,7 @@ export function DashboardSidebar({
             <Book className="h-4 w-4 shrink-0" />
             {!collapsed && (
               <>
-                <span className="truncate">Docs</span>
+                <span className="truncate">{t('docs')}</span>
                 <ExternalLink className="ml-auto h-3 w-3 text-muted-foreground/50" />
               </>
             )}

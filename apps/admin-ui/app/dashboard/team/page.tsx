@@ -13,7 +13,7 @@ import { TeamOAuthCompletion } from '@/components/team-oauth-completion';
 import { getDisplayName } from '@/lib/display-name';
 import { CONNECT_GITHUB_ASK_NOTE, GITHUB_INTEGRATION_ANCHOR, INTEGRATIONS_ANCHOR, RECONNECT_GITHUB_ASK_NOTE, canManageIntegrations, integrationAnchor } from '@/lib/integration-access';
 import type { TeamMember, TeamInvite, PendingInvite, TeamGitHubStatus, TeamVercelStatus, TeamBuildfyioStatus, ProjectListItem } from '@/lib/types';
-import { useActiveTeam, useOrgNoun, orgPath, billingPlansPath } from '../layout';
+import { useActiveTeam, useOrgNoun, orgPath, billingPlansPath } from '@/lib/dashboard-context';
 import { OrganizationChooser, OrganizationChoiceWait, useOrganizationChoice } from '@/components/organization-chooser';
 import { ActiveTeamNote } from '@/components/active-team-note';
 import { parseJwt, getAccessToken } from '@/lib/auth';
@@ -496,7 +496,7 @@ function TeamSettingsContent() {
   const pathname = usePathname() ?? '';
   const searchParams = useSearchParams();
   const { activeTeamId, setActiveTeamId, viewTeamId, refreshTeams, refreshKey, teams: allTeams, featuresLoaded } = useActiveTeam();
-  const { on: orgUi, noun, lower } = useOrgNoun();
+  const { on: orgUi, org, noun, lower } = useOrgNoun();
   const currentUserId = parseJwt(getAccessToken() ?? '')?.sub ?? '';
 
   // Once the organization pages are on, /dashboard/team is the old address of
@@ -824,7 +824,7 @@ function TeamSettingsContent() {
       <TeamOAuthCompletion />
       <PageHeader
         title={orgUi ? 'Members & roles' : 'Team Settings'}
-        description={<ActiveTeamNote noun={noun} />}
+        description={<ActiveTeamNote org={org} />}
         actions={
           <>
           <Button variant="outline" size="icon" onClick={loadAll} aria-label="Refresh" title="Refresh">

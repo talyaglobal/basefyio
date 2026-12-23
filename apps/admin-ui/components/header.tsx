@@ -9,12 +9,13 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { ContentLoader } from '@/components/ui/content-loader';
 import { usePathname, useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'next-intl';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
 import { endThisSession } from '@/lib/sign-out';
 import { api } from '@/lib/api';
 import type { Project, ProjectListItem, Team, UserInfo } from '@/lib/types';
-import { useViewTeam } from '@/app/dashboard/layout';
+import { useViewTeam } from '@/lib/dashboard-context';
 import { isBillingPath } from '@/lib/dashboard-nav';
 import { useSidebarMode, DASHBOARD_SIDEBAR_KEY, PROJECT_SIDEBAR_KEY } from '@/lib/sidebar-mode';
 import { showsAllOrganizations } from '@/lib/billing-summary';
@@ -28,36 +29,26 @@ import {
   Box,
   ChevronDown,
   ChevronsUpDown,
-  Code,
-  Database,
   ExternalLink,
   FolderOpen,
   KeyRound,
   LayoutDashboard,
-  Link2,
   List,
-  Radio,
-  Cloud,
   CreditCard,
   FileSpreadsheet,
-  HardDrive,
   MessageSquareText,
   LogOut,
   MessageSquarePlus,
   Plus,
   Search,
-  Server,
   Settings,
-  Shield,
-  Terminal,
-  User,
   Users,
   Menu,
-  X,
   GitBranch,
   Plug,
 } from 'lucide-react';
-import { FeedbackModal } from '@/components/feedback-modal';
+import { onDemand } from '@/components/on-demand';
+import { errorText } from '@/lib/i18n/error-text';
 import { HeaderLanguageSwitcher, LanguageMenuItem } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationsBell } from '@/components/notifications-bell';
@@ -65,7 +56,7 @@ import { RootAlertsIndicator } from '@/components/root-alerts-indicator';
 import { ChangelogWidget } from '@/components/changelog-widget';
 import { TourButton, TourMenuItem } from '@/components/tour/tour-button';
 import type { UserProfile } from '@/lib/types';
-import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
+import { useDashboard, useOrgNoun, orgPath } from '@/lib/dashboard-context';
 import { OrganizationKindIcon } from '@/components/organization-kind';
 import { useProject } from '@/contexts/project-context';
 import { cn } from '@/lib/utils';
@@ -98,7 +89,17 @@ const ConnectionStringsView = dynamic(
   { ssr: false, loading: () => <ContentLoader /> },
 );
 
+// Opened now and then, from any page: its code and its texts come when it is first opened.
+const FeedbackModal = onDemand({
+  load: () => import('@/components/feedback-modal').then((m) => m.FeedbackModal),
+  messages: { feedbackComposer: (locale) => import(`../messages/${locale}/feedbackComposer.json`) },
+});
+
 export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profile }: HeaderProps) {
+  const t = useTranslations('shell.header');
+  const tNav = useTranslations('shell.nav');
+  const tErrors = useTranslations('errors');
+  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const activeTeamIdRef = useRef(activeTeamId);
@@ -108,14 +109,13 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
 
   const { teams, inviteCount } = useDashboard();
   // "Organization" once the operator switched the organization pages on; "Team" until then.
-  const { on: orgUi, noun, nouns, lower, lowers } = useOrgNoun();
+  const { on: orgUi, org } = useOrgNoun();
   // Read the current project from context (populated by ProjectLayout) — no extra fetch needed
   const { project: contextProject } = useProject();
   const [teamProjects, setTeamProjects] = useState<ProjectListItem[]>([]);
   const [projectsLoading, setProjectsLoading] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [projectsMenuOpen, setProjectsMenuOpen] = useState(false);
-  const [docsMenuOpen, setDocsMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -139,11 +139,10 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   const [teamSearch, setTeamSearch] = useState('');
   const [projectSearch, setProjectSearch] = useState('');
 
-  const anyMenuOpen = dropdownOpen || projectsMenuOpen || docsMenuOpen || userMenuOpen || mobileMenuOpen;
+  const anyMenuOpen = dropdownOpen || projectsMenuOpen || userMenuOpen || mobileMenuOpen;
   useEscape(() => {
     setDropdownOpen(false);
     setProjectsMenuOpen(false);
-    setDocsMenuOpen(false);
     setUserMenuOpen(false);
     setMobileMenuOpen(false);
   }, anyMenuOpen);
@@ -155,7 +154,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       if (target.closest('[data-nav-dropdown-root="true"]')) return;
       setDropdownOpen(false);
       setProjectsMenuOpen(false);
-      setDocsMenuOpen(false);
       setUserMenuOpen(false);
     };
     document.addEventListener('mousedown', onGlobalPointerDown);
@@ -243,8 +241,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
     : viewTeamId === 'all' && onProjectPath && activeTeam
       ? activeTeam.name
     : viewTeamId === 'all'
-      ? `All ${nouns}`
-      : activeTeam?.name || `Select ${lower}`;
+      ? t('allOrgs', { org })
+      : activeTeam?.name || t('selectOrg', { org });
   const headerOwnerTeam = routeTeam ?? (viewTeamId === 'all' ? null : activeTeam);
 
   const currentProjectInTeam = currentProjectIdFromPath
@@ -257,7 +255,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       : currentProjectInTeam
         ? currentProjectInTeam.name
         // Not "Projects": the navigation link beside it already has that name.
-        : 'Select project';
+        : t('selectProject');
 
   const menuProjects = useMemo(() => {
     const list = [...teamProjects];
@@ -303,7 +301,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       setDropdownOpen(false);
       setProjectsMenuOpen(false);
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
@@ -326,9 +324,9 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       setNewTeamName('');
       setNewTeamOpen(false);
       setDropdownOpen(false);
-      toast.success(`Team "${team.name}" created`);
+      toast.success(t('newTeam.created', { name: team.name }));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to create team');
+      toast.error(errorText(err, tErrors, { fallback: t('newTeam.failed') }));
     } finally {
       setCreatingTeam(false);
     }
@@ -347,7 +345,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       <div className="flex h-14 items-center gap-2 px-3 sm:px-4 md:px-5">
       {/* ── Left: logo / organization / project, as one breadcrumb ─────────── */}
       <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
-        <Link href="/dashboard" aria-label="basefyio dashboard" className="flex shrink-0 items-center gap-2 rounded-sm px-1 py-1">
+        <Link href="/dashboard" aria-label={t('home')} className="flex shrink-0 items-center gap-2 rounded-sm px-1 py-1">
           {/* Mark where the header is tight, wordmark from lg up (never both: packages/ui/logo/README.md). */}
           {/* The mark also stands in for the wordmark while the sidebar is collapsed. */}
           <Logo variant="mark" height={26} title="" className={cn(NAVY_LOGO, sidebarRail ? '' : 'lg:hidden')} />
@@ -363,7 +361,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           )}
         </Link>
 
-        <nav aria-label="Organization and project" className="hidden min-w-0 items-center gap-1 md:flex">
+        <nav aria-label={t('breadcrumb')} className="hidden min-w-0 items-center gap-1 md:flex">
         <CrumbSlash />
         {/* Organization switcher */}
         <div className="relative min-w-0" data-nav-dropdown-root="true">
@@ -371,7 +369,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             data-tour="shell-team-switcher"
             onClick={() => {
               setProjectsMenuOpen(false);
-              setDocsMenuOpen(false);
               setUserMenuOpen(false);
               setDropdownOpen(!dropdownOpen);
               if (dropdownOpen) {
@@ -407,7 +404,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                       value={teamSearch}
                       onChange={(e) => setTeamSearch(e.target.value)}
                       autoFocus
-                      placeholder={`Search ${lowers}...`}
+                      placeholder={t('searchOrgs', { org })}
                       className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
@@ -427,14 +424,14 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                   >
                     <div className="flex h-7 w-7 items-center justify-center text-brand-text shrink-0"><Users className="h-4 w-4" /></div>
                     <div className="min-w-0 text-left flex-1">
-                      <p className="font-medium">All {nouns}</p>
-                      <p className="text-xs text-muted-foreground">View all projects across {lowers}</p>
+                      <p className="font-medium">{t('allOrgs', { org })}</p>
+                      <p className="text-xs text-muted-foreground">{t('allOrgsHint', { org })}</p>
                     </div>
                   </button>
                   <div className="mx-2 my-1 border-t border-border" />
                   {filteredTeams.length === 0 ? (
                     <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-                      No {lowers} found.
+                      {t('noOrgs', { org })}
                     </div>
                   ) : filteredTeams.map((team) => (
                     <button
@@ -460,14 +457,14 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         <div className="flex items-center gap-1.5">
                           <p className="truncate font-medium">{team.name}</p>
                           {team.role === 'OWNER' && (
-                            <span className="text-xs font-medium text-muted-foreground shrink-0 border border-border px-1 rounded-xs">Owner</span>
+                            <span className="text-xs font-medium text-muted-foreground shrink-0 border border-border px-1 rounded-xs">{t('owner')}</span>
                           )}
                           {orgUi && customerPlanLabel(team.plan, profile?.role === 'ROOT') && (
                             <span className="text-xs font-medium text-brand-text shrink-0 border border-brand-border bg-brand-subtle px-1 rounded-xs">{customerPlanLabel(team.plan, profile?.role === 'ROOT')}</span>
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {team.memberCount} member{team.memberCount !== 1 ? 's' : ''} · {team.projectCount} project{team.projectCount !== 1 ? 's' : ''}
+                          {t('orgCounts', { members: team.memberCount, projects: team.projectCount })}
                         </p>
                       </div>
                     </button>
@@ -481,21 +478,21 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
                       >
                         <Users className="h-3.5 w-3.5" />
-                        Organization overview
+                        {t('orgOverview')}
                       </button>
                       <button
                         onClick={() => { setDropdownOpen(false); router.push(orgPath(activeTeam, '/settings')); }}
                         className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
                       >
                         <Settings className="h-3.5 w-3.5" />
-                        Organization settings
+                        {t('orgSettings')}
                       </button>
                       <button
                         onClick={() => { setDropdownOpen(false); router.push('/dashboard/org/new'); }}
                         className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors text-muted-foreground"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Create organization
+                        {t('createOrg')}
                       </button>
                     </>
                   ) : (
@@ -504,7 +501,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                     className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
                   >
                     <Settings className="h-3.5 w-3.5" />
-                    Team Settings
+                    {t('teamSettings')}
                   </button>
                   )}
                   {orgUi ? null : newTeamOpen ? (
@@ -512,7 +509,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                       <input
                         autoFocus
                         type="text"
-                        placeholder="Team name..."
+                        placeholder={t('newTeam.name')}
                         value={newTeamName}
                         onChange={(e) => setNewTeamName(e.target.value)}
                         onKeyDown={(e) => {
@@ -527,13 +524,13 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                           disabled={creatingTeam || !newTeamName.trim()}
                           className="flex-1 rounded-md bg-primary px-2.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
                         >
-                          {creatingTeam ? 'Creating...' : 'Create'}
+                          {creatingTeam ? t('newTeam.creating') : t('newTeam.create')}
                         </button>
                         <button
                           onClick={() => { setNewTeamOpen(false); setNewTeamName(''); }}
                           className="rounded-md border px-2.5 py-1.5 text-xs hover:bg-accent transition-colors"
                         >
-                          Cancel
+                          {t('newTeam.cancel')}
                         </button>
                       </div>
                     </div>
@@ -543,7 +540,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                       className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors text-muted-foreground"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      New Team
+                      {t('newTeam.open')}
                     </button>
                   )}
                 </div>
@@ -560,7 +557,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             data-tour="shell-projects-switcher"
             onClick={() => {
               setDropdownOpen(false);
-              setDocsMenuOpen(false);
               setUserMenuOpen(false);
               setProjectsMenuOpen(!projectsMenuOpen);
               if (projectsMenuOpen) {
@@ -592,8 +588,10 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                 <div className="border-b px-3 py-2">
                   <p className="text-xs font-medium text-muted-foreground">
                     {viewTeamId === 'all'
-                      ? `Projects across all ${lowers}`
-                      : `Projects in ${activeTeam?.name ?? lower}`}
+                      ? t('projectsAcross', { org })
+                      : activeTeam
+                        ? t('projectsIn', { name: activeTeam.name })
+                        : t('projectsInUnnamed', { org })}
                   </p>
                   <div className="relative mt-2">
                     <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -605,7 +603,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                         if (e.key === 'Enter' && filteredProjects[0]) openProject(filteredProjects[0].id);
                       }}
                       autoFocus
-                      placeholder="Search projects..."
+                      placeholder={t('searchProjects')}
                       className="h-8 w-full rounded-md border bg-background pl-7 pr-2 text-xs focus:outline-none focus:ring-2 focus:ring-ring"
                     />
                   </div>
@@ -613,11 +611,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                 <div className="min-h-0 flex-1 overflow-y-auto p-1">
                   {projectsLoading && filteredProjects.length === 0 ? (
                     <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                      Loading…
+                      {t('loading')}
                     </div>
                   ) : filteredProjects.length === 0 ? (
                     <div className="px-3 py-4 text-center text-sm text-muted-foreground">
-                      No projects found.
+                      {t('noProjects')}
                     </div>
                   ) : (
                     filteredProjects.map((project) => (
@@ -656,7 +654,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
                     className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                   >
                     <List className="h-3.5 w-3.5" />
-                    All projects
+                    {t('allProjects')}
                   </button>
                 </div>
               </div>
@@ -669,15 +667,16 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             <Link
               href={`/dashboard/projects/${routeProject.id}/branches`}
               data-tour="shell-branch"
-              title="Branches"
+              title={t('branches')}
               className="flex h-control items-center gap-2 rounded-sm px-2 text-body-sm font-medium text-foreground transition-colors hover:bg-hover"
             >
               <GitBranch className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+              {/* i18n-lint-disable-next-line -- the name of the branch */}
               <span className="max-w-[120px] truncate">{routeProject.previewBranch?.branchName ?? routeProject.branchName ?? 'main'}</span>
               {routeProject.previewBranch || routeProject.branchName ? (
-                <Badge variant="info" icon={false} className="hidden lg:inline-flex">PREVIEW</Badge>
+                <Badge variant="info" icon={false} className="hidden lg:inline-flex">{t('preview')}</Badge>
               ) : (
-                <Badge variant="warning" icon={false} className="hidden lg:inline-flex">PRODUCTION</Badge>
+                <Badge variant="warning" icon={false} className="hidden lg:inline-flex">{t('production')}</Badge>
               )}
               <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             </Link>
@@ -689,7 +688,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               onClick={() => setConnectOpen(true)}
             >
               <Plug className="h-3.5 w-3.5" />
-              Connect
+              {t('connect')}
             </Button>
           </>
         )}
@@ -704,7 +703,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         <button
           onClick={() => { setMobileMenuOpen(!mobileMenuOpen); }}
           className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground max-md:h-11 max-md:w-11 xl:hidden"
-          aria-label="Open menu"
+          aria-label={t('openMenu')}
           data-tour="shell-menu"
         >
           <Menu className="h-4 w-4" />
@@ -718,7 +717,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             onClick={() => router.push(orgUi ? orgPath(activeTeam, '/members') : '/dashboard/team')}
           >
             <Bell className="mr-1.5 h-3.5 w-3.5" />
-            {inviteCount} invite{inviteCount > 1 ? 's' : ''}
+            {t('invites', { count: inviteCount })}
           </Button>
         )}
 
@@ -727,9 +726,11 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           size="sm"
           className="hidden h-control-xs px-2 text-sm font-semibold hover:bg-transparent lg:inline-flex"
           data-tour="shell-feedback"
+          onPointerEnter={() => FeedbackModal.preload(locale)}
+          onFocus={() => FeedbackModal.preload(locale)}
           onClick={() => { setFeedbackOpen(true); }}
         >
-          <span className="feedback-shine">Feedback</span>
+          <span className="feedback-shine">{t('feedback')}</span>
         </Button>
 
         <div className="hidden xl:block">
@@ -753,7 +754,6 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
             if (next) {
                             setDropdownOpen(false);
               setProjectsMenuOpen(false);
-              setDocsMenuOpen(false);
             }
           }}
           onLogout={handleLogout}
@@ -767,7 +767,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         <Dialog open={connectOpen} onOpenChange={setConnectOpen}>
           <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Connect to {routeProject.name}</DialogTitle>
+              <DialogTitle>{t('connectTo', { project: routeProject.name })}</DialogTitle>
             </DialogHeader>
             {connectOpen && <ConnectionStringsView projectId={routeProject.id} />}
           </DialogContent>
@@ -782,24 +782,24 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
             >
               <LayoutDashboard className="h-4 w-4" />
-              Dashboard
+              {tNav('dashboard')}
             </button>
             <button
               onClick={() => { setMobileMenuOpen(false); router.push('/dashboard/projects'); }}
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
             >
               <FolderOpen className="h-4 w-4" />
-              Projects
+              {tNav('projects')}
             </button>
             <button
               onClick={() => { setMobileMenuOpen(false); router.push(orgUi ? orgPath(activeTeam, '/members') : '/dashboard/team'); }}
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
             >
               <Users className="h-4 w-4" />
-              {noun}
+              {tNav('team', { org })}
               {inviteCount > 0 && (
                 <span className="ml-auto rounded-xs bg-muted px-1.5 text-xs font-medium text-muted-foreground">
-                  {inviteCount} invite{inviteCount > 1 ? 's' : ''}
+                  {t('invites', { count: inviteCount })}
                 </span>
               )}
             </button>
@@ -808,21 +808,21 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
             >
               <Settings className="h-4 w-4" />
-              Account
+              {tNav('account')}
             </button>
             <button
               onClick={() => { setMobileMenuOpen(false); router.push('/dashboard/changelog'); }}
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
             >
               <List className="h-4 w-4" />
-              Changelog
+              {tNav('changelog')}
             </button>
             {[
-              { href: orgUi && activeTeam && !showsAllOrganizations(viewTeamId, teams.length) ? orgPath(activeTeam, '/billing') : '/dashboard/billing', label: 'Billing', Icon: CreditCard },
-              { href: '/dashboard/account/api-tokens', label: 'API Tokens', Icon: KeyRound },
-              { href: '/dashboard/account/mcp', label: 'MCP', Icon: Bot },
-              { href: '/dashboard/blueprints', label: 'Sheet to App', Icon: FileSpreadsheet },
-              { href: '/dashboard/feedbacks', label: 'Feedbacks', Icon: MessageSquareText },
+              { href: orgUi && activeTeam && !showsAllOrganizations(viewTeamId, teams.length) ? orgPath(activeTeam, '/billing') : '/dashboard/billing', label: tNav('billing'), Icon: CreditCard },
+              { href: '/dashboard/account/api-tokens', label: tNav('apiTokens'), Icon: KeyRound },
+              { href: '/dashboard/account/mcp', label: tNav('mcp'), Icon: Bot },
+              { href: '/dashboard/blueprints', label: tNav('sheetToApp'), Icon: FileSpreadsheet },
+              { href: '/dashboard/feedbacks', label: tNav('feedbacks'), Icon: MessageSquareText },
             ].map(({ href, label, Icon }) => (
               <button
                 key={href}
@@ -841,7 +841,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
             >
               <Book className="h-4 w-4" />
-              Docs
+              {tNav('docs')}
               <ExternalLink className="ml-auto h-3 w-3 text-muted-foreground/50" />
             </a>
             <TourMenuItem
@@ -853,39 +853,38 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent"
             >
               <MessageSquarePlus className="h-4 w-4" />
-              Feedback
+              {t('feedback')}
             </button>
             <div className="my-1 border-t" />
             {/* The desktop team switcher is hidden below md; this is its mobile twin. */}
-            <div className="px-3 py-1 text-xs text-muted-foreground">{noun}: {headerTeamLabel}</div>
+            <div className="px-3 py-1 text-xs text-muted-foreground">{t('currentOrg', { org, name: headerTeamLabel })}</div>
             <div className="max-h-40 overflow-y-auto">
-              {[{ id: 'all', name: `All ${nouns}` }, ...teams].map((t) => (
+              {[{ id: 'all', name: t('allOrgs', { org }) }, ...teams].map((item) => (
                 <button
-                  key={t.id}
+                  key={item.id}
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    if (t.id === 'all') viewAllOrganizations();
-                    else { setViewTeamId(t.id); switchTeam(t.id); }
+                    if (item.id === 'all') viewAllOrganizations();
+                    else { setViewTeamId(item.id); switchTeam(item.id); }
                   }}
                   className={cn(
                     'flex w-full items-center rounded-md px-3 py-1.5 text-left text-sm hover:bg-accent',
-                    viewTeamId === t.id && 'bg-selected font-medium text-primary',
+                    viewTeamId === item.id && 'bg-selected font-medium text-primary',
                   )}
                 >
-                  <span className="truncate">{t.name}</span>
+                  <span className="truncate">{item.name}</span>
                 </button>
               ))}
             </div>
             <div className="px-3 py-1 text-xs text-muted-foreground truncate">
-              User:{' '}
-              {user.email?.trim() || user.preferred_username?.trim() || user.sub || '—'}
+              {t('currentUser', { name: user.email?.trim() || user.preferred_username?.trim() || user.sub || '—' })}
             </div>
             <button
               onClick={() => { setMobileMenuOpen(false); handleLogout(); }}
               className="mt-1 flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
             >
               <LogOut className="h-4 w-4" />
-              Sign out
+              {t('signOut')}
             </button>
           </div>
         </>
@@ -903,119 +902,10 @@ function CrumbSlash() {
   );
 }
 
-// The docs live on their own host; its /api/docs-nav lists the pages with absolute addresses.
+// The docs live on their own host.
 const docsBaseUrl = process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.basefyio.com';
-/** A docs page's address: the one the nav feed gives, else the path under the docs host (the feed's href keeps the /docs prefix as an id). */
-function docsHref(item: DocsLink): string {
-  if (item.url) return item.url;
-  const path = item.href === '/docs' ? '/' : item.href.replace(/^\/docs/, '');
-  return `${docsBaseUrl}${path}`;
-}
-
-// Map the docs nav's stable icon keys (from the website's /api/docs-nav) to icons.
-const DOC_ICONS: Record<string, typeof Book> = {
-  book: Book,
-  database: Database,
-  link: Link2,
-  radio: Radio,
-  key: KeyRound,
-  harddrive: HardDrive,
-  server: Server,
-  code: Code,
-  terminal: Terminal,
-  shield: Shield,
-  cloud: Cloud,
-  bot: Bot,
-};
-
-interface DocsLink { label: string; href: string; icon: string; url?: string }
-
-// Fallback list — used only if the live docs nav can't be fetched. The live
-// list comes from the website's /api/docs-nav so the menu mirrors the docs
-// sidebar automatically (add a page there → it appears here).
-const FALLBACK_DOCS_LINKS: DocsLink[] = [
-  { label: 'Overview', href: '/docs', icon: 'book' },
-  { label: 'Data Engine', href: '/docs/data-engine', icon: 'database' },
-  { label: 'Connect', href: '/docs/connect', icon: 'link' },
-  { label: 'Realtime', href: '/docs/realtime', icon: 'radio' },
-  { label: 'Authentication', href: '/docs/auth', icon: 'key' },
-  { label: 'Storage', href: '/docs/storage', icon: 'harddrive' },
-  { label: 'API Reference', href: '/docs/api', icon: 'server' },
-  { label: 'SDK', href: '/docs/sdk', icon: 'code' },
-  { label: 'CLI', href: '/docs/cli', icon: 'terminal' },
-  { label: 'MCP Server', href: '/docs/mcp', icon: 'bot' },
-  { label: 'Security & RLS', href: '/docs/security', icon: 'shield' },
-  { label: 'Self-Hosting', href: '/docs/self-hosting', icon: 'cloud' },
-];
-
 /** The logo is always the navy brand color; the light ink in the dark theme. */
 const NAVY_LOGO = 'text-logo';
-
-function DocsMenu({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const [docsLinks, setDocsLinks] = useState<DocsLink[]>(FALLBACK_DOCS_LINKS);
-
-  // Fetch the canonical docs nav once so this menu stays in sync with the docs
-  // sidebar. Falls back silently to the static list on any failure.
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`${docsBaseUrl}/api/docs-nav`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        const items = data?.items;
-        if (!cancelled && Array.isArray(items) && items.length) {
-          setDocsLinks(
-            items.filter((i: any) => i && typeof i.href === 'string' && typeof i.label === 'string'),
-          );
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <div className="relative" data-nav-dropdown-root="true">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-8 gap-1.5 text-muted-foreground hover:text-foreground"
-        onClick={() => onOpenChange(!open)}
-      >
-        <Book className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">Docs</span>
-        <ChevronDown className="h-3 w-3" />
-      </Button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => onOpenChange(false)} />
-          <div data-tour-block onKeyDown={menuArrowKeys} className="absolute right-0 top-full z-50 mt-1 w-52 rounded-lg border bg-card shadow-float animate-fade-in">
-            <div className="p-1">
-              {docsLinks.map((item) => {
-                const Icon = DOC_ICONS[item.icon] ?? Book;
-                return (
-                  <a
-                    key={item.href}
-                    href={docsHref(item)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => onOpenChange(false)}
-                    className="flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
-                  >
-                    <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                    {item.label}
-                    <ExternalLink className="ml-auto h-3 w-3 text-muted-foreground/50" />
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
 
 function UserMenu({
   user,
@@ -1030,13 +920,14 @@ function UserMenu({
   onOpenChange: (open: boolean) => void;
   onLogout: () => void;
 }) {
+  const t = useTranslations('shell.header');
   const router = useRouter();
   // The profile arrives after the shell; hold the name's place so it does not jump from the email to the full name.
   // Give up waiting after 2.5 s (profile request failed) and show the login label.
   const [profileWaitOver, setProfileWaitOver] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setProfileWaitOver(true), 2500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setProfileWaitOver(true), 2500);
+    return () => clearTimeout(timer);
   }, []);
   const profilePending = !profile && !profileWaitOver;
 
@@ -1044,7 +935,7 @@ function UserMenu({
     user.email?.trim() ||
     user.preferred_username?.trim() ||
     user.sub?.trim() ||
-    'User';
+    t('unknownUser');
   const firstName = profile?.firstName ?? '';
   const lastName = profile?.lastName ?? '';
   const displayName = [firstName, lastName].filter(Boolean).join(' ') || loginLabel;
@@ -1059,7 +950,7 @@ function UserMenu({
       <button
         data-tour="shell-user-menu"
         onClick={() => onOpenChange(!open)}
-        aria-label={`Account menu: ${displayName}`}
+        aria-label={t('accountMenu', { name: displayName })}
         aria-haspopup="menu"
         aria-expanded={open}
         className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent max-md:min-h-11 max-md:min-w-11"
@@ -1109,7 +1000,7 @@ function UserMenu({
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"
               >
                 <KeyRound className="h-3.5 w-3.5" />
-                Account Settings
+                {t('accountSettings')}
               </button>
             </div>
             <LanguageMenuItem onChosen={() => onOpenChange(false)} />
@@ -1119,7 +1010,7 @@ function UserMenu({
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Sign out
+                {t('signOut')}
               </button>
             </div>
           </div>
