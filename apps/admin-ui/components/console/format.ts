@@ -1,4 +1,4 @@
-export { formatUsd } from '@/components/project-costs-panel';
+export { formatUsd } from '@/lib/format-usd';
 
 export { formatBytes } from '@/lib/format';
 

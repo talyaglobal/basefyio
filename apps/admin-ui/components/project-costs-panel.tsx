@@ -4,18 +4,13 @@ import { customerPlanLabel } from '@/lib/plan-label';
 import { useMemo, useState } from 'react';
 import { projectStatusLabel } from '@/lib/utils';
 import { formatBytes } from '@/lib/format';
+import { formatUsd } from '@/lib/format-usd';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { ChevronDown, ChevronRight, Info } from 'lucide-react';
 import type { CustomerProjectCost, TeamCostReport } from '@/lib/types';
 import { reconciliationRows } from '@/lib/usage-reconciliation';
 import { FormSelect } from '@/components/ui/form-select';
-
-/** Dollars with two decimals; tiny non-zero amounts read "< $0.01" instead of "$0.00". */
-export function formatUsd(n: number): string {
-  if (n > 0 && n < 0.005) return '< $0.01';
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
-}
 
 /** A usage rate in dollars, or null when there is no charge. */
 function formatRate(n: number): string | null {

@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import type { InfraCostConfig, PlatformCostReport, PlatformTeamCost, ProjectCostReport } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { formatUsd } from '@/components/project-costs-panel';
+import { formatUsd } from '@/lib/format-usd';
 import { formatBytes, formatNumber } from '@/lib/format';
 import { FormSelect } from '@/components/ui/form-select';
 import { internalLine } from '@/lib/internal-teams';
