@@ -43,7 +43,7 @@ How (a) works:
 - The script reads `/_next/static/skew-history.json` from the previous image: a list of builds,
   newest first, each with its build id, build time and file list. It adds the new build, keeps a
   build when it is **among the last 5 builds or younger than 7 days** (whichever keeps more, hard
-  cap 40 builds), and copies every file of a kept build that the new build does not have. Files
+  cap 250 builds), and copies every file of a kept build that the new build does not have. Files
   of expired builds are not copied, so the image does not grow without bound.
 - An image from before this change has no history file: its files are adopted as one `legacy`
   build dated at the first new build, so they also stay for 7 days / 5 builds.
@@ -55,7 +55,8 @@ How (a) works:
   are lost on a rollback, which the client reload covers).
 
 Knobs (environment of the merge step, rarely needed): `SKEW_KEEP_BUILDS` (5), `SKEW_KEEP_DAYS`
-(7), `SKEW_MAX_BUILDS` (40).
+(7), `SKEW_MAX_BUILDS` (250). The cap must stay above the number of builds of one week: at 40 it kept only
+about 35 hours when there were 25 to 30 builds a day (measured 2026-12-23). A build adds about 10 new files.
 
 The merge script exists in `apps/admin-ui/scripts` and `apps/website/scripts` (both images build
 from the repository root, but each build stage copies only its own app); `node --test scripts/merge-static-history.test.mjs` in apps/admin-ui
