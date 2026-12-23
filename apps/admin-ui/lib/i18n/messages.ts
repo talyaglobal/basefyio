@@ -4,6 +4,7 @@ import account from '../../messages/en/account.json';
 import advisorSection from '../../messages/en/advisorSection.json';
 import advisors from '../../messages/en/advisors.json';
 import apiExplorer from '../../messages/en/apiExplorer.json';
+import apiTokens from '../../messages/en/apiTokens.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
 import backups from '../../messages/en/backups.json';
@@ -42,6 +43,7 @@ import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
 import profile from '../../messages/en/profile.json';
+import projectAuth from '../../messages/en/projectAuth.json';
 import projectLogs from '../../messages/en/projectLogs.json';
 import projectShell from '../../messages/en/projectShell.json';
 import projects from '../../messages/en/projects.json';
@@ -67,6 +69,7 @@ const ENGLISH = {
   advisorSection,
   advisors,
   apiExplorer,
+  apiTokens,
   assistant,
   auth,
   backups,
@@ -105,6 +108,7 @@ const ENGLISH = {
   organizations,
   pageGuide,
   profile,
+  projectAuth,
   projectLogs,
   projectShell,
   projects,

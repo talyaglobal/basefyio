@@ -1,0 +1,13 @@
+{
+  "form.breadcrumb": "Name of the page with the list of tokens.",
+  "form.preset.clear": "Small button: turns all permissions off again.",
+  "form.enabled": "{count} of {total} permissions are on.",
+  "form.disableAll": "Small button beside the title of a group.",
+  "form.enableRest": "Small button: some of the group are on; turn on the others.",
+  "form.enableAll": "Small button beside the title of a group.",
+  "form.groupAll": "Short label before a switch: all permissions of this group.",
+  "form.groupAllLabel": "{group} is the name of a group from the server, in English.",
+  "form.mcpOnly": "Badge.",
+  "form.selected": "A scope is one permission of the token.",
+  "created.done": "Button that closes the page."
+}
