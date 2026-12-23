@@ -67,7 +67,8 @@ final class AppTests: XCTestCase {
     }
 
     func testSignInShowsTheAccountAndSignOutLeavesIt() {
-        launch(session: "signIn")
+        // The app remembers the chosen team, also from an earlier run of this test. An unknown team means no choice.
+        launch(session: "signIn", "-selectedTeamID", "none")
         assertAppears(element("signIn.signIn"), "Sign in")
         keepScreen("ios-sign-in")
         element("signIn.signIn").tap()

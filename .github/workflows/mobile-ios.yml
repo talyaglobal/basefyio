@@ -181,5 +181,7 @@ jobs:
           path: |
             apps/mobile/ios/build/Tests.xcresult
             apps/mobile/ios/build/xcodebuild.log
+            apps/mobile/ios/build/Dark.xcresult
+            apps/mobile/ios/build/dark.log
           if-no-files-found: warn
           retention-days: 14
