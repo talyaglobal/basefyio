@@ -3,14 +3,19 @@
 import { useState } from 'react';
 import { AuthShell } from '@/components/auth-shell';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Mail } from 'lucide-react';
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations('auth.forgotPassword');
+  const tShared = useTranslations('auth.shared');
+  const tErrors = useTranslations('errors');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -22,16 +27,16 @@ export default function ForgotPasswordPage() {
     try {
       await api.auth.forgotPassword(email);
       setSent(true);
-      toast.success('Reset link sent! Check your email.');
+      toast.success(t('sentToast'));
     } catch (err: any) {
-      toast.error(err.message || 'Something went wrong');
+      toast.error(errorText(err, tErrors, { fallback: tShared('genericError') }));
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <AuthShell title="Reset your password">
+    <AuthShell title={t('title')}>
 
         {sent ? (
           <div className="space-y-4">
@@ -41,19 +46,16 @@ export default function ForgotPasswordPage() {
               </div>
               <div>
                 <p className="font-medium text-success-text">
-                  Check your email
+                  {t('sentTitle')}
                 </p>
                 <p className="mt-1 text-sm text-success-text">
-                  We sent a password reset link to{' '}
-                  <strong>{email}</strong>. The link expires in 30 minutes for
-                  security.
+                  {t.rich('sentTo', { email, strong: (words) => <strong>{words}</strong> })}
                 </p>
               </div>
             </div>
 
             <p className="text-sm text-muted-foreground">
-              It usually arrives within a minute. If it has not, check your spam or junk folder,
-              then send the link again.
+              {t('sentHint')}
             </p>
 
             <Button
@@ -61,18 +63,17 @@ export default function ForgotPasswordPage() {
               className="w-full"
               onClick={() => setSent(false)}
             >
-              Send the link again
+              {t('sendAgain')}
             </Button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Enter your email address and we&apos;ll send you a link to reset
-              your password.
+              {t('intro')}
             </p>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{tShared('email')}</Label>
               <Input
                 id="email"
                 name="email"
@@ -87,7 +88,7 @@ export default function ForgotPasswordPage() {
             </div>
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Sending...' : 'Send reset link'}
+              {loading ? t('submitting') : t('submit')}
             </Button>
           </form>
         )}
@@ -98,7 +99,7 @@ export default function ForgotPasswordPage() {
             className="inline-flex items-center gap-1 font-medium text-link hover:underline"
           >
             <ArrowLeft className="h-3 w-3" />
-            Back to sign in
+            {tShared('backToSignIn')}
           </Link>
         </p>
     </AuthShell>

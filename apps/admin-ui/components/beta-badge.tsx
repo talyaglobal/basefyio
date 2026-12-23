@@ -1,5 +1,6 @@
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
-import { isBeta, RELEASE_LABEL } from '@/lib/release-stage';
+import { isBeta } from '@/lib/release-stage';
 
 /**
  * The small neutral "beta" label that sits next to every mark only when the stage
@@ -8,10 +9,11 @@ import { isBeta, RELEASE_LABEL } from '@/lib/release-stage';
  * a release note rather than read out as part of the name.
  */
 export function BetaBadge({ className, tone = 'brand' }: { className?: string; tone?: 'brand' | 'dark' }) {
+  const t = useTranslations('common.beta');
   if (!isBeta()) return null;
   return (
     <span
-      aria-label="beta release"
+      aria-label={t('label')}
       className={cn(
         'inline-flex h-5 shrink-0 items-center rounded-xs border px-1.5 text-caption capitalize whitespace-nowrap align-middle',
         tone === 'brand'
@@ -20,7 +22,7 @@ export function BetaBadge({ className, tone = 'brand' }: { className?: string; t
         className,
       )}
     >
-      {RELEASE_LABEL}
+      {t('badge')}
     </span>
   );
 }

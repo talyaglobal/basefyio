@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { integrationErrorMessage, oauthLoginErrorMessage } from '../oauth-errors';
+import { integrationErrorMessage, oauthLoginError } from '../oauth-errors';
+import auth from '../../messages/en/auth.json';
+
+/** What the login page shows: the message of the error's key. */
+function shown(raw: string) {
+  const { key, cancelled } = oauthLoginError(raw);
+  return { message: auth.login.oauthError[key], cancelled };
+}
 
 describe('oauth error messages (#309)', () => {
   it('turns Cancel on the provider screen into a calm note', () => {
-    expect(oauthLoginErrorMessage('access_denied')).toEqual({
+    expect(shown('access_denied')).toEqual({
       message: 'Sign-in was cancelled. Choose a sign-in method to try again.',
       cancelled: true,
     });
@@ -12,11 +19,11 @@ describe('oauth error messages (#309)', () => {
 
   it('maps known codes to fixed sentences and ignores arbitrary text from the URL', () => {
     const generic = 'Sign-in failed. Please try again or choose another sign-in method.';
-    expect(oauthLoginErrorMessage('OAuth authentication failed')).toEqual({ message: generic, cancelled: false });
-    expect(oauthLoginErrorMessage('The sign-in link expired. Please try again.').message).toBe('The sign-in link expired. Please try again.');
-    expect(oauthLoginErrorMessage('login_required').message).toBe('Please sign in to continue.');
-    expect(oauthLoginErrorMessage('Your account is locked, call 555-0100')).toEqual({ message: generic, cancelled: false });
-    expect(oauthLoginErrorMessage('')).toEqual({ message: generic, cancelled: false });
+    expect(shown('OAuth authentication failed')).toEqual({ message: generic, cancelled: false });
+    expect(shown('The sign-in link expired. Please try again.').message).toBe('The sign-in link expired. Please try again.');
+    expect(shown('login_required').message).toBe('Please sign in to continue.');
+    expect(shown('Your account is locked, call 555-0100')).toEqual({ message: generic, cancelled: false });
+    expect(shown('')).toEqual({ message: generic, cancelled: false });
   });
 
   it('explains an expired or foreign connect link', () => {
