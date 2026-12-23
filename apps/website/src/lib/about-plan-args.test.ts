@@ -16,7 +16,7 @@ test("the plan rows of /about state the numbers of plan-facts", () => {
     key: string,
     values: Record<string, string | number>,
   ) => string;
-  assert.equal(t("freePlan", args.free), "$0, 2 projects, 1 GB database, 1 GB file storage (limits apply per team)");
+  assert.equal(t("freePlan", args.free), "$0, 2 projects, 1 GB database, 1 GB file storage (limits apply per organization)");
   assert.equal(
     t("paidPlans", args.paid),
     "Pro $20 per month (launch price; the regular price of $45 per month applies when launch pricing ends); Enterprise starting at $450 per month (launch price; regular starting price $600 per month)",

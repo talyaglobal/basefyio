@@ -5,7 +5,7 @@
     "organization": "Backend-as-a-service platform for developers: database, authentication, storage, and auto-generated REST API.",
     "webSite": "Hosted database, auth, REST API, SDK and CLI for building production backends.",
     "product": "Backend platform with its own SQL database per project, auth, S3-compatible storage, REST API, JavaScript SDK, and CLI.",
-    "offers": "Free tier and paid plans available",
+    "offers": "Free plan and paid plans available",
     "features": {
       "database": "Its own SQL database per project",
       "restApi": "REST API with powerful query syntax",

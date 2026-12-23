@@ -53,7 +53,7 @@
     "version": "Version <link>{version}</link>",
     "updated": "Updated <time>{date}</time>",
     "released": "Released <time>{date}</time>",
-    "licence": "Licence <link>{licence}</link>",
+    "licence": "License <link>{licence}</link>",
     "region": "Region {region}",
     "appliesToBoth": "Applies to hosted and self-hosted",
     "hostedOnly": "Hosted only",

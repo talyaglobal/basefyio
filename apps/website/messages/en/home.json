@@ -20,7 +20,7 @@
     "freePlanNoCard": "The Free plan needs no card.",
     "tabsLabel": "Features of a sample project",
     "version": "Version <link>{version}</link>",
-    "licence": "Licence <link>AGPL-3.0 server, MIT clients</link>",
+    "licence": "License <link>AGPL-3.0 server, MIT clients</link>",
     "views": {
       "table": "Table editor",
       "sql": "SQL editor"
@@ -366,7 +366,7 @@
       },
       "cost": {
         "question": "How much does basefyio cost?",
-        "answer": "basefyio has a free plan at {freePrice} with {freeProjects, plural, one {# project} other {# projects}}, a {freeDatabaseGb, number} GB database and {freeStorageGb, number} GB file storage, counted per organization. Pro costs {proPrice} per month (launch price; the regular price of {proRegularPrice} per month applies when launch pricing ends) ({proProjects, plural, one {# project} other {# projects}}, {proDatabaseGb, number} GB database, {proStorageGb, number} GB file storage). Enterprise is priced per organization, starting at {enterprisePrice} per month (launch price; regular starting price {enterpriseRegularPrice} per month); limits above its starting limits are quoted. Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL."
+        "answer": "The Free plan costs {freePrice}. Pro costs {proPrice} per month (launch price; the regular price of {proRegularPrice} per month applies when launch pricing ends). Enterprise is starting at {enterprisePrice} per month (launch price; regular starting price {enterpriseRegularPrice} per month). Limits are counted per organization, and usage beyond a plan is never added to the bill. Self-hosting is free."
       },
       "migrate": {
         "question": "Can I migrate my existing database to basefyio?",
@@ -389,12 +389,12 @@
         "answer": "Use the hosted service, which we run for you. You can also run basefyio on your own servers with Docker Compose, using the installer in the public repository."
       },
       "quality": {
-        "question": "How good is basefyio, and what do users say?",
+        "question": "How good is basefyio?",
         "answer": "basefyio is a generally available backend platform. Every project gets its own SQL database and login role, sign-in, file storage, realtime and a REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the client libraries are MIT-licensed, so you can read the code."
       },
       "startups": {
         "question": "What are the best database software options for startups?",
-        "answer": "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform such as basefyio or Supabase saves the most time; Firebase suits document data and PocketBase suits very small apps. basefyio fits when you want each project in its own database and the option to run the same code on your own servers."
+        "answer": "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform saves the most time, because these parts come set up together. basefyio fits when you want each project in its own database and the option to run the same code on your own servers."
       },
       "smallBusiness": {
         "question": "What is affordable database software for small businesses?",

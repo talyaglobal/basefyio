@@ -29,7 +29,7 @@ const FAMILIES: { page: string; file: string }[] = [
 function metadataSource(file: string): string {
   const source = fs.readFileSync(app(file), "utf8");
   const start = source.indexOf("generateMetadata");
-  return start < 0 ? "" : source.slice(start, source.indexOf("\n}", start)).replace(/\n {2}if \(![^\n]*\{\n[\s\S]*?\n {2}\}/g, "");
+  return start < 0 ? "" : source.slice(start, source.indexOf("\n}", start)).replace(/\n {2}if \((?:!|release\.state === "missing")[^\n]*\{\n[\s\S]*?\n {2}\}/g, "");
 }
 
 for (const { page, file } of FAMILIES) {

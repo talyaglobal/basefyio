@@ -9,7 +9,7 @@ import data from "./plan-facts.json";
  * `npm run plans:check` (scripts/check-plan-facts.mjs) compares the JSON with the live
  * endpoint; run it before every release. It reads the same JSON file.
  *
- * Limits apply per team, not per project. On the hosted service every project is its own
+ * Limits apply per organization (a team in the code), not per project. On the hosted service every project is its own
  * database and login role on a shared database server; no plan reserves CPU or memory for
  * a project, so copy must not promise dedicated compute.
  */
@@ -116,7 +116,7 @@ export const PLAN_TABLE_ROWS: Array<[string, string, string, string]> = (() => {
 })();
 
 export const PLAN_FACTS = {
-  free: `Free plan: ${PLAN.free.price}, ${PLAN.free.projects}, ${PLAN.free.teamMembers}, ${PLAN.free.database}, ${PLAN.free.fileStorage}, ${PLAN.free.apiRequests} and ${PLAN.free.mau}; limits apply per team.`,
+  free: `Free plan: ${PLAN.free.price}, ${PLAN.free.projects}, ${PLAN.free.teamMembers}, ${PLAN.free.database}, ${PLAN.free.fileStorage}, ${PLAN.free.apiRequests} and ${PLAN.free.mau}; limits apply per organization.`,
   pro: `Pro: ${PRO_PRICE_PHRASE}, ${PLAN.pro.projects}, ${PLAN.pro.teamMembers}, ${PLAN.pro.database}, ${PLAN.pro.fileStorage}, ${PLAN.pro.apiRequests} and ${PLAN.pro.mau}.`,
   enterprise: `Enterprise: ${ENTERPRISE_PRICE_PHRASE}, with ${ENTERPRISE_LIMITS_PHRASE}, daily backups and priority support; higher limits are quoted after an assessment.`,
 } as const;

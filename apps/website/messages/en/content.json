@@ -37,7 +37,9 @@
       "title": "Changelog",
       "description": "Every basefyio release with its notes: what is new, what is fixed and what to know before you update.",
       "releaseNotFound": "Release not found",
-      "releaseDescription": "{title}, a basefyio release."
+      "releaseDescription": "{title}, a basefyio release.",
+      "releaseNotes": "Release notes",
+      "aRelease": "A basefyio release."
     },
     "lead": "Every release, newest first. Each one says what changed and whether you need to do anything.",
     "unavailable": "The release list could not be read just now. Try again in a minute.",
@@ -50,7 +52,8 @@
     "otherReleases": "Other releases",
     "older": "Older: {title}",
     "newer": "Newer: {title}",
-    "all": "All releases"
+    "all": "All releases",
+    "notesUnavailable": "The notes of this release could not be read just now. Try again in a minute."
   },
   "compare": {
     "breadcrumb": "vs. {competitor}",
@@ -101,7 +104,15 @@
   "useCase": {
     "more": "More use cases",
     "nextTitle": "Start building",
-    "nextText": "A complete backend for your {kind}: database, auth, storage and a REST API in one project."
+    "nextText": {
+      "saas-applications": "A complete backend for your SaaS app: database, auth, storage and a REST API in one project.",
+      "mobile-apps": "A complete backend for your mobile app: database, auth, storage and a REST API in one project.",
+      "ecommerce": "A complete backend for your online store: database, auth, storage and a REST API in one project.",
+      "internal-tools": "A complete backend for your internal tools: database, auth, storage and a REST API in one project.",
+      "ai-applications": "A complete backend for your AI app: database, auth, storage and a REST API in one project.",
+      "realtime-chat": "A complete backend for your chat app: database, auth, storage and a REST API in one project.",
+      "analytics-dashboards": "A complete backend for your analytics dashboards: database, auth, storage and a REST API in one project."
+    }
   },
   "useCases": {
     "meta": {

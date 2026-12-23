@@ -26,7 +26,7 @@
       "name": "basefyio (website: basefyio.com)",
       "licenses": "Server and dashboard AGPL-3.0-or-later, SDK and CLI MIT",
       "hosting": "Hosted by basefyio, or your own servers",
-      "freePlan": "{price}, {projects, plural, one {# project} other {# projects}}, {databaseGb, number} GB database, {storageGb, number} GB file storage (limits apply per team)",
+      "freePlan": "{price}, {projects, plural, one {# project} other {# projects}}, {databaseGb, number} GB database, {storageGb, number} GB file storage (limits apply per organization)",
       "paidPlans": "Pro {proPrice} per month (launch price; the regular price of {proRegular} per month applies when launch pricing ends); Enterprise starting at {enterprisePrice} per month (launch price; regular starting price {enterpriseRegular} per month)",
       "status": "Generally available"
     }

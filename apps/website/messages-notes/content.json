@@ -24,7 +24,7 @@
   "term.meta.title": "{term} is an English technical term, sometimes with its other name in brackets.",
   "term.summary": "Label of the short definition box.",
   "term.inBasefyio": "Heading of links showing where {term} appears in the product.",
-  "useCase.nextText": "{kind} is an English kind of application in lower case, for example \"saas application\".",
+  "useCase.nextText": "Closing line of a use-case page, one whole sentence per page (the key is the page). What follows \"your\" in English is what the reader builds: translate it inside the sentence, in the grammar the sentence needs.",
   "useCases.usesLabel": "Screen-reader name of the list of features a use case uses.",
   "useCases.uses": "Label in front of a list of capability names, as in 'Uses: Auth, Storage'. A noun-like label is fine ('Used:', 'Built with:'); it has no subject.",
   "comparisons.meta.name": "Name of the list of comparisons in the structured data.",

@@ -90,7 +90,7 @@ export default async function UseCasePage(props: Params) {
 
         <NextStep
           title={t("nextTitle")}
-          text={t("nextText", { kind: u.label.toLowerCase() })}
+          text={t(`nextText.${u.slug}` as Parameters<typeof t>[0])}
           href={signupUrl}
           label={pages("start.label")}
         />

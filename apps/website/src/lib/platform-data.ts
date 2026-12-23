@@ -10,6 +10,7 @@
 import { formatFigure, formatNumber, formatUsd } from "@/lib/i18n/numbers";
 import type { Translator } from "@/i18n/translator";
 import planFacts from "@/lib/content/plan-facts.json";
+import { readRelease, type ReleaseRead } from "@/lib/changelog-read";
 import { offeredPlans } from "@/lib/offered-plans";
 import { fetchFirstJson } from "@/lib/upstream-json";
 import { PRODUCTION_APP_URL, getApiFetchEndpoints, getAppPortalUrl, getBillingPlansFetchEndpoints } from "@/lib/site-url";
@@ -194,11 +195,18 @@ export async function getChangelog(): Promise<ChangelogReading | null> {
   return { entries, origin: getAppPortalUrl(), readAt: new Date().toISOString() };
 }
 
-/** One release with its Markdown body (`GET /api/changelog/:slug` of the dashboard app); null when it does not exist or nothing answers. */
-export async function getChangelogEntry(slug: string): Promise<(ChangelogEntry & { body: string }) | null> {
-  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return null;
+export type ReleaseNotes = ChangelogEntry & { body: string };
+
+/** One release (`GET /api/changelog/:slug` of the dashboard app); a slow server is not reported as a missing release. */
+export async function getRelease(slug: string): Promise<ReleaseRead<ReleaseNotes, ChangelogEntry>> {
+  if (!/^[a-z0-9-]{1,80}$/.test(slug)) return { state: "missing" };
+  const [entry, list] = await Promise.all([getReleaseNotes(slug), getChangelog()]);
+  return readRelease(slug, entry, list?.entries ?? null);
+}
+
+async function getReleaseNotes(slug: string): Promise<ReleaseNotes | null> {
   const origins = Array.from(new Set([getAppPortalUrl(), PRODUCTION_APP_URL]));
-  return fetchFirstJson<ChangelogEntry & { body: string }>(
+  return fetchFirstJson<ReleaseNotes>(
     `changelog-${slug}`,
     origins.map((o) => `${o}/api/changelog/${slug}`),
     { next: { revalidate: 60 } },
