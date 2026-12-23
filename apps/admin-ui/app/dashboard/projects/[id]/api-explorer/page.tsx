@@ -337,7 +337,7 @@ export default function ApiExplorerPage() {
 >
             {tables.map((table) => (
               <option key={table.name} value={table.name}>
-                {t('tableOption', { name: table.name, rows: String(table.rowCount) })}
+                {t('tableOption', { name: table.name, rows: String(table.rowCount ?? '') })}
               </option>
             ))}
           </FormSelect>
