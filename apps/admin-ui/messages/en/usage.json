@@ -1,0 +1,29 @@
+{
+  "title": "Usage",
+  "description": "Current use of your plan's limits",
+  "upgrade": "Upgrade",
+  "notAvailable": "Usage is not available for this organization.",
+  "metric": {
+    "projects": "Projects",
+    "members": "Team Members",
+    "storage": "Storage",
+    "database": "Database Size",
+    "apiRequests": "API Requests (this month)",
+    "bandwidth": "Bandwidth (this month)",
+    "activeUsers": "Monthly active users"
+  },
+  "measuring": "Database size is measured every hour and file storage every 6 hours (and after an import); requests, bandwidth and monthly active users update continuously. Sizes use binary units: 1 GB = 1,024 MB = 1,073,741,824 bytes.",
+  "lastMeasured": "Last measured <time>{date}</time>.",
+  "enforced": {
+    "api_requests": "API requests: enforced. Owners are mailed at 80% and 100%; past the limit plus a 10% grace, API requests are refused (HTTP 429) until the counter resets on the 1st (UTC).",
+    "egress": "Egress: enforced. Owners are mailed at 80% and 100%; past the limit plus a 10% grace, requests are refused (HTTP 429) until the counter resets on the 1st (UTC).",
+    "mau": "Monthly active users: enforced. Owners are mailed at 80% and 100%; past the limit plus a 10% grace, new sign-ups to your projects are refused (HTTP 402); existing users keep signing in.",
+    "db_size": "Database size: enforced. Owners are mailed at 80% and 100%; past the limit plus a 10% grace, writes that add data are refused (HTTP 402); reading and deleting still work."
+  },
+  "counted": {
+    "api_requests": "API requests: counted and shown against the limit; not refused at present.",
+    "egress": "Egress: counted and shown against the limit; not refused at present.",
+    "mau": "Monthly active users: counted and shown against the limit; not refused at present.",
+    "db_size": "Database size: counted and shown against the limit; not refused at present."
+  }
+}

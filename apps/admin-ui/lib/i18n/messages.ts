@@ -3,6 +3,7 @@ import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
+import billing from '../../messages/en/billing.json';
 import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
@@ -25,6 +26,8 @@ import projectsSetup from '../../messages/en/projectsSetup.json';
 import shell from '../../messages/en/shell.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
+import usage from '../../messages/en/usage.json';
+import usageMeter from '../../messages/en/usageMeter.json';
 
 /**
  * The source catalogs. A new namespace is a file in messages/en plus an entry here. Server only: a
@@ -34,6 +37,7 @@ const ENGLISH = {
   account,
   assistant,
   auth,
+  billing,
   changelog,
   common,
   consoleAlerts,
@@ -56,6 +60,8 @@ const ENGLISH = {
   shell,
   team,
   trash,
+  usage,
+  usageMeter,
 };
 
 export type AppMessages = typeof ENGLISH;

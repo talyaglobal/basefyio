@@ -79,15 +79,15 @@ export function readPayfyioReturn(params: { get(k: string): string | null }): { 
   return { status: params.get('payfyio_status') };
 }
 
-/** The message to show for a returned or reported status; it never says "paid" before the server does. */
-export function payfyioStatusMessage(status: string | null | undefined): { tone: 'info' | 'error'; text: string } {
+/** The message to show for a returned or reported status, a key of `billing.payfyio`; it never says "paid" before the server does. */
+export function payfyioStatusMessage(status: string | null | undefined): { tone: 'info'; key: 'verifying' } | { tone: 'error'; key: 'notCharged' } {
   switch ((status || '').toLowerCase()) {
     case 'failed':
     case 'canceled':
     case 'expired':
     case 'voided':
-      return { tone: 'error', text: 'The Payfyio payment did not go through. You have not been charged.' };
+      return { tone: 'error', key: 'notCharged' };
     default:
-      return { tone: 'info', text: 'Verifying your Payfyio payment. This can take a minute.' };
+      return { tone: 'info', key: 'verifying' };
   }
 }
