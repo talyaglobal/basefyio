@@ -22,6 +22,27 @@ export interface TargetLogger {
 type Queryable = Pick<PoolClient, 'query' | 'release'>;
 type Connectable = { connect(): Promise<Queryable> } | Pool;
 
+/** Report note of a table whose rows an earlier, interrupted run of the same job had brought. */
+export const COPIED_BEFORE_INTERRUPTION = 'Copied before the migration was interrupted';
+
+/**
+ * Rows of a table that an earlier run of this job has already copied, or null when it has to be copied now.
+ *
+ * The queue runs a job again when its worker disappears. Each table arrives with a single COPY, so a table that
+ * holds rows holds all of them: copying it again would double the rows of a table without a key and report one
+ * with a key as failed.
+ */
+export async function rowsOfEarlierRun(
+  job: { attemptsStarted?: number },
+  target: Pick<PoolClient, 'query'>,
+  table: string,
+): Promise<number | null> {
+  if (!((job.attemptsStarted ?? 0) > 1)) return null;
+  const { rows } = await target.query(`SELECT count(*)::bigint AS n FROM public."${table.replace(/"/g, '""')}"`);
+  const n = Number(rows[0].n);
+  return n > 0 ? n : null;
+}
+
 /**
  * Settle the per-table report against what the destination holds.
  *

@@ -172,8 +172,9 @@ export class ApiTokensService {
     await this.ownActive(userId, id);
     const { token, hash, prefix } = generateToken();
     const row = await this.prisma.platformApiToken.update({
-      where: { id },
-      data: { tokenHash: hash, tokenPrefix: prefix, status: 'active', lastUsedAt: null },
+      // Revoked in the meantime: nothing matches, and the token stays revoked.
+      where: { id, status: 'active' },
+      data: { tokenHash: hash, tokenPrefix: prefix, lastUsedAt: null },
       select: this.publicSelect,
     });
     return { ...row, token };

@@ -1,4 +1,5 @@
 import { baseLayout, ctaButton } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 interface PasswordResetData {
   username: string;
@@ -16,7 +17,7 @@ export function passwordResetTemplate(data: PasswordResetData): string {
       </div>
       <h1 class="greeting">Your account has been migrated</h1>
       <p class="text">
-        Hi <strong>${data.username}</strong>, your account from <strong>${data.projectName}</strong> has been
+        Hi <strong>${escapeHtml(data.username)}</strong>, your account from <strong>${escapeHtml(data.projectName)}</strong> has been
         migrated to basefyio. A temporary password has been generated for you.
       </p>
 
@@ -25,11 +26,11 @@ export function passwordResetTemplate(data: PasswordResetData): string {
         <table style="width: 100%; border-collapse: collapse;">
           <tr>
             <td style="padding: 6px 0; font-size: 14px; color: #64748b;">Username</td>
-            <td style="padding: 6px 0; font-size: 14px; font-weight: 600; color: #0f172a; text-align: right;">${data.username}</td>
+            <td style="padding: 6px 0; font-size: 14px; font-weight: 600; color: #0f172a; text-align: right;">${escapeHtml(data.username)}</td>
           </tr>
           <tr>
             <td style="padding: 6px 0; font-size: 14px; color: #64748b;">Password</td>
-            <td style="padding: 6px 0; font-size: 14px; font-weight: 600; color: #0f172a; text-align: right; font-family: monospace; letter-spacing: 1px;">${data.tempPassword}</td>
+            <td style="padding: 6px 0; font-size: 14px; font-weight: 600; color: #0f172a; text-align: right; font-family: monospace; letter-spacing: 1px;">${escapeHtml(data.tempPassword)}</td>
           </tr>
         </table>
       </div>

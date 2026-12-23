@@ -671,6 +671,11 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/status`, `/events` | session · token `data:read` | job state, or the same as an event stream; send the access token in the `Authorization` header |
 | GET | `/api/projects/:id/data-imports/jobs/:jobId/errors` | session · token `data:read` | CSV of the rejected rows: row number, reason, raw row |
 
+A data import that is interrupted, for example by an update of the platform, continues at the row where it
+stopped; its state is `delayed` or `active` meanwhile and each row is written once. The event stream sends
+`failed` only when the job has failed or you cannot read it. If the stream ends without `completed` or
+`failed`, open it again or ask for the status.
+
 **Column names are ASCII.** The import turns every header into a plain identifier: letters with
 diacritics are folded to their ASCII base (`şehir` becomes `sehir`, `açıklama` becomes
 `aciklama`), the name is lowercased, any other character becomes `_`, a leading digit gets a

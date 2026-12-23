@@ -117,7 +117,12 @@ export class AiChatService {
       });
       if (!owned) throw new NotFoundException('Chat session not found');
 
-      await tx.aiChatMessage.createMany({ data: clean });
+      // The turns of one request would all get the same time, and the conversation is read in
+      // the order of time: a millisecond apart keeps the question before its answer.
+      const now = Date.now();
+      await tx.aiChatMessage.createMany({
+        data: clean.map((m, i) => ({ ...m, createdAt: new Date(now - (clean.length - 1 - i)) })),
+      });
 
       // The first thing the person said names the conversation, which is what
       // the sidebar shows; set it once and leave it alone afterwards.

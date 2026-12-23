@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 interface SignInData {
   displayName: string;
@@ -16,7 +17,7 @@ export function signInTemplate(data: SignInData): string {
         </div>
         <h1 class="greeting">New sign-in detected</h1>
         <p class="text">
-          Hello <strong>${data.displayName}</strong>, we noticed a new sign-in to your
+          Hello <strong>${escapeHtml(data.displayName)}</strong>, we noticed a new sign-in to your
           basefyio account. If this was you, no action is needed.
         </p>
 
@@ -31,7 +32,7 @@ export function signInTemplate(data: SignInData): string {
               data.ipAddress
                 ? `<tr>
               <td style="padding: 6px 0; font-size: 14px; color: #64748b;">IP Address</td>
-              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right;">${data.ipAddress}</td>
+              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right;">${escapeHtml(data.ipAddress)}</td>
             </tr>`
                 : ''
             }
@@ -39,7 +40,7 @@ export function signInTemplate(data: SignInData): string {
               data.userAgent
                 ? `<tr>
               <td style="padding: 6px 0; font-size: 14px; color: #64748b;">Device</td>
-              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right; font-size: 12px; max-width: 200px; word-break: break-word;">${data.userAgent}</td>
+              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right; font-size: 12px; max-width: 200px; word-break: break-word;">${escapeHtml(data.userAgent)}</td>
             </tr>`
                 : ''
             }

@@ -79,7 +79,8 @@ signature).
 
 An upload body is either multipart (the file under the empty field name, plus `cacheControl`
 and `metadata` text fields) or the raw bytes with `content-type`, `cache-control: max-age=<n>`
-and `x-metadata` (base64 JSON). The answer is `{ Id, Key: "bucket/path" }`. The ceiling is
+and `x-metadata` (base64 JSON). The metadata is a JSON object in any language, kept whole in the
+project's `storage.objects`; one over about 1.9 KB is not repeated on the stored file itself. The answer is `{ Id, Key: "bucket/path" }`. The ceiling is
 `STORAGE_MAX_UPLOAD_MB` (default 500 MB; bodies are spooled to disk); a bucket's own
 `file_size_limit` and `allowed_mime_types` apply as well, also to `uploadToSignedUrl` and to a
 copy or move into another bucket: `statusCode: "413"` (`Payload too large`) or `"415"`

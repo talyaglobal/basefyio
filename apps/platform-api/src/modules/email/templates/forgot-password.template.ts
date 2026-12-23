@@ -1,4 +1,5 @@
 import { baseLayout, ctaButton } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 interface ForgotPasswordData {
   displayName: string;
@@ -14,7 +15,7 @@ export function forgotPasswordTemplate(data: ForgotPasswordData): string {
       </div>
       <h1 class="greeting">Reset your password</h1>
       <p class="text">
-        Hi <strong>${data.displayName}</strong>, we received a request to reset your password.
+        Hi <strong>${escapeHtml(data.displayName)}</strong>, we received a request to reset your password.
         Click the button below to choose a new one.
       </p>
 

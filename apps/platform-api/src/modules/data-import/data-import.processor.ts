@@ -1,6 +1,6 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
-import { Job, Queue } from 'bullmq';
+import { DelayedError, Job, Queue } from 'bullmq';
 import { ConfigService } from '@nestjs/config';
 import { Pool, type PoolClient } from 'pg';
 import * as Minio from 'minio';
@@ -15,6 +15,15 @@ import { castValue, type InferredType, type ValueFormat } from './lib/type-infer
 import type { ImportEncoding } from './lib/text-decoding';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { neutraliseCsvFormula } from '../../common/csv/formula-guard';
+import { drainState } from '../../common/utils/drain-state';
+import {
+  ImportCheckpoint,
+  ImportTakenOverError,
+  type BadRow,
+  type CheckpointRedis,
+  type ImportPosition,
+  type XidStatus,
+} from './lib/import-checkpoint';
 
 const STAGING_BUCKET = 'bf-platform-data-imports';
 
@@ -88,14 +97,11 @@ export interface JobResult {
   warnings: string[];
 }
 
-interface BadRow {
-  file: number;
-  row: number;
-  reason: string;
-  raw: unknown[];
-}
+/** How long a job given back by a stopping worker waits: long enough that this worker does not take it again. */
+const HANDOVER_DELAY_MS = 15_000;
 
-@Processor(DATA_IMPORT_QUEUE, { concurrency: 1, lockDuration: 5 * 60_000 })
+// A job continues at its checkpoint when a worker disappears, so being taken over a few times is fine.
+@Processor(DATA_IMPORT_QUEUE, { concurrency: 1, lockDuration: 5 * 60_000, maxStalledCount: 3 })
 export class DataImportProcessor extends WorkerHost {
   private readonly logger = new Logger(DataImportProcessor.name);
   private readonly minio: Minio.Client;
@@ -116,17 +122,12 @@ export class DataImportProcessor extends WorkerHost {
     });
   }
 
-  async process(job: Job<JobData, JobResult>): Promise<JobResult> {
+  async process(job: Job<JobData, JobResult>, token?: string): Promise<JobResult> {
     const started = Date.now();
     const data = job.data;
     this.logger.log(
       `Import job ${job.id} starting: project=${data.projectId} target=${data.targetMode}:${data.tableName} columns=${data.columns.length}`,
     );
-
-    // Fetch the source file from MinIO into memory. For CSV streaming we keep
-    // the whole buffer (papaparse on Node streams accepts only Readable from
-    // memory in our setup); for XLSX it's required anyway.
-    const buffer = await this.fetchSource(data.sourceKey);
 
     const project = await this.prisma.project.findFirst({
       where: { id: data.projectId, status: 'ACTIVE' },
@@ -150,32 +151,74 @@ export class DataImportProcessor extends WorkerHost {
     let rowsSkippedConflict = 0;
     let rowsBad = 0;
     const badRows: BadRow[] = [];
+    /** The bad rows of the current step, stored with its checkpoint. */
+    let stepBad: BadRow[] = [];
     const recordBad = (row: BadRow) => {
       rowsBad++;
-      if (badRows.length < MAX_BAD_ROWS_CAPTURED) badRows.push(row);
+      if (badRows.length >= MAX_BAD_ROWS_CAPTURED) return;
+      badRows.push(row);
+      stepBad.push(row);
     };
     let resolvedSchema = data.schemaName || 'public';
     /** Set once this job has created the target table; a failure then removes it. */
     let createdTable = false;
+    const redis = (await this.queue.client) as unknown as CheckpointRedis;
+    const checkpoint = new ImportCheckpoint<JobResult>(redis, `data-import:checkpoint:${job.timestamp}:${job.id}`);
+    const position = (file: number, row: number): ImportPosition => ({
+      file,
+      row,
+      createdTable,
+      rowsRead,
+      rowsInserted,
+      rowsUpdated,
+      rowsSkippedConflict,
+      rowsBad,
+    });
     // Update mode reports inserted and updated rows separately via RETURNING;
     // flipped off if the target cannot return xmax (e.g. a foreign table).
     const insertState = { countUpdates: data.conflictMode === 'update' };
 
     try {
+      const start = await checkpoint.open(async (xid) => {
+        const r = await pool.query<{ status: XidStatus }>('SELECT txid_status($1::bigint) AS status', [xid]);
+        return r.rows[0].status;
+      });
+      if (start.result) return start.result;
+      // Begun by a version that kept no checkpoint: starting over would write its rows twice.
+      if (!start.resumed && job.attemptsStarted > 1 && data.targetMode === 'existing' && data.conflictMode === 'fail') {
+        throw new Error(
+          'The import was interrupted by a platform update before it finished, and it was not started again so that no row is written twice. Compare the table with the file, then import the missing rows.',
+        );
+      }
+      ({ createdTable, rowsRead, rowsInserted, rowsUpdated, rowsSkippedConflict, rowsBad } = start.position);
+      badRows.push(...start.badRows);
+      if (start.resumed) {
+        this.logger.log(
+          `Import job ${job.id} continues at file ${start.position.file + 1}, row ${start.position.row} (${rowsInserted} rows inserted so far)`,
+        );
+      }
+      await this.handOverWhenStopping(job, token);
+
       // Resolve schema (existing) or create the table (new).
       const client = await pool.connect();
       try {
         if (data.targetMode === 'new') {
           resolvedSchema = data.schemaName || 'public';
-          await this.createTargetTable(
-            client,
-            resolvedSchema,
-            data.tableName,
-            data.columns,
-            data.conflictMode,
-            data.conflictColumns || [],
-          );
-          createdTable = true;
+          if (!createdTable) {
+            await inTransaction(client, async () => {
+              await this.createTargetTable(
+                client,
+                resolvedSchema,
+                data.tableName,
+                data.columns,
+                data.conflictMode,
+                data.conflictColumns || [],
+              );
+              await checkpoint.before(await currentXid(client), { ...position(0, 0), createdTable: true });
+            });
+            createdTable = true;
+            await checkpoint.after(position(0, 0));
+          }
         } else {
           resolvedSchema = await this.resolveSchema(client, data.tableName, data.schemaName);
         }
@@ -186,8 +229,8 @@ export class DataImportProcessor extends WorkerHost {
       await job.updateProgress({
         step: 'parse',
         detail: `Streaming ${data.format.toUpperCase()} file`,
-        rowsRead: 0,
-        rowsInserted: 0,
+        rowsRead,
+        rowsInserted,
         percent: 5,
       });
 
@@ -205,11 +248,13 @@ export class DataImportProcessor extends WorkerHost {
       // wizard can show "file 3 of 12".
       const allSources = [data.sourceKey, ...(data.additionalSourceKeys ?? [])];
       const totalFiles = allSources.length;
-      for (let fileIdx = 0; fileIdx < totalFiles; fileIdx++) {
+      for (let fileIdx = start.position.file; fileIdx < totalFiles; fileIdx++) {
         const sourceKey = allSources[fileIdx];
         const fileLabel = `${fileIdx + 1}/${totalFiles}`;
         /** Data-row number inside this file (the header is not counted). */
         let fileRow = 0;
+        /** Rows of this file an earlier run has already dealt with. */
+        const rowsDone = fileIdx === start.position.file ? start.position.row : 0;
 
         await job.updateProgress({
           step: 'parse',
@@ -222,12 +267,7 @@ export class DataImportProcessor extends WorkerHost {
           percent: Math.min(95, Math.round(((fileIdx) / totalFiles) * 90) + 5),
         });
 
-        // Re-fetch the buffer per file. For the FIRST file we already loaded
-        // it above; we could keep it cached but the simpler shape is one
-        // path per file.
-        const fileBuffer = fileIdx === 0
-          ? buffer
-          : await this.fetchSource(sourceKey);
+        const fileBuffer = await this.fetchSource(sourceKey);
 
       // Stream rows in WORKER_CHUNK_ROWS-sized batches. Each batch:
       // 1. validate every cell via castValue → split into good rows + bad rows.
@@ -238,7 +278,14 @@ export class DataImportProcessor extends WorkerHost {
       await streamRows(
         fileBuffer,
         data.format,
-        async (headers, chunk) => {
+        async (headers, rows) => {
+        const done = Math.min(rows.length, Math.max(0, rowsDone - fileRow));
+        fileRow += done;
+        if (done === rows.length) return;
+        const chunk = done > 0 ? rows.slice(done) : rows;
+        stepBad = [];
+        await this.handOverWhenStopping(job, token);
+
         // Refresh cancellation flag.
         const fresh = await job.getState();
         if (fresh === 'failed') throw new Error('Job cancelled');
@@ -291,43 +338,54 @@ export class DataImportProcessor extends WorkerHost {
           let inserted = 0;
           let updated = 0;
           let failedInBatch = 0;
+          const client = await pool.connect();
           try {
-            const r = await this.insertBatch(pool, insertSql, data.columns.length, goodRows, insertState);
-            inserted = r.inserted;
-            updated = r.updated;
-          } catch (err: any) {
-            const sqlState: string | undefined = err?.code;
-            if (!isRowLocalError(sqlState)) throw err;
-            this.logger.warn(
-              `Batch insert failed with SQLSTATE ${sqlState} (${err.message}). ` +
-                `Retrying ${goodRows.length} rows individually to isolate the bad row(s).`,
-            );
-
-            for (let i = 0; i < goodRows.length; i++) {
-              const single = goodRows[i];
+            await inTransaction(client, async () => {
               try {
-                const r = await this.insertBatch(pool, insertSql, data.columns.length, [single], insertState);
-                inserted += r.inserted;
-                updated += r.updated;
-              } catch (rowErr: any) {
-                failedInBatch++;
-                recordBad({
-                  file: fileIdx + 1,
-                  row: goodRowNumbers[i],
-                  reason: `Database rejected the row (${rowErr?.code ?? '?'}): ${rowErr?.message ?? 'insert failed'}`,
-                  raw: single,
-                });
+                const r = await this.insertBatch(client, insertSql, data.columns.length, goodRows, insertState);
+                inserted = r.inserted;
+                updated = r.updated;
+              } catch (err: any) {
+                const sqlState: string | undefined = err?.code;
+                if (!isRowLocalError(sqlState)) throw err;
+                this.logger.warn(
+                  `Batch insert failed with SQLSTATE ${sqlState} (${err.message}). ` +
+                    `Retrying ${goodRows.length} rows individually to isolate the bad row(s).`,
+                );
+
+                for (let i = 0; i < goodRows.length; i++) {
+                  const single = goodRows[i];
+                  try {
+                    const r = await this.insertBatch(client, insertSql, data.columns.length, [single], insertState);
+                    inserted += r.inserted;
+                    updated += r.updated;
+                  } catch (rowErr: any) {
+                    // The connection or the plan is broken, not this row.
+                    if (!rowErr?.code || !isRowLocalError(rowErr.code)) throw rowErr;
+                    failedInBatch++;
+                    recordBad({
+                      file: fileIdx + 1,
+                      row: goodRowNumbers[i],
+                      reason: `Database rejected the row (${rowErr.code}): ${rowErr.message ?? 'insert failed'}`,
+                      raw: single,
+                    });
+                  }
+                }
               }
-            }
-          }
-          rowsInserted += inserted;
-          rowsUpdated += updated;
-          // In skip mode, whatever was sent but neither written nor rejected
-          // collided with an existing row. Only this batch's failures count.
-          if (data.conflictMode === 'skip') {
-            rowsSkippedConflict += Math.max(0, goodRows.length - inserted - failedInBatch);
+              rowsInserted += inserted;
+              rowsUpdated += updated;
+              // In skip mode, whatever was sent but neither written nor rejected
+              // collided with an existing row. Only this batch's failures count.
+              if (data.conflictMode === 'skip') {
+                rowsSkippedConflict += Math.max(0, goodRows.length - inserted - failedInBatch);
+              }
+              await checkpoint.before(await currentXid(client), position(fileIdx, fileRow), stepBad);
+            });
+          } finally {
+            client.release();
           }
         }
+        await checkpoint.after(position(fileIdx, fileRow), stepBad);
 
         await job.updateProgress({
           step: 'insert',
@@ -400,6 +458,9 @@ export class DataImportProcessor extends WorkerHost {
         warnings,
       };
 
+      // Before the files go: a run repeated from here on returns the result.
+      await checkpoint.finish(result);
+
       // Best-effort cleanup of every staged source file. Failures are
       // tolerated — staging objects expire via MinIO lifecycle anyway.
       for (const key of [data.sourceKey, ...(data.additionalSourceKeys ?? [])]) {
@@ -436,6 +497,8 @@ export class DataImportProcessor extends WorkerHost {
 
       return result;
     } catch (err: any) {
+      // The job goes on elsewhere: nothing failed, so nothing is removed or reported.
+      if (err instanceof DelayedError || err instanceof ImportTakenOverError) throw err;
       // A new table that the import could not fill is removed again — leaving
       // it behind made every retry fail with "Table already exists".
       let message: string = err?.message || 'Import failed';
@@ -456,6 +519,7 @@ export class DataImportProcessor extends WorkerHost {
           );
         }
       }
+      await checkpoint.clear().catch(() => undefined);
       await this.activity
         .append(data.projectId, {
           userId: data.userId,
@@ -476,6 +540,18 @@ export class DataImportProcessor extends WorkerHost {
   }
 
   /** ─────── helpers ─────── */
+
+  /**
+   * This process has been told to stop (a release): the job goes back to the queue between two
+   * batches and another worker continues at the checkpoint, instead of being cut off mid-way
+   * and picked up again minutes later.
+   */
+  private async handOverWhenStopping(job: Job<JobData, JobResult>, token?: string): Promise<void> {
+    if (!drainState.isDraining() || !token) return;
+    await job.moveToDelayed(Date.now() + HANDOVER_DELAY_MS, token);
+    this.logger.log(`Import job ${job.id} handed over: this worker is stopping`);
+    throw new DelayedError();
+  }
 
   private async fetchSource(key: string): Promise<Buffer> {
     const stream = await this.minio.getObject(STAGING_BUCKET, key);
@@ -582,8 +658,9 @@ export class DataImportProcessor extends WorkerHost {
     return `INSERT INTO ${target} (${cols}) VALUES :PLACEHOLDERS:${conflictClause}`;
   }
 
+  /** One INSERT inside the caller's transaction; a rejected one leaves the transaction usable. */
   private async insertBatch(
-    pool: Pool,
+    client: PoolClient,
     template: string,
     columnCount: number,
     rows: unknown[][],
@@ -602,27 +679,22 @@ export class DataImportProcessor extends WorkerHost {
     const sql = template.replace(':PLACEHOLDERS:', placeholders);
     const flatParams = rows.flat();
 
-    const client = await pool.connect();
-    try {
-      if (state.countUpdates) {
-        try {
-          // xmax is 0 on a freshly inserted row and set on one that ON
-          // CONFLICT DO UPDATE rewrote — the standard way to tell them apart.
-          const r = await client.query(`${sql} RETURNING (xmax = 0) AS inserted`, flatParams);
-          const inserted = r.rows.filter((row: { inserted: boolean }) => row.inserted === true).length;
-          return { inserted, updated: r.rows.length - inserted };
-        } catch (err: any) {
-          // 42703 undefined column / 0A000 not supported: this target has no
-          // xmax (e.g. a foreign table). Count everything as written.
-          if (err?.code !== '42703' && err?.code !== '0A000') throw err;
-          state.countUpdates = false;
-        }
+    if (state.countUpdates) {
+      try {
+        // xmax is 0 on a freshly inserted row and set on one that ON
+        // CONFLICT DO UPDATE rewrote — the standard way to tell them apart.
+        const r = await inSavepoint(client, () => client.query(`${sql} RETURNING (xmax = 0) AS inserted`, flatParams));
+        const inserted = r.rows.filter((row: { inserted: boolean }) => row.inserted === true).length;
+        return { inserted, updated: r.rows.length - inserted };
+      } catch (err: any) {
+        // 42703 undefined column / 0A000 not supported: this target has no
+        // xmax (e.g. a foreign table). Count everything as written.
+        if (err?.code !== '42703' && err?.code !== '0A000') throw err;
+        state.countUpdates = false;
       }
-      const r = await client.query(sql, flatParams);
-      return { inserted: r.rowCount ?? 0, updated: 0 };
-    } finally {
-      client.release();
     }
+    const r = await inSavepoint(client, () => client.query(sql, flatParams));
+    return { inserted: r.rowCount ?? 0, updated: 0 };
   }
 
   private async uploadErrorReport(
@@ -647,6 +719,38 @@ export class DataImportProcessor extends WorkerHost {
     });
     return key;
   }
+}
+
+/**
+ * Deferrable constraints are checked with each statement, as they were when every INSERT was its
+ * own transaction: a row they reject is found by the row-by-row pass and not at the COMMIT.
+ */
+async function inTransaction(client: PoolClient, work: () => Promise<void>): Promise<void> {
+  await client.query('BEGIN; SET CONSTRAINTS ALL IMMEDIATE');
+  try {
+    await work();
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  }
+}
+
+async function inSavepoint<T>(client: PoolClient, work: () => Promise<T>): Promise<T> {
+  await client.query('SAVEPOINT import_rows');
+  try {
+    const result = await work();
+    await client.query('RELEASE SAVEPOINT import_rows');
+    return result;
+  } catch (err) {
+    await client.query('ROLLBACK TO SAVEPOINT import_rows; RELEASE SAVEPOINT import_rows');
+    throw err;
+  }
+}
+
+async function currentXid(client: PoolClient): Promise<string> {
+  const r = await client.query<{ xid: string }>('SELECT txid_current()::text AS xid');
+  return r.rows[0].xid;
 }
 
 /**

@@ -168,6 +168,8 @@ export class PgBouncerService implements OnModuleInit {
     const gateTls = this.gateTlsSuffix();
     const projects: PoolerProject[] = await this.prisma.project.findMany({
       where: { status: 'ACTIVE' },
+      // Without an order Postgres may answer in another one, and the reconcile pass would rewrite and reload for nothing.
+      orderBy: { id: 'asc' },
       select: {
         ...(gateTls
           ? {
@@ -191,7 +193,7 @@ export class PgBouncerService implements OnModuleInit {
         dbReadonlyUser: true,
         dbReadonlyPassword: true,
         // Login roles and the platform-managed functions database role (Stage 17); group roles never log in.
-        extraRoles: { where: { kind: { in: ['login', 'function'] } }, select: { roleName: true, password: true, kind: true } },
+        extraRoles: { where: { kind: { in: ['login', 'function'] } }, orderBy: { id: 'asc' }, select: { roleName: true, password: true, kind: true } },
         maxDbConnections: true,
         team: {
           select: {

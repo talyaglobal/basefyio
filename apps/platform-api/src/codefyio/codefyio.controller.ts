@@ -53,7 +53,7 @@ export class CodefyioController {
       label: 'basefyio',
       category: 'database',
       summary:
-        'Open-source Supabase/Firebase-alternative BaaS — Postgres database, auth, storage and REST/SQL, per project.',
+        'A backend platform for apps: a PostgreSQL database, sign-in, file storage, functions and REST/SQL access for every project.',
       baseUrl,
       auth: { type: 'oauth2-token-exchange', scopes: ['read', 'write'] },
       capabilities: ['status', 'list', 'action', 'events'],

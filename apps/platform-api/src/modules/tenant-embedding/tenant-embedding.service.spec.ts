@@ -661,7 +661,7 @@ describe('TenantEmbeddingService re-embed', () => {
 });
 
 describe('TenantEmbeddingService search filter and input checks', () => {
-  const searchCall = () => poolQuery.mock.calls.find(([sql]) => String(sql).includes('ORDER BY es.embedding'));
+  const searchCall = () => clientQuery.mock.calls.find(([sql]) => String(sql).includes('ORDER BY es.embedding'));
 
   beforeEach(() => {
     poolQuery.mockImplementation(storeWith({ vectors: 0, dims: 2 }));
@@ -675,6 +675,33 @@ describe('TenantEmbeddingService search filter and input checks', () => {
     expect(sql).toContain('e.metadata @> $4::jsonb');
     expect(sql).not.toContain('jsonb_build_object');
     expect(params).toEqual(['[0,0]', 0.5, 'docs', JSON.stringify({ lang: 'en', tags: ['a'], meta: { v: 2 } }), 10]);
+  });
+
+  it('searches in one read-only transaction with the wider index scan', async () => {
+    await service().search('p1', { query: 'q', limit: 60 });
+    const statements = clientQuery.mock.calls.map(([sql]) => String(sql));
+    expect(statements[0]).toBe('BEGIN READ ONLY');
+    expect(statements[1]).toContain("set_config('hnsw.iterative_scan', 'strict_order', true)");
+    expect(clientQuery.mock.calls[1][1]).toEqual(['100']);
+    expect(statements[statements.length - 1]).toBe('COMMIT');
+  });
+
+  it.each([
+    ['a namespace over 128 characters', { content: 'a', namespace: 'n'.repeat(129) }],
+    ['a namespace that is no string', { content: 'a', namespace: 5 }],
+    ['metadata that is a list', { content: 'a', metadata: ['x'] }],
+    ['metadata that is text', { content: 'a', metadata: 'x' }],
+    ['a NUL character in the content', { content: 'a\0b' }],
+    ['a NUL character in the metadata', { content: 'a', metadata: { k: 'a\0b' } }],
+  ])('refuses to store %s before the text goes to the provider', async (_name, item) => {
+    await expect(service().store('p1', item as any)).rejects.toBeInstanceOf(BadRequestException);
+    expect(embeddingsCreate).not.toHaveBeenCalled();
+  });
+
+  it('refuses to search or delete in something that is no namespace', async () => {
+    await expect(service().search('p1', { query: 'q', namespace: ['a'] as any })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(service().deleteByNamespace('p1', undefined as any)).rejects.toBeInstanceOf(BadRequestException);
+    expect(embeddingsCreate).not.toHaveBeenCalled();
   });
 
   it('adds no metadata condition for an absent or empty filter', async () => {

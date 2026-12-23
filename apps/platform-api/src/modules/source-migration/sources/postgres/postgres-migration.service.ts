@@ -46,7 +46,7 @@ import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type Ta
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
 import { CHOOSE_DATABASE, databaseListAnswer, type DatabaseListAnswer } from '../../database-list';
-import { applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables } from '../../targets/relational-target';
+import { COPIED_BEFORE_INTERRUPTION, applyDeferredSchema, applySchemaDump, finalizeSchema, reconcileTables, rowsOfEarlierRun } from '../../targets/relational-target';
 import {
   credentialsFromInput,
   describeCredentials,
@@ -1069,6 +1069,14 @@ export class PostgresMigrationService {
         let lastReport = Date.now();
         try {
           await target.query('set statement_timeout = 0');
+          const earlier = await rowsOfEarlierRun(job, target, table.name);
+          if (earlier !== null) {
+            progress.database.rows += earlier;
+            progress.database.tables++;
+            progress.tables!.push({ ...this.reconciliation(table, null, earlier), note: COPIED_BEFORE_INTERRUPTION });
+            moved += table.bytes ?? 0;
+            continue;
+          }
           const res = await session.copyTable(table.name, target, {
             isCancelled,
             maxBytes: streamCap !== undefined ? Math.max(1, streamCap - streamed) : undefined,

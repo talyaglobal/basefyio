@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { TeamsService } from '../teams/teams.service';
 import { BillingService } from '../billing/billing.service';
 import { UsageService } from '../billing/usage.service';
+import { normaliseUrl } from '../../common/utils/http-url';
 import { isPublicId } from './public-id';
 
 export const ORGANIZATION_KINDS = Object.values(OrganizationKind).filter((k) => k !== 'PERSONAL') as OrganizationKind[];
@@ -151,6 +152,9 @@ export class OrganizationsService {
       if (current?.personalForUserId) throw new ConflictException('A personal organization keeps its kind');
       if (!ORGANIZATION_KINDS.includes(input.kind)) throw new BadRequestException('Unknown organization kind');
     }
+    // Both are shown as links to every member, so only web addresses are stored. Checked before the rename.
+    const websiteUrl = this.webAddress(input.websiteUrl, 'Website', 512);
+    const logoUrl = this.webAddress(input.logoUrl, 'Logo URL', 1024);
     if (input.name !== undefined) {
       // The teams service owns renaming (slug, uniqueness, audit).
       await this.teams.updateTeamName(id, userId, input.name);
@@ -160,11 +164,21 @@ export class OrganizationsService {
       data: {
         ...(input.kind !== undefined ? { kind: input.kind } : {}),
         ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.websiteUrl !== undefined ? { websiteUrl: input.websiteUrl } : {}),
-        ...(input.logoUrl !== undefined ? { logoUrl: input.logoUrl } : {}),
+        ...(websiteUrl !== undefined ? { websiteUrl } : {}),
+        ...(logoUrl !== undefined ? { logoUrl } : {}),
       },
     });
     return this.present(updated);
+  }
+
+  /** undefined leaves the field alone, an empty text clears it, `example.com` becomes `https://example.com`. */
+  private webAddress(value: string | null | undefined, field: string, maxLength: number): string | null | undefined {
+    if (value === undefined) return undefined;
+    if (value === null || !value.trim()) return null;
+    const url = normaliseUrl(value, undefined, maxLength);
+    if (!url) throw new BadRequestException(`${field} must be a web address starting with http:// or https://`);
+    // As typed: no slash is added to a bare host.
+    return value.trim().endsWith('/') ? url : url.replace(/\/$/, '');
   }
 
   async switchTo(publicIdOrTeamId: string, userId: string) {

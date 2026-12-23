@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { EntityType, FindSimilarOptions, SimilarityResult } from './types';
+import { VECTOR_SCAN_SQL, vectorScanCandidates } from './vector-scan';
 import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 /** Serialize a JS number[] to the `[x,y,...]` format PostgreSQL vector cast expects. */
@@ -98,7 +99,7 @@ export class VectorStoreService implements OnModuleInit {
     // Build the WHERE clause dynamically. We use numbered placeholders
     // compatible with Prisma's $queryRawUnsafe (positional $N syntax).
     // $1 = vector literal, remaining slots for optional filters.
-    const conditions: string[] = [`(es.embedding <=> $1::vector) < $2`];
+    const conditions: string[] = [];
     const params: unknown[] = [literal, threshold];
 
     if (entityTypes && entityTypes.length > 0) {
@@ -120,31 +121,39 @@ export class VectorStoreService implements OnModuleInit {
     const limitPlaceholder = `$${params.length}`;
 
     const sql = `
-      SELECT
-        er.entity_type,
-        er.entity_id,
-        er.project_id,
-        er.team_id,
-        er.metadata,
-        (es.embedding <=> $1::vector) AS distance
-      FROM embeddings_store es
-      JOIN embedding_records er ON er.id = es.id
-      WHERE ${conditions.join(' AND ')}
-      ORDER BY es.embedding <=> $1::vector
-      LIMIT ${limitPlaceholder}
+      SELECT * FROM (
+        SELECT
+          er.entity_type,
+          er.entity_id,
+          er.project_id,
+          er.team_id,
+          er.metadata,
+          (es.embedding <=> $1::vector) AS distance
+        FROM embeddings_store es
+        JOIN embedding_records er ON er.id = es.id
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY es.embedding <=> $1::vector
+        LIMIT ${limitPlaceholder}
+      ) nearest
+      WHERE distance < $2
+      ORDER BY distance
     `;
 
     try {
-      const rows = await this.prisma.$queryRawUnsafe<
-        Array<{
-          entity_type: string;
-          entity_id: string;
-          project_id: string | null;
-          team_id: string | null;
-          metadata: Record<string, unknown> | null;
-          distance: number;
-        }>
-      >(sql, ...params);
+      // One index holds every project's rows, so this project's may lie beyond the default scan (vector-scan.ts).
+      const [, rows] = await this.prisma.$transaction([
+        this.prisma.$queryRawUnsafe(VECTOR_SCAN_SQL, vectorScanCandidates(limit)),
+        this.prisma.$queryRawUnsafe<
+          Array<{
+            entity_type: string;
+            entity_id: string;
+            project_id: string | null;
+            team_id: string | null;
+            metadata: Record<string, unknown> | null;
+            distance: number;
+          }>
+        >(sql, ...params),
+      ]);
 
       return rows.map((r) => ({
         entityType: r.entity_type as EntityType,

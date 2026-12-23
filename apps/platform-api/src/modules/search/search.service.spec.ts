@@ -133,10 +133,19 @@ describe('VectorStoreService.findSimilar scope', () => {
   });
 
   it('filters by the given scope', async () => {
-    const prisma: any = { $queryRawUnsafe: jest.fn().mockResolvedValue([]) };
+    const row = { entity_type: 'project', entity_id: 'p1', project_id: 'p1', team_id: 't1', metadata: null, distance: 0.25 };
+    const prisma: any = {
+      $queryRawUnsafe: jest.fn().mockResolvedValueOnce([]).mockResolvedValue([row]),
+      $transaction: jest.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
+    };
     const store = new VectorStoreService(prisma);
-    await store.findSimilar([0.1], { teamId: 't1' });
-    const [sql, ...params] = prisma.$queryRawUnsafe.mock.calls[0];
+    await expect(store.findSimilar([0.1], { teamId: 't1' })).resolves.toEqual([
+      expect.objectContaining({ entityId: 'p1', teamId: 't1', score: 0.75 }),
+    ]);
+    // The scan settings first, then the search, both in one transaction.
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRawUnsafe.mock.calls[0][0]).toContain('hnsw.ef_search');
+    const [sql, ...params] = prisma.$queryRawUnsafe.mock.calls[1];
     expect(sql).toContain('er.team_id =');
     expect(params).toContain('t1');
   });

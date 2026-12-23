@@ -100,7 +100,7 @@ GET /api/realtime/v1/stream
 | `ticket` | query | A single-use stream ticket from `POST /api/realtime/v1/ticket` (60 s), instead of the token in the URL. Not together with an access token (`400`); a used, expired or foreign ticket is `401`. |
 | `filter` | query, repeatable (≤ 4) | Server-side row filter on data changes: `<column>=eq.<v>`, `neq.<v>` or `in.(a,b)`. All must match; the row checked is `new` (INSERT/UPDATE) or `old` (DELETE); a collection document matches on its field inside `data`. A row that does not carry the column (an event with `partial`, e.g. SQL `DELETE … RETURNING id`) does not match, so write with `RETURNING *` (the SDK builder's default) for filtered subscribers. Filtering happens on the server before the row-level-security check, so the service key receives only the matching rows too. A malformed filter is a `400`. |
 | `channels` | query | Comma list of `table:<name>`, `collection:<name>`, `broadcast:<name>`. Omit for every enabled entity. Anything else is a `400` naming the bad entry. A table/collection whose realtime is off (or that does not exist) is accepted and reported as `inactive` in `ready` plus a `warning` frame; `strict=true` makes it a `404`. |
-| `Last-Event-ID` | header (or `?last_event_id=`) | Resume: replays the data changes and broadcasts after that id (row-level security applied as for live delivery), kept for `REALTIME_REPLAY_WINDOW_SEC` (120 s) and at most `REALTIME_REPLAY_MAX_EVENTS` (500) per project. An id outside the window answers a `replay_gap` warning. Broadcast is fire-and-forget: nothing is kept beyond that window. The dashboard's Live events inspector uses its own stream, which does not resume. |
+| `Last-Event-ID` | header (or `?last_event_id=`) | Resume: replays the data changes and broadcasts after that id (row-level security applied as for live delivery), kept for `REALTIME_REPLAY_WINDOW_SEC` (120 s) and at most `REALTIME_REPLAY_MAX_EVENTS` (500) per project. An id outside the window answers a `replay_gap` warning. The JavaScript SDK does this on every reconnect from 2.14.1. Broadcast is fire-and-forget: nothing is kept beyond that window. The dashboard's Live events inspector uses its own stream, which does not resume. |
 | `presence` | query | A member key (`^[A-Za-z0-9_.:@-]{1,128}$`) or `auto` for the signed-in user's id. Requires explicit `channels`. |
 | `presence_meta` | query | JSON object (≤ 1 KB) shown to the other members. |
 
@@ -387,6 +387,8 @@ await room.send({ event: 'cursor', payload: { x: 1, y: 2 } });
 await room.track({ color: 'blue' });   // update presence metadata
 room.unsubscribe();
 
+// After a dropped connection the SDK (2.14.1 and later) resumes after the last event it received; a sender does not hear
+// its own messages again.
 // Warnings: the stream is open but something was announced (stream_gap, changes_skipped, replay_gap, channel_not_enabled).
 bf.realtime.subscribe({ table: 'orders', onWarning: (w) => w.code === 'stream_gap' && reload() }, (c) => refresh(c));
 room.onWarning((w) => console.warn(w.code, w.message));

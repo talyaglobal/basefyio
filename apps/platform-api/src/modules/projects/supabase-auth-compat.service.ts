@@ -828,7 +828,7 @@ export class SupabaseAuthCompatService {
       redirect_to: link.redirect_to,
       site_url: link.redirect_to,
       [urlVar[type]]: link.action_link,
-      default_html: this.defaultMailBody(type, project.name),
+      default_html: this.defaultMailBody(type),
       ...extra,
     };
     this.sdkAuth
@@ -836,13 +836,13 @@ export class SupabaseAuthCompatService {
       .catch((err: any) => this.logger.warn(`${type} mail to ${to} on ${project.id} failed: ${err?.message ?? err}`));
   }
 
-  /** The body used when the project has no template for the mail: the link, and the code for apps that ask for one. */
-  private defaultMailBody(type: GoTrueLinkType, projectName: string): string {
+  /** The body used when the project has no template for the mail: the link, and the code for apps that ask for one. Its placeholders are filled, and escaped, by `sendProjectEmail`. */
+  private defaultMailBody(type: GoTrueLinkType): string {
     const title: Record<GoTrueLinkType, [string, string]> = {
       signup: ['Confirm your email', 'Confirm your email address to finish signing up.'],
       magiclink: ['Sign in', 'Use the link below to sign in.'],
       recovery: ['Reset your password', 'Use the link below to choose a new password.'],
-      invite: ['You have been invited', `You have been invited to ${projectName}. Accept the invitation to set up your account.`],
+      invite: ['You have been invited', 'You have been invited to {{project_name}}. Accept the invitation to set up your account.'],
       email_change: ['Confirm your new email', 'Confirm that this is your new email address.'],
     };
     const [heading, lead] = title[type];

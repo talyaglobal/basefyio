@@ -1,5 +1,5 @@
 /**
- * Database management — Supabase-style Indexes / Triggers / Functions /
+ * Database management: Indexes / Triggers / Functions /
  * Extensions for a project database, plus the metadata the RPC endpoint
  * needs. DDL runs as the project's own DB user (owner of its objects);
  * extensions install via the platform admin connection because

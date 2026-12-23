@@ -143,8 +143,11 @@ class FakeStore {
     body: Readable,
     _size: number,
     contentType: string,
-    meta: Record<string, string> = {},
+    headers: Record<string, string> = {},
+    _knownEmpty = false,
+    userMetadata?: Record<string, unknown>,
   ) {
+    const meta = { ...headers, ...(userMetadata ? { 'x-amz-meta-user-metadata': JSON.stringify(userMetadata) } : {}) };
     const chunks: Buffer[] = [];
     for await (const c of body) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
     const buf = Buffer.concat(chunks);

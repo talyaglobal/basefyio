@@ -914,7 +914,39 @@ describe('uploads count toward the quota at once (#322)', () => {
   });
 });
 
+describe('copyObject', () => {
+  it("gives the copy's catalog row the metadata of the original, and the new owner", async () => {
+    const { svc } = build();
+    const recordUpload = jest.fn().mockResolvedValue('id');
+    const userMetadataOf = jest.fn().mockResolvedValueOnce({ firma: 'Şirket' }).mockResolvedValueOnce(null);
+    (svc as any).catalog = { recordUpload, userMetadataOf };
+    await svc.copyObject('p1', undefined, 'docs', 'a.txt', 'b.txt', 'docs', { 'x-amz-meta-owner': 'u2' });
+    expect(userMetadataOf).toHaveBeenCalledWith('p1', 'docs', 'a.txt');
+    expect(recordUpload.mock.calls[0][5]).toEqual({ 'x-amz-meta-owner': 'u2', 'x-amz-meta-user-metadata': '{"firma":"Şirket"}' });
+    await svc.copyObject('p1', undefined, 'docs', 'a.txt', 'c.txt');
+    expect(recordUpload.mock.calls[1][5]).toEqual({});
+  });
+});
+
 describe('uploadObjectStream', () => {
+  it('stores user metadata as an ASCII header, and hands the catalog all of it when the header cannot hold it', async () => {
+    const { svc, client } = build();
+    const recordUpload = jest.fn().mockResolvedValue('id');
+    (svc as any).catalog = { recordUpload };
+    const upload = (metadata: Record<string, unknown>) =>
+      svc.uploadObjectStream('p1', undefined, 'docs', 'a.txt', Readable.from(['abc']), 3, 'text/plain', { 'x-amz-meta-owner': 'u' }, false, metadata);
+
+    await upload({ firma: 'Şirket' });
+    expect(client.putObject.mock.calls[0][4]['x-amz-meta-user-metadata']).toBe('{"firma":"\\u015eirket"}');
+    expect(JSON.parse(recordUpload.mock.calls[0][5]['x-amz-meta-user-metadata'])).toEqual({ firma: 'Şirket' });
+
+    const long = { text: 'x'.repeat(5000) };
+    await upload(long);
+    expect(client.putObject.mock.calls[1][4]).not.toHaveProperty('x-amz-meta-user-metadata');
+    expect(client.putObject.mock.calls[1][4]).toMatchObject({ 'x-amz-meta-owner': 'u' });
+    expect(JSON.parse(recordUpload.mock.calls[1][5]['x-amz-meta-user-metadata'])).toEqual(long);
+  });
+
   it('stores a known-empty source as a real zero-byte object', async () => {
     const { svc, client } = build();
     client.statObject.mockResolvedValue({ size: 0, etag: 'e', lastModified: new Date(0), metaData: {} });

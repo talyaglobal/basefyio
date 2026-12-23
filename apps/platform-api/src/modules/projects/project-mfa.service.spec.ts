@@ -92,6 +92,18 @@ function fakePrisma() {
         rows.set(k, next);
         return next;
       }),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const k = `${where.projectId}:${where.keycloakUserId}`;
+        const cur = rows.get(k);
+        const same =
+          cur &&
+          cur.verifiedAt?.getTime() === where.verifiedAt?.getTime() &&
+          cur.lastUsedStep === where.lastUsedStep &&
+          JSON.stringify(cur.recoveryCodeHashes) === JSON.stringify(where.recoveryCodeHashes.equals);
+        if (!same) return { count: 0 };
+        rows.set(k, { ...cur, ...data });
+        return { count: 1 };
+      }),
       deleteMany: jest.fn(async ({ where }: any) => {
         let count = 0;
         for (const [k, r] of rows) {
@@ -208,6 +220,19 @@ describe('ProjectMfaService — enrollment', () => {
 });
 
 describe('ProjectMfaService — sign-in challenges', () => {
+  it('a code sent to two sign-ins at once opens one of them, and so does a recovery code', async () => {
+    const ctx = build();
+    const { secret, recoveryCodes } = await enrolled(ctx);
+    for (const input of [{ code: ctx.codeAt(secret) }, { recoveryCode: recoveryCodes[0] }]) {
+      const a = await ctx.svc.createChallenge('p1', 'realm', 'u1', TOKENS, 'verify');
+      const b = await ctx.svc.createChallenge('p1', 'realm', 'u1', TOKENS, 'verify');
+      const both = await Promise.allSettled([a, b].map((c) => ctx.svc.verifyChallenge('p1', c.challengeId, input)));
+      expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(code((both.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason)).toBe('invalid_code');
+    }
+    expect(ctx.db.row('p1', 'u1').recoveryCodeHashes).toHaveLength(7);
+  });
+
   it('parks the tokens encrypted in Redis under a fresh challenge id with the configured TTL', async () => {
     const ctx = build({ MFA_CHALLENGE_TTL_SECONDS: '120' });
     await enrolled(ctx);

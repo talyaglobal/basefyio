@@ -80,6 +80,8 @@ export interface Subscriber {
   filters?: RowFilter[];
   /** Closes the stream when the signed-in user's access token expires (#436). */
   expiryTimer?: ReturnType<typeof setTimeout>;
+  /** Since when more than STALL_BYTES wait for this subscriber without a break (see overloaded()). */
+  behindSince?: number;
   /** Opened on the public stream: the project's channel access rules apply (#437). */
   channelAccess?: boolean;
   /** The project's channel access rules as of the join, refreshed by the sweep; null = switch off (#605). */
@@ -118,6 +120,15 @@ const BINDING_CACHE_TTL_MS = 30_000;
 
 /** How often open streams are checked against deliberate deactivation (#314). */
 export const HELD_SWEEP_MS = 30_000;
+
+/**
+ * A subscriber that stops reading (a suspended phone, a frozen tab) keeps its connection open while Node queues every
+ * frame for it in memory. One that has had more than STALL_BYTES waiting for STALL_MS, or more than MAX_QUEUED_BYTES at
+ * once, is disconnected; its client reconnects with the last event id and gets what it missed from the replay buffer.
+ */
+export const STALL_BYTES = 1024 * 1024;
+export const STALL_MS = 20_000;
+export const MAX_QUEUED_BYTES = 32 * 1024 * 1024;
 
 /**
  * Env switch (#605): `on` sends presence frames (`join`, `leave`) of a channel only to listeners that
@@ -481,7 +492,7 @@ export class RealtimeDataService {
 
   heartbeat(clientId: string): void {
     const sub = this.subscribers.get(clientId);
-    if (!sub) return;
+    if (!sub || this.overloaded(sub)) return;
     try {
       this.write(sub.res, 'ping', { t: Date.now() });
     } catch {
@@ -591,7 +602,24 @@ export class RealtimeDataService {
     }
   }
 
+  /** Whether the subscriber has fallen too far behind; it is then disconnected and nothing more is written to it. */
+  private overloaded(sub: Subscriber): boolean {
+    const queued = sub.res.writableLength ?? 0;
+    if (queued <= STALL_BYTES) {
+      sub.behindSince = undefined;
+      return false;
+    }
+    sub.behindSince ??= Date.now();
+    if (queued <= MAX_QUEUED_BYTES && Date.now() - sub.behindSince < STALL_MS) return false;
+    this.logger.warn(`realtime stream of project ${sub.projectId} closed: ${queued} bytes waiting, the client is not reading`);
+    this.dropSubscriber(sub.id);
+    // Not end(): that would wait for the queue to drain, which is what does not happen.
+    sub.res.destroy();
+    return true;
+  }
+
   private writeDirect(sub: Subscriber, eventName: string, data: unknown): void {
+    if (this.overloaded(sub)) return;
     try {
       this.write(sub.res, eventName, data);
     } catch {
@@ -817,6 +845,7 @@ export class RealtimeDataService {
         sub.pending?.push({ eventName, data });
         continue;
       }
+      if (this.overloaded(sub)) continue;
       try {
         this.write(sub.res, eventName, data);
       } catch {
