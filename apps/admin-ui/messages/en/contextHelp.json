@@ -1,0 +1,150 @@
+{
+  "close": "Close help",
+  "quickStart": "Quick Start",
+  "tips": "Tips",
+  "fullDocs": "Read full documentation",
+  "pages": {
+    "overview": {
+      "title": "Project Overview",
+      "description": "A summary of your project — database stats, recent activity, and quick actions.",
+      "steps": {
+        "1": "Check your table count and total row count at a glance.",
+        "2": "Review the advisor cards for security and performance tips.",
+        "3": "Use the quick-action buttons to jump to common tasks."
+      },
+      "tips": {
+        "1": "Keep an eye on advisor warnings — they flag missing RLS policies and unused indexes."
+      }
+    },
+    "tables": {
+      "title": "Table Editor",
+      "description": "Create, browse, and modify your database tables and rows visually — no SQL needed.",
+      "steps": {
+        "1": "Select a table from the left panel (or create a new one).",
+        "2": "Click \"Edit table\" to see and modify columns in the right panel.",
+        "3": "Add, edit, or delete rows directly in the data grid.",
+        "4": "Use the search bar to filter rows instantly."
+      },
+      "tips": {
+        "1": "Right-click a column header to sort or hide columns.",
+        "2": "The column panel lets you add foreign keys to link tables."
+      }
+    },
+    "sql": {
+      "title": "SQL Editor",
+      "description": "Write and run SQL queries directly against your database. Results are displayed instantly.",
+      "steps": {
+        "1": "Write your SQL in the editor (autocomplete helps with table/column names).",
+        "2": "Press Ctrl+Enter (or the Run button) to execute.",
+        "3": "View results in the table below — click a column header to sort.",
+        "4": "Export results as CSV or JSON with the download button."
+      },
+      "tips": {
+        "1": "Use the saved queries feature to store frequently used queries.",
+        "2": "You can run multiple statements separated by semicolons."
+      }
+    },
+    "storage": {
+      "title": "Storage",
+      "description": "Upload, organize, and serve files through S3-compatible object storage (powered by MinIO).",
+      "steps": {
+        "1": "Create a bucket to organize your files (e.g. \"avatars\", \"documents\").",
+        "2": "Upload files by dragging them into the bucket view.",
+        "3": "Toggle a bucket to \"Public\" to allow direct URL access.",
+        "4": "Use presigned URLs for time-limited access to private files."
+      },
+      "tips": {
+        "1": "Max file size is 50 MB. For larger files, use direct S3 upload with presigned URLs.",
+        "2": "Public buckets serve files directly — great for images and static assets."
+      }
+    },
+    "auth": {
+      "title": "Authentication",
+      "description": "Manage your project's auth users, OAuth providers, and session settings (powered by Keycloak).",
+      "steps": {
+        "1": "View and search registered users in the user table.",
+        "2": "Enable OAuth providers (Google, GitHub, etc.) in the Providers tab.",
+        "3": "Configure redirect URLs for each provider.",
+        "4": "Use the SDK or REST API to handle login/signup in your app."
+      },
+      "tips": {
+        "1": "The anon key + JWT combo gives you row-level security based on the logged-in user.",
+        "2": "Test auth flows with the built-in callback URL helper."
+      }
+    },
+    "apiExplorer": {
+      "title": "REST API",
+      "description": "Interactive reference for your project's auto-generated REST endpoints. Copy and paste into your app.",
+      "steps": {
+        "1": "Select a table from the dropdown to see its CRUD endpoints.",
+        "2": "Each card shows the full URL, headers, and example body.",
+        "3": "Click \"Copy as curl\" to get a ready-to-run command.",
+        "4": "Check the Filter Reference at the bottom for query syntax."
+      },
+      "tips": {
+        "1": "Use the anon key for client-side reads, service key for server-side writes.",
+        "2": "Add ?select=col1,col2 to only return the columns you need."
+      }
+    },
+    "connect": {
+      "title": "Connection",
+      "description": "Connection strings, API keys, and SDK configuration for your project.",
+      "steps": {
+        "1": "Copy the connection string for your framework (Next.js, Vite, etc.).",
+        "2": "Use the REST URL + API key for HTTP-based data access.",
+        "3": "Use the direct PostgreSQL URI for ORM tools (Prisma, Drizzle, etc.)."
+      },
+      "tips": {
+        "1": "The pooler URI uses PgBouncer for better connection management in serverless environments.",
+        "2": "Never expose the service key in client-side code."
+      }
+    },
+    "backup": {
+      "title": "Backup & Export",
+      "description": "Create database backups, restore from snapshots, and export data.",
+      "steps": {
+        "1": "Click \"Create Backup\" to generate a pg_dump snapshot.",
+        "2": "Download backups as SQL files for safekeeping.",
+        "3": "Restore from a previous backup to roll back changes."
+      },
+      "tips": {
+        "1": "Schedule regular backups before major schema changes or data migrations."
+      }
+    },
+    "integrations": {
+      "title": "Integrations",
+      "description": "Connect your project to GitHub for migrations, and Vercel or Buildfyio for deployments.",
+      "steps": {
+        "1": "Link a GitHub repository to version-control your schema migrations.",
+        "2": "Connect Vercel to auto-deploy when you push to your branch.",
+        "3": "Connect Buildfyio (through the team connection or an API token) to see its deployments and sync environment variables.",
+        "4": "Check the status of each integration in the cards below."
+      }
+    },
+    "embeddings": {
+      "title": "AI / Embeddings",
+      "description": "Generate vector embeddings from your data for semantic search and AI features.",
+      "steps": {
+        "1": "Select a table and text column to embed.",
+        "2": "Choose an embedding model and target vector column.",
+        "3": "Run the embedding job — progress is shown in real time.",
+        "4": "Query vectors with the pgvector extension in SQL."
+      },
+      "tips": {
+        "1": "Use JSONB columns as source if your text spans multiple fields."
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "description": "Project configuration — rename, pause, change region, or delete your project.",
+      "steps": {
+        "1": "Update the project name or slug.",
+        "2": "Pause the project to stop billing when not in use.",
+        "3": "View resource usage and plan limits."
+      },
+      "tips": {
+        "1": "Deactivated projects keep all their data but stop serving API requests until they are activated again."
+      }
+    }
+  }
+}

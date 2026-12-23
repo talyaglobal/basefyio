@@ -1,0 +1,7 @@
+{
+  "chooser": "A page that asks which organization to open. {org} is never shown: “organization” or, on an older installation, “team”.",
+  "chooser.personal": "Small label: the organization a person got at sign-up.",
+  "role": "What a person may do in an organization. Small label.",
+  "kind": "What kind of organization it is. “label” is one or two words; “description” is a short line without a full stop.",
+  "personalNote": "Shown where the kind would be chosen: the kind of this organization is fixed."
+}

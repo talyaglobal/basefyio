@@ -1,0 +1,10 @@
+{
+  "unavailable": {
+    "title": "AI assistant unavailable",
+    "message": "The AI assistant is not available here.",
+    "upgradeOrOwnKey": "<link>Upgrade the plan</link> or add your own AI provider key in the project's AI settings.",
+    "proFeature": "AI assistant is a Pro feature",
+    "upgrade": "Upgrade plan",
+    "orOwnKey": "or add your own AI provider key in the project's AI settings."
+  }
+}

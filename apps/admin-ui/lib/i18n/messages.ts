@@ -1,35 +1,45 @@
 import type { AnyLocaleCode } from '@basefyio/i18n';
+import { overEnglish } from '@/lib/i18n/over-english';
+import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
 import common from '../../messages/en/common.json';
+import consoleGuide from '../../messages/en/consoleGuide.json';
+import contextHelp from '../../messages/en/contextHelp.json';
 import errors from '../../messages/en/errors.json';
+import feedbackComposer from '../../messages/en/feedbackComposer.json';
+import globalError from '../../messages/en/globalError.json';
+import organizations from '../../messages/en/organizations.json';
+import pageGuide from '../../messages/en/pageGuide.json';
+import projectShell from '../../messages/en/projectShell.json';
+import shell from '../../messages/en/shell.json';
 
 /**
  * The source catalogs. A new namespace is a file in messages/en plus an entry here. Server only: a
  * client component that imports a value from this file ships every catalog to the browser.
  */
-const ENGLISH = { auth, common, errors };
+const ENGLISH = {
+  assistant,
+  auth,
+  common,
+  consoleGuide,
+  contextHelp,
+  errors,
+  feedbackComposer,
+  globalError,
+  organizations,
+  pageGuide,
+  projectShell,
+  shell,
+};
 
 export type AppMessages = typeof ENGLISH;
 export type Namespace = keyof AppMessages;
-type Tree = { [key: string]: string | Tree };
-
-/** What the root layout gives to every page. Everything else belongs to a segment (components/segment-messages.tsx). */
-export const ROOT_NAMESPACES = ['common', 'errors'] as const satisfies readonly Namespace[];
 
 /**
- * A translation laid over English: a missing, empty or misshapen entry shows the English text, and a
- * key English does not have is dropped.
+ * What the root layout gives to every page. Everything else belongs to a segment
+ * (components/segment-messages.tsx) or comes with a component that opens later (components/on-demand.tsx).
  */
-export function overEnglish<T extends Tree>(english: T, translated: unknown): T {
-  const source = (translated && typeof translated === 'object' ? translated : {}) as Record<string, unknown>;
-  return Object.fromEntries(
-    Object.entries(english).map(([key, text]) => {
-      const own = Object.prototype.hasOwnProperty.call(source, key) ? source[key] : undefined;
-      if (typeof text !== 'string') return [key, overEnglish(text, own)];
-      return [key, typeof own === 'string' && own.trim() ? own : text];
-    }),
-  ) as T;
-}
+export const ROOT_NAMESPACES = ['common', 'errors'] as const satisfies readonly Namespace[];
 
 async function loadNamespace(locale: AnyLocaleCode, namespace: string): Promise<unknown> {
   try {

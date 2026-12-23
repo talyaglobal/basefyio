@@ -34,5 +34,77 @@
   },
   "sessions": {
     "othersNotEnded": "We could not sign out your other devices. Use Sign out of all devices."
+  },
+  "loading": "Loading",
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "current": "Theme: {name}",
+    "title": "Theme: {current} (click for {next})",
+    "label": "Theme: {current}. Switch to {next}"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or has moved.",
+    "code": "Error {code}",
+    "dashboard": "Go to dashboard",
+    "projects": "All projects",
+    "retry": "Try again",
+    "back": "Go back"
+  },
+  "crash": {
+    "updating": "Updating to the latest version…",
+    "message": "Something went wrong. Please try again.",
+    "retry": "Retry"
+  },
+  "confirm": {
+    "title": "Are you sure?",
+    "promptTitle": "Enter a value",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "typeToConfirm": "Type <strong>{text}</strong> to confirm.",
+    "typePlaceholder": "Type the name here"
+  },
+  "copy": {
+    "done": "{label} copied",
+    "failed": "Couldn’t copy",
+    "failedHint": "Select the text and press ⌘C.",
+    "code": "Code",
+    "copyCode": "Copy code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy {label}",
+    "copyValue": "Copy {label} {value}",
+    "clickToCopy": "{value} (click to copy)",
+    "failedClipboard": "Could not copy to the clipboard",
+    "reveal": "Reveal {label}",
+    "hide": "Hide {label}"
+  },
+  "ui": {
+    "close": "Close",
+    "breadcrumb": "Breadcrumb",
+    "loadingPage": "Loading…",
+    "remove": "Remove {label}",
+    "used": "{label} used",
+    "selectDate": "Select date",
+    "select": "Select...",
+    "search": "Search...",
+    "noResults": "No results found."
+  },
+  "saveBar": {
+    "label": "Unsaved changes",
+    "count": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+    "discard": "Discard",
+    "saving": "Saving",
+    "save": "Save changes"
+  },
+  "projectStatus": {
+    "ACTIVE": "Healthy",
+    "PAUSED": "Paused",
+    "PROVISIONING": "Provisioning",
+    "ERROR": "Error"
   }
 }

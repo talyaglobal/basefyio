@@ -1,0 +1,8 @@
+{
+  "updating": "Updating to the latest version…",
+  "title": "Something went wrong",
+  "description": "An unexpected error occurred. Please try again. If it keeps happening, contact support.",
+  "descriptionWithReference": "An unexpected error occurred. Please try again. If it keeps happening, contact support and quote reference {reference}.",
+  "retry": "Try again",
+  "home": "Go to the dashboard"
+}

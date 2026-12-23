@@ -1,0 +1,52 @@
+{
+  "chooser": {
+    "title": "{org, select, organization {Choose an organization} other {Choose a team}}",
+    "usage": "{org, select, organization {Usage is measured per organization. Pick the one whose usage you want to see. The organization menu in the top bar follows your choice.} other {Usage is measured per team. Pick the one whose usage you want to see. The team menu in the top bar follows your choice.}}",
+    "billing": "{org, select, organization {Plans, cards and invoices are kept per organization. Pick the one whose billing you want to open. The organization menu in the top bar follows your choice.} other {Plans, cards and invoices are kept per team. Pick the one whose billing you want to open. The team menu in the top bar follows your choice.}}",
+    "organization": "{org, select, organization {Members, roles and settings belong to one organization. Pick the one you want to open. The organization menu in the top bar follows your choice.} other {Members, roles and settings belong to one team. Pick the one you want to open. The team menu in the top bar follows your choice.}}",
+    "list": "{org, select, organization {Your organizations} other {Your teams}}",
+    "personal": "Personal",
+    "counts": "{projects, plural, one {# project} other {# projects}} · {members, plural, one {# member} other {# members}}",
+    "switchFailed": "{org, select, organization {Could not switch to this organization} other {Could not switch to this team}}"
+  },
+  "role": {
+    "OWNER": "Owner",
+    "ADMIN": "Admin",
+    "MEMBER": "Member"
+  },
+  "kind": {
+    "COMPANY": {
+      "label": "Company",
+      "description": "A business with a team and customers"
+    },
+    "STARTUP": {
+      "label": "Startup",
+      "description": "Early stage, moving fast"
+    },
+    "AGENCY": {
+      "label": "Agency",
+      "description": "Building for clients"
+    },
+    "EDUCATION": {
+      "label": "Education",
+      "description": "A school, a course, a research group"
+    },
+    "NONPROFIT": {
+      "label": "Non-profit",
+      "description": "A cause rather than a product"
+    },
+    "OPEN_SOURCE": {
+      "label": "Open source",
+      "description": "A public project and its contributors"
+    },
+    "OTHER": {
+      "label": "Other",
+      "description": "None of the above"
+    },
+    "PERSONAL": {
+      "label": "Personal",
+      "description": "Your own organization, made when you signed up"
+    }
+  },
+  "personalNote": "Personal — your own organization, made when you signed up. Create another organization for a company or a team."
+}
