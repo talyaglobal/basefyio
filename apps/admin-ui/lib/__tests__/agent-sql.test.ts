@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isReadStatement, READ_THAT_WRITES_CONFIRMATION, runPanelSql, sqlRunConfirmation } from '../agent-sql';
+import { createTranslator } from 'next-intl';
+import assistant from '../../messages/en/assistant.json';
+import { isReadStatement, readThatWritesConfirmation, runPanelSql, sqlRunConfirmation as confirmationOf } from '../agent-sql';
+
+const t = createTranslator({ locale: 'en', messages: { assistant }, namespace: 'assistant.confirmRun' });
+const sqlRunConfirmation = (sql: string) => confirmationOf(sql, t);
 
 describe('AI panel Run confirmation (#161 stage 5)', () => {
   it('runs one read at once', () => {
@@ -42,6 +47,7 @@ describe('AI panel Run button path (#161 stage 5)', () => {
     const calls: Array<{ sql: string; readOnly: boolean }> = [];
     const asked: string[] = [];
     return {
+      t,
       calls,
       asked,
       execute: async (sql: string, readOnly: boolean) => {
@@ -66,7 +72,7 @@ describe('AI panel Run button path (#161 stage 5)', () => {
   it('asks before a "read" that changes the database, and runs it only after a yes', async () => {
     const r = runner({ refuseReadOnly: true });
     await runPanelSql('SELECT wipe_orders()', r);
-    expect(r.asked).toEqual([READ_THAT_WRITES_CONFIRMATION.title]);
+    expect(r.asked).toEqual([readThatWritesConfirmation(t).title]);
     expect(r.calls).toEqual([
       { sql: 'SELECT wipe_orders()', readOnly: true },
       { sql: 'SELECT wipe_orders()', readOnly: false },
@@ -90,6 +96,7 @@ describe('AI panel Run button path (#161 stage 5)', () => {
 
   it('passes other errors through unchanged', async () => {
     const r = {
+      t,
       execute: async () => {
         throw new Error('relation "nope" does not exist');
       },

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { aiErrorText, availabilityAfterError, isPlanRefusal } from '../ai-availability';
+import { createTranslator } from 'next-intl';
+import assistant from '../../messages/en/assistant.json';
+import errors from '../../messages/en/errors.json';
+import { aiErrorText as textOf, availabilityAfterError as after, isPlanRefusal, type AiAvailability } from '../ai-availability';
+
+const t = createTranslator({ locale: 'en', messages: { assistant }, namespace: 'assistant.error' });
+const tErrors = createTranslator({ locale: 'en', messages: { errors }, namespace: 'errors' });
+const aiErrorText = (err: unknown) => textOf(err, t, tErrors);
+const availabilityAfterError = (current: AiAvailability | null, err: unknown) => after(current, err, t, tErrors);
 
 describe('AI panel restriction (#301, #352)', () => {
   const plan = { status: 403, code: 'AI_PLAN_REQUIRED', message: 'The basefyio AI assistant is available on the Pro plan and above.' };

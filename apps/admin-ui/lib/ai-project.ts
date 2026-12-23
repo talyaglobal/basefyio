@@ -1,3 +1,5 @@
+import type { Translator } from '@/lib/i18n/translator';
+
 /** The project an assistant answer was written for. */
 export interface AnswerProject {
   id: string;
@@ -20,9 +22,13 @@ export function savedProject(value: unknown): AnswerProject | undefined {
  * Why the SQL of an answer must not run now, or null. SQL written for one project never runs on
  * another one that happens to be open.
  */
-export function otherProjectNotice(project: AnswerProject | undefined, openProjectId: string | undefined): string | null {
+export function otherProjectNotice(
+  project: AnswerProject | undefined,
+  openProjectId: string | undefined,
+  t: Translator<'assistant.project'>,
+): string | null {
   if (!project || project.id === openProjectId) return null;
-  return `This was written for ${project.name ? `"${project.name}"` : 'another project'}. Open that project to run it.`;
+  return project.name ? t('writtenFor', { name: project.name }) : t('writtenForOther');
 }
 
 /**
