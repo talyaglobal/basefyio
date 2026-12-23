@@ -1,0 +1,17 @@
+{
+  "name.rename": "Tooltip of the project name. Verb.",
+  "previewBranch.of": "{parent} is a project.",
+  "actions.syncHint": "The source is the database the project was imported from.",
+  "cards": "Titles of small cards. “Anon” is the name of an API key: not translated.",
+  "cards.justNow": "Stands after the author of a commit, where “5m ago” stands otherwise.",
+  "copy": "Tooltip of a copy button, and the message after it worked.",
+  "status.description": "{status} is never shown. {name} is the project.",
+  "status.current": "Small word beside the status the project has now.",
+  "status.options": "The three choices: a status, a status, and an action.",
+  "status.continueToDelete": "Button. Another dialog follows.",
+  "moveToTeam.moved": "{name} is a project, {team} a team.",
+  "resources.titleOnPlan": "{plan} is the name of a plan, e.g. Pro: not translated.",
+  "resources.shared": "One word in front of a sentence that explains it: the server is shared with other projects.",
+  "resources.ofLimit": "Two sizes, e.g. “1.2 GB of 8 GB”.",
+  "resources.measured": "A sentence of its own, after another one."
+}

@@ -54,7 +54,7 @@ test('the untouched fixture passes', () => {
 
 test('removing a literal anchor that a step targets fails', () => {
   const dir = fixture();
-  edit(dir, 'app/dashboard/page.tsx', ' data-tour="overview-new-project"', '');
+  edit(dir, 'app/dashboard/(home)/page.tsx', ' data-tour="overview-new-project"', '');
   const r = run(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(r.status, 1);
@@ -72,7 +72,7 @@ test('removing a tourAnchor field that a step targets fails', () => {
 
 test('an anchor that survives only inside a comment fails', () => {
   const dir = fixture();
-  edit(dir, 'app/dashboard/page.tsx', ' data-tour="overview-new-project"', ' {/* data-tour="overview-new-project" */}');
+  edit(dir, 'app/dashboard/(home)/page.tsx', ' data-tour="overview-new-project"', ' {/* data-tour="overview-new-project" */}');
   const r = run(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(r.status, 1);
@@ -89,7 +89,7 @@ test('strings that contain /* (accept="image/*") do not hide the anchors after t
 
 test('data-tour written inside another attribute\'s template string does not count as an anchor', () => {
   const dir = fixture();
-  edit(dir, 'app/dashboard/page.tsx', ' data-tour="overview-new-project"', ' data-x={`data-tour="overview-new-project"`}');
+  edit(dir, 'app/dashboard/(home)/page.tsx', ' data-tour="overview-new-project"', ' data-x={`data-tour="overview-new-project"`}');
   const r = run(dir);
   fs.rmSync(dir, { recursive: true, force: true });
   assert.equal(r.status, 1);

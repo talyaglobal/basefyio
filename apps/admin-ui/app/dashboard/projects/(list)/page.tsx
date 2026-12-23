@@ -12,11 +12,17 @@ import React, {
 } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
+  PROJECT_SORT_VALUES,
   buildProjectListQuery,
   parseProjectListQuery,
   validateProjectListSelection,
+  type ProjectSortValue,
 } from '@/lib/project-list-query';
-import { cn, projectStatusLabel } from '@/lib/utils';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
+import { knownProjectStatus, projectStatusText } from '@/lib/project-status';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { promptDialog } from '@/components/ui/confirm-dialog';
 import {
@@ -91,7 +97,7 @@ import type { Team } from '@/lib/types';
 import { parseJwt, getAccessToken } from '@/lib/auth';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, uiLocale } from '@/lib/format';
 import { PageHeader } from '@/components/ui/page-header';
 import { readPreference, savePreference } from '@/lib/preferences';
 
@@ -133,15 +139,12 @@ function customCollision(args: Parameters<typeof pointerWithin>[0]) {
   return rectIntersection(args);
 }
 
-const SORT_OPTIONS = [
-  { value: 'newest',    label: 'Newest' },
-  { value: 'oldest',    label: 'Oldest' },
-  { value: 'name-asc',  label: 'Name (A-Z)' },
-  { value: 'name-desc', label: 'Name (Z-A)' },
-  { value: 'size-desc', label: 'DB Size Largest' },
-  { value: 'size-asc',  label: 'DB Size Smallest' },
-] as const;
-type SortValue = typeof SORT_OPTIONS[number]['value'];
+/** Their words are the messages of `projects.toolbar.sortBy`. */
+const SORT_OPTIONS = PROJECT_SORT_VALUES;
+type SortValue = ProjectSortValue;
+
+/** Typed to confirm the deletion of several projects: the same word in every language, never translated. */
+const CONFIRM_WORD = 'DELETE';
 
 
 // ── Session state key ─────────────────────────────────────────────────────────
@@ -156,13 +159,15 @@ function projectSizeSortKey(bytes?: number | null): number {
   return bytes;
 }
 
-/** The sizes arrive after the list; until then the row says so instead of "N/A". */
-function sizeLabel(project: Pick<ProjectListItem, 'projectSizeBytes'>) {
-  return project.projectSizeBytes === undefined ? '…' : formatSize(project.projectSizeBytes);
+/** The size on a card or a row. The sizes arrive after the list; until then it says so instead of "N/A". */
+function sizeText(project: Pick<ProjectListItem, 'projectSizeBytes'>, t: Translator<'projects.card'>) {
+  if (project.projectSizeBytes === undefined) return '…';
+  return formatSize(project.projectSizeBytes) ?? t('sizeUnknown');
 }
 
-function formatSize(bytes?: number | null) {
-  if (!bytes || bytes < 0) return 'N/A';
+/** Null when the size is not known. */
+function formatSize(bytes?: number | null): string | null {
+  if (!bytes || bytes < 0) return null;
   const units = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
   let value = bytes;
   let unitIndex = 0;
@@ -171,12 +176,19 @@ function formatSize(bytes?: number | null) {
     unitIndex += 1;
   }
   const digits = value >= 10 || unitIndex === 0 ? 0 : 1;
-  return `${value.toFixed(digits)} ${units[unitIndex]}`;
+  const number = value.toLocaleString(uiLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+  return `${number} ${units[unitIndex]}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function ProjectsPage() {
+  const t = useTranslations('projects');
+  const tReasons = useTranslations('trash.reasons');
+  const tErrors = useTranslations('errors');
+  // Read by loadAll: as a dependency it would load the list again after a change of language.
+  const errorTexts = useRef(tErrors);
+  errorTexts.current = tErrors;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -348,7 +360,7 @@ export default function ProjectsPage() {
       setTags(data.tags);
       setIsOwner(data.isOwner);
     } catch (err: any) {
-      if (seq === loadSeqRef.current) toast.error(err.message);
+      if (seq === loadSeqRef.current) toast.error(errorText(err, errorTexts.current));
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
     }
@@ -498,7 +510,7 @@ export default function ProjectsPage() {
 
   // ── Folder CRUD ───────────────────────────────────────────────────────────────
   async function saveFolder() {
-    if (!folderName.trim()) { toast.error('Enter a folder name.'); return; }
+    if (!folderName.trim()) { toast.error(t('toast.folderNameMissing')); return; }
     if (!activeTeamId) return;
     if (folderSaving.current) return;
     folderSaving.current = true;
@@ -507,16 +519,16 @@ export default function ProjectsPage() {
       if (folderModal.editing) {
         const updated = await api.folders.update(folderModal.editing.id, { name: folderName, color: folderColor });
         setFolders((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
-        toast.success('Folder updated');
+        toast.success(t('toast.folderUpdated'));
       } else {
         const created = await api.folders.create(activeTeamId, folderName.trim(), folderColor);
         setFolders((prev) => [...prev, created]);
-        toast.success('Folder created');
+        toast.success(t('toast.folderCreated'));
       }
       setFolderModal({ open: false });
       setFolderName('');
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       folderSaving.current = false;
       setFolderSavingUi(false);
@@ -543,30 +555,30 @@ export default function ProjectsPage() {
       await api.folders.delete(id);
       setFolders((prev) => prev.filter((f) => f.id !== id));
       if (selectedFolder === id) setSelectedFolder('all');
-      toast.success('Folder deleted');
+      toast.success(t('toast.folderDeleted'));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
   // ── Tag CRUD ──────────────────────────────────────────────────────────────────
   async function saveTag() {
-    if (!tagName.trim()) { toast.error('Enter a tag name.'); return; }
+    if (!tagName.trim()) { toast.error(t('toast.tagNameMissing')); return; }
     try {
       if (tagModal.editing) {
         const updated = await api.tags.update(tagModal.editing.id, { name: tagName, color: tagColor });
         setTags((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-        toast.success('Tag updated');
+        toast.success(t('toast.tagUpdated'));
       } else {
         if (!activeTeamId) return;
         const created = await api.tags.create(activeTeamId, tagName.trim(), tagColor);
         setTags((prev) => [...prev, created]);
-        toast.success('Tag created');
+        toast.success(t('toast.tagCreated'));
       }
       setTagModal({ open: false });
       setTagName('');
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
@@ -575,25 +587,25 @@ export default function ProjectsPage() {
       await api.tags.delete(id);
       setTags((prev) => prev.filter((t) => t.id !== id));
       setSelectedTags((prev) => prev.filter((t) => t !== id));
-      toast.success('Tag deleted');
+      toast.success(t('toast.tagDeleted'));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
   async function quickCreateFolder(): Promise<ProjectFolder | null> {
     if (!activeTeamId) return null;
-    const name = await promptDialog({ title: 'New folder', placeholder: 'Folder name', confirmText: 'Create' });
+    const name = await promptDialog({ title: t('folderDialog.quickTitle'), placeholder: t('folderDialog.name'), confirmText: t('create') });
     if (!name || !name.trim()) return null;
     if (folderSaving.current) return null;
     folderSaving.current = true;
     try {
       const created = await api.folders.create(activeTeamId, name.trim(), COLORS[0]);
       setFolders((prev) => [...prev, created]);
-      toast.success('Folder created');
+      toast.success(t('toast.folderCreated'));
       return created;
     } catch (err: any) {
-      toast.error(err.message || 'Failed to create folder');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.folderCreateFailed') }));
       return null;
     } finally {
       folderSaving.current = false;
@@ -602,15 +614,15 @@ export default function ProjectsPage() {
 
   async function quickCreateTag(): Promise<ProjectTag | null> {
     if (!activeTeamId) return null;
-    const name = await promptDialog({ title: 'New tag', placeholder: 'Tag name', confirmText: 'Create' });
+    const name = await promptDialog({ title: t('tagDialog.quickTitle'), placeholder: t('tagDialog.name'), confirmText: t('create') });
     if (!name || !name.trim()) return null;
     try {
       const created = await api.tags.create(activeTeamId, name.trim(), COLORS[1]);
       setTags((prev) => [...prev, created]);
-      toast.success('Tag created');
+      toast.success(t('toast.tagCreated'));
       return created;
     } catch (err: any) {
-      toast.error(err.message || 'Failed to create tag');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.tagCreateFailed') }));
       return null;
     }
   }
@@ -622,7 +634,7 @@ export default function ProjectsPage() {
       setProjects((prev) => prev.map((p) => (p.id === updated!.id ? { ...p, ...(updated as ProjectListItem) } : p)));
       return true;
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
       return false;
     }
   }
@@ -638,7 +650,7 @@ export default function ProjectsPage() {
       const updated = await api.projects.update(projectId, { tags: newTagIds });
       setProjects((prev) => prev.map((p) => (p.id === updated!.id ? { ...p, ...(updated as ProjectListItem) } : p)));
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     }
   }
 
@@ -658,10 +670,10 @@ export default function ProjectsPage() {
         description: editDesc.trim() || undefined,
       });
       setProjects((prev) => prev.map((p) => (p.id === editModal.project!.id ? { ...p, ...(updated as ProjectListItem), name: editName.trim() } : p)));
-      toast.success('Project updated');
+      toast.success(t('toast.projectUpdated'));
       setEditModal({ open: false, project: null });
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(errorText(err, tErrors));
     } finally {
       setEditSaving(false);
     }
@@ -683,10 +695,10 @@ export default function ProjectsPage() {
       await api.projects.moveToTeam(moveTeamModal.project.id, moveTeamModal.targetTeam.id);
       setProjects((prev) => prev.filter((p) => p.id !== moveTeamModal.project.id));
       setSelectedProjects((prev) => { const n = new Set(prev); n.delete(moveTeamModal.project.id); return n; });
-      toast.success(`"${moveTeamModal.project.name}" moved to "${moveTeamModal.targetTeam.name}"`);
+      toast.success(t('toast.movedToTeam', { name: moveTeamModal.project.name, team: moveTeamModal.targetTeam.name }));
       setMoveTeamModal(null);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to move project');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.moveToTeamFailed') }));
     } finally {
       setMovingTeam(false);
     }
@@ -713,10 +725,10 @@ export default function ProjectsPage() {
     try {
       await api.projects.restore(id);
       setDeletedProjects((prev) => prev.filter((p) => p.id !== id));
-      toast.success('Project restored');
+      toast.success(t('toast.restored'));
       loadAll();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to restore project');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.restoreFailed') }));
     } finally {
       setRestoringId(null);
     }
@@ -728,10 +740,10 @@ export default function ProjectsPage() {
     try {
       await api.projects.permanentDelete(permDeleteConfirm.id);
       setDeletedProjects((prev) => prev.filter((p) => p.id !== permDeleteConfirm.id));
-      toast.success('Project permanently deleted');
+      toast.success(t('toast.permanentlyDeleted'));
       setPermDeleteConfirm(null);
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete project');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.permanentDeleteFailed') }));
     } finally {
       setPermDeleting(false);
     }
@@ -760,12 +772,12 @@ export default function ProjectsPage() {
     setDeactivating(true);
     try {
       await api.projects.sleep(deactivateConfirm.id);
-      toast.success('Project deactivated. Its API answers 423 until a team member activates it.');
+      toast.success(t('toast.deactivated'));
       setDeactivateConfirm(null);
       loadAll();
       loadDeactivatedProjects();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to deactivate project');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.deactivateFailed') }));
     } finally {
       setDeactivating(false);
     }
@@ -778,10 +790,10 @@ export default function ProjectsPage() {
     try {
       const res = await api.projects.reactivate(id);
       setDeactivatedProjects((prev) => prev.filter((p) => p.id !== id));
-      toast.success(res?.message || 'Project activated');
+      toast.success(res?.message || t('toast.activated'));
       loadAll();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to reactivate project');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.activateFailed') }));
     } finally {
       setReactivatingId(null);
     }
@@ -797,7 +809,7 @@ export default function ProjectsPage() {
     const ids = Array.from(selectedProjects);
     // A refused move has shown its own reason; only the ones that moved are counted.
     const moved = (await Promise.all(ids.map((id) => moveToFolder(id, folderId)))).filter(Boolean).length;
-    if (moved > 0) toast.success(`${moved} project${moved > 1 ? 's' : ''} moved`);
+    if (moved > 0) toast.success(t('toast.movedToFolder', { count: moved }));
   }
 
   async function bulkToggleTag(tagId: string) {
@@ -821,13 +833,13 @@ export default function ProjectsPage() {
     if (moved.size > 0) {
       setProjects((prev) => prev.filter((p) => !moved.has(p.id)));
       setSelectedProjects((prev) => new Set([...prev].filter((id) => !moved.has(id))));
-      toast.success(`${moved.size} project${moved.size > 1 ? 's' : ''} moved to trash`);
+      toast.success(t('toast.trashed', { count: moved.size }));
       if (isOwner && activeTeamId) loadDeletedProjects();
     }
     if (refused) {
       const left = projectIds.length - moved.size;
-      const why = (refused.reason as Error)?.message || 'Failed to move to trash';
-      throw new Error(projectIds.length > 1 ? `${left} project${left > 1 ? 's' : ''} could not be moved to trash: ${why}` : why);
+      const why = errorText(refused.reason, tErrors, { fallback: t('toast.trashFailed') });
+      throw new Error(projectIds.length > 1 ? t('toast.trashPartlyFailed', { count: left, reason: why }) : why);
     }
   }
 
@@ -842,23 +854,23 @@ export default function ProjectsPage() {
       const idSet = new Set(ids);
       if (ok > 0) {
         setProjects((prev) => prev.filter((p) => !idSet.has(p.id)));
-        toast.success(`${ok} project${ok > 1 ? 's' : ''} deactivated`);
+        toast.success(t('toast.bulkDeactivated', { count: ok }));
       }
-      if (failed > 0) toast.error(`${failed} project${failed > 1 ? 's' : ''} could not be deactivated`);
+      if (failed > 0) toast.error(t('toast.bulkDeactivatePartlyFailed', { count: failed }));
       setSelectedProjects(new Set());
       setBulkDeactivateConfirm(false);
       loadAll();
       loadDeactivatedProjects();
     } catch (err: any) {
-      toast.error(err.message ?? 'Failed to deactivate');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.bulkDeactivateFailed') }));
     } finally {
       setBulkDeactivating(false);
     }
   }
 
   async function confirmBulkDelete() {
-    if (bulkDeleteConfirmText.trim().toUpperCase() !== 'DELETE') {
-      toast.error('Type "DELETE" to confirm');
+    if (bulkDeleteConfirmText.trim().toUpperCase() !== CONFIRM_WORD) {
+      toast.error(t('bulkDelete.typeWordFirst', { word: CONFIRM_WORD }));
       return;
     }
 
@@ -868,7 +880,7 @@ export default function ProjectsPage() {
       const selectedReason = DELETE_REASONS.find((x) => x.code === bulkDeleteReasonCode);
       await moveProjectsToTrash(ids, {
         reasonCode: selectedReason ? selectedReason.code : undefined,
-        reasonLabel: selectedReason ? selectedReason.label : undefined,
+        reasonLabel: selectedReason ? selectedReason.sent : undefined,
         details: bulkDeleteDetails.trim() || undefined,
       });
       setBulkDeleteConfirm(false);
@@ -876,7 +888,7 @@ export default function ProjectsPage() {
       setBulkDeleteDetails('');
       setBulkDeleteConfirmText('');
     } catch (err: any) {
-      toast.error(err.message ?? 'Failed to move to trash');
+      toast.error(errorText(err, tErrors, { fallback: t('toast.trashFailed') }));
     } finally {
       setBulkDeleting(false);
     }
@@ -943,7 +955,7 @@ export default function ProjectsPage() {
           ? Array.from(selectedProjects)
           : [projectId];
       void moveProjectsToTrash(ids).catch((err: any) => {
-        toast.error(err?.message ?? 'Failed to move to trash');
+        toast.error(errorText(err, tErrors, { fallback: t('toast.trashFailed') }));
       });
       return;
     }
@@ -1038,6 +1050,7 @@ export default function ProjectsPage() {
     setSidebarCtx({ type, item, x: e.clientX, y: e.clientY });
   }
 
+  const knownStatusFilter = knownProjectStatus(statusFilter);
   const hasActiveFilter = !!(statusFilter || thisMonthOnly || selectedTags.length > 0);
 
   const projectDragActive = activeProject !== null;
@@ -1061,23 +1074,23 @@ export default function ProjectsPage() {
           <button
             onClick={() => router.push('/dashboard')}
             className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mr-1"
-            aria-label="Dashboard"
+            aria-label={t('toolbar.dashboard')}
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Dashboard</span>
+            <span className="hidden sm:inline">{t('toolbar.dashboard')}</span>
           </button>
 
           {/* Folders, tags, Trash and Deactivated: the sidebar is hidden below lg, so this opens it as a panel */}
           <button
             type="button"
             onClick={() => setMobileNavOpen((v) => !v)}
-            aria-label="Folders, tags and Trash"
+            aria-label={t('toolbar.sidebar')}
             aria-expanded={mobileNavOpen}
             data-tour="projects-folders-toggle"
             className="flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-sm hover:bg-accent transition-colors lg:hidden"
           >
             <FolderOpen className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Folders</span>
+            <span className="hidden sm:inline">{t('toolbar.folders')}</span>
           </button>
 
           {/* Search */}
@@ -1087,15 +1100,15 @@ export default function ProjectsPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Escape' && searchQuery) { e.stopPropagation(); setSearchQuery(''); } }}
-              placeholder="Search projects…"
-              aria-label="Search projects"
+              placeholder={t('toolbar.searchPlaceholder')}
+              aria-label={t('toolbar.search')}
               className="w-full rounded-lg border bg-background pl-9 pr-8 py-1.5 text-sm outline-none focus:ring-1 focus:ring-primary/50"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
+                aria-label={t('toolbar.clearSearch')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
               >
                 <X className="h-3.5 w-3.5" />
@@ -1107,8 +1120,8 @@ export default function ProjectsPage() {
           <button
             type="button"
             onClick={() => setCreatedByMe((v) => !v)}
-            title="Show only projects I created"
-            aria-label="Created by me"
+            title={t('toolbar.createdByMeHint')}
+            aria-label={t('toolbar.createdByMe')}
             aria-pressed={createdByMe}
             className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
               createdByMe
@@ -1117,20 +1130,20 @@ export default function ProjectsPage() {
             }`}
           >
             <UserCheck className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Created by me</span>
+            <span className="hidden sm:inline">{t('toolbar.createdByMe')}</span>
           </button>
 
           {/* Sort dropdown */}
           <div ref={sortRef} className="relative">
             <button
               onClick={() => setSortOpen((o) => !o)}
-              aria-label={`Sort projects: ${SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? 'Sort'}`}
+              aria-label={t('toolbar.sort', { order: t(`toolbar.sortBy.${sortBy}`) })}
               aria-haspopup="menu"
               aria-expanded={sortOpen}
               className="flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-sm hover:bg-accent transition-colors"
             >
               <SortAsc className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="hidden sm:inline">{SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? 'Sort'}</span>
+              <span className="hidden sm:inline">{t(`toolbar.sortBy.${sortBy}`)}</span>
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
             </button>
             {sortOpen && (
@@ -1138,12 +1151,12 @@ export default function ProjectsPage() {
                 <div className="p-1">
                   {SORT_OPTIONS.map((opt) => (
                     <button
-                      key={opt.value}
-                      onClick={() => { setSortBy(opt.value); setSortOpen(false); }}
-                      className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors ${sortBy === opt.value ? 'text-primary font-medium' : ''}`}
+                      key={opt}
+                      onClick={() => { setSortBy(opt); setSortOpen(false); }}
+                      className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors ${sortBy === opt ? 'text-primary font-medium' : ''}`}
                     >
-                      {sortBy === opt.value && <Check className="h-3.5 w-3.5" />}
-                      <span className={sortBy === opt.value ? '' : 'ml-5'}>{opt.label}</span>
+                      {sortBy === opt && <Check className="h-3.5 w-3.5" />}
+                      <span className={sortBy === opt ? '' : 'ml-5'}>{t(`toolbar.sortBy.${opt}`)}</span>
                     </button>
                   ))}
                 </div>
@@ -1151,7 +1164,7 @@ export default function ProjectsPage() {
             )}
           </div>
 
-          <Button variant="outline" size="icon" className="h-8 w-8" onClick={loadAll} aria-label="Refresh projects">
+          <Button variant="outline" size="icon" className="h-8 w-8" onClick={loadAll} aria-label={t('toolbar.refresh')}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <div className="inline-flex items-center rounded-lg border bg-background p-0.5" data-tour="projects-view-toggle">
@@ -1159,8 +1172,8 @@ export default function ProjectsPage() {
               type="button"
               onClick={() => setViewMode('grid')}
               className={`rounded-md p-1.5 transition-colors ${viewMode === 'grid' ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-              title="Grid view"
-              aria-label="Grid view"
+              title={t('toolbar.gridView')}
+              aria-label={t('toolbar.gridView')}
             >
               <LayoutGrid className="h-4 w-4" />
             </button>
@@ -1168,21 +1181,21 @@ export default function ProjectsPage() {
               type="button"
               onClick={() => setViewMode('list')}
               className={`rounded-md p-1.5 transition-colors ${viewMode === 'list' ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-              title="List view"
-              aria-label="List view"
+              title={t('toolbar.listView')}
+              aria-label={t('toolbar.listView')}
             >
               <List className="h-4 w-4" />
             </button>
           </div>
-          <Hint text="Turn an Excel or CSV file into database tables for a project">
+          <Hint text={t('toolbar.sheetToAppHint')}>
             <Button asChild size="sm" variant="outline">
-              <Link href="/dashboard/blueprints" aria-label="Sheet to App" data-tour="projects-sheet-to-app">
-                <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">Sheet to App</span>
+              <Link href="/dashboard/blueprints" aria-label={t('toolbar.sheetToApp')} data-tour="projects-sheet-to-app">
+                <FileSpreadsheet className="mr-1 h-3.5 w-3.5" /> <span className="hidden sm:inline">{t('toolbar.sheetToApp')}</span>
               </Link>
             </Button>
           </Hint>
           <Button onClick={() => setDialogOpen(true)} size="sm" data-tour="projects-new">
-            <Plus className="mr-1 h-3.5 w-3.5" /> New Project
+            <Plus className="mr-1 h-3.5 w-3.5" /> {t('toolbar.newProject')}
           </Button>
         </div>
 
@@ -1193,11 +1206,11 @@ export default function ProjectsPage() {
               type="checkbox"
               checked={selectedProjects.size === filtered.length && filtered.length > 0}
               onChange={toggleSelectAll}
-              aria-label="Select all projects"
+              aria-label={t('selection.selectAll')}
               className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
             />
             <span className="text-sm font-medium">
-              {selectedProjects.size} of {filtered.length} selected
+              {t('selection.count', { selected: selectedProjects.size, total: filtered.length })}
             </span>
 
             {/* Move to folder */}
@@ -1223,7 +1236,7 @@ export default function ProjectsPage() {
                 onClick={() => setBulkDeactivateConfirm(true)}
               >
                 <PowerOff className="mr-1 h-3.5 w-3.5" />
-                Deactivate {selectedProjects.size} Project{selectedProjects.size > 1 ? 's' : ''}
+                {t('selection.deactivate', { count: selectedProjects.size })}
               </Button>
               <Button
                 variant="destructive"
@@ -1236,10 +1249,10 @@ export default function ProjectsPage() {
                 }}
               >
                 <Trash2 className="mr-1 h-3.5 w-3.5" />
-                Delete {selectedProjects.size} Project{selectedProjects.size > 1 ? 's' : ''}
+                {t('selection.delete', { count: selectedProjects.size })}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setSelectedProjects(new Set())}>
-                <X className="mr-1 h-3.5 w-3.5" /> Clear
+                <X className="mr-1 h-3.5 w-3.5" /> {t('selection.clear')}
               </Button>
             </div>
           </div>
@@ -1250,14 +1263,16 @@ export default function ProjectsPage() {
           <div className="flex flex-wrap items-center gap-2 px-4 py-2 border-b shrink-0">
             {statusFilter && (
               <span className="inline-flex items-center gap-1.5 rounded-xs border bg-selected px-3 py-0.5 text-xs font-medium text-primary">
-                Status: {statusFilter.charAt(0) + statusFilter.slice(1).toLowerCase()}
-                <button type="button" aria-label="Remove status filter" onClick={() => setStatusFilter(null)}><X className="h-3 w-3" /></button>
+                {knownStatusFilter
+                  ? t(`filters.status.${knownStatusFilter}`)
+                  : t('filters.status.unknown', { status: statusFilter.charAt(0) + statusFilter.slice(1).toLowerCase() })}
+                <button type="button" aria-label={t('filters.removeStatus')} onClick={() => setStatusFilter(null)}><X className="h-3 w-3" /></button>
               </span>
             )}
             {thisMonthOnly && (
               <span className="inline-flex items-center gap-1.5 rounded-xs border bg-selected px-3 py-0.5 text-xs font-medium text-primary">
-                Created This Month
-                <button type="button" aria-label="Remove created this month filter" onClick={() => setThisMonthOnly(false)}><X className="h-3 w-3" /></button>
+                {t('filters.thisMonth')}
+                <button type="button" aria-label={t('filters.removeThisMonth')} onClick={() => setThisMonthOnly(false)}><X className="h-3 w-3" /></button>
               </span>
             )}
             {selectedTags.map((tid) => {
@@ -1265,7 +1280,7 @@ export default function ProjectsPage() {
               return tag ? (
                 <span key={tid} className="inline-flex items-center gap-1.5 rounded-xs border px-3 py-0.5 text-xs font-medium" style={{ color: tag.color, borderColor: tag.color + '44' }}>
                   {tag.name}
-                  <button type="button" aria-label={`Remove tag filter ${tag.name}`} onClick={() => setSelectedTags((prev) => prev.filter((t) => t !== tid))}><X className="h-3 w-3" /></button>
+                  <button type="button" aria-label={t('filters.removeTag', { name: tag.name })} onClick={() => setSelectedTags((prev) => prev.filter((t) => t !== tid))}><X className="h-3 w-3" /></button>
                 </span>
               ) : null;
             })}
@@ -1273,7 +1288,7 @@ export default function ProjectsPage() {
               onClick={() => { setStatusFilter(null); setThisMonthOnly(false); setSelectedTags([]); setSelectedFolder('all'); }}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors underline-offset-2 hover:underline"
             >
-              Clear all
+              {t('filters.clearAll')}
             </button>
           </div>
         )}
@@ -1288,11 +1303,11 @@ export default function ProjectsPage() {
           )}>
             {/* Folders header */}
             <div className="flex items-center justify-between px-4 pt-4 pb-1 shrink-0">
-              <span className="text-xs font-semibold text-muted-foreground">Folders</span>
+              <span className="text-xs font-semibold text-muted-foreground">{t('sidebar.folders')}</span>
               <button
                 onClick={() => { setFolderModal({ open: true }); setFolderName(''); setFolderColor(COLORS[0]); }}
                 className="rounded p-0.5 hover:bg-accent transition-colors"
-                title="New folder"
+                title={t('sidebar.newFolder')}
               >
                 <FolderPlus className="h-3.5 w-3.5 text-muted-foreground" />
               </button>
@@ -1328,11 +1343,11 @@ export default function ProjectsPage() {
 
               {/* Tags header */}
               <div className="flex items-center justify-between px-1 pt-5 pb-1">
-                <span className="text-xs font-semibold text-muted-foreground">Tags</span>
+                <span className="text-xs font-semibold text-muted-foreground">{t('sidebar.tags')}</span>
                 <button
                   onClick={() => { setTagModal({ open: true }); setTagName(''); setTagColor(COLORS[1]); }}
                   className="rounded p-0.5 hover:bg-accent transition-colors"
-                  title="New tag"
+                  title={t('sidebar.newTag')}
                 >
                   <Plus className="h-3.5 w-3.5 text-muted-foreground" />
                 </button>
@@ -1361,7 +1376,7 @@ export default function ProjectsPage() {
                 ))}
               </SortableContext>
               {tags.length === 0 && (
-                <p className="px-2 text-xs text-muted-foreground mt-1">No tags yet</p>
+                <p className="px-2 text-xs text-muted-foreground mt-1">{t('sidebar.noTags')}</p>
               )}
 
               {/* Trash — visible to everyone; restore / delete are gated server-side */}
@@ -1394,14 +1409,14 @@ export default function ProjectsPage() {
           {/* ── Main content ──────────────────────────────────────────────────── */}
           {/* projects-main marks the page as ready for its tour: only once the list has loaded. */}
           <div className="flex-1 overflow-y-auto" data-tour={firstLoad ? undefined : 'projects-main'}>
-            <PageHeader className="px-6 pt-6" title="Projects" />
+            <PageHeader className="px-6 pt-6" title={t('title')} />
             {showTrash ? (
               /* ── Trash view ────────────────────────────────────────────────────── */
               <div className="p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <button
                     type="button"
-                    aria-label="Back to projects"
+                    aria-label={t('trash.back')}
                     onClick={() => setShowTrash(false)}
                     className="rounded-lg p-1.5 hover:bg-accent transition-colors"
                   >
@@ -1409,22 +1424,18 @@ export default function ProjectsPage() {
                   </button>
                   <Trash2 className="h-5 w-5 text-destructive" />
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-semibold">Deleted Projects</h2>
+                    <h2 className="text-lg font-semibold">{t('trash.title')}</h2>
                     <span
                       className="group relative inline-flex shrink-0 cursor-help items-center"
                       tabIndex={0}
-                      aria-label="Trash retention policy"
+                      aria-label={t('trash.policyLabel')}
                     >
                       <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       <span
                         role="tooltip"
                         className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(22rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
                       >
-                        Projects stay in trash for <span className="font-medium">24 hours</span> from
-                        deletion. After that they are <span className="font-medium">permanently removed</span>{' '}
-                        (database, auth realm, and record). Purge runs every hour and also when you open
-                        this view. Use <span className="font-medium">Restore</span> or{' '}
-                        <span className="font-medium">Delete forever</span> anytime before then.
+                        {t.rich('trash.policy', { strong: (words) => <span className="font-medium">{words}</span> })}
                       </span>
                     </span>
                     <span className="text-sm text-muted-foreground">({deletedProjects.length})</span>
@@ -1440,8 +1451,8 @@ export default function ProjectsPage() {
                 ) : deletedProjects.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                     <Trash2 className="h-12 w-12 mb-3 opacity-30" />
-                    <p className="text-sm font-medium">Trash is empty</p>
-                    <p className="text-xs mt-1">Deleted projects will appear here</p>
+                    <p className="text-sm font-medium">{t('trash.none')}</p>
+                    <p className="text-xs mt-1">{t('trash.noneHint')}</p>
                   </div>
                 ) : (
                   <div className="basefyio-grid-row-hover grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
@@ -1472,19 +1483,16 @@ export default function ProjectsPage() {
                         <p className="text-xs text-muted-foreground mb-3">
                           {(() => {
                             const raw = project.deletedAt ?? project.updatedAt;
-                            if (!raw) return 'Deleted';
+                            if (!raw) return t('trash.deleted');
                             const d = new Date(raw);
                             const deletedMs = d.getTime();
-                            const dateTime = formatDateTime(d);
+                            const date = formatDateTime(d);
                             const expiresAt = deletedMs + 24 * 60 * 60 * 1000;
                             const remaining = expiresAt - Date.now();
-                            if (remaining <= 0) {
-                              return `Deleted ${dateTime} · Retention ended — auto-removal within 1 hour (or refresh)`;
-                            }
+                            if (remaining <= 0) return t('trash.retentionEnded', { date });
                             const hours = Math.floor(remaining / 3600000);
-                            const mins = Math.floor((remaining % 3600000) / 60000);
-                            const rem = hours > 0 ? `${hours}h ${mins}m left` : `${mins}m left`;
-                            return `Deleted ${dateTime} · ${rem} until purge`;
+                            const minutes = Math.floor((remaining % 3600000) / 60000);
+                            return hours > 0 ? t('trash.hoursLeft', { date, hours, minutes }) : t('trash.minutesLeft', { date, minutes });
                           })()}
                         </p>
                         <button
@@ -1492,7 +1500,7 @@ export default function ProjectsPage() {
                           onClick={() => setActivityProject({ id: project.id, name: displayName })}
                           className="mb-2 text-xs font-medium text-link hover:underline"
                         >
-                          View activity
+                          {t('trash.viewActivity')}
                         </button>
                         {canManage ? (
                           <div className="flex items-center gap-2">
@@ -1502,19 +1510,19 @@ export default function ProjectsPage() {
                               className="flex items-center gap-1.5 rounded-lg bg-selected text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
                             >
                               <RotateCcw className={`h-3 w-3 ${restoringId === project.id ? 'animate-spin' : ''}`} />
-                              {restoringId === project.id ? 'Restoring...' : 'Restore'}
+                              {restoringId === project.id ? t('trash.restoring') : t('trash.restore')}
                             </button>
                             <button
                               onClick={() => setPermDeleteConfirm(project)}
                               className="flex items-center gap-1.5 rounded-lg bg-destructive/10 text-destructive px-3 py-1.5 text-xs font-medium hover:bg-destructive/20 transition-colors"
                             >
                               <Trash2 className="h-3 w-3" />
-                              Delete Forever
+                              {t('trash.deleteForever')}
                             </button>
                           </div>
                         ) : (
                           <p className="text-xs text-muted-foreground">
-                            Only the team owner, an admin, or the project creator can restore or delete this.
+                            {t('trash.notAllowed')}
                           </p>
                         )}
                       </div>
@@ -1529,7 +1537,7 @@ export default function ProjectsPage() {
                 <div className="flex items-center gap-3 mb-6">
                   <button
                     type="button"
-                    aria-label="Back to projects"
+                    aria-label={t('trash.back')}
                     onClick={() => setShowDeactivated(false)}
                     className="rounded-lg p-1.5 hover:bg-accent transition-colors"
                   >
@@ -1537,21 +1545,18 @@ export default function ProjectsPage() {
                   </button>
                   <PowerOff className="h-5 w-5 text-muted-foreground" />
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-semibold">Deactivated Projects</h2>
+                    <h2 className="text-lg font-semibold">{t('deactivated.title')}</h2>
                     <span
                       className="group relative inline-flex shrink-0 cursor-help items-center"
                       tabIndex={0}
-                      aria-label="Deactivation policy"
+                      aria-label={t('deactivated.policyLabel')}
                     >
                       <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
                       <span
                         role="tooltip"
                         className="pointer-events-none absolute left-1/2 top-full z-50 mt-2 hidden w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 rounded-md border bg-popover px-3 py-2 text-left text-xs leading-snug text-popover-foreground group-hover:block group-focus-visible:block"
                       >
-                        Deactivated projects stop answering requests and close sign-in, with{' '}
-                        <span className="font-medium">all their data kept</span>. They are{' '}
-                        <span className="font-medium">never deleted</span>: activate one here, from its
-                        status badge, or simply send it a request with its API key.
+                        {t.rich('deactivated.policy', { strong: (words) => <span className="font-medium">{words}</span> })}
                       </span>
                     </span>
                     <span className="text-sm text-muted-foreground">({deactivatedProjects.length})</span>
@@ -1567,8 +1572,8 @@ export default function ProjectsPage() {
                 ) : deactivatedProjects.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                     <PowerOff className="h-12 w-12 mb-3 opacity-30" />
-                    <p className="text-sm font-medium">No deactivated projects</p>
-                    <p className="text-xs mt-1">Deactivate a project to pause it without deleting anything</p>
+                    <p className="text-sm font-medium">{t('deactivated.none')}</p>
+                    <p className="text-xs mt-1">{t('deactivated.noneHint')}</p>
                   </div>
                 ) : (
                   <div className="basefyio-grid-row-hover grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
@@ -1590,7 +1595,7 @@ export default function ProjectsPage() {
                               <h3 className="text-sm font-medium truncate">{project.name}</h3>
                               <span className={`status-badge ${STATUS_COLORS.DEACTIVATED}`}>
                                 <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT.DEACTIVATED}`} />
-                                Deactivated
+                                {t('deactivated.badge')}
                               </span>
                             </div>
                             {project.teamName && (
@@ -1607,9 +1612,9 @@ export default function ProjectsPage() {
                         <p className="text-xs text-muted-foreground mb-3">
                           {(() => {
                             const raw = project.deactivatedAt ?? project.updatedAt;
-                            if (!raw) return 'Deactivated · data kept, activate any time';
+                            if (!raw) return t('deactivated.sinceUnknown');
                             const d = new Date(raw);
-                            return `Deactivated ${formatDateTime(d)} · data kept, activate any time`;
+                            return t('deactivated.since', { date: formatDateTime(d) });
                           })()}
                         </p>
                         <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -1619,7 +1624,7 @@ export default function ProjectsPage() {
                             className="flex items-center gap-1.5 rounded-lg bg-selected text-primary px-3 py-1.5 text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
                           >
                             <Power className={`h-3 w-3 ${reactivatingId === project.id ? '' : ''}`} />
-                            {reactivatingId === project.id ? 'Activating…' : 'Activate'}
+                            {reactivatingId === project.id ? t('deactivated.activating') : t('deactivated.activate')}
                           </button>
                           {canManage && (
                             <button
@@ -1627,10 +1632,10 @@ export default function ProjectsPage() {
                               className="flex items-center gap-1.5 rounded-lg bg-destructive/10 text-destructive px-3 py-1.5 text-xs font-medium hover:bg-destructive/20 transition-colors"
                             >
                               <Trash2 className="h-3 w-3" />
-                              Delete
+                              {t('deactivated.delete')}
                             </button>
                           )}
-                          <span className="ml-auto text-xs text-muted-foreground">Open for details</span>
+                          <span className="ml-auto text-xs text-muted-foreground">{t('deactivated.openHint')}</span>
                         </div>
                       </div>
                       );
@@ -1647,13 +1652,13 @@ export default function ProjectsPage() {
                   type="checkbox"
                   checked={selectedProjects.size === filtered.length && filtered.length > 0}
                   onChange={toggleSelectAll}
-                  aria-label="Select all projects"
+                  aria-label={t('selection.selectAll')}
                   className="h-4 w-4 rounded border-border accent-primary cursor-pointer"
                 />
                 <span className="text-xs text-muted-foreground">
                   {selectedProjects.size > 0
-                    ? `${selectedProjects.size} of ${filtered.length} selected`
-                    : `${filtered.length} project${filtered.length !== 1 ? 's' : ''}`}
+                    ? t('selection.count', { selected: selectedProjects.size, total: filtered.length })
+                    : t('list.count', { count: filtered.length })}
                 </span>
               </div>
             )}
@@ -1717,7 +1722,7 @@ export default function ProjectsPage() {
               {!firstLoad && filtered.length > shownCount && (
                 <div className="mt-4 flex justify-center">
                   <Button variant="outline" size="sm" onClick={() => setShownCount((n) => n + 60)}>
-                    Show {Math.min(60, filtered.length - shownCount)} more ({filtered.length - shownCount} left)
+                    {t('list.showMore', { count: Math.min(60, filtered.length - shownCount), left: filtered.length - shownCount })}
                   </Button>
                 </div>
               )}
@@ -1732,25 +1737,28 @@ export default function ProjectsPage() {
       {permDeleteConfirm && (
         <Modal
           onClose={() => setPermDeleteConfirm(null)}
-          title="Permanently Delete Project"
+          title={t('permanentDelete.title')}
         >
           <p className="text-sm text-muted-foreground mb-1">
-            This will permanently destroy the project <strong className="text-foreground">&quot;{permDeleteConfirm.name.replace(/_(\d+_)?deleted$/, '')}&quot;</strong>, including its database, users, and all data.
+            {t.rich('permanentDelete.text', {
+              name: permDeleteConfirm.name.replace(/_(\d+_)?deleted$/, ''),
+              strong: (words) => <strong className="text-foreground">{words}</strong>,
+            })}
           </p>
-          <p className="text-xs text-destructive font-medium mb-4">This action cannot be undone.</p>
+          <p className="text-xs text-destructive font-medium mb-4">{t('permanentDelete.warning')}</p>
           <div className="flex justify-end gap-2">
             <button
               onClick={() => setPermDeleteConfirm(null)}
               className="rounded-lg border px-4 py-2 text-sm hover:bg-accent transition-colors"
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               onClick={handlePermanentDelete}
               disabled={permDeleting}
               className="rounded-lg bg-destructive text-destructive-foreground px-4 py-2 text-sm font-medium hover:bg-destructive/90 transition-colors disabled:opacity-50"
             >
-              {permDeleting ? 'Deleting...' : 'Delete Forever'}
+              {permDeleting ? t('permanentDelete.deleting') : t('permanentDelete.confirm')}
             </button>
           </div>
         </Modal>
@@ -1835,19 +1843,19 @@ export default function ProjectsPage() {
 
       {/* Folder modal */}
       {folderModal.open && (
-        <Modal title={folderModal.editing ? 'Edit Folder' : 'New Folder'} size="md" onClose={() => setFolderModal({ open: false })}>
+        <Modal title={folderModal.editing ? t('folderDialog.edit') : t('folderDialog.new')} size="md" onClose={() => setFolderModal({ open: false })}>
           <input
             autoFocus value={folderName}
             onChange={(e) => setFolderName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && saveFolder()}
-            placeholder="Folder name"
+            placeholder={t('folderDialog.name')}
             className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 mb-3"
           />
           <ColorPicker value={folderColor} onChange={setFolderColor} />
           <div className="flex gap-2 mt-4">
-            <Button variant="outline" className="flex-1" onClick={() => setFolderModal({ open: false })}>Cancel</Button>
+            <Button variant="outline" className="flex-1" onClick={() => setFolderModal({ open: false })}>{t('cancel')}</Button>
             <Button className="flex-1" onClick={saveFolder} disabled={folderSavingUi}>
-              {folderModal.editing ? 'Save' : 'Create'}
+              {folderModal.editing ? t('save') : t('create')}
             </Button>
           </div>
         </Modal>
@@ -1855,19 +1863,19 @@ export default function ProjectsPage() {
 
       {/* Tag modal (create / edit) */}
       {tagModal.open && (
-        <Modal title={tagModal.editing ? 'Edit Tag' : 'New Tag'} size="md" onClose={() => setTagModal({ open: false })}>
+        <Modal title={tagModal.editing ? t('tagDialog.edit') : t('tagDialog.new')} size="md" onClose={() => setTagModal({ open: false })}>
           <input
             autoFocus value={tagName}
             onChange={(e) => setTagName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && saveTag()}
-            placeholder="Tag name"
+            placeholder={t('tagDialog.name')}
             className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 mb-3"
           />
           <ColorPicker value={tagColor} onChange={setTagColor} />
           <div className="flex gap-2 mt-4">
-            <Button variant="outline" className="flex-1" onClick={() => setTagModal({ open: false })}>Cancel</Button>
+            <Button variant="outline" className="flex-1" onClick={() => setTagModal({ open: false })}>{t('cancel')}</Button>
             <Button className="flex-1" onClick={saveTag}>
-              {tagModal.editing ? 'Save' : 'Create'}
+              {tagModal.editing ? t('save') : t('create')}
             </Button>
           </div>
         </Modal>
@@ -1882,25 +1890,25 @@ export default function ProjectsPage() {
 
       {/* ── Edit project modal ─────────────────────────────────────────────── */}
       {editModal.open && editModal.project && (
-        <Modal title="Edit Project" onClose={() => setEditModal({ open: false, project: null })}>
+        <Modal title={t('editDialog.title')} onClose={() => setEditModal({ open: false, project: null })}>
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Name</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('editDialog.name')}</label>
               <input
                 autoFocus
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && saveEditProject()}
-                placeholder="Project name"
+                placeholder={t('editDialog.namePlaceholder')}
                 className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50"
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Description</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">{t('editDialog.description')}</label>
               <textarea
                 value={editDesc}
                 onChange={(e) => setEditDesc(e.target.value)}
-                placeholder="Project description (optional)"
+                placeholder={t('editDialog.descriptionPlaceholder')}
                 rows={3}
                 className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50 resize-none"
               />
@@ -1908,14 +1916,14 @@ export default function ProjectsPage() {
           </div>
           <div className="flex gap-2 mt-4">
             <Button variant="outline" className="flex-1" onClick={() => setEditModal({ open: false, project: null })}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               className="flex-1"
               onClick={saveEditProject}
               disabled={editSaving || !editName.trim()}
             >
-              {editSaving ? 'Saving…' : 'Save'}
+              {editSaving ? t('saving') : t('save')}
             </Button>
           </div>
         </Modal>
@@ -1923,15 +1931,13 @@ export default function ProjectsPage() {
 
       {/* ── Folder / tag delete confirm ───────────────────────────────────── */}
       {sidebarDelete && (
-        <Modal title={sidebarDelete.kind === 'folder' ? 'Delete folder' : 'Delete tag'} onClose={() => setSidebarDelete(null)}>
+        <Modal title={t(`groupDelete.${sidebarDelete.kind}.title`)} onClose={() => setSidebarDelete(null)}>
           <p className="text-sm font-semibold mb-1">&quot;{sidebarDelete.name}&quot;</p>
           <p className="text-sm text-muted-foreground mb-4">
-            {sidebarDelete.count > 0
-              ? `${sidebarDelete.count} project${sidebarDelete.count === 1 ? ' is' : 's are'} ${sidebarDelete.kind === 'folder' ? 'in this folder' : 'tagged with this tag'}. The projects are kept; only the ${sidebarDelete.kind} is removed.`
-              : `This ${sidebarDelete.kind} has no projects.`}
+            {t(`groupDelete.${sidebarDelete.kind}.text`, { count: sidebarDelete.count })}
           </p>
           <div className="flex gap-2">
-            <Button variant="outline" className="flex-1" onClick={() => setSidebarDelete(null)}>Cancel</Button>
+            <Button variant="outline" className="flex-1" onClick={() => setSidebarDelete(null)}>{t('cancel')}</Button>
             <Button
               variant="destructive"
               className="flex-1"
@@ -1941,7 +1947,7 @@ export default function ProjectsPage() {
                 void (d.kind === 'folder' ? deleteFolder(d.id) : deleteTag(d.id));
               }}
             >
-              Delete {sidebarDelete.kind}
+              {t(`groupDelete.${sidebarDelete.kind}.confirm`)}
             </Button>
           </div>
         </Modal>
@@ -1958,27 +1964,24 @@ export default function ProjectsPage() {
 
       {/* ── Deactivate confirm modal ──────────────────────────────────────── */}
       {deactivateConfirm && (
-        <Modal title="Deactivate Project" onClose={() => setDeactivateConfirm(null)}>
-          <p className="text-sm text-muted-foreground mb-1">Deactivate:</p>
+        <Modal title={t('deactivateDialog.title')} onClose={() => setDeactivateConfirm(null)}>
+          <p className="text-sm text-muted-foreground mb-1">{t('deactivateDialog.lead')}</p>
           <p className="text-sm font-semibold mb-3">&quot;{deactivateConfirm.name}&quot;</p>
           <div className="rounded-lg bg-muted border border-border px-3 py-2 mb-4">
             <p className="text-xs text-muted-foreground">
-              The project stops answering requests (REST, sign-in, storage and realtime answer 423) and
-              open realtime connections close, but{' '}
-              <strong>nothing is deleted — ever</strong>. Activate it anytime from this list or its
-              status badge; requests do not activate it.
+              {t.rich('deactivateDialog.text', { strong: (words) => <strong>{words}</strong> })}
             </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => setDeactivateConfirm(null)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               className="flex-1"
               onClick={confirmDeactivate}
               disabled={deactivating}
             >
-              {deactivating ? 'Deactivating…' : 'Deactivate'}
+              {deactivating ? t('deactivateDialog.deactivating') : t('deactivateDialog.confirm')}
             </Button>
           </div>
         </Modal>
@@ -1986,9 +1989,9 @@ export default function ProjectsPage() {
 
       {/* ── Bulk deactivate confirm modal ─────────────────────────────────── */}
       {bulkDeactivateConfirm && (
-        <Modal title={`Deactivate ${selectedProjects.size} project${selectedProjects.size > 1 ? 's' : ''}`} onClose={() => setBulkDeactivateConfirm(false)}>
+        <Modal title={t('bulkDeactivate.title', { count: selectedProjects.size })} onClose={() => setBulkDeactivateConfirm(false)}>
           <p className="text-sm text-muted-foreground mb-3">
-            Deactivate {selectedProjects.size} selected project{selectedProjects.size > 1 ? 's' : ''}.
+            {t('bulkDeactivate.lead', { count: selectedProjects.size })}
           </p>
           <div className="mb-4 max-h-28 overflow-auto rounded-lg border bg-muted/30 p-2">
             {Array.from(selectedProjects).map((id) => {
@@ -2003,16 +2006,15 @@ export default function ProjectsPage() {
           </div>
           <div className="rounded-lg bg-muted border border-border px-3 py-2 mb-4">
             <p className="text-xs text-muted-foreground">
-              They stop answering requests and close sign-in, with <strong>all their data kept — nothing
-              is ever deleted</strong>. Activate any of them later from this list or its status badge.
+              {t.rich('bulkDeactivate.text', { strong: (words) => <strong>{words}</strong> })}
             </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => setBulkDeactivateConfirm(false)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button className="flex-1" onClick={confirmBulkDeactivate} disabled={bulkDeactivating}>
-              {bulkDeactivating ? 'Deactivating…' : `Deactivate ${selectedProjects.size}`}
+              {bulkDeactivating ? t('deactivateDialog.deactivating') : t('bulkDeactivate.confirm', { count: selectedProjects.size })}
             </Button>
           </div>
         </Modal>
@@ -2021,7 +2023,7 @@ export default function ProjectsPage() {
       {/* ── Bulk delete confirm modal ─────────────────────────────────────── */}
       {bulkDeleteConfirm && (
         <Modal
-          title="Move to Trash"
+          title={t('bulkDelete.title')}
           onClose={() => {
             setBulkDeleteConfirm(false);
             setBulkDeleteReasonCode('');
@@ -2030,7 +2032,7 @@ export default function ProjectsPage() {
           }}
         >
           <p className="text-sm text-muted-foreground mb-2">
-            Move to trash {selectedProjects.size} selected project{selectedProjects.size > 1 ? 's' : ''}.
+            {t('bulkDelete.lead', { count: selectedProjects.size })}
           </p>
           <div className="mb-3 max-h-28 overflow-auto rounded-lg border bg-muted/30 p-2">
             {Array.from(selectedProjects).map((id) => {
@@ -2044,7 +2046,7 @@ export default function ProjectsPage() {
             })}
           </div>
           <div className="mb-3">
-            <p className="mb-1 text-xs font-medium text-muted-foreground">Reason for deletion</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">{t('bulkDelete.reason')}</p>
             <div className="max-h-28 overflow-auto rounded-lg border p-2">
               <div className="flex flex-wrap gap-1.5">
                 {DELETE_REASONS.map((r) => (
@@ -2058,7 +2060,7 @@ export default function ProjectsPage() {
                         : 'border-border text-muted-foreground hover:bg-accent'
                     }`}
                   >
-                    {r.label}
+                    {tReasons(r.code)}
                   </button>
                 ))}
               </div>
@@ -2066,29 +2068,32 @@ export default function ProjectsPage() {
           </div>
           <div className="mb-4">
             <label className="mb-1 block text-xs font-medium text-muted-foreground">
-              Additional details (optional)
+              {t('bulkDelete.details')}
             </label>
             <textarea
               value={bulkDeleteDetails}
               onChange={(e) => setBulkDeleteDetails(e.target.value)}
               rows={3}
-              placeholder="Tell us why these projects are being deleted..."
+              placeholder={t('bulkDelete.detailsPlaceholder')}
               className="w-full resize-none rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary/50"
             />
           </div>
           <div className="rounded-lg bg-warning-subtle border border-warning-border px-3 py-2 mb-4">
             <p className="text-xs text-warning-text">
-              These projects will remain in trash for <strong>24 hours</strong>. The team owner can restore them during this period. After 24 hours they will be permanently deleted.
+              {t.rich('bulkDelete.retention', { strong: (words) => <strong>{words}</strong> })}
             </p>
           </div>
           <div className="mb-4">
             <label className="mb-1 block text-xs font-medium text-muted-foreground">
-              Type <span className="font-semibold text-foreground">DELETE</span> to confirm.
+              {t.rich('bulkDelete.typeWord', {
+                word: CONFIRM_WORD,
+                strong: (words) => <span className="font-semibold text-foreground">{words}</span>,
+              })}
             </label>
             <Input
               value={bulkDeleteConfirmText}
               onChange={(e) => setBulkDeleteConfirmText(e.target.value)}
-              placeholder="DELETE"
+              placeholder={CONFIRM_WORD}
               autoFocus
             />
           </div>
@@ -2103,15 +2108,15 @@ export default function ProjectsPage() {
                 setBulkDeleteConfirmText('');
               }}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               variant="destructive"
               className="flex-1"
               onClick={confirmBulkDelete}
-              disabled={bulkDeleting || bulkDeleteConfirmText.trim().toUpperCase() !== 'DELETE'}
+              disabled={bulkDeleting || bulkDeleteConfirmText.trim().toUpperCase() !== CONFIRM_WORD}
             >
-              {bulkDeleting ? 'Moving…' : `Move ${selectedProjects.size} to Trash`}
+              {bulkDeleting ? t('bulkDelete.moving') : t('bulkDelete.confirm', { count: selectedProjects.size })}
             </Button>
           </div>
         </Modal>
@@ -2119,9 +2124,12 @@ export default function ProjectsPage() {
 
       {/* ── Move to team confirm modal ───────────────────────────────────────── */}
       {moveTeamModal && (
-        <Modal title="Move Project to Team" onClose={() => setMoveTeamModal(null)}>
+        <Modal title={t('moveToTeam.title')} onClose={() => setMoveTeamModal(null)}>
           <p className="text-sm text-muted-foreground mb-1">
-            Move <span className="font-semibold text-foreground">&quot;{moveTeamModal.project.name}&quot;</span> to
+            {t.rich('moveToTeam.lead', {
+              name: moveTeamModal.project.name,
+              strong: (words) => <span className="font-semibold text-foreground">{words}</span>,
+            })}
           </p>
           <div className="flex items-center gap-2 my-3 rounded-lg border bg-accent/40 px-3 py-2">
             <span className="h-7 w-7 rounded-full border bg-muted flex items-center justify-center text-foreground text-xs font-semibold shrink-0">
@@ -2130,18 +2138,18 @@ export default function ProjectsPage() {
             <span className="font-medium text-sm">{moveTeamModal.targetTeam.name}</span>
           </div>
           <p className="text-xs text-muted-foreground mb-4">
-            The project will be removed from the current team and its folder assignment will be cleared.
+            {t('moveToTeam.note')}
           </p>
           <div className="flex gap-2">
             <Button variant="outline" className="flex-1" onClick={() => setMoveTeamModal(null)}>
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               className="flex-1"
               onClick={handleMoveToTeam}
               disabled={movingTeam}
             >
-              {movingTeam ? 'Moving…' : 'Move Project'}
+              {movingTeam ? t('moveToTeam.moving') : t('moveToTeam.confirm')}
             </Button>
           </div>
         </Modal>
@@ -2166,6 +2174,9 @@ function ProjectListRow({
   onSelect: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
 }) {
+  const t = useTranslations('projects.card');
+  const tState = useTranslations('common.projectState');
+  const about = { date: formatDateTime(project.createdAt), size: sizeText(project, t) };
   return (
     <div
       onClick={onOpen}
@@ -2192,28 +2203,31 @@ function ProjectListRow({
           {project.name}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          Created by {project.createdByName ?? 'Unknown'} - {formatDateTime(project.createdAt)} - Size: {sizeLabel(project)}
+          {project.createdByName == null ? t('summaryUnknown', about) : t('summary', { name: project.createdByName, ...about })}
         </p>
       </div>
       {project.parentProjectId && (
         <span
           className="status-badge inline-flex items-center gap-1 bg-info-subtle text-info-text"
-          title={`Preview branch${project.branchName ? ` "${project.branchName}"` : ''} of another project`}
+          title={project.branchName ? t('branchHintNamed', { branch: project.branchName }) : t('branchHint')}
         >
           <GitBranch className="h-3 w-3" />
-          {project.branchName ?? 'Branch'}
+          {project.branchName ?? t('branch')}
         </span>
       )}
       <span className={`status-badge ${STATUS_COLORS[project.status] ?? 'status-pending'}`}>
-        {projectStatusLabel(project.status).toUpperCase()}
+        {projectStatusText(project.status, tState, 'badge')}
       </span>
       {project.databaseType === 'NOSQL' && (
-        <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">NoSQL</span>
+        <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
+          {/* i18n-lint-disable-next-line -- the name of a database type, the same in every language */}
+          NoSQL
+        </span>
       )}
       <button
         type="button"
-        aria-label={`Actions for ${project.name}`}
-        title="More actions"
+        aria-label={t('actions', { name: project.name })}
+        title={t('moreActions')}
         data-tour={tourFirst ? 'projects-card-actions' : undefined}
         onClick={(e) => { e.stopPropagation(); onContextMenu(e); }}
         className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -2234,6 +2248,7 @@ function BulkFolderMenu({
   onMove: (fid: string | null) => void;
   onQuickCreate: () => Promise<ProjectFolder | null>;
 }) {
+  const t = useTranslations('projects.selection');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEscape(() => setOpen(false), open);
@@ -2248,7 +2263,7 @@ function BulkFolderMenu({
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-sm hover:bg-accent transition-colors"
       >
-        <FolderOpen className="h-3.5 w-3.5" /> Move to folder <ChevronDown className="h-3 w-3 text-muted-foreground" />
+        <FolderOpen className="h-3.5 w-3.5" /> {t('moveToFolder')} <ChevronDown className="h-3 w-3 text-muted-foreground" />
       </button>
       {open && (
         <div className="absolute left-0 top-full z-50 mt-1 w-52 rounded-lg border bg-card shadow-float">
@@ -2257,7 +2272,7 @@ function BulkFolderMenu({
               onClick={() => { onMove(null); setOpen(false); }}
               className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors text-muted-foreground"
             >
-              <FolderOpen className="h-3.5 w-3.5" /> No folder (remove)
+              <FolderOpen className="h-3.5 w-3.5" /> {t('noFolder')}
             </button>
             {folders.length === 0 && (
               <button
@@ -2270,7 +2285,7 @@ function BulkFolderMenu({
                 }}
                 className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors text-primary"
               >
-                <Plus className="h-3.5 w-3.5" /> Create new folder
+                <Plus className="h-3.5 w-3.5" /> {t('createFolder')}
               </button>
             )}
             {folders.map((f) => (
@@ -2300,6 +2315,7 @@ function BulkTagMenu({
   onToggle: (tagId: string) => void;
   onQuickCreate: () => Promise<ProjectTag | null>;
 }) {
+  const t = useTranslations('projects.selection');
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEscape(() => setOpen(false), open);
@@ -2314,14 +2330,14 @@ function BulkTagMenu({
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-sm hover:bg-accent transition-colors"
       >
-        <Tag className="h-3.5 w-3.5" /> Add tag <ChevronDown className="h-3 w-3 text-muted-foreground" />
+        <Tag className="h-3.5 w-3.5" /> {t('addTag')} <ChevronDown className="h-3 w-3 text-muted-foreground" />
       </button>
       {open && (
         <div className="absolute left-0 top-full z-50 mt-1 w-48 rounded-lg border bg-card shadow-float">
           <div className="p-1">
             {tags.length === 0 && (
               <>
-                <p className="px-3 py-2 text-xs text-muted-foreground">No tags yet</p>
+                <p className="px-3 py-2 text-xs text-muted-foreground">{t('noTags')}</p>
                 <button
                   onClick={async () => {
                     const created = await onQuickCreate();
@@ -2332,7 +2348,7 @@ function BulkTagMenu({
                   }}
                   className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors text-primary"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Create new tag
+                  <Plus className="h-3.5 w-3.5" /> {t('createTag')}
                 </button>
               </>
             )}
@@ -2365,6 +2381,7 @@ function TrashDropZone({
   dropHighlight?: boolean;
   onClick: () => void;
 }) {
+  const t = useTranslations('projects.sidebar');
   const { setNodeRef, isOver } = useDroppable({
     id: 'droppable-trash',
     data: { type: DND_TRASH },
@@ -2388,7 +2405,7 @@ function TrashDropZone({
         className={`flex w-full min-h-9 items-center gap-2 rounded-lg px-2 py-2 text-xs transition-colors ${rowClass}`}
       >
         <Trash2 className="h-3.5 w-3.5 shrink-0" />
-        <span>Trash</span>
+        <span>{t('trash')}</span>
         <span className={`ml-auto text-xs rounded-xs px-1.5 py-0.5 ${badgeClass}`}>
           {deletedCount}
         </span>
@@ -2407,6 +2424,7 @@ function DeactivatedZone({
   count: number;
   onClick: () => void;
 }) {
+  const t = useTranslations('projects.sidebar');
   const rowClass = active
     ? 'bg-faint/10 text-foreground font-medium'
     : 'text-muted-foreground hover:bg-accent hover:text-foreground';
@@ -2421,7 +2439,7 @@ function DeactivatedZone({
         className={`flex w-full min-h-9 items-center gap-2 rounded-lg px-2 py-2 text-xs transition-colors ${rowClass}`}
       >
         <PowerOff className="h-3.5 w-3.5 shrink-0" />
-        <span>Deactivated</span>
+        <span>{t('deactivated')}</span>
         <span className={`ml-auto text-xs rounded-xs px-1.5 py-0.5 ${badgeClass}`}>
           {count}
         </span>
@@ -2442,6 +2460,7 @@ function AllFolderDrop({
   onClick: () => void;
   dropHighlight?: boolean;
 }) {
+  const t = useTranslations('projects.sidebar');
   const { setNodeRef, isOver } = useDroppable({ id: 'folder-none', data: { type: DND_FOLDER } });
   const drop = isOver || dropHighlight;
   return (
@@ -2452,7 +2471,7 @@ function AllFolderDrop({
       }`}
     >
       <FolderOpen className={`h-3.5 w-3.5 shrink-0 ${drop ? 'text-primary' : ''}`} />
-      <span className="flex-1 truncate">All Projects</span>
+      <span className="flex-1 truncate">{t('allProjects')}</span>
       <span className={`text-xs tabular-nums ${drop ? 'text-primary/80' : 'text-muted-foreground'}`}>{count}</span>
     </div>
   );
@@ -2473,6 +2492,7 @@ function SortableFolderItem({
   onContextMenu: (e: React.MouseEvent) => void;
   dropHighlight?: boolean;
 }) {
+  const t = useTranslations('projects.sidebar');
   const { attributes, listeners, setNodeRef: setSortRef, transform, transition, isDragging } = useSortable({
     id: folder.id,
     data: { type: DND_FOLDER },
@@ -2490,7 +2510,7 @@ function SortableFolderItem({
       ref={(el) => { setSortRef(el); setDropRef(el); }}
       style={style}
       {...attributes}
-      aria-label={`Folder ${folder.name}${orgName ? ` in ${orgName}` : ''}, ${count} project${count === 1 ? '' : 's'}`}
+      aria-label={orgName ? t('folderIn', { name: folder.name, organization: orgName, count }) : t('folder', { name: folder.name, count })}
       onContextMenu={onContextMenu}
       className={`group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors w-full select-none ${
         drop ? SIDEBAR_DROP_ROW :
@@ -2513,10 +2533,10 @@ function SortableFolderItem({
       </span>
       <span className={`text-xs tabular-nums ${drop ? 'text-primary/80' : 'text-muted-foreground'}`}>{count}</span>
       <span className="hidden group-hover:flex items-center gap-0.5">
-        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} aria-label={`Edit folder ${folder.name}`} className="rounded p-0.5 hover:bg-muted">
+        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} aria-label={t('editFolder', { name: folder.name })} className="rounded p-0.5 hover:bg-muted">
           <Pencil className="h-3 w-3 text-muted-foreground" />
         </button>
-        <button onClick={(e) => { e.stopPropagation(); onDelete(); }} aria-label={`Delete folder ${folder.name}`} className="rounded p-0.5 hover:bg-destructive/10">
+        <button onClick={(e) => { e.stopPropagation(); onDelete(); }} aria-label={t('deleteFolder', { name: folder.name })} className="rounded p-0.5 hover:bg-destructive/10">
           <Trash2 className="h-3 w-3 text-muted-foreground" />
         </button>
       </span>
@@ -2537,6 +2557,7 @@ function DraggableTag({
   onContextMenu: (e: React.MouseEvent) => void;
   dropHighlight?: boolean;
 }) {
+  const t = useTranslations('projects.sidebar');
   const { attributes, listeners, setNodeRef: setSortRef, transform, transition, isDragging } = useSortable({
     id: tag.id,
     data: { type: DND_TAG },
@@ -2554,7 +2575,7 @@ function DraggableTag({
       ref={(el) => { setSortRef(el); setDropRef(el); }}
       style={style}
       {...attributes}
-      aria-label={`${selected ? 'Clear filter' : 'Filter by'} tag ${tag.name}`}
+      aria-label={selected ? t('clearTagFilter', { name: tag.name }) : t('filterByTag', { name: tag.name })}
       aria-pressed={selected}
       onContextMenu={onContextMenu}
       className={`group relative flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors select-none ${
@@ -2562,7 +2583,7 @@ function DraggableTag({
         selected ? 'bg-selected text-primary font-medium' : 'hover:bg-accent'
       }`}
       onClick={() => { if (!isDragging) onToggle(); }}
-      title="Click to filter · Drag onto a project to assign"
+      title={t('tagHint')}
     >
       {/* Grip handle – only this element starts a drag */}
       <span
@@ -2575,14 +2596,14 @@ function DraggableTag({
       <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: tag.color }} />
       <span className="flex-1 truncate">{tag.name}</span>
       {drop
-        ? <span className="text-xs text-primary font-medium shrink-0">+tag</span>
+        ? <span className="text-xs text-primary font-medium shrink-0">{t('dropTag')}</span>
         : count > 0 && <span className="text-xs tabular-nums text-muted-foreground shrink-0">{count}</span>
       }
       <span className="hidden group-hover:flex items-center gap-0.5">
-        <button type="button" aria-label={`Edit tag ${tag.name}`} onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded p-0.5 hover:bg-muted">
+        <button type="button" aria-label={t('editTag', { name: tag.name })} onClick={(e) => { e.stopPropagation(); onEdit(); }} className="rounded p-0.5 hover:bg-muted">
           <Pencil className="h-3 w-3 text-muted-foreground" />
         </button>
-        <button type="button" aria-label={`Delete tag ${tag.name}`} onClick={(e) => { e.stopPropagation(); onDelete(); }} className="rounded p-0.5 hover:bg-destructive/10">
+        <button type="button" aria-label={t('deleteTag', { name: tag.name })} onClick={(e) => { e.stopPropagation(); onDelete(); }} className="rounded p-0.5 hover:bg-destructive/10">
           <Trash2 className="h-3 w-3 text-muted-foreground" />
         </button>
       </span>
@@ -2599,6 +2620,7 @@ const SidebarContextMenu = React.forwardRef<HTMLDivElement, {
   onDelete: () => void;
   onClose: () => void;
 }>(function SidebarContextMenu({ x, y, type, onEdit, onDelete, onClose }, ref) {
+  const t = useTranslations('projects.sidebar.menu');
   const left = Math.min(x, window.innerWidth - 200);
   const top  = Math.min(y, window.innerHeight - 110);
   return (
@@ -2613,7 +2635,7 @@ const SidebarContextMenu = React.forwardRef<HTMLDivElement, {
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors"
         >
           <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-          Edit {type === 'folder' ? 'Folder' : 'Tag'}
+          {t(`${type}.edit`)}
         </button>
         <div className="my-1 h-px bg-border" />
         <button
@@ -2621,7 +2643,7 @@ const SidebarContextMenu = React.forwardRef<HTMLDivElement, {
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors text-destructive"
         >
           <Trash2 className="h-3.5 w-3.5" />
-          Delete {type === 'folder' ? 'Folder' : 'Tag'}
+          {t(`${type}.delete`)}
         </button>
       </div>
     </div>
@@ -2646,6 +2668,8 @@ function DroppableProjectCard({
   onToggleTag: (tagId: string) => void;
   onContextMenu: (e: React.MouseEvent) => void;
 }) {
+  const t = useTranslations('projects.card');
+  const tState = useTranslations('common.projectState');
   const { attributes, listeners, setNodeRef: setDragRef, transform, isDragging } = useDraggable({
     id: project.id,
     data: { type: DND_PROJECT },
@@ -2682,29 +2706,30 @@ function DroppableProjectCard({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={`status-badge ${STATUS_COLORS[project.status] ?? 'status-pending'}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[project.status] ?? 'bg-faint'}`} />
-            {projectStatusLabel(project.status)}
+            {projectStatusText(project.status, tState)}
           </span>
           {/* Only the exception is labelled: every other project is the same SQL database. */}
           {project.databaseType === 'NOSQL' && (
-            <span className="status-badge border-border text-muted-foreground" title="Database type">
+            <span className="status-badge border-border text-muted-foreground" title={t('databaseType')}>
+              {/* i18n-lint-disable-next-line -- the name of a database type, the same in every language */}
               NoSQL
             </span>
           )}
           {project.parentProjectId && (
             <span
               className="status-badge inline-flex items-center gap-1 bg-info-subtle text-info-text"
-              title={`Preview branch${project.branchName ? ` "${project.branchName}"` : ''} of another project`}
+              title={project.branchName ? t('branchHintNamed', { branch: project.branchName }) : t('branchHint')}
             >
               <GitBranch className="h-3 w-3" />
-              {project.branchName ?? 'Branch'}
+              {project.branchName ?? t('branch')}
             </span>
           )}
         </div>
         <span className="flex items-center gap-1.5">
         <button
           type="button"
-          aria-label={`Actions for ${project.name}`}
-          title="More actions"
+          aria-label={t('actions', { name: project.name })}
+          title={t('moreActions')}
           data-tour={tourFirst ? 'projects-card-actions' : undefined}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onContextMenu(e); }}
@@ -2769,7 +2794,7 @@ function DroppableProjectCard({
       {/* Footer */}
       <div className="space-y-1 pt-1 border-t">
         <p className="text-xs text-muted-foreground">
-          Created by {project.createdByName ?? 'Unknown'}
+          {project.createdByName == null ? t('createdByUnknown') : t('createdBy', { name: project.createdByName })}
         </p>
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <Calendar className="h-3 w-3" />
@@ -2778,7 +2803,7 @@ function DroppableProjectCard({
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Database className="h-3 w-3" />
-            <span className="whitespace-nowrap">Size: {sizeLabel(project)}</span>
+            <span className="whitespace-nowrap">{t('size', { size: sizeText(project, t) })}</span>
           </div>
           <div className="flex items-center gap-1">
             <Zap className="h-3 w-3" />
@@ -2829,6 +2854,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
   onWake: () => void;
   onDelete: () => void;
 }>(function ContextMenu({ x, y, project, folders, tags, teams, currentTeamId, sub, onSetSub, onClose, onGoDetails, onMoveFolder, onToggleTag, onMoveTeam, onEdit, onDeactivate, onWake, onDelete }, ref) {
+  const t = useTranslations('projects.menu');
   const projectTagIds = (project.tags ?? []).map((t) => t.tag.id);
   const otherTeams = teams.filter((t) => t.id !== currentTeamId);
   const left = Math.min(x, window.innerWidth - 232);
@@ -2838,10 +2864,10 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
     <div ref={ref} className="fixed z-[9999] w-56 rounded-md border bg-card shadow-float animate-fade-in overflow-visible" style={{ left, top }}>
       <div className="p-1">
         <button onClick={onGoDetails} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
-          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" /> Go to Details
+          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" /> {t('details')}
         </button>
         <button onClick={onEdit} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
-          <Pencil className="h-3.5 w-3.5 text-muted-foreground" /> Rename / Edit
+          <Pencil className="h-3.5 w-3.5 text-muted-foreground" /> {t('edit')}
         </button>
         <div className="my-1 h-px bg-border" />
 
@@ -2852,14 +2878,14 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
             className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${sub === 'folder' ? 'bg-accent' : 'hover:bg-accent'}`}
           >
             <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="flex-1 text-left">Move to</span>
+            <span className="flex-1 text-left">{t('moveTo')}</span>
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           {sub === 'folder' && (
             <div className="absolute left-full top-0 ml-1 w-52 rounded-md border bg-card shadow-float z-10">
               <div className="p-1">
                 <button onClick={() => onMoveFolder(null)} className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors ${!project.folderId ? 'text-primary font-medium' : ''}`}>
-                  <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> No folder
+                  <FolderOpen className="h-3.5 w-3.5 text-muted-foreground" /> {t('noFolder')}
                   {!project.folderId && <span className="ml-auto text-primary text-xs">✓</span>}
                 </button>
                 {folders.map((f) => (
@@ -2881,7 +2907,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
             className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${sub === 'tag' ? 'bg-accent' : 'hover:bg-accent'}`}
           >
             <Tag className="h-3.5 w-3.5 text-muted-foreground" />
-            <span className="flex-1 text-left">Add tag</span>
+            <span className="flex-1 text-left">{t('addTag')}</span>
             <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
           </button>
           {sub === 'tag' && tags.length > 0 && (
@@ -2907,7 +2933,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
               className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${sub === 'team' ? 'bg-accent' : 'hover:bg-accent'}`}
             >
               <ArrowRightLeft className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="flex-1 text-left">Move to team</span>
+              <span className="flex-1 text-left">{t('moveToTeam')}</span>
               <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
             </button>
             {sub === 'team' && (
@@ -2934,15 +2960,15 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
         <div className="my-1 h-px bg-border" />
         {project.status === 'PAUSED' ? (
           <button onClick={onWake} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
-            <Power className="h-3.5 w-3.5 text-success-text" /> Activate project
+            <Power className="h-3.5 w-3.5 text-success-text" /> {t('activate')}
           </button>
         ) : (
           <button onClick={onDeactivate} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-accent transition-colors">
-            <PowerOff className="h-3.5 w-3.5 text-muted-foreground" /> Deactivate
+            <PowerOff className="h-3.5 w-3.5 text-muted-foreground" /> {t('deactivate')}
           </button>
         )}
         <button onClick={onDelete} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors">
-          <Trash2 className="h-3.5 w-3.5" /> Delete Project
+          <Trash2 className="h-3.5 w-3.5" /> {t('delete')}
         </button>
       </div>
     </div>
@@ -2951,6 +2977,7 @@ const ContextMenu = React.forwardRef<HTMLDivElement, {
 
 // ── EmptyState ────────────────────────────────────────────────────────────────
 function EmptyState({ onNew, hasFilters }: { onNew: () => void; hasFilters: boolean }) {
+  const t = useTranslations('projects.list');
   return (
     <div
       className="flex flex-col items-center justify-center py-20 text-center"
@@ -2959,13 +2986,13 @@ function EmptyState({ onNew, hasFilters }: { onNew: () => void; hasFilters: bool
       <div className="h-14 w-14 rounded-md flex items-center justify-center mb-4">
         <Database className="h-7 w-7 text-brand-text" />
       </div>
-      <h3 className="text-lg font-semibold mb-1">{hasFilters ? 'No matching projects' : 'No projects yet'}</h3>
+      <h3 className="text-lg font-semibold mb-1">{hasFilters ? t('noMatch') : t('none')}</h3>
       <p className="text-sm text-muted-foreground mb-6 max-w-xs">
-        {hasFilters ? 'Try adjusting your filters.' : 'Create your first project to get started.'}
+        {hasFilters ? t('noMatchHint') : t('noneHint')}
       </p>
       {!hasFilters && (
         <Button onClick={onNew}>
-          <Plus className="mr-1.5 h-4 w-4" /> New Project
+          <Plus className="mr-1.5 h-4 w-4" /> {t('newProject')}
         </Button>
       )}
     </div>
@@ -2985,6 +3012,7 @@ function Modal({
   /** `md` fits folder/tag color rows without horizontal scroll */
   size?: 'sm' | 'md';
 }) {
+  const t = useTranslations('common.ui');
   useEscape(onClose);
   // Give focus back to the button that opened the modal.
   useEffect(() => {
@@ -2998,7 +3026,7 @@ function Modal({
       <div className={`fixed left-1/2 top-1/2 z-[51] -translate-x-1/2 -translate-y-1/2 w-full ${maxW} rounded-md border bg-card p-5 shadow-float`}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-semibold text-base">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-md p-1 hover:bg-accent transition-colors">
+          <button onClick={onClose} aria-label={t('close')} className="rounded-md p-1 hover:bg-accent transition-colors">
             <X className="h-4 w-4 text-muted-foreground" />
           </button>
         </div>
@@ -3010,13 +3038,14 @@ function Modal({
 
 // ── ColorPicker ───────────────────────────────────────────────────────────────
 function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const t = useTranslations('projects.color');
   const isCustom = !COLORS.includes(value);
   return (
     <div className="space-y-2">
-      <p className="text-xs text-muted-foreground">Color</p>
+      <p className="text-xs text-muted-foreground">{t('label')}</p>
       <div className="flex flex-nowrap items-center gap-2">
         {COLORS.map((c) => (
-          <button key={c} type="button" onClick={() => onChange(c)} aria-label={`Color ${c}`} aria-pressed={value === c}
+          <button key={c} type="button" onClick={() => onChange(c)} aria-label={t('swatch', { value: c })} aria-pressed={value === c}
             className={`h-6 w-6 shrink-0 rounded-full transition-transform ${value === c ? 'ring-2 ring-offset-2 ring-primary scale-110' : ''}`}
             style={{ background: c }}
           />
@@ -3024,7 +3053,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
         <label
           className={`relative flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-muted-foreground/40 transition-transform hover:border-primary/60 ${isCustom ? 'ring-2 ring-offset-2 ring-primary scale-110' : ''}`}
           style={isCustom ? { background: value } : {}}
-          title="Custom color"
+          title={t('custom')}
         >
           {!isCustom && (
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="text-muted-foreground">

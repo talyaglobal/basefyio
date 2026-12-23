@@ -52,7 +52,7 @@ import { errorText } from '@/lib/i18n/error-text';
 import { HeaderLanguageSwitcher, LanguageMenuItem } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationsBell } from '@/components/notifications-bell';
-import { RootAlertsIndicator } from '@/components/root-alerts-indicator';
+import { RootAlertsIndicator } from '@/components/root-alerts-on-demand';
 import { ChangelogWidget } from '@/components/changelog-widget';
 import { TourButton, TourMenuItem } from '@/components/tour/tour-button';
 import type { UserProfile } from '@/lib/types';

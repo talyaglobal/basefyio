@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import type { ProjectListItem, TeamMember } from '@/lib/types';
-import { useActiveTeam, useDashboard, useOrgNoun } from '@/lib/dashboard-context';
+import { useDashboard, useOrgNoun } from '@/lib/dashboard-context';
 import { Badge, StatusDot } from '@/components/ui/badge';
 import { IconTile, SectionHeader } from '@/components/ui/icon-tile';
 import Link from 'next/link';
@@ -31,11 +32,14 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { format, startOfMonth, parseISO, isWithinInterval } from 'date-fns';
+import { startOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { buildMonthlyData, buildStatusData, monthTrend, projectsCreatedIn } from '@/lib/overview-charts';
 import { PageHeader } from '@/components/ui/page-header';
-import { RootAlertsPanel } from '@/components/root-alerts-panel';
-import { cn, projectStatusBadgeClass, projectStatusLabel } from '@/lib/utils';
+import { RootAlertsPanel } from '@/components/root-alerts-on-demand';
+import { formatDate } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
+import { knownProjectStatus, projectStatusText } from '@/lib/project-status';
+import { cn, projectStatusBadgeClass } from '@/lib/utils';
 
 // The chart library is about 100 KB: it loads beside the data, not before the page can start.
 const loadCharts = () => import('@/components/overview-charts');
@@ -77,6 +81,12 @@ function StatCard({
 
 // ── Main ─────────────────────────────────────────────────────
 export default function DashboardPage() {
+  const t = useTranslations('home');
+  const tErrors = useTranslations('errors');
+  const tState = useTranslations('common.projectState');
+  // Read by the effect that loads the lists: as dependencies they would load them again after a change of language.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
   const router = useRouter();
   const { activeTeamId, setActiveTeamId, viewTeamId, setViewTeamId, refreshKey, refreshTeams } = useDashboard();
   const { profile, teams } = useDashboard();
@@ -91,8 +101,8 @@ export default function DashboardPage() {
 
   const viewTeam = viewTeamId === 'all' ? null : teams.find((t) => t.id === viewTeamId);
   // Same words as the header's menu: teams are called organizations when that is switched on.
-  const { nouns, lower, lowers } = useOrgNoun();
-  const viewLabel = viewTeamId === 'all' ? `All ${nouns}` : (viewTeam?.name ?? `Select ${lower}`);
+  const { org } = useOrgNoun();
+  const viewLabel = viewTeamId === 'all' ? t('scope.all', { org }) : (viewTeam?.name ?? t('scope.select', { org }));
 
   function changeViewTeam(id: string) {
     setViewTeamId(id);
@@ -157,14 +167,14 @@ export default function DashboardPage() {
         const fallback = teams.find((t) => t.id !== viewTeamId) ?? teams[0];
         if (fallback && fallback.id !== viewTeamId) {
           cancelled = true; // the other request of this load fails the same way
-          toast.warning('Switched to a different team — previous team was inaccessible.');
+          toast.warning(text.current.t('teamSwitched'));
           setViewTeamId(fallback.id);
           setActiveTeamId(fallback.id);
           void api.teams.setActive(fallback.id).catch(() => {});
           return;
         }
       }
-      toast.error(msg);
+      toast.error(errorText(err, text.current.tErrors));
     };
 
     // Side by side, each shown as it arrives: the projects do not wait for the members.
@@ -241,8 +251,11 @@ export default function DashboardPage() {
     for (const p of projects) {
       if (p.status !== 'ACTIVE') counts.set(p.status, (counts.get(p.status) ?? 0) + 1);
     }
-    const others = [...counts].map(([st, n]) => `${n} ${st.toLowerCase().replace(/_/g, ' ')}`);
-    return [`${activeCount} active`, ...others].join(' · ');
+    const others = [...counts].map(([st, count]) => {
+      const known = knownProjectStatus(st);
+      return known ? t(`stats.byStatus.${known}`, { count }) : `${count} ${st.toLowerCase().replace(/_/g, ' ')}`;
+    });
+    return [t('stats.byStatus.ACTIVE', { count: activeCount }), ...others].join(' · ');
   })();
   const thisMonth = projects.filter((p) => {
     const start = startOfMonth(new Date());
@@ -261,32 +274,32 @@ export default function DashboardPage() {
   const totalLastMonth = monthlyData[monthlyData.length - 2].count;
   const ownerCount = (members ?? []).filter((m) => m.role === 'OWNER').length;
 
-  const statusData = buildStatusData(projects, deactivatedCount, deletedCount);
+  const statusData = buildStatusData(projects, deactivatedCount, deletedCount).map((s) => ({ ...s, name: t(`status.name.${s.status}`) }));
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Overview"
-        description={<>Your team&apos;s activity at a glance.</>}
+        title={t('title')}
+        description={t('description')}
         actions={
           <>
-            <Hint text="Turn an Excel or CSV file into database tables for a project">
+            <Hint text={t('sheetToAppHint')}>
               <Button asChild variant="outline">
                 <Link prefetch={false} href="/dashboard/blueprints" data-tour="overview-sheet-to-app">
                   <FileSpreadsheet className="mr-2 h-4 w-4" />
-                  Sheet to App
+                  {t('sheetToApp')}
                 </Link>
               </Button>
             </Hint>
             <Button onClick={() => setDialogOpen(true)} data-tour="overview-new-project">
               <Plus className="mr-2 h-4 w-4" />
-              New Project
+              {t('newProject')}
             </Button>
           </>
         }
       />
 
-      {profile?.role === 'ROOT' && <RootAlertsPanel showRead={false} title="ROOT Alerts (Unread)" />}
+      {profile?.role === 'ROOT' && <RootAlertsPanel showRead={false} />}
 
       {/* Team selector + search */}
       <div className="flex items-center gap-3">
@@ -313,24 +326,24 @@ export default function DashboardPage() {
                   viewTeamId === 'all' ? 'bg-selected text-primary font-medium' : 'hover:bg-accent',
                 )}
               >
-                <span>All {nouns}</span>
+                <span>{t('scope.all', { org })}</span>
                 {viewTeamId === 'all' && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
               </button>
               <div className="mx-2 my-1 border-t border-border" />
               {sortedTeams.length === 0 ? (
-                <p className="px-3 py-4 text-center text-sm text-muted-foreground">No {lowers} found.</p>
-              ) : sortedTeams.map((t) => (
+                <p className="px-3 py-4 text-center text-sm text-muted-foreground">{t('scope.none', { org })}</p>
+              ) : sortedTeams.map((team) => (
                 <button
-                  key={t.id}
+                  key={team.id}
                   type="button"
-                  onClick={() => { changeViewTeam(t.id); setTeamDropdownOpen(false); }}
+                  onClick={() => { changeViewTeam(team.id); setTeamDropdownOpen(false); }}
                   className={cn(
                     'flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors',
-                    viewTeamId === t.id ? 'bg-selected text-primary font-medium' : 'hover:bg-accent',
+                    viewTeamId === team.id ? 'bg-selected text-primary font-medium' : 'hover:bg-accent',
                   )}
                 >
-                  <span className="truncate">{t.name}</span>
-                  {viewTeamId === t.id && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
+                  <span className="truncate">{team.name}</span>
+                  {viewTeamId === team.id && <Check className="ml-auto h-3.5 w-3.5 shrink-0" />}
                 </button>
               ))}
             </div>
@@ -357,7 +370,7 @@ export default function DashboardPage() {
             onChange={(e) => setSearchQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => { setTimeout(() => setSearchFocused(false), 150); }}
-            placeholder="Search projects across all your teams..."
+            placeholder={t('search.placeholder')}
             autoComplete="off"
             autoCorrect="off"
             className={cn(
@@ -375,7 +388,7 @@ export default function DashboardPage() {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setSearchQuery('')}
               className="absolute right-4 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Clear search"
+              aria-label={t('search.clear')}
             >
               <X className="h-4 w-4" />
             </button>
@@ -383,10 +396,10 @@ export default function DashboardPage() {
         {showSearchDropdown && (
           <div className="absolute left-0 top-full z-30 mt-2 w-full max-h-[min(60vh,24rem)] overflow-y-auto rounded-md border border-border bg-card shadow-float">
             {allTeamsLoading && allTeamsProjects.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-muted-foreground">Loading projects…</p>
+              <p className="px-4 py-6 text-center text-sm text-muted-foreground">{t('search.loading')}</p>
             ) : searchResults.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                {searchQuery.trim() ? 'No projects match that name.' : 'No projects in your teams yet.'}
+                {searchQuery.trim() ? t('search.noMatch') : t('search.none')}
               </p>
             ) : (
               <ul className="p-1">
@@ -422,7 +435,7 @@ export default function DashboardPage() {
 
       {loading ? (
         // Only the parts that need the project list; the header, the scope and the search above work already.
-        <div className="space-y-6" role="status" aria-label="Loading projects" data-tour-block>
+        <div className="space-y-6" role="status" aria-label={t('loading')} data-tour-block>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="h-[118px] rounded-md border bg-card" />
@@ -439,30 +452,30 @@ export default function DashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-tour="overview-stats">
         <StatCard
           icon={Database}
-          label="Total Projects"
+          label={t('stats.total')}
           value={projects.length}
           sub={statusBreakdown}
           href="/dashboard/projects"
         />
         <StatCard
           icon={CheckCircle2}
-          label="Active Projects"
+          label={t('stats.active')}
           value={activeCount}
-          sub={projects.length > 0 ? `${Math.round((activeCount / projects.length) * 100)}% of total` : undefined}
+          sub={projects.length > 0 ? t('stats.activeShare', { percent: Math.round((activeCount / projects.length) * 100) }) : undefined}
           href="/dashboard/projects?status=ACTIVE"
         />
         <StatCard
           icon={Users}
-          label="Team Members"
+          label={t('stats.members')}
           value={members ? members.length : '…'}
-          sub={members ? `${ownerCount} ${ownerCount === 1 ? 'owner' : 'owners'} · active team` : 'active team'}
+          sub={members ? t('stats.owners', { count: ownerCount }) : t('stats.activeTeam')}
           href="/dashboard/team"
         />
         <StatCard
           icon={Calendar}
-          label="This month"
+          label={t('stats.thisMonth')}
           value={thisMonth}
-          sub={monthTrend(totalThisMonth, totalLastMonth)}
+          sub={t(`stats.trend.${monthTrend(totalThisMonth, totalLastMonth)}`)}
           href="/dashboard/projects?filter=this-month"
         />
       </div>
@@ -471,13 +484,13 @@ export default function DashboardPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Monthly bar chart: one cobalt series, 4px top radius, no fill gradient. */}
         <div className="lg:col-span-2 rounded-md border bg-card p-5">
-          <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title="Project Creation" description="Last 6 months" />
+          <SectionHeader className="mb-4" icon={TrendingUp} tone="brand" title={t('creation.title')} description={t('creation.description')} />
           <MonthlyProjectsChart data={monthlyData} selectedMonth={selectedMonth} onSelect={toggleMonth} />
           {/* Keyboard and screen-reader route to the same list the bars open. */}
           <div className="sr-only">
             {monthlyData.map((m) => (
               <Button key={m.key} variant="ghost" size="sm" aria-pressed={selectedMonth === m.key} onClick={() => toggleMonth(m.key)}>
-                {m.label}: {m.count} {m.count === 1 ? 'project' : 'projects'}
+                {t('creation.month', { month: m.label, count: m.count })}
               </Button>
             ))}
           </div>
@@ -485,15 +498,15 @@ export default function DashboardPage() {
             <div className="mt-4 border-t pt-4" aria-live="polite">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <p className="text-sm font-medium">
-                  Created in {selectedBar.label}
+                  {t('creation.createdIn', { month: selectedBar.label })}
                   <span className="ml-2 text-muted-foreground">{createdInMonth.length}</span>
                 </p>
                 <Button variant="ghost" size="sm" onClick={() => setSelectedMonth(null)}>
-                  Clear
+                  {t('creation.clear')}
                 </Button>
               </div>
               {createdInMonth.length === 0 ? (
-                <p className="py-2 text-sm text-muted-foreground">No projects were created in {selectedBar.label}.</p>
+                <p className="py-2 text-sm text-muted-foreground">{t('creation.none', { month: selectedBar.label })}</p>
               ) : (
                 <ul className="max-h-64 divide-y overflow-y-auto">
                   {createdInMonth.map((p) => (
@@ -505,11 +518,11 @@ export default function DashboardPage() {
                       >
                         <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
                         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                          {format(parseISO(p.createdAt), 'MMM d, yyyy')}
+                          {formatDate(p.createdAt)}
                         </span>
                         <Badge variant="secondary" className={cn('shrink-0 text-xs', projectStatusBadgeClass(p.status))}>
                           <StatusDot />
-                          {projectStatusLabel(p.status).toUpperCase()}
+                          {projectStatusText(p.status, tState, 'badge')}
                         </Badge>
                       </Link>
                     </li>
@@ -522,10 +535,10 @@ export default function DashboardPage() {
 
         {/* Status Bar Chart */}
         <div className="rounded-md border bg-card p-5">
-          <SectionHeader className="mb-4" icon={Activity} tone="brand" title="By Status" description="Current distribution" />
+          <SectionHeader className="mb-4" icon={Activity} tone="brand" title={t('status.title')} description={t('status.description')} />
           {statusData.length === 0 ? (
             <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
-              No projects yet
+              {t('status.none')}
             </div>
           ) : (
             <ProjectStatusChart data={statusData} onSelect={(query) => router.push(`/dashboard/projects?${query}`)} />
@@ -534,11 +547,11 @@ export default function DashboardPage() {
           <div className="mt-3 flex flex-wrap gap-3">
             {statusData.map((s) => (
               <button
-                key={s.name}
+                key={s.status}
                 type="button"
                 onClick={() => router.push(`/dashboard/projects?${s.query}`)}
                 className="flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                title={`View ${s.name} projects`}
+                title={t(`status.view.${s.status}`)}
               >
                 <span className="h-2.5 w-2.5 rounded-xs" style={{ background: s.color }} />
                 {s.name} ({s.value})
@@ -555,8 +568,8 @@ export default function DashboardPage() {
             className="mb-4"
             icon={FolderOpen}
             tone="brand"
-            title="Recent Projects"
-            description="Last updated"
+            title={t('recent.title')}
+            description={t('recent.description')}
             action={
               <Button
                 variant="ghost"
@@ -564,7 +577,7 @@ export default function DashboardPage() {
                 className="text-xs text-link"
                 onClick={() => router.push('/dashboard/projects')}
               >
-                View all
+                {t('recent.viewAll')}
                 <ArrowRight className="ml-1 h-3 w-3" />
               </Button>
             }
@@ -573,10 +586,10 @@ export default function DashboardPage() {
           {recentProjects.length === 0 ? (
             <div className="flex h-40 flex-col items-center justify-center gap-3 rounded-md border border-dashed border-brand-border bg-subtle">
               <IconTile icon={FolderOpen} tone="brand" size="lg" />
-              <p className="text-sm text-muted-foreground">No projects yet</p>
+              <p className="text-sm text-muted-foreground">{t('recent.none')}</p>
               <Button size="sm" onClick={() => setDialogOpen(true)} data-tour="overview-create-first">
                 <Plus className="mr-1.5 h-3.5 w-3.5" />
-                Create first project
+                {t('recent.createFirst')}
               </Button>
             </div>
           ) : (
@@ -591,7 +604,7 @@ export default function DashboardPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{p.name}</p>
                     <p className="text-xs text-muted-foreground">
-                      Updated {format(parseISO(p.updatedAt), 'MMM d, yyyy')}
+                      {t('recent.updated', { date: formatDate(p.updatedAt) })}
                     </p>
                   </div>
                   <Badge
@@ -599,7 +612,7 @@ export default function DashboardPage() {
                     className={cn('shrink-0 text-xs h-5', projectStatusBadgeClass(p.status))}
                   >
                     <StatusDot />
-                    {projectStatusLabel(p.status).toUpperCase()}
+                    {projectStatusText(p.status, tState, 'badge')}
                   </Badge>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                 </Link>

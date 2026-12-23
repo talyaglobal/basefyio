@@ -29,7 +29,7 @@ import { filterNavByFunctions } from '@/lib/functions';
 import { useFunctionsCapability } from '@/components/functions/use-functions-capability';
 import { ContextHelpPanel } from '@/components/context-help-panel';
 import { useTourActive } from '@/components/tour/tour-provider';
-import { movedToTrashHere } from '@/components/move-to-trash-dialog';
+import { movedToTrashHere } from '@/lib/moved-to-trash';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import {

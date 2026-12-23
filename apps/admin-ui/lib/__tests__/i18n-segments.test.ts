@@ -144,7 +144,12 @@ describe('segments', () => {
     const operator = /^app\/(?:console|dashboard\/admin)\//;
     const leaks = layouts.filter((l) => !operator.test(relative(APP, l))).flatMap((l) => providedBy(l).filter((n) => n.startsWith('console')));
     expect(leaks).toEqual([]);
-    expect(lazy.filter((l) => l.brings.some((n) => n.startsWith('console'))).map((l) => relative(APP, l.target))).toEqual(['components/console/admin-page-guide.tsx']);
+    expect(lazy.filter((l) => l.brings.some((n) => n.startsWith('console'))).map((l) => relative(APP, l.target))).toEqual([
+      'components/console/admin-page-guide.tsx',
+      // Drawn for operators only, in the header and on the overview (components/root-alerts-on-demand.tsx).
+      'components/root-alerts-indicator.tsx',
+      'components/root-alerts-panel.tsx',
+    ]);
   });
 
   it('never sends the catalog registry to the browser', () => {

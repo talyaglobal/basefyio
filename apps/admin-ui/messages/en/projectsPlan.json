@@ -1,0 +1,22 @@
+{
+  "region": "Region",
+  "regionDefault": "Default",
+  "compute": "Compute",
+  "dedicatedCompute": "{size} · {vcpu, number} vCPU · {memory, number} GB RAM, reserved for this project",
+  "sharedCompute": "Your database runs on a shared SQL database server together with other projects: it gets a share of the server’s CPU and memory, with no CPU or RAM reserved for it.",
+  "databaseSize": "Database size",
+  "databaseLimit": "Database size: measured every hour. Once enforced, writes that add data are refused past the limit plus a 10% grace; reading and deleting always work. You cannot move to a plan it does not fit in.",
+  "fileStorage": "File storage",
+  "fileLimit": "File storage: uploads that would go over the limit are refused until you delete files or upgrade.",
+  "storageBilling": "Storage is not billed per GB or per MB: the plan’s flat monthly price covers it, up to the plan’s limits.",
+  "pricing": "Pricing and limits",
+  "summary": {
+    "title": "What you get",
+    "titleOnPlan": "What you get on the {plan} plan",
+    "limit": "{size} across the organization",
+    "unlimited": "Unlimited across the organization",
+    "limitUnknown": "See Billing for your plan’s limit",
+    "billing": "Billing",
+    "atLimit": "At the limit"
+  }
+}

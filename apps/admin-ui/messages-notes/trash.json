@@ -1,0 +1,8 @@
+{
+  "dialog.title": "Question in a dialog. {name} is a project.",
+  "dialog.description": "“Projects → Trash” is a place in the menu; the number of hours is 24.",
+  "dialog.branches": "A list of names follows.",
+  "dialog.typeName": "{name} is the name of the project, to be typed exactly as shown.",
+  "dialog.confirm": "Red button. Verb.",
+  "reasons": "Reasons to choose from, said by the customer. Small buttons."
+}

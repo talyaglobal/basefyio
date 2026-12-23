@@ -4,7 +4,7 @@ import { SegmentMessages } from '@/components/segment-messages';
 
 export default function ProjectLayout({ children }: { children: ReactNode }) {
   return (
-    <SegmentMessages namespaces={['projectShell']}>
+    <SegmentMessages namespaces={['projectShell', 'projectsSetup']}>
       <ProjectShell>{children}</ProjectShell>
     </SegmentMessages>
   );
