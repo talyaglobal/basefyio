@@ -12,6 +12,10 @@
       "types": "./index.d.ts",
       "default": "./index.cjs"
     },
+    "./countries": {
+      "types": "./countries.d.ts",
+      "default": "./countries.cjs"
+    },
     "./zones": {
       "types": "./zones.d.ts",
       "default": "./zones.cjs"

@@ -1,7 +1,7 @@
 'use strict';
 // Registry, enabled lists, negotiation and the locale cookie. Dependency-free CommonJS (like
 // packages/ui), so Next.js, vitest, jest and the NestJS build all load it without a build step.
-// The time zone tables live in ./zones and ./zone-locales, so this entry stays small.
+// The country and time zone tables live in ./countries, ./zones and ./zone-locales, so this entry stays small.
 
 const data = require('./data/locales.json');
 
@@ -115,15 +115,19 @@ function parseAcceptLanguage(header) {
 
 /**
  * The language of one request, in the fixed order: URL prefix, cookie, signed-in user,
- * Accept-Language, time zone hint, English. Only an enabled language can win; anything else falls
- * through.
+ * country, Accept-Language, time zone hint, English. Only an enabled language can win; anything else
+ * falls through.
  * In Accept-Language, a bare "zh" after a Traditional Chinese tag is skipped: it is that browser's
  * generic fallback, not a request for Simplified Chinese.
+ * `countryLocale` is what localeForCountry() of ./countries found; a caller that passes none skips the
+ * step. It counts only when Accept-Language names a language, whichever: every browser names one, while a
+ * crawler or a monitor does not and must get English wherever its address is, because an indexed page has
+ * to be the English one. A Traditional Chinese reader is not given Simplified Chinese for being in China.
  * `zoneLocale` is what parseZoneHint() read. `source: 'default'` is the only result the <head> script
  * of ./zone-hint acts on.
  */
 function negotiate(input) {
-  const { prefix, cookie, userLocale, acceptLanguage, zoneLocale, enabled } = input;
+  const { prefix, cookie, userLocale, acceptLanguage, countryLocale, zoneLocale, enabled } = input;
   const on = (code) => code !== undefined && (code === DEFAULT_LOCALE || enabled.includes(code));
 
   const fromPrefix = localeForPrefix(prefix);
@@ -135,8 +139,14 @@ function negotiate(input) {
   const fromUser = getLocale(userLocale)?.code;
   if (on(fromUser)) return { locale: fromUser, source: 'user' };
 
+  const languages = parseAcceptLanguage(acceptLanguage);
+  const fromCountry = getLocale(countryLocale)?.code;
+  if (languages.length > 0 && on(fromCountry) && !(fromCountry === 'zh-Hans' && languages.some((l) => isTraditionalChinese(l.tag)))) {
+    return { locale: fromCountry, source: 'country' };
+  }
+
   let traditionalSeen = false;
-  for (const { tag } of parseAcceptLanguage(acceptLanguage)) {
+  for (const { tag } of languages) {
     if (isTraditionalChinese(tag)) traditionalSeen = true;
     else if (traditionalSeen && tag.toLowerCase() === 'zh') continue;
     const code = matchLocale(tag);
