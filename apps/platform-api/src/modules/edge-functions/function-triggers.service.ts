@@ -1,4 +1,4 @@
-import { sameBucketName } from '../storage/bucket-names';
+import { BUCKET_NAME_RE, BUCKET_NAME_RULE, sameBucketName } from '../storage/bucket-names';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -73,7 +73,6 @@ function identifier(raw: unknown, what: string): string {
   return v;
 }
 
-const BUCKET_RE = /^[a-z0-9][a-z0-9._-]{0,62}$/;
 
 export function parseEvents(source: TriggerSource, raw: unknown): string[] {
   const allowed = SOURCE_EVENTS[source];
@@ -218,7 +217,7 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
     } else if (source === 'storage') {
       if (body?.bucket !== undefined && body.bucket !== null && body.bucket !== '') {
         bucket = String(body.bucket).trim();
-        if (!BUCKET_RE.test(bucket)) throw badRequest('INVALID_BUCKET', 'bucket must be a bucket name (lower case letters, digits, ".", "-" and "_").');
+        if (!BUCKET_NAME_RE.test(bucket)) throw badRequest('INVALID_BUCKET', BUCKET_NAME_RULE);
       }
     }
 
