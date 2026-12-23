@@ -313,12 +313,21 @@ describe('client TLS mode and reconcile', () => {
     s.ensureTlsCert = jest.fn().mockResolvedValue(false);
     s.supportsDbClientLimits = jest.fn().mockResolvedValue(false);
     s.writeAtomically = jest.fn().mockResolvedValue(undefined);
-    s.sendReload = jest.fn().mockResolvedValue(undefined);
+    s.sendReload = jest.fn().mockResolvedValue(true);
     await s.regenerateConfig({ onlyIfChanged: true });
     await s.regenerateConfig({ onlyIfChanged: true });
     expect(s.sendReload).toHaveBeenCalledTimes(1);
     prisma.project.findMany.mockResolvedValue([owner, other]);
     await s.regenerateConfig({ onlyIfChanged: true });
+    expect(s.sendReload).toHaveBeenCalledTimes(2);
+  });
+  it('a reload the pooler did not take is sent again on the next pass', async () => {
+    const prisma = { project: { findMany: jest.fn().mockResolvedValue([owner]) } };
+    const s: any = new PgBouncerService(prisma as any, { get: () => undefined } as any);
+    s.ensureTlsCert = jest.fn().mockResolvedValue(false);
+    s.sendReload = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    s.writeAtomically = jest.fn().mockResolvedValue(undefined);
+    for (let pass = 0; pass < 3; pass++) await s.regenerateConfig({ onlyIfChanged: true });
     expect(s.sendReload).toHaveBeenCalledTimes(2);
   });
 });
@@ -414,7 +423,7 @@ describe('database gate rules (PGBOUNCER_GATE_RULES)', () => {
     s.ensureTlsCert = jest.fn().mockResolvedValue(false);
     s.supportsDbClientLimits = jest.fn().mockResolvedValue(false);
     s.writeAtomically = jest.fn().mockResolvedValue(undefined);
-    s.sendReload = jest.fn().mockResolvedValue(undefined);
+    s.sendReload = jest.fn().mockResolvedValue(true);
     await s.regenerateConfig();
     return { calls: s.writeAtomically.mock.calls as Array<[string, string]>, select: prisma.project.findMany.mock.calls[0][0].select };
   }

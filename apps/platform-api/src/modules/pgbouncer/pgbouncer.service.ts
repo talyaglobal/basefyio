@@ -235,7 +235,8 @@ export class PgBouncerService implements OnModuleInit {
 
     this.logger.log(`PgBouncer config written: ${projects.length} project(s)`);
 
-    await this.sendReload();
+    // The pooler still runs on the old files (a new project cannot connect yet): the next pass writes and asks again.
+    if (!(await this.sendReload())) this.lastWritten = '';
   }
 
   /**
@@ -765,7 +766,8 @@ ${this.serverResetLines()}${tlsLines}${serverTlsLines(serverTlsCa)}`;
     return lines.join('\n') + '\n';
   }
 
-  private async sendReload(): Promise<void> {
+  /** False when the pooler could not be told. */
+  private async sendReload(): Promise<boolean> {
     const pool = this.adminPool();
 
     try {
@@ -773,11 +775,13 @@ ${this.serverResetLines()}${tlsLines}${serverTlsLines(serverTlsCa)}`;
       try {
         await client.query('RELOAD');
         this.logger.log('PgBouncer RELOAD sent via admin console');
+        return true;
       } finally {
         client.release();
       }
     } catch (err: any) {
       this.logger.warn(`PgBouncer reload failed: ${err.message}`);
+      return false;
     } finally {
       await pool.end().catch(() => {});
     }
