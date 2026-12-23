@@ -1,0 +1,39 @@
+{
+  "confirm": {
+    "subject": "确认订阅 basefyio 状态更新",
+    "title": "确认订阅状态更新",
+    "intro": "你申请接收 basefyio 状态页上的事件通知。请确认此邮箱地址，以开始接收通知。",
+    "submit": "确认订阅",
+    "ignore": "如果你并未申请，请忽略本邮件：未经确认，我们不会发送任何内容。"
+  },
+  "incident": {
+    "opened": {
+      "subject": "[basefyio 状态] 新事件：{title}",
+      "title": "新事件：{title}"
+    },
+    "updated": {
+      "subject": "[basefyio 状态] 更新：{title}",
+      "title": "更新：{title}"
+    },
+    "resolved": {
+      "subject": "[basefyio 状态] 已解决：{title}",
+      "title": "已解决：{title}"
+    },
+    "state": {
+      "INVESTIGATING": "调查中",
+      "IDENTIFIED": "已定位",
+      "MONITORING": "观察中",
+      "RESOLVED": "已解决",
+      "MAINTENANCE": "维护"
+    },
+    "impact": {
+      "MINOR": "轻微影响",
+      "MAJOR": "重大影响",
+      "CRITICAL": "严重影响"
+    },
+    "started": "开始时间：{start}",
+    "startedResolved": "开始时间：{start} · 解决时间：{end}",
+    "open": "打开状态页",
+    "reason": "你收到本邮件，是因为你在状态页订阅了通知。<link>退订</link>"
+  }
+}

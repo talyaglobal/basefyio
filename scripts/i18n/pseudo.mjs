@@ -2,7 +2,7 @@
 // Builds the en-XA pseudo-locale from the English catalogs: accented letters, about 35% longer, wrapped in
 // brackets. Text without brackets on screen was never extracted; a cut-off bracket is an overflow.
 // Development and CI only. The output (messages/en-XA) is generated and not committed.
-//   node scripts/i18n/pseudo.mjs [--app admin-ui|website]
+//   node scripts/i18n/pseudo.mjs [--app admin-ui|website|platform-api]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +11,7 @@ import { longestReading, parseIcu, textNodes } from './icu.mjs';
 import { sourceOnlyFiles } from './source-only.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const APPS = ['admin-ui', 'website'];
+const APPS = ['admin-ui', 'website', 'platform-api'];
 const PSEUDO = 'en-XA';
 
 const PLAIN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';

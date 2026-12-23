@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Eye, EyeOff } from 'lucide-react';
 
@@ -7,6 +8,7 @@ export interface PasswordInputProps
 
 const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ className, ...props }, ref) => {
+    const t = useTranslations('common.passwordInput');
     const [visible, setVisible] = React.useState(false);
 
     return (
@@ -22,7 +24,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
         />
         <button
           type="button"
-          aria-label={visible ? 'Hide value' : 'Show value'}
+          aria-label={t(visible ? 'hide' : 'show')}
           aria-pressed={visible}
           onClick={() => setVisible((v) => !v)}
           className="absolute right-0 top-0 flex h-control w-control items-center justify-center text-muted-foreground hover:text-foreground transition-colors"

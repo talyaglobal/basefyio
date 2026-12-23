@@ -7,8 +7,6 @@
  */
 export type ReleaseStage = 'beta' | 'ga';
 
-export const RELEASE_LABEL = 'beta';
-
 export function releaseStage(): ReleaseStage {
   const raw = (process.env.NEXT_PUBLIC_RELEASE_STAGE || '').trim().toLowerCase();
   return raw === 'beta' ? 'beta' : 'ga';

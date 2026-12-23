@@ -1,0 +1,14 @@
+{
+  "received": {
+    "subject": "Lamaran Anda sudah kami terima ({reference})",
+    "title": "Lamaran diterima",
+    "intro": "Halo <b>{name}</b>, terima kasih sudah melamar posisi <b>{role}</b> di basefyio. Ini salinan untuk Anda; Anda tidak perlu membalasnya.",
+    "reference": "Nomor referensi Anda",
+    "next": {
+      "read": "Seseorang di tim membaca lamaran Anda. Tidak ada yang disaring secara otomatis.",
+      "talk": "Jika cocok, kami mengundang Anda untuk berbincang dengan seseorang yang akan bekerja bersama Anda.",
+      "answer": "Apa pun hasilnya, kami akan mengirimkan jawaban kepada Anda."
+    },
+    "privacy": "Cara kami menangani data Anda, berapa lama kami menyimpannya, dan cara meminta kami menghapusnya: <link>pemberitahuan privasi pelamar</link>. Cantumkan nomor referensi Anda saat menulis kepada kami."
+  }
+}

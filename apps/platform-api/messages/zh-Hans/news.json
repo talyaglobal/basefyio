@@ -1,0 +1,15 @@
+{
+  "digest": {
+    "subject": "{more, plural, =0 {basefyio 新动态：{title}} other {basefyio 新动态：{title}，另有 # 项更新}}",
+    "title": "basefyio 新动态",
+    "introNamed": "{name}，你好！以下是我们近期发布内容的简要汇总。",
+    "intro": "你好！以下是我们近期发布内容的简要汇总。",
+    "feature": "新增",
+    "improvement": "改进",
+    "more": "{count, plural, other {更新日志中还有 # 项更新。}}",
+    "open": "阅读更新日志",
+    "reason": "你收到本邮件，是因为你拥有 basefyio 账户。我们每周最多发送一次产品资讯。",
+    "unsubscribe": "退订产品资讯",
+    "preferences": "邮件偏好设置"
+  }
+}

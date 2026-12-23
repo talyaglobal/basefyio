@@ -254,7 +254,7 @@ export class AnnouncementMailService {
     const users = await this.prisma.user.findMany({
       // Opt-in only: a recorded consent that has not been withdrawn.
       where: { marketingConsentAt: { not: null }, marketingOptOutAt: null },
-      select: { id: true, email: true, firstName: true, createdAt: true },
+      select: { id: true, email: true, firstName: true, createdAt: true, locale: true },
       orderBy: { createdAt: 'asc' },
     });
     const eligible = users.filter((u) => !isExcludedEmail(u.email, extraExcluded));
@@ -286,7 +286,7 @@ export class AnnouncementMailService {
         firstName: first?.user.firstName,
         appUrl: this.appUrl,
         unsubscribeUrl: links!.page,
-      });
+      }, first ? await this.email.languageFor(first.user.email, { userLocale: first.user.locale }) : 'en');
       report.sample = { to: first?.user.email ?? '(no recipient)', ...mail };
       return report;
     }
@@ -298,7 +298,10 @@ export class AnnouncementMailService {
       if (!fresh || fresh.marketingOptOutAt || !fresh.marketingConsentAt) continue;
 
       const links = this.unsubscribeLinks(user.id)!;
-      const mail = renderDigest({ entries: items, firstName: user.firstName, appUrl: this.appUrl, unsubscribeUrl: links.page });
+      const mail = renderDigest(
+        { entries: items, firstName: user.firstName, appUrl: this.appUrl, unsubscribeUrl: links.page },
+        await this.email.languageFor(user.email, { userLocale: user.locale }),
+      );
       // Recorded before the mail leaves, one row per entry: when the record cannot be written nothing is sent, and a run
       // that dies in between costs one digest instead of sending the same one again tomorrow.
       const { count } = await this.prisma.announcementMailLog.createMany({
@@ -338,10 +341,13 @@ export class AnnouncementMailService {
     }
     const owner = await this.prisma.user.findFirst({
       where: { email: { equals: to, mode: 'insensitive' } },
-      select: { id: true, firstName: true },
+      select: { id: true, firstName: true, locale: true },
     });
     const links = this.unsubscribeLinks(owner?.id ?? 'preview')!;
-    const mail = renderDigest({ entries, firstName: owner?.firstName, appUrl: this.appUrl, unsubscribeUrl: links.page });
+    const mail = renderDigest(
+      { entries, firstName: owner?.firstName, appUrl: this.appUrl, unsubscribeUrl: links.page },
+      await this.email.languageFor(to, { userLocale: owner?.locale ?? null }),
+    );
     report.recipients = 1;
     report.wouldSend = 1;
     const result = await this.email.sendAnnouncement({

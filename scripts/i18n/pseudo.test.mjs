@@ -61,4 +61,9 @@ test('pseudo: writes en-XA next to en and removes catalogs that are gone', (t) =
   assert.deepEqual(fs.readdirSync(path.join(dir, 'en-XA')), ['home.json']);
   assert.match(JSON.parse(fs.readFileSync(path.join(dir, 'en-XA/home.json'), 'utf8')).hero.title, /^\[Ĥî \{name\}/);
   assert.equal(main(['--app', 'nope'], io), 1);
+  const mail = path.join(root, 'apps/platform-api/messages');
+  fs.mkdirSync(path.join(mail, 'en'), { recursive: true });
+  fs.writeFileSync(path.join(mail, 'en/team.json'), JSON.stringify({ title: 'Hi' }));
+  assert.equal(main(['--app', 'platform-api'], io), 0);
+  assert.deepEqual(fs.readdirSync(path.join(mail, 'en-XA')), ['team.json']);
 });

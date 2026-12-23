@@ -1,0 +1,20 @@
+{
+  "invite": {
+    "subject": "{inviter} sizi basefyio’da {team} organizasyonuna davet etti",
+    "title": "Davet aldınız!",
+    "intro": "Merhaba <b>{name}</b>, <b>{inviter}</b> sizi basefyio’da <b>{team}</b> organizasyonuna davet etti.",
+    "organization": "Organizasyon",
+    "invitedBy": "Davet eden: {inviter}",
+    "next": "Bundan sonra ne olacak?",
+    "member": {
+      "accept": "Daveti kabul et →",
+      "link": "Ya da bekleyen tüm davetleri görmek için <link>panelinize</link> gidin.",
+      "next": "Daveti kabul ettiğinizde <b>{team}</b> organizasyonunda paylaşılan tüm projelere ve kaynaklara erişebilirsiniz. Daveti panelinizden reddetmeniz de mümkün."
+    },
+    "newcomer": {
+      "accept": "Hesap oluştur ve katıl →",
+      "link": "Henüz hesabınız yok mu? Sorun değil; kaydolmak bir dakikadan kısa sürer.",
+      "next": "Ücretsiz basefyio hesabınızı oluşturduğunuzda <b>{team}</b> organizasyonuna katılma davetini otomatik olarak göreceksiniz. Daveti panelinizden kabul etmeniz yeterli!"
+    }
+  }
+}

@@ -71,3 +71,20 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail, link → e-posta, bağlantı
 - min, h, s (time) → dk, sa, sn
 - Free plan → "Free plan" as a label, "Free planı" / "Free planda" inside a sentence; free tier → ücretsiz katman
+- sign out → çıkış yapmak; “Sign out of all devices” → tüm cihazlardan çıkış (keep the English label when it names the dashboard button)
+- password, password reset → parola (not "şifre"), parola sıfırlama
+- verification code, code → doğrulama kodu, kod
+- two-factor authentication → iki adımlı doğrulama
+- authenticator app / code → doğrulama uygulaması / doğrulama uygulaması kodu
+- human check → insan doğrulaması
+- invitation, invite → davet, davet etmek
+- subscribe, unsubscribe → abone olmak, abonelikten çıkmak
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Kullanım Koşulları, Gizlilik Politikası, KVKK Aydınlatma Metni
+- applicant privacy notice → aday aydınlatma metni
+- deactivate, activate (project) → devre dışı bırakmak, etkinleştirmek; active → etkin
+- trash → çöp kutusu; freeze (organization) → dondurmak; grace period, 10% grace → ek süre, %10’luk ek pay
+- payment method → ödeme yöntemi
+- data export → veri dışa aktarımı
+- account page wording: “Account” (Hesap) sayfası
+- e-mail greeting → "Merhaba <ad>," (without a name "Merhaba,"); "your copy" → "sizde kalacak kopya"; "you can ignore this email" → "bu e-postayı dikkate almayabilirsiniz"; "you are getting this because …" → "Bu e-postayı, … için alıyorsunuz."; "contact support" → "destek ekibine başvurun"
+- punctuation character (password rule) → noktalama işareti

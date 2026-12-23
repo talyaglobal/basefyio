@@ -1,6 +1,6 @@
 # @basefyio/i18n
 
-The one place that knows which languages basefyio speaks: the locale registry, the enabled lists, language negotiation, the country and time zone fallbacks, the `bf_locale` cookie, the glossary and the style guides.
+The one place that knows which languages basefyio speaks: the locale registry, the enabled lists, language negotiation, the country and time zone fallbacks, the `bf_locale` and `bf_site_locale` cookies, the glossary and the style guides.
 
 Plain CommonJS, JSON and hand-written `.d.ts` files, like `packages/ui`: no dependencies and no build step. It loads in Next.js (webpack and Turbopack, middleware included), vitest, jest and the NestJS build of `apps/platform-api`.
 
@@ -15,7 +15,7 @@ Plain CommonJS, JSON and hand-written `.d.ts` files, like `packages/ui`: no depe
 
 ## Choosing a language
 
-`negotiate({ prefix, cookie, userLocale, countryLocale, acceptLanguage, zoneLocale, enabled })` answers `{ locale, source }`. The order is URL prefix, cookie, signed-in user, country, `Accept-Language`, time zone hint, English. Only enabled languages can win. Traditional Chinese never becomes Simplified Chinese: browsers in Taiwan and Hong Kong send `zh-TW,zh;q=0.9,…`, so once a Traditional tag (`zh-TW`, `zh-HK`, `zh-MO`, any `Hant`) has been seen, a later bare `zh` is skipped. Explicit Simplified tags (`zh-CN`, `zh-SG`, any `Hans`) still match, and a bare `zh` with no Traditional tag before it is `zh-Hans`.
+`negotiate({ prefix, cookie, userLocale, siteLocale, countryLocale, acceptLanguage, zoneLocale, enabled })` answers `{ locale, source }`. The order is URL prefix, cookie, signed-in user, the language handed over by the website, country, `Accept-Language`, time zone hint, English. Only enabled languages can win. Traditional Chinese never becomes Simplified Chinese: browsers in Taiwan and Hong Kong send `zh-TW,zh;q=0.9,…`, so once a Traditional tag (`zh-TW`, `zh-HK`, `zh-MO`, any `Hant`) has been seen, a later bare `zh` is skipped. Explicit Simplified tags (`zh-CN`, `zh-SG`, any `Hans`) still match, and a bare `zh` with no Traditional tag before it is `zh-Hans`.
 
 A host behind a CDN that sends the visitor's country passes `countryLocale: localeForCountry(country, enabled)` (the website). The country then wins over `Accept-Language`, wherever its language is enabled. A host that does not know the country passes none, and uses the browser's time zone when nothing else gave a language, see the next section (the dashboard). Both read `data/country-locale.json`, so they agree on every country in it. `ENGLISH_COUNTRIES` in `countries.cjs` adds the countries that lead to English; the zone tables leave them out, because English needs no lookup there.
 
@@ -23,7 +23,16 @@ The country counts only when `Accept-Language` names at least one language. Craw
 
 A country is mapped only where one of our languages clearly dominates its software. Multilingual and English-first markets stay English on purpose (India, Canada, Switzerland, Belgium, Luxembourg, Singapore, Taiwan, Hong Kong, the Emirates, Qatar, Lebanon, the Maghreb, Cameroon, Ukraine, Kazakhstan). Edit `data/country-locale.json`, then run `npm run build:zones`.
 
-`I18N_SITE_LOCALES`, `I18N_APP_LOCALES`, `I18N_CONSOLE_LOCALES` and `I18N_EMAIL_LOCALES` are comma-separated runtime lists, `en` by default: `enabledLocales('site', process.env)`.
+`I18N_SITE_LOCALES`, `I18N_AUTH_LOCALES` (the dashboard's sign-in pages), `I18N_APP_LOCALES`, `I18N_CONSOLE_LOCALES` and `I18N_EMAIL_LOCALES` are comma-separated runtime lists, `en` by default: `enabledLocales('site', process.env)`. No list opens another surface.
+
+## The language the website hands over
+
+The website knows the visitor's country, the dashboard's hosts do not. So that a Turkish page does not lead to an English sign-in page, the website writes `bf_site_locale` when the reader follows a link to the dashboard, and the dashboard passes it to `negotiate` as `siteLocale` (`source: 'site'`).
+
+- **The cookie** (`SITE_LOCALE_COOKIE`, `serializeSiteLocaleCookie`, `parseSiteLocaleCookie`): the locale code on screen and nothing else. It is a session cookie with `Path=/`, `SameSite=Lax`, `Secure` on https, and the same domain rule as `bf_locale`.
+- **Written at the click**, never on page load, and only while the site has more than one language. The address of the link never names a language.
+- **A guess, not a choice**: `bf_locale` and the saved language beat it, and it is never copied into `bf_locale`. The website passes no `siteLocale`, so it changes nothing there.
+- **Only an enabled language wins**, as everywhere: a language that is off for the page's surface falls through.
 
 ## The time zone hint
 

@@ -1,0 +1,10 @@
+{
+  "received": {
+    "subject": "Enterprise talebinizi aldık ({reference})",
+    "title": "Talebiniz alındı",
+    "intro": "Teşekkür ederiz. basefyio Enterprise değerlendirmesi talebinizi aldık. Bu e-posta sizde kalacak kopyadır; yanıtlamanız gerekmez.",
+    "reference": "Referans numaranız",
+    "next": "Ekibimizden biri talebinizi okur ve iş yükünüzle ilgili sorular ya da bir teklif içeren bir e-postayla yanıt verir.",
+    "ignore": "Bu talebi siz göndermediyseniz bu e-postayı dikkate almayabilirsiniz. Bize yazarken referans numaranızı belirtin."
+  }
+}

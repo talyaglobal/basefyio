@@ -1,6 +1,6 @@
 # i18n guards
 
-Automated checks that keep the interface translatable. English is the source language. Translations live only in catalogs, `apps/{admin-ui,website}/messages/<locale>/<namespace>.json`; the language list, negotiation, glossary and style guides live in `packages/i18n`.
+Automated checks that keep the interface translatable. English is the source language. Translations live only in catalogs, `apps/{admin-ui,website,platform-api}/messages/<locale>/<namespace>.json` (`platform-api`: the e-mails); the language list, negotiation, glossary and style guides live in `packages/i18n`.
 
 ## What runs
 
@@ -40,7 +40,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | `site-content` | `apps/website/src/lib/content`: the English source of the marketing content, exported to the catalogs later; also the long content outside that folder, translated with the documentation (the startup database guide written in JSX, the generated function templates) |
 | `site-legal` | the pages `privacy`, `terms`, `subprocessors` and `careers/privacy`, the regional privacy components (`components/regional-privacy*.tsx`) and `lib/subprocessors.ts` |
 | `site` | the rest of `apps/website/src` (the cookie consent banner included), without `/design` (internal) and `/kvkk` (a Turkish document) |
-| `app-auth` | login, signup, password flows, `cli-authorize`, `unsubscribe`, the auth shell |
+| `app-auth` | login, signup, password flows, `cli-authorize`, `unsubscribe`, the auth shell, the Turnstile widget |
 | `app-console` | `app/console`, `app/dashboard/admin`, `components/console`, `lib/decks`, components only the console imports |
 | `app-lib` | the rest of `lib`, and `contexts` |
 | `app-dashboard` | everything else in the dashboard |
@@ -56,7 +56,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | armed | the run fails | the run fails, so the baseline follows every drop |
 | not armed | warning | warning |
 
-`site` is armed: all of its text is in the catalogs, so hardcoded text in a website page or component fails CI. `site-content` and `site-legal` only report, as their English source stays in the code, and so do the dashboard's buckets until their text is extracted. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
+`site` and `app-auth` are armed: all of their text is in the catalogs, so hardcoded text in a website page or in a sign-in page of the dashboard fails CI. `site-content` and `site-legal` only report, as their English source stays in the code, and so do the other buckets of the dashboard until their text is extracted. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
 
 Text may move between files of one bucket. After moving text into a catalog:
 
@@ -106,20 +106,19 @@ It compares structure and wording rules, not meaning. The ICU parser is our own 
 
 ## Dashboard
 
-`apps/admin-ui` uses `next-intl` without language URLs. `lib/i18n/request-locale.ts` picks the language of a request (cookie, `Accept-Language`, time zone hint; its hosts are not behind Cloudflare, so there is no country) from the list of its surface: `I18N_CONSOLE_LOCALES` for the operator console (`admin.<domain>`, or `/console` on a single host), `I18N_APP_LOCALES` for the rest. The lists are read at run time. With neither set there is only English and no language menu.
+`apps/admin-ui` uses `next-intl` without language URLs. `lib/i18n/request-locale.ts` picks the language of a request (`bf_locale` cookie, the language handed over by the website, `Accept-Language`, time zone hint; its hosts are not behind Cloudflare, so there is no country) from the list of its surface. The lists are read at run time. With none set there is only English and no language menu.
 
-### Adding a string
+| Surface | List | Pages |
+| --- | --- | --- |
+| `auth` | `I18N_AUTH_LOCALES` | the sign-in pages in `AUTH_PATHS` (`lib/i18n/surface.ts`), on every host |
+| `console` | `I18N_CONSOLE_LOCALES` | the operator console: every other page of `admin.<domain>`, or `/console` on a single host |
+| `app` | `I18N_APP_LOCALES` | the rest |
 
-1. Put the English text in `apps/admin-ui/messages/en/<namespace>.json`. A new namespace also needs an entry in `lib/i18n/messages.ts`.
-2. Read it with `const t = useTranslations('common.language')` and `t('label')`. Keys are typed: an unknown one does not compile.
+`auth` is separate because its text is complete in the catalogs and the dashboard's is not: the sign-in pages can speak a language while everything behind them stays English. `AUTH_PATHS` must be exactly the pages of the `app-auth` bucket; `lib/__tests__/i18n-surface.test.ts` fails otherwise.
 
-```json
-{ "invites": "{count, plural, one {# invite} other {# invites}}" }
-```
+A client-side navigation keeps the root layout, and with it the language of the page before. When the next page's surface has another language for this visitor, `components/i18n-provider.tsx` shows nothing and loads the document again, once (`lib/i18n/surface-crossing.ts`). So a message in a toast does not survive the step from a Turkish sign-up page to an English dashboard.
 
-- Plurals are ICU plurals, never `n === 1 ? … : …`: other languages have more than two forms.
-- One message is one whole sentence. Do not join fragments; use arguments and `t.rich` for links inside a sentence.
-- A missing translation shows the English text. Production never shows a raw key and never throws.
+How to write text: "Dashboard: writing text" below.
 
 ### Dates and numbers
 
@@ -132,7 +131,7 @@ It compares structure and wording rules, not meaning. The ICU parser is our own 
 ```
 cd apps/admin-ui
 npm run i18n:pseudo
-I18N_APP_LOCALES=en,tr,ar,en-XA npm run dev
+I18N_AUTH_LOCALES=en,tr,ar,en-XA I18N_APP_LOCALES=en,tr,ar,en-XA npm run dev
 ```
 
 Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-locale works under `next dev` only; a production server drops it from the lists. Choose it in the language menu.
@@ -141,13 +140,137 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 
 - **Nonce**: an inline script needs the request's CSP nonce (`NONCE_HEADER`), or the browser blocks it.
 - **Hint cookie**: the server never deletes or expires `bf_tz_locale`; it is the loop guard of the time zone script. `bf_locale` holds explicit choices only, so a detected language is never written to it or to the profile.
+- **Handed over from the website**: `bf_site_locale` is the language the website showed when the reader followed a link here. `bf_locale` beats it, and it is never copied into `bf_locale`.
+- **Sign-up language**: the sign-up page sends its language with the form when it has more than one, so the first mails match the page. After a Google or GitHub sign-up the dashboard saves it with the first profile load, only on an account without a language (`lib/i18n/profile-sync.ts`). An API without the field refuses the form: switch `I18N_AUTH_LOCALES` on only after that API is live, and off before the API is rolled back.
 - **Font constants**: `Inter`, `Manrope` and `SourceCodePro` in `app/layout.tsx` keep their names, and `.bf-scope` stays on `<html>` (`packages/ui/scripts/check-fonts.mjs`).
 - **Saved language**: after sign-in the account's saved language wins over the cookie, except when the language was chosen in this tab while signed out (`bf_locale_pending` in `sessionStorage`): that choice wins and is saved. The rules and the no-loop invariant are in `lib/i18n/profile-sync.ts`.
 - **Native names**: language names come from the registry (`nativeName()` in `lib/i18n/use-language.ts`), never from a literal, and the list is rendered only while its menu is open. A name on screen downloads the font of its script.
 
+## Dashboard: writing text
+
+The English text lives only in `apps/admin-ui/messages/en/`. Code holds keys. Moving text into a catalog never changes the English on screen: same words, same elements. The end-to-end tests select by it.
+
+### Where a string goes
+
+| File | Holds | Who gets it |
+| --- | --- | --- |
+| `common.json` | text of components used in more than one segment (password field, plan card, language menu), the default page title | every page |
+| `errors.json` | failed requests, keyed by the error's `code` | every page |
+| `auth.json` | the sign-in pages; one group per page, `shell` for the frame, `shared` for words several of them use | the sign-in pages |
+
+One file per area, named after it in camel case without dots (`billing.json`, `consoleUsers.json`); inside, one group per page or component. Keep `common` and `errors` small: every page downloads them. Text of the operator console never goes into a file a customer page uses.
+
+A new file needs three things:
+
+1. An import and an entry in `ENGLISH` in `lib/i18n/messages.ts`. The keys are typed from then on.
+2. A segment that provides it (next section).
+3. Notes for translators in `apps/admin-ui/messages-notes/<namespace>.json` (see "Catalogs"): what a placeholder holds, verb or noun, where a label sits, how much room it has. Skip what the English text already says.
+
+### Giving a segment its namespaces
+
+A page downloads the root's namespaces (`ROOT_NAMESPACES`) and those its layouts name, nothing else:
+
+```tsx
+// app/dashboard/billing/layout.tsx: a server component
+import { SegmentMessages } from '@/components/segment-messages';
+
+export default function BillingLayout({ children }: { children: React.ReactNode }) {
+  return <SegmentMessages namespaces={['billing']}>{children}</SegmentMessages>;
+}
+```
+
+- Layouts add up: a page under two of them has the namespaces of both. Name a namespace once, in the lowest layout that covers every page reading it.
+- Write the list as a literal array of strings: the test reads it from the source.
+- No `layout.tsx` there yet: add one like the above. It changes no markup.
+- The layout is a client component (`app/dashboard/layout.tsx`, `app/console/layout.tsx`): `git mv` it to a component (`components/dashboard-shell.tsx`), and write a server layout that renders `<SegmentMessages …><DashboardShell>{children}</DashboardShell></SegmentMessages>`. The shell then reads the messages too.
+- `lib/__tests__/i18n-segments.test.ts` follows the imports of every page and fails when a page reads a namespace nobody gives it, or a layout gives one nobody reads. Without it the first mistake compiles and shows an empty text in production. It understands `useTranslations('literal')` only, so never compute the namespace.
+- Never import a value from `lib/i18n/messages.ts` or a catalog in a client component: it ships every catalog. `import type` is fine.
+
+### Reading a message
+
+In a component, client or not async:
+
+```tsx
+const t = useTranslations('auth.login');
+<Button>{loading ? t('submitting') : t('submit')}</Button>
+<Input placeholder={t('captcha.placeholder')} aria-label={t('captcha.label', { question })} />
+```
+
+In an async server component, and for page titles:
+
+```tsx
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('auth.login.meta');
+  return { title: t('title'), description: t('description') };
+}
+```
+
+`metadata` constants with text become this. The root layout adds "| basefyio".
+
+- Call `useTranslations` at the top of the component, before any early `return`. For a second group make a second one (`tShared`, `tErrors`); do not write long paths. The lint recognizes any name made this way.
+- Toasts, `confirm` dialogs and validation messages are read where they happen: `toast.success(t('toast.codeSent'))`. Do not add `t` to the dependencies of an effect that must not run again.
+- **Constants and tables outside a component** hold keys, not text: `const RULES = ['length', 'number'] as const` and `` t(`rules.${rule}`) ``. The key must have a literal type, or it does not compile. Use the key, not the text, as React `key`.
+- **Helpers in `lib`** return a key, typed from the catalog (`keyof AppMessages['auth']['login']['notice']`, see `lib/session-end.ts`), or take the translator: `Translator<'auth.login'>` from `lib/i18n/translator.ts`. Logic never compares translated text.
+- An `Error` thrown to be shown carries a translated text: `throw new Error(t('error.invalidResponse'))`.
+
+### Messages
+
+Keys are named after the role, not the words: `login.submit`, `error.locked`. The same English word in two roles gets two keys; the same thing named in several places of one area is one key in its `shared` group.
+
+One message is one whole sentence, or several that belong together. Never join pieces, change the case of a letter or add an ending in code.
+
+```json
+"noAccount": "Don't have an account? <link>Sign up</link>",
+"triesLeft": "{count, plural, one {Wrong password. # try left.} other {Wrong password. # tries left.}}",
+"acceptFirst": "{providers, select, both {Continue with Google or GitHub.} google {Continue with Google.} other {Continue with GitHub.}}"
+```
+
+```tsx
+t.rich('noAccount', { link: (words) => <Link href="/signup">{words}</Link> })
+t('triesLeft', { count })
+```
+
+- Links, emphasis and code inside a sentence are tags with `t.rich`. A tag and an argument need different names. The spaces around a tag belong to the message.
+- Counts are ICU plurals, never `n === 1 ? … : …`. Pass the number itself. `#` and `{n, number}` print it in the reader's format, with a separator from 1,000 on: check that the English printed one before.
+- A sentence with variants is a `select` with the whole sentence in each branch. A condition in code picks between whole messages.
+- A single apostrophe next to a brace quotes it: write `''{name}''` or `’`. Elsewhere (`Don't`) it is fine.
+- A command, a file name or a user's value inside a sentence is an argument: `Run <code>{command}</code> again`.
+
+### Errors from the server
+
+```tsx
+const tErrors = useTranslations('errors');
+toast.error(errorText(err, tErrors, { fallback: t('error.failed') }));
+```
+
+`errorText` (`lib/i18n/error-text.ts`) replaces `err.message || 'Failed …'` and `friendlyError(err)`. An error whose `code` is a key of `errors.json` shows that message; any other shows the server's English text, which is accepted; one without a text shows `fallback`.
+
+- To translate a server error, add its `code` to `errors.json` with exactly the text the API sends. Check in `apps/platform-api` that the code always comes with that one text. Where the page decides the wording, use a `select` and pass `values: { form: 'signup' }`.
+- The numbers and strings in the error's `details` are arguments of the message (`{retryAfterSeconds, number}`). If one is missing, the server's text is shown.
+- Conditions test `err.code` or `err.status`, never the text on screen.
+- **Sign-in pages** call `errorText(authRefusal(err), …)` and compare `authRefusal(err).code` (`lib/i18n/auth-refusal.ts`). It also understands an API from before the error codes, by its sentences: the table marked `LEGACY_SERVER_TEXT`, to be deleted once every running API sends codes. A new code needs no entry there. Of a validation answer with several messages the first is shown.
+- The sentences `lib/api.ts` writes itself (no connection, timeout) are listed in `error-text.ts`; a test compares the two.
+
+### Never in a catalog
+
+Code, SQL, commands, table, column and role names, file names, URLs, e-mail addresses (sample ones too), `123456` and `********`, language names, plan names and other text from the API, and `basefyio` on its own. Inside a sentence the product is always `basefyio`. Where the lint counts one of these, opt out with the reason, on a line of its own above.
+
+### Checking a change
+
+```
+node scripts/i18n-lint.mjs --bucket app-dashboard --list --path 'apps/admin-ui/app/dashboard/billing/**'
+node scripts/i18n-lint.mjs --update-baseline
+node scripts/i18n-verify.mjs
+cd apps/admin-ui && npx tsc --noEmit && npm test
+```
+
+The lint does not see text in constants, helpers, maps and other calls ("Limits" above): read the whole file, and what it imports. When a folder is done, look at it in the pseudo-locale ("Running it locally"), at 390 and 1280 px, with its dialogs, errors, empty and busy states. Text without brackets was missed, except the server's. Text cut off or outside its box needs room to wrap; the English page must not change.
+
+Delete `messages/en-XA` before `next build`, or it ends up in the server's bundle. `next dev` may write an `AGENTS.md` into the app: do not commit it.
+
 ## Website
 
-`apps/website` serves three hosts and all of its languages from one build. `I18N_SITE_LOCALES` (for example `en,tr`) is read when the server starts; without it only English is on and nothing below is visible. Set all four `I18N_*_LOCALES` lists to the same values on every deployment: the language cookie is shared by all hosts, and so is the time zone hint of the dashboard and the console.
+`apps/website` serves three hosts and all of its languages from one build. `I18N_SITE_LOCALES` (for example `en,tr`) is read when the server starts; without it only English is on and nothing below is visible. Give every deployment the same five `I18N_*_LOCALES` variables: the language cookie is shared by all hosts, and so is the time zone hint of the dashboard and the console. The lists may differ from each other.
 
 **Addresses.** Every language is served at the same address; the reader's preference decides, never the address. `ADDRESS_MODE` in `src/lib/i18n/href.ts` says so: it is `"plain"`. `src/lib/i18n/routing.ts` makes the decision and applies the host rules; `src/middleware.ts` turns it into a response and passes the language on in `x-bf-locale` and `x-bf-locale-source`.
 
@@ -161,6 +284,8 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 A `fetch` from an open page gets the same language as the page, so a client-side navigation stays in it. The language menu writes `bf_locale` and loads the current address again: the root layout holds `<html lang>`, so a new language needs a new document. From a page in one language it goes to the home page.
 
 **Country.** The three hosts are behind Cloudflare, which sends the visitor's country in `CF-IPCountry`. `localeForCountry()` of `@basefyio/i18n/countries` knows the language of a country, from the same table as the time zones, plus a short list of countries that lead to English. The country wins over the browser's language: a reader in Turkey with an English browser gets Turkish, one in the United States with a Turkish browser gets English, and the language menu overrides both for good. `XX` (unknown), `T1` (Tor), a country whose language is off and a country without one dominant language of ours (Canada, India, Switzerland) give none; then `Accept-Language` decides. The header is trusted for the language of the page and for nothing else: whoever reaches the server without Cloudflare can send any value, so never base access, prices, tax or consent on it. The dashboard and the console are not behind Cloudflare and use the browser's time zone instead (see "Dashboard"); the site neither reads nor writes `bf_tz_locale`.
+
+**Links to the dashboard.** The dashboard does not see the country, so at a click on a link to its origin the site writes the language on screen into the session cookie `bf_site_locale` (`components/i18n/app-handover.tsx`, `src/lib/i18n/app-handover.ts`). The listener covers a click, Ctrl or Cmd click, the middle button and the keyboard. It does not see the browser's own menu ("Open in new tab"), a dragged or copied link, or a page without JavaScript; the dashboard then uses the browser's language. Code that goes to the dashboard without a link calls `handOverLanguage()` itself. Never put a language into the address.
 
 **Crawlers.** The country counts only when the request names at least one language in `Accept-Language`, as every browser does. A crawler or a monitor sends no `Accept-Language` (or `*`) and no cookie, so it gets English from any country: all languages share one address, and the English page is the one to index. The canonical is the one address, and there is no hreflang and no second sitemap entry. Analytics events and the Google page view carry `page_language`, since the address does not tell.
 
@@ -303,3 +428,37 @@ It starts `next dev` with `en-XA` and mocked upstream data (`scripts/i18n-sweep.
 - a translated head or JSON-LD on a page with an English body, plain English in the head of a translated one, and a missing or needless English-only notice.
 
 Exit code 1 when there is anything. It needs Playwright with Chromium (`npm ci` in `e2e`, or `SWEEP_PLAYWRIGHT=<folder that has it>`) and the `.next` folder for itself; it deletes `messages/en-XA` and stops its server at the end. What may stay English is in `scripts/i18n-sweep.allow.mjs`, each entry with its reason; keep it short. It cannot see dates and numbers fixed to English (`Intl` writes `en-XA` as English), text that needs a rare state, or English that is wrongly marked as English.
+
+## E-mails
+
+The text of the platform's e-mails to people is in `apps/platform-api/messages/en/<namespace>.json`, with notes in `messages-notes/`; the rules under "Messages" apply. The HTML stays in `src/modules/email/templates`. The build copies the catalogs to `dist/messages`, and `scripts/check-mail-catalogs.mjs` fails it when they cannot be loaded from there. A text that is missing or broken in a language is sent in English and logged once.
+
+**Not in catalogs, always English:** mails to our own inboxes (feedback, applications, inquiries, alerts, the Stripe summary). Mails a customer's project sends to its own users have their own templates and are not part of this.
+
+**Which language.** `EmailService.languageFor(to, recipient)` is the only place that decides. The first one that is switched on for e-mail counts: a language stated for this mail (`locale`), the recipient's `User.locale` (by `userId`, otherwise by address), the one stored with the invitation, subscription or application (`storedLocale`), English. With `en,tr` switched on, a page in French and an account in Turkish give Turkish. A send site only passes what it knows:
+
+```ts
+await this.email.sendStudentVerifyEmail(to, otp, { userId });
+```
+
+**Escaping.** A template gets plain data and escapes it once, where it inserts it: as a value of `t()`, or with `escapeHtml()` from `html-to-text.ts`, also in `href`. This holds for every mail, also those to our own inboxes and those of customer projects. Never escape before the template, it would show `&amp;amp;`. `raw()` is only for HTML the template wrote itself. Subjects are plain text; `EmailService` takes line breaks out of them. `mail-escaping.spec.ts` puts HTML into every text of every mail.
+
+**Adding a mail**
+
+1. Write the text in a catalog, and a note where it needs one. The subject and the plain text are messages too.
+2. Write the template with `const t = mailText(locale, 'team.invite')`: `t(key, values)` for HTML (it escapes the values), `t.text(key, values)` for the subject. Dates, amounts and figures come from `mail-format.ts`.
+3. Add a method with an optional `recipient` as its last argument to `EmailService`, or call `sendRendered(to, recipient, render)`. Fields added to a queue job are optional: older jobs are still in the queue.
+4. Add the mail to `apps/platform-api/test/mail-scenarios.ts` and run `npm test -- src/modules/email`. It compares every English mail with its snapshot, builds each one in the pseudo-locale and fails on a message nobody uses.
+
+**Kill switch:** `I18N_EMAIL_LOCALES`, a comma-separated list on every process that sends mail. Unset or `en` sends everything in English. Take a language out and restart the API to stop it; what is stored on accounts stays.
+
+## Error codes
+
+A refusal that a page shows carries a stable `code` next to its English `message`: `{ "statusCode": 401, "message": "Invalid credentials", "code": "INVALID_CREDENTIALS" }`. Pages translate by `code` ("Errors from the server"); scripts and older dashboards keep reading `message`.
+
+- `UPPER_SNAKE_CASE`, named after the situation, not after the words or the endpoint. A published code is never renamed. Older lower-case codes stay as they are.
+- One code, one meaning: when the person has to do something else, it is another code. The variable part of a sentence goes into `details` (`{ "provider": "GITHUB" }`), never into the code.
+- A new code changes neither the status nor the message, and tells nothing the message does not: an unknown address and a wrong password have the same one.
+- Throw an exception with an object: `throw new BadRequestException({ code, message, details })`. `AllExceptionsFilter` passes on `code` and `details`, and sets `Retry-After` from `details.retryAfterSeconds` on 429 and 503. Those of the sign-in pages are in `apps/platform-api/src/common/errors/auth-errors.ts`; add new ones there and to `auth.error-codes.spec.ts`.
+- Every rate limit is `RATE_LIMITED` (`rateLimited()`), with `retryAfterSeconds` when it is known.
+- Messages of the request validation have a code only where the rule carries one in its `context` (the password rules, the terms), and only when every message of the answer has the same one. `PASSWORD_TOO_WEAK` names the broken rule in `details.rule`, and all of them in `details.rules`.

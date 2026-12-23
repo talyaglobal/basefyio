@@ -1,5 +1,6 @@
 import { normaliseUrl } from '../../common/utils/http-url';
 import { randomInt } from 'crypto';
+import { isLocale } from '@basefyio/i18n';
 
 /**
  * Pure rules of the careers intake and postings: field validation and normalisation of the
@@ -22,6 +23,7 @@ export interface RawApplication {
   heardFrom?: unknown;
   consentNotice?: unknown;
   talentPoolConsent?: unknown;
+  locale?: unknown;
 }
 
 export interface ApplicationInput {
@@ -38,6 +40,8 @@ export interface ApplicationInput {
   note: string | null;
   heardFrom: string | null;
   talentPoolConsent: boolean;
+  /** The language of the page; the confirmation mail is written in it. */
+  locale: string | null;
 }
 
 export const PROUD_OF_MIN = 100;
@@ -149,6 +153,9 @@ export function validateApplication(
   const heardFrom = singleLine(raw.heardFrom);
   if (len(heardFrom) > 80) errors.heardFrom = 'Use at most 80 characters.';
 
+  const locale = singleLine(raw.locale);
+  if (locale && !isLocale(locale)) errors.locale = 'Choose a supported language.';
+
   if (!truthy(raw.consentNotice)) errors.consentNotice = 'Confirm that you have read the applicant privacy notice.';
   if (!opts.hasCv) errors.cv = 'Attach your CV as a PDF or DOCX file.';
 
@@ -168,6 +175,7 @@ export function validateApplication(
       note: note || null,
       heardFrom: heardFrom || null,
       talentPoolConsent: truthy(raw.talentPoolConsent),
+      locale: locale || null,
     },
   };
 }

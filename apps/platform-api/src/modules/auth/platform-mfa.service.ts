@@ -12,6 +12,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EmailService } from '../email/email.service';
+import { twoFactorMail } from '../email/templates/two-factor.template';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { encodeOAuthState } from './oauth-redirect';
 import { KeycloakSsoResetService } from './keycloak-sso-reset.service';
@@ -173,7 +174,7 @@ export class PlatformMfaService {
     if (state.hasOtp && user && user.mfaEnrolledAt == null) {
       try {
         await this.setMirror(user.id, true);
-        this.notify(user.email, 'enabled');
+        this.notify(user.email, 'enabled', user.id);
       } catch (err: any) {
         this.logger.warn(`Could not record authenticator for ${user.id}: ${err?.message ?? err}`);
       }
@@ -244,7 +245,7 @@ export class PlatformMfaService {
     const enabled = factorsKnown ? factors.length > 0 : mirror;
     if (factorsKnown && enabled && !mirror) {
       await this.setMirror(userId, true).catch(() => undefined);
-      this.notify(user.email, 'enabled');
+      this.notify(user.email, 'enabled', userId);
     } else if (factorsKnown && !enabled && mirror) {
       await this.setMirror(userId, false).catch(() => undefined);
     }
@@ -313,7 +314,7 @@ export class PlatformMfaService {
       await this.keycloak.removeUserCredential('master', userId, f.id);
     }
     await this.setMirror(userId, false);
-    this.notify(user.email, 'disabled');
+    this.notify(user.email, 'disabled', userId);
     return { message: 'Two-factor authentication turned off', removed: factors.length };
   }
 
@@ -435,16 +436,7 @@ export class PlatformMfaService {
     });
   }
 
-  private notify(to: string, change: 'enabled' | 'disabled') {
-    const title =
-      change === 'enabled'
-        ? 'Two-factor authentication was turned on'
-        : 'Two-factor authentication was turned off';
-    const body =
-      change === 'enabled'
-        ? 'An authenticator app was added to your basefyio account. Signing in now asks for a code from it.'
-        : 'The authenticator was removed from your basefyio account. Signing in no longer asks for a code.';
-    const html = `<h2>${title}</h2><p>${body}</p><p>If this was not you, change your password now and contact support.</p>`;
-    this.email.sendRawHtml(to, `[basefyio] ${title}`, html).catch(() => undefined);
+  private notify(to: string, change: 'enabled' | 'disabled', userId?: string) {
+    this.email.sendRendered(to, { userId }, (locale) => twoFactorMail(change, locale)).catch(() => undefined);
   }
 }

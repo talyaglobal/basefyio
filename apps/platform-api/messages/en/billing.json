@@ -1,0 +1,66 @@
+{
+  "paymentFailed": {
+    "subject": "Payment failed for {team}",
+    "title": "Your payment failed",
+    "intro": "We could not collect <b>{amount}</b> for the {plan} plan of <b>{team}</b>.",
+    "introUpgrade": "We could not collect <b>{amount}</b> for the upgrade of <b>{team}</b>.",
+    "reason": "Your card was declined or could not be charged. Check the card, or add a different one, and pay again from Billing.",
+    "freeze": "If it stays unpaid, the organization is frozen. We retry the card automatically until then. Nothing is deleted.",
+    "freezeOn": "If it stays unpaid, the organization is frozen on <b>{date}</b>. We retry the card automatically until then. Nothing is deleted.",
+    "upgradeCancelled": "We retry the card for up to three days. If the payment does not go through, the upgrade is cancelled and the organization stays on the Free plan. Nothing is deleted."
+  },
+  "confirmPayment": {
+    "subject": "Action needed: confirm the payment for {team}",
+    "title": "Action needed: confirm your payment",
+    "reason": "Your bank asked you to confirm this payment before it can go through. Open Billing and pay again to confirm it, or add a different card.",
+    "submit": "Confirm payment"
+  },
+  "frozen": {
+    "subject": "{team} is frozen: payment needed",
+    "title": "{team} is frozen",
+    "intro": "The payment for the {plan} plan stayed unpaid after the grace period, so the organization is frozen. Nothing is deleted.",
+    "whatToDo": "Open Billing and pay the outstanding amount. The organization is active again as soon as the payment goes through.",
+    "submit": "Pay now"
+  },
+  "planUsage": {
+    "title80": "{team} has used 80% of a plan limit",
+    "title100": "{team} has reached a plan limit",
+    "upgrade": "Nothing is deleted. You can upgrade the plan any time, and the change applies at once.",
+    "reason": "You are getting this because you are an owner of this organization on basefyio. We send it once per month for each limit and threshold.",
+    "api_requests": {
+      "subject80": "{team} has used 80% of its monthly API request limit",
+      "subject100": "{team} has reached its monthly API request limit",
+      "figure": "API requests this month: <b>{current}</b> of the {plan} plan's <b>{limit}</b>.",
+      "next80": "Nothing changes yet. At 110% of the limit, API requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade.",
+      "next100": "You are inside a 10% grace. At 110% of the limit, API requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade."
+    },
+    "egress": {
+      "subject80": "{team} has used 80% of its monthly egress limit",
+      "subject100": "{team} has reached its monthly egress limit",
+      "figure": "Egress this month: <b>{current}</b> of the {plan} plan's <b>{limit}</b>.",
+      "next80": "Nothing changes yet. At 110% of the limit, requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade.",
+      "next100": "You are inside a 10% grace. At 110% of the limit, requests are refused (HTTP 429) until the counter resets on the 1st or you upgrade."
+    },
+    "mau": {
+      "subject80": "{team} has used 80% of its monthly active users limit",
+      "subject100": "{team} has reached its monthly active users limit",
+      "figure": "Monthly active users: <b>{current}</b> of the {plan} plan's <b>{limit}</b>.",
+      "next80": "Nothing changes yet. At 110% of the limit, new sign-ups to your projects are refused; existing users keep signing in.",
+      "next100": "You are inside a 10% grace. At 110% of the limit, new sign-ups to your projects are refused; existing users keep signing in."
+    },
+    "db_size": {
+      "subject80": "{team} has used 80% of its database size limit",
+      "subject100": "{team} has reached its database size limit",
+      "figure": "Database size: <b>{current}</b> of the {plan} plan's <b>{limit}</b>.",
+      "next80": "Nothing changes yet. At 110% of the limit, writes that add data are refused (HTTP 402); reading and deleting keep working.",
+      "next100": "You are inside a 10% grace. At 110% of the limit, writes that add data are refused (HTTP 402); reading and deleting keep working."
+    },
+    "function_calls": {
+      "subject80": "{team} has used 80% of its function calls limit",
+      "subject100": "{team} has reached its function calls limit",
+      "figure": "Function calls this month: <b>{current}</b> of the {plan} plan's <b>{limit}</b>.",
+      "next80": "Nothing changes yet. At 100% of the limit, calls to this project's functions are refused (HTTP 429, quota_exceeded) until the counter resets on the 1st of next month (UTC) or you upgrade the plan. Nothing is billed for Functions.",
+      "next100": "Calls to this project's functions are now refused (HTTP 429, quota_exceeded) until the counter resets on the 1st of next month (UTC) or you upgrade the plan. Nothing is billed for Functions; there is no overage charge."
+    }
+  }
+}

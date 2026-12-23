@@ -1,4 +1,5 @@
 import { FeedbackStatus } from '@prisma/client';
+import { mailText } from '../email/i18n/mail-text';
 
 export const AUTO_CLOSE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -7,8 +8,8 @@ export interface FeedbackChange {
   comments?: string[];
   status?: { from: string; to: string };
   edited?: boolean;
-  /** Pre-written line(s), used by the automatic close. */
-  note?: string;
+  /** Closed by the clock, not by a person. */
+  autoClosed?: boolean;
 }
 
 /** Only a person other than the reporter triggers a notice (self-actions never do). */
@@ -24,21 +25,21 @@ export function mergeChange(a: FeedbackChange | undefined, b: FeedbackChange): F
     // keep the first "from" and the latest "to" so DONE -> OPEN -> DONE reads as no move at all
     status: a.status || b.status ? { from: (a.status ?? b.status)!.from, to: (b.status ?? a.status)!.to } : undefined,
     edited: a.edited || b.edited,
-    note: b.note ?? a.note,
+    autoClosed: a.autoClosed || b.autoClosed,
   };
 }
 
-const label = (s: string) => s.replaceAll('_', ' ').toLowerCase();
-
-export function describeChange(c: FeedbackChange): string[] {
+/** What changed, one sentence each, as plain text. The mail passes the reporter's language; the live notice in the dashboard is English. */
+export function describeChange(c: FeedbackChange, locale = 'en'): string[] {
+  const t = mailText(locale, 'feedback.update').text;
   const lines: string[] = [];
-  if (c.note) lines.push(c.note);
-  if (c.comments?.length) lines.push(`${c.actorName} commented.`);
-  if (c.status && c.status.from !== c.status.to) lines.push(`Status changed from ${label(c.status.from)} to ${label(c.status.to)}.`);
+  if (c.autoClosed) lines.push(t('autoClosed'));
+  if (c.comments?.length) lines.push(t('commented', { name: c.actorName }));
+  if (c.status && c.status.from !== c.status.to) lines.push(t('statusChanged', { from: c.status.from, to: c.status.to }));
   if (c.status && c.status.from !== c.status.to && c.status.to === FeedbackStatus.AWAITING_REPLY) {
-    lines.push('We need your reply to go on.');
+    lines.push(t('replyNeeded'));
   }
-  if (c.edited) lines.push(`${c.actorName} edited the title or description.`);
+  if (c.edited) lines.push(t('edited', { name: c.actorName }));
   return lines;
 }
 

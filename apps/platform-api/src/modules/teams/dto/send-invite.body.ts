@@ -8,8 +8,9 @@ import { BadRequestException } from '@nestjs/common';
  *
  * An accepted invite always joins as MEMBER (the team's roles are OWNER, ADMIN and MEMBER), so
  * `role` may only say MEMBER; an Owner changes the role after the invite is accepted.
+ * `locale`, the language of the mail, is checked by `optionalLocale`.
  */
-const ALLOWED = ['usernameOrEmail', 'email', 'role'];
+const ALLOWED = ['usernameOrEmail', 'email', 'role', 'locale'];
 
 export function parseSendInviteBody(body: unknown): string {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {

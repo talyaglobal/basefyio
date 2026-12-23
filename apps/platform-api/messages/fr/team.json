@@ -1,0 +1,20 @@
+{
+  "invite": {
+    "subject": "{inviter} vous invite à rejoindre {team} sur basefyio",
+    "title": "Vous avez une invitation !",
+    "intro": "Bonjour <b>{name}</b>, <b>{inviter}</b> vous invite à rejoindre l’organisation <b>{team}</b> sur basefyio.",
+    "organization": "Organisation",
+    "invitedBy": "Invitation de {inviter}",
+    "next": "Que se passe-t-il ensuite ?",
+    "member": {
+      "accept": "Accepter l’invitation →",
+      "link": "Ou accédez à votre <link>tableau de bord</link> pour voir toutes les invitations en attente.",
+      "next": "Une fois l’invitation acceptée, vous aurez accès à tous les projets et ressources partagés au sein de l’organisation <b>{team}</b>. Vous pouvez aussi refuser l’invitation depuis votre tableau de bord."
+    },
+    "newcomer": {
+      "accept": "Créer un compte et rejoindre →",
+      "link": "Pas encore de compte ? Aucun souci : l’inscription prend moins d’une minute.",
+      "next": "Créez votre compte basefyio gratuit et vous verrez automatiquement l’invitation à rejoindre <b>{team}</b>. Acceptez-la depuis votre tableau de bord et le tour est joué !"
+    }
+  }
+}

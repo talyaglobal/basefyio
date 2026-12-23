@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // i18n-verify: checks the translated catalogs against the English ones. Node 20+, no dependencies.
-//   apps/{admin-ui,website}/messages/<locale>/<namespace>.json, English in messages/en
-//   apps/{admin-ui,website}/messages/source-only.json, namespaces that are never translated (optional)
-//   apps/{admin-ui,website}/messages-notes/<namespace>.json, notes for translators (optional)
+//   apps/{admin-ui,website,platform-api}/messages/<locale>/<namespace>.json, English in messages/en
+//   apps/{admin-ui,website,platform-api}/messages/source-only.json, namespaces that are never translated (optional)
+//   apps/{admin-ui,website,platform-api}/messages-notes/<namespace>.json, notes for translators (optional)
 //   node scripts/i18n-verify.mjs [--locales tr,es] [--app website] [--structure-only] [--json]
 //   node scripts/i18n-verify.mjs --missing [--json] [--locales tr]   keys to translate (missing or stale)
 //   node scripts/i18n-verify.mjs --lock [--accept-unchanged]         record what was translated from what
@@ -19,7 +19,7 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 const REGISTRY = readJson(path.join(REPO, 'packages/i18n/data/locales.json'));
 const GLOSSARY = readJson(path.join(REPO, 'packages/i18n/glossary.json'));
-const APPS = ['admin-ui', 'website'];
+const APPS = ['admin-ui', 'website', 'platform-api'];
 const SOURCE = 'en';
 const PSEUDO = REGISTRY.pseudo.code;
 const LOCALES = [...REGISTRY.locales.map((l) => l.code), PSEUDO];

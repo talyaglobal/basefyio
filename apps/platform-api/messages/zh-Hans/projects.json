@@ -1,0 +1,62 @@
+{
+  "ownerReason": "你收到本邮件，是因为你是 basefyio 上此项目所属组织的所有者。",
+  "sleepWarning": {
+    "subject": "{days, plural, other {{project} 将在 # 天后停用}}",
+    "title": "{project} 即将停用",
+    "intro": "{days, plural, other {该项目已有 # 天没有任何 API 请求。}}长期没有活动的项目会被停用，这样我们就不必运行无人调用的数据库，既能让平台对所有人保持快速，也能降低你的费用。",
+    "deadline": "如无任何变化，停用倒计时",
+    "daysLeft": "{days, plural, other {# 天}}",
+    "safe": "<b>不会删除任何数据。</b>你的表、行、文件和用户都会原样保留。停用的项目只是停止响应请求，直到你重新启用，在控制台中点击一下即可。",
+    "keep": "要让项目保持启用，只需使用它，一次 API 调用就够了。",
+    "open": "打开项目"
+  },
+  "asleep": {
+    "subject": "{project} 已停用，可随时启用",
+    "title": "{project} 已停用",
+    "intro": "{days, plural, other {该项目已有 # 天没有任何 API 请求，因此我们已将其停用。}}它的 API 目前不响应请求，在你重新启用之前，指向它的任何调用都会收到错误。",
+    "safe": "<b>没有删除任何数据，今后也不会删除。</b>你的数据库、文件和用户都完好无损。启用项目后，它会恢复到你离开时的状态。",
+    "activate": "启用项目"
+  },
+  "purge": {
+    "subject": "{hours, plural, other {{project} 将在约 # 小时后被永久删除}}",
+    "title": "{project} 将被永久删除",
+    "intro": "此项目位于回收站中。回收站保留期结束后，其数据库、文件、用户和密钥将被删除且无法恢复。",
+    "deadline": "距永久删除约",
+    "hoursLeft": "{hours, plural, other {# 小时}}",
+    "keep": "如需保留，请在此之前打开回收站并恢复该项目。如果是你有意删除的，则无需任何操作。",
+    "open": "打开回收站",
+    "reason": "你收到本邮件，是因为你在 basefyio 上创建了此项目，或你是其所属组织的所有者。"
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "项目：{project}",
+    "open": "在控制台中打开函数",
+    "reason": "你收到本邮件，是因为项目的 Functions 页面中设置了告警。",
+    "errorRate": {
+      "title": "函数 {function} 出现故障：错误率 {rate}",
+      "figure": "{minutes, plural, other {最近 # 分钟内，函数 {function} 的 {calls, number, ::group-off} 次调用中有 {failed, number, ::group-off} 次失败（{rate}；告警阈值为 {threshold}）。}}",
+      "meaning": "失败包括 5xx 响应、超时和崩溃。函数页面会显示其日志、调用记录和指标。",
+      "next": "错误率回落后，你会再收到一封邮件。"
+    },
+    "recovered": {
+      "title": "函数 {function} 已恢复",
+      "figure": "{minutes, plural, other {按最近 # 分钟统计，函数 {function} 的错误率已回落到 {threshold} 以下（{calls, number, ::group-off} 次调用中有 {failed, number, ::group-off} 次失败）。}}"
+    },
+    "scheduleFailed": {
+      "title": "{function} 的定时运行失败",
+      "figure": "{attempts, plural, other {函数 {function} 的定时任务 {schedule} 在尝试 # 次后失败：{error}。}}",
+      "next": "一小时内该定时任务再次失败时不会重复发送邮件。它会在下一个预定时间继续运行。"
+    },
+    "quota": {
+      "title80": "函数调用次数已达每月限额的 80%",
+      "title100": "函数调用已停止：已达每月限额",
+      "figure": "本项目本月已使用 {used, number} 次函数调用，限额为 {limit, number} 次（{rate}）。",
+      "next80": "目前没有任何变化。达到 100% 时，调用将被拒绝，直到计数器于下月 1 日（UTC）重置。",
+      "next100": "调用将被拒绝（HTTP 429，quota_exceeded），直到计数器于下月 1 日（UTC）重置或套餐升级。Functions 不收取任何费用。"
+    },
+    "test": {
+      "title": "来自 basefyio Functions 的测试告警",
+      "text": "这是对本项目告警设置的测试。一切正常。"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "digest": {
+    "subject": "{more, plural, =0 {basefyio 새 소식: {title}} other {basefyio 새 소식: {title} 외 업데이트 #건}}",
+    "title": "basefyio의 새로운 소식",
+    "introNamed": "{name}님, 안녕하세요. 최근에 출시한 내용을 간단히 정리해 드립니다.",
+    "intro": "안녕하세요. 최근에 출시한 내용을 간단히 정리해 드립니다.",
+    "feature": "신규",
+    "improvement": "개선",
+    "more": "{count, plural, other {변경 이력에 업데이트가 #건 더 있습니다.}}",
+    "open": "변경 이력 보기",
+    "reason": "basefyio 계정이 있으므로 이 메일을 받으셨습니다. 제품 소식은 일주일에 최대 한 번 보내 드립니다.",
+    "unsubscribe": "제품 소식 수신 거부",
+    "preferences": "이메일 수신 설정"
+  }
+}

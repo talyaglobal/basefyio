@@ -106,7 +106,7 @@ export class ProjectTrashNoticeService {
       const address = m.user?.email?.trim();
       if (!address) continue;
       try {
-        await this.email.sendProjectPurgeWarning(address, name, hours);
+        await this.email.sendProjectPurgeWarning(address, name, hours, { userId: m.userId });
       } catch (err: any) {
         this.logger.warn(`Purge warning e-mail for "${project.name}" to ${address} failed: ${err?.message ?? err}`);
       }

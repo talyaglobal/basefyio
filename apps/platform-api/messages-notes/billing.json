@@ -1,0 +1,14 @@
+{
+  "paymentFailed.intro": "{amount} is an amount of money with its currency; {plan} is the name of a plan, never translated.",
+  "paymentFailed.introUpgrade": "The first upgrade of an organization that is on the Free plan: moving to a paid plan.",
+  "paymentFailed.freezeOn": "{date} is a day. Frozen: the projects stop answering until the invoice is paid.",
+  "paymentFailed.upgradeCancelled": "Shown with introUpgrade. Free is the name of a plan, never translated.",
+  "confirmPayment": "The same mail when the bank wants the cardholder to confirm the payment (3-D Secure).",
+  "confirmPayment.submit": "Button.",
+  "frozen.submit": "Button.",
+  "planUsage": "An organization used 80% or 100% of a limit of its plan. {team} is its name.",
+  "planUsage.mau": "Monthly active users: people who signed in to the customer's projects this month.",
+  "planUsage.egress": "Egress: data sent out of the platform.",
+  "planUsage.function_calls": "{team} is “organization / project” here. Functions is the name of a product area.",
+  "planUsage.function_calls.next80": "quota_exceeded is an error code: do not translate it."
+}

@@ -314,7 +314,11 @@ export class TeamsService {
     }));
   }
 
-  async sendInvite(teamId: string, ownerUserId: string, usernameOrEmail: string) {
+  /**
+   * `locale`: the language the mail should be in when the invited person has none saved. Left out,
+   * the inviter's own language is used: they usually share one with the people they invite.
+   */
+  async sendInvite(teamId: string, ownerUserId: string, usernameOrEmail: string, locale: string | null = null) {
     await this.assertPermission(teamId, ownerUserId, 'canInviteMembers');
     await this.quota.assertCanInviteMember(teamId);
 
@@ -332,7 +336,7 @@ export class TeamsService {
 
     const inviter = await this.prisma.user.findUnique({
       where: { id: ownerUserId },
-      select: { email: true, firstName: true, lastName: true },
+      select: { email: true, firstName: true, lastName: true, locale: true },
     });
 
     if (targetUser) {
@@ -355,11 +359,11 @@ export class TeamsService {
       if (existingInvite) {
         await this.prisma.teamInvite.update({
           where: { id: existingInvite.id },
-          data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
+          data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date(), ...(locale ? { locale } : {}) },
         });
       } else {
         await this.prisma.teamInvite
-          .create({ data: { teamId, invitedUserId: targetUser.id, invitedById: ownerUserId } })
+          .create({ data: { teamId, invitedUserId: targetUser.id, invitedById: ownerUserId, locale } })
           .catch(inviteRaceToConflict(INVITE_ALREADY_PENDING));
       }
 
@@ -373,6 +377,7 @@ export class TeamsService {
             inviterDisplay,
             team.name,
             false,
+            { userLocale: targetUser.locale, storedLocale: locale ?? existingInvite?.locale ?? inviter.locale },
           )
           .catch(() => {});
       }
@@ -410,11 +415,11 @@ export class TeamsService {
     if (existingEmailInvite) {
       await this.prisma.teamInvite.update({
         where: { id: existingEmailInvite.id },
-        data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date() },
+        data: { status: 'PENDING', invitedById: ownerUserId, createdAt: new Date(), ...(locale ? { locale } : {}) },
       });
     } else {
       await this.prisma.teamInvite
-        .create({ data: { teamId, invitedEmail: email, invitedById: ownerUserId } })
+        .create({ data: { teamId, invitedEmail: email, invitedById: ownerUserId, locale } })
         .catch(inviteRaceToConflict(INVITE_ALREADY_PENDING));
     }
 
@@ -426,6 +431,7 @@ export class TeamsService {
           getDisplayName(inviter),
           team.name,
           true,
+          { storedLocale: locale ?? existingEmailInvite?.locale ?? inviter.locale },
         )
         .catch(() => {});
     }
@@ -652,7 +658,7 @@ export class TeamsService {
     const invite = await this.prisma.teamInvite.findFirst({
       where: { id: inviteId, teamId, status: 'PENDING' },
       include: {
-        invitedUser: { select: { email: true, firstName: true, lastName: true } },
+        invitedUser: { select: { email: true, firstName: true, lastName: true, locale: true } },
       },
     });
     if (!invite) {
@@ -665,7 +671,7 @@ export class TeamsService {
     });
     const inviter = await this.prisma.user.findUnique({
       where: { id: ownerUserId },
-      select: { email: true, firstName: true, lastName: true },
+      select: { email: true, firstName: true, lastName: true, locale: true },
     });
     if (!team || !inviter) {
       throw new NotFoundException('Team or inviter not found');
@@ -687,7 +693,10 @@ export class TeamsService {
     });
 
     this.email
-      .sendTeamInvite(targetEmail, targetName, getDisplayName(inviter), team.name, isEmailInvite)
+      .sendTeamInvite(targetEmail, targetName, getDisplayName(inviter), team.name, isEmailInvite, {
+        userLocale: invite.invitedUser?.locale,
+        storedLocale: invite.locale ?? inviter.locale,
+      })
       .catch(() => {});
 
     return { message: `Re-invite email sent to ${targetEmail}` };

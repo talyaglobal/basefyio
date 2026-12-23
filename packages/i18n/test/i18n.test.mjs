@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import {
   LOCALES, LOCALE_CODES, PSEUDO_LOCALE, isLocale, getLocale, localeForPrefix, parseLocaleList, enabledLocales,
   matchLocale, parseAcceptLanguage, negotiate, cookieDomain, serializeLocaleCookie, parseLocaleCookie, localeCookieOptions,
-  ZONE_HINT_COOKIE, parseZoneHint,
+  ZONE_HINT_COOKIE, parseZoneHint, SITE_LOCALE_COOKIE, serializeSiteLocaleCookie, parseSiteLocaleCookie,
 } from '@basefyio/i18n';
 import { ENGLISH_COUNTRIES, localeForCountry } from '@basefyio/i18n/countries';
 import { countryForTimeZone } from '@basefyio/i18n/zones';
@@ -45,9 +45,12 @@ test('enabled lists: default en, unknown ignored, en always first, registry orde
   assert.deepEqual(parseLocaleList(' de, TR ,xx,,tr'), ['en', 'tr', 'de']);
   assert.deepEqual(parseLocaleList('en-XA,tr'), ['en', 'tr']);
   assert.deepEqual(parseLocaleList('en-XA,tr', { allowPseudo: true }), ['en', 'tr', 'en-XA']);
-  const env = { I18N_SITE_LOCALES: 'tr', I18N_APP_LOCALES: 'es', I18N_CONSOLE_LOCALES: 'fr', I18N_EMAIL_LOCALES: 'de' };
-  assert.deepEqual(['site', 'app', 'console', 'email'].map((s) => enabledLocales(s, env)[1]), ['tr', 'es', 'fr', 'de']);
+  const env = { I18N_SITE_LOCALES: 'tr', I18N_AUTH_LOCALES: 'ja', I18N_APP_LOCALES: 'es', I18N_CONSOLE_LOCALES: 'fr', I18N_EMAIL_LOCALES: 'de' };
+  assert.deepEqual(['site', 'auth', 'app', 'console', 'email'].map((s) => enabledLocales(s, env)[1]), ['tr', 'ja', 'es', 'fr', 'de']);
   assert.deepEqual(enabledLocales('site', {}), ['en']);
+  // One switch never opens another surface.
+  assert.deepEqual(enabledLocales('app', { I18N_AUTH_LOCALES: 'en,tr' }), ['en']);
+  assert.deepEqual(enabledLocales('auth', { I18N_APP_LOCALES: 'en,tr' }), ['en']);
   assert.throws(() => enabledLocales('toString', env), /unknown i18n surface/);
 });
 
@@ -362,4 +365,26 @@ test('hint script: same lookup as the package, safe to inline, small, empty when
   assert.doesNotMatch(zoneHintScript({ enabled: ['en', 'tr'] }), /Berlin|Shanghai/);
   // Hindi is enabled but no zone leads to it (India stays English), so there is nothing to look up.
   for (const enabled of [['en'], [], ['en', 'en-XA'], ['en', 'hi']]) assert.equal(zoneHintScript({ enabled }), '', enabled.join());
+});
+
+test("negotiate: the site's language stands after the choice and the account, before everything guessed", () => {
+  const from = (more) => negotiate({ siteLocale: 'tr', countryLocale: 'de', acceptLanguage: 'en-US,en;q=0.9', zoneLocale: 'ja', enabled: ALL, ...more });
+  assert.deepEqual(from({}), { locale: 'tr', source: 'site' });
+  assert.deepEqual(from({ cookie: 'en' }), { locale: 'en', source: 'cookie' });
+  assert.deepEqual(from({ userLocale: 'fr' }), { locale: 'fr', source: 'user' });
+  assert.deepEqual(from({ siteLocale: 'en', acceptLanguage: 'tr' }), { locale: 'en', source: 'site' });
+  // A language that is off, or no language, changes nothing.
+  for (const siteLocale of ['tr', 'xx', '', null, undefined]) {
+    assert.deepEqual(from({ siteLocale, countryLocale: null, enabled: ['en'] }), { locale: 'en', source: 'accept-language' }, String(siteLocale));
+  }
+});
+
+test('bf_site_locale: a session cookie on the shared domain that holds a language and nothing else', () => {
+  assert.equal(SITE_LOCALE_COOKIE, 'bf_site_locale');
+  assert.equal(serializeSiteLocaleCookie('tr', { hostname: 'docs.basefyio.com', secure: true }), 'bf_site_locale=tr; Path=/; SameSite=Lax; Domain=.basefyio.com; Secure');
+  assert.equal(serializeSiteLocaleCookie('pt-BR', { hostname: 'localhost', secure: false }), 'bf_site_locale=pt-BR; Path=/; SameSite=Lax');
+  assert.throws(() => serializeSiteLocaleCookie('xx', { hostname: 'localhost', secure: false }), /unknown locale/);
+  assert.equal(parseSiteLocaleCookie('bf_locale=de; bf_site_locale=tr'), 'tr');
+  assert.equal(parseLocaleCookie('bf_site_locale=tr'), undefined);
+  for (const bad of ['', undefined, 'bf_site_locale=xx', 'bf_site_locale=', 'x_bf_site_locale=tr', 'bf_locale=tr']) assert.equal(parseSiteLocaleCookie(bad), undefined);
 });

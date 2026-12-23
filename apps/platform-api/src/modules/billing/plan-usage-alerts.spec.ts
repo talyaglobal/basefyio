@@ -57,7 +57,7 @@ describe('PlanUsageAlertsService', () => {
     expect(email.sendPlanUsageNotice).toHaveBeenCalledTimes(1);
     expect(email.sendPlanUsageNotice).toHaveBeenCalledWith(
       'owner@acme.test',
-      expect.objectContaining({ threshold: 80, teamName: 'Acme', limit: '50,000', current: '45,000' }),
+      expect.objectContaining({ threshold: 80, teamName: 'Acme', metric: 'api_requests', limit: 50_000, current: 45_000 }),
     );
     expect(store.has(alertKey('t1', '2026-11', 'api_requests', 80))).toBe(true);
   });

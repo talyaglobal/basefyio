@@ -1,4 +1,5 @@
 import { IsBoolean, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { minLengthContext, PASSWORD_MIN_LENGTH, passwordRule } from '../../../common/errors/auth-errors';
 
 export class ChangePasswordDto {
   /** Required when the account has a password; checked against Keycloak. */
@@ -15,13 +16,11 @@ export class ChangePasswordDto {
 
   @IsNotEmpty()
   @IsString()
-  @MinLength(8)
-  @Matches(/[A-Z]/, { message: 'Password must include at least one uppercase letter' })
-  @Matches(/[a-z]/, { message: 'Password must include at least one lowercase letter' })
-  @Matches(/[0-9]/, { message: 'Password must include at least one number' })
-  @Matches(/[!-/:-@[-`{-~]/, {
-    message: 'Password must include at least one punctuation character',
-  })
+  @MinLength(PASSWORD_MIN_LENGTH, { context: minLengthContext })
+  @Matches(/[A-Z]/, passwordRule('uppercase'))
+  @Matches(/[a-z]/, passwordRule('lowercase'))
+  @Matches(/[0-9]/, passwordRule('number'))
+  @Matches(/[!-/:-@[-`{-~]/, passwordRule('punctuation'))
   newPassword: string;
 
   @IsOptional()

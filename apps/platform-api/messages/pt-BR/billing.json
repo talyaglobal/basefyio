@@ -1,0 +1,66 @@
+{
+  "paymentFailed": {
+    "subject": "Falha no pagamento de {team}",
+    "title": "Seu pagamento falhou",
+    "intro": "Não conseguimos cobrar <b>{amount}</b> pelo plano {plan} de <b>{team}</b>.",
+    "introUpgrade": "Não conseguimos cobrar <b>{amount}</b> pelo upgrade de <b>{team}</b>.",
+    "reason": "Seu cartão foi recusado ou não pôde ser cobrado. Verifique o cartão, ou adicione outro, e pague novamente em Billing.",
+    "freeze": "Se o valor continuar em aberto, a organização será congelada. Até lá, tentamos cobrar o cartão novamente de forma automática. Nada é excluído.",
+    "freezeOn": "Se o valor continuar em aberto, a organização será congelada em <b>{date}</b>. Até lá, tentamos cobrar o cartão novamente de forma automática. Nada é excluído.",
+    "upgradeCancelled": "Tentamos cobrar o cartão novamente por até três dias. Se o pagamento não for concluído, o upgrade será cancelado e a organização continuará no plano Free. Nada é excluído."
+  },
+  "confirmPayment": {
+    "subject": "Ação necessária: confirme o pagamento de {team}",
+    "title": "Ação necessária: confirme seu pagamento",
+    "reason": "Seu banco pediu que você confirme este pagamento antes que ele seja concluído. Abra Billing e pague novamente para confirmá-lo, ou adicione outro cartão.",
+    "submit": "Confirmar pagamento"
+  },
+  "frozen": {
+    "subject": "{team}: organização congelada, pagamento necessário",
+    "title": "{team}: organização congelada",
+    "intro": "O pagamento do plano {plan} continuou em aberto após o prazo de carência, por isso a organização está congelada. Nada é excluído.",
+    "whatToDo": "Abra Billing e pague o valor em aberto. A organização volta a ficar ativa assim que o pagamento for concluído.",
+    "submit": "Pagar agora"
+  },
+  "planUsage": {
+    "title80": "{team}: 80% de um limite do plano usado",
+    "title100": "{team}: um limite do plano foi atingido",
+    "upgrade": "Nada é excluído. Você pode subir de plano a qualquer momento, e a mudança vale imediatamente.",
+    "reason": "Você está recebendo este e-mail porque é proprietário desta organização no basefyio. Nós o enviamos uma vez por mês para cada limite e patamar.",
+    "api_requests": {
+      "subject80": "{team}: 80% do limite mensal de requisições de API usado",
+      "subject100": "{team}: limite mensal de requisições de API atingido",
+      "figure": "Requisições de API neste mês: <b>{current}</b> de <b>{limit}</b> do plano {plan}.",
+      "next80": "Nada muda por enquanto. Em 110% do limite, as requisições de API são recusadas (HTTP 429) até o contador zerar no dia 1º ou você subir de plano.",
+      "next100": "Você está dentro de uma margem de tolerância de 10%. Em 110% do limite, as requisições de API são recusadas (HTTP 429) até o contador zerar no dia 1º ou você subir de plano."
+    },
+    "egress": {
+      "subject80": "{team}: 80% do limite mensal de tráfego de saída usado",
+      "subject100": "{team}: limite mensal de tráfego de saída atingido",
+      "figure": "Tráfego de saída neste mês: <b>{current}</b> de <b>{limit}</b> do plano {plan}.",
+      "next80": "Nada muda por enquanto. Em 110% do limite, as requisições são recusadas (HTTP 429) até o contador zerar no dia 1º ou você subir de plano.",
+      "next100": "Você está dentro de uma margem de tolerância de 10%. Em 110% do limite, as requisições são recusadas (HTTP 429) até o contador zerar no dia 1º ou você subir de plano."
+    },
+    "mau": {
+      "subject80": "{team}: 80% do limite de usuários ativos por mês usado",
+      "subject100": "{team}: limite de usuários ativos por mês atingido",
+      "figure": "Usuários ativos por mês: <b>{current}</b> de <b>{limit}</b> do plano {plan}.",
+      "next80": "Nada muda por enquanto. Em 110% do limite, novos cadastros nos seus projetos são recusados; os usuários existentes continuam fazendo login.",
+      "next100": "Você está dentro de uma margem de tolerância de 10%. Em 110% do limite, novos cadastros nos seus projetos são recusados; os usuários existentes continuam fazendo login."
+    },
+    "db_size": {
+      "subject80": "{team}: 80% do limite de tamanho do banco de dados usado",
+      "subject100": "{team}: limite de tamanho do banco de dados atingido",
+      "figure": "Tamanho do banco de dados: <b>{current}</b> de <b>{limit}</b> do plano {plan}.",
+      "next80": "Nada muda por enquanto. Em 110% do limite, escritas que adicionam dados são recusadas (HTTP 402); leituras e exclusões continuam funcionando.",
+      "next100": "Você está dentro de uma margem de tolerância de 10%. Em 110% do limite, escritas que adicionam dados são recusadas (HTTP 402); leituras e exclusões continuam funcionando."
+    },
+    "function_calls": {
+      "subject80": "{team}: 80% do limite de chamadas de função usado",
+      "subject100": "{team}: limite de chamadas de função atingido",
+      "figure": "Chamadas de função neste mês: <b>{current}</b> de <b>{limit}</b> do plano {plan}.",
+      "next80": "Nada muda por enquanto. Em 100% do limite, as chamadas às funções deste projeto são recusadas (HTTP 429, quota_exceeded) até o contador zerar no dia 1º do próximo mês (UTC) ou você subir de plano. Nada é cobrado por Functions.",
+      "next100": "As chamadas às funções deste projeto agora são recusadas (HTTP 429, quota_exceeded) até o contador zerar no dia 1º do próximo mês (UTC) ou você subir de plano. Nada é cobrado por Functions; não há taxa por excedente."
+    }
+  }
+}

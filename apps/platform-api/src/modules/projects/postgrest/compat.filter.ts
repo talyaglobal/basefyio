@@ -1,3 +1,4 @@
+import { RATE_LIMITED } from '../../../common/errors/auth-errors';
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { AllExceptionsFilter } from '../../../common/filters/all-exceptions.filter';
@@ -62,7 +63,8 @@ export class PostgrestCompatFilter implements ExceptionFilter {
         return { status, body: postgrestBody(defaultCode(status), r) };
       }
       const o = (r ?? {}) as Record<string, unknown>;
-      const code = typeof o.code === 'string' ? o.code : undefined;
+      // The platform's own rate-limit code is for its dashboard: clients of this API keep the code they know.
+      const code = typeof o.code === 'string' && o.code !== RATE_LIMITED ? o.code : undefined;
       if (code && PGRST_STATUS[code] !== undefined) status = PGRST_STATUS[code];
       const message = Array.isArray(o.message)
         ? o.message.join('; ')

@@ -71,3 +71,19 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - AI, coding agent → AI, 编码智能体
 - e-mail, link → 邮件/邮箱 (address: 邮箱), 链接
 - min, h, s (time) → 分钟, 小时, 秒
+- sign out, sign out of all devices → 退出登录; an English dashboard button keeps its label: Sign out of all devices（退出所有设备）
+- password reset, reset link → 重置密码 (密码重置 before a noun), 重置链接
+- account → 账户
+- verification code → 验证码; reference (of a request) → 参考编号
+- two-factor authentication, authenticator app → 两步验证, 身份验证器应用
+- human check → 人机验证; captcha (the sum on the sign-in page) → 验证题 (never “验证码”, which is the e-mailed code)
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → 使用条款, 隐私政策, 数据声明（KVKK）
+- invite, invitation → 邀请
+- unsubscribe, subscribe, email preferences → 退订, 订阅, 邮件偏好设置
+- alert, alert threshold → 告警, 告警阈值
+- deactivate, activate (project) → 停用, 启用; trash → 回收站; freeze (organization) → 冻结; grace → 宽限
+- scheduled run, schedule → 定时运行, 定时任务
+- feedback states → 待处理, 处理中, 等待回复, 已完成, 已关闭
+- incident states → 调查中, 已定位, 观察中, 已解决
+- English dashboard labels in mails and sign-in pages → label plus gloss: Billing（计费）, Account（账户）页面
+- e-mail greeting → “{name}，你好！” (“你好！” without a name); no closing formula

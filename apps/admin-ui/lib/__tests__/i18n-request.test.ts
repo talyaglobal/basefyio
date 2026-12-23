@@ -10,7 +10,8 @@ import { messageFallback } from '@/lib/i18n/config';
 import { documentLocale } from '@/lib/i18n/document-locale';
 import { middleware } from '@/middleware';
 
-const PROD = { NODE_ENV: 'production', I18N_APP_LOCALES: 'en,tr,de,ar', I18N_CONSOLE_LOCALES: 'en,fr' };
+const PROD = { NODE_ENV: 'production', I18N_AUTH_LOCALES: 'en,tr,ja', I18N_APP_LOCALES: 'en,tr,de,ar', I18N_CONSOLE_LOCALES: 'en,fr' };
+const ENGLISH = { locale: 'en', source: 'default', enabled: ['en'] };
 const resolve = (headers: Record<string, string>, env: Record<string, string | undefined> = PROD) =>
   resolveLocale((name) => headers[name] ?? null, env);
 
@@ -22,10 +23,14 @@ afterEach(() => {
 describe('uiSurface', () => {
   it.each([
     ['admin.basefyio.com', '/console', 'console'],
-    ['admin.basefyio.com', '/login', 'console'],
+    ['admin.basefyio.com', '/login', 'auth'],
+    ['admin.basefyio.com', '/', 'console'],
     ['app.basefyio.com', '/dashboard', 'app'],
     ['app.basefyio.com', '/console', 'app'],
-    ['localhost:3000', '/login', 'app'],
+    ['app.basefyio.com', '/signup', 'auth'],
+    ['localhost:3000', '/login', 'auth'],
+    ['localhost:3000', '/login/x', 'app'],
+    ['localhost:3000', '/', 'app'],
     ['localhost:3000', '/dashboard/projects', 'app'],
     ['localhost:3000', '/consoles', 'app'],
     ['localhost:3000', '/console', 'console'],
@@ -40,10 +45,11 @@ describe('uiSurface', () => {
       middleware(new NextRequest(url, { headers: { host: new URL(url).host, ...headers } })).headers.get(
         `x-middleware-request-${SURFACE_HEADER}`,
       );
-    expect(run('https://app.basefyio.com/login', { [SURFACE_HEADER]: 'console' })).toBe('app');
-    expect(run('https://admin.basefyio.com/login')).toBe('console');
+    expect(run('https://app.basefyio.com/login', { [SURFACE_HEADER]: 'console' })).toBe('auth');
+    expect(run('https://app.basefyio.com/dashboard', { [SURFACE_HEADER]: 'auth' })).toBe('app');
+    expect(run('https://admin.basefyio.com/console')).toBe('console');
     expect(run('http://localhost:3000/console')).toBe('console');
-    expect(run('http://10.0.0.5:3000/login', { 'x-forwarded-host': 'admin.example.com' })).toBe('console');
+    expect(run('http://10.0.0.5:3000/seo', { 'x-forwarded-host': 'admin.example.com' })).toBe('console');
   });
 });
 
@@ -54,7 +60,28 @@ describe('resolveLocale', () => {
       source: 'default',
       surface: 'app',
       enabled: ['en'],
+      surfaces: { auth: ENGLISH, app: ENGLISH, console: ENGLISH },
     });
+  });
+
+  it('gives the sign-in pages their own list, and the dashboard nothing from it', () => {
+    const auth = { [SURFACE_HEADER]: 'auth' };
+    const onlyAuth = { NODE_ENV: 'production', I18N_AUTH_LOCALES: 'en,tr' };
+    const cookie = 'bf_locale=tr';
+    expect(resolve({ ...auth, cookie }, onlyAuth)).toMatchObject({ locale: 'tr', surface: 'auth', enabled: ['en', 'tr'] });
+    expect(resolve({ cookie }, onlyAuth)).toMatchObject({ locale: 'en', surface: 'app', enabled: ['en'] });
+    expect(resolve({ [SURFACE_HEADER]: 'console', cookie }, onlyAuth)).toMatchObject({ locale: 'en', surface: 'console', enabled: ['en'] });
+    expect(resolve({ ...auth, cookie }, { NODE_ENV: 'production', I18N_APP_LOCALES: 'en,tr' })).toMatchObject({ locale: 'en', enabled: ['en'] });
+  });
+
+  it("takes the website's language after the choice and before Accept-Language", () => {
+    const auth = { [SURFACE_HEADER]: 'auth', 'accept-language': 'en-US,en;q=0.9' };
+    expect(resolve({ ...auth, cookie: 'bf_site_locale=tr; bf_tz_locale=ja' })).toMatchObject({ locale: 'tr', source: 'site' });
+    expect(resolve({ ...auth, cookie: 'bf_site_locale=tr; bf_locale=en' })).toMatchObject({ locale: 'en', source: 'cookie' });
+    expect(resolve({ ...auth, cookie: 'bf_site_locale=de' })).toMatchObject({ locale: 'en', source: 'accept-language' });
+    expect(resolve({ ...auth, cookie: 'bf_site_locale=en', 'accept-language': 'tr' })).toMatchObject({ locale: 'en', source: 'site' });
+    // On the dashboard the same cookie counts by the dashboard's own list.
+    expect(resolve({ cookie: 'bf_site_locale=ja', 'accept-language': 'en' })).toMatchObject({ locale: 'en', surface: 'app' });
   });
 
   it('takes the cookie, then Accept-Language, then the time zone hint', () => {
