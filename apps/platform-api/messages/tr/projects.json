@@ -1,0 +1,62 @@
+{
+  "ownerReason": "Bu e-postayı, basefyio’da bu projenin bağlı olduğu organizasyonun sahiplerinden biri olduğunuz için alıyorsunuz.",
+  "sleepWarning": {
+    "subject": "{days, plural, one {{project} projesi # gün içinde devre dışı bırakılacak} other {{project} projesi # gün içinde devre dışı bırakılacak}}",
+    "title": "{project} projesi devre dışı bırakılmak üzere",
+    "intro": "{days, plural, one {Projeye # gündür hiç API isteği gelmedi.} other {Projeye # gündür hiç API isteği gelmedi.}} Kimsenin çağırmadığı bir veritabanını çalışır durumda tutmamak için sessiz kalan projeleri devre dışı bırakıyoruz; böylece platform herkes için hızlı kalır ve faturanız düşük olur.",
+    "deadline": "Bir şey değişmezse devre dışı bırakılmasına kalan süre",
+    "daysLeft": "{days, plural, one {# gün} other {# gün}}",
+    "safe": "<b>Hiçbir şey silinmez.</b> Tablolarınız, satırlarınız, dosyalarınız ve kullanıcılarınız olduğu gibi kalır. Devre dışı bırakılan proje, siz onu yeniden etkinleştirene kadar yalnızca isteklere yanıt vermez; bunu panelde tek tıklamayla yapabilirsiniz.",
+    "keep": "Etkin kalması için projeyi kullanmanız yeterli; tek bir API çağrısı bile yeter.",
+    "open": "Projeyi aç"
+  },
+  "asleep": {
+    "subject": "{project} projesi devre dışı bırakıldı; dilediğiniz zaman etkinleştirebilirsiniz",
+    "title": "{project} projesi devre dışı bırakıldı",
+    "intro": "{days, plural, one {Projeye # gün boyunca hiç API isteği gelmediği için onu devre dışı bıraktık.} other {Projeye # gün boyunca hiç API isteği gelmediği için onu devre dışı bıraktık.}} Projenin API’si şu anda yanıt vermiyor; siz projeyi yeniden etkinleştirene kadar ona bağlı her şey hata alır.",
+    "safe": "<b>Hiçbir şey silinmedi ve silinmeyecek.</b> Veritabanınız, dosyalarınız ve kullanıcılarınız eksiksiz bir şekilde sizi bekliyor. Projeyi etkinleştirdiğinizde her şey bıraktığınız gibi geri gelir.",
+    "activate": "Projeyi etkinleştir"
+  },
+  "purge": {
+    "subject": "{hours, plural, one {{project} projesi yaklaşık # saat içinde kalıcı olarak silinecek} other {{project} projesi yaklaşık # saat içinde kalıcı olarak silinecek}}",
+    "title": "{project} projesi kalıcı olarak silinecek",
+    "intro": "Bu proje çöp kutusunda. Çöp kutusunda bekleme süresi dolduğunda projenin veritabanı, dosyaları, kullanıcıları ve anahtarları silinir ve geri getirilemez.",
+    "deadline": "Kalıcı silinmeye kalan yaklaşık süre",
+    "hoursLeft": "{hours, plural, one {# saat} other {# saat}}",
+    "keep": "Projeyi korumak için süre dolmadan çöp kutusunu açıp projeyi geri yükleyin. Bilerek sildiyseniz bir şey yapmanız gerekmez.",
+    "open": "Çöp kutusunu aç",
+    "reason": "Bu e-postayı, basefyio’da bu projeyi siz oluşturduğunuz veya bağlı olduğu organizasyonun sahibi olduğunuz için alıyorsunuz."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "Proje: {project}",
+    "open": "Fonksiyonu panelde aç",
+    "reason": "Bu e-postayı, projenin “Functions” sayfasındaki uyarı ayarları nedeniyle alıyorsunuz.",
+    "errorRate": {
+      "title": "{function} fonksiyonu hata veriyor: hata oranı {rate}",
+      "figure": "{minutes, plural, one {Son # dakikada {function} fonksiyonuna yapılan {calls, number, ::group-off} çağrının {failed, number, ::group-off} tanesi başarısız oldu (oran: {rate}; uyarı eşiği: {threshold}).} other {Son # dakikada {function} fonksiyonuna yapılan {calls, number, ::group-off} çağrının {failed, number, ::group-off} tanesi başarısız oldu (oran: {rate}; uyarı eşiği: {threshold}).}}",
+      "meaning": "5xx yanıtları, zaman aşımları ve çökmeler başarısız çağrı sayılır. Fonksiyonun sayfasında loglarını, çağrılarını ve metriklerini görebilirsiniz.",
+      "next": "Hata oranı yeniden düştüğünde bir mesaj daha alacaksınız."
+    },
+    "recovered": {
+      "title": "{function} fonksiyonu normale döndü",
+      "figure": "{minutes, plural, one {{function} fonksiyonunun hata oranı son # dakikada yeniden {threshold} eşiğinin altında ({calls, number, ::group-off} çağrının {failed, number, ::group-off} tanesi başarısız oldu).} other {{function} fonksiyonunun hata oranı son # dakikada yeniden {threshold} eşiğinin altında ({calls, number, ::group-off} çağrının {failed, number, ::group-off} tanesi başarısız oldu).}}"
+    },
+    "scheduleFailed": {
+      "title": "{function}: zamanlanmış çalıştırma başarısız",
+      "figure": "{attempts, plural, one {{function} fonksiyonunun {schedule} zamanlaması # denemeden sonra başarısız oldu: {error}.} other {{function} fonksiyonunun {schedule} zamanlaması # denemeden sonra başarısız oldu: {error}.}}",
+      "next": "Bu zamanlamanın bir saat içindeki yeni hataları için yeniden e-posta gönderilmez. Zamanlama bir sonraki vaktinde çalışmaya devam eder."
+    },
+    "quota": {
+      "title80": "Fonksiyon çağrıları aylık limitin %80’ine ulaştı",
+      "title100": "Fonksiyon çağrıları durdu: aylık limite ulaşıldı",
+      "figure": "Bu proje, bu ayki {limit, number} fonksiyon çağrısı hakkının {used, number} kadarını kullandı ({rate}).",
+      "next80": "Şimdilik bir şey değişmiyor. %100’e ulaşıldığında, sayaç bir sonraki ayın 1’inde (UTC) sıfırlanana kadar çağrılar reddedilir.",
+      "next100": "Sayaç bir sonraki ayın 1’inde (UTC) sıfırlanana veya plan yükseltilene kadar çağrılar reddedilir (HTTP 429, quota_exceeded). Functions için herhangi bir ücret faturalandırılmaz."
+    },
+    "test": {
+      "title": "basefyio Functions’tan deneme uyarısı",
+      "text": "Bu, projenin uyarı ayarlarını sınamak için gönderilen bir denemedir. Herhangi bir sorun yok."
+    }
+  }
+}

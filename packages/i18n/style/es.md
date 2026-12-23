@@ -68,3 +68,23 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - e-mail, link → correo (electrónico), enlace
 - min, h, s (time) → min, h, s
 - Free plan → "plan Free"; free tier → nivel gratuito
+- sign out → cerrar sesión; "Sign out of all devices" (dashboard button) stays English, gloss "cerrar sesión en todos los dispositivos"
+- sign-up (the act) → registro; "Sign up" button → "Registrarse"
+- password, password reset → contraseña, restablecer la contraseña
+- verification code → código de verificación
+- two-factor authentication, authenticator app, authenticator code → autenticación en dos pasos, app de autenticación, código de autenticación
+- human check → verificación humana
+- invitation, to invite → invitación, invitar
+- account, settings → cuenta, ajustes
+- e-mail field label → "Correo"
+- product news, unsubscribe, subscribe → novedades de producto, cancelar la suscripción, suscribirse
+- Terms of Use, Privacy Policy, Data Notice (KVKK) → Términos de uso, Política de privacidad, Aviso de datos (KVKK)
+- deactivate, activate, trash (project) → desactivar, activar, papelera
+- frozen (organization) → congelada
+- e-mail greeting → "Hola, {name}." (without a name "¡Hola!"); "You are getting this because …" → "Recibes este correo porque …"
+- "Welcome" → "Te damos la bienvenida" (not "Bienvenido": no gendered forms for the reader)
+- owner (of an organization) → propietario, phrased "figuras como propietario de"
+- dashboard page names in running text keep the English label with a gloss: "Billing (Facturación)", "Account (Cuenta)"
+- ICU plurals carry one, many ("# de …") and other
+- punctuation character (password rules) → signo de puntuación (never "carácter especial")
+- charge (a card) → hacer el cargo / cobrar (not "cargar", which reads as "load")

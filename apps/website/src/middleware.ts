@@ -26,6 +26,10 @@ export function middleware(req: NextRequest) {
     method: req.method,
     cookie: req.headers.get("cookie"),
     acceptLanguage: req.headers.get("accept-language"),
+    // Set by Cloudflare, which stands in front of the three hosts. Trusted for the language of the page
+    // and nothing else: whoever reaches the server without Cloudflare can send any value, and changes
+    // only their own page. Never base access, prices, tax or consent on it.
+    country: req.headers.get("cf-ipcountry"),
     fetchDest: req.headers.get("sec-fetch-dest"),
     enabled: siteLocales(),
     docsSections: DOCS_SECTIONS,

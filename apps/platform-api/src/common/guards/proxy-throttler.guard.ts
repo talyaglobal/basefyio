@@ -1,12 +1,13 @@
 import { ExecutionContext, Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerLimitDetail, throttlerMessage } from '@nestjs/throttler';
 import {
   SigningKeyLookup,
   jwksSigningKeyLookup,
   platformJwksUri,
   verifiedSessionClaims,
 } from '../auth/platform-signout-token';
+import { rateLimited } from '../errors/auth-errors';
 import { ENFORCED_KEY_PREFIX } from '../throttling/redis-throttler-storage';
 import { bearerOf } from './jwt-auth.guard';
 
@@ -69,5 +70,10 @@ export class ProxyThrottlerGuard extends ThrottlerGuard {
       clearTimeout(timer),
     );
     return typeof claims?.sub === 'string' && claims.sub ? claims.sub : null;
+  }
+
+  /** The same status and sentence as the library's exception, with the code of all rate limits. */
+  protected async throwThrottlingException(_context: ExecutionContext, detail: ThrottlerLimitDetail): Promise<void> {
+    throw rateLimited(throttlerMessage, detail.timeToBlockExpire);
   }
 }

@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "Actualización sobre tus comentarios: {title}",
+    "title": "Actualización sobre tus comentarios",
+    "comment": "Comentario",
+    "open": "Abrir tus comentarios",
+    "commented": "{name} ha comentado.",
+    "statusChanged": "El estado ha cambiado de {from, select, OPEN {abierto} IN_PROGRESS {en curso} AWAITING_REPLY {esperando respuesta} DONE {hecho} CLOSED {cerrado} other {otro estado}} a {to, select, OPEN {abierto} IN_PROGRESS {en curso} AWAITING_REPLY {esperando respuesta} DONE {hecho} CLOSED {cerrado} other {otro estado}}.",
+    "replyNeeded": "Necesitamos tu respuesta para continuar.",
+    "edited": "{name} ha editado el título o la descripción.",
+    "autoClosed": "Este elemento se cerró automáticamente 3 días después de marcarse como hecho. Responde para reabrirlo."
+  }
+}

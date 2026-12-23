@@ -1,3 +1,5 @@
+import type { AppMessages } from '@/lib/i18n/messages';
+
 /**
  * What a page does after a password change or "Sign out of all devices" (SEC-61). The API ends
  * the account's other sessions, the CLI's included; these helpers turn its answer into the next
@@ -10,6 +12,7 @@ export const LOGIN_NOTICE = {
   signedOutEverywhere: 'signed-out-everywhere',
 } as const;
 
+/** The dashboard's copy of `common.sessions.othersNotEnded`, until its pages read the catalog. */
 export const SESSIONS_NOT_ENDED_MESSAGE =
   'We could not sign out your other devices. Use Sign out of all devices.';
 
@@ -35,13 +38,13 @@ export function loginUrlWithNotice(notice: string): string {
   return `/login?notice=${encodeURIComponent(notice)}`;
 }
 
-/** The text for a login page `?notice=`, or null for an unknown or missing one. */
-export function loginNoticeMessage(notice: string | null | undefined): string | null {
+/** The message of `auth.login.notice` for a login page `?notice=`, or null for an unknown or missing one. */
+export function loginNoticeKey(notice: string | null | undefined): keyof AppMessages['auth']['login']['notice'] | null {
   switch (notice) {
     case LOGIN_NOTICE.passwordChanged:
-      return 'Password changed. Sign in again.';
+      return 'passwordChanged';
     case LOGIN_NOTICE.signedOutEverywhere:
-      return 'You are signed out of all devices. Sign in again.';
+      return 'signedOutEverywhere';
     default:
       return null;
   }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import { CreditCard, Check, AlertTriangle, Building2, Circle, Gauge, Gem, GraduationCap, Receipt, Rocket, XCircle } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { PageHeader } from '@/components/ui/page-header';
@@ -29,6 +30,7 @@ import { ProjectCostsPanel } from '@/components/project-costs-panel';
 import { PlanChangeDialog } from '@/components/billing-plan-change-dialog';
 import type { TeamCostReport } from '@/lib/types';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { stripeElementLocale } from '@/lib/i18n/stripe-locale';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
 import { ENTERPRISE_CONTACT_HREF, blockedSentence, enforcementSentence } from '@/lib/plan-resources';
 import { FormSelect } from '@/components/ui/form-select';
@@ -420,6 +422,7 @@ export default function BillingPage() {
 }
 
 function OrganizationBillingPage() {
+  const locale = useLocale();
   const { activeTeamId, refreshKey, teams, features, featuresLoaded } = useDashboard();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1245,7 +1248,9 @@ function OrganizationBillingPage() {
             </DialogDescription>
           </DialogHeader>
           {getStripePromise() ? (
-            <Elements stripe={getStripePromise()} options={{ locale: 'en' }}>
+            // No key on the language: <Elements> passes a new locale to elements.update(), while a
+            // remount would drop the typed card or cut off a confirmation in progress.
+            <Elements stripe={getStripePromise()} options={{ locale: stripeElementLocale(locale) }}>
               <CardForm
                 teamId={activeTeamId}
                 onSuccess={() => {

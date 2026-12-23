@@ -1,0 +1,20 @@
+{
+  "invite": {
+    "subject": "{inviter}님이 basefyio의 {team} 조직에 초대했습니다",
+    "title": "초대를 받았습니다!",
+    "intro": "<b>{name}</b>님, 안녕하세요. <b>{inviter}</b>님이 basefyio의 <b>{team}</b> 조직에 초대했습니다.",
+    "organization": "조직",
+    "invitedBy": "초대한 사람: {inviter}님",
+    "next": "다음 절차는 무엇인가요?",
+    "member": {
+      "accept": "초대 수락 →",
+      "link": "또는 <link>대시보드</link>에서 대기 중인 초대를 모두 확인하세요.",
+      "next": "수락하면 <b>{team}</b> 조직에서 공유하는 모든 프로젝트와 리소스에 접근할 수 있습니다. 대시보드에서 초대를 거절할 수도 있습니다."
+    },
+    "newcomer": {
+      "accept": "계정 만들고 참여 →",
+      "link": "아직 계정이 없으신가요? 걱정하지 마세요. 가입은 1분도 걸리지 않습니다.",
+      "next": "무료 basefyio 계정을 만들면 <b>{team}</b> 조직의 초대가 자동으로 표시됩니다. 대시보드에서 수락하면 바로 참여할 수 있습니다!"
+    }
+  }
+}

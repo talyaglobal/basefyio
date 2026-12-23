@@ -44,7 +44,7 @@ export function passwordResetTemplate(data: PasswordResetData): string {
       <div class="cta-wrapper" style="text-align: center;">
         ${ctaButton(data.setPasswordUrl, 'Set New Password')}
         <div style="margin-top: 12px;">
-          <a href="${data.loginUrl}" style="font-size: 14px; color: #2563eb; text-decoration: none;">
+          <a href="${escapeHtml(data.loginUrl)}" style="font-size: 14px; color: #2563eb; text-decoration: none;">
             Or sign in with temporary password &rarr;
           </a>
         </div>
@@ -53,13 +53,13 @@ export function passwordResetTemplate(data: PasswordResetData): string {
         <tr>
           <td align="center" bgcolor="#2563eb" style="border-radius: 10px;">
             <!--[if mso]>
-            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${data.loginUrl}" style="height:48px;v-text-anchor:middle;width:200px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
+            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${escapeHtml(data.loginUrl)}" style="height:48px;v-text-anchor:middle;width:200px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
               <w:anchorlock/>
               <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">Sign In Now</center>
             </v:roundrect>
             <![endif]-->
             <!--[if !mso]><!-->
-            <a href="${data.loginUrl}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">Sign In Now</a>
+            <a href="${escapeHtml(data.loginUrl)}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">Sign In Now</a>
             <!--<![endif]-->
           </td>
         </tr>

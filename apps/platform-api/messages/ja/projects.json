@@ -1,0 +1,62 @@
+{
+  "ownerReason": "このメールは、basefyioでこのプロジェクトが属する組織のオーナーである方にお送りしています。",
+  "sleepWarning": {
+    "subject": "{days, plural, other {{project}は#日後に無効化されます}}",
+    "title": "{project}はまもなく無効化されます",
+    "intro": "{days, plural, other {#日間、APIリクエストがありません。}}使われていない状態が続くプロジェクトは無効化します。誰も呼び出していないデータベースを動かし続けないことで、プラットフォーム全体の速度を保ち、ご請求額も抑えられます。",
+    "deadline": "このままの場合、無効化まで",
+    "daysLeft": "{days, plural, other {#日}}",
+    "safe": "<b>何も削除されません。</b>テーブル、行、ファイル、ユーザーはすべてそのまま残ります。無効化されたプロジェクトは、もう一度有効化するまでリクエストに応答しなくなるだけです。有効化はダッシュボードでワンクリックでできます。",
+    "keep": "有効な状態を保つには、使うだけで十分です。APIを1回呼び出すだけでかまいません。",
+    "open": "プロジェクトを開く"
+  },
+  "asleep": {
+    "subject": "{project}は無効化されました（いつでも有効化できます）",
+    "title": "{project}は無効化されました",
+    "intro": "{days, plural, other {#日間APIリクエストがなかったため、無効化しました。}}現在、APIは応答していません。このAPIを参照しているものは、もう一度有効化するまでエラーになります。",
+    "safe": "<b>何も削除されておらず、今後も削除されません。</b>データベース、ファイル、ユーザーはすべてそのまま保持されています。プロジェクトを有効化すると、そのままの状態で復元されます。",
+    "activate": "プロジェクトを有効化"
+  },
+  "purge": {
+    "subject": "{hours, plural, other {{project}は約#時間後に完全に削除されます}}",
+    "title": "{project}は完全に削除されます",
+    "intro": "このプロジェクトはごみ箱にあります。ごみ箱の保管期間が終了すると、データベース、ファイル、ユーザー、キーは削除され、復元できなくなります。",
+    "deadline": "完全削除まで約",
+    "hoursLeft": "{hours, plural, other {#時間}}",
+    "keep": "残しておくには、それまでにごみ箱を開いてプロジェクトを復元してください。意図して削除した場合は、何もする必要はありません。",
+    "open": "ごみ箱を開く",
+    "reason": "このメールは、basefyioでこのプロジェクトを作成した方、またはプロジェクトが属する組織のオーナーである方にお送りしています。"
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "プロジェクト：{project}",
+    "open": "ダッシュボードで関数を開く",
+    "reason": "このメールは、プロジェクトのFunctionsページのアラート設定に基づいてお送りしています。",
+    "errorRate": {
+      "title": "関数{function}でエラーが発生しています：エラー率{rate}",
+      "figure": "{minutes, plural, other {過去#分間で、関数{function}の呼び出し{calls, number, ::group-off}件のうち{failed, number, ::group-off}件が失敗しました（{rate}、アラートのしきい値は{threshold}）。}}",
+      "meaning": "失敗には、5xx応答、タイムアウト、クラッシュが含まれます。関数のページで、ログ、呼び出し、メトリクスを確認できます。",
+      "next": "エラー率が再び下がったときに、もう一度お知らせします。"
+    },
+    "recovered": {
+      "title": "関数{function}が復旧しました",
+      "figure": "{minutes, plural, other {関数{function}のエラー率は、過去#分間で{threshold}未満に戻りました（呼び出し{calls, number, ::group-off}件中{failed, number, ::group-off}件が失敗）。}}"
+    },
+    "scheduleFailed": {
+      "title": "{function}の定期実行に失敗しました",
+      "figure": "{attempts, plural, other {関数{function}のスケジュール{schedule}は、#回試行した後に失敗しました：{error}}}",
+      "next": "このスケジュールが1時間以内に再び失敗しても、メールは送信しません。スケジュールは次の予定時刻にも実行されます。"
+    },
+    "quota": {
+      "title80": "関数呼び出しが月間上限の80%に達しました",
+      "title100": "関数呼び出しを停止しました：月間上限に到達",
+      "figure": "このプロジェクトは、今月の関数呼び出し{limit, number}回のうち{used, number}回を使用しました（{rate}）。",
+      "next80": "現時点では何も変わりません。100%に達すると、翌月1日（UTC）にカウンターがリセットされるまで、呼び出しは拒否されます。",
+      "next100": "翌月1日（UTC）にカウンターがリセットされるか、プランがアップグレードされるまで、呼び出しは拒否されます（HTTP 429、quota_exceeded）。Functionsの利用は一切請求されません。"
+    },
+    "test": {
+      "title": "basefyio Functionsのテストアラート",
+      "text": "これは、このプロジェクトのアラート設定のテストです。問題は発生していません。"
+    }
+  }
+}

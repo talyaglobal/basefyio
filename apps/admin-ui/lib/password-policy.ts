@@ -1,22 +1,28 @@
-/** Matches platform-api `ResetPasswordDto` + `AuthService.ensureStrongPassword`. */
-export const PLATFORM_PASSWORD_RULES =
-  'At least 8 characters, with uppercase, lowercase, a number, and a punctuation character.';
+import type { AppMessages } from '@/lib/i18n/messages';
 
-export function validatePlatformPassword(password: string): string | null {
-  if (password.length < 8) {
-    return 'Password must be at least 8 characters long.';
-  }
-  if (!/[A-Z]/.test(password)) {
-    return 'Password must include at least one uppercase letter.';
-  }
-  if (!/[a-z]/.test(password)) {
-    return 'Password must include at least one lowercase letter.';
-  }
-  if (!/[0-9]/.test(password)) {
-    return 'Password must include at least one number.';
-  }
-  if (!/[!-/:-@[-`{-~]/.test(password)) {
-    return 'Password must include at least one punctuation character.';
-  }
+/** A rule the password breaks, as a message of `auth.resetPassword.error`. */
+export type PasswordProblem = Extract<
+  keyof AppMessages['auth']['resetPassword']['error'],
+  'length' | 'uppercase' | 'lowercase' | 'number' | 'punctuation'
+>;
+
+/** Counts like the API's validator: an emoji or another surrogate pair is one character, a variation selector none. */
+function lengthOf(password: string): number {
+  const pairs = password.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g)?.length ?? 0;
+  const selectors = password.match(/[^\uFE0F\uFE0E][\uFE0F\uFE0E]/g)?.length ?? 0;
+  return password.length - pairs - selectors;
+}
+
+/**
+ * The first rule of the API the password breaks, or null. The same rules as `SignupDto`,
+ * `ResetPasswordDto` and `ChangePasswordDto` in platform-api; letters, digits and punctuation are
+ * ASCII only there. A test compares them.
+ */
+export function validatePlatformPassword(password: string): PasswordProblem | null {
+  if (lengthOf(password) < 8) return 'length';
+  if (!/[A-Z]/.test(password)) return 'uppercase';
+  if (!/[a-z]/.test(password)) return 'lowercase';
+  if (!/[0-9]/.test(password)) return 'number';
+  if (!/[!-/:-@[-`{-~]/.test(password)) return 'punctuation';
   return null;
 }

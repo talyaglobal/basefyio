@@ -1,0 +1,90 @@
+{
+  "signupCode": {
+    "subject": "Verify your email to join basefyio",
+    "title": "Verify your email",
+    "introNamed": "Hi {name}, You're signing up for <b>basefyio</b>. Please enter the code below to verify your email and complete registration.",
+    "intro": "Hi there, You're signing up for <b>basefyio</b>. Please enter the code below to verify your email and complete registration.",
+    "code": "Your Verification Code",
+    "expiry": "This code expires in 10 minutes. If you didn't sign up for basefyio, you can safely ignore this email."
+  },
+  "studentCode": {
+    "subject": "Your basefyio student verification code"
+  },
+  "welcome": {
+    "subject": "Welcome to basefyio, {name}! 🚀",
+    "title": "Welcome to basefyio, {name}!",
+    "intro": "Your account has been created successfully. You now have access to a powerful open-source backend platform with databases, authentication, storage, and real-time APIs.",
+    "details": "Account Details",
+    "name": "Name",
+    "email": "Email",
+    "open": "Go to Dashboard →",
+    "next": "Here's what you can do next:",
+    "createProject": {
+      "title": "Create your first project",
+      "text": "Set up a database, auth, and storage in seconds"
+    },
+    "inviteTeam": {
+      "title": "Invite your team",
+      "text": "Collaborate with your team members"
+    },
+    "connectApp": {
+      "title": "Connect your app",
+      "text": "Use our SDK to integrate with any framework"
+    }
+  },
+  "signIn": {
+    "subject": "New sign-in to your basefyio account",
+    "title": "New sign-in detected",
+    "intro": "Hello <b>{name}</b>, we noticed a new sign-in to your basefyio account. If this was you, no action is needed.",
+    "details": "Sign-in Details",
+    "time": "Time",
+    "ipAddress": "IP Address",
+    "device": "Device",
+    "open": "Open Dashboard",
+    "notYou": "<b>Not you?</b> If you didn't sign in, please change your password immediately and contact our support team."
+  },
+  "passwordReset": {
+    "subject": "Reset your basefyio password",
+    "title": "Reset your password",
+    "intro": "Hi <b>{name}</b>, we received a request to reset your password. Click the button below to choose a new one.",
+    "submit": "Reset Password",
+    "important": "Important",
+    "expiry": "This link will expire in <b>{minutes, plural, one {# minute} other {# minutes}}</b>. If you didn't request a password reset, you can safely ignore this email.",
+    "copyLink": "If the button doesn't work, copy and paste this URL into your browser:"
+  },
+  "socialReset": {
+    "subject": "How you sign in to basefyio",
+    "title": "Your account signs in with {provider}",
+    "intro": "Hi <b>{name}</b>, we received a request to reset the password of your basefyio account. Your account was created with {provider} and has no basefyio password, so there is nothing to reset: sign in with the \"Continue with {provider}\" button instead.",
+    "submit": "Sign in with {provider}",
+    "ignore": "You can safely ignore this email; nothing on your account has changed."
+  },
+  "exportReady": {
+    "subject": "Your basefyio data export is ready",
+    "title": "Your data export is ready",
+    "intro": "Hi <b>{name}</b>, the copy of your basefyio account data you asked for is ready. Sign in and download it from your Account page.",
+    "download": "Download my data",
+    "expiry": "The download is available until <b>{date}</b>; the file is deleted after that. Project data is not part of this archive: download it with each project's export.",
+    "notYou": "Someone with your password asked for a copy of your account data. Change your password now and contact support."
+  },
+  "exportCode": {
+    "subject": "Your basefyio data export code",
+    "title": "Confirm your data export",
+    "intro": "Hi <b>{name}</b>, enter this code on your Account page to start the export of your basefyio account data:",
+    "expiry": "The code is valid for 10 minutes and can be used once.",
+    "notYou": "Someone signed in to your account asked for a copy of your data. Sign out of all devices from your Account page and contact support."
+  },
+  "twoFactor": {
+    "enabled": {
+      "subject": "[basefyio] Two-factor authentication was turned on",
+      "title": "Two-factor authentication was turned on",
+      "text": "An authenticator app was added to your basefyio account. Signing in now asks for a code from it."
+    },
+    "disabled": {
+      "subject": "[basefyio] Two-factor authentication was turned off",
+      "title": "Two-factor authentication was turned off",
+      "text": "The authenticator was removed from your basefyio account. Signing in no longer asks for a code."
+    },
+    "notYou": "If this was not you, change your password now and contact support."
+  }
+}

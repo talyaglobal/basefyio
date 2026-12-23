@@ -1,0 +1,242 @@
+{
+  "exportCode.expiry": [
+    "d37b370cabf4",
+    "69e3b5d7ec8f"
+  ],
+  "exportCode.intro": [
+    "b6989e44e665",
+    "ea1a9a0e2358"
+  ],
+  "exportCode.notYou": [
+    "3f0faebc4df1",
+    "cab886647005"
+  ],
+  "exportCode.subject": [
+    "f2cccdd7e911",
+    "61cc16693f66"
+  ],
+  "exportCode.title": [
+    "37168cbeed31",
+    "a6dd53ffb40f"
+  ],
+  "exportReady.download": [
+    "edbfbe26317e",
+    "aa2ec7f5d515"
+  ],
+  "exportReady.expiry": [
+    "3c293cbcc104",
+    "9301fb2ae45f"
+  ],
+  "exportReady.intro": [
+    "cb78d079d149",
+    "75efd1efbdfc"
+  ],
+  "exportReady.notYou": [
+    "64f9bdfb7eca",
+    "6a7eee55115e"
+  ],
+  "exportReady.subject": [
+    "aa0721a1e470",
+    "84803f758149"
+  ],
+  "exportReady.title": [
+    "40086684e214",
+    "116090dd02bb"
+  ],
+  "passwordReset.copyLink": [
+    "c64c5163e77d",
+    "74d750895276"
+  ],
+  "passwordReset.expiry": [
+    "a88094e2a80a",
+    "cac4ed81abbb"
+  ],
+  "passwordReset.important": [
+    "ddca9a57e676",
+    "49cf521f018b"
+  ],
+  "passwordReset.intro": [
+    "3cccb007d61b",
+    "b6690471fa1f"
+  ],
+  "passwordReset.subject": [
+    "887c0e1749a3",
+    "df927a03d8eb"
+  ],
+  "passwordReset.submit": [
+    "4e70f1fd24ba",
+    "bb6b4ce0e617"
+  ],
+  "passwordReset.title": [
+    "59fa4379be1f",
+    "6cb8dffef8af"
+  ],
+  "signIn.details": [
+    "19a98239a683",
+    "8636836e340a"
+  ],
+  "signIn.device": [
+    "6ba0bdeccb42",
+    "dba20ab53801"
+  ],
+  "signIn.intro": [
+    "90cd4470f9c9",
+    "c2c266d1a12d"
+  ],
+  "signIn.ipAddress": [
+    "3c3de0c91c5f",
+    "3715febd9bfa"
+  ],
+  "signIn.notYou": [
+    "960a19c5d229",
+    "24cf2b9c7141"
+  ],
+  "signIn.open": [
+    "f6a3dab2fa61",
+    "42cb9351c694"
+  ],
+  "signIn.subject": [
+    "b2e2a1dd4655",
+    "08258adceb58"
+  ],
+  "signIn.time": [
+    "33b93476cf59",
+    "6711f073ab8b"
+  ],
+  "signIn.title": [
+    "d7020111f5ef",
+    "bd50a343fb0b"
+  ],
+  "signupCode.code": [
+    "d83c00f22387",
+    "33d07efa80b5"
+  ],
+  "signupCode.expiry": [
+    "cce302fe66b9",
+    "9f16a3065fbb"
+  ],
+  "signupCode.intro": [
+    "ba461ec7234c",
+    "0cd8a919ee30"
+  ],
+  "signupCode.introNamed": [
+    "02fe72be6166",
+    "35956a8c89a8"
+  ],
+  "signupCode.subject": [
+    "3c2d91b44d95",
+    "fed9617bdaaa"
+  ],
+  "signupCode.title": [
+    "bb265946234f",
+    "4d26fc9c792d"
+  ],
+  "socialReset.ignore": [
+    "ad35346858f8",
+    "0751977c7d5a"
+  ],
+  "socialReset.intro": [
+    "a9647df6fe82",
+    "a73ce54d777b"
+  ],
+  "socialReset.subject": [
+    "9a2751fb49b9",
+    "d3e446220982"
+  ],
+  "socialReset.submit": [
+    "b8794f1164d2",
+    "871ed843e144"
+  ],
+  "socialReset.title": [
+    "443c71bc4413",
+    "4f4a7022c58c"
+  ],
+  "studentCode.subject": [
+    "0de782a01341",
+    "d16fa769dea9"
+  ],
+  "twoFactor.disabled.subject": [
+    "f9563d6a5b75",
+    "6dae6ee01657"
+  ],
+  "twoFactor.disabled.text": [
+    "6af8675484b1",
+    "70691c14b0b1"
+  ],
+  "twoFactor.disabled.title": [
+    "b2d3484952f7",
+    "2e2ae28ad117"
+  ],
+  "twoFactor.enabled.subject": [
+    "08999ab835b4",
+    "3fb67d197550"
+  ],
+  "twoFactor.enabled.text": [
+    "04a4fbff1680",
+    "24e4c4aaa2da"
+  ],
+  "twoFactor.enabled.title": [
+    "53b279ff6d3b",
+    "e334ab64439c"
+  ],
+  "twoFactor.notYou": [
+    "1d61a95b9dbc",
+    "02198ff884f3"
+  ],
+  "welcome.connectApp.text": [
+    "3abda00cc537",
+    "e0daf0a0f464"
+  ],
+  "welcome.connectApp.title": [
+    "41db7f95f1d2",
+    "8a558d4bd5d6"
+  ],
+  "welcome.createProject.text": [
+    "0ac15e2574d1",
+    "cb1f94c44377"
+  ],
+  "welcome.createProject.title": [
+    "f0d3645a3474",
+    "d55f5e239e8b"
+  ],
+  "welcome.details": [
+    "3dae037ca0c2",
+    "0791a29377c3"
+  ],
+  "welcome.email": [
+    "969ccbd3cf63",
+    "2550d962e536"
+  ],
+  "welcome.intro": [
+    "a0c7c2b2cfc6",
+    "1041633ba14f"
+  ],
+  "welcome.inviteTeam.text": [
+    "1a4c2eabe297",
+    "b4489dcc2ebd"
+  ],
+  "welcome.inviteTeam.title": [
+    "8caa939a8117",
+    "80f725130ffd"
+  ],
+  "welcome.name": [
+    "dcd1d5223f73",
+    "1da7e9372e2f"
+  ],
+  "welcome.next": [
+    "27b722e21405",
+    "0a4b8321daf4"
+  ],
+  "welcome.open": [
+    "a0eabb5cc945",
+    "f0491509289e"
+  ],
+  "welcome.subject": [
+    "9992d5080660",
+    "632288a21580"
+  ],
+  "welcome.title": [
+    "940d32c379dc",
+    "f33bf2c6797a"
+  ]
+}

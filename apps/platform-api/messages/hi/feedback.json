@@ -1,0 +1,13 @@
+{
+  "update": {
+    "subject": "आपके फ़ीडबैक पर अपडेट: {title}",
+    "title": "आपके फ़ीडबैक पर अपडेट",
+    "comment": "कमेंट",
+    "open": "अपना फ़ीडबैक खोलें",
+    "commented": "{name} ने कमेंट किया।",
+    "statusChanged": "स्टेटस “{from, select, OPEN {खुला} IN_PROGRESS {काम जारी} AWAITING_REPLY {जवाब का इंतज़ार} DONE {पूरा} CLOSED {बंद} other {कोई और स्टेटस}}” से बदलकर “{to, select, OPEN {खुला} IN_PROGRESS {काम जारी} AWAITING_REPLY {जवाब का इंतज़ार} DONE {पूरा} CLOSED {बंद} other {कोई और स्टेटस}}” हो गया।",
+    "replyNeeded": "आगे बढ़ने के लिए हमें आपके जवाब की ज़रूरत है।",
+    "edited": "{name} ने शीर्षक या विवरण में बदलाव किया।",
+    "autoClosed": "पूरा मार्क किए जाने के 3 दिन बाद यह आइटम अपने-आप बंद कर दिया गया। इसे दोबारा खोलने के लिए जवाब दें।"
+  }
+}

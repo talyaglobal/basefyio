@@ -74,10 +74,10 @@ export class AccountExportProcessor extends WorkerHost {
       const readyAt = new Date();
       const expiresAt = new Date(readyAt.getTime() + ACCOUNT_EXPORT_TTL_MS);
 
-      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, firstName: true } });
+      const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, firstName: true, locale: true } });
       if (user) {
         await this.email
-          .sendAccountExportReady(user.email, { displayName: user.firstName || user.email, exportId: id, expiresAt })
+          .sendAccountExportReady(user.email, { displayName: user.firstName || user.email, exportId: id, expiresAt }, { userLocale: user.locale })
           .catch((err: any) => this.logger.warn(`Account export ${id}: ready mail not sent (${err?.message ?? err})`));
       }
       await this.exports.audit(userId, 'account.export.ready', id, undefined, { size: uploaded.size });

@@ -5,19 +5,25 @@ import {
   enabledLocales,
   negotiate,
   parseLocaleCookie,
+  parseSiteLocaleCookie,
   parseZoneHint,
   type AnyLocaleCode,
   type I18nSurface,
   type LocaleSource,
 } from '@basefyio/i18n';
-import { SURFACE_HEADER, type UiSurface } from '@/lib/i18n/surface';
+import { SURFACE_HEADER, parseSurface, type UiSurface } from '@/lib/i18n/surface';
 
-export interface RequestLocale {
+export interface SurfaceLocale {
   locale: AnyLocaleCode;
   source: LocaleSource;
-  surface: UiSurface;
   /** The languages switched on for this surface; English is always first. */
   enabled: AnyLocaleCode[];
+}
+
+export interface RequestLocale extends SurfaceLocale {
+  surface: UiSurface;
+  /** What this same visitor gets on each surface, for the browser (components/i18n-provider.tsx). */
+  surfaces: Record<UiSurface, SurfaceLocale>;
 }
 
 type Env = Record<string, string | undefined>;
@@ -31,16 +37,21 @@ const listOptions = (env: Env) => ({ allowPseudo: env.NODE_ENV !== 'production' 
  * the cookie instead (lib/i18n/profile-sync.ts).
  */
 export function resolveLocale(header: (name: string) => string | null, env: Env): RequestLocale {
-  const surface: UiSurface = header(SURFACE_HEADER) === 'console' ? 'console' : 'app';
-  const enabled = enabledLocales(surface, env, listOptions(env));
   const cookies = header('cookie');
-  const { locale, source } = negotiate({
-    cookie: parseLocaleCookie(cookies),
-    acceptLanguage: header('accept-language'),
-    zoneLocale: parseZoneHint(cookies, enabled),
-    enabled,
-  });
-  return { locale, source, surface, enabled };
+  const on = (surface: UiSurface): SurfaceLocale => {
+    const enabled = enabledLocales(surface, env, listOptions(env));
+    const { locale, source } = negotiate({
+      cookie: parseLocaleCookie(cookies),
+      siteLocale: parseSiteLocaleCookie(cookies),
+      acceptLanguage: header('accept-language'),
+      zoneLocale: parseZoneHint(cookies, enabled),
+      enabled,
+    });
+    return { locale, source, enabled };
+  };
+  const surface = parseSurface(header(SURFACE_HEADER));
+  const surfaces = { auth: on('auth'), app: on('app'), console: on('console') };
+  return { ...surfaces[surface], surface, surfaces };
 }
 
 /** Every language enabled anywhere: the time zone cookie is shared by all hosts, so one lookup serves them all. */

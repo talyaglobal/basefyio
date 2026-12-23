@@ -238,7 +238,7 @@ describe('careers intake (plan §8.2)', () => {
       reference: res.reference,
       consoleUrl: expect.stringContaining('/console/careers?application='),
     });
-    expect(t.email.sendJobApplicationReceived).toHaveBeenCalledWith('ana@example.com', expect.objectContaining({ privacyUrl: 'https://basefyio.test/careers/privacy' }));
+    expect(t.email.sendJobApplicationReceived).toHaveBeenCalledWith('ana@example.com', expect.objectContaining({ privacyUrl: 'https://basefyio.test/careers/privacy' }), { locale: null });
     const bell = t.realtime.publish.mock.calls[0][0];
     expect(bell).toMatchObject({ entityType: 'job_application', action: 'created', userIds: ['root1'] });
     expect(JSON.stringify(bell.payload)).not.toMatch(/Ana|example\.com/);
@@ -327,5 +327,23 @@ describe('public postings', () => {
     const t = setup({ posting: null });
     await expect(t.service.getPosting('../etc')).rejects.toBeInstanceOf(NotFoundException);
     expect(t.prisma.jobPosting.findFirst).not.toHaveBeenCalled();
+  });
+});
+
+describe('the language of the applicant', () => {
+  it('is stored and used for the applicant’s copy', async () => {
+    const t = setup();
+    await apply(t.service, { body: answers({ locale: 'tr' }) });
+    await flush();
+    expect(t.tx.jobApplication.create.mock.calls[0][0].data.locale).toBe('tr');
+    expect(t.email.sendJobApplicationReceived).toHaveBeenCalledWith('ana@example.com', expect.anything(), { locale: 'tr' });
+  });
+
+  it('is refused when unknown, with nothing stored', async () => {
+    const t = setup();
+    const err = await apply(t.service, { body: answers({ locale: 'xx' }) }).catch((e) => e);
+    expect(err.getStatus()).toBe(400);
+    expect(err.getResponse()).toMatchObject({ code: 'validation_failed', details: { locale: expect.any(String) } });
+    expect(t.tx.jobApplication.create).not.toHaveBeenCalled();
   });
 });

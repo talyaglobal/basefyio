@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import type { StoragePolicy } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { sameBucketName } from './bucket-names';
 import { StorageCaller, isPrivileged, ownerOf } from './storage-caller';
 import { WouldDenyCounter, envSwitchOn } from '../../common/utils/enforce-switch';
 
@@ -133,6 +134,9 @@ export function initialBucketMode(isPublic: boolean, requested: unknown): Storag
   return isPublic ? null : NEW_PRIVATE_BUCKET_DEFAULT_MODE;
 }
 
+/** How much a rule restricts; of two rules for one place, kept under two spellings of the bucket, the stricter counts. */
+const strictness = (mode: string): number => (STORAGE_POLICY_MODES as readonly string[]).indexOf(mode);
+
 /** Longest matching prefix wins; '' matches everything. Unknown modes count as no rule. */
 export function resolveModeFromRows(
   rows: readonly Pick<StoragePolicy, 'bucket' | 'pathPrefix' | 'mode'>[],
@@ -142,9 +146,15 @@ export function resolveModeFromRows(
   const cleanKey = (key || '').replace(/^\/+/, '');
   let best: Pick<StoragePolicy, 'pathPrefix' | 'mode'> | null = null;
   for (const row of rows) {
-    if (row.bucket !== bucket) continue;
+    if (!sameBucketName(row.bucket, bucket)) continue;
     if (row.pathPrefix && !cleanKey.startsWith(row.pathPrefix)) continue;
-    if (!best || row.pathPrefix.length > best.pathPrefix.length) best = row;
+    if (
+      !best ||
+      row.pathPrefix.length > best.pathPrefix.length ||
+      (row.pathPrefix.length === best.pathPrefix.length && strictness(row.mode) > strictness(best.mode))
+    ) {
+      best = row;
+    }
   }
   if (!best) return null;
   return isPolicyMode(best.mode) ? best.mode : null;
@@ -212,6 +222,9 @@ export class StorageAccessService {
       create: { projectId, bucket, pathPrefix, mode: input.mode, createdBy: createdBy ?? null },
       update: { mode: input.mode, createdBy: createdBy ?? null },
     });
+    // This is now the place's rule: one kept under another spelling of the bucket goes.
+    const others = (await this.spellings(projectId, bucket)).filter((name) => name !== bucket);
+    if (others.length) await this.prisma.storagePolicy.deleteMany({ where: { projectId, bucket: { in: others }, pathPrefix } });
     this.invalidate(projectId);
     return row;
   }
@@ -238,7 +251,7 @@ export class StorageAccessService {
   async removePolicy(projectId: string, bucket: string, pathPrefix: unknown = ''): Promise<number> {
     const clean = normalisePrefix(pathPrefix);
     const result = await this.prisma.storagePolicy.deleteMany({
-      where: { projectId, bucket, pathPrefix: clean },
+      where: { projectId, bucket: { in: await this.spellings(projectId, bucket) }, pathPrefix: clean },
     });
     this.invalidate(projectId);
     return result.count;
@@ -250,9 +263,17 @@ export class StorageAccessService {
    * creator) must not reach a new bucket of the same name (#578). Returns how many rules were removed.
    */
   async removeBucketPolicies(projectId: string, bucket: string): Promise<number> {
-    const result = await this.prisma.storagePolicy.deleteMany({ where: { projectId, bucket } });
+    const result = await this.prisma.storagePolicy.deleteMany({
+      where: { projectId, bucket: { in: await this.spellings(projectId, bucket) } },
+    });
     this.invalidate(projectId);
     return result.count;
+  }
+
+  /** The names this bucket's rules are kept under, `bucket` first. */
+  private async spellings(projectId: string, bucket: string): Promise<string[]> {
+    const rows = await this.prisma.storagePolicy.findMany({ where: { projectId }, select: { bucket: true } });
+    return [...new Set([bucket, ...rows.map((r) => r.bucket).filter((name) => sameBucketName(name, bucket))])];
   }
 
   invalidate(projectId: string): void {
@@ -379,7 +400,7 @@ export class StorageAccessService {
   ): Promise<void> {
     if (isPrivileged(caller)) return;
     const rows = await this.policiesFor(projectId);
-    const hasRules = rows.some((r) => r.bucket === bucket);
+    const hasRules = rows.some((r) => sameBucketName(r.bucket, bucket));
     if (!hasRules && !(bucketIsPrivate && caller.kind === 'authenticated')) return;
     let isPrivate: boolean | undefined;
     for (const raw of keys) {

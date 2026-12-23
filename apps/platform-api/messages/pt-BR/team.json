@@ -1,0 +1,20 @@
+{
+  "invite": {
+    "subject": "{inviter} convidou você para participar de {team} no basefyio",
+    "title": "Você recebeu um convite!",
+    "intro": "Olá, <b>{name}</b>. <b>{inviter}</b> convidou você para participar da organização <b>{team}</b> no basefyio.",
+    "organization": "Organização",
+    "invitedBy": "Convite de {inviter}",
+    "next": "O que acontece agora?",
+    "member": {
+      "accept": "Aceitar convite →",
+      "link": "Ou acesse seu <link>painel</link> para ver todos os convites pendentes.",
+      "next": "Ao aceitar, você terá acesso a todos os projetos e recursos compartilhados na organização <b>{team}</b>. Você também pode recusar o convite pelo painel."
+    },
+    "newcomer": {
+      "accept": "Criar conta e participar →",
+      "link": "Ainda não tem uma conta? Sem problema — o cadastro leva menos de um minuto.",
+      "next": "Crie sua conta gratuita no basefyio e o convite para participar de <b>{team}</b> aparecerá automaticamente. Aceite-o no seu painel e pronto!"
+    }
+  }
+}

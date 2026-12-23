@@ -1,0 +1,8 @@
+{
+  "confirm.submit": "Button.",
+  "incident": "Mails to people who subscribed on the public status page. {title} is the title of the incident; the team writes it in English.",
+  "incident.state": "State of the incident, shown in bold before its impact.",
+  "incident.impact": "Follows the state in one line: “Investigating · impact minor · API”.",
+  "incident.started": "{start} is a date with a time.",
+  "incident.startedResolved": "{start} and {end} are dates with a time."
+}

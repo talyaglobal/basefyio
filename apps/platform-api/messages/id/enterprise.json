@@ -1,0 +1,10 @@
+{
+  "received": {
+    "subject": "Permintaan Enterprise Anda sudah kami terima ({reference})",
+    "title": "Permintaan diterima",
+    "intro": "Terima kasih. Kami sudah menerima permintaan asesmen basefyio Enterprise Anda. Ini salinan untuk Anda; Anda tidak perlu membalasnya.",
+    "reference": "Nomor referensi Anda",
+    "next": "Seseorang di tim kami membaca permintaan Anda dan membalas lewat email, dengan pertanyaan tentang beban kerja Anda atau dengan penawaran harga.",
+    "ignore": "Jika Anda tidak mengirim permintaan ini, abaikan saja email ini. Cantumkan nomor referensi Anda saat menulis kepada kami."
+  }
+}

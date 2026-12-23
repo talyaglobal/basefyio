@@ -14,6 +14,7 @@ import {
   localeSyncAction,
   rememberPendingLocale,
   takePendingLocale,
+  takeSignupLocale,
 } from '@/lib/i18n/profile-sync';
 
 /** The language's own name, from the registry: never write one in this app. */
@@ -78,6 +79,11 @@ export function useLocaleProfileSync(profile: UserProfile | null) {
       pendingLocale: takePendingLocale(),
       enabled,
     });
+    const signedUpIn = takeSignupLocale(profile.locale);
+    if (action.type !== 'save-profile' && signedUpIn) {
+      // Saved for the mails. No cookie: the page's language may have been a guess, and only choices go there.
+      api.auth.updateProfile({ locale: signedUpIn }).catch(() => {});
+    }
     if (action.type === 'none') return;
     writeLocaleCookie(action.locale);
     if (action.locale !== locale) router.refresh();

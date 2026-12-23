@@ -21,9 +21,10 @@ services:
       # Windows bind mounts do not emit inotify events — poll instead.
       WATCHPACK_POLLING: "true"
       CHOKIDAR_USEPOLLING: "true"
-      # Languages offered per surface (packages/i18n). Keep the four lists the same on every service:
-      # the language cookies are shared by all hosts.
+      # Languages offered per surface (packages/i18n). Give every service the same five lines: the
+      # language cookies are shared by all hosts. The lists themselves may differ (AUTH: sign-in pages).
       I18N_SITE_LOCALES: ${I18N_SITE_LOCALES:-en}
+      I18N_AUTH_LOCALES: ${I18N_AUTH_LOCALES:-en}
       I18N_APP_LOCALES: ${I18N_APP_LOCALES:-en}
       I18N_CONSOLE_LOCALES: ${I18N_CONSOLE_LOCALES:-en}
       I18N_EMAIL_LOCALES: ${I18N_EMAIL_LOCALES:-en}

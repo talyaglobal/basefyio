@@ -1,0 +1,62 @@
+{
+  "ownerReason": "You are getting this because you are an owner of the organization this project belongs to on basefyio.",
+  "sleepWarning": {
+    "subject": "{days, plural, one {{project} will be deactivated in # day} other {{project} will be deactivated in # days}}",
+    "title": "{project} is about to be deactivated",
+    "intro": "{days, plural, one {It has had no API requests for # day.} other {It has had no API requests for # days.}} Projects that stay quiet are deactivated so we are not running a database nobody is calling — it keeps the platform fast for everyone and keeps your bill down.",
+    "deadline": "If nothing changes, it is deactivated in",
+    "daysLeft": "{days, plural, one {# day} other {# days}}",
+    "safe": "<b>Nothing is deleted.</b> Your tables, rows, files and users all stay exactly as they are. A deactivated project simply stops answering requests until you activate it again, which takes one click in the dashboard.",
+    "keep": "To keep it active, just use it — a single API call is enough.",
+    "open": "Open the project"
+  },
+  "asleep": {
+    "subject": "{project} has been deactivated — activate it any time",
+    "title": "{project} has been deactivated",
+    "intro": "{days, plural, one {It had no API requests for # day, so we have deactivated it.} other {It had no API requests for # days, so we have deactivated it.}} Its API is not answering right now — anything pointed at it will get an error until you activate it again.",
+    "safe": "<b>Nothing has been deleted and nothing will be.</b> Your database, your files and your users are all intact and waiting. Activating the project restores it exactly as you left it.",
+    "activate": "Activate the project"
+  },
+  "purge": {
+    "subject": "{hours, plural, one {{project} will be deleted permanently in about # hour} other {{project} will be deleted permanently in about # hours}}",
+    "title": "{project} will be deleted permanently",
+    "intro": "This project is in the trash. When the trash period ends, its database, files, users and keys are deleted and cannot be recovered.",
+    "deadline": "Permanent deletion in about",
+    "hoursLeft": "{hours, plural, one {# hour} other {# hours}}",
+    "keep": "To keep it, open the trash and restore the project before then. If you deleted it on purpose, you do not need to do anything.",
+    "open": "Open the trash",
+    "reason": "You are getting this because you created this project or own the organization it belongs to on basefyio."
+  },
+  "functionAlert": {
+    "subject": "[{project}] {title}",
+    "project": "Project: {project}",
+    "open": "Open the function in the dashboard",
+    "reason": "You get this because of the alert settings on the Functions page of the project.",
+    "errorRate": {
+      "title": "Function {function} is failing: {rate} errors",
+      "figure": "{minutes, plural, one {{failed, number, ::group-off} of {calls, number, ::group-off} calls to the function {function} failed in the last # minute ({rate}; the alert threshold is {threshold}).} other {{failed, number, ::group-off} of {calls, number, ::group-off} calls to the function {function} failed in the last # minutes ({rate}; the alert threshold is {threshold}).}}",
+      "meaning": "Failures are 5xx answers, timeouts and crashes. The function page shows its logs, calls and metrics.",
+      "next": "You get one more message when the error rate falls again."
+    },
+    "recovered": {
+      "title": "Function {function} recovered",
+      "figure": "{minutes, plural, one {The error rate of the function {function} is back below {threshold} over the last # minute ({failed, number, ::group-off} of {calls, number, ::group-off} calls failed).} other {The error rate of the function {function} is back below {threshold} over the last # minutes ({failed, number, ::group-off} of {calls, number, ::group-off} calls failed).}}"
+    },
+    "scheduleFailed": {
+      "title": "Scheduled run of {function} failed",
+      "figure": "{attempts, plural, one {The schedule {schedule} of the function {function} failed after # attempt: {error}.} other {The schedule {schedule} of the function {function} failed after # attempts: {error}.}}",
+      "next": "Further failures of this schedule within the hour are not mailed again. The schedule keeps running at its next slot."
+    },
+    "quota": {
+      "title80": "Function calls at 80% of the monthly limit",
+      "title100": "Function calls stopped: monthly limit reached",
+      "figure": "This project has used {used, number} of its {limit, number} function calls this month ({rate}).",
+      "next80": "Nothing changes yet. At 100%, calls are refused until the counter resets on the 1st of next month (UTC).",
+      "next100": "Calls are refused (HTTP 429, quota_exceeded) until the counter resets on the 1st of next month (UTC) or the plan is upgraded. Nothing is billed for Functions."
+    },
+    "test": {
+      "title": "Test alert from basefyio Functions",
+      "text": "This is a test of the alert settings of this project. Nothing is wrong."
+    }
+  }
+}

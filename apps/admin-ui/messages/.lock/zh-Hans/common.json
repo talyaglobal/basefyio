@@ -1,4 +1,12 @@
 {
+  "beta.badge": [
+    "f44e64e75f39",
+    "f44e64e75f39"
+  ],
+  "beta.label": [
+    "d5dc39b797a3",
+    "324439d40752"
+  ],
   "language.current": [
     "d99eed9b5921",
     "79c09ee37332"
@@ -14,5 +22,69 @@
   "language.settingDescription": [
     "36328129a530",
     "f6d6df0e87dc"
+  ],
+  "meta.description": [
+    "9dc684e8314b",
+    "51413954eab4"
+  ],
+  "meta.socialDescription": [
+    "938fdda5c582",
+    "a878fdb5a9d7"
+  ],
+  "meta.title": [
+    "7dea61e44ae8",
+    "9a6d852d0a36"
+  ],
+  "newVersion.dismiss": [
+    "48845bff334a",
+    "6e90ac940752"
+  ],
+  "newVersion.message": [
+    "cba368583096",
+    "5ea990884722"
+  ],
+  "newVersion.reload": [
+    "bdc090ec61e3",
+    "7bdd5ce1e298"
+  ],
+  "notifications": [
+    "788011833a5a",
+    "4b6ded8a7f18"
+  ],
+  "passwordInput.hide": [
+    "381d9c1845cf",
+    "c235dec0bf3d"
+  ],
+  "passwordInput.show": [
+    "fad206e22ec1",
+    "de90186fc663"
+  ],
+  "planOption.launchPrice": [
+    "74d1c6eabce8",
+    "0adc9f0b316c"
+  ],
+  "planOption.needMore": [
+    "b11445c4710c",
+    "a0ada122b442"
+  ],
+  "planOption.perMonth": [
+    "88b1d1a67e34",
+    "68b21af949de"
+  ],
+  "planOption.regularPrice": [
+    "0c31e500d4fd",
+    "86aace985679"
+  ],
+  "planOption.regularStartingPrice": [
+    "6db367ef972b",
+    "22f336495547"
+  ],
+  "planOption.startingAt": [
+    "e8a96feb64e2",
+    "70f5ac07e3c9"
+  ],
+  "sessions.othersNotEnded": [
+    "85d3e5cf0a77",
+    "64c2b2dd043b"
   ]
 }

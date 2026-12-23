@@ -1,0 +1,14 @@
+{
+  "received": {
+    "subject": "Ihre Bewerbung ist eingegangen ({reference})",
+    "title": "Bewerbung eingegangen",
+    "intro": "Hallo <b>{name}</b>, vielen Dank für Ihre Bewerbung als <b>{role}</b> bei basefyio. Dies ist Ihre Kopie; Sie müssen nicht darauf antworten.",
+    "reference": "Ihre Referenz",
+    "next": {
+      "read": "Eine Person aus dem Team liest Ihre Bewerbung. Nichts wird automatisch aussortiert.",
+      "talk": "Wenn es passt, laden wir Sie zu einem Gespräch mit jemandem ein, mit dem Sie zusammenarbeiten würden.",
+      "answer": "In jedem Fall schreiben wir Ihnen unsere Antwort."
+    },
+    "privacy": "Wie wir mit Ihren Daten umgehen, wie lange wir sie aufbewahren und wie Sie ihre Löschung verlangen können: <link>Datenschutzhinweis für Bewerber</link>. Nennen Sie Ihre Referenz, wenn Sie uns schreiben."
+  }
+}

@@ -1,7 +1,9 @@
+import { LOCALE_CODES } from '@basefyio/i18n';
 import {
   Equals,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -9,6 +11,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { PASSWORD_MIN_LENGTH, passwordRule, termsRule } from '../../../common/errors/auth-errors';
 
 /** Version of the terms a sign-up accepts; bump it when the terms change. */
 export const TERMS_VERSION = '2026-12-17';
@@ -21,13 +24,11 @@ export class SignupDto {
   email!: string;
 
   @IsString()
-  @MinLength(8, { message: 'Password must be at least 8 characters long' })
-  @Matches(/[A-Z]/, { message: 'Password must include at least one uppercase letter' })
-  @Matches(/[a-z]/, { message: 'Password must include at least one lowercase letter' })
-  @Matches(/[0-9]/, { message: 'Password must include at least one number' })
-  @Matches(/[!-/:-@[-`{-~]/, {
-    message: 'Password must include at least one punctuation character',
-  })
+  @MinLength(PASSWORD_MIN_LENGTH, passwordRule('min_length'))
+  @Matches(/[A-Z]/, passwordRule('uppercase'))
+  @Matches(/[a-z]/, passwordRule('lowercase'))
+  @Matches(/[0-9]/, passwordRule('number'))
+  @Matches(/[!-/:-@[-`{-~]/, passwordRule('punctuation'))
   password!: string;
 
   @IsString()
@@ -53,6 +54,11 @@ export class SignupDto {
   @IsOptional()
   marketingConsent?: boolean;
 
-  @Equals(true, { message: 'You must accept the Terms of Use, the Privacy Policy and the Data Notice' })
+  /** The language of the sign-up page: the mails are written in it and the account starts with it. */
+  @IsOptional()
+  @IsIn(LOCALE_CODES as string[])
+  locale?: string | null;
+
+  @Equals(true, termsRule)
   acceptedTerms!: true;
 }

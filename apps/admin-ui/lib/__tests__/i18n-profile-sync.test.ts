@@ -5,7 +5,11 @@ import {
   clearPendingLocale,
   localeSyncAction,
   rememberPendingLocale,
+  SIGNUP_LOCALE_KEY,
+  rememberSignupLocale,
+  signupLocale,
   takePendingLocale,
+  takeSignupLocale,
   type LocaleSyncAction,
 } from '@/lib/i18n/profile-sync';
 
@@ -128,6 +132,15 @@ describe('localeSyncAction', () => {
   });
 });
 
+describe('signupLocale', () => {
+  it('is the language of the page while there is more than one, never the pseudo-locale', () => {
+    expect(signupLocale('tr', ['en', 'tr'])).toBe('tr');
+    expect(signupLocale('en', ['en', 'tr'])).toBe('en');
+    expect(signupLocale('en', ['en'])).toBeUndefined();
+    expect(signupLocale('en-XA', ['en', 'en-XA'])).toBeUndefined();
+  });
+});
+
 describe('the pending language marker', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -153,6 +166,23 @@ describe('the pending language marker', () => {
     expect(takePendingLocale()).toBeUndefined();
   });
 
+  it('keeps the sign-up language for one profile load, and only for an account without one', () => {
+    const storage = fakeStorage();
+    vi.stubGlobal('sessionStorage', storage);
+    rememberSignupLocale('tr');
+    expect(storage.values.get(SIGNUP_LOCALE_KEY)).toBe('tr');
+    expect(takeSignupLocale(null)).toBe('tr');
+    expect(takeSignupLocale(null)).toBeUndefined();
+    // A saved language stays, and an API without the field is never sent it.
+    for (const saved of ['de', undefined]) {
+      rememberSignupLocale('tr');
+      expect(takeSignupLocale(saved)).toBeUndefined();
+      expect(storage.values.size).toBe(0);
+    }
+    rememberSignupLocale(undefined);
+    expect(storage.values.size).toBe(0);
+  });
+
   it('never throws when storage is blocked or missing', () => {
     const refuse = () => {
       throw new Error('SecurityError');
@@ -161,6 +191,8 @@ describe('the pending language marker', () => {
       vi.stubGlobal('sessionStorage', storage);
       expect(() => rememberPendingLocale('de')).not.toThrow();
       expect(() => clearPendingLocale()).not.toThrow();
+      expect(() => rememberSignupLocale('de')).not.toThrow();
+      expect(takeSignupLocale(null)).toBeUndefined();
       expect(takePendingLocale()).toBeUndefined();
     }
   });
