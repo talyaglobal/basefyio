@@ -39,9 +39,25 @@ export function jwksSigningKeyLookup(jwksUri: string): SigningKeyLookup {
  * anything else: no token, not a JWT, bad signature, unknown key, not an access token, or the key
  * set could not be fetched. Never throws.
  */
-export async function verifiedSignOutClaims(
+export function verifiedSignOutClaims(
   token: string | undefined | null,
   keyFor: SigningKeyLookup,
+): Promise<Record<string, unknown> | null> {
+  return verifiedClaims(token, keyFor, true);
+}
+
+/** The same check with expiry required: the claims of an access token that is valid now, or null. Never throws. */
+export function verifiedSessionClaims(
+  token: string | undefined | null,
+  keyFor: SigningKeyLookup,
+): Promise<Record<string, unknown> | null> {
+  return verifiedClaims(token, keyFor, false);
+}
+
+async function verifiedClaims(
+  token: string | undefined | null,
+  keyFor: SigningKeyLookup,
+  ignoreExpiration: boolean,
 ): Promise<Record<string, unknown> | null> {
   if (typeof token !== 'string' || token.split('.').length !== 3) return null;
   try {
@@ -54,7 +70,7 @@ export async function verifiedSignOutClaims(
             .then((key) => cb(null, key))
             .catch((err) => cb(err));
         },
-        { algorithms: ['RS256'], ignoreExpiration: true },
+        { algorithms: ['RS256'], ignoreExpiration },
         (err, decoded) => {
           if (err) return reject(err);
           if (!decoded || typeof decoded !== 'object') return reject(new Error('malformed JWT payload'));

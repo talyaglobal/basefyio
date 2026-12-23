@@ -1,0 +1,209 @@
+{
+  "components": {
+    "schemas": {
+      "MobileBootstrapDto": {
+        "properties": {
+          "features": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Feature flags for this user. A missing name means off; ignore unknown names.",
+            "type": "object"
+          },
+          "minimumVersions": {
+            "$ref": "#/components/schemas/MobileMinimumVersionsDto"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/MobileTeamDto"
+            },
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/MobileUserDto"
+          }
+        },
+        "required": [
+          "minimumVersions",
+          "features",
+          "user",
+          "teams"
+        ],
+        "type": "object"
+      },
+      "MobileErrorDto": {
+        "properties": {
+          "code": {
+            "description": "Stable machine code; localise by this.",
+            "example": "upgrade_required",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "description": "Structured detail of some codes: `upgrade_required` has `minimumVersion` and `platform`; a 429 or 503 may have `retryAfterSeconds`.",
+            "type": "object"
+          },
+          "message": {
+            "description": "English explanation, for logs and as a fallback.",
+            "type": "string"
+          },
+          "statusCode": {
+            "example": 426,
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statusCode",
+          "code",
+          "message",
+          "timestamp"
+        ],
+        "type": "object"
+      },
+      "MobileMinimumVersionsDto": {
+        "properties": {
+          "android": {
+            "description": "Oldest supported version of the Android app.",
+            "example": "1.0.0",
+            "type": "string"
+          },
+          "ios": {
+            "description": "Oldest supported version of the iOS app.",
+            "example": "1.0.0",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ios",
+          "android"
+        ],
+        "type": "object"
+      },
+      "MobileTeamDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "description": "OWNER, ADMIN or MEMBER. Treat an unknown value as MEMBER.",
+            "example": "OWNER",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "type": "object"
+      },
+      "MobileUserDto": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isRoot": {
+            "description": "Platform operator. Shows the operator section; the server checks the role again on every request.",
+            "type": "boolean"
+          },
+          "locale": {
+            "description": "Interface language the user chose, or null for the device language.",
+            "example": "tr",
+            "nullable": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "First and last name, or null when neither is set.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "locale",
+          "isRoot"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "client": {
+        "description": "App platform, version and build.",
+        "in": "header",
+        "name": "X-Basefyio-Client",
+        "type": "apiKey"
+      },
+      "session": {
+        "bearerFormat": "JWT",
+        "description": "Access token of the signed-in session.",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "contact": {},
+    "description": "The API of the basefyio mobile apps. Generated from apps/platform-api/src/modules/mobile; do not edit.\n\nEvery request under /api/mobile/v1 carries `X-Basefyio-Client: ios/1.0.0 (12)` or `android/1.0.0 (12)`.\nWithout it the answer is 400 `client_header_required`; an app that is too old gets 426 `upgrade_required`.\n\nOn 401, refresh once (POST /api/auth/refresh with `{ \"refreshToken\": \"…\" }`, store the refresh token that comes back) and repeat the request.\nOnly a refresh answered 400 or 401 ends the session. A 429, a 5xx or a network failure never signs anyone out.",
+    "title": "basefyio mobile API",
+    "version": "1"
+  },
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/mobile/v1/bootstrap": {
+      "get": {
+        "operationId": "getBootstrap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileBootstrapDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MobileErrorDto"
+                }
+              }
+            },
+            "description": "Any failure. `code` is stable; `message` is English."
+          }
+        },
+        "security": [
+          {
+            "client": [],
+            "session": []
+          }
+        ],
+        "summary": "Supported versions, feature flags, the signed-in user and their teams",
+        "tags": [
+          "Session"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.basefyio.com"
+    }
+  ],
+  "tags": []
+}

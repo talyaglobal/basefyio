@@ -366,6 +366,16 @@ server caps. Call history is kept 14 days and logs 7 days, at most 100,000 log l
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | unset | **required** / **required** | Credentials of the `rabbitmq` compose service; the compose files no longer fall back to a published default and refuse to start without them. The API fills them into `MESSAGE_BUS_URL` when that URL names no credentials (a URL with credentials is used as written). RabbitMQ applies them only to an empty data volume: on an existing broker change the password with `rabbitmqctl change_password` first (docs/ops/internal-network-hardening.md). The management UI (15672) is reachable only on the internal network. |
 | `BUS_CONSUMERS` | `all` | `all` / `all` | Which work queues this process consumes: `all`, `none` (a pure HTTP replica), or a comma-separated list of queue names. |
 
+## Mobile apps
+
+The surface of the basefyio mobile apps, described in [mobile-api.md](mobile-api.md).
+
+| Variable | Default | In compose (dev / prod) | What it does |
+|---|---|---|---|
+| `MOBILE_API_ENABLED` | `false` | no / no | `true` turns on `/api/mobile/v1/*` and `/api/auth/mobile/*`. Anything else: every one of these routes answers 404. |
+| `MOBILE_MIN_VERSION_IOS` | `0.0.0` | no / no | Oldest iOS app version (`x.y.z`) the API still serves; an older one gets 426 `upgrade_required`. A value that is not a version is ignored. |
+| `MOBILE_MIN_VERSION_ANDROID` | `0.0.0` | no / no | The same for Android. |
+
 ## PgBouncer and per-project pooling
 
 Customer connections go through PgBouncer; the API writes its `pgbouncer.ini` and

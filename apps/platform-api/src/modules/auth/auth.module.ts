@@ -30,6 +30,7 @@ import { KeycloakSsoResetService } from './keycloak-sso-reset.service';
     ManagementPermissionGuard,
   ],
   // TurnstileService: the public careers application form checks the same widget (action `careers`).
-  exports: [KeycloakAdminService, PlatformMfaService, TurnstileService],
+  // AuthService: the mobile sign-in and the mobile bootstrap (modules/mobile).
+  exports: [AuthService, KeycloakAdminService, PlatformMfaService, TurnstileService],
 })
 export class AuthModule {}
