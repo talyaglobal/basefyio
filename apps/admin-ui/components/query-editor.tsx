@@ -259,7 +259,18 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
     setActiveTabId(next.id);
   }
 
-  function closeTab(tabId: string) {
+  async function closeTab(tabId: string) {
+    const tab = tabs.find((t) => t.id === tabId);
+    const q = tab?.query.trim() ?? '';
+    if (tab && (tab.result || (q !== '' && q !== DEFAULT_QUERY && q !== DEFAULT_PIPELINE))) {
+      const ok = await confirmDialog({
+        title: 'Close tab',
+        description: `Close "${tab.title}"? Its query and result will be lost.`,
+        confirmText: 'Close tab',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
     setTabs((prev) => {
       const next = prev.filter((t) => t.id !== tabId);
       if (next.length === 0) {
@@ -537,7 +548,7 @@ export function QueryEditor({ projectId }: QueryEditorProps) {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                closeTab(tab.id);
+                void closeTab(tab.id);
               }}
               className="-m-1 rounded p-2 hover:bg-muted"
               aria-label={`Close ${tab.title}`}

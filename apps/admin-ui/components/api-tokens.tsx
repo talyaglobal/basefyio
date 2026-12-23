@@ -294,9 +294,15 @@ function StatusBadge({ state }: { state: ApiTokenState }) {
 
 function SecretModal({ token, onClose }: { token: CreatedApiToken | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
-  const copy = () => {
+  const copy = async () => {
     if (!token) return;
-    navigator.clipboard.writeText(token.token);
+    try {
+      await navigator.clipboard.writeText(token.token);
+    } catch {
+      // The token is shown once: never claim a copy that did not happen.
+      toast.error('Could not copy. Select the token and copy it by hand.');
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
