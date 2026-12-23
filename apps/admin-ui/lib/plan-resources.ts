@@ -9,23 +9,6 @@ export const PRICING_DOCS_URL = `${process.env.NEXT_PUBLIC_DOCS_URL || 'https://
  */
 export const ENTERPRISE_CONTACT_HREF = `${(process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com').replace(/\/+$/, '')}/enterprise`;
 
-/** The one region there is today, shown by a neutral name until region choice exists. */
-export const REGION_SUMMARY = 'Default';
-
-/**
- * How storage is billed. Verified in the billing code: a plan is charged at its flat
- * monthly price (the subscription); database and file storage are measured and shown
- * in Billing as an estimate at standard usage rates, never added to the invoice.
- */
-export const STORAGE_BILLING_SENTENCE =
-  'Storage is not billed per GB or per MB: the plan’s flat monthly price covers it, up to the plan’s limits.';
-
-/** What happens at each limit (verified in QuotaService and the plan-change rules). */
-export const FILE_LIMIT_SENTENCE =
-  'File storage: uploads that would go over the limit are refused until you delete files or upgrade.';
-export const DB_LIMIT_SENTENCE =
-  'Database size: measured every hour. Once enforced, writes that add data are refused past the limit plus a 10% grace; reading and deleting always work. You cannot move to a plan it does not fit in.';
-
 /** The plan limits whose enforcement root can roll out per metric (off | warn | enforce). */
 export type EnforcedMetric = 'api_requests' | 'egress' | 'mau' | 'db_size';
 export type EnforcementMode = 'off' | 'warn' | 'enforce';
@@ -66,10 +49,6 @@ export function enforcementSentence(metric: EnforcedMetric, mode: EnforcementMod
   return `${name}: counted and shown against the limit; not refused at present.`;
 }
 
-/** Compute in plain words: every project is on the shared server today. */
-export const SHARED_COMPUTE_SENTENCE =
-  'Your database runs on a shared SQL database server together with other projects: it gets a share of the server’s CPU and memory, with no CPU or RAM reserved for it.';
-
 export interface PlanLimits {
   name: string;
   displayName: string;
@@ -95,11 +74,11 @@ export function projectLimitReached(
   return typeof max === 'number' && projectCount >= max;
 }
 
-/** A limit as words: the byte size, or `Unlimited` only when the plan has no cap. */
-export function limitLabel(bytes: string | number | null | undefined): string {
-  if (bytes === null || bytes === undefined) return 'Unlimited';
+/** The byte size of a limit; null only when the plan has no cap. */
+export function limitSize(bytes: string | number | null | undefined): string | null {
+  if (bytes === null || bytes === undefined) return null;
   const n = Number(bytes);
-  return Number.isFinite(n) ? formatBytes(n) : 'Unlimited';
+  return Number.isFinite(n) ? formatBytes(n) : null;
 }
 
 /**

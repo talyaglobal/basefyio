@@ -101,6 +101,24 @@
     "saving": "Saving",
     "save": "Save changes"
   },
+  "projectState": {
+    "name": {
+      "ACTIVE": "Active",
+      "PAUSED": "Deactivated",
+      "DEACTIVATED": "Deactivated",
+      "DELETED": "Deleted",
+      "PROVISIONING": "Provisioning",
+      "FAILED": "Setup failed"
+    },
+    "badge": {
+      "ACTIVE": "ACTIVE",
+      "PAUSED": "DEACTIVATED",
+      "DEACTIVATED": "DEACTIVATED",
+      "DELETED": "DELETED",
+      "PROVISIONING": "PROVISIONING",
+      "FAILED": "SETUP FAILED"
+    }
+  },
   "projectStatus": {
     "ACTIVE": "Healthy",
     "PAUSED": "Paused",

@@ -62,7 +62,7 @@ import { Input } from '@/components/ui/input';
 import { DateInput } from '@/components/ui/date-input';
 import { CopyableId } from '@/components/ui/copyable-id';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { RootAlertsPanel } from '@/components/root-alerts-panel';
+import { RootAlertsPanel } from '@/components/root-alerts-on-demand';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
 import { LaunchPricingCard } from '@/components/launch-pricing-card';
 import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';

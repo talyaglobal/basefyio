@@ -1,9 +1,11 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useProject } from '@/contexts/project-context';
 import { ProjectDetail } from '@/components/project-detail';
 
 export default function ProjectOverviewPage() {
+  const t = useTranslations('projectsOverview');
   const { project, loading } = useProject();
 
   if (loading) {
@@ -15,7 +17,7 @@ export default function ProjectOverviewPage() {
   }
 
   if (!project) {
-    return <p className="text-muted-foreground">Project not found.</p>;
+    return <p className="text-muted-foreground">{t('notFound')}</p>;
   }
 
   return <ProjectDetail project={project} />;

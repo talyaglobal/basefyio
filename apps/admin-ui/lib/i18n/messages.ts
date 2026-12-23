@@ -3,15 +3,22 @@ import { overEnglish } from '@/lib/i18n/over-english';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
 import common from '../../messages/en/common.json';
+import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import globalError from '../../messages/en/globalError.json';
+import home from '../../messages/en/home.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
 import projectShell from '../../messages/en/projectShell.json';
+import projects from '../../messages/en/projects.json';
+import projectsOverview from '../../messages/en/projectsOverview.json';
+import projectsPlan from '../../messages/en/projectsPlan.json';
+import projectsSetup from '../../messages/en/projectsSetup.json';
 import shell from '../../messages/en/shell.json';
+import trash from '../../messages/en/trash.json';
 
 /**
  * The source catalogs. A new namespace is a file in messages/en plus an entry here. Server only: a
@@ -21,15 +28,22 @@ const ENGLISH = {
   assistant,
   auth,
   common,
+  consoleAlerts,
   consoleGuide,
   contextHelp,
   errors,
   feedbackComposer,
   globalError,
+  home,
   organizations,
   pageGuide,
   projectShell,
+  projects,
+  projectsOverview,
+  projectsPlan,
+  projectsSetup,
   shell,
+  trash,
 };
 
 export type AppMessages = typeof ENGLISH;

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { api } from '@/lib/api';
+import { errorText } from '@/lib/i18n/error-text';
 import type { ProjectActivityItem } from '@/lib/types';
 import { formatDateTime } from '@/lib/format';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -17,18 +19,20 @@ export function TrashedProjectActivityDialog({
   project: { id: string; name: string } | null;
   onOpenChange: (open: boolean) => void;
 }) {
+  const t = useTranslations('projects.activity');
+  const tErrors = useTranslations('errors');
   const [items, setItems] = useState<ProjectActivityItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
 
   useEffect(() => {
     if (!project) return;
     let cancelled = false;
     setItems(null);
-    setError(null);
+    setFailure(null);
     api.projects
       .listActivity(project.id, { page: 1, limit: 200 })
       .then((res) => !cancelled && setItems(res.items))
-      .catch((err: any) => !cancelled && setError(err?.message || 'Could not load the activity'));
+      .catch((error: unknown) => !cancelled && setFailure({ error }));
     return () => {
       cancelled = true;
     };
@@ -38,15 +42,15 @@ export function TrashedProjectActivityDialog({
     <Dialog open={!!project} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Activity of {project?.name}</DialogTitle>
-          <DialogDescription>Who did what, newest first. Kept while the project is in the trash.</DialogDescription>
+          <DialogTitle>{t('title', { name: project?.name ?? '' })}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
-        {error ? (
-          <p className="text-sm text-destructive">{error}</p>
+        {failure ? (
+          <p className="text-sm text-destructive">{errorText(failure.error, tErrors, { fallback: t('failed') })}</p>
         ) : items === null ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">{t('loading')}</p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No activity recorded.</p>
+          <p className="text-sm text-muted-foreground">{t('none')}</p>
         ) : (
           <ul className="divide-y text-sm">
             {items.map((item) => (
@@ -56,7 +60,7 @@ export function TrashedProjectActivityDialog({
                   <span className="shrink-0 text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</span>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {item.actorName || 'System'}
+                  {item.actorName || t('system')}
                   {item.detail ? ` · ${item.detail}` : ''}
                 </div>
               </li>
