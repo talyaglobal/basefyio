@@ -21,7 +21,7 @@ actor StatusScript {
         return try JSONDecoder().decode(PlatformStatus.self, from: Data(Self.payload.utf8))
     }
 
-    private static let payload = """
+    static let payload = """
     {
       "generatedAt": "2026-12-23T12:05:30.000Z",
       "overall": "degraded",

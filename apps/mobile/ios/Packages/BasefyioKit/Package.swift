@@ -4,7 +4,7 @@ import PackageDescription
 // macOS is listed so the package builds and tests without Xcode: `swift test`.
 let package = Package(
     name: "BasefyioKit",
-    platforms: [.iOS("26.0"), .macOS(.v14)],
+    platforms: [.iOS("26.0"), .macOS("14.4")],
     products: [
         .library(name: "BasefyioKit", targets: ["BasefyioKit"]),
     ],

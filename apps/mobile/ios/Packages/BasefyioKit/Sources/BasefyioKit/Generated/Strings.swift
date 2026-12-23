@@ -5,19 +5,49 @@ import Foundation
 /// Every user-facing text of the app. The translations are in the app's String Catalog; the English default is what
 /// unit tests see, which run without the app.
 public enum Strings {
-    /// Sign in to see your account and team
-    public static let accountSignedOut = LocalizedStringResource("account.signedOut", defaultValue: "Sign in to see your account and team")
+    /// Could not load your account
+    public static let accountLoadFailed = LocalizedStringResource("account.loadFailed", defaultValue: "Could not load your account")
+
+    /// Loading your account…
+    public static let accountLoading = LocalizedStringResource("account.loading", defaultValue: "Loading your account…")
+
+    /// You are not in a team yet.
+    public static let accountNoTeams = LocalizedStringResource("account.noTeams", defaultValue: "You are not in a team yet.")
+
+    /// Admin
+    public static let accountRoleAdmin = LocalizedStringResource("account.role.admin", defaultValue: "Admin")
+
+    /// Member
+    public static let accountRoleMember = LocalizedStringResource("account.role.member", defaultValue: "Member")
+
+    /// Owner
+    public static let accountRoleOwner = LocalizedStringResource("account.role.owner", defaultValue: "Owner")
+
+    /// Sign out
+    public static let accountSignOut = LocalizedStringResource("account.signOut", defaultValue: "Sign out")
+
+    /// Sign out of this device?
+    public static let accountSignOutConfirm = LocalizedStringResource("account.signOutConfirm", defaultValue: "Sign out of this device?")
+
+    /// Could not sign out
+    public static let accountSignOutFailed = LocalizedStringResource("account.signOutFailed", defaultValue: "Could not sign out")
+
+    /// Signing out…
+    public static let accountSigningOut = LocalizedStringResource("account.signingOut", defaultValue: "Signing out…")
+
+    /// Teams
+    public static let accountTeams = LocalizedStringResource("account.teams", defaultValue: "Teams")
 
     /// Version {version} ({build})
     public static func accountVersion(version: String, build: String) -> LocalizedStringResource {
         LocalizedStringResource("account.version", defaultValue: "Version \(version) (\(build))")
     }
 
+    /// Cancel
+    public static let commonCancel = LocalizedStringResource("common.cancel", defaultValue: "Cancel")
+
     /// Retry
     public static let commonRetry = LocalizedStringResource("common.retry", defaultValue: "Retry")
-
-    /// Sign-in is not available in this version yet.
-    public static let commonSignInUnavailable = LocalizedStringResource("common.signInUnavailable", defaultValue: "Sign-in is not available in this version yet.")
 
     /// Account
     public static let commonTabsAccount = LocalizedStringResource("common.tabs.account", defaultValue: "Account")
@@ -85,9 +115,63 @@ public enum Strings {
         LocalizedStringResource("home.status.updated", defaultValue: "Updated \(time)")
     }
 
-    /// Sign in to see your notifications
-    public static let inboxSignedOut = LocalizedStringResource("inbox.signedOut", defaultValue: "Sign in to see your notifications")
+    /// Notifications are not available in this version yet.
+    public static let inboxPlaceholder = LocalizedStringResource("inbox.placeholder", defaultValue: "Notifications are not available in this version yet.")
 
-    /// Sign in to see your plan and usage
-    public static let usageSignedOut = LocalizedStringResource("usage.signedOut", defaultValue: "Sign in to see your plan and usage")
+    /// Create account
+    public static let signInCreateAccount = LocalizedStringResource("signIn.createAccount", defaultValue: "Create account")
+
+    /// Sign-in was cancelled. This device has no access to your account.
+    public static let signInDenied = LocalizedStringResource("signIn.denied", defaultValue: "Sign-in was cancelled. This device has no access to your account.")
+
+    /// Signing in…
+    public static let signInExchanging = LocalizedStringResource("signIn.exchanging", defaultValue: "Signing in…")
+
+    /// Your account is locked for a while after too many failed sign-ins. Try again later.
+    public static let signInFailedAccountLocked = LocalizedStringResource("signIn.failed.accountLocked", defaultValue: "Your account is locked for a while after too many failed sign-ins. Try again later.")
+
+    /// Too many attempts. Wait a minute and try again.
+    public static let signInFailedBusy = LocalizedStringResource("signIn.failed.busy", defaultValue: "Too many attempts. Wait a minute and try again.")
+
+    /// Your account has no password yet. Set one on the dashboard, then sign in here.
+    public static let signInFailedNoSignInMethod = LocalizedStringResource("signIn.failed.noSignInMethod", defaultValue: "Your account has no password yet. Set one on the dashboard, then sign in here.")
+
+    /// Could not reach basefyio. Check your connection and try again.
+    public static let signInFailedOffline = LocalizedStringResource("signIn.failed.offline", defaultValue: "Could not reach basefyio. Check your connection and try again.")
+
+    /// Sign-in could not be completed. Try again.
+    public static let signInFailedOther = LocalizedStringResource("signIn.failed.other", defaultValue: "Sign-in could not be completed. Try again.")
+
+    /// The password was wrong too many times. Try again.
+    public static let signInFailedTooManyAttempts = LocalizedStringResource("signIn.failed.tooManyAttempts", defaultValue: "The password was wrong too many times. Try again.")
+
+    /// basefyio is not available right now. Try again in a few minutes.
+    public static let signInFailedUnavailable = LocalizedStringResource("signIn.failed.unavailable", defaultValue: "basefyio is not available right now. Try again in a few minutes.")
+
+    /// Google or GitHub used a different account than the one on the dashboard. Try again with the same account.
+    public static let signInFailedWrongAccount = LocalizedStringResource("signIn.failed.wrongAccount", defaultValue: "Google or GitHub used a different account than the one on the dashboard. Try again with the same account.")
+
+    /// Your browser opens for this and brings you back here.
+    public static let signInMessage = LocalizedStringResource("signIn.message", defaultValue: "Your browser opens for this and brings you back here.")
+
+    /// Sign in
+    public static let signInSignIn = LocalizedStringResource("signIn.signIn", defaultValue: "Sign in")
+
+    /// Sign in to basefyio
+    public static let signInTitle = LocalizedStringResource("signIn.title", defaultValue: "Sign in to basefyio")
+
+    /// Continue in the browser…
+    public static let signInWaiting = LocalizedStringResource("signIn.waiting", defaultValue: "Continue in the browser…")
+
+    /// This version of the app is no longer supported. Install the latest version from the app store to continue.
+    public static let updateMessage = LocalizedStringResource("update.message", defaultValue: "This version of the app is no longer supported. Install the latest version from the app store to continue.")
+
+    /// Open the app store
+    public static let updateOpen = LocalizedStringResource("update.open", defaultValue: "Open the app store")
+
+    /// Update required
+    public static let updateTitle = LocalizedStringResource("update.title", defaultValue: "Update required")
+
+    /// Plan and usage are not available in this version yet.
+    public static let usagePlaceholder = LocalizedStringResource("usage.placeholder", defaultValue: "Plan and usage are not available in this version yet.")
 }

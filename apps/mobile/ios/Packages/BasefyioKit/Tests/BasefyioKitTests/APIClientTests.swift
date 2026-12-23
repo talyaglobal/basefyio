@@ -3,31 +3,35 @@ import Testing
 @testable import BasefyioKit
 
 struct APIClientTests {
-    private let info = ClientInfo(version: "0.1.0", build: "1")
+    private func client(_ transport: @escaping APIClient.Transport) -> APIClient {
+        APIClient(
+            baseURL: AppConfig.production.apiURL, client: ClientInfo(version: "0.1.0", build: "1"), transport: transport
+        )
+    }
 
-    private func client(status: Int, body: String) -> APIClient {
-        APIClient(client: info) { request in
-            let response = HTTPURLResponse(
-                url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil
-            )!
-            return (Data(body.utf8), response)
-        }
+    private func answer(_ status: Int, _ body: String, to request: URLRequest) -> (Data, URLResponse) {
+        (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
 
     @Test func requestTargetsTheStatusEndpointWithTheClientHeader() async throws {
-        let api = APIClient(client: info) { request in
+        let api = client { request in
             #expect(request.url?.absoluteString == "https://api.basefyio.com/api/platform-status/public")
             #expect(request.httpMethod == "GET")
             #expect(request.value(forHTTPHeaderField: "X-Basefyio-Client") == "ios/0.1.0 (1)")
-            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
-            return (Data(#"{"overall": "degraded"}"#.utf8), response)
+            #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
+            return answer(200, "{}", to: request)
         }
-        #expect(try await api.platformStatus().overall == .degraded)
+        #expect(try await api.send(.platformStatus, accessToken: nil) == Data("{}".utf8))
     }
 
-    @Test func serverErrorsAreThrown() async {
-        await #expect(throws: APIError.status(503)) {
-            try await client(status: 503, body: "{}").platformStatus()
+    @Test(arguments: [
+        (503, #"{"statusCode": 503, "code": "unavailable", "message": "…"}"#, "unavailable"),
+        (502, "<html></html>", nil), (500, #"{"code": 7}"#, nil), (404, "{}", nil),
+    ])
+    func failuresCarryTheCode(status: Int, body: String, code: String?) async {
+        let api = client { answer(status, body, to: $0) }
+        await #expect(throws: APIError.server(status: status, code: code)) {
+            try await api.send(.platformStatus, accessToken: nil)
         }
     }
 }

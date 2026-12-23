@@ -28,13 +28,16 @@ targets:
     platform: iOS
     sources:
       - path: App
-        excludes: [Info.plist]
+        excludes: [Info.plist, Basefyio.entitlements]
     dependencies:
       - package: BasefyioKit
       - package: BasefyioUI
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.basefyio.app
+        # The associated domain needs a signed build: set DEVELOPMENT_TEAM once the Apple team is known, and
+        # MOBILE_IOS_APP_ID=<Team ID>.com.basefyio.app on the dashboard. See SignInCallback.swift.
+        CODE_SIGN_ENTITLEMENTS: App/Basefyio.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
     info:
@@ -44,6 +47,9 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
+        # Lets debug builds talk to a server on this machine. Release builds only know the production addresses.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
           UISceneConfigurations: {}

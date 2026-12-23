@@ -90,6 +90,10 @@ jobs:
       - name: Pick a simulator
         run: echo "IPHONE=$(scripts/pick-simulator.py iPhone 'iPhone 18 Pro')" >> "$GITHUB_ENV"
 
+      # The callback of the sign-in differs between debug and release: a release build must refuse the custom scheme.
+      - name: Rules of a release build
+        run: swift test -c release -Xswiftc -enable-testing --package-path Packages/BasefyioKit
+
       - name: Unit and UI tests
         run: |
           # Without this the exit code is grep's, and failed tests pass.
@@ -102,15 +106,22 @@ jobs:
             -destination "id=$IPHONE" \
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/Tests.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- \
             | tee build/xcodebuild.log | grep -E "error:|warning:|Test |✔|✘|\*\* |passed|failed" || {
               tail -80 build/xcodebuild.log; exit 1; }
           xcrun xcresulttool get test-results summary --path build/Tests.xcresult
 
+      - name: The release build compiles
+        run: |
+          set -o pipefail
+          xcodebuild build -project Basefyio.xcodeproj -scheme Basefyio -configuration Release \
+            -destination "id=$IPHONE" -derivedDataPath build/DerivedData CODE_SIGN_IDENTITY=- \
+            | tee build/release.log | grep -E "error:|warning:|\*\* " || { tail -40 build/release.log; exit 1; }
+
       - name: Screenshots
         run: |
           app=build/DerivedData/Build/Products/Debug-iphonesimulator/Basefyio.app
-          scripts/screenshots.sh "$app" build/screenshots "$IPHONE" ios-home light dark
+          scripts/screenshots.sh "$app" build/screenshots "$IPHONE" ios-first-launch light
 
       # The cold iPad simulator takes about nine minutes, so branches skip it.
       - name: iPad screenshot
@@ -118,7 +129,7 @@ jobs:
         run: |
           IPAD=$(scripts/pick-simulator.py iPad 'iPad Pro 11-inch (M5)')
           app=build/DerivedData/Build/Products/Debug-iphonesimulator/Basefyio.app
-          scripts/screenshots.sh "$app" build/screenshots "$IPAD" ios-ipad-home light
+          scripts/screenshots.sh "$app" build/screenshots "$IPAD" ios-ipad-first-launch light
 
       - name: Screenshots of the UI tests
         if: ${{ !cancelled() }}

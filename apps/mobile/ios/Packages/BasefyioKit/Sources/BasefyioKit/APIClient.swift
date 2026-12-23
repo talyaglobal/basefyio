@@ -2,50 +2,53 @@ import Foundation
 
 public enum APIError: Error, Equatable {
     case notHTTP
-    case status(Int)
+    /// `code` is the stable name of the failure; `nil` when the answer does not have the API's error shape.
+    /// `retryAfter` is the wait in seconds that a 429 asks for.
+    case server(status: Int, code: String?, retryAfter: Int? = nil)
+
+    /// The server no longer serves this version of the app.
+    var isUpgradeRequired: Bool {
+        if case .server(status: 426, _, _) = self { true } else { false }
+    }
 }
 
 /// Talks to the basefyio platform API. Every request it builds carries the client header.
-public struct APIClient: Sendable {
+struct APIClient: Sendable {
     /// Sends a request. Tests replace it to avoid the network.
-    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+    typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
-    public static let productionBaseURL = URL(string: "https://api.basefyio.com/api")!
+    let baseURL: URL
+    let client: ClientInfo
+    let transport: Transport
 
-    private let baseURL: URL
-    private let client: ClientInfo
-    private let transport: Transport
-
-    public init(
-        client: ClientInfo,
-        baseURL: URL = APIClient.productionBaseURL,
-        transport: @escaping Transport = { try await URLSession.shared.data(for: $0) }
-    ) {
-        self.client = client
-        self.baseURL = baseURL
-        self.transport = transport
-    }
-
-    /// The public platform status. Needs no account.
-    public func platformStatus() async throws -> PlatformStatus {
-        try await get("platform-status/public")
-    }
-
-    private func get<Response: Decodable>(_ path: String) async throws -> Response {
-        let (data, response) = try await transport(makeRequest(path: path))
+    func send(_ endpoint: Endpoint, accessToken: String?) async throws -> Data {
+        let (data, response) = try await transport(request(for: endpoint, accessToken: accessToken))
         guard let http = response as? HTTPURLResponse else { throw APIError.notHTTP }
-        guard (200..<300).contains(http.statusCode) else { throw APIError.status(http.statusCode) }
-        return try JSONDecoder().decode(Response.self, from: data)
+        guard (200..<300).contains(http.statusCode) else {
+            let body = try? JSONDecoder().decode(ErrorBody.self, from: data)
+            throw APIError.server(
+                status: http.statusCode, code: body?.code,
+                retryAfter: http.statusCode == 429
+                    ? http.value(forHTTPHeaderField: "Retry-After").flatMap { Int($0) } : nil
+            )
+        }
+        return data
     }
 
-    func makeRequest(path: String) -> URLRequest {
+    func request(for endpoint: Endpoint, accessToken: String?) -> URLRequest {
         var request = URLRequest(
-            url: baseURL.appending(path: path),
+            url: baseURL.appending(path: endpoint.path),
             cachePolicy: .reloadIgnoringLocalCacheData,
             timeoutInterval: 20
         )
+        request.httpMethod = endpoint.method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(client.headerValue, forHTTPHeaderField: ClientInfo.headerName)
+        if let accessToken { request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization") }
+        if let body = endpoint.body {
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         return request
     }
 }

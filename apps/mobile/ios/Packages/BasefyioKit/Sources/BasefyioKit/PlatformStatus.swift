@@ -50,15 +50,6 @@ public struct PlatformStatus: Sendable, Equatable, Decodable {
         case overall, components, generatedAt
     }
 
-    /// Lets one malformed component be skipped instead of failing the list.
-    private struct Lenient<Value: Decodable>: Decodable {
-        let value: Value?
-
-        init(from decoder: any Decoder) throws {
-            value = try? Value(from: decoder)
-        }
-    }
-
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let overall = try? values.decode(ServiceState.self, forKey: .overall)

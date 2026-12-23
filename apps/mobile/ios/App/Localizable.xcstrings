@@ -1,13 +1,129 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "account.signedOut": {
+    "account.loadFailed": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to see your account and team"
+            "value": "Could not load your account"
+          }
+        }
+      }
+    },
+    "account.loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your account…"
+          }
+        }
+      }
+    },
+    "account.noTeams": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are not in a team yet."
+          }
+        }
+      }
+    },
+    "account.role.admin": {
+      "comment": "What the user is in a team. Shown below the name of the team.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admin"
+          }
+        }
+      }
+    },
+    "account.role.member": {
+      "comment": "What the user is in a team. Shown below the name of the team.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Member"
+          }
+        }
+      }
+    },
+    "account.role.owner": {
+      "comment": "What the user is in a team. Shown below the name of the team.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owner"
+          }
+        }
+      }
+    },
+    "account.signOut": {
+      "comment": "Button, also in the question signOutConfirm.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "account.signOutConfirm": {
+      "comment": "Question with the buttons signOut and cancel.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out of this device?"
+          }
+        }
+      }
+    },
+    "account.signOutFailed": {
+      "comment": "Error message above a Retry button. The user is still signed in.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not sign out"
+          }
+        }
+      }
+    },
+    "account.signingOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing out…"
+          }
+        }
+      }
+    },
+    "account.teams": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teams"
           }
         }
       }
@@ -24,25 +140,25 @@
         }
       }
     },
+    "common.cancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
     "common.retry": {
-      "comment": "Button beside or below an error message: try loading again.",
+      "comment": "Button beside or below an error message: try again.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Retry"
-          }
-        }
-      }
-    },
-    "common.signInUnavailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign-in is not available in this version yet."
           }
         }
       }
@@ -284,24 +400,238 @@
         }
       }
     },
-    "inbox.signedOut": {
+    "inbox.placeholder": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to see your notifications"
+            "value": "Notifications are not available in this version yet."
           }
         }
       }
     },
-    "usage.signedOut": {
+    "signIn.createAccount": {
+      "comment": "Button. Opens the same page as Sign in.",
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sign in to see your plan and usage"
+            "value": "Create account"
+          }
+        }
+      }
+    },
+    "signIn.denied": {
+      "comment": "After the user chose Deny in the browser.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in was cancelled. This device has no access to your account."
+          }
+        }
+      }
+    },
+    "signIn.exchanging": {
+      "comment": "For a moment, after the browser has closed.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in…"
+          }
+        }
+      }
+    },
+    "signIn.failed.accountLocked": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account is locked for a while after too many failed sign-ins. Try again later."
+          }
+        }
+      }
+    },
+    "signIn.failed.busy": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many attempts. Wait a minute and try again."
+          }
+        }
+      }
+    },
+    "signIn.failed.noSignInMethod": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your account has no password yet. Set one on the dashboard, then sign in here."
+          }
+        }
+      }
+    },
+    "signIn.failed.offline": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not reach basefyio. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "signIn.failed.other": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in could not be completed. Try again."
+          }
+        }
+      }
+    },
+    "signIn.failed.tooManyAttempts": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The password was wrong too many times. Try again."
+          }
+        }
+      }
+    },
+    "signIn.failed.unavailable": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "basefyio is not available right now. Try again in a few minutes."
+          }
+        }
+      }
+    },
+    "signIn.failed.wrongAccount": {
+      "comment": "Error message above a Retry button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google or GitHub used a different account than the one on the dashboard. Try again with the same account."
+          }
+        }
+      }
+    },
+    "signIn.message": {
+      "comment": "Below the title, above the two buttons. The sign-in itself happens on the website.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your browser opens for this and brings you back here."
+          }
+        }
+      }
+    },
+    "signIn.signIn": {
+      "comment": "Button.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        }
+      }
+    },
+    "signIn.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to basefyio"
+          }
+        }
+      }
+    },
+    "signIn.waiting": {
+      "comment": "While the browser is open in front of the app.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue in the browser…"
+          }
+        }
+      }
+    },
+    "update.message": {
+      "comment": "Fills the screen; the app cannot be used before it is updated.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This version of the app is no longer supported. Install the latest version from the app store to continue."
+          }
+        }
+      }
+    },
+    "update.open": {
+      "comment": "Button. Opens the page of the app in the App Store or in Google Play.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the app store"
+          }
+        }
+      }
+    },
+    "update.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update required"
+          }
+        }
+      }
+    },
+    "usage.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan and usage are not available in this version yet."
           }
         }
       }
