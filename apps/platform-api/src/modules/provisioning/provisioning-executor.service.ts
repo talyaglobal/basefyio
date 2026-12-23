@@ -338,9 +338,24 @@ export class ProvisioningExecutorService {
       providerResult = await provider.apply(input);
     } catch (err) {
       const normalized = normalizeProviderError(err);
+      // Some servers were restored or deleted before the failure: their rows have to say so, as after
+      // any other operation, or the next plan works from resources that no longer exist.
+      const partial = err instanceof PartialApplyError && (err.appliedResources.length > 0 || err.deletedExternalIds.length > 0);
+      if (partial) {
+        await this.projection.project({
+          operationId: op.id,
+          provisioningProjectId: op.provisioningProjectId,
+          region: op.provisioningProject.region,
+          datacenter: op.provisioningProject.datacenter ?? null,
+          resources: err.appliedResources,
+          deletedExternalIds: err.deletedExternalIds,
+          actorUserId: userId,
+        });
+      }
+      const status = partial ? 'PARTIAL_FAILED' : 'FAILED';
       const failed = await this.prisma.provisioningOperation.update({
         where: { id: op.id },
-        data: { status: 'FAILED', errorMessage: normalized.message, completedAt: new Date() },
+        data: { status: status as any, errorMessage: partial ? err.message : normalized.message, completedAt: new Date() },
       });
       await this.writeAuditEvent({
         provisioningProjectId: op.provisioningProjectId,
@@ -348,7 +363,7 @@ export class ProvisioningExecutorService {
         kind: 'OPERATION_FAILED',
         actorUserId: userId,
         fromStatus: 'RUNNING',
-        toStatus: 'FAILED',
+        toStatus: status,
         detail: {
           providerType: input.providerType,
           region: input.region,

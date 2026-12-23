@@ -661,6 +661,23 @@ describe('ProvisioningExecutorService — Phase 10c: ROLLBACK execution', () => 
     expect(result.status).toBe('FAILED');
   });
 
+  it('records what a rollback did before it failed, and ends as PARTIAL_FAILED', async () => {
+    const prisma = makePrismaWithRollback([stubResource(), stubResource({ name: 'web-2', rollbackSpec: null })]);
+    prisma.provisioningOperation.findUnique.mockResolvedValue(stubRollbackOp('PENDING'));
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+    prisma.provisioningOperation.update.mockImplementation(async ({ data }: any) => ({ ...stubRollbackOp(), ...data }));
+    const provider = makeProvider();
+    (provider.apply as jest.Mock).mockRejectedValue(
+      new PartialApplyError([], ['ext-web-2'], [{ resourceType: 'SERVER', resourceName: 'web-1', action: 'UPDATE', error: 'boom' }]),
+    );
+    const projection = makeProjection();
+
+    const result = await makeSvc(prisma, makeRegistry(provider), projection).executeOperation(USER_ID, OP_ID);
+    expect(result.status).toBe('PARTIAL_FAILED');
+    expect(projection.project).toHaveBeenCalledWith(expect.objectContaining({ deletedExternalIds: ['ext-web-2'], resources: [] }));
+    expect(prisma.provisioningAuditEvent.create).toHaveBeenLastCalledWith({ data: expect.objectContaining({ toStatus: 'PARTIAL_FAILED' }) });
+  });
+
   it('does not re-throw when provider fails during rollback', async () => {
     const prisma = makePrismaWithRollback([]);
     prisma.provisioningOperation.findUnique.mockResolvedValue(stubRollbackOp('PENDING'));
