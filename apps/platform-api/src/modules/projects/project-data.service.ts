@@ -13,6 +13,7 @@ import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { tableNameClash } from './name-clash';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { exactValueTypes } from '../../common/pg/exact-values';
+import { databaseCallFailed } from '../../common/pg/database-unavailable';
 
 export interface TableInfo {
   name: string;
@@ -604,7 +605,7 @@ export class ProjectDataService {
       return { message: `Table "${tableName}" created`, sql };
     } catch (err: any) {
       if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
-      throw new BadRequestException(`Failed to create table: ${err.message}`);
+      throw databaseCallFailed('Failed to create table', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -644,7 +645,7 @@ export class ProjectDataService {
     } catch (err: any) {
       if (err?.code === '42P07') throw new BadRequestException(`A table named "${newName}" already exists`);
       if (err?.code === '42P01') throw new BadRequestException(`Table "${tableName}" does not exist`);
-      throw new BadRequestException(`Failed to rename table: ${err.message}`);
+      throw databaseCallFailed('Failed to rename table', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -682,7 +683,7 @@ export class ProjectDataService {
       });
       return result.rows[0];
     } catch (err: any) {
-      throw new BadRequestException(`Insert failed: ${err.message}`);
+      throw databaseCallFailed('Insert failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -771,7 +772,7 @@ export class ProjectDataService {
       return result.rows[0];
     } catch (err: any) {
       if (err instanceof NotFoundException || err instanceof ConflictException) throw err;
-      throw new BadRequestException(`Update failed: ${err.message}`);
+      throw databaseCallFailed('Update failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -963,7 +964,7 @@ export class ProjectDataService {
       if (err instanceof BadRequestException || err instanceof NotFoundException) {
         throw err;
       }
-      throw new BadRequestException(`Deduplicate failed: ${err.message}`);
+      throw databaseCallFailed('Deduplicate failed', err, true);
     } finally {
       try {
         await client.query('RESET statement_timeout');
@@ -1102,7 +1103,7 @@ export class ProjectDataService {
       await client.query(sql);
       return { message: `Column "${column.name}" added to "${tableName}"` };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to add column: ${err.message}`);
+      throw databaseCallFailed('Failed to add column', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -1185,7 +1186,7 @@ export class ProjectDataService {
 
       return { message: `Column "${columnName}" updated` };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to edit column: ${err.message}`);
+      throw databaseCallFailed('Failed to edit column', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -1208,7 +1209,7 @@ export class ProjectDataService {
       await client.query(`ALTER TABLE "${tableName}" DROP COLUMN "${columnName}" CASCADE`);
       return { message: `Column "${columnName}" deleted from "${tableName}"` };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to delete column: ${err.message}`);
+      throw databaseCallFailed('Failed to delete column', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -1275,7 +1276,7 @@ export class ProjectDataService {
       );
       return { message: 'Foreign key added' };
     } catch (err: any) {
-      throw new BadRequestException(`Failed to add foreign key: ${err.message}`);
+      throw databaseCallFailed('Failed to add foreign key', err, true);
     } finally {
       client.release();
       await pool.end();

@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { databaseUnavailable, isDatabaseUnavailable } from '../pg/database-unavailable';
 
 /**
  * What a platform database refusal means to the caller when no handler answered it: two requests at the same moment
@@ -26,16 +27,25 @@ function databaseRefusal(err: Error & { code?: unknown }): { status: number; mes
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(thrown: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
 
     if (response.headersSent) {
       // The answer is already on its way (a download, an event stream): cut it, so the caller sees an incomplete
       // answer instead of a complete-looking one.
-      this.logger.error(`Failed after the answer had started: ${(exception as Error)?.message ?? exception}`, (exception as Error)?.stack);
+      this.logger.error(`Failed after the answer had started: ${(thrown as Error)?.message ?? thrown}`, (thrown as Error)?.stack);
       if (!response.writableEnded) response.destroy();
       return;
+    }
+
+    // A database that is away is a 503 the caller may repeat, not a fault of the platform's code. Whether a write got
+    // through is not known here, so only a read is told to come back.
+    let exception = thrown;
+    if (isDatabaseUnavailable(thrown)) {
+      this.logger.error(`Database unavailable: ${(thrown as Error).message}`, (thrown as Error).stack);
+      const method = ctx.getRequest<{ method?: string }>()?.method;
+      exception = databaseUnavailable(method !== 'GET' && method !== 'HEAD');
     }
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
