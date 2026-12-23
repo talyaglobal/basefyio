@@ -54,7 +54,7 @@ export function sanitize(s: string): string {
 
 /**
  * The column a row is written to. Only a column the import creates gets a plain name; one that is
- * already in the table is named as the table names it ("createdAt", "Müşteri Adı").
+ * already in the table is named as the table names it ("createdAt", "Prénom Usuel").
  */
 export function targetName(target: string, mode: 'existing' | 'new'): string {
   return mode === 'new' ? sanitize(target) : target.trim();

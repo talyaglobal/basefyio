@@ -6,9 +6,9 @@ const row = (source: string, target: string): MappingRow => ({ source, target, t
 const plan = (over: Partial<Parameters<typeof validatePlan>[0]> = {}) =>
   validatePlan({
     targetMode: 'existing',
-    tableName: 'Müşteriler',
-    mappings: [row('created', 'createdAt'), row('ad', 'Müşteri Adı')],
-    existingColumns: [column('createdAt'), column('Müşteri Adı')],
+    tableName: 'Employés',
+    mappings: [row('created', 'createdAt'), row('ad', 'Prénom Usuel')],
+    existingColumns: [column('createdAt'), column('Prénom Usuel')],
     conflictMode: 'fail',
     conflictColumns: [],
     ...over,
@@ -26,15 +26,15 @@ describe('import plan: names', () => {
   });
 
   it('a column the import creates gets a plain name', () => {
-    expect(targetName('Müşteri Adı', 'new')).toBe('musteri_adi');
-    expect(plan({ targetMode: 'new', tableName: 'musteriler', existingColumns: null })).toEqual([]);
+    expect(targetName('Prénom Usuel', 'new')).toBe('prenom_usuel');
+    expect(plan({ targetMode: 'new', tableName: 'employes', existingColumns: null })).toEqual([]);
     expect(plan({ targetMode: 'new', tableName: 'bad-name', existingColumns: null }).join(' ')).toContain('not a valid table name');
   });
 
   it('matches a file column with an existing one by its plain name, exact names first', () => {
-    const cols = [column('Müşteri Adı'), column('musteri_adi')];
+    const cols = [column('Prénom Usuel'), column('prenom_usuel')];
     const inferred = (originalName: string, name: string) => ({ originalName, name }) as never;
-    expect(matchColumn(buildColumnLookup(cols.slice(0, 1)), inferred('musteri_adi', 'musteri_adi'))?.name).toBe('Müşteri Adı');
-    expect(matchColumn(buildColumnLookup(cols), inferred('musteri_adi', 'musteri_adi'))?.name).toBe('musteri_adi');
+    expect(matchColumn(buildColumnLookup(cols.slice(0, 1)), inferred('prenom_usuel', 'prenom_usuel'))?.name).toBe('Prénom Usuel');
+    expect(matchColumn(buildColumnLookup(cols), inferred('prenom_usuel', 'prenom_usuel'))?.name).toBe('prenom_usuel');
   });
 });
