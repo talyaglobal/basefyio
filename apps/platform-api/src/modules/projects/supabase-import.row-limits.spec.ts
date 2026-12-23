@@ -53,7 +53,7 @@ describe('planPageReads', () => {
 
   it('measures every value at the length it is read with, whatever its stored (compressed) size', () => {
     const sql = pageWidthSql('items', COLUMNS);
-    expect(sql).toContain('ORDER BY ctid LIMIT $1 OFFSET $2');
+    expect(sql).toContain('ORDER BY tableoid, ctid LIMIT $1 OFFSET $2');
     expect(sql).toContain('octet_length(("body")::text)');
     expect(sql).toContain('octet_length(("id")::text)');
     // The stored size of a compressed value is no measure of what is read.
@@ -75,8 +75,8 @@ describe('copyTableDataFromDirectPostgres with a fake source', () => {
           statements.push(sql);
           return { rows: [] };
         }
-        statements.push(sql.startsWith('SELECT ctid') ? 'measure' : 'read');
-        if (sql.startsWith('SELECT ctid')) {
+        statements.push(sql.startsWith('SELECT tableoid') ? 'measure' : 'read');
+        if (sql.startsWith('SELECT tableoid')) {
           const [limit, offset] = params;
           return { rows: ROWS.slice(offset, offset + limit).map((r) => ({ t: `(0,${r.id})`, w: String(WIDTH[r.id]) })) };
         }

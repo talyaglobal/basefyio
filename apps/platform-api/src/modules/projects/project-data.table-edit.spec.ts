@@ -51,13 +51,13 @@ describe('ProjectDataService.editColumn unique flag', () => {
   it('adds a unique constraint', async () => {
     const { svc, sent } = service(() => undefined);
     await svc.editColumn('p1', 'u1', 't', 'email', { isUnique: true });
-    expect(sent).toEqual(['ALTER TABLE "t" ADD UNIQUE ("email")']);
+    expect(sent).toEqual(['BEGIN', 'ALTER TABLE "t" ADD UNIQUE ("email")', 'COMMIT']);
   });
 
   it('drops the unique constraint it finds', async () => {
     const { svc, sent } = service((sql) => (sql.includes('pg_constraint') ? { rows: [{ conname: 't_email_key' }] } : undefined));
     await svc.editColumn('p1', 'u1', 't', 'email', { isUnique: false });
-    expect(sent[sent.length - 1]).toBe('ALTER TABLE "t" DROP CONSTRAINT "t_email_key"');
+    expect(sent[sent.length - 2]).toBe('ALTER TABLE "t" DROP CONSTRAINT "t_email_key"');
   });
 
   it('explains when uniqueness comes from a plain index', async () => {

@@ -269,7 +269,8 @@ DELETE /api/rest/v1/todos?id=eq.7
 ```
 
 - An insert body may be one object or an array; in the platform dialect the columns are the
-  keys of the first row. 400 `Empty body` / `No columns provided`.
+  keys of the first row, plus any other column of the table a later row has a value for (rows
+  without one get the column's default). An upsert uses the first row's keys only. 400 `Empty body` / `No columns provided`.
 - `PATCH` and `DELETE` without any filter are refused (400), so a missing `?id=eq.…` cannot
   touch every row.
 - Upsert: `Prefer: resolution=merge-duplicates` (or `ignore-duplicates`) on a `POST` becomes
@@ -280,6 +281,9 @@ DELETE /api/rest/v1/todos?id=eq.7
   `text/csv` is served on reads and `rpc`, and accepted as an insert body (see [CSV](#csv)).
 - A `bigint` column is a JSON number while it is a safe integer, as it already is inside an
   embedded row, and a string beyond 2^53 where a number would lose digits.
+- A value for a `json` or `jsonb` column may be any JSON value: an object, an array (`[]` stays `[]`),
+  a number, a string. Text that is itself valid JSON is stored as the JSON it holds. The same is true
+  of a `json`/`jsonb` parameter of a function.
 - A JSON-path column is named after its last key: `select=meta->>color` returns `{ "color": … }`.
 - Error bodies name the failing constraint or input where Postgres does; a denied write says
   whether a grant is missing or a row-level security policy refused the row.

@@ -503,15 +503,29 @@ export class StorageFacadeService {
     }
     if (this.rls(project)) {
       if (destinationBucket !== bucket) await this.catalog.ensureBucket(project.id, destinationBucket);
-      // The row moves under the caller's policies and the store follows inside
-      // the same short transaction: a refused copy rolls the rename back.
-      await this.runRls(project, who, async (c) => {
-        const { rows } = await c.query(RLS_MOVE_SQL, [bucket, sourceKey, destinationBucket, destinationKey]);
-        if (rows.length === 0) throw StorageFacadeError.notFound();
-        if (!(await this.storage.statObjectIn(minioBucket, sourceKey))) throw StorageFacadeError.notFound();
-        await this.storage.copyObjectIn(minioBucket, sourceKey, destPhysical, destinationKey);
-        await this.storage.removeObjectsIn(minioBucket, [sourceKey]);
-      });
+      const samePlace = destPhysical === minioBucket && sourceKey === destinationKey;
+      // The row moves under the caller's policies and the file is copied inside the same short
+      // transaction: a refused copy rolls the rename back. The original goes only after the commit, so a
+      // commit that fails never leaves the row pointing at a file that is gone.
+      let copied = false;
+      try {
+        await this.runRls(project, who, async (c) => {
+          const { rows } = await c.query(RLS_MOVE_SQL, [bucket, sourceKey, destinationBucket, destinationKey]);
+          if (rows.length === 0) throw StorageFacadeError.notFound();
+          if (!(await this.storage.statObjectIn(minioBucket, sourceKey))) throw StorageFacadeError.notFound();
+          // Onto its own name there is nothing to copy, and removing "the original" would delete the file.
+          if (samePlace) return;
+          await this.storage.copyObjectIn(minioBucket, sourceKey, destPhysical, destinationKey);
+          copied = true;
+        });
+      } catch (err) {
+        // An unanswered commit may have gone through: the copy stays unless Postgres itself refused the move.
+        if (copied && err instanceof StorageFacadeError) {
+          await this.storage.removeObjectsIn(destPhysical, [destinationKey]).catch(() => undefined);
+        }
+        throw err;
+      }
+      if (copied) await this.storage.removeObjectsIn(minioBucket, [sourceKey]);
       return { message: 'Successfully moved' };
     }
     this.requireWriter(who);

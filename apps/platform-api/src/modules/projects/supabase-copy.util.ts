@@ -58,8 +58,18 @@ export function sourceSelectList(columns: CopyColumn[]): string {
 }
 
 /**
- * The width of every row of a page as the copy would read it: `ctid` and the length in bytes of each value's text
- * form, which is what the driver receives, in the page's order (`ORDER BY ctid LIMIT $1 OFFSET $2`). Every value is
+ * A row's place at the source: its partition and position. The position alone repeats in every partition of a
+ * partitioned table, so pages ordered by it could repeat rows and miss others.
+ */
+export const SOURCE_ROW_KEY = `tableoid::text || '/' || ctid::text`;
+export const SOURCE_ROW_ORDER = 'tableoid, ctid';
+
+/** The rows of a batch by {@link SOURCE_ROW_KEY} (`$1`); the positions alone narrow the read to a few pages. */
+export const SOURCE_ROW_BATCH = `ctid = ANY(ARRAY(SELECT split_part(k, '/', 2)::tid FROM unnest($1::text[]) k)) AND ${SOURCE_ROW_KEY} = ANY($1::text[])`;
+
+/**
+ * The width of every row of a page as the copy would read it: its key and the length in bytes of each value's text
+ * form, which is what the driver receives, in the page's order (`ORDER BY tableoid, ctid LIMIT $1 OFFSET $2`). Every value is
  * measured: a compressed value's stored size can be a small fraction of what is read. Only numbers leave the server.
  */
 export function pageWidthSql(table: string, columns: CopyColumn[]): string {
@@ -68,7 +78,7 @@ export function pageWidthSql(table: string, columns: CopyColumn[]): string {
     const col = `"${c.column_name.replace(/[^a-zA-Z0-9_]/g, '')}"`;
     return readsAsText(c.data_type) ? `${col}::text` : col;
   });
-  return `SELECT ctid::text AS t, (${rowWidthSql(reads)}) AS w FROM public."${name}" ORDER BY ctid LIMIT $1 OFFSET $2`;
+  return `SELECT ${SOURCE_ROW_KEY} AS t, (${rowWidthSql(reads)}) AS w FROM public."${name}" ORDER BY ${SOURCE_ROW_ORDER} LIMIT $1 OFFSET $2`;
 }
 
 /** The sum of the text lengths of the given (already quoted) expressions: a row's width as it is read. */
@@ -79,7 +89,7 @@ export function rowWidthSql(expressions: string[]): string {
 export interface PageReadPlan {
   /** Every row is under the cap and so is the page: read it with the usual page query. */
   whole: boolean;
-  /** Otherwise: the rows to read, by `ctid`, in batches whose widths add up to at most the cap. */
+  /** Otherwise: the rows to read, by key, in batches whose widths add up to at most the cap. */
   batches: string[][];
   /** Rows above the cap: not read. */
   skipped: string[];

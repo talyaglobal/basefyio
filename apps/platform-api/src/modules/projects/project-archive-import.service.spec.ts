@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, HttpException, PayloadTooLargeException } from '@nestjs/common';
 import { QuotaExceededException } from '../billing/quota.service';
 import AdmZip = require('adm-zip');
-import { ProjectArchiveImportService, skippedAuthUserWarnings } from './project-archive-import.service';
+import { ProjectArchiveImportService } from './project-archive-import.service';
 
 describe('ProjectArchiveImportService guards', () => {
   const projects = {
@@ -387,34 +387,40 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
   });
 });
 
-describe('auth users skipped on restore (#617)', () => {
-  it('collapses every skipped user into one line per cause', async () => {
+describe('auth users on restore (#617)', () => {
+  const run = async (authUsers?: any) => {
     const { mkdtempSync, writeFileSync } = require('node:fs');
     const { tmpdir } = require('node:os');
     const { join } = require('node:path');
-    const dir = mkdtempSync(join(tmpdir(), 'au-'));
-    const file = join(dir, 'users.json');
-    const users = Array.from({ length: 5 }, (_, i) => ({ email: `u${i}@x.io` }));
-    writeFileSync(file, JSON.stringify(users));
+    const file = join(mkdtempSync(join(tmpdir(), 'au-')), 'users.json');
+    writeFileSync(file, JSON.stringify(Array.from({ length: 5 }, (_, i) => ({ email: `u${i}@x.io` }))));
     const keycloak = {
-      createUser: jest.fn(async (_r: string, u: { email: string }) => {
-        if (u.email === 'u0@x.io') return { id: 'ok' };
-        if (u.email === 'u4@x.io') throw new Error('boom');
-        throw Object.assign(new Error('conflict'), { response: { status: 409 } });
+      importRealmUsers: jest.fn(async (_r: string, users: any[]) => {
+        if (users.some((u) => u.email === 'u4@x.io')) throw new Error('boom');
+        return users.map((u) => ({ action: u.email === 'u0@x.io' ? 'ADDED' : 'SKIPPED', username: u.username, id: u.id }));
       }),
     };
-    const svc = new ProjectArchiveImportService({} as any, keycloak as any, {} as any, { append: jest.fn() } as any);
+    const svc = new ProjectArchiveImportService(
+      {} as any, keycloak as any, {} as any, { append: jest.fn() } as any, undefined, undefined, authUsers,
+    );
     const warnings: string[] = [];
-    const restored = await (svc as any).restoreAuthUsers('r1', file, warnings);
+    return { restored: await (svc as any).restoreAuthUsers('r1', file, warnings), warnings };
+  };
+
+  it('collapses every skipped user into one line per cause, without addresses', async () => {
+    const { restored, warnings } = await run();
     expect(restored).toBe(1);
-    expect(warnings).toEqual([
-      '3 auth user(s) skipped because they already exist in the project.',
-      '1 auth user(s) could not be restored; see the project activity log or create them again.',
-    ]);
+    expect(warnings).toContain('3 auth user(s) skipped because they already exist in the project.');
+    expect(warnings).toContain('1 auth user(s) could not be restored; see the project activity log or create them again.');
     expect(warnings.join(' ')).not.toContain('@x.io');
   });
 
-  it('says nothing when no user was skipped', () => {
-    expect(skippedAuthUserWarnings(0, 0)).toEqual([]);
+  it('refreshes auth.users of a project that keeps it, and a failure there does not fail the restore', async () => {
+    const on = { projectForRealm: jest.fn(async () => 'p1'), backfill: jest.fn(async () => { throw new Error('refused'); }) };
+    expect((await run(on)).restored).toBe(1);
+    expect(on.backfill).toHaveBeenCalledWith('p1');
+    const off = { projectForRealm: jest.fn(async () => null), backfill: jest.fn() };
+    await run(off);
+    expect(off.backfill).not.toHaveBeenCalled();
   });
 });

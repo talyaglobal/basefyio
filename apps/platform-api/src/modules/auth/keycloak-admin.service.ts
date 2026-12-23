@@ -1521,11 +1521,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * Every user of a realm, page by page. For exports and backups: a single `listUsers`
    * call answers one page, and the sign-in server's default page is 100.
    */
-  async listAllUsers(realmName: string) {
+  async listAllUsers(realmName: string, opts: { withMetadata?: boolean } = {}) {
     const PAGE = 500;
     const all: Awaited<ReturnType<KeycloakAdminService['listUsers']>> = [];
     for (let first = 0; ; first += PAGE) {
-      const page = await this.listUsers(realmName, { first, max: PAGE });
+      const page = await this.listUsers(realmName, { first, max: PAGE, ...opts });
       all.push(...page);
       if (page.length < PAGE) return all;
     }
@@ -1536,7 +1536,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * (Keycloak's own search, over every user of the realm). Keycloak answers 100 users when
    * no `max` is sent, so a realm with more had the rest unreachable; the page is explicit now.
    */
-  async listUsers(realmName: string, opts: { search?: string; email?: string; first?: number; max?: number } = {}) {
+  async listUsers(
+    realmName: string,
+    /** `withMetadata` adds `app_metadata` and `user_metadata` (backups; the dashboard's list does without). */
+    opts: { search?: string; email?: string; first?: number; max?: number; withMetadata?: boolean } = {},
+  ) {
     await this.ensureAuth();
     const search = opts.search?.trim();
     // `email` is an exact, case-insensitive match; `search` stays a partial one.
@@ -1561,6 +1565,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       phoneVerified: (u.attributes as any)?.phoneVerified?.[0] === 'true',
       isAnonymous: this.isAnonymousUser(u),
       createdTimestamp: u.createdTimestamp,
+      ...(opts.withMetadata
+        ? {
+            app_metadata: { ...DEFAULT_APP_METADATA, ...KeycloakAdminService.readJsonAttribute(u, 'app_metadata') },
+            user_metadata: KeycloakAdminService.readJsonAttribute(u, 'user_metadata'),
+          }
+        : {}),
     }));
   }
 
@@ -2118,12 +2128,10 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     data: { email: string; password: string; firstName?: string; lastName?: string; username?: string; id?: string },
   ) {
     await this.ensureAuth();
+    if (data.id) return this.createUserWithId(realmName, { ...data, id: data.id });
 
     const created = await this.client.users.create({
       realm: realmName,
-      // A given id is kept, so a user moved from another project keeps the id
-      // that rows elsewhere in the database point at.
-      ...(data.id ? { id: data.id } : {}),
       username: data.email,
       email: data.email,
       // Keycloak 24's User Profile requires firstName/lastName; empty values make
@@ -2143,10 +2151,56 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     });
 
     this.logger.log(`User "${data.email}" created in realm "${realmName}"`);
-    const createdId = (created as { id?: string } | undefined)?.id ?? data.id;
+    const createdId = (created as { id?: string } | undefined)?.id;
     this.realmUserChanged(realmName, createdId, 'upsert');
     if (createdId) emitAuthUserEvent({ realm: realmName, userId: createdId, event: 'user.created' });
     return { message: `User created in realm`, id: createdId };
+  }
+
+  /**
+   * A user under the id they had elsewhere, so rows that name it still match. The create endpoint
+   * ignores a given id and mints its own; the partial import keeps it. The password is set
+   * afterwards, because the import reports a refused one as a server error; when it is refused the
+   * half-made account goes away again.
+   */
+  private async createUserWithId(
+    realmName: string,
+    data: { id: string; email: string; password: string; firstName?: string; lastName?: string },
+  ) {
+    const local = data.email.split('@')[0] || 'user';
+    const id = data.id.toLowerCase();
+    let result: ImportedRealmUserResult | undefined;
+    try {
+      [result] = await this.importRealmUsers(realmName, [
+        {
+          id,
+          username: data.email,
+          email: data.email,
+          firstName: data.firstName?.trim() || local,
+          lastName: data.lastName?.trim() || local,
+          enabled: true,
+          emailVerified: true,
+        },
+      ]);
+    } catch (err: any) {
+      if ((err?.response?.status ?? err?.status) !== 409) throw err;
+      throw new ConflictException('This id is already used by another user. Leave the id out to create the user with a new one.');
+    }
+    if (result?.action !== 'ADDED' || result.id !== id) {
+      throw new ConflictException('A user with this email already exists in this project');
+    }
+    try {
+      await this.resetUserPasswordInRealm(realmName, id, data.password);
+    } catch (err) {
+      await this.client.users.del({ realm: realmName, id }).catch((e: any) =>
+        this.logger.warn(`User ${id} left without a password in realm "${realmName}": ${e?.message ?? e}`),
+      );
+      throw err;
+    }
+    this.logger.log(`User "${data.email}" created in realm "${realmName}" with a given id`);
+    this.realmUserChanged(realmName, id, 'upsert');
+    emitAuthUserEvent({ realm: realmName, userId: id, event: 'user.created' });
+    return { message: `User created in realm`, id };
   }
 
   async createProjectUser(

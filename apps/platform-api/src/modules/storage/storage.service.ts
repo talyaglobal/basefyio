@@ -860,10 +860,10 @@ export class StorageService {
     // Plan every move first, so a missing source or a name clash is refused
     // before a single object has been touched (no half-done batch).
     const plan: Array<{ from: string; to: string }> = [];
-    for (const raw of sources || []) {
-      const src = (raw || '').replace(/^\/+/, '');
-      if (!src) continue;
-
+    const asked = [...new Set((sources || []).map((raw) => (raw || '').replace(/^\/+/, '')).filter(Boolean))];
+    // What lies inside a folder of the same request moves with that folder.
+    const picked = asked.filter((src) => !asked.some((f) => f !== src && f.endsWith('/') && src.startsWith(f)));
+    for (const src of picked) {
       if (src.endsWith('/')) {
         const folderName = src.replace(/\/$/, '').split('/').pop() || '';
         const newBase = `${dest}${folderName}/`;
@@ -884,9 +884,14 @@ export class StorageService {
         plan.push({ from: src, to: newKey });
       }
     }
-    const movingFrom = new Set(plan.map((m) => m.from));
+    // Two files of one name would land on each other, and the first one would be lost.
+    const landing = new Set<string>();
     for (const m of plan) {
-      if (!movingFrom.has(m.to) && (await this.statObjectIn(minioBucket, m.to))) {
+      if (landing.has(m.to)) {
+        throw new ConflictException(`More than one of the selected objects would become "${m.to}". Move them one at a time or rename one first.`);
+      }
+      landing.add(m.to);
+      if (await this.statObjectIn(minioBucket, m.to)) {
         throw new ConflictException(`An object already exists at "${m.to}"`);
       }
     }

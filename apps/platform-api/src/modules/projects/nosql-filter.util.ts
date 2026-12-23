@@ -15,7 +15,8 @@ import { BadRequestException } from '@nestjs/common';
  *   { field: { $in: [...] } }   → data->>'field' IN ($N, ...)
  *   { field: { $nin: [...] } }  → data->>'field' NOT IN ($N, ...)
  *   { field: { $contains: v } } → data->'field' @> '["v"]'  (array containment)
- *   { field: { $exists: bool }} → data ? 'field' / NOT (data ? 'field')
+ *   { field: { $eq: null } }    → data->>'field' IS NULL (missing, or JSON null); $ne: null the opposite
+ *   { field: { $exists: bool }} → data ? 'field' / NOT (data ? 'field'); nested: data #> '{a,b}' IS [NOT] NULL
  *   { field: { $regex: pat } }  → data->>'field' ~ $N
  *   { field: { $iregex: pat } } → data->>'field' ~* $N
  *   { field: { $like: pat } }   → data->>'field' LIKE $N   (% and _ wildcards)
@@ -75,6 +76,25 @@ function jsonJsonbField(field: string, root = 'data'): string {
 /** The pseudo-field `$elemMatch` uses for operators applied to the element itself. */
 const SELF = '\u0000self';
 
+/** The conditions of a `$and` / `$or`: each one an object with at least one condition in it. */
+function conditionList(op: string, value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) throw new BadRequestException(`${op} must be an array`);
+  if (value.length === 0) throw new BadRequestException(`${op} needs at least one condition`);
+  for (const f of value) {
+    if (!f || typeof f !== 'object' || Array.isArray(f) || Object.keys(f).length === 0) {
+      throw new BadRequestException(`Every entry of ${op} must be an object with at least one condition`);
+    }
+  }
+  return value as Record<string, unknown>[];
+}
+
+/** One entry of a `$and` / `$or` as a single expression. */
+function joined(op: string, clauses: string[]): string {
+  // `{ "a": {} }` holds no condition: as an entry it would read as "everything" or as broken SQL.
+  if (clauses.length === 0) throw new BadRequestException(`Every entry of ${op} must be an object with at least one condition`);
+  return clauses.length === 1 ? clauses[0] : `(${clauses.join(' AND ')})`;
+}
+
 /**
  * Clauses for `filter` over the JSONB expression `root` (the document's `data`,
  * or an array element inside `$elemMatch`). `depth` keeps element aliases unique.
@@ -92,25 +112,13 @@ function buildClauses(
   for (const [key, value] of Object.entries(filter)) {
     // Logical operators
     if (key === '$and') {
-      if (!Array.isArray(value)) {
-        throw new BadRequestException('$and must be an array');
-      }
-      const sub = value.map((f) => {
-        const inner = buildClauses(f as Record<string, unknown>, params, root, depth);
-        return inner.length === 1 ? inner[0] : `(${inner.join(' AND ')})`;
-      });
+      const sub = conditionList(key, value).map((f) => joined(key, buildClauses(f, params, root, depth)));
       clauses.push(`(${sub.join(' AND ')})`);
       continue;
     }
 
     if (key === '$or') {
-      if (!Array.isArray(value)) {
-        throw new BadRequestException('$or must be an array');
-      }
-      const sub = value.map((f) => {
-        const inner = buildClauses(f as Record<string, unknown>, params, root, depth);
-        return inner.length === 1 ? inner[0] : `(${inner.join(' AND ')})`;
-      });
+      const sub = conditionList(key, value).map((f) => joined(key, buildClauses(f, params, root, depth)));
       clauses.push(`(${sub.join(' OR ')})`);
       continue;
     }
@@ -161,11 +169,19 @@ function buildClauses(
     for (const [op, opVal] of Object.entries(ops)) {
       switch (op) {
         case '$eq': {
+          if (opVal === null) {
+            clauses.push(`${text(key)} IS NULL`);
+            break;
+          }
           params.push(opVal);
           clauses.push(`${text(key)} = $${params.length}`);
           break;
         }
         case '$ne': {
+          if (opVal === null) {
+            clauses.push(`${text(key)} IS NOT NULL`);
+            break;
+          }
           params.push(opVal);
           clauses.push(`${text(key)} != $${params.length}`);
           break;
@@ -217,11 +233,11 @@ function buildClauses(
         }
         case '$exists': {
           if (key === SELF) throw new BadRequestException('$exists needs a field inside $elemMatch');
-          if (opVal === true) {
-            clauses.push(`${root} ? '${key}'`);
-          } else {
-            clauses.push(`NOT (${root} ? '${key}')`);
-          }
+          // Anything else used to read as `false`: `$exists: 1` matched exactly the wrong documents.
+          if (![true, false, 1, 0].includes(opVal as any)) throw new BadRequestException('$exists must be true or false');
+          // `?` knows top-level keys only; "a.b" is a path, and asking for it as a key matched no document.
+          const present = key.includes('.') ? `${jsonb(key)} IS NOT NULL` : `${root} ? '${key}'`;
+          clauses.push(opVal ? `(${present})` : `NOT (${present})`);
           break;
         }
         case '$regex': {
@@ -354,4 +370,25 @@ export function buildNoSqlProjection(
     .join(', ');
 
   return `jsonb_build_object(${args})`;
+}
+
+/**
+ * For a filter that decides what is deleted: every field must carry a condition. A read ignores
+ * `{ "price": {} }`; a delete that ignored it would remove more than was asked for.
+ */
+export function assertEveryFieldFiltered(filter: Record<string, unknown>, path = ''): void {
+  for (const [key, value] of Object.entries(filter)) {
+    if (key === '$and' || key === '$or') {
+      for (const f of conditionList(key, value)) assertEveryFieldFiltered(f, path);
+    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const here = path ? `${path}.${key}` : key;
+      if (Object.keys(value).length === 0) throw new BadRequestException(`The filter on "${here}" has no condition`);
+      const inner = value as Record<string, unknown>;
+      if (!Object.keys(inner).some((k) => k.startsWith('$'))) assertEveryFieldFiltered(inner, here);
+      else if (inner.$elemMatch && typeof inner.$elemMatch === 'object') {
+        const element = inner.$elemMatch as Record<string, unknown>;
+        if (!Object.keys(element).some((k) => k.startsWith('$'))) assertEveryFieldFiltered(element, here);
+      }
+    }
+  }
 }

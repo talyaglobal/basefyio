@@ -67,13 +67,17 @@ const db: ScriptedDb = {
     db.calls = [];
   },
   statements() {
-    return db.calls.filter((c) => !/FROM pg_proc/.test(c.sql));
+    return db.calls.filter((c) => !/FROM pg_proc|pg_catalog\.pg_attribute/.test(c.sql));
   },
 };
 
 const client = {
   query: jest.fn(async (sql: string, params: unknown[] = []) => {
     db.calls.push({ sql, params });
+    // The column types of the written table (column-types.ts).
+    if (/pg_catalog\.pg_attribute/.test(sql)) {
+      return { rows: ['id', 'title', 'body', 'meta'].map((c) => ({ table_name: 'posts', column_name: c, is_json: c === 'meta' })), rowCount: 4 };
+    }
     if (db.fail) {
       const e = db.fail;
       db.fail = null;
@@ -638,15 +642,18 @@ describe('a caller without the client’s headers keeps the platform contract', 
     expect(db.statements().some((s) => /COUNT\(\*\)/.test(s.sql))).toBe(true);
   });
 
-  it('keeps the legacy NULLS default and the keys-of-first-row insert', async () => {
+  it('keeps the legacy NULLS default; an extra column of a later row is stored, an unknown key is ignored', async () => {
     await raw('/posts?order=created_at.asc');
     expect(db.statements()[0].sql).toMatch(/ASC NULLS FIRST/);
     db.reset();
     db.rows = [{ id: 1 }, { id: 2 }];
-    const res = await raw('/posts', { method: 'POST', body: JSON.stringify([{ title: 'a' }, { body: 'b' }]) });
+    const res = await raw('/posts', { method: 'POST', body: JSON.stringify([{ title: 'a' }, { body: 'b', nope: 1 }]) });
     expect(res.status).toBe(201);
     expect(await res.json()).toEqual({ count: 2 });
-    expect(db.statements()[0].sql).toBe('INSERT INTO "posts" ("title") VALUES ($1), ($2) RETURNING *');
+    expect(db.statements()[0]).toEqual({
+      sql: 'INSERT INTO "posts" ("title", "body") VALUES ($1, DEFAULT), ($2, $3) RETURNING *',
+      params: ['a', null, 'b'],
+    });
   });
 
   it('writes answer {count}, or the rows under Prefer: return=representation', async () => {

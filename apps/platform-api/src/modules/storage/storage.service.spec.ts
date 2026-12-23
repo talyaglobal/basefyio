@@ -1332,3 +1332,43 @@ describe('keys with control characters (#629)', () => {
     }
   });
 });
+
+describe('moving several objects into a folder', () => {
+  /** A client over a set of keys: stat, list, copy and remove act on it. */
+  function withFiles(keys: string[]) {
+    const built = build();
+    const files = new Map(keys.map((k) => [k, `body of ${k}`]));
+    const { client } = built;
+    client.statObject.mockImplementation(async (_b: string, k: string) => {
+      if (!files.has(k)) throw Object.assign(new Error('Not Found'), { code: 'NotFound' });
+      return { size: 1, etag: 'e', lastModified: new Date(0), metaData: {} };
+    });
+    client.listObjectsV2.mockImplementation((_b: string, prefix: string) =>
+      listing([...files.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, size: 1 }))),
+    );
+    client.copyObject.mockImplementation(async (_b: string, to: string, from: string) => {
+      files.set(to, files.get(from.slice(`/${BUCKET}/`.length))!);
+    });
+    client.removeObject.mockImplementation(async (_b: string, k: string) => void files.delete(k));
+    return { svc: built.svc, files };
+  }
+
+  it('refuses two files of the same name and leaves both where they are', async () => {
+    const { svc, files } = withFiles(['a/x.txt', 'b/x.txt']);
+    await expect(svc.moveObjects('p1', undefined, 'docs', ['a/x.txt', 'b/x.txt'], 'c')).rejects.toThrow(ConflictException);
+    expect([...files.keys()]).toEqual(['a/x.txt', 'b/x.txt']);
+  });
+
+  it('never lands on a file that is part of the same request', async () => {
+    const { svc, files } = withFiles(['sub/f.txt', 'dest/sub/f.txt']);
+    await expect(svc.moveObjects('p1', undefined, 'docs', ['sub/', 'dest/sub/f.txt'], 'dest')).rejects.toThrow(ConflictException);
+    expect(files.get('dest/sub/f.txt')).toBe('body of dest/sub/f.txt');
+    expect(files.size).toBe(2);
+  });
+
+  it('moves a folder and a file chosen inside it once, and the same source named twice once', async () => {
+    const { svc, files } = withFiles(['a/x.txt', 'a/y.txt', 'z.txt']);
+    expect(await svc.moveObjects('p1', undefined, 'docs', ['a/', 'a/x.txt', 'z.txt', '/z.txt'], 'd')).toEqual({ moved: 3 });
+    expect([...files.keys()].sort()).toEqual(['d/a/x.txt', 'd/a/y.txt', 'd/z.txt']);
+  });
+});

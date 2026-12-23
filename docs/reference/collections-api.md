@@ -46,11 +46,11 @@ Filter operators (`apps/platform-api/src/modules/projects/nosql-filter.util.ts`)
 | Filter | Meaning |
 |---|---|
 | `{ field: value }` | equality (JSON containment) |
-| `{ field: { $eq, $ne } }` | equal / not equal (text comparison) |
+| `{ field: { $eq, $ne } }` | equal / not equal (text comparison). `null` stands for a missing field or a JSON null: `$eq: null` finds those documents, `$ne: null` all others |
 | `{ field: { $gt, $gte, $lt, $lte } }` | numeric comparison |
 | `{ field: { $in: [...] }, $nin }` | membership |
 | `{ field: { $contains: v } }` | array containment |
-| `{ field: { $exists: true|false } }` | key present |
+| `{ field: { $exists: true|false } }` | the field is present, at any depth (`"a.b"`); a value other than `true` or `false` is a 400 |
 | `{ field: { $regex, $iregex } }` | regular expression, case-sensitive / insensitive |
 | `{ field: { $like, $ilike } }` | SQL pattern with `%` and `_`, case-sensitive / insensitive |
 | `{ field: { $all: [...] } }` | the array holds every listed value |

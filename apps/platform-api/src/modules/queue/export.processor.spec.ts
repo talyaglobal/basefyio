@@ -273,6 +273,18 @@ describe('ExportProcessor.process — off-site copy of the nightly archive', () 
     expect(processor.offsite.copyFile.mock.calls[0][0].localKey).toBe(result.objectKey);
   });
 
+  it('a backup without its users or files says so in the project log', async () => {
+    const processor = makeProcessor();
+    processor.exportAuth = jest.fn().mockRejectedValue(new Error('sign-in server did not answer'));
+    processor.exportStorage = jest.fn().mockResolvedValue({ buckets: 1, objects: 4, bytes: 9, missing: 2 });
+    const j: any = job(true);
+    j.data = { ...j.data, includeAuth: true, includeStorage: true };
+    const result = await processor.process(j);
+    expect(result.notIncluded).toEqual(['users and sign-in settings', '2 stored file(s)']);
+    const done = processor.activity.append.mock.calls.map((c: any[]) => c[1]).find((e: any) => e.title === 'Daily auto-backup completed');
+    expect(done.detail).toMatch(/\.zip \(not included: users and sign-in settings, 2 stored file\(s\)\)$/);
+  });
+
   it('a failed off-site copy does not fail the backup', async () => {
     const processor = makeProcessor();
     processor.offsite.copyFile.mockResolvedValue('failed');

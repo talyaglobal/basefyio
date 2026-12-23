@@ -1,10 +1,10 @@
 /**
  * Throwaway database servers for the specs that need a real one. A fresh PostgreSQL cluster (logical WAL, so the
- * realtime specs run too) and a MongoDB live in a temporary directory on their own free ports and are removed at the
+ * realtime specs run too), a second one that takes TLS connections only, and a MongoDB live in a temporary directory on their own free ports and are removed at the
  * end. Nothing here connects to a server that was already running on the machine.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,6 +28,21 @@ async function waitPort(port, ms = 20_000) {
   throw new Error(`nothing answered on port ${port}`);
 }
 
+/** A CA, a certificate it signed for 127.0.0.1, and an unrelated CA; false when there is no openssl to make them. */
+function makeCertificates(dir) {
+  const ssl = (...args) => execFileSync('openssl', args, { cwd: dir, stdio: 'ignore' });
+  try {
+    for (const ca of ['ca', 'other-ca']) ssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-keyout', `${ca}.key`, '-out', `${ca}.crt`, '-subj', `/CN=testlab ${ca}`);
+    ssl('req', '-newkey', 'rsa:2048', '-nodes', '-keyout', 'server.key', '-out', 'server.csr', '-subj', '/CN=localhost');
+    writeFileSync(join(dir, 'san'), 'subjectAltName=DNS:localhost,IP:127.0.0.1\n');
+    ssl('x509', '-req', '-in', 'server.csr', '-CA', 'ca.crt', '-CAkey', 'ca.key', '-CAcreateserial', '-days', '2', '-extfile', 'san', '-out', 'server.crt');
+    chmodSync(join(dir, 'server.key'), 0o600);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function startDatabases(root) {
   const bin = PG_DIRS.find((d) => d && existsSync(join(d, 'initdb')));
   if (!bin) return { env: {}, reason: 'PostgreSQL 16 is not installed', stop() {} };
@@ -43,12 +58,25 @@ export async function startDatabases(root) {
   };
   try {
     const pgPort = await freePort();
-    execFileSync(join(bin, 'initdb'), ['-D', join(dir, 'pg'), '-U', 'postgres', '--auth=trust', '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
+    // Real password checks (the network gate's specs measure them), as on a live server.
+    const pwfile = join(dir, 'pw');
+    writeFileSync(pwfile, 'pw\n');
+    const initdb = (name) =>
+      execFileSync(join(bin, 'initdb'), ['-D', join(dir, name), '-U', 'postgres', '--auth=scram-sha-256', `--pwfile=${pwfile}`, '-E', 'UTF8', '--locale=C'], { stdio: 'ignore' });
+    initdb('pg');
     children.push(spawn(join(bin, 'postgres'), ['-D', join(dir, 'pg'), '-p', String(pgPort), '-c', 'unix_socket_directories=', '-c', 'listen_addresses=127.0.0.1', '-c', 'wal_level=logical', '-c', 'max_replication_slots=20', '-c', 'max_wal_senders=20', '-c', 'max_connections=300', '-c', 'fsync=off'], serverOpts));
     await waitPort(pgPort);
     const url = `postgresql://postgres:pw@127.0.0.1:${pgPort}/postgres`;
-    const env = { DATABASE_URL: url, FN_PG_TEST_URL: url, MIGRATION_PG_TEST_URL: url, WAL_PG_TEST_URL: url, PATH: `${bin}:${process.env.PATH}` };
+    const env = { DATABASE_URL: url, FN_PG_TEST_URL: url, MIGRATION_PG_TEST_URL: url, WAL_PG_TEST_URL: url, PG_GATE_TEST_URL: url, PATH: `${bin}:${process.env.PATH}` };
     execFileSync('npx', ['prisma', 'migrate', 'deploy'], { cwd: join(root, 'apps/platform-api'), env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'pipe'] });
+    if (makeCertificates(dir)) {
+      const port = await freePort();
+      initdb('pgtls');
+      writeFileSync(join(dir, 'pgtls', 'pg_hba.conf'), 'hostssl all all all scram-sha-256\nhostssl replication all all scram-sha-256\nhostnossl all all all reject\n');
+      children.push(spawn(join(bin, 'postgres'), ['-D', join(dir, 'pgtls'), '-p', String(port), '-c', 'unix_socket_directories=', '-c', 'listen_addresses=127.0.0.1', '-c', 'wal_level=logical', '-c', 'fsync=off', '-c', 'ssl=on', '-c', `ssl_cert_file=${join(dir, 'server.crt')}`, '-c', `ssl_key_file=${join(dir, 'server.key')}`], serverOpts));
+      await waitPort(port);
+      Object.assign(env, { PG_TLS_TEST_URL: `postgresql://postgres:pw@127.0.0.1:${port}/postgres`, PG_PLAIN_TEST_URL: url, PG_TLS_TEST_CA: join(dir, 'ca.crt') });
+    }
     let hasMongo = true;
     try { execFileSync('mongod', ['--version'], { stdio: 'ignore' }); } catch { hasMongo = false; }
     if (hasMongo) {

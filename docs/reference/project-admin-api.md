@@ -1734,6 +1734,12 @@ sequences the project role owns that the backup does not have (platform schemas 
 and `auth` are never touched), and replays the dump. The response carries `rollbackCopy` with the
 copy's key.
 
+**Auth users.** `auth/users.json` brings users back with their id, blocked state, e-mail confirmation,
+names, phone number, creation time, `app_metadata` and `user_metadata`, a hundred at a time. A user
+that already exists in the project is left alone. User ids are unique across the platform, so a
+restore as a new project while the source project still exists gives the users new ids; `warnings`
+says how many, and also how many existing users have another id than the backup names.
+
 **Not in a backup.** Auth users are recreated without their passwords (password hashes are not
 exported); they sign in after a password reset. Flows, webhooks and secrets are not exported. Both
 are listed in `warnings`.
