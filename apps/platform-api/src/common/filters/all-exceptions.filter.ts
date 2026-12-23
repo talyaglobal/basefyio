@@ -23,6 +23,15 @@ function databaseRefusal(err: Error & { code?: unknown }): { status: number; mes
   return null;
 }
 
+export interface ErrorBody {
+  statusCode: number;
+  /** Validation errors come as a list. */
+  message: string | string[];
+  code?: string;
+  details?: unknown;
+  timestamp: string;
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -82,12 +91,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
       response.setHeader('Retry-After', String(Math.ceil(retryAfter)));
     }
 
-    response.status(status).json({
-      statusCode: status,
-      message,
-      ...(code ? { code } : {}),
-      ...(details ? { details } : {}),
-      timestamp: new Date().toISOString(),
-    });
+    response.status(status).json(
+      this.body({
+        statusCode: status,
+        message,
+        ...(code ? { code } : {}),
+        ...(details ? { details } : {}),
+        timestamp: new Date().toISOString(),
+      }),
+    );
+  }
+
+  /** The answer as it is sent. A surface with a stricter error contract overrides this (modules/mobile). */
+  protected body(body: ErrorBody): ErrorBody {
+    return body;
   }
 }

@@ -25,6 +25,9 @@ export const FROZEN_ALLOWED_PREFIXES = [
   '/api/feedback',
   '/api/platform-status',
   '/api/realtime/stream',
+  // The mobile counterparts of the above: account, teams, feature flags and the user's own devices.
+  '/api/mobile/v1/bootstrap',
+  '/api/mobile/v1/devices',
 ];
 
 const CACHE_TTL_MS = 60_000;

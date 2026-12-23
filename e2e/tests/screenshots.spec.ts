@@ -34,7 +34,7 @@ test('@screenshots @gated capture every dashboard route', async ({ page }) => {
   mkdirSync(DIR, { recursive: true });
   for (const route of inventory.dashboard) {
     const target = fill(route);
-    if (!target || ['/', '/login', '/signup', '/auth/handoff', '/cli-authorize'].includes(route)) continue;
+    if (!target || ['/', '/login', '/signup', '/auth/handoff', '/cli-authorize', '/mobile-authorize', '/mobile-callback'].includes(route)) continue;
     for (const theme of THEMES) {
       await page.emulateMedia({ colorScheme: theme });
       for (const width of WIDTHS) {

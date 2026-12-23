@@ -29,7 +29,7 @@ describe('AUTH_PATHS', () => {
     expect(folders.length).toBeGreaterThan(0);
     expect([...AUTH_PATHS].sort()).toEqual(folders.flatMap(pagesUnder).sort());
     expect(ARMED).toContain('app-auth');
-    expect(JSON.stringify(baseline)).not.toMatch(/app\/(?:login|signup|forgot-password|reset-password|set-new-password|cli-authorize|unsubscribe|auth)\//);
+    expect(JSON.stringify(baseline)).not.toMatch(/app\/(?:login|signup|forgot-password|reset-password|set-new-password|cli-authorize|mobile-authorize|mobile-callback|unsubscribe|auth)\//);
   });
 });
 

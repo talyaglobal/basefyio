@@ -366,6 +366,16 @@ server caps. Call history is kept 14 days and logs 7 days, at most 100,000 log l
 | `RABBITMQ_USER` / `RABBITMQ_PASSWORD` | unset | **required** / **required** | Credentials of the `rabbitmq` compose service; the compose files no longer fall back to a published default and refuse to start without them. The API fills them into `MESSAGE_BUS_URL` when that URL names no credentials (a URL with credentials is used as written). RabbitMQ applies them only to an empty data volume: on an existing broker change the password with `rabbitmqctl change_password` first (docs/ops/internal-network-hardening.md). The management UI (15672) is reachable only on the internal network. |
 | `BUS_CONSUMERS` | `all` | `all` / `all` | Which work queues this process consumes: `all`, `none` (a pure HTTP replica), or a comma-separated list of queue names. |
 
+## Mobile apps
+
+The surface of the basefyio mobile apps, described in [mobile-api.md](mobile-api.md).
+
+| Variable | Default | In compose (dev / prod) | What it does |
+|---|---|---|---|
+| `MOBILE_API_ENABLED` | `false` | no / no | `true` turns on `/api/mobile/v1/*` and `/api/auth/mobile/*`. Anything else: every one of these routes answers 404. |
+| `MOBILE_MIN_VERSION_IOS` | `0.0.0` | no / no | Oldest iOS app version (`x.y.z`) the API still serves; an older one gets 426 `upgrade_required`. A value that is not a version is ignored. |
+| `MOBILE_MIN_VERSION_ANDROID` | `0.0.0` | no / no | The same for Android. |
+
 ## PgBouncer and per-project pooling
 
 Customer connections go through PgBouncer; the API writes its `pgbouncer.ini` and
@@ -846,6 +856,9 @@ the dashboard's server routes.
 | `NEXT_PUBLIC_BASEFYIO_REALTIME_DISABLE` | unset | no / no | `1` turns off the dashboard's live updates in the browser. |
 | `CSP_MODE` | enforce | yes / yes | Content-Security-Policy of the dashboard pages. By default it is enforced: scripts run only with the request's nonce, and the browser may call only this installation's own hosts and the payment providers. `report-only` stops blocking and only reports what would be blocked (`[csp-report]` lines in the dashboard's log); framing, plug-in and base-address rules stay enforced. Read at run time: restart the dashboard, no rebuild. |
 | `CSP_CONNECT_SRC` | unset | yes / yes | Further origins the dashboard pages may call, separated by spaces or commas, for example `https://s3.example.net`. Allowed without it: `api.`, `storage.` and `docs.` beside `app.<domain>`, every port of the same host on any other address (`localhost:3000`), and `NEXT_PUBLIC_API_URL`. Set it when `MINIO_PUBLIC_ENDPOINT` or `PUBLIC_API_URL` is on another domain: large file imports upload straight to the store, and the function tester calls the public API. |
+| `MOBILE_IOS_APP_ID` | unset | no / no | `<TeamID>.<bundle id>` of the iOS app. With it the dashboard serves `/.well-known/apple-app-site-association`; without it that address answers 404. Read at request time. |
+| `MOBILE_ANDROID_PACKAGE`, `MOBILE_ANDROID_CERT_SHA256` | unset | no / no | Package name of the Android app and the SHA-256 fingerprint of its signing certificate (several separated by commas, for example the Play signing key and an upload key). With both the dashboard serves `/.well-known/assetlinks.json`; otherwise 404. Read at request time. |
+| `MOBILE_CUSTOM_SCHEME_FALLBACK` | `false` | no / no | `true` shows an "Open the app" button on `/mobile-callback` that uses the `basefyio://` scheme. For simulators and local work only: any app can claim that scheme and take part in a sign-in ([why](mobile-api.md#what-protects-the-sign-in-and-what-does-not)). Read at request time. |
 | `SEO_AUDIT_SITE_URL` | `https://basefyio.com` | no / no | Site the operator's SEO audit page checks. |
 
 ## Website

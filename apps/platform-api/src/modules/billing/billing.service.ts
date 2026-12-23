@@ -1588,6 +1588,19 @@ export class BillingService implements OnModuleInit {
     };
   }
 
+  /**
+   * The team's plan and what it has used of it, for a reader of billing. Writes nothing and asks no payment
+   * provider, unlike getTeamSubscription. `plan` is null for a team without a subscription row.
+   */
+  async planUsage(teamId: string, userId: string) {
+    await this.assertCanViewBilling(teamId, userId);
+    const [sub, usage] = await Promise.all([
+      this.prisma.subscription.findUnique({ where: { teamId }, select: { plan: true } }),
+      this.usageSnapshot(teamId),
+    ]);
+    return { plan: sub?.plan ?? null, usage };
+  }
+
   /** When a move to Free takes effect: the end of a paid period still running, otherwise now (null). */
   private downgradeEffectiveAt(sub: any): Date | null {
     const end: Date | null = sub.stripeSubscriptionId

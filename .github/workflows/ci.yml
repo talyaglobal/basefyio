@@ -122,6 +122,44 @@ jobs:
           MONGO_TEST_URL: mongodb://localhost:27017
         run: npm test -- --no-coverage --forceExit
 
+  # The mobile apps are built against apps/mobile/contract and stay installed for months, so the contract
+  # must match the code and must never break an older app.
+  mobile-contract:
+    name: Mobile API contract — current, no breaking change
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: apps/platform-api/package-lock.json
+      - name: Build the data-engine package
+        working-directory: packages/data-engine
+        run: (npm ci || npm install) && npm run build
+      - name: The committed contract matches the code
+        working-directory: apps/platform-api
+        run: npm ci && npx prisma generate && npm run openapi:mobile:check
+      # Pinned binary with a checksum, as gitleaks above.
+      - name: Install oasdiff 1.42.0
+        run: |
+          curl -sSfL -o /tmp/oasdiff.tgz https://github.com/oasdiff/oasdiff/releases/download/v1.42.0/oasdiff_1.42.0_linux_amd64.tar.gz
+          echo "38e86350eac8a1cb6e0dfe2e87b0fee04ebb44f552e2db693ce7284cbaed9462  /tmp/oasdiff.tgz" | sha256sum -c -
+          tar -xzf /tmp/oasdiff.tgz -C /tmp oasdiff
+      # A pull request is compared with its base branch, a push to main with what main was, any other push with main.
+      - name: No breaking change
+        env:
+          OASDIFF: /tmp/oasdiff
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base="${PR_BASE:-origin/main}"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then base="$BEFORE"; fi
+          scripts/check-mobile-contract.sh "$base"
+
   # Functions (apps/fn-runtime, apps/fn-router): real Deno processes, the router and egress proxy, then the
   # API gateway against both, and the call-history tables against Postgres. Only when those paths change.
   test-functions:

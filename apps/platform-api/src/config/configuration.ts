@@ -695,6 +695,16 @@ export default () => {
    */
   cliOfflinePasswordConfirm: process.env.CLI_OFFLINE_PASSWORD_CONFIRM !== 'false',
   /**
+   * The API surface of the basefyio mobile apps (`/api/mobile/v1`, `/api/auth/mobile/*`, see
+   * modules/mobile). Off unless `MOBILE_API_ENABLED=true`: every one of its routes then answers 404.
+   * `MOBILE_MIN_VERSION_IOS` / `MOBILE_MIN_VERSION_ANDROID` (x.y.z): older apps get 426 `upgrade_required`.
+   */
+  mobile: {
+    apiEnabled: (process.env.MOBILE_API_ENABLED || '').trim().toLowerCase() === 'true',
+    minVersionIos: (process.env.MOBILE_MIN_VERSION_IOS || '').trim() || '0.0.0',
+    minVersionAndroid: (process.env.MOBILE_MIN_VERSION_ANDROID || '').trim() || '0.0.0',
+  },
+  /**
    * Social sign-in and authenticator setup first end a leftover Keycloak
    * browser session (silent prompt=none hop), so Keycloak never shows "You are
    * already authenticated as different user". `KEYCLOAK_SSO_RESET=false` turns

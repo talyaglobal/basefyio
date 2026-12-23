@@ -40,7 +40,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | `site-content` | `apps/website/src/lib/content`: the English source of the marketing content, exported to the catalogs later; also the long content outside that folder, translated with the documentation (the startup database guide written in JSX, the generated function templates) |
 | `site-legal` | the pages `privacy`, `terms`, `subprocessors` and `careers/privacy`, the regional privacy components (`components/regional-privacy*.tsx`) and `lib/subprocessors.ts` |
 | `site` | the rest of `apps/website/src` (the cookie consent banner included), without `/design` (internal) and `/kvkk` (a Turkish document) |
-| `app-auth` | login, signup, password flows, `cli-authorize`, `unsubscribe`, the auth shell, the Turnstile widget |
+| `app-auth` | login, signup, password flows, `cli-authorize`, `mobile-authorize`, `mobile-callback`, `unsubscribe`, the auth shell, the Turnstile widget |
 | `app-console` | `app/console`, `app/dashboard/admin`, `components/console`, `lib/decks`, components only the console imports |
 | `app-lib` | the rest of `lib`, and `contexts` |
 | `app-dashboard` | everything else in the dashboard |

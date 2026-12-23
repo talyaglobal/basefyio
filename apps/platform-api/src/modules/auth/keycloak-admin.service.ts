@@ -1672,6 +1672,42 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     return { keptCurrent: !!keep };
   }
 
+  /**
+   * Ends one phone's session: an offline session of a dashboard account (master realm) whose id no browser shares
+   * (separatePlatformOfflineSession). Its access tokens are refused at once (JwtStrategy), also when Keycloak had
+   * ended the session before. False: Keycloak had no such session of this user any more.
+   *
+   * Never call it with an id a browser uses: Keycloak ends the online session with the same id as well.
+   */
+  async endPlatformOfflineSession(keycloakUserId: string, sessionId: string): Promise<boolean> {
+    await this.ensureAuth();
+    const realm = 'master';
+    const account = await this.client.users.findOne({ realm, id: keycloakUserId });
+    const { ids, lifespans } = account ? await this.listPlatformOfflineSessions(keycloakUserId) : { ids: [], lifespans: [] };
+    const found = ids.includes(sessionId);
+    if (found) await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
+    await this.recordEndedPlatformSessions(keycloakUserId, [sessionId], false, lifespans);
+    return found;
+  }
+
+  /**
+   * Makes a new offline session stand alone. Every grant with offline_access also makes an online session with the
+   * same id, which a later browser sign-in could join; it is ended and the offline one lives on.
+   *
+   * With `notBefore` (epoch ms): false, and nothing is ended, when the online session is older than that. The
+   * offline session was then made from a browser that was already signed in, and ending it would sign that browser out.
+   */
+  async separatePlatformOfflineSession(keycloakUserId: string, sessionId: string, notBefore?: number): Promise<boolean> {
+    await this.ensureAuth();
+    const realm = 'master';
+    const online = (await this.client.users.listSessions({ realm, id: keycloakUserId })) ?? [];
+    const twin = online.find((s) => s?.id === sessionId);
+    if (!twin) return true;
+    if (notBefore !== undefined && Number(twin.start ?? 0) < notBefore) return false;
+    await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: false }, { catchNotFound: true });
+    return true;
+  }
+
   /** Never throws: the sessions are ended whether or not this record is written. */
   private async recordEndedPlatformSessions(
     keycloakUserId: string,

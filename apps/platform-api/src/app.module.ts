@@ -89,6 +89,7 @@ import { DrizzleModule } from './db/drizzle/drizzle.module';
 import { RagModule } from './modules/rag/rag.module';
 import { AiChatModule } from './modules/ai-chat/ai-chat.module';
 import { AgentModule } from './modules/agent/agent.module';
+import { MobileModule } from './modules/mobile/mobile.module';
 import { PlatformAlertsModule } from './modules/platform-alerts/platform-alerts.module';
 import configuration from './config/configuration';
 import { TraceIdMiddleware } from './common/middleware/trace-id.middleware';
@@ -193,6 +194,8 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     RagModule,
     AgentModule,
     AiChatModule,
+    // The mobile apps' versioned surface; every route answers 404 unless MOBILE_API_ENABLED=true.
+    MobileModule,
     // Global: anything may count an event.
     MetricsModule,
     // Global: audit rows are forwarded to the operator's log pipeline (off unless configured).

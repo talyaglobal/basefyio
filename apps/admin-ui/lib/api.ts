@@ -1144,6 +1144,30 @@ export const api = {
         body: JSON.stringify({ id }),
       });
     },
+    /** The device behind a mobile sign-in request (/mobile-authorize). */
+    getMobileLoginRequest(state: string) {
+      return request<{ platform: 'ios' | 'android'; deviceName: string; appVersion: string; startedAt: string }>(
+        `/auth/mobile/request?state=${encodeURIComponent(state)}`,
+      );
+    },
+    authorizeMobileLogin(state: string) {
+      return request<
+        | { next: 'password'; confirmId: string; totp: boolean; provider: 'google' | 'github' | null }
+        | { next: 'redirect'; url: string }
+      >('/auth/mobile/authorize', { method: 'POST', body: JSON.stringify({ state }) });
+    },
+    confirmMobileLogin(id: string, password: string, totp?: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ id, password, ...(totp ? { totp } : {}) }),
+      });
+    },
+    useMobileLoginProvider(id: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/use-provider', { method: 'POST', body: JSON.stringify({ id }) });
+    },
+    denyMobileLogin(state: string) {
+      return request<{ redirectUrl: string }>('/auth/mobile/deny', { method: 'POST', body: JSON.stringify({ state }) });
+    },
     managementUsers(params?: { page?: number; pageSize?: number; q?: string }) {
       const sp = new URLSearchParams();
       if (params?.page != null && params.page > 0) {

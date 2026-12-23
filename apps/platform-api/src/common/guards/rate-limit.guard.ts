@@ -12,10 +12,11 @@ export const RATE_LIMIT_KEY = 'rateLimit';
 
 /**
  * Decorator: @RateLimit(maxRequests, windowSeconds)
- * Apply to a controller method to enforce per-IP rate limiting via Redis.
+ * Apply to a controller method to enforce per-IP rate limiting via Redis. With `by: 'user'` the signed-in user
+ * counts instead of the IP; list JwtAuthGuard before RateLimitGuard then.
  */
-export const RateLimit = (maxRequests: number, windowSeconds: number) =>
-  SetMetadata(RATE_LIMIT_KEY, { maxRequests, windowSeconds });
+export const RateLimit = (maxRequests: number, windowSeconds: number, by?: 'user') =>
+  SetMetadata(RATE_LIMIT_KEY, { maxRequests, windowSeconds, ...(by ? { by } : {}) });
 
 export { COUNT_HIT };
 
@@ -27,7 +28,7 @@ export class RateLimitGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const config = this.reflector.get<{ maxRequests: number; windowSeconds: number }>(
+    const config = this.reflector.get<{ maxRequests: number; windowSeconds: number; by?: 'user' }>(
       RATE_LIMIT_KEY,
       context.getHandler(),
     );
@@ -39,7 +40,8 @@ export class RateLimitGuard implements CanActivate {
     const ip = request.ip || request.socket?.remoteAddress || 'unknown';
 
     const route = request.route?.path || request.url;
-    const key = `rl:${route}:${ip}`;
+    const who = config.by === 'user' && request.user?.sub ? `user:${request.user.sub}` : ip;
+    const key = `rl:${route}:${who}`;
 
     const count = Number(
       await this.redis.getClient().eval(COUNT_HIT, 1, key, String(config.windowSeconds)),
