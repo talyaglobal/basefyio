@@ -2,6 +2,7 @@
 
 import type { ElementType, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 export function PageHeader({
   title,
@@ -151,9 +152,9 @@ export function RefreshFailed({ message, onRetry }: { message: string | null; on
   return (
     <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning-border bg-warning-subtle px-4 py-2 text-sm text-warning-text">
       <span>Could not refresh, the figures below are from the last successful load. {message}</span>
-      <button onClick={onRetry} className="font-medium underline">
+      <Button variant="link" onClick={onRetry} className="font-medium text-warning-text underline">
         Try again
-      </button>
+      </Button>
     </div>
   );
 }

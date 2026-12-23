@@ -159,7 +159,7 @@ function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form method="post" onSubmit={handleSubmit} className="space-y-4">
       <p className="text-sm text-muted-foreground">
         {t('intro')}
       </p>

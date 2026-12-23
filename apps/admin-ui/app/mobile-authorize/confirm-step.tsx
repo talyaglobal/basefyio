@@ -63,7 +63,7 @@ export function ConfirmStep({
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-6 rounded-lg border bg-card p-8">
+      <form method="post" onSubmit={submit} className="w-full max-w-sm space-y-6 rounded-lg border bg-card p-8">
         <div className="flex flex-col items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Smartphone className="h-6 w-6" />

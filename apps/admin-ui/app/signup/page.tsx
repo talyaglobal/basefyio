@@ -315,7 +315,7 @@ function SignupForm() {
               })}
             </p>
 
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <form method="post" onSubmit={handleVerifyOtp} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="otp">{t('code.label')}</Label>
                 <Input
@@ -461,7 +461,7 @@ function SignupForm() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form method="post" onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">{t('firstName')}</Label>
