@@ -219,8 +219,8 @@ public final class SessionModel {
         guard phase == .signedIn else { return }
         if let loading { return await loading.value }
         // A task of its own, because SwiftUI cancels the task of a view that goes away.
+        account = .loading
         let task = Task {
-            account = .loading
             do {
                 let loaded: Account = try await session.sendAuthorized(.bootstrap)
                 guard !Task.isCancelled else { return }

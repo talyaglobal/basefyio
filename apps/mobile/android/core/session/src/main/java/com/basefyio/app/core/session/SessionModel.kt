@@ -130,6 +130,7 @@ class SessionModel(
      */
     fun onCallback(url: String) {
         val result = callback.parse(url) ?: return
+        start()
         scope.launch {
             starting?.join()
             val before = state.value.signIn

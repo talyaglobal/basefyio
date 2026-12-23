@@ -161,10 +161,8 @@ class SessionModelTest {
         first.run { first.model.signIn {} }
 
         val second = Harness(store, answer = happy)
-        second.run {
-            second.model.start()
-            second.model.onCallback("https://app.basefyio.com/mobile-callback?code=code-1")
-        }
+        // The link comes in before the activity is started.
+        second.run { second.model.onCallback("https://app.basefyio.com/mobile-callback?code=code-1") }
         assertEquals(first.requests[0].body.text("nonce"), second.requests[0].body.text("nonce"))
         assertEquals(Session.Phase.SIGNED_IN, second.model.phase.value)
     }
