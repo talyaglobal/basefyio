@@ -212,7 +212,8 @@ SELECT n.nspname AS schema, c.relname AS table,
   coalesce((SELECT array_agg(DISTINCT r.rolname ORDER BY r.rolname) FROM pg_roles r
      WHERE r.rolname IN ('anon', 'authenticated')
        AND (has_table_privilege(r.oid, c.oid, 'INSERT') OR has_table_privilege(r.oid, c.oid, 'UPDATE')
-         OR has_table_privilege(r.oid, c.oid, 'DELETE'))), '{}') AS writers
+         OR has_table_privilege(r.oid, c.oid, 'DELETE'))), '{}') AS writers,
+  (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition AND NOT c.relrowsecurity
   AND ${userSchemaPredicate('n')} AND c.relname NOT LIKE '\\_bf\\_%'
@@ -225,6 +226,11 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
       const table = str(r.table);
       const writers = strArray(r.writers).filter(Boolean);
       const target = qualified(schema, table);
+      const policies = num(r.policies);
+      // The easiest one to miss: someone wrote the policies and believes the table is protected.
+      const unused = policies
+        ? ` It has ${policies} ${policies > 1 ? 'policies, but they are' : 'policy, but it is'} not applied until row-level security is turned on.`
+        : '';
       const detail = writers.length
         ? `Row-level security is off on ${schema}.${table} and the ${writers.join(' and ')} role${
             writers.length > 1 ? 's' : ''
@@ -240,12 +246,14 @@ LIMIT ${ADVISOR_ROW_LIMIT}`,
         severity: writers.length ? 'error' : 'warn',
         category: 'security',
         title: writers.length ? 'Public write access without row-level security' : 'Row-level security is off',
-        detail,
+        detail: detail + unused,
         entity: `${schema}.${table}`,
         fixSql:
           `ALTER TABLE ${target} ENABLE ROW LEVEL SECURITY;\n` +
-          `-- Then add policies for the rows each role may see, e.g.:\n` +
-          `-- CREATE POLICY ${quoteIdent('authenticated can read')} ON ${target} FOR SELECT TO authenticated USING (true);`,
+          (policies
+            ? `-- The policies the table already has apply from then on; check that they cover every role and command you need.`
+            : `-- Then add policies for the rows each role may see, e.g.:\n` +
+              `-- CREATE POLICY ${quoteIdent('authenticated can read')} ON ${target} FOR SELECT TO authenticated USING (true);`),
         docsHint: 'With RLS on and no policy, only the table owner can read the table. Add a policy per role and command.',
       } satisfies AdvisorFinding;
     });
@@ -765,16 +773,146 @@ export function authPolicyFindings(policies: { bruteForceProtected: boolean } | 
   ];
 }
 
+/**
+ * (13) A materialized view that holds rows of a table with row-level security and that the API roles
+ * may read. It stores what its owner saw at the last refresh, has no policies and knows no
+ * security_invoker, so whoever may select from it gets every stored row. The tables are found through
+ * any views and materialized views in between.
+ */
+export const materializedViewExposedRule: AdvisorRule = {
+  id: 'materialized_view_exposed',
+  category: 'security',
+  title: 'Materialized view shows rows that policies hide',
+  sql: `
+WITH RECURSIVE edges AS (
+  SELECT DISTINCT rw.ev_class AS view_oid, d.refobjid AS ref_oid
+  FROM pg_rewrite rw
+  JOIN pg_class vc ON vc.oid = rw.ev_class AND vc.relkind IN ('v', 'm')
+  JOIN pg_depend d ON d.classid = 'pg_rewrite'::regclass AND d.objid = rw.oid
+    AND d.refclassid = 'pg_class'::regclass AND d.refobjid <> rw.ev_class
+),
+reads(root, cur, depth) AS (
+  SELECT m.oid, e.ref_oid, 1 FROM pg_class m JOIN edges e ON e.view_oid = m.oid WHERE m.relkind = 'm'
+  UNION
+  SELECT r.root, e.ref_oid, r.depth + 1 FROM reads r JOIN edges e ON e.view_oid = r.cur WHERE r.depth < 8
+)
+SELECT n.nspname AS schema, m.relname AS view,
+  array_agg(DISTINCT tn.nspname || '.' || t.relname ORDER BY tn.nspname || '.' || t.relname) AS rls_tables,
+  coalesce((SELECT array_agg(r.rolname ORDER BY r.rolname) FROM pg_roles r
+     WHERE r.rolname IN ('anon', 'authenticated') AND has_table_privilege(r.oid, m.oid, 'SELECT')), '{}') AS readers
+FROM reads
+JOIN pg_class m ON m.oid = reads.root
+JOIN pg_namespace n ON n.oid = m.relnamespace
+JOIN pg_class t ON t.oid = reads.cur AND t.relkind IN ('r', 'p') AND t.relrowsecurity
+JOIN pg_namespace tn ON tn.oid = t.relnamespace
+WHERE ${userSchemaPredicate('n')} AND m.relname NOT LIKE '\\_bf\\_%'
+  AND ${notExtensionMember('pg_class', 'm.oid')}
+  AND EXISTS (SELECT 1 FROM pg_roles r WHERE r.rolname IN ('anon', 'authenticated')
+    AND has_table_privilege(r.oid, m.oid, 'SELECT'))
+GROUP BY n.nspname, m.relname, m.oid
+ORDER BY 1, 2
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const view = str(r.view);
+      const tables = strArray(r.rls_tables).filter(Boolean);
+      const anon = strArray(r.readers).includes('anon');
+      return {
+        id: `materialized_view_exposed:${schema}.${view}`,
+        ruleId: 'materialized_view_exposed',
+        severity: anon ? 'error' : 'warn',
+        category: 'security',
+        title: 'Materialized view shows rows that policies hide',
+        detail:
+          `${schema}.${view} stores rows of ${tables.join(', ')}, which ${tables.length > 1 ? 'have' : 'has'} row-level security. ` +
+          'A materialized view has no policies of its own, so every stored row is returned to whoever reads it. ' +
+          (anon
+            ? "Anyone holding the project's public (anon) key can read it through the data API."
+            : 'Any signed-in user (the authenticated role) can read it through the data API.'),
+        entity: `${schema}.${view}`,
+        fixSql: `REVOKE SELECT ON ${qualified(schema, view)} FROM PUBLIC, anon, authenticated;`,
+        docsHint:
+          'Your server can still read it with the service key. If it only holds totals that everyone may see, you can leave it as it is. ' +
+          'To show users their own rows, read it through a function that filters by auth.uid().',
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
+/**
+ * (14) An index that does the same work as another one on its table: same columns in the same order,
+ * same operator classes, condition and method. The one kept is the primary key, a constraint's or a
+ * unique index, else the oldest; an index that backs a constraint is never suggested for removal.
+ */
+export const duplicateIndexRule: AdvisorRule = {
+  id: 'duplicate_index',
+  category: 'performance',
+  title: 'Duplicate index',
+  sql: `
+WITH idx AS (
+  SELECT i.indexrelid, i.indrelid, i.indisunique, i.indisreplident, c.relname AS name,
+    to_jsonb(i) ->> 'indnullsnotdistinct' AS nulls_same,
+    EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = i.indexrelid) AS needed,
+    first_value(i.indexrelid) OVER same AS keep_oid,
+    first_value(c.relname) OVER same AS keep_name,
+    first_value(i.indisunique) OVER same AS keep_unique,
+    first_value(to_jsonb(i) ->> 'indnullsnotdistinct') OVER same AS keep_nulls_same
+  FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+  WHERE i.indisvalid AND c.relkind IN ('i', 'I') AND NOT c.relispartition AND NOT i.indisexclusion
+  WINDOW same AS (
+    PARTITION BY i.indrelid, c.relam, i.indkey::text, i.indnkeyatts, i.indclass::text, i.indcollation::text,
+      i.indoption::text, coalesce(pg_get_expr(i.indexprs, i.indrelid), ''), coalesce(pg_get_expr(i.indpred, i.indrelid), '')
+    ORDER BY i.indisprimary DESC,
+      EXISTS (SELECT 1 FROM pg_constraint con WHERE con.conindid = i.indexrelid) DESC, i.indisunique DESC, i.indexrelid
+  )
+)
+SELECT n.nspname AS schema, t.relname AS table, idx.name AS index, idx.keep_name AS keep,
+  pg_relation_size(idx.indexrelid) AS index_bytes
+FROM idx
+JOIN pg_class t ON t.oid = idx.indrelid
+JOIN pg_namespace n ON n.oid = t.relnamespace
+WHERE idx.indexrelid <> idx.keep_oid AND NOT idx.needed AND NOT idx.indisreplident
+  AND (NOT idx.indisunique OR (idx.keep_unique AND idx.nulls_same IS NOT DISTINCT FROM idx.keep_nulls_same))
+  AND ${userSchemaPredicate('n')} AND t.relname NOT LIKE '\\_bf\\_%'
+  AND ${notExtensionMember('pg_class', 'idx.indexrelid')}
+ORDER BY pg_relation_size(idx.indexrelid) DESC, 1, 2, 3
+LIMIT ${ADVISOR_ROW_LIMIT}`,
+  map(rows) {
+    return rows.map((r) => {
+      const schema = str(r.schema);
+      const table = str(r.table);
+      const index = str(r.index);
+      const keep = str(r.keep);
+      return {
+        id: `duplicate_index:${schema}.${index}`,
+        ruleId: 'duplicate_index',
+        severity: 'warn',
+        category: 'performance',
+        title: 'Duplicate index',
+        detail:
+          `${schema}.${index} (${formatBytes(num(r.index_bytes))}) covers the same columns of ${table} as ${keep}, in the same order. ` +
+          `No query needs both, and every write to ${table} updates each of them.`,
+        entity: `${schema}.${index}`,
+        fixSql: `DROP INDEX IF EXISTS ${qualified(schema, index)};`,
+        docsHint: `${keep} stays and serves the same queries. On a busy table use DROP INDEX CONCURRENTLY (outside a transaction).`,
+      } satisfies AdvisorFinding;
+    });
+  },
+};
+
 export const ADVISOR_RULES: readonly AdvisorRule[] = [
   rlsDisabledRule,
   rlsNoPolicyRule,
   securityDefinerViewRule,
   securityDefinerViewChainRule,
+  materializedViewExposedRule,
   securityDefinerSearchPathRule,
   securityDefinerExposedRule,
   extensionRelationExposedRule,
   unindexedForeignKeyRule,
   unusedIndexRule,
+  duplicateIndexRule,
   noPrimaryKeyRule,
 ];
 
