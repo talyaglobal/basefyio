@@ -144,15 +144,15 @@ export class VectorStoreService implements OnModuleInit {
       const [, rows] = await this.prisma.$transaction([
         this.prisma.$queryRawUnsafe(VECTOR_SCAN_SQL, vectorScanCandidates(limit)),
         this.prisma.$queryRawUnsafe<
-        Array<{
-          entity_type: string;
-          entity_id: string;
-          project_id: string | null;
-          team_id: string | null;
-          metadata: Record<string, unknown> | null;
-          distance: number;
-        }>
-      >(sql, ...params),
+          Array<{
+            entity_type: string;
+            entity_id: string;
+            project_id: string | null;
+            team_id: string | null;
+            metadata: Record<string, unknown> | null;
+            distance: number;
+          }>
+        >(sql, ...params),
       ]);
 
       return rows.map((r) => ({
