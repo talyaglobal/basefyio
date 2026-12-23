@@ -69,8 +69,8 @@ export class IntegrationsService {
   }
 
   /**
-   * Linking a project to a Vercel or Buildfyio project decides where its variables are pushed,
-   * so it needs the team's "manage integrations" permission, as the team connections do.
+   * Linking a project to a Vercel or Buildfyio project, and unlinking it, decides where its
+   * variables are pushed, so it needs the team's "manage integrations" permission, as the team connections do.
    */
   private async assertCanManageIntegrations(teamId: string, userId: string): Promise<void> {
     const member = await this.prisma.teamMember.findUnique({
@@ -80,7 +80,7 @@ export class IntegrationsService {
     if (!member) throw new ForbiddenException('Not a member of this team');
     if (!(await roleAllows(this.prisma, teamId, member.role, 'canManageIntegrations'))) {
       throw new ForbiddenException(
-        'Your role cannot connect deployment integrations in this organization. Ask an owner or admin, or for the "manage integrations" permission.',
+        'Your role cannot connect or disconnect deployment integrations in this organization. Ask an owner or admin, or for the "manage integrations" permission.',
       );
     }
   }
@@ -361,7 +361,8 @@ export class IntegrationsService {
   }
 
   async disconnectVercel(projectId: string, userId: string) {
-    await this.getProjectWithAccess(projectId, userId);
+    const project = await this.getProjectWithAccess(projectId, userId);
+    await this.assertCanManageIntegrations(project.teamId, userId);
 
     await this.prisma.project.update({
       where: { id: projectId },
@@ -559,7 +560,8 @@ export class IntegrationsService {
   }
 
   async disconnectBuildfyio(projectId: string, userId: string) {
-    await this.getProjectWithAccess(projectId, userId);
+    const project = await this.getProjectWithAccess(projectId, userId);
+    await this.assertCanManageIntegrations(project.teamId, userId);
 
     await this.prisma.project.update({
       where: { id: projectId },
