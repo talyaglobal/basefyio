@@ -167,5 +167,15 @@
     "values": "Values",
     "yes": "yes",
     "no": "no"
+  },
+  "attributes": {
+    "canLogin": "can log in",
+    "noLogin": "no login",
+    "superuser": "superuser",
+    "createsRoles": "creates roles",
+    "createsDatabases": "creates databases",
+    "bypassesRls": "bypasses RLS",
+    "noInherit": "no inherit",
+    "connectionsMax": "{count, plural, one {{shown} connection max} other {{shown} connections max}}"
   }
 }

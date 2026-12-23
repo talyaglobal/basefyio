@@ -8,5 +8,7 @@
   "roles.extra": "Small tag after a role name: an additional role made by the user.",
   "roles.none": "In the Member of column: member of no group role.",
   "listing.yes": "In the Nullable column.",
-  "listing.no": "In the Nullable column."
+  "listing.no": "In the Nullable column.",
+  "attributes.noInherit": "Attribute of a Postgres role: it does not inherit the rights of the roles it belongs to.",
+  "attributes.connectionsMax": "Attribute of a Postgres role: its connection limit."
 }

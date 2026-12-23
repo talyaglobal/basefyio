@@ -21,6 +21,7 @@ type ExtraRole = { id: string; label: string; roleName: string; memberOf: string
 export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
   const [roles, setRoles] = useState<ExtraRole[] | null>(null);
   const t = useTranslations('database.roles');
+  const tAttributes = useTranslations('database.attributes');
   const tErrors = useTranslations('errors');
   const [error, setError] = useState<{ error: unknown } | null>(null);
   const [pgRoles, setPgRoles] = useState<DbRoleInfo[] | null>(null);
@@ -138,7 +139,7 @@ export function DatabaseRolesPanel({ projectId }: { projectId: string }) {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1">
-                        {roleAttributes(r).map((a) => (
+                        {roleAttributes(r, tAttributes).map((a) => (
                           <span key={a} className="rounded bg-muted px-1.5 py-0.5 text-xs">{a}</span>
                         ))}
                       </div>
