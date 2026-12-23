@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createTranslator } from 'next-intl';
+import realtime from '../../messages/en/realtime.json';
 import {
   INSPECTOR_MAX_EVENTS,
   connectionAfterError,
@@ -13,6 +15,7 @@ import {
 } from '../realtime-inspector';
 import type { RealtimeProjectStatus } from '../realtime-types';
 
+const t = createTranslator({ locale: 'en', namespace: 'realtime.limits', messages: { realtime } });
 const NOW = new Date('2026-12-08T10:00:00.000Z');
 
 function ev(n: number): InspectorEvent {
@@ -53,7 +56,7 @@ describe('parseInspectorFrame', () => {
       NOW,
     );
     expect(del?.payload).toEqual({ id: 'a' });
-    expect(del?.target).toBe('posts (collection)');
+    expect(del).toMatchObject({ target: 'posts', collection: true });
     expect(del?.time).toBe(NOW.toISOString());
 
     const upd = parseInspectorFrame(
@@ -145,7 +148,7 @@ describe('inspector list', () => {
 describe('connectionAfterError', () => {
   it('treats 4xx as final and everything else as a reconnect', () => {
     expect(connectionAfterError(403).state).toBe('error');
-    expect(connectionAfterError(400)).toEqual({ state: 'error', message: 'The realtime stream was refused (HTTP 400).' });
+    expect(connectionAfterError(400)).toEqual({ state: 'error', message: 'refused', status: 400 });
     expect(connectionAfterError(502).state).toBe('reconnecting');
     expect(connectionAfterError(undefined).state).toBe('reconnecting');
   });
@@ -170,7 +173,7 @@ describe('describeRealtimeLimits', () => {
   };
 
   it('lists only what the server returned, formatted', () => {
-    const rows = Object.fromEntries(describeRealtimeLimits(status).map((r) => [r.label, r.value]));
+    const rows = Object.fromEntries(describeRealtimeLimits(status, t).map((r) => [r.label, r.value]));
     expect(rows).toEqual({
       'Open streams (this server)': '2',
       'Row-level security filter': 'Every subscriber',
@@ -183,11 +186,11 @@ describe('describeRealtimeLimits', () => {
   });
 
   it('omits broadcast rows when the server has no broadcast, and says Off / Disabled', () => {
-    const noBroadcast = describeRealtimeLimits({ ...status, broadcast: null, replay: { windowSeconds: 0, maxEvents: 500 } });
+    const noBroadcast = describeRealtimeLimits({ ...status, broadcast: null, replay: { windowSeconds: 0, maxEvents: 500 } }, t);
     expect(noBroadcast.some((r) => r.label.startsWith('Broadcast'))).toBe(false);
     expect(noBroadcast.find((r) => r.label === 'Resume after reconnect')?.value).toBe('Off');
 
-    const disabled = describeRealtimeLimits({ ...status, broadcast: { ...status.broadcast!, projectRatePerMin: 0 } });
+    const disabled = describeRealtimeLimits({ ...status, broadcast: { ...status.broadcast!, projectRatePerMin: 0 } }, t);
     expect(disabled.find((r) => r.label === 'Broadcast rate')?.value).toBe('Disabled');
   });
 });

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { channelAccessSavedMessage, channelPatternProblem, newChannelRule, toggleActor } from './realtime-channel-access';
+import { createTranslator } from 'next-intl';
+import realtime from '../messages/en/realtime.json';
+import { channelPatternProblem, newChannelRule, toggleActor } from './realtime-channel-access';
+
+const t = createTranslator({ locale: 'en', namespace: 'realtime.access.problem', messages: { realtime } });
+/** The sentence the card shows. */
+const problem = (pattern: string) => {
+  const found = channelPatternProblem(pattern);
+  return found && t(found.key, found.values);
+};
 
 describe('channel access helpers (#437)', () => {
   it('accepts the patterns the server accepts', () => {
@@ -9,20 +18,20 @@ describe('channel access helpers (#437)', () => {
   });
 
   it('refuses regular expressions, bare names and too many wildcards', () => {
-    expect(channelPatternProblem('')).toMatch(/Enter/);
-    expect(channelPatternProblem('broadcast:(a|b)')).toMatch(/only/);
-    expect(channelPatternProblem('room-*')).toMatch(/Start with/);
-    expect(channelPatternProblem('broadcast:')).toMatch(/Start with/);
-    expect(channelPatternProblem('broadcast:*a*b*c*')).toMatch(/wildcards/);
-    expect(channelPatternProblem('broadcast:a**')).toMatch(/single/);
-    expect(channelPatternProblem(`broadcast:${'x'.repeat(140)}`)).toMatch(/140/);
+    expect(problem('')).toMatch(/Enter/);
+    expect(problem('broadcast:(a|b)')).toMatch(/only/);
+    expect(problem('room-*')).toMatch(/Start with/);
+    expect(problem('broadcast:')).toMatch(/Start with/);
+    expect(problem('broadcast:*a*b*c*')).toMatch(/wildcards/);
+    expect(problem('broadcast:a**')).toMatch(/single/);
+    expect(problem(`broadcast:${'x'.repeat(140)}`)).toMatch(/140/);
   });
 
   it('takes table:public.x as table:x and refuses other schemas', () => {
     expect(channelPatternProblem('table:public.orders')).toBeNull();
     expect(channelPatternProblem('collection:nosql.posts')).toBeNull();
-    expect(channelPatternProblem('table:auth.users')).toMatch(/without a schema/);
-    expect(channelPatternProblem('collection:my-posts')).toMatch(/without a schema/);
+    expect(problem('table:auth.users')).toMatch(/without a schema/);
+    expect(problem('collection:my-posts')).toMatch(/without a schema/);
   });
 
   it('toggles one actor of one action and keeps the order', () => {
@@ -35,8 +44,4 @@ describe('channel access helpers (#437)', () => {
     expect(opened.pattern).toBe('broadcast:private-*');
   });
 
-  it('confirms a save, saying whether the rules are on', () => {
-    expect(channelAccessSavedMessage(true)).toBe('Channel access saved: rules are enforced.');
-    expect(channelAccessSavedMessage(false)).toBe('Channel access saved: rules are off.');
-  });
 });
