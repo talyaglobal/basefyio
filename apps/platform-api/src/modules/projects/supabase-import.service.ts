@@ -115,7 +115,7 @@ import {
   runStatementGroup,
   sanitizeSchemaDump,
 } from './supabase-schema-dump.util';
-import { SOURCE_ROW_BATCH, SOURCE_ROW_KEY, SOURCE_ROW_ORDER, pageWidthSql, planPageReads, rowWidthSql, sourceSelectList, withTransientRetry } from './supabase-copy.util';
+import { SOURCE_ROW_BATCH, SOURCE_ROW_KEY, SOURCE_ROW_ORDER, localNameOf, pageWidthSql, planPageReads, possibleLocalNames, quoteName, rowWidthSql, sourceNameOf, sourceSelectList, withTransientRetry } from './supabase-copy.util';
 import { describeKeycloakError, isTransientUserError } from './supabase-user-error.util';
 import { KeycloakUnavailableError, isKeycloakUnavailable } from '../../common/auth/keycloak-resilience';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
@@ -206,6 +206,37 @@ const SEQUENCE_DEFAULT_RE = /^nextval\('(?:public\.)?"?([A-Za-z_][A-Za-z0-9_]*)"
 /** Index of the CSV read in fetchPageWithFallback; its rows carry json as text. */
 const CSV_STRATEGY = 4;
 
+/** Where a page read over the REST API begins, besides its offset: an order that does not change, and the last key read. */
+interface RestPageStart {
+  order?: string[];
+  after?: { column: string; value: string };
+}
+
+/** A key column whose name can stand as a filter of its own in a REST request. */
+const FILTERABLE_COLUMN_RE = /^(?!(?:select|order|limit|offset|columns|and|or|not|on_conflict)$)[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** A column in a REST request's `select` or `order`; anything but a plain name is quoted. */
+const restName = (name: string): string =>
+  /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ? name : `"${name.replace(/[\\"]/g, '\\$&')}"`;
+
+/** A key value of a row read exactly, as text; undefined when it is not a plain value. */
+const keyText = (value: any): string | undefined => {
+  if (RawJson.isRawJSON(value)) return value.rawJSON;
+  return ['string', 'number', 'boolean'].includes(typeof value) ? String(value) : undefined;
+};
+
+/** Rows this database refused during a copy: how many, and the first reason. */
+class RefusedRows {
+  private count = 0;
+  private reason = '';
+  add(err: any): void {
+    if (this.count++ === 0) this.reason = String(err?.message ?? err);
+  }
+  message(table: string): string | null {
+    return this.count ? `Table "${table}": ${this.count} row(s) were refused and not copied (${this.reason}).` : null;
+  }
+}
+
 /** The text of a REST client's last answer, kept only when it may hold a number the client's own JSON.parse rounds. */
 const lastAnswer = new WeakMap<object, { text?: string }>();
 
@@ -223,6 +254,8 @@ const exactRows = {
 };
 
 interface SupabaseColumn {
+  /** Its name at the source, where an earlier import shortened it here. */
+  source_name?: string;
   column_name: string;
   data_type: string;
   is_nullable: string;
@@ -1458,7 +1491,9 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       await this.connectPoolWithRetry(pool, project.dbName);
 
       const ordered = await this.tablesInDependencyOrder(pool);
-      const tables = selection ? ordered.filter((name) => selection.has(name)) : ordered;
+      // The selection holds the source's names; a table here may have the shortened one.
+      const selected = selection && new Set([...selection].map((name) => localNameOf(name, [...selection], ordered) ?? name));
+      const tables = selected ? ordered.filter((name) => selected.has(name)) : ordered;
       const entries = (progress.tables ??= []);
       const repaired = new Set<string>();
 
@@ -1679,8 +1714,17 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     table: string,
     working?: (copied: number) => Promise<void>,
   ): Promise<{ copied: number; sourceRows: number; destinationRows: number; skippedRows?: number }> {
-    const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
+    const quote = quoteName;
     const ident = `"public".${quote(table)}`;
+    // An earlier import may have shortened the names here.
+    const listTables = `select relname as name from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')`;
+    const [{ rows: srcTables }, { rows: dstTables }] = await Promise.all([
+      sourcePool.query<{ name: string }>(listTables),
+      pool.query<{ name: string }>(listTables),
+    ]);
+    const sourceTable = sourceNameOf(table, srcTables.map((r) => r.name), dstTables.map((r) => r.name));
+    if (sourceTable === undefined) throw new Error('the source has no table of this name');
+    const srcIdent = `"public".${quote(sourceTable)}`;
 
     const { rows: keyCols } = await pool.query<{ name: string; type: string }>(
       `select a.attname as name, format_type(a.atttypid, a.atttypmod) as type
@@ -1692,10 +1736,28 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     );
     const keys = keyCols.map((k) => quote(k.name));
 
-    const countRows = `select count(*) as n from ${ident}`;
+    const [{ rows: cols }, { rows: srcCols }] = await Promise.all([
+      pool.query<{ name: string; generated: boolean }>(
+        `select attname as name, attgenerated <> '' as generated from pg_attribute
+          where attrelid = $1::regclass and attnum > 0 and not attisdropped order by attnum`,
+        [ident],
+      ),
+      sourcePool.query<{ name: string }>(
+        `select attname as name from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped`,
+        [srcIdent],
+      ),
+    ]);
+    const here = cols.map((c) => c.name);
+    const there = srcCols.map((c) => c.name);
+    const sourceOf = new Map(here.map((n) => [n, sourceNameOf(n, there, here)]));
+    const lost = keyCols.filter((k) => sourceOf.get(k.name) === undefined);
+    if (lost.length) throw new Error(`the source has no column ${lost.map((k) => quote(k.name)).join(', ')}, which is part of the key here`);
+    const srcKeys = keyCols.map((k) => quote(sourceOf.get(k.name)!));
+
+    const countRows = (from: string) => `select count(*) as n from ${from}`;
     const [{ rows: srcCount }, { rows: dstCount }] = await Promise.all([
-      sourcePool.query<{ n: string }>(countRows),
-      pool.query<{ n: string }>(countRows),
+      sourcePool.query<{ n: string }>(countRows(srcIdent)),
+      pool.query<{ n: string }>(countRows(ident)),
     ]);
     const source = Number(srcCount[0]?.n ?? 0);
     const destination = Number(dstCount[0]?.n ?? 0);
@@ -1708,27 +1770,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           `Enable "Add missing primary keys" on the sync, or run the repair from the import log`,
       );
     }
-    if (source === destination && (await this.sameKeys(sourcePool, pool, ident, keys))) {
+    if (source === destination && (await this.sameKeys(sourcePool, pool, [srcIdent, srcKeys], [ident, keys]))) {
       await this.advanceSequences(pool, ident);
       return level;
     }
 
     // Generated columns are computed here; a column only one side has cannot be copied.
-    const { rows: cols } = await pool.query<{ name: string }>(
-      `select attname as name from pg_attribute
-        where attrelid = $1::regclass and attnum > 0 and not attisdropped and attgenerated = ''
-        order by attnum`,
-      [ident],
-    );
-    const { rows: srcCols } = await sourcePool.query<{ name: string }>(
-      `select attname as name from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped`,
-      [ident],
-    );
-    const atSource = new Set(srcCols.map((c) => c.name));
-    const names = cols.map((c) => c.name).filter((n) => atSource.has(n));
+    const names = cols.filter((c) => !c.generated && sourceOf.get(c.name) !== undefined).map((c) => c.name);
     const columns = names.map(quote);
+    const srcColumns = names.map((n) => quote(sourceOf.get(n)!));
 
     const keyList = keys.join(', ');
+    const srcKeyList = srcKeys.join(', ');
     const keyAlias = keys.map((_, i) => `_sync_key_${i}`);
     const typed = keyCols.map((k, i) => `_wanted.v${i}::${k.type}`);
     const wanted = `unnest(${keys.map((_, i) => `$${i + 1}::text[]`).join(', ')})`;
@@ -1738,10 +1791,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       `select _wanted.i::int as i from ${wanted} with ordinality as _wanted(${wantedCols}, i)
         where not exists (select 1 from ${ident} _here where ${sameRow})
         order by _wanted.i`;
-    const keySelect = keys.map((k, i) => `${k}::text as ${keyAlias[i]}`).join(', ');
+    const keySelect = srcKeys.map((k, i) => `${k}::text as ${keyAlias[i]}`).join(', ');
     const keyParams = keyCols.map((k, i) => `$${i + 1}::${k.type}`).join(', ');
-    const firstKeys = `select ${keySelect} from ${ident} order by ${keyList} limit ${SYNC_KEY_PAGE}`;
-    const nextKeys = `select ${keySelect} from ${ident} where (${keyList}) > (${keyParams}) order by ${keyList} limit ${SYNC_KEY_PAGE}`;
+    const firstKeys = `select ${keySelect} from ${srcIdent} order by ${srcKeyList} limit ${SYNC_KEY_PAGE}`;
+    const nextKeys = `select ${keySelect} from ${srcIdent} where (${srcKeyList}) > (${keyParams}) order by ${srcKeyList} limit ${SYNC_KEY_PAGE}`;
 
     // One statement binds at most 65,535 values.
     const rowsPerInsert = Math.max(1, Math.floor(65_535 / columns.length));
@@ -1762,12 +1815,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         const batch = missing.slice(from, from + SYNC_ROW_PAGE).map((m) => page[m.i - 1]);
         // Measured before it is read (SEC-65): a row above the cap stays at the source, a large page is read in batches.
         const read = await this.readMeasuredPage(sourcePool, {
-          from: ident,
-          select: columns.map((c) => `${c}::text as ${c}`).join(', '),
-          width: rowWidthSql(columns),
-          where: `where (${keyList}) in (select ${typed.join(', ')} from ${wanted} as _wanted(${wantedCols}))`,
+          from: srcIdent,
+          select: srcColumns.map((c, i) => `${c}::text as ${columns[i]}`).join(', '),
+          width: rowWidthSql(srcColumns),
+          where: `where (${srcKeyList}) in (select ${typed.join(', ')} from ${wanted} as _wanted(${wantedCols}))`,
           params: keyAlias.map((a) => batch.map((r) => r[a])),
-          orderBy: keyList,
+          orderBy: srcKeyList,
           limit: batch.length,
           offset: 0,
         });
@@ -1800,14 +1853,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Whether both sides hold the same primary keys. False when it cannot be told: the keys are then compared one by one. */
-  private async sameKeys(sourcePool: Pool, pool: Pool, ident: string, keys: string[]): Promise<boolean> {
-    const parts = keys.map((k) => `${k}::text`).join(', ');
-    const sql = `select sum(hashtextextended(jsonb_build_array(${parts})::text, 0)::numeric)::text as h from ${ident}`;
+  private async sameKeys(sourcePool: Pool, pool: Pool, source: [string, string[]], here: [string, string[]]): Promise<boolean> {
+    const sql = ([ident, keys]: [string, string[]]) =>
+      `select sum(hashtextextended(jsonb_build_array(${keys.map((k) => `${k}::text`).join(', ')})::text, 0)::numeric)::text as h from ${ident}`;
     try {
-      const [{ rows: a }, { rows: b }] = await Promise.all([sourcePool.query(sql), pool.query(sql)]);
+      const [{ rows: a }, { rows: b }] = await Promise.all([sourcePool.query(sql(source)), pool.query(sql(here))]);
       return a[0]?.h != null && a[0].h === b[0]?.h;
     } catch (err: any) {
-      this.logger.warn(`Sync: keys of ${ident} not fingerprinted (${err?.message ?? err}); comparing them one by one`);
+      this.logger.warn(`Sync: keys of ${here[0]} not fingerprinted (${err?.message ?? err}); comparing them one by one`);
       return false;
     }
   }
@@ -3090,6 +3143,8 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
+    const sourceNames = tables.map((t) => t.table_name);
+
     if (selection) {
       const available = new Set(tables.map((t) => t.table_name));
       const missing = [...selection].filter((name) => !available.has(name));
@@ -3106,11 +3161,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // own per table, this one lives for the whole import.
     const restCounter = sourcePool ? null : this.restClient(baseUrl, headers);
     const entries = (progress.tables ??= []);
+    const restKeys = this.keys.keysFromOpenApi(openApi);
 
     try {
       for (let i = 0; i < tables.length; i++) {
         const table = tables[i];
         const pct = 5 + Math.round((i / tables.length) * 45);
+        // The table's name here: an earlier import may have shortened it.
+        let target = table.table_name;
 
         try {
           if (onProgress) {
@@ -3122,13 +3180,20 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           // path drops the table first.
           // A table that is already here is never recreated: that drops it, with its
           // policies, views, keys and every row written since the last import.
-          const existsLocally = await this.localTableExists(pool, table.table_name);
-          const columns =
-            schemaApplied || existsLocally
-              ? await this.readLocalTableColumns(pool, table.table_name)
+          const existing = await this.localTableName(pool, table.table_name, sourceNames);
+          target = existing ?? table.table_name;
+          let columns =
+            schemaApplied || existing !== null
+              ? await this.readLocalTableColumns(pool, target)
               : this.extractColumnsFromOpenApi(openApi, table.table_name);
+          if (existing !== null) {
+            columns = sourcePool
+              ? await this.sourceColumnsOf(sourcePool, table.table_name, columns)
+              : this.pairColumns(columns, Object.keys(openApi?.definitions?.[table.table_name]?.properties ?? {}));
+          }
+          const restOptions = { target, keys: restKeys.get(table.table_name) };
 
-          if (!schemaApplied && !existsLocally) {
+          if (!schemaApplied && existing === null) {
             const created = await this.createLocalTable(pool, table.table_name, columns);
             if (created.error) {
               progress.warnings.push(
@@ -3151,7 +3216,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           let strategyUsed: string;
           if (sourcePool) {
             rowCount = await this.copyTableDataFromDirectPostgres(
-              sourcePool, pool, table.table_name, columns, (m) => progress.warnings.push(m),
+              sourcePool, pool, table.table_name, columns, (m) => progress.warnings.push(m), target,
             );
             strategyUsed = 'Direct SQL';
             // Fallback to PostgREST if Direct SQL returned 0 rows —
@@ -3169,7 +3234,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
                 );
               }
               const result = await this.copyTableDataFromRest(
-                baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m),
+                baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m), restOptions,
               );
               if (result.rowCount > 0) {
                 rowCount = result.rowCount;
@@ -3178,7 +3243,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             }
           } else {
             const result = await this.copyTableDataFromRest(
-              baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m),
+              baseUrl, headers, pool, table.table_name, columns, (m) => progress.warnings.push(m), restOptions,
             );
             rowCount = result.rowCount;
             strategyUsed = result.strategyLabel;
@@ -3198,7 +3263,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           // what arrived is what the source holds.
           const sourceCount = await this.countSourceRows(sourcePool, restCounter, table.table_name);
           entries.push({
-            table: table.table_name.replace(/[^a-zA-Z0-9_]/g, ''),
+            table: target,
             sourceRows: sourceCount.rows,
             importedRows: rowCount,
             destinationRows: null,
@@ -3236,7 +3301,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             `Table "${table.table_name}": ${err.message}`,
           );
           entries.push({
-            table: table.table_name.replace(/[^a-zA-Z0-9_]/g, ''),
+            table: target,
             sourceRows: null,
             importedRows: 0,
             destinationRows: null,
@@ -3356,11 +3421,11 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           // Build typeMap so insertSingleRow handles arrays/json properly
           const typeMap: Record<string, string> = {};
           for (const col of columns) {
-            typeMap[col.column_name.replace(/[^a-zA-Z0-9_]/g, '')] = col.data_type;
+            typeMap[col.column_name] = col.data_type;
           }
 
           // Never recreated over a table that is already here: that drops it and its rows.
-          if (!(await this.localTableExists(pool, table))) {
+          if ((await this.localTableName(pool, table, [table])) === null) {
             await this.createLocalTable(pool, table, columns);
           }
 
@@ -3596,14 +3661,32 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
    * refuses is dropped rather than losing the table over it, and reported so
    * the repair path can add it later.
    */
-  /** Whether `public.<name>` already exists in the project's own database. */
-  private async localTableExists(pool: Pool, tableName: string): Promise<boolean> {
-    const name = tableName.replace(/[^a-zA-Z0-9_]/g, '');
-    const { rows } = await pool.query(
-      `select 1 from information_schema.tables where table_schema = 'public' and table_name = $1 and table_type = 'BASE TABLE'`,
-      [name],
+  /** The name a source table has here (its own, or the one an earlier import shortened it to), or null when it is not here. */
+  private async localTableName(pool: Pool, tableName: string, sourceNames: readonly string[]): Promise<string | null> {
+    const { rows } = await pool.query<{ table_name: string }>(
+      `select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name = any($1::text[])`,
+      [possibleLocalNames(tableName)],
     );
-    return rows.length > 0;
+    return localNameOf(tableName, sourceNames, rows.map((r) => r.table_name));
+  }
+
+  /** The columns here that the source table has too, each with its name there. */
+  private pairColumns(columns: SupabaseColumn[], sourceNames: readonly string[]): SupabaseColumn[] {
+    if (!sourceNames.length) return columns;
+    const here = columns.map((c) => c.column_name);
+    return columns.flatMap((c) => {
+      const source = sourceNameOf(c.column_name, sourceNames, here);
+      if (source === undefined) return [];
+      return [source === c.column_name ? c : { ...c, source_name: source }];
+    });
+  }
+
+  private async sourceColumnsOf(sourcePool: Pool, tableName: string, columns: SupabaseColumn[]): Promise<SupabaseColumn[]> {
+    const { rows } = await sourcePool.query<{ column_name: string }>(
+      `select column_name from information_schema.columns where table_schema = 'public' and table_name = $1`,
+      [tableName],
+    );
+    return this.pairColumns(columns, rows.map((r) => r.column_name));
   }
 
   /** How many tables `public` holds in the project's own database. */
@@ -3624,14 +3707,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     columns: SupabaseColumn[],
   ): Promise<{ withPrimaryKey: boolean; primaryKeyColumns: string[]; error?: string }> {
-    const sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '');
+    const ident = quoteName(tableName);
     const primaryKeyColumns: string[] = [];
     const sequences: Array<{ name: string; column: string }> = [];
 
     const colDefs = columns.map((col) => {
-      const colName = col.column_name.replace(/[^a-zA-Z0-9_]/g, '');
+      const colName = col.column_name;
       if (col.is_primary_key) primaryKeyColumns.push(colName);
-      let def = `"${colName}" ${col.data_type}`;
+      let def = `${quoteName(colName)} ${col.data_type}`;
       if (col.column_default !== null && col.column_default !== undefined) {
         const safe = String(col.column_default);
         const sequence = safe.match(SEQUENCE_DEFAULT_RE);
@@ -3651,12 +3734,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
 
     const body = colDefs.join(',\n  ');
     const keyClause = primaryKeyColumns.length
-      ? `,\n  PRIMARY KEY (${primaryKeyColumns.map((c) => `"${c}"`).join(', ')})`
+      ? `,\n  PRIMARY KEY (${primaryKeyColumns.map(quoteName).join(', ')})`
       : '';
 
     const client = await pool.connect();
     try {
-      await client.query(`DROP TABLE IF EXISTS "${sanitized}" CASCADE`);
+      await client.query(`DROP TABLE IF EXISTS ${ident} CASCADE`);
       for (const sequence of sequences) {
         await client
           .query(`CREATE SEQUENCE IF NOT EXISTS "public"."${sequence.name}"`)
@@ -3668,27 +3751,27 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       let withPrimaryKey = primaryKeyColumns.length > 0;
       let error: string | undefined;
       try {
-        await client.query(`CREATE TABLE "${sanitized}" (\n  ${body}${keyClause}\n)`);
+        await client.query(`CREATE TABLE ${ident} (\n  ${body}${keyClause}\n)`);
       } catch (err: any) {
         if (!keyClause) throw err;
         this.logger.warn(
-          `Could not create "${sanitized}" with its primary key (${err.message}); creating it without`,
+          `Could not create "${tableName}" with its primary key (${err.message}); creating it without`,
         );
         error = String(err.message ?? err);
         withPrimaryKey = false;
-        await client.query(`CREATE TABLE "${sanitized}" (\n  ${body}\n)`);
+        await client.query(`CREATE TABLE ${ident} (\n  ${body}\n)`);
       }
 
       for (const sequence of sequences) {
         await client
           .query(
-            `ALTER SEQUENCE "public"."${sequence.name}" OWNED BY "${sanitized}"."${sequence.column}"`,
+            `ALTER SEQUENCE "public"."${sequence.name}" OWNED BY ${ident}.${quoteName(sequence.column)}`,
           )
           .catch(() => undefined);
       }
 
       this.logger.log(
-        `Created table "${sanitized}" (${columns.length} columns` +
+        `Created table "${tableName}" (${columns.length} columns` +
           `${withPrimaryKey ? `, primary key ${primaryKeyColumns.join(', ')}` : ''})`,
       );
       return { withPrimaryKey, primaryKeyColumns, error };
@@ -3760,8 +3843,6 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     rest: SupabaseClient | null,
     tableName: string,
   ): Promise<{ rows: number | null; method: SourceCountMethod }> {
-    const sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '');
-
     const withinCeiling = <T>(work: PromiseLike<T>): Promise<T> => {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const limit = new Promise<never>((_, reject) => {
@@ -3775,28 +3856,28 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     if (sourcePool) {
       try {
         const { rows } = await withinCeiling(
-          sourcePool.query<{ n: string }>(`select count(*) as n from "public"."${sanitized}"`),
+          sourcePool.query<{ n: string }>(`select count(*) as n from "public".${quoteName(tableName)}`),
         );
         return { rows: Number(rows[0]?.n ?? 0), method: 'direct' };
       } catch (err: any) {
-        this.logger.warn(`Could not count "${sanitized}" at the source: ${err.message}`);
+        this.logger.warn(`Could not count "${tableName}" at the source: ${err.message}`);
       }
     }
 
     if (rest) {
       try {
         const { count, error } = await withinCeiling(
-          rest.from(sanitized).select('*', { count: 'exact', head: true }),
+          rest.from(tableName).select('*', { count: 'exact', head: true }),
         );
         if (error) throw new Error(error.message);
         if (typeof count === 'number') return { rows: count, method: 'rest' };
       } catch (err: any) {
         this.logger.warn(
-          `Exact count of "${sanitized}" over the API failed (${err.message}); trying the planner's estimate`,
+          `Exact count of "${tableName}" over the API failed (${err.message}); trying the planner's estimate`,
         );
         try {
           const { count, error } = await withinCeiling(
-            rest.from(sanitized).select('*', { count: 'planned', head: true }),
+            rest.from(tableName).select('*', { count: 'planned', head: true }),
           );
           if (!error && typeof count === 'number') return { rows: count, method: 'rest-planned' };
         } catch {
@@ -3827,17 +3908,28 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     return httpStatus === 416 || low.includes('range not satisfiable') || low.includes('416');
   }
 
+  private startAt(query: any, { order = [], after }: RestPageStart): any {
+    let q = after ? query.gt(after.column, after.value) : query;
+    for (const column of order) q = q.order(restName(column), { ascending: true });
+    return q;
+  }
+
+  private startParams({ order = [], after }: RestPageStart): Record<string, string> {
+    return {
+      ...(order.length ? { order: order.map((c) => `${restName(c)}.asc`).join(',') } : {}),
+      ...(after ? { [after.column]: `gt.${after.value}` } : {}),
+    };
+  }
+
   /** Strategy 1: supabase-js select('*').range() */
   private async fetchPageStrategy_SbRange(
     sb: SupabaseClient,
     tableName: string,
     offset: number,
     pageSize: number,
+    start: RestPageStart = {},
   ): Promise<any[] | null | undefined> {
-    const { data, error } = await sb
-      .from(tableName)
-      .select('*')
-      .range(offset, offset + pageSize - 1);
+    const { data, error } = await this.startAt(sb.from(tableName).select('*'), start).range(offset, offset + pageSize - 1);
 
     if (error) {
       const code = (error as any).code || '';
@@ -3857,12 +3949,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     columnNames: string[],
     offset: number,
     pageSize: number,
+    start: RestPageStart = {},
   ): Promise<any[] | null | undefined> {
-    const selectList = columnNames.join(',');
-    const { data, error } = await sb
-      .from(tableName)
-      .select(selectList)
-      .range(offset, offset + pageSize - 1);
+    const selectList = columnNames.map(restName).join(',');
+    const { data, error } = await this.startAt(sb.from(tableName).select(selectList), start).range(offset, offset + pageSize - 1);
 
     if (error) {
       const code = (error as any).code || '';
@@ -3882,13 +3972,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     offset: number,
     pageSize: number,
+    start: RestPageStart = {},
   ): Promise<any[] | null | undefined> {
     const resp = await firstValueFrom(
       this.safeHttp.get(
         `${baseUrl}/rest/v1/${encodeURIComponent(tableName)}`,
         {
           headers: { ...headers, Accept: 'application/json', Prefer: 'count=exact' },
-          params: { select: '*', limit: String(pageSize), offset: String(offset) },
+          params: { select: '*', limit: String(pageSize), offset: String(offset), ...this.startParams(start) },
           timeout: 60000,
           ...exactRows,
           validateStatus: (s: number) => s < 500,
@@ -3924,6 +4015,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     offset: number,
     pageSize: number,
+    start: RestPageStart = {},
   ): Promise<any[] | null | undefined> {
     const resp = await firstValueFrom(
       this.safeHttp.get(
@@ -3935,6 +4027,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             'Range-Unit': 'items',
             Range: `${offset}-${offset + pageSize - 1}`,
           },
+          params: this.startParams(start),
           timeout: 60000,
           ...exactRows,
           validateStatus: (s: number) => s < 500,
@@ -3959,13 +4052,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     offset: number,
     pageSize: number,
+    start: RestPageStart = {},
   ): Promise<any[] | null | undefined> {
     const resp = await firstValueFrom(
       this.safeHttp.get(
         `${baseUrl}/rest/v1/${encodeURIComponent(tableName)}`,
         {
           headers: { ...headers, Accept: 'text/csv' },
-          params: { select: '*', limit: String(pageSize), offset: String(offset) },
+          params: { select: '*', limit: String(pageSize), offset: String(offset), ...this.startParams(start) },
           timeout: 60000,
           responseType: 'text',
           validateStatus: (s: number) => s < 500,
@@ -4006,15 +4100,16 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     pageSize: number,
     preferredStrategy: number,
     retries = 2,
+    start: RestPageStart = {},
   ): Promise<{ rows: any[] | null | undefined; strategy: number; tooLarge?: boolean }> {
     type StrategyFn = () => Promise<any[] | null | undefined>;
 
     const strategies: Array<{ name: string; fn: StrategyFn }> = [
-      { name: 'sb-range',        fn: () => this.fetchPageStrategy_SbRange(sb, tableName, offset, pageSize) },
-      { name: 'sb-explicit-cols', fn: () => this.fetchPageStrategy_SbExplicitCols(sb, tableName, columnNames, offset, pageSize) },
-      { name: 'http-limit-offset', fn: () => this.fetchPageStrategy_HttpLimitOffset(baseUrl, headers, tableName, offset, pageSize) },
-      { name: 'http-range',      fn: () => this.fetchPageStrategy_HttpRange(baseUrl, headers, tableName, offset, pageSize) },
-      { name: 'http-csv',        fn: () => this.fetchPageStrategy_HttpCsv(baseUrl, headers, tableName, offset, pageSize) },
+      { name: 'sb-range',        fn: () => this.fetchPageStrategy_SbRange(sb, tableName, offset, pageSize, start) },
+      { name: 'sb-explicit-cols', fn: () => this.fetchPageStrategy_SbExplicitCols(sb, tableName, columnNames, offset, pageSize, start) },
+      { name: 'http-limit-offset', fn: () => this.fetchPageStrategy_HttpLimitOffset(baseUrl, headers, tableName, offset, pageSize, start) },
+      { name: 'http-range',      fn: () => this.fetchPageStrategy_HttpRange(baseUrl, headers, tableName, offset, pageSize, start) },
+      { name: 'http-csv',        fn: () => this.fetchPageStrategy_HttpCsv(baseUrl, headers, tableName, offset, pageSize, start) },
     ];
 
     if (strategies[CSV_STRATEGY]?.name !== 'http-csv') throw new Error('CSV_STRATEGY does not point at the CSV read');
@@ -4086,18 +4181,15 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     columns: SupabaseColumn[],
     warn?: (message: string) => void,
+    target = tableName,
   ): Promise<number> {
-    const sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '');
-    const columnNames = columns.map((c) =>
-      c.column_name.replace(/[^a-zA-Z0-9_]/g, ''),
-    );
+    const columnNames = columns.map((c) => c.column_name);
     // Timestamps, dates and bytea are read as text: the driver would otherwise
     // hand back a Date (milliseconds only) or a Buffer, and the copy loses them.
     const colList = sourceSelectList(columns);
     const typeMap: Record<string, string> = {};
     for (const col of columns) {
-      const cleanName = col.column_name.replace(/[^a-zA-Z0-9_]/g, '');
-      typeMap[cleanName] = col.data_type;
+      typeMap[col.column_name] = col.data_type;
     }
     const knownCols = new Set(columnNames);
     let totalRows = 0;
@@ -4107,9 +4199,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // Rows are measured on the server before a page is read (SEC-65): one above the cap stays there, and a page
     // whose rows together pass it is read in batches by row, so a read never holds more than the cap.
     const rowCap = sourceMaxRowBytes();
-    const widthSql = pageWidthSql(sanitized, columns);
+    const widthSql = pageWidthSql(tableName, columns);
     let skippedRows = 0;
     let missingRows = 0;
+    const refused = new RefusedRows();
 
     while (true) {
       let rows: any[];
@@ -4138,7 +4231,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
               let out: any[];
               if (plan.whole) {
                 const res = await src.query(
-                  `SELECT ${colList} FROM public."${sanitized}" ORDER BY ${SOURCE_ROW_ORDER} LIMIT $1 OFFSET $2`,
+                  `SELECT ${colList} FROM public.${quoteName(tableName)} ORDER BY ${SOURCE_ROW_ORDER} LIMIT $1 OFFSET $2`,
                   [pageSize, offset],
                 );
                 pageRows = Math.max(pageRows, res.rows.length);
@@ -4147,7 +4240,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
                 out = [];
                 for (const batch of plan.batches) {
                   const res = await src.query(
-                    `SELECT ${colList} FROM public."${sanitized}" WHERE ${SOURCE_ROW_BATCH} ORDER BY ${SOURCE_ROW_ORDER}`,
+                    `SELECT ${colList} FROM public.${quoteName(tableName)} WHERE ${SOURCE_ROW_BATCH} ORDER BY ${SOURCE_ROW_ORDER}`,
                     [batch],
                   );
                   missingHere += Math.max(0, batch.length - res.rows.length);
@@ -4165,16 +4258,16 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
           {
             onRetry: (attempt, delayMs, err: any) =>
               this.logger.warn(
-                `Direct PG SELECT for "${sanitized}" offset=${offset} hit "${err?.message}"; retry ${attempt} in ${delayMs}ms`,
+                `Direct PG SELECT for "${tableName}" offset=${offset} hit "${err?.message}"; retry ${attempt} in ${delayMs}ms`,
               ),
           },
         );
       } catch (err: any) {
         this.logger.warn(
-          `Direct PG SELECT failed for "${sanitized}" offset=${offset}: ${err.message}`,
+          `Direct PG SELECT failed for "${tableName}" offset=${offset}: ${err.message}`,
         );
         throw new Error(
-          `reading "${sanitized}" from the source failed after ${totalRows} row(s) were copied (${err.message}); ` +
+          `reading "${tableName}" from the source failed after ${totalRows} row(s) were copied (${err.message}); ` +
             'the table is incomplete and needs to be copied again',
         );
       }
@@ -4194,7 +4287,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         const rowKeys = Object.keys(sampleRow);
         const matched = rowKeys.filter((k) => knownCols.has(k));
         this.logger.log(
-          `"${sanitized}" direct PG first page: ${rows.length} rows, matched cols=${matched.length}/${columnNames.length}`,
+          `"${tableName}" direct PG first page: ${rows.length} rows, matched cols=${matched.length}/${columnNames.length}`,
         );
         firstPageLogged = true;
       }
@@ -4205,14 +4298,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         for (const row of rows) {
           const rowKeys = Object.keys(row);
           if (!rowKeys.length) continue;
-          await this.insertSingleRow(client, sanitized, rowKeys, row, typeMap, knownCols);
+          await this.insertSingleRow(client, target, rowKeys, row, typeMap, knownCols);
         }
         await client.query('COMMIT');
         totalRows += rows.length;
       } catch (err: any) {
         await client.query('ROLLBACK').catch(() => {});
         this.logger.warn(
-          `Batch insert failed for "${sanitized}" (direct PG path) at offset ${offset}: ${err.message}`,
+          `Batch insert failed for "${tableName}" (direct PG path) at offset ${offset}: ${err.message}`,
         );
         const retryClient = await destPool.connect();
         try {
@@ -4221,10 +4314,10 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             try {
               const rowKeys = Object.keys(row);
               if (!rowKeys.length) continue;
-              await this.insertSingleRow(retryClient, sanitized, rowKeys, row, typeMap, knownCols);
+              await this.insertSingleRow(retryClient, target, rowKeys, row, typeMap, knownCols);
               savedRows++;
-            } catch {
-              // skip bad row
+            } catch (rowErr: any) {
+              refused.add(rowErr);
             }
           }
           totalRows += savedRows;
@@ -4243,19 +4336,24 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (skippedRows > 0) {
-      const message = `Table "${sanitized}": ${skippedRows} row(s) larger than ${formatLimit(rowCap)} were not copied.`;
+      const message = `Table "${tableName}": ${skippedRows} row(s) larger than ${formatLimit(rowCap)} were not copied.`;
       this.logger.warn(message);
       warn?.(message);
     }
     if (missingRows > 0) {
-      const message = `Table "${sanitized}": ${missingRows} row(s) measured on the source were not returned when read, and were not copied.`;
+      const message = `Table "${tableName}": ${missingRows} row(s) measured on the source were not returned when read, and were not copied.`;
       this.logger.warn(message);
       warn?.(message);
     }
+    const refusal = refused.message(tableName);
+    if (refusal) {
+      this.logger.warn(refusal);
+      warn?.(refusal);
+    }
     if (totalRows === 0) {
-      this.logger.warn(`Table "${sanitized}": 0 rows via direct PG — check table exists in public schema`);
+      this.logger.warn(`Table "${tableName}": 0 rows via direct PG — check table exists in public schema`);
     } else {
-      this.logger.log(`Imported ${totalRows} rows into "${sanitized}" (direct PG)`);
+      this.logger.log(`Imported ${totalRows} rows into "${tableName}" (direct PG)`);
     }
     return totalRows;
   }
@@ -4269,25 +4367,36 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     tableName: string,
     columns: SupabaseColumn[],
     warn?: (message: string) => void,
+    options: { target?: string; keys?: string[] } = {},
   ): Promise<{ rowCount: number; strategyLabel: string }> {
     const sb = this.restClient(baseUrl, headers);
 
-    const sanitized = tableName.replace(/[^a-zA-Z0-9_]/g, '');
-    const columnNames = columns.map((c) =>
-      c.column_name.replace(/[^a-zA-Z0-9_]/g, ''),
-    );
+    const target = options.target ?? tableName;
     const typeMap: Record<string, string> = {};
+    // Rows arrive under the source's names; the column here may have a shorter one.
+    const localColumn = new Map<string, string>();
     for (const col of columns) {
-      const cleanName = col.column_name.replace(/[^a-zA-Z0-9_]/g, '');
-      typeMap[cleanName] = col.data_type;
+      typeMap[col.column_name] = col.data_type;
+      localColumn.set(col.source_name ?? col.column_name, col.column_name);
     }
-    const knownCols = new Set(columnNames);
+    const columnNames = [...localColumn.keys()];
+    const knownCols = new Set(columns.map((c) => c.column_name));
+    const renamed = columns.some((c) => c.source_name !== undefined);
+    const toLocal = (row: any) =>
+      renamed ? Object.fromEntries(Object.entries(row).flatMap(([k, v]) => (localColumn.has(k) ? [[localColumn.get(k)!, v]] : []))) : row;
+
+    // Without an order the source may answer each page in another one, repeating rows and leaving others out. With a
+    // key of one column the next page starts after the last key read, which stays quick however far down it is.
+    let order = options.keys ?? [];
+    const cursor = () => (order.length === 1 && FILTERABLE_COLUMN_RE.test(order[0]) ? order[0] : undefined);
+    let after: { column: string; value: string } | undefined;
+    const refused = new RefusedRows();
     let totalRows = 0;
     let offset = 0;
     // Smaller once a page passes the answer cap (wide rows); full size again past the stretch that needed it.
     const FULL_PAGE = 1000;
     let pageSize = FULL_PAGE;
-    let smallUntil = 0;
+    let smallRows = 0;
     let firstPageLogged = false;
     let preferredStrategy = 0;
     let oversizedRows = 0;
@@ -4295,14 +4404,14 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     while (true) {
       const { rows, strategy, tooLarge } = await this.fetchPageWithFallback(
         sb, baseUrl, headers, tableName, columnNames,
-        offset, pageSize, preferredStrategy,
+        offset, pageSize, preferredStrategy, 2, { order, after },
       );
 
       if (strategy >= 0) preferredStrategy = strategy;
       if (tooLarge) {
         if (pageSize > 1) {
           // The rows of the page that first passed the cap are read smaller; after them the full size is tried again.
-          if (offset >= smallUntil) smallUntil = offset + pageSize;
+          if (smallRows <= 0) smallRows = pageSize;
           pageSize = Math.max(1, Math.floor(pageSize / 4));
           this.logger.warn(`"${tableName}" page at offset ${offset} is above the answer cap; reading ${pageSize} row(s) at a time`);
           continue;
@@ -4313,24 +4422,36 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         offset += 1;
         // Past the row that needed it, pages are full size again.
         pageSize = FULL_PAGE;
-        smallUntil = 0;
+        smallRows = 0;
         continue;
       }
       // Every strategy but the CSV one (the last) returns parsed JSON.
       const jsonIsParsed = strategy !== CSV_STRATEGY;
 
       if (rows === null) break;
+      if (rows === undefined && order.length && !after && offset === 0) {
+        // The key may be what the source refuses.
+        order = [];
+        preferredStrategy = 0;
+        continue;
+      }
       if (rows === undefined) {
+        warn?.(`Table "${tableName}": the source stopped answering after ${totalRows} row(s); the rest was not copied.`);
         this.logger.warn(`Skipping remaining pages of "${tableName}" after all strategies failed`);
         break;
       }
       if (!Array.isArray(rows) || rows.length === 0) break;
 
+      const column = cursor();
+      const last = column === undefined ? undefined : keyText(rows[rows.length - 1][column]);
+      // Always the same page: the source does not take the start it is given.
+      if (last !== undefined && last === after?.value) break;
+
       if (!firstPageLogged) {
         const sampleRow = rows[0];
         const rowKeys = Object.keys(sampleRow);
-        const matched = rowKeys.filter((k) => knownCols.has(k));
-        const extra = rowKeys.filter((k) => !knownCols.has(k));
+        const matched = rowKeys.filter((k) => localColumn.has(k));
+        const extra = rowKeys.filter((k) => !localColumn.has(k));
         this.logger.log(
           `"${tableName}" first page: ${rows.length} rows, ` +
           `schema cols=${columnNames.length}, ` +
@@ -4341,65 +4462,64 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         firstPageLogged = true;
       }
 
+      const localRows = rows.map(toLocal);
       const client = await pool.connect();
-      let batchSucceeded = false;
       try {
         await client.query('BEGIN');
-        for (const row of rows) {
+        for (const row of localRows) {
           const rowKeys = Object.keys(row);
           if (!rowKeys.length) continue;
-          await this.insertSingleRow(client, sanitized, rowKeys, row, typeMap, knownCols, jsonIsParsed);
+          await this.insertSingleRow(client, target, rowKeys, row, typeMap, knownCols, jsonIsParsed);
         }
         await client.query('COMMIT');
-        batchSucceeded = true;
         totalRows += rows.length;
       } catch (err: any) {
         await client.query('ROLLBACK').catch(() => {});
         this.logger.warn(
-          `Batch insert failed for "${sanitized}" at offset ${offset}: ${err.message}`,
+          `Batch insert failed for "${tableName}" at offset ${offset}: ${err.message}`,
         );
 
         const retryClient = await pool.connect();
         let savedRows = 0;
         let failCount = 0;
         try {
-          for (const row of rows) {
+          for (const row of localRows) {
             try {
               const rowKeys = Object.keys(row);
               if (!rowKeys.length) continue;
-              await this.insertSingleRow(retryClient, sanitized, rowKeys, row, typeMap, knownCols, jsonIsParsed);
+              await this.insertSingleRow(retryClient, target, rowKeys, row, typeMap, knownCols, jsonIsParsed);
               savedRows++;
             } catch (rowErr: any) {
               failCount++;
+              refused.add(rowErr);
               if (failCount <= 3) {
                 this.logger.warn(
-                  `Row insert failed in "${sanitized}": ${rowErr.message} | row keys: ${Object.keys(row).join(',')}`,
+                  `Row insert failed in "${tableName}": ${rowErr.message} | row keys: ${Object.keys(row).join(',')}`,
                 );
               }
             }
           }
           if (failCount > 3) {
-            this.logger.warn(`"${sanitized}": ${failCount} rows failed in batch at offset ${offset} (showing first 3)`);
+            this.logger.warn(`"${tableName}": ${failCount} rows failed in batch at offset ${offset} (showing first 3)`);
           }
           totalRows += savedRows;
         } finally {
           retryClient.release();
         }
 
-        if (rows.length < pageSize) { client.release(); break; }
-        offset += pageSize;
-        if (pageSize < FULL_PAGE && offset >= smallUntil) pageSize = FULL_PAGE;
-        client.release();
-        continue;
       } finally {
-        if (batchSucceeded) {
-          try { client.release(); } catch {}
-        }
+        client.release();
       }
 
-      if (rows.length < pageSize) break;
-      offset += pageSize;
-      if (pageSize < FULL_PAGE && offset >= smallUntil) pageSize = FULL_PAGE;
+      // Only an empty page ends the table: a source may give fewer rows at a time than asked for.
+      if (last !== undefined) {
+        after = { column: column!, value: last };
+        offset = 0;
+      } else {
+        offset += rows.length;
+      }
+      smallRows -= rows.length;
+      if (smallRows <= 0) pageSize = FULL_PAGE;
     }
 
     const strategyLabel = preferredStrategy >= 0 && preferredStrategy < this.STRATEGY_LABELS.length
@@ -4407,17 +4527,22 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       : 'PostgREST';
 
     if (oversizedRows > 0) {
-      const message = `Table "${sanitized}": ${oversizedRows} row(s) larger than ${formatLimit(sourceMaxResponseBytes())} were not copied.`;
+      const message = `Table "${tableName}": ${oversizedRows} row(s) larger than ${formatLimit(sourceMaxResponseBytes())} were not copied.`;
       this.logger.warn(message);
       warn?.(message);
     }
+    const refusal = refused.message(tableName);
+    if (refusal) {
+      this.logger.warn(refusal);
+      warn?.(refusal);
+    }
     if (totalRows === 0) {
       this.logger.warn(
-        `Table "${sanitized}": 0 rows imported via ${strategyLabel} — ` +
+        `Table "${tableName}": 0 rows imported via ${strategyLabel} — ` +
         `the table is either empty at the source or its rows are not readable over PostgREST`,
       );
     } else {
-      this.logger.log(`Imported ${totalRows} rows into "${sanitized}" via ${strategyLabel}`);
+      this.logger.log(`Imported ${totalRows} rows into "${tableName}" via ${strategyLabel}`);
     }
     return { rowCount: totalRows, strategyLabel };
   }
@@ -4465,19 +4590,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     // destination computes them itself, so they are left out of the insert.
     const generated = await this.destGeneratedColumns(client, tableName);
     const filteredKeys = (knownColumns
-      ? keys.filter((k) => knownColumns.has(k.replace(/[^a-zA-Z0-9_]/g, '')))
+      ? keys.filter((k) => knownColumns.has(k))
       : keys
-    ).filter((k) => !generated.has(k.replace(/[^a-zA-Z0-9_]/g, '')));
+    ).filter((k) => !generated.has(k));
     if (!filteredKeys.length) return;
 
-    const cleanKeys = filteredKeys.map((k) => k.replace(/[^a-zA-Z0-9_]/g, ''));
-    const cols = cleanKeys.map((k) => `"${k}"`).join(', ');
-    const placeholders = cleanKeys.map((_, i) => `$${i + 1}`).join(', ');
-    const values = filteredKeys.map((k, i) => {
+    const cols = filteredKeys.map(quoteName).join(', ');
+    const placeholders = filteredKeys.map((_, i) => `$${i + 1}`).join(', ');
+    const values = filteredKeys.map((k) => {
       const v = row[k];
       if (v === null || v === undefined) return null;
 
-      const pgType = (typeMap[cleanKeys[i]] || '').toLowerCase();
+      const pgType = (typeMap[k] || '').toLowerCase();
 
       if (pgType.endsWith('[]') || pgType.startsWith('_')) {
         // json[] / jsonb[] elements are JSON values, not text (#418).
@@ -4523,7 +4647,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
     await client.query(
       // OVERRIDING SYSTEM VALUE keeps the source's ids in GENERATED ALWAYS AS IDENTITY
       // columns; it is accepted (and a no-op) for tables without one.
-      `INSERT INTO "${tableName}" (${cols}) OVERRIDING SYSTEM VALUE VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
+      `INSERT INTO ${quoteName(tableName)} (${cols}) OVERRIDING SYSTEM VALUE VALUES (${placeholders}) ON CONFLICT DO NOTHING`,
       values,
     );
   }

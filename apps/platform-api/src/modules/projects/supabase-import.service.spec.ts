@@ -938,8 +938,8 @@ describe('SupabaseImportService.importDatabase — a project that is already ser
       query: jest.fn(async (sql: string) => {
         queries.push(sql);
         if (/count\(\*\)::int as n from information_schema\.tables/.test(sql)) return { rows: [{ n: opts.publicTables }] };
-        if (/from information_schema\.tables where table_schema = 'public' and table_name = \$1/.test(sql)) {
-          return { rows: opts.tableExists ? [{ '?column?': 1 }] : [] };
+        if (/from information_schema\.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name = any/.test(sql)) {
+          return { rows: opts.tableExists ? [{ table_name: 'players' }] : [] };
         }
         return { rows: [] };
       }),
