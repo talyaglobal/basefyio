@@ -48,6 +48,8 @@ const DEFAULT_HTTP_TIMEOUT_MS = 10_000;
 /** Bounds of a step's own timeoutMs: the upper one limits how long a step can hold a worker slot. */
 const MIN_HTTP_TIMEOUT_MS = 1_000;
 const MAX_HTTP_TIMEOUT_MS = 30_000;
+/** A run holds one worker slot until its last action is done. */
+const MAX_FLOW_ACTIONS = 100;
 /** Runs per page of the run history. */
 const DEFAULT_RUNS_PAGE = 50;
 const MAX_RUNS_PAGE = 100;
@@ -315,12 +317,13 @@ export class FlowsService {
   }
 
   private async validate(dto: FlowDefinitionInput): Promise<void> {
-    if (!dto?.name?.trim()) throw new BadRequestException('name is required');
+    if (typeof dto?.name !== 'string' || !dto.name.trim()) throw new BadRequestException('name is required');
+    if (dto.enabled !== undefined && typeof dto.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
     if (!dto.trigger || !TRIGGER_TYPES.includes(dto.trigger.type)) {
       throw new BadRequestException(`trigger.type must be one of ${TRIGGER_TYPES.join(', ')}`);
     }
     if (dto.trigger.type === 'schedule') {
-      if (!dto.trigger.cron?.trim()) {
+      if (typeof dto.trigger.cron !== 'string' || !dto.trigger.cron.trim()) {
         throw new BadRequestException('trigger.cron is required for schedule triggers');
       }
       const cron = dto.trigger.cron.trim();
@@ -332,6 +335,9 @@ export class FlowsService {
     }
     if (!Array.isArray(dto.actions) || dto.actions.length === 0) {
       throw new BadRequestException('at least one action is required');
+    }
+    if (dto.actions.length > MAX_FLOW_ACTIONS) {
+      throw new BadRequestException(`A flow may have at most ${MAX_FLOW_ACTIONS} actions`);
     }
     for (const a of dto.actions) {
       if (!a || !ACTION_TYPES.includes(a.type)) {
@@ -432,7 +438,8 @@ export class FlowsService {
       ...normalized,
       actions: restoreMaskedHeaders(normalized.actions, (existing.actions as unknown as FlowAction[]) ?? []),
     };
-    const enabled = dto.enabled ?? true;
+    // A change that does not mention it leaves a switched-off flow off.
+    const enabled = dto.enabled ?? existing.enabled;
     const nextRunAt = enabled ? this.computeNextRunAt(dto.trigger) : null;
     // Preserve the existing webhook secret if the trigger stays webhook; generate
     // a new one if it was not webhook before but is now; clear it if no longer webhook.
@@ -825,9 +832,10 @@ export class FlowsService {
     if (action.type === 'http.request') {
       if (!action.url) return { type: 'http.request', ok: false, detail: 'missing url' };
       // Template values are URL-encoded in the URL, so they cannot change its host or add segments.
-      const url = ctx ? renderTemplate(action.url, ctx, { encode: true }) : action.url;
+      let url: string;
       let pinned: SafeAddress;
       try {
+        url = ctx ? renderTemplate(action.url, ctx, { encode: true }) : action.url;
         pinned = await resolveSafeUrl(url);
       } catch (e: any) {
         return { type: 'http.request', ok: false, detail: String(e?.message ?? e).slice(0, 200) };
