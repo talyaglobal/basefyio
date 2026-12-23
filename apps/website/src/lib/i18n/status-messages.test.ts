@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createTranslator } from "next-intl";
-import { byState, dayTitle, durationLabel, impactText, incidentStatus, updateStatus } from "../../app/status/words.ts";
+import { byState, dayTitle, durationLabel, impactText, incidentStatus, knownState, updateStatus } from "../../app/status/words.ts";
 
 /** The status page picks its words by the codes the API sends; read them through the English catalog. */
 const messages = JSON.parse(readFileSync(new URL("../../../messages/en/status.json", import.meta.url), "utf8"));
@@ -20,6 +20,20 @@ test("incident codes read as words, and a code the page does not know never read
 test("every state has a badge word and a headline", () => {
   assert.deepEqual(byState((s) => messages.state[s]), { operational: "Operational", degraded: "Degraded", down: "Down", unknown: "No data" });
   for (const overall of Object.values(byState((s) => messages.overall[s]))) assert.ok(overall.title && overall.text);
+});
+
+test("an overall state the page does not know reads as the neutral headline", () => {
+  const headlines = byState((s) => messages.overall[s].title);
+  for (const code of ["maintenance", "OPERATIONAL", "", "toString", "__proto__"]) assert.equal(headlines[knownState(code)], "No measurements yet", code);
+  assert.equal(headlines[knownState(undefined as unknown as string)], "No measurements yet");
+  assert.equal(headlines[knownState("down")], "Service disruption");
+});
+
+test("a component state the page does not know gets the neutral badge word", () => {
+  const words = byState((s) => messages.state[s]);
+  assert.equal(words[knownState("rebooting")], "No data");
+  assert.equal(words[knownState("constructor")], "No data");
+  for (const s of ["operational", "degraded", "down", "unknown"] as const) assert.equal(knownState(s), s);
 });
 
 test("a day's tooltip prints the figures as the API sends them", () => {

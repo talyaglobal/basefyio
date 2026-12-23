@@ -54,6 +54,16 @@ export function durationLabel(startIso: string, endIso: string | null, t: T): st
     : t("duration.hours", { hours: String(h) });
 }
 
+const STATES: readonly ComponentState[] = ["operational", "degraded", "down", "unknown"];
+
+/**
+ * The state behind the code the API sent. A newer API may send a code this page does not know:
+ * it reads as "unknown", the neutral presentation, never as an outage and never as a crash.
+ */
+export function knownState(code: string): ComponentState {
+  return STATES.find((s) => s === code) ?? "unknown";
+}
+
 /** One entry per state a component can be in, for the badges and the headline. */
 export function byState<V>(of: (state: ComponentState) => V): Record<ComponentState, V> {
   return { operational: of("operational"), degraded: of("degraded"), down: of("down"), unknown: of("unknown") };

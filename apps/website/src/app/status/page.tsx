@@ -28,7 +28,7 @@ import type {
   TrackedComponent,
 } from "@/lib/status-types";
 import { SubscribeUpdates, type SubscribeText } from "./subscribe-form";
-import { byState, dayTitle, durationLabel, impactText, incidentStatus, updateStatus } from "./words";
+import { byState, dayTitle, durationLabel, impactText, incidentStatus, knownState, updateStatus } from "./words";
 
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "support@talyasmart.com";
 
@@ -130,9 +130,9 @@ function monthLabel(key: string): string {
 /** Attributes for an element that holds text people wrote in the API, which is delivered in English. */
 type ApiText = { lang?: "en"; dir?: "ltr" };
 
-function StateBadge({ state }: { state: ComponentState }) {
+function StateBadge({ state: code }: { state: ComponentState }) {
   const t = useTranslations("status");
-  // A state this page does not know has no word, and its badge stays empty.
+  const state = knownState(code);
   const label = byState((s) => t(`state.${s}`))[state];
   return <Badge tone={STATE_TONE[state]}>{label}</Badge>;
 }
@@ -349,7 +349,7 @@ export default async function StatusPage(props: { searchParams: Promise<Search> 
   ]);
   const data = pub.data;
   const history = hist.data;
-  const overall: ComponentState = data ? (data.live ? data.overall : "unknown") : "unknown";
+  const overall: ComponentState = data?.live ? knownState(data.overall) : "unknown";
   const [t, { locale }] = await Promise.all([getTranslations("status"), getSiteLocale()]);
   const copy = byState((s) => ({ title: t(`overall.${s}.title`), text: t(`overall.${s}.text`) }))[overall];
   const apiText: ApiText = locale === "en" ? {} : { lang: "en", dir: "ltr" };
