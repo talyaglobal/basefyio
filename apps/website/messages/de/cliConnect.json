@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "CLI verbinden",
+    "description": "Erlauben Sie der basefyio-CLI, vom Terminal aus auf Ihr Konto zuzugreifen (Ablauf im Browser)."
+  },
+  "invalid": {
+    "title": "Ungültige Anfrage",
+    "body": "In diesem Link fehlen erforderliche Parameter. Bitte führen Sie <command></command> erneut aus."
+  },
+  "consent": {
+    "title": "CLI mit Ihrem Konto verbinden",
+    "intro": "Die basefyio-CLI fordert Zugriff auf Ihr Konto an. Erlauben Sie ihr, Ihre Projekte vom Terminal aus zu verwalten.",
+    "listTitle": "Die CLI kann dann",
+    "projects": "Ihre Projekte lesen und verwalten",
+    "migrations": "Datenbankmigrationen ausführen",
+    "secrets": "Auf Secrets und Umgebungsvariablen zugreifen",
+    "allow": "Zugriff erlauben",
+    "cancel": "Abbrechen"
+  }
+}

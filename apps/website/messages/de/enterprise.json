@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise: höhere Limits und Prioritätssupport zu einem sofort wählbaren Einstiegspreis. Mehr nötig? Analyse anfragen, wir machen ein Angebot.",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "Start",
+    "lead": "Für Organisationen, die höhere Limits als im Pro-Tarif brauchen. Ab {price} pro Monat."
+  },
+  "includes": {
+    "title": "Was Enterprise enthält",
+    "limit": "{name}: {value}",
+    "everythingPro": "Alles aus dem Pro-Tarif, einschließlich KI-Assistent und Embeddings über den Schlüssel der Plattform",
+    "support": "Prioritätssupport",
+    "note": "Das sind die Einstiegslimits für die gesamte Organisation. Jedes Projekt läuft auf dem gemeinsam genutzten Datenbankserver der Plattform, wie in den anderen Tarifen."
+  },
+  "price": {
+    "title": "Wie der Preis festgelegt wird",
+    "starts": "Enterprise beginnt bei {price} pro Monat.",
+    "startsLaunch": "Enterprise beginnt bei {price} pro Monat. Das ist ein besonderer Einführungspreis; nach Ende der Einführung gilt der reguläre Einstiegspreis von {regular} pro Monat.",
+    "higher": "Wenn Ihre Nutzung über die Einstiegslimits hinausgeht, kann der Tarif höher bepreist werden. Sie sagen uns, was Sie betreiben und was Sie erwarten; wir prüfen es und machen ein Angebot über die Differenz. Nichts wird automatisch zusätzlich berechnet.",
+    "currency": "Preise in US-Dollar, zuzüglich anfallender Steuern. Zum Vergleich mit den anderen Tarifen siehe <link>Preise</link>."
+  },
+  "assessment": {
+    "title": "Bedarfsanalyse anfragen"
+  },
+  "modal": {
+    "button": "Bedarfsanalyse anfragen",
+    "title": "Enterprise-Bedarfsanalyse anfragen",
+    "intro": "Enterprise enthält alles aus Pro, höhere Limits und Prioritätssupport. Sagen Sie uns, was Sie betreiben, und wir machen ein Angebot für das, was Sie über die Einstiegslimits hinaus brauchen.",
+    "close": "Schließen",
+    "loading": "Formular wird geladen…"
+  },
+  "form": {
+    "intro": "Als Pflichtfeld markierte Felder sind erforderlich; die übrigen helfen uns, das Angebot zu kalkulieren.",
+    "humanCheck": "Sicherheitsabfrage",
+    "about": "Über Sie",
+    "name": "Name",
+    "email": "Geschäftliche E-Mail",
+    "company": "Firma oder Organisation",
+    "system": "Ihr System",
+    "building": "Was bauen Sie?",
+    "buildingHint": "Das Produkt, wer es nutzt und was Sie vom Backend brauchen.",
+    "stack": "Aktueller Stack",
+    "stackHint": "Datenbank, Hosting und Frameworks, die Sie heute nutzen.",
+    "scale": "Erwarteter Umfang",
+    "projects": "Projekte",
+    "databaseSize": "Datenbankgröße",
+    "apiRequests": "API-Anfragen pro Monat",
+    "monthlyActiveUsers": "Monatlich aktive Nutzer",
+    "startWhen": "Wann möchten Sie starten?",
+    "compliance": "Anforderungen an Compliance oder Region",
+    "complianceHint": "Zum Beispiel Datenresidenz oder eine Zertifizierung, die Ihre Kunden verlangen.",
+    "chooseOne": "Bitte wählen",
+    "choices": {
+      "projects": {
+        "1-5": "1 bis 5",
+        "6-20": "6 bis 20",
+        "21-100": "21 bis 100",
+        "100+": "Mehr als 100",
+        "unsure": "Noch unklar"
+      },
+      "databaseSize": {
+        "under-10gb": "Unter 10 GB",
+        "10-100gb": "10 bis 100 GB",
+        "100gb-1tb": "100 GB bis 1 TB",
+        "over-1tb": "Mehr als 1 TB",
+        "unsure": "Noch unklar"
+      },
+      "apiRequests": {
+        "under-1m": "Unter 1 Million",
+        "1m-10m": "1 bis 10 Millionen",
+        "10m-100m": "10 bis 100 Millionen",
+        "over-100m": "Mehr als 100 Millionen",
+        "unsure": "Noch unklar"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "Unter 10.000",
+        "10k-100k": "10.000 bis 100.000",
+        "100k-1m": "100.000 bis 1 Million",
+        "over-1m": "Mehr als 1 Million",
+        "unsure": "Noch unklar"
+      },
+      "startWhen": {
+        "now": "So bald wie möglich",
+        "1-3-months": "In 1 bis 3 Monaten",
+        "3-6-months": "In 3 bis 6 Monaten",
+        "later": "Später",
+        "exploring": "Erst mal nur umsehen"
+      }
+    },
+    "errors": {
+      "name": "Geben Sie Ihren Namen ein.",
+      "tooLong": "Verwenden Sie höchstens {max, plural, one {# Zeichen} other {# Zeichen}}.",
+      "email": "Geben Sie Ihre geschäftliche E-Mail-Adresse ein.",
+      "emailFormat": "Geben Sie eine E-Mail-Adresse wie name@company.com ein.",
+      "company": "Geben Sie Ihre Firma oder Organisation ein.",
+      "tooShort": "Erzählen Sie etwas mehr: mindestens {min, plural, one {# Zeichen} other {# Zeichen}}."
+    },
+    "banner": {
+      "captchaNeededTitle": "Bitte Sicherheitsabfrage abschließen",
+      "captchaNeeded": "Setzen Sie den Haken in der Sicherheitsabfrage über der Schaltfläche und senden Sie erneut.",
+      "unreachableTitle": "Der Server war nicht erreichbar",
+      "unreachable": "Prüfen Sie Ihre Verbindung und senden Sie erneut. Ihre Antworten bleiben auf dieser Seite erhalten.",
+      "rateTitle": "Zu viele Anfragen",
+      "rate": "Bitte versuchen Sie es später erneut.",
+      "captchaFailedTitle": "Sicherheitsabfrage nicht bestanden",
+      "captchaFailed": "Wiederholen Sie die Abfrage und senden Sie.",
+      "failedTitle": "Ihre Anfrage wurde nicht gesendet",
+      "failed": "Bei uns ist etwas schiefgelaufen. Ihre Antworten bleiben auf dieser Seite erhalten; versuchen Sie es in ein paar Minuten erneut oder schreiben Sie an {email}."
+    },
+    "captchaBroken": "Die Sicherheitsabfrage konnte nicht geladen werden. Laden Sie die Seite neu oder schreiben Sie an {email}.",
+    "privacy": "Wir verwenden Ihre Antworten nur, um Ihre Anfrage zu prüfen und Ihnen zu antworten.",
+    "sending": "Wird gesendet…",
+    "submit": "Bedarfsanalyse anfragen",
+    "done": {
+      "title": "Danke, wir haben Ihre Anfrage erhalten",
+      "body": "Ihre Referenz ist <strong>{reference}</strong>. Jemand aus unserem Team liest sie und antwortet per E-Mail, mit Fragen zu Ihrem System oder mit einem Angebot. Wir haben außerdem eine kurze Bestätigung an die angegebene Adresse gesendet.",
+      "close": "Schließen"
+    }
+  }
+}
