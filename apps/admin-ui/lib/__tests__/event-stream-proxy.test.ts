@@ -3,9 +3,10 @@ import { NextRequest } from 'next/server';
 import { GET as dataImport } from '@/app/api/proxy/projects/[projectId]/data-imports/jobs/[jobId]/events/route';
 import { GET as exportJob } from '@/app/api/proxy/projects/[projectId]/export/jobs/[jobId]/events/route';
 import { GET as platformImport } from '@/app/api/proxy/projects/import-supabase/jobs/[jobId]/events/route';
+import { GET as realtime } from '@/app/api/proxy/realtime/stream/route';
 
 const params = Promise.resolve({ projectId: 'p', jobId: 'j' });
-const routes = { dataImport, exportJob, platformImport };
+const routes = { dataImport, exportJob, platformImport, realtime };
 
 describe.each(Object.entries(routes))('event stream of %s', (_name, GET) => {
   afterEach(() => vi.unstubAllGlobals());
@@ -25,7 +26,7 @@ describe.each(Object.entries(routes))('event stream of %s', (_name, GET) => {
   });
 
   it('does not accept a token from the address', async () => {
-    const { sent, url } = await open('http://app.test/x?token=abc');
+    const { sent, url } = await open('http://app.test/x?token=abc&access_token=abc');
     expect(sent.get('authorization')).toBeNull();
     expect(url).not.toContain('abc');
   });
