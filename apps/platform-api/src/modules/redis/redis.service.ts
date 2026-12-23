@@ -44,6 +44,15 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
   constructor(private readonly config: ConfigService) {}
 
   onModuleInit() {
+    this.connect();
+  }
+
+  /**
+   * Also called by the getters: a queue worker can report ready, and ask for a lock, before Nest has run
+   * this module's init hook.
+   */
+  private connect(): void {
+    if (this.client) return;
     const url = this.config.get<string>('redis.url') || 'redis://localhost:6379';
     this.client = new Redis(url);
     const queueUrl = this.config.get<string>('redis.queueUrl') || url;
@@ -68,6 +77,7 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
 
   /** The connection for state that must not be evicted. */
   getDurableClient(): Redis {
+    this.connect();
     return this.durableClient;
   }
 
@@ -186,6 +196,7 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
   }
 
   getClient(): Redis {
+    this.connect();
     return this.client;
   }
 

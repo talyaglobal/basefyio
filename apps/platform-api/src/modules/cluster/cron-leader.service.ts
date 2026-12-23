@@ -9,6 +9,7 @@ import { randomBytes } from 'crypto';
 import { hostname } from 'os';
 import { MetricsService } from '../health/metrics.service';
 import { RedisService } from '../redis/redis.service';
+import { runningTag } from '../../common/utils/running-release';
 
 /**
  * `leader` runs the scheduled jobs, `follower` holds them paused, `standalone`
@@ -122,7 +123,7 @@ export class CronLeaderService implements OnApplicationBootstrap, OnModuleDestro
     this.metrics.setGauge(
       'basefyio_build_info',
       'The image this process runs, by instance.',
-      `instance_id="${this.instanceId}",image_tag="${process.env.IMAGE_TAG || 'unknown'}"`,
+      `instance_id="${this.instanceId}",image_tag="${runningTag() ?? 'unknown'}"`,
       1,
     );
 

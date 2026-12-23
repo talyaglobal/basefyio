@@ -5,6 +5,7 @@ import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
 import { baseLayout } from '../email/templates/base.template';
 import { CronLeaderService } from '../cluster/cron-leader.service';
+import { runningTag } from '../../common/utils/running-release';
 import { BootTaskService } from '../cluster/boot-task.service';
 import { MetricsService } from '../health/metrics.service';
 import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
@@ -41,17 +42,18 @@ export class PlatformProberService implements OnApplicationBootstrap {
     @Optional() private readonly bootTasks?: BootTaskService,
   ) {}
 
-  /** A deploy marker for this image, once per tag across replicas; and the canary, once, when an owner is named. */
+  /** A deploy marker when a release starts, not when a replica of the running one does; and the canary, once, when an owner is named. */
   onApplicationBootstrap(): void {
-    const tag = (process.env.IMAGE_TAG || '').trim();
+    const tag = runningTag();
     if (tag) {
       void (async () => {
         try {
-          if (!((await this.bootTasks?.claim(`deploy-marker:${tag}`, 24 * 60 * 60_000)) ?? true)) return;
-          const recent = await this.prisma.platformDeployMarker.findFirst({
-            where: { imageTag: tag, startedAt: { gte: new Date(Date.now() - 24 * 60 * 60_000) } },
+          if (!((await this.bootTasks?.claim(`deploy-marker:${tag}`)) ?? true)) return;
+          const last = await this.prisma.platformDeployMarker.findFirst({
+            orderBy: { startedAt: 'desc' },
+            select: { imageTag: true },
           });
-          if (!recent) await this.status.recordDeploy(tag, 'API started');
+          if (last?.imageTag !== tag) await this.status.recordDeploy(tag, 'API started');
         } catch (err: any) {
           this.logger.warn(`Deploy marker skipped: ${err?.message ?? err}`);
         }
