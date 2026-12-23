@@ -1,0 +1,41 @@
+{
+  "title": "Add missing primary keys",
+  "description": "Tables imported into <project>{name}</project> without a primary key get the source's key, where the rows here are unique on it. Preview first; nothing changes until you apply. Each repaired table is locked briefly while its index builds.",
+  "url": "Supabase Project URL",
+  "serviceKey": "Service Role Key",
+  "serviceKeyHint": "The key names the primary key of every published table. Add the database password to read keys straight from the source catalogue instead.",
+  "password": "Database password (optional)",
+  "allKeyed": "Every table already has a primary key.",
+  "nothing": "Nothing to add",
+  "noneKeyable": "No table can be keyed as it is; see the list for why.",
+  "added": "{count, plural, one {Primary key added to {count} table(s)} other {Primary key added to {count} table(s)}}",
+  "waiting": "{count, plural, one {{count} table(s) still waiting} other {{count} table(s) still waiting}}",
+  "waitingHint": "The run stopped at its time limit. Apply again to continue.",
+  "notKeyed": "{count, plural, one {{count} table(s) could not be keyed} other {{count} table(s) could not be keyed}}",
+  "failed": "The repair could not run",
+  "summary": {
+    "applied": "Applied: {added} added, {skipped} skipped, {failed} failed",
+    "appliedPending": "Applied: {added} added, {skipped} skipped, {failed} failed, {pending} pending",
+    "preview": "Preview: {toAdd} to add, {skipped} skipped of {examined} examined"
+  },
+  "results": "Primary key repair results",
+  "result": {
+    "present": "already has a primary key",
+    "wouldAdd": "will add a key on ({columns})",
+    "added": "key added on ({columns})",
+    "noSourceKey": "the source has no primary key for this table",
+    "columnMissing": "a key column is missing here",
+    "notUnique": "rows are not unique on ({columns})",
+    "notUniqueGroups": "rows are not unique on ({columns}): {groups, plural, one {{groups} duplicate value group(s)} other {{groups} duplicate value group(s)}}",
+    "notUniqueNulls": "rows are not unique on ({columns}): {rows, plural, one {{rows} row(s) with a null key column} other {{rows} row(s) with a null key column}}",
+    "notUniqueBoth": "rows are not unique on ({columns}): {groups, plural, one {{groups} duplicate value group(s)} other {{groups} duplicate value group(s)}}, {rows, plural, one {{rows} row(s) with a null key column} other {{rows} row(s) with a null key column}}",
+    "failed": "the statement was refused",
+    "pending": "ran out of time; run again to continue"
+  },
+  "close": "Close",
+  "preview": "Preview",
+  "checking": "Checking…",
+  "apply": "Apply",
+  "applyCount": "Apply ({count})",
+  "applying": "Adding…"
+}

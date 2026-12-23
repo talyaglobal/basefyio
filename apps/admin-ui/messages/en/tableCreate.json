@@ -1,0 +1,76 @@
+{
+  "cancel": "Cancel",
+  "creating": "Creating...",
+  "title": "Create New",
+  "dataType": "Data type",
+  "kind": {
+    "sql": { "name": "SQL Table", "short": "Structured columns & types", "description": "A SQL table with typed columns, constraints, and defaults." },
+    "nosql": { "name": "NoSQL Collection", "short": "Schema-flexible JSON documents", "description": "A NoSQL collection of schema-flexible JSON documents." },
+    "entity": { "name": "Entity", "short": "Data Engine documents", "description": "A Data Engine entity with schema-validated documents." }
+  },
+  "table": {
+    "name": "Table Name",
+    "nameRequired": "Table name is required",
+    "issue": {
+      "characters": "Use letters, digits and underscores only, and do not start with a digit.",
+      "tooLong": "Postgres names are limited to {max} characters.",
+      "taken": "A table named \"{name}\" already exists.",
+      "reserved": "\"{name}\" is a reserved SQL word; you will have to quote it in raw SQL."
+    },
+    "unnamedColumn": "A column has settings but no name. Name it or remove it.",
+    "noColumns": "At least one column is required",
+    "columnTwice": "Column \"{name}\" appears twice",
+    "rlsFailed": "The table was created, but row-level security could not be enabled: {reason}",
+    "rls": "Enable row level security (RLS)",
+    "rlsLocked": "This project turns RLS on for every new table (Settings → Data access).",
+    "rlsHint": "With RLS on and no policies, requests with the public key or a user token see no rows. Add policies afterwards under Security policies.",
+    "columns": "Columns",
+    "addColumn": "Add Column",
+    "heading": {
+      "name": "Name",
+      "type": "Type",
+      "primaryKey": "PK",
+      "nullable": "Null",
+      "unique": "Uniq",
+      "default": "Default"
+    },
+    "primaryKeyTitle": "Primary Key",
+    "primaryKey": "Primary key",
+    "nullableTitle": "Nullable: ? means the column may be empty, ! means a value is required",
+    "nullable": "Nullable",
+    "alreadyUnique": "A primary key is already unique",
+    "unique": "Unique",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "default",
+    "removeColumn": "Remove column",
+    "submit": "Create Table"
+  },
+  "collection": {
+    "name": "Collection Name",
+    "nameRequired": "Collection name is required",
+    "nameInvalid": "Use letters, digits and _ only, starting with a letter or _ (no spaces or dashes).",
+    "nameTooLong": "Collection names are limited to {max} characters.",
+    "created": "Collection \"{name}\" created",
+    "placeholder": "e.g. posts, products, events",
+    "nameRule": "Letters, digits and _ only, starting with a letter or _; up to {max} characters.",
+    "hint": "No columns to define — documents can have any JSON structure. You can insert documents right after creating the collection.",
+    "submit": "Create Collection"
+  },
+  "entityIntro": "Entities are managed by the Data Engine: documents are validated against a versioned schema and served through the records API. Continue to define the entity.",
+  "continue": "Continue",
+  "entity": {
+    "title": "Create Entity",
+    "description": "Define a new entity type for your application data.",
+    "nameRequired": "Entity name is required",
+    "displayNameRequired": "Display name is required",
+    "created": "Entity \"{name}\" created",
+    "name": "Logical name",
+    "namePlaceholder": "e.g. patients, orders, tasks",
+    "displayName": "Display name",
+    "displayNamePlaceholder": "e.g. Patients, Orders, Tasks",
+    "displayNameHint": "Required: the name shown in the dashboard.",
+    "about": "Description (optional)",
+    "aboutPlaceholder": "What this entity stores",
+    "submit": "Create"
+  }
+}

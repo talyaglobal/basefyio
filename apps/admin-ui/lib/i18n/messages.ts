@@ -7,6 +7,7 @@ import apiExplorer from '../../messages/en/apiExplorer.json';
 import apiTokens from '../../messages/en/apiTokens.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
+import backupExport from '../../messages/en/backupExport.json';
 import backups from '../../messages/en/backups.json';
 import billing from '../../messages/en/billing.json';
 import branches from '../../messages/en/branches.json';
@@ -55,6 +56,10 @@ import rlsPolicies from '../../messages/en/rlsPolicies.json';
 import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
 import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
+import tableCreate from '../../messages/en/tableCreate.json';
+import tableDedupe from '../../messages/en/tableDedupe.json';
+import tableEditor from '../../messages/en/tableEditor.json';
+import tableKeys from '../../messages/en/tableKeys.json';
 import team from '../../messages/en/team.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
@@ -72,6 +77,7 @@ const ENGLISH = {
   apiTokens,
   assistant,
   auth,
+  backupExport,
   backups,
   billing,
   branches,
@@ -120,6 +126,10 @@ const ENGLISH = {
   shell,
   storage,
   sqlWorkbench,
+  tableCreate,
+  tableDedupe,
+  tableEditor,
+  tableKeys,
   team,
   trash,
   usage,

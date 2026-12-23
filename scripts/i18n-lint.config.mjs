@@ -172,8 +172,13 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/mcp-connect.tsx', 'apps/admin-ui/components/mcp-setup.tsx',
   'apps/admin-ui/components/project-advisors-panel.tsx', 'apps/admin-ui/components/project-slow-queries-panel.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/advisors/**',
   'apps/admin-ui/components/project-branches-panel.tsx', 'apps/admin-ui/components/branch-schema-diff-dialog.tsx', 'apps/admin-ui/lib/branch-progress.ts', 'apps/admin-ui/app/dashboard/projects/[id]/branches/**',
+  // Backup and export.
+  'apps/admin-ui/app/dashboard/projects/[id]/export/page.tsx',
   'apps/admin-ui/components/project-pitr-panel.tsx', 'apps/admin-ui/components/project-backup-health-panel.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/export/layout.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/backup/**',
   'apps/admin-ui/components/project-costs-panel.tsx',
+  // The table editor, its dialogs and the field types.
+  'apps/admin-ui/app/dashboard/projects/[id]/tables/**', 'apps/admin-ui/components/table-editor.tsx', 'apps/admin-ui/components/create-table-dialog.tsx', 'apps/admin-ui/components/create-entity-dialog.tsx', 'apps/admin-ui/components/field-type-selector.tsx', 'apps/admin-ui/lib/pg-field-types.ts', 'apps/admin-ui/lib/db-error.ts',
+  'apps/admin-ui/components/duplicate-cleaner-dialog.tsx', 'apps/admin-ui/components/repair-primary-keys-dialog.tsx',
   'apps/admin-ui/components/database-advisor.tsx', 'apps/admin-ui/components/project-advisor-section.tsx',
   'apps/admin-ui/app/dashboard/projects/[id]/api-explorer/**', 'apps/admin-ui/app/dashboard/projects/[id]/logs/**',
   'apps/admin-ui/components/sql-editor.tsx', 'apps/admin-ui/components/query-editor.tsx', 'apps/admin-ui/lib/sql-file.ts', 'apps/admin-ui/lib/sql-separate-run.ts', 'apps/admin-ui/app/dashboard/projects/[id]/sql/**',

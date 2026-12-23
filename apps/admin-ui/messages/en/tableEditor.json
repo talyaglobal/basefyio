@@ -1,0 +1,289 @@
+{
+  "cancel": "Cancel",
+  "adding": "Adding...",
+  "columnNameRule": "Column name: letters, digits and underscores only, not starting with a digit",
+  "column": {
+    "name": "Name",
+    "type": "Type",
+    "defaultValue": "Default Value",
+    "nullable": "Nullable",
+    "unique": "Unique"
+  },
+  "addColumn": {
+    "title": "Add Column",
+    "description": "Add a new column to <table>{name}</table>",
+    "nameRequired": "Column name is required",
+    "optional": "optional",
+    "submit": "Add Column",
+    "added": "Column \"{name}\" added"
+  },
+  "columns": {
+    "title": "Columns",
+    "add": "Add column",
+    "close": "Close",
+    "editing": "Editing column",
+    "back": "Back",
+    "noDefault": "none",
+    "primaryKey": "Primary Key",
+    "saving": "Saving...",
+    "save": "Save Changes",
+    "confirmDelete": "Confirm Delete",
+    "delete": "Delete Column",
+    "updated": "Column \"{name}\" updated",
+    "deleted": "Column \"{name}\" deleted",
+    "flags": {
+      "generated": "generated",
+      "nullable": "nullable",
+      "unique": "unique"
+    }
+  },
+  "relations": {
+    "title": "Relations",
+    "add": "Add foreign key",
+    "none": "No foreign keys",
+    "remove": "Remove foreign key",
+    "removed": "Foreign key removed"
+  },
+  "addForeignKey": {
+    "title": "Add Foreign Key",
+    "description": "Add a relation from <table>{name}</table> to another table, or to itself (a parent row, for example).",
+    "columnsFailed": "Could not load the columns of \"{name}\"",
+    "required": "Column, foreign table, and foreign column are required",
+    "added": "Foreign key added",
+    "column": "Column",
+    "selectColumn": "Select column",
+    "table": "References table",
+    "selectTable": "Select table",
+    "thisTable": "{name} (this table)",
+    "foreignColumn": "References column",
+    "submit": "Add Foreign Key"
+  },
+  "list": {
+    "loadFailed": "The tables could not be loaded.",
+    "loadFailedHint": "Your tables are still there; the list just did not load.",
+    "retry": "Try again",
+    "gone": "\"{name}\" no longer exists; it was dropped or renamed.",
+    "searchPlaceholder": "Search tables & collections…",
+    "search": "Search tables and collections by name",
+    "clearSearch": "Clear table search",
+    "filter": "Filter by data type",
+    "all": "All",
+    "entities": "Entities",
+    "noMatch": "No items match \"{search}\".",
+    "noneOfType": "No items of this type yet.",
+    "resize": "Drag to resize",
+    "sqlTable": "SQL table",
+    "collection": "NoSQL collection",
+    "entity": "Data Engine entity",
+    "entityBadge": "ENTITY",
+    "select": "Select an item from the sidebar"
+  },
+  "menu": {
+    "table": "Table options",
+    "collection": "Collection options",
+    "entity": "Entity options",
+    "optionsFor": "Options for {name}",
+    "vectors": "Vectors",
+    "renameEntity": "Rename entity",
+    "deleteEntity": "Delete entity",
+    "useSqlEditor": "Change this table in the SQL editor",
+    "editColumns": "Edit columns",
+    "renameTable": "Rename table",
+    "policies": "Security policies",
+    "deleteTable": "Delete table",
+    "deleteCollection": "Delete collection"
+  },
+  "start": {
+    "title": "No data objects yet",
+    "description": "Create a SQL table, a NoSQL collection, or a Data Engine entity to get started.",
+    "create": "Create New"
+  },
+  "tabs": {
+    "close": "Close {name}",
+    "refresh": "Refresh",
+    "import": "Import Data",
+    "dedupe": "Clean duplicates",
+    "dedupeNoTable": "Select a table in the sidebar first",
+    "dedupeHint": "Remove rows that match on chosen columns",
+    "new": "New",
+    "help": "Show help"
+  },
+  "toolbar": {
+    "rows": "{count, plural, one {# row} other {# rows}}",
+    "rowsMany": "{count, plural, one {#+ row} other {#+ rows}}",
+    "rowsMatch": "{count, plural, one {# row matches} other {# rows match}}",
+    "rowsMatchMany": "{count, plural, one {#+ row matches} other {#+ rows match}}",
+    "openPolicies": "Open row-level security policies",
+    "rlsOn": "on · {count, plural, one {{count} policy} other {{count} policies}}",
+    "rlsOff": "off",
+    "filterPlaceholder": "Filter rows...",
+    "filter": "Filter rows",
+    "column": "Column",
+    "export": "Export",
+    "exportCsv": "Export as CSV",
+    "exportJson": "Export as JSON",
+    "row": "Row",
+    "reload": "Reload table data"
+  },
+  "rls": {
+    "enable": "Enable RLS",
+    "enabling": "Enabling…",
+    "confirmTitle": "Enable row-level security on \"{name}\""
+  },
+  "grid": {
+    "label": "Rows of {name}",
+    "selected": "{count, plural, one {# row selected} other {# rows selected}}",
+    "deleteSelected": "Delete selected",
+    "clear": "Clear",
+    "selectAll": "Select all rows",
+    "selectRow": "Select row {number}",
+    "sortNone": "Click to sort A→Z",
+    "sortAsc": "Sorted A→Z. Click to flip.",
+    "sortDesc": "Sorted Z→A. Click to clear.",
+    "editColumns": "Edit columns",
+    "actions": "Actions",
+    "newRow": "NEW",
+    "auto": "auto",
+    "generated": "Generated by the database",
+    "saveRow": "Save new row",
+    "cancelRow": "Cancel new row",
+    "editCell": "Edit {name}",
+    "readOnlyKey": "Primary key (read-only)",
+    "readOnlyGenerated": "Generated by the database (read-only)",
+    "editHint": "Double-click or press Enter to edit",
+    "deleteRow": "Delete row",
+    "noMatch": "No rows match your filter",
+    "empty": "This table is empty",
+    "emptyHint": "Import data from a CSV file or add rows manually",
+    "addRow": "Add row",
+    "importCsv": "Import data from CSV",
+    "template": "Download template",
+    "drop": "or drag and drop a CSV file here"
+  },
+  "pages": {
+    "position": "{count, plural, one {# row} other {# rows}} — page {page, number}/{pages, number}",
+    "positionMany": "{count, plural, one {#+ row} other {#+ rows}} — page {page, number}/{pages, number}+",
+    "matching": "{count, plural, one {# row} other {# rows}} matching \"{filter}\" — page {page, number}/{pages, number}",
+    "matchingMany": "{count, plural, one {#+ row} other {#+ rows}} matching \"{filter}\" — page {page, number}/{pages, number}+",
+    "size": "Rows per page",
+    "perPage": "{count, number} / page",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "cell": {
+    "generated": "Column \"{name}\" is generated by the database and cannot be edited.",
+    "noPrimaryKey": "Cannot edit: table has no primary key",
+    "wholeNumber": "Column \"{name}\" ({type}) must be a whole number",
+    "number": "Column \"{name}\" ({type}) must be a number",
+    "notNull": "Column \"{name}\" cannot be empty (NOT NULL)",
+    "updated": "Cell updated"
+  },
+  "insert": {
+    "missing": "Required (NOT NULL, no default): {columns}",
+    "empty": "Enter a value for at least one column",
+    "done": "Row inserted"
+  },
+  "deleteRow": {
+    "unidentified": "Cannot delete: row has no identifiable columns",
+    "title": "Delete row",
+    "description": "Delete this row from \"{table}\"?",
+    "descriptionWhere": "Delete the row where {row} from \"{table}\"?",
+    "descriptionNamed": "Delete the row where {row} (\"{name}\") from \"{table}\"?",
+    "confirm": "Delete",
+    "done": "Row deleted"
+  },
+  "deleteRows": {
+    "title": "Delete rows",
+    "description": "{count, plural, one {Delete # row?} other {Delete # rows?}}",
+    "failed": "{failed, plural, one {# row could not be deleted. {reason}} other {# rows could not be deleted. {reason}}}",
+    "failedSome": "{failed, plural, one {# row could not be deleted, {deleted} deleted. {reason}} other {# rows could not be deleted, {deleted} deleted. {reason}}}",
+    "done": "{count, plural, one {Deleted # row} other {Deleted # rows}}"
+  },
+  "dropTable": {
+    "title": "Delete table",
+    "description": "Delete table \"{name}\"? This will delete all data permanently. This cannot be undone.",
+    "descriptionRows": "Delete table \"{name}\"? This will delete all data permanently. {count, plural, one {It holds # row.} other {It holds # rows.}} This cannot be undone.",
+    "done": "Table \"{name}\" deleted"
+  },
+  "dropCollection": {
+    "title": "Drop collection",
+    "description": "Drop collection \"{name}\"? This will delete all documents permanently.",
+    "done": "Collection \"{name}\" dropped"
+  },
+  "export": {
+    "running": "Exporting {name}...",
+    "done": "{count, plural, one {Exported # row from {name}} other {Exported # rows from {name}}}",
+    "truncated": "{count, plural, one {Exported the first # row of {name}; it holds more} other {Exported the first # rows of {name}; it holds more}}"
+  },
+  "rename": {
+    "newName": "New name",
+    "submit": "Rename",
+    "renaming": "Renaming..."
+  },
+  "renameTable": {
+    "title": "Rename table",
+    "description": "Rename <table>{name}</table>. Policies, indexes and foreign keys follow the table; queries and API calls that use the old name need updating.",
+    "nameRule": "Table name: letters, digits and underscores only, not starting with a digit",
+    "tooLong": "Table name must be at most {max} characters",
+    "taken": "A table named \"{name}\" already exists",
+    "done": "Table \"{from}\" renamed to \"{to}\""
+  },
+  "renameEntity": {
+    "title": "Rename entity",
+    "description": "Rename <entity>{name}</entity>. Its documents, vectors and fields move with it; the API path changes to the new name, so calls that use the old name need updating.",
+    "required": "Entity name is required",
+    "tooLong": "Entity name must be at most {max} characters",
+    "taken": "An entity named \"{name}\" already exists",
+    "done": "Entity \"{from}\" renamed to \"{to}\""
+  },
+  "dbError": {
+    "syntax": "{place, select, column {\"{value}\" is not valid for \"{column}\".} other {\"{value}\" is not valid.}} {expected, select, timestamp {Enter a date and time, for example 2026-12-31 14:30.} date {Enter a date, for example 2026-12-31.} time {Enter a time, for example 14:30.} wholeNumber {Enter a whole number.} number {Enter a number.} boolean {Enter true or false.} uuid {Enter a UUID, for example 123e4567-e89b-12d3-a456-426614174000.} json {Enter valid JSON, for example {json}.} other {Enter a valid {type}.}}",
+    "syntaxNoValue": "{place, select, column {That value is not valid for \"{column}\".} other {That value is not valid.}} {expected, select, timestamp {Enter a date and time, for example 2026-12-31 14:30.} date {Enter a date, for example 2026-12-31.} time {Enter a time, for example 14:30.} wholeNumber {Enter a whole number.} number {Enter a number.} boolean {Enter true or false.} uuid {Enter a UUID, for example 123e4567-e89b-12d3-a456-426614174000.} json {Enter valid JSON, for example {json}.} other {Enter a valid {type}.}}",
+    "enum": "{place, select, column {\"{value}\" is not one of the allowed values for \"{column}\" (type {type}).} other {\"{value}\" is not one of the allowed values (type {type}).}}",
+    "notADate": "{place, select, column {\"{value}\" is not a real date or time for \"{column}\". Use year-month-day, for example 2026-12-31.} other {\"{value}\" is not a real date or time. Use year-month-day, for example 2026-12-31.}}",
+    "outOfRange": "{place, select, column {\"{value}\" is too large or too small for \"{column}\" ({type}).} other {\"{value}\" is too large or too small ({type}).}}",
+    "tooManyDigits": "{place, select, column {That number has too many digits for \"{column}\".} other {That number has too many digits.}}",
+    "tooLong": "{place, select, column {The text is too long for \"{column}\": at most {max} characters.} other {The text is too long: at most {max} characters.}}",
+    "duplicate": "Another row already has this value, and it must be unique (constraint {constraint}).",
+    "empty": "Column \"{name}\" cannot be empty.",
+    "noReferencedRow": "The referenced row does not exist. Enter a value that is in the linked table (constraint {constraint}).",
+    "stillReferenced": "Rows in \"{table}\" still point to this row. Change or delete those first.",
+    "check": "This value breaks the table rule \"{constraint}\"."
+  },
+  "fieldTypes": {
+    "select": "Select type...",
+    "search": "Search types...",
+    "none": "No type found.",
+    "list": "Suggestions",
+    "category": {
+      "id": "ID & Keys",
+      "numbers": "Numbers",
+      "text": "Text",
+      "dateTime": "Date & Time",
+      "boolean": "Boolean",
+      "json": "JSON",
+      "binary": "Binary"
+    },
+    "type": {
+      "uuid": { "label": "UUID", "description": "Auto-generated unique ID" },
+      "serial": { "label": "Serial", "description": "Auto-increment integer (1, 2, 3...)" },
+      "bigserial": { "label": "Big Serial", "description": "Auto-increment large integer" },
+      "integer": { "label": "Integer", "description": "Whole number (-2B to 2B)" },
+      "bigint": { "label": "Big Integer", "description": "Large whole number" },
+      "smallint": { "label": "Small Integer", "description": "Small whole number (-32K to 32K)" },
+      "numeric": { "label": "Numeric", "description": "Exact decimal (money, precision math)" },
+      "real": { "label": "Float", "description": "Approximate decimal (6 digits)" },
+      "double": { "label": "Double", "description": "High-precision decimal (15 digits)" },
+      "text": { "label": "Text", "description": "Unlimited length text" },
+      "varchar": { "label": "Varchar(255)", "description": "Text up to 255 characters" },
+      "timestamptz": { "label": "Timestamp (TZ)", "description": "Date + time with timezone" },
+      "timestamp": { "label": "Timestamp", "description": "Date + time without timezone" },
+      "date": { "label": "Date", "description": "Date only (year-month-day)" },
+      "time": { "label": "Time", "description": "Time only (hour:min:sec)" },
+      "boolean": { "label": "Boolean", "description": "True or false" },
+      "jsonb": { "label": "JSONB", "description": "Binary JSON (searchable, indexed)" },
+      "json": { "label": "JSON", "description": "Raw JSON text" },
+      "bytea": { "label": "Binary", "description": "Raw binary data" }
+    }
+  }
+}
