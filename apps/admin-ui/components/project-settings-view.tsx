@@ -970,6 +970,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
   const [tlsRequired, setTlsRequired] = useState(false);
   const [ranges, setRanges] = useState('');
   const [saving, setSaving] = useState(false);
+  const [unread, setUnread] = useState(false);
 
   useEffect(() => {
     api.networkRestrictions
@@ -980,7 +981,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         setTlsRequired(r.tlsRequired);
         setRanges(r.allowedCidrs.join('\n'));
       })
-      .catch(() => setRule(null));
+      .catch(() => setUnread(true));
   }, [projectId]);
 
   const list = () =>
@@ -1028,7 +1029,17 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
     }
   }
 
-  if (!rule) return null;
+  if (!rule) {
+    if (!unread) return null;
+    return (
+      <section className="space-y-2 rounded-md border bg-card p-6">
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Network} tone="success" size="sm" />Network access</h2>
+        <p role="alert" className="text-sm text-muted-foreground">
+          The network access settings could not be loaded. Nothing was changed; reload the page to try again.
+        </p>
+      </section>
+    );
+  }
   // The address list only blocks anyone once the platform sees each client's real address; until then it is
   // stored and validated but changes nothing. The switch stays usable so a saved setting can still be turned off.
   const addressListNotEnforced = !rule.enforced || !rule.clientAddressesVerified;
@@ -1058,7 +1069,7 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
           onChange={(e) => setRanges(e.target.value)}
           placeholder={'203.0.113.7\n198.51.100.0/24'}
           rows={4}
-          disabled={saving || !enabled}
+          disabled={saving || (!enabled && rangeProblems.length === 0)}
         />
         <p className="text-xs text-muted-foreground">
           One IPv4 or IPv6 address or range (CIDR) per line, up to {rule.maxCidrs}. Leave empty to allow every address.
@@ -1191,6 +1202,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [usage, setUsage] = useState<AiUsageSummary | null>(null);
+  const edited = useRef(false);
   // The platform assistant (and its monthly quota) exists on Pro and above only (feedback #601).
   const [planBlocked, setPlanBlocked] = useState(false);
 
@@ -1207,10 +1219,12 @@ function AiProviderCard({ projectId }: { projectId: string }) {
     try {
       const c = await api.ai.getConfig(projectId);
       setConfig(c);
+      // A live update must not replace what is being typed.
+      if (edited.current) return;
       if (c.provider) setProvider(c.provider);
       setModel(c.model ?? '');
     } catch {
-      setConfig(null);
+      // Keep what is on screen: a failed refresh does not mean the key is gone.
     }
   }, [projectId]);
   useLiveArea({ project: projectId }, ['ai-config'], load);
@@ -1218,6 +1232,14 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** A key and a model belong to one provider: neither may be sent to the next one. */
+  function chooseProvider(next: 'openai' | 'gemini' | 'claude') {
+    edited.current = true;
+    setProvider(next);
+    setApiKey('');
+    setModel(config?.provider === next ? config.model ?? '' : '');
+  }
 
   async function save() {
     setSaving(true);
@@ -1227,6 +1249,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
         ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
         ...(model.trim() ? { model: model.trim() } : {}),
       });
+      edited.current = false;
       setConfig(c);
       setApiKey('');
       toast.success(`${AI_PROVIDER_LABELS[provider]} key saved`);
@@ -1264,7 +1287,9 @@ function AiProviderCard({ projectId }: { projectId: string }) {
     setSaving(true);
     try {
       setConfig(await api.ai.removeConfig(projectId));
+      edited.current = false;
       setApiKey('');
+      setModel('');
       toast.success('AI key removed');
     } catch (err: any) {
       toast.error(err.message || 'Could not remove the key');
@@ -1289,7 +1314,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor="ai-provider">Provider</Label>
-          <Select value={provider} onValueChange={(v) => setProvider(v as 'openai' | 'gemini' | 'claude')} disabled={saving}>
+          <Select value={provider} onValueChange={(v) => chooseProvider(v as 'openai' | 'gemini' | 'claude')} disabled={saving}>
             <SelectTrigger id="ai-provider" aria-label="AI provider">
               <SelectValue />
             </SelectTrigger>
@@ -1309,14 +1334,14 @@ function AiProviderCard({ projectId }: { projectId: string }) {
             type="password"
             autoComplete="off"
             value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
+            onChange={(e) => { edited.current = true; setApiKey(e.target.value); }}
             placeholder={config?.configured && config.provider === provider ? `Saved (${config.keyHint}) — type to replace` : 'Paste your key'}
             disabled={saving}
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="ai-model">Model (optional)</Label>
-          <Input id="ai-model" list="ai-model-options" value={model} onChange={(e) => setModel(e.target.value)} placeholder={defaultModel} disabled={saving} />
+          <Input id="ai-model" list="ai-model-options" value={model} onChange={(e) => { edited.current = true; setModel(e.target.value); }} placeholder={defaultModel} disabled={saving} />
           <datalist id="ai-model-options">
             {(config?.suggestedModels?.[provider] ?? []).map((m) => (
               <option key={m} value={m} />
