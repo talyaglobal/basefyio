@@ -92,7 +92,11 @@ jobs:
 
       - name: Unit and UI tests
         run: |
+          # Without this the exit code is grep's, and failed tests pass.
+          set -o pipefail
           mkdir -p build
+          # The first launch on a simulator that is still booting can time out.
+          xcrun simctl bootstatus "$IPHONE" -b
           xcodebuild test \
             -project Basefyio.xcodeproj -scheme Basefyio \
             -destination "id=$IPHONE" \
