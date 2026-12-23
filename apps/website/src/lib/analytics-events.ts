@@ -23,9 +23,10 @@ declare global {
 export function trackEvent(name: string, params: Params = {}): void {
   if (typeof window === "undefined") return;
   const clean: Params = {};
-  // The rendered language: the address does not carry it. ("language" is the code language in docs_code_copy.)
-  const all = { page_language: document.documentElement.lang || "en", ...params };
-  for (const [k, v] of Object.entries(all).slice(0, 10)) clean[k] = typeof v === "string" ? v.slice(0, 255) : v;
+  // At most ten parameters: the caller's first, then the rendered language if a place is left. The address
+  // does not carry it. ("language" is the code language in docs_code_copy.)
+  const all: Array<[string, string | number]> = [...Object.entries(params), ["page_language", document.documentElement.lang || "en"]];
+  for (const [k, v] of all.slice(0, 10)) clean[k] = typeof v === "string" ? v.slice(0, 255) : v;
   try {
     if (typeof window.gtag === "function") window.gtag("event", name.slice(0, 64), clean);
     if (typeof window.datafast === "function") window.datafast(name.slice(0, 64), clean);
