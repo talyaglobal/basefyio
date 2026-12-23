@@ -101,6 +101,12 @@ export default async function PrivacyPage() {
             What the website and the dashboard keep in your browser. Only the analytics rows are
             optional; the others are needed to sign you in, remember a choice or run the page.
           </p>
+          <p>
+            The website opens in the language you chose in the language menu. If you have not
+            chosen one, it picks the language from the country your connection comes from, and
+            then from your browser&apos;s language. The country is used for that request only
+            and is not stored.
+          </p>
           <Table caption="Cookies and browser storage" density="prose">
             <THead>
               <Tr>
