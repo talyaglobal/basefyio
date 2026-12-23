@@ -1,0 +1,103 @@
+{
+  "skipLink": "跳到正文",
+  "breadcrumb": {
+    "label": "面包屑导航"
+  },
+  "copy": {
+    "copy": "复制<hidden> {subject}</hidden>",
+    "copied": "已复制<hidden> {subject}</hidden>",
+    "failed": "复制失败<hidden>：{subject}</hidden>",
+    "copiedStatus": "已复制到剪贴板。",
+    "failedStatus": "无法复制：此处无法使用剪贴板。请选中文本后手动复制。"
+  },
+  "commandPill": {
+    "copy": "复制",
+    "copied": "已复制",
+    "failed": "复制失败",
+    "copyCommand": "复制命令 {command}",
+    "copiedCommand": "已复制命令 {command}",
+    "failedCommand": "复制失败：命令 {command}"
+  },
+  "code": {
+    "terminal": "终端",
+    "text": "文本",
+    "files": "文件",
+    "request": "请求",
+    "response": "响应",
+    "responseStatus": "响应 <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "上一个",
+    "next": "下一个"
+  },
+  "callout": {
+    "note": "说明",
+    "warning": "警告",
+    "danger": "危险"
+  },
+  "statusLabel": {
+    "preview": "预览版",
+    "optIn": "需手动开启",
+    "planBound": "限特定套餐",
+    "planBoundTo": "限特定套餐<names>：{plans}</names>"
+  },
+  "sourceLine": {
+    "source": "来源：<link>{source}</link>",
+    "asOf": "截至 <time>{date}</time>",
+    "read": "读取于 <time>{date}</time>",
+    "recorded": "记录于 <time>{date}</time>",
+    "written": "撰写于 <time>{date}</time>",
+    "lastReviewed": "最后审阅于 <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "版本 <link>{version}</link>",
+    "updated": "更新于 <time>{date}</time>",
+    "released": "发布于 <time>{date}</time>",
+    "licence": "许可证 <link>{licence}</link>",
+    "region": "区域 {region}",
+    "appliesToBoth": "适用于托管版和自托管版",
+    "hostedOnly": "仅限托管版",
+    "selfHostedOnly": "仅限自托管版",
+    "since": "自 {version} 起",
+    "markdown": "以 Markdown 查看",
+    "edit": "在 GitHub 上编辑此页"
+  },
+  "fact": {
+    "source": "（来源）",
+    "sourceNamed": "来源：{source}"
+  },
+  "limitsTable": {
+    "capability": "功能",
+    "limit": "限额",
+    "plan": "套餐",
+    "docs": "文档",
+    "docsLink": "文档",
+    "docsLinkFor": "{capability}：文档",
+    "notIncluded": "不包含"
+  },
+  "dataGrid": {
+    "row": "行"
+  },
+  "proseTable": "表格",
+  "field": {
+    "required": "（必填）"
+  },
+  "input": {
+    "prefix": "<hidden>开头为 </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>字符数：</hidden>{count, number}，至少 {min, number}",
+    "count": "<hidden>字符数：</hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, other {请修正 # 个字段后继续}}"
+  },
+  "fileDrop": {
+    "prompt": "将文件拖到此处，或<choose>选择文件</choose>",
+    "release": "松开即可添加文件",
+    "replace": "替换<hidden> {name}</hidden>",
+    "remove": "移除<hidden> {name}</hidden>",
+    "unknownType": "文件",
+    "bytes": "{count, plural, other {{size} 字节}}"
+  }
+}

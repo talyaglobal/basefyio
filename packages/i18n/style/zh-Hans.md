@@ -6,4 +6,68 @@
 - Quotation marks: “…”.
 - One space between Chinese and Latin words or digits: "创建 3 个项目". Use measure words (个, 张, 条).
 - Only the ICU `other` branch exists.
-- Numbers `1,234.5`. Dates `2027年1月5日`.
+- Numbers `1,234.5`. A typed figure that shares a page block, list, table or form with code-printed figures uses digits (`10,000,000`); 万 / 亿 only in free-standing prose. Dates `2027年1月5日`.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. "你" for the reader, mostly omitted.
+
+- project → 项目
+- table, row, column → 表, 行, 列
+- database → 数据库
+- schema → schema (developers say it in English; “模式” is ambiguous)
+- query → 查询
+- backup, restore → 备份, 恢复
+- restore point → 恢复点
+- branch → 分支; preview branch → 预览分支
+- deploy → 部署
+- release, changelog → 版本 (verb: 发布), 更新日志
+- dashboard → 控制台 (what mainland cloud products say; not “仪表板”, which is a chart board)
+- team, organization → 团队, 组织 (never swap them: limits are per organization); company → 公司
+- team member → 团队成员
+- plan, limit → 套餐 (not “计划”), 限额 (the cap); “限制” for limitation in general
+- usage → 用量
+- billing, invoice, quote → 计费, 账单/发票, 报价
+- price, pricing → 价格, 定价 (“定价” as page and menu name)
+- launch price, launch special price, regular price → 首发优惠价, 首发特惠价, 标准价
+- sign in, sign up → 登录, 注册
+- authentication → 身份认证; Auth/sign-in as a feature → 认证 / 登录
+- session → 会话
+- OAuth provider → OAuth 提供商
+- magic link, passkey → 魔法链接, 通行密钥 (passkey)
+- API key, anon key, token → API 密钥, anon 密钥, 令牌
+- function, edge function → 函数, 边缘函数
+- vector search, embeddings → 向量搜索, 向量嵌入 (“嵌入” where context is clear)
+- realtime (generic) → 实时功能 as a noun (in lists too); 实时 as a modifier (实时事件)
+- module names in the pictured dashboard menu (Auth, Storage, Realtime, Flows) stay English; ordinary entries are translated
+- broadcast, presence → 广播, 在线状态 (presence)
+- storage (generic), file storage → 存储, 文件存储
+- storage bucket → 存储桶
+- signed URL → 签名 URL
+- row level security → 行级安全 (RLS stays)
+- document store, JSON document → 文档存储, JSON 文档
+- docs, documentation → 文档
+- self-host, self-hosting → 自托管
+- hosted → 托管
+- open source → 开源
+- backend, REST API, SDK, CLI, webhook → 后端; the rest unchanged
+- endpoint → 端点
+- migration (schema), moving data → 迁移
+- uptime, availability → 可用性 (ratio), 正常运行时间
+- incident → 事件 (故障事件 where “事件” alone would read as “event”)
+- outage, disruption → 服务中断
+- degraded → 性能下降
+- impact minor / major / critical → 轻微 / 重大 / 严重影响
+- enforce (a limit) → 执行限额; the two settings keep warn / enforce as “仅提醒” / “执行”, never “处罚”
+- registry (package) → 包仓库
+- maintenance → 维护
+- status, status page → 状态, 状态页
+- probe, vantage point → 探测器 (探测), 监测点
+- bandwidth, egress → 带宽, 出站流量
+- careers, role, apply, application (job) → 招聘, 职位, 申请, 申请
+- application (software), app → 应用
+- use case → 应用场景
+- integration, guide, glossary → 集成, 指南, 术语表
+- AI, coding agent → AI, 编码智能体
+- e-mail, link → 邮件/邮箱 (address: 邮箱), 链接
+- min, h, s (time) → 分钟, 小时, 秒

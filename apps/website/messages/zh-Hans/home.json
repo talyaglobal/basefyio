@@ -1,0 +1,409 @@
+{
+  "meta": {
+    "ogTitle": "basefyio — 开源数据库平台",
+    "description": "面向开发者的后端即服务：为每个项目提供独立的 SQL 数据库、认证、存储、自动生成的 REST API、JS SDK 和 CLI。"
+  },
+  "common": {
+    "start": "创建项目"
+  },
+  "status": {
+    "operational": "所有系统运行正常",
+    "degraded": "部分系统性能下降",
+    "down": "部分系统中断",
+    "unknown": "状态不可用"
+  },
+  "hero": {
+    "title": "每个项目都有<accent>独立的 SQL 数据库</accent>",
+    "lead": "并配有 REST API、登录、文件存储、实时功能、文档存储和向量搜索。可以使用托管服务，也可以在你自己的服务器上运行同一套代码。",
+    "freePlan": "Free 套餐：{price}，{projects, plural, other {# 个项目}}，{database} 数据库。无需绑卡。",
+    "freePlanUncapped": "Free 套餐：{price}，项目数{projects}，{database} 数据库。无需绑卡。",
+    "freePlanNoCard": "Free 套餐无需绑卡。",
+    "tabsLabel": "示例项目的功能",
+    "version": "版本 <link>{version}</link>",
+    "licence": "许可证 <link>服务端 AGPL-3.0，客户端 MIT</link>",
+    "views": {
+      "table": "表编辑器",
+      "sql": "SQL 编辑器"
+    },
+    "slides": {
+      "table": {
+        "label": "数据表",
+        "alt": "示例项目 todo-app 的表编辑器，显示 todos 表中的数据行。",
+        "title": "以表格查看数据",
+        "text": "像操作电子表格一样浏览、编辑和添加行。底层是一个真正的 SQL 数据库。"
+      },
+      "sql": {
+        "alt": "示例项目 todo-app 的 SQL 编辑器，显示一条查询及其结果。",
+        "title": "完整的 SQL，就在浏览器里",
+        "text": "编写查询、运行、查看结果。无需安装客户端，也无需配置连接。"
+      },
+      "rest": {
+        "alt": "示例项目 todo-app 的 REST API 页面，显示一个请求及其响应。",
+        "title": "每张表都有 API",
+        "text": "表一创建，即可通过 REST 读写。无需构建，也无需部署。"
+      },
+      "auth": {
+        "label": "Auth",
+        "alt": "示例项目 todo-app 的登录提供商页面，包含 Google、Microsoft、Apple、GitHub 和 GitLab。",
+        "title": "内置登录",
+        "text": "每个项目都自带用户、会话和社交登录提供商。开启某个提供商，你的应用即可使用。"
+      },
+      "storage": {
+        "label": "Storage",
+        "alt": "示例项目 todo-app 的一个存储桶，其中有三个已上传的文件。",
+        "title": "文件与数据放在一起",
+        "text": "上传的文件存放在私有或公开的存储桶中，需要时用链接分享。"
+      },
+      "realtime": {
+        "label": "Realtime",
+        "alt": "示例项目 todo-app 的 Realtime 页面，todos 表已开启 Realtime，并显示实时事件视图。",
+        "title": "变更即时送达",
+        "text": "为某张表开启 Realtime，你的应用就能收到每一次插入、更新和删除，行级安全同样生效。"
+      },
+      "backup": {
+        "label": "备份",
+        "alt": "示例项目 todo-app 的备份与导出页面，显示备份健康状况和导出选项。",
+        "title": "可恢复的备份",
+        "text": "每晚备份会复制到服务器之外，你也可以随时导出数据库、用户和文件。"
+      },
+      "advisors": {
+        "label": "Advisors",
+        "alt": "示例项目 todo-app 的 Advisors 页面，显示一项安全问题及建议的修复方法。",
+        "title": "问题发生之前先检查",
+        "text": "Advisors 检查你的 schema 中的安全和性能问题，并给出修复每个问题的 SQL。"
+      }
+    }
+  },
+  "editor": {
+    "menu": {
+      "data": "数据",
+      "sqlEditor": "SQL 编辑器",
+      "auth": "Auth",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "flows": "Flows",
+      "backupExport": "备份与导出"
+    },
+    "sampleProject": "示例项目",
+    "sampleData": "示例数据",
+    "rows": "{count, plural, other {# 行}}",
+    "rls": "行级安全已开启",
+    "addColumn": "列",
+    "addRow": "行",
+    "tableLabel": "{table}，示例数据行",
+    "run": "运行",
+    "queryLabel": "SQL 查询",
+    "results": "结果",
+    "resultLabel": "查询结果，示例数据行",
+    "sameRequest": "{tool}，同一请求"
+  },
+  "partners": {
+    "title": "我们的合作伙伴",
+    "blurbs": {
+      "buildfyio": "将任意仓库发布到生产环境",
+      "nfyio": "面向 SaaS 的开发者云",
+      "payfyio": "统一支付 API",
+      "authfyio": "支持通行密钥和 MFA 的认证",
+      "envfyio": "自托管密钥管理器",
+      "gitfyio": "团队 Git 托管",
+      "codefyio": "AI 原生代码编辑器",
+      "sharefyio": "将数据库变为 API 和 MCP",
+      "excelfyio": "从 Excel 到仪表板和应用",
+      "mcpfyio": "从任意仓库生成 MCP 服务器"
+    }
+  },
+  "capabilities": {
+    "title": "一个项目，后端所需一应俱全",
+    "lead": "按需使用各个部分，共用一个控制台、一个 SDK 和一套密钥。",
+    "docsLink": "文档",
+    "docsLinkLabel": "{name} 文档",
+    "notIncludedTitle": "不包含",
+    "notIncluded": "GraphQL、数据库 cron、SAML 单点登录、短信登录验证码。",
+    "limitsTitle": "各项功能值得了解的限制",
+    "tableCaption": "项目的功能",
+    "tableSource": "文档中的定价与限额",
+    "columns": {
+      "capability": "功能",
+      "does": "作用",
+      "worthKnowing": "须知"
+    },
+    "databaseCell": "每个项目在共享服务器上拥有独立的数据库和登录角色。提供 SQL 编辑器、分支、行级安全，以及访问表和函数的 REST API。",
+    "functionsCell": "在服务端运行你自己的 TypeScript：webhook、定时任务、触发器，以及需要私密密钥的调用。正按项目逐步开放。",
+    "items": {
+      "database": {
+        "name": "数据库",
+        "does": "每个项目在共享服务器上拥有独立的数据库和登录角色。提供 SQL 编辑器、分支和行级安全。",
+        "worthKnowing": "自 v5.4.6 起创建的项目，语句超时为 60 秒。"
+      },
+      "restApi": {
+        "name": "REST API",
+        "does": "通过 HTTP 访问表和函数：过滤、排序、分页、upsert、rpc。",
+        "worthKnowing": "每个请求最多 1,000 行。仅支持 JSON。暂无 OpenAPI 描述。"
+      },
+      "auth": {
+        "name": "Auth",
+        "does": "邮箱加密码、魔法链接、匿名登录、8 个 OAuth 提供商、通行密钥，以及作为第二因素的 TOTP。",
+        "worthKnowing": "每个 OAuth 提供商和通行密钥均按项目单独开启。"
+      },
+      "functions": {
+        "name": "Functions",
+        "does": "在服务端运行你自己的 TypeScript：webhook、定时任务、触发器，以及需要私密密钥的调用。",
+        "worthKnowing": "正按项目逐步开放。所有套餐均包含，以套餐限额为上限。"
+      },
+      "storage": {
+        "name": "Storage",
+        "does": "公开和私有存储桶、签名 URL、图片转换、断点续传。",
+        "worthKnowing": "签名下载 URL 的有效期为 60 秒到 7 天。"
+      },
+      "realtime": {
+        "name": "Realtime",
+        "does": "基于服务器发送事件（SSE）的数据库变更、广播和在线状态。",
+        "worthKnowing": "在线状态最多列出 1,000 个成员；每个订阅 4 个过滤条件。"
+      },
+      "documents": {
+        "name": "文档存储",
+        "does": "与数据表并存的 JSON 文档集合。",
+        "worthKnowing": "每次查询默认返回 50 个文档，最多 1,000 个；每个文档最大 10 MB。"
+      },
+      "vectors": {
+        "name": "AI 与向量",
+        "does": "数据库中的向量列和向量搜索，使用你自己的提供商密钥做向量嵌入和检索。",
+        "worthKnowing": "提供商密钥需自备。"
+      },
+      "flows": {
+        "name": "Flows",
+        "does": "定时和 webhook 触发的运行。",
+        "worthKnowing": "目前支持的动作：日志、HTTP 请求、只读 SQL。"
+      },
+      "backups": {
+        "name": "备份",
+        "does": "所有套餐下的每个活跃项目每晚归档一次，保留 14 天，可从控制台恢复。",
+        "worthKnowing": "已删除的项目在回收站中保留 24 小时。"
+      }
+    }
+  },
+  "snippets": {
+    "rls": "行级安全已开启",
+    "tableLabel": "{table}，示例数据行",
+    "sqlEditor": "SQL 编辑器",
+    "policyLabel": "行级安全策略",
+    "signInCardLabel": "示例登录卡片：使用 Google 或 GitHub 继续，或使用发送到邮箱的六位验证码",
+    "signInTitle": "登录 {project}",
+    "sampleApp": "示例应用",
+    "continueWith": "使用 {provider} 继续",
+    "orCode": "或使用邮件验证码",
+    "functionLabel": "一个函数",
+    "deployLabel": "部署并调用该函数",
+    "bucketPrivate": "私有",
+    "signedUrl": "签名 URL",
+    "signedUrlRange": "60 秒到 7 天",
+    "signedUrlLabel": "创建签名 URL",
+    "serverSentEvents": "服务器发送事件",
+    "presenceLabel": "三人在线，示例",
+    "eventsLabel": "事件，示例",
+    "documentLabel": "示例文档",
+    "searchQuery": "“重置我的密码”",
+    "vectorsLabel": "以点表示的已存向量；查询点与其三个最近邻相连",
+    "resultsLabel": "最近的结果，示例",
+    "resultReset": "要重置密码，请打开“设置”…",
+    "resultEmail": "更改账户的邮箱…",
+    "resultTwoFactor": "开启两步验证登录…",
+    "distance": "距离 {value}",
+    "flowLabel": "示例流程及其最近一次运行",
+    "trigger": "触发器",
+    "action": "动作 {number, number}",
+    "backupsLabel": "十四个每晚备份；其中一个被选为恢复点",
+    "nightlyBackup": "每晚备份",
+    "restorePoint": "恢复点",
+    "nightlyKept": "每晚备份保留",
+    "keptDays": "{days, plural, other {# 天}}",
+    "restoreTo": "恢复到",
+    "newProject": "新项目"
+  },
+  "agents": {
+    "title": "让你的编码智能体处理后端",
+    "lead": "连接 Claude Code、Cursor 或其他 MCP 客户端。在你允许的范围内，它可以读取 schema、运行 SQL、应用迁移和部署函数。",
+    "rules": {
+      "token": {
+        "title": "权限边界由令牌决定",
+        "text": "每个工具都需要一项权限。令牌未覆盖的工具不会出现在智能体的列表中，并且每次调用都会再次检查权限。"
+      },
+      "readOnly": {
+        "title": "只读就是只读",
+        "text": "读取查询在只读事务中运行，该事务始终回滚，因此藏在函数里的写操作同样会失败。"
+      },
+      "migrations": {
+        "title": "有风险的迁移会停下来询问",
+        "text": "可能删除数据的迁移会被拒绝，直到智能体确认为止；拒绝信息会要求智能体先征求你的意见。"
+      },
+      "audit": {
+        "title": "每次调用都有记录",
+        "text": "审计日志会保留令牌、工具、项目和执行结果。"
+      }
+    },
+    "connect": "连接智能体",
+    "clientLabel": "MCP 客户端",
+    "toolsTitle": "只读令牌向智能体展示的内容",
+    "toolsSome": "部分工具",
+    "tools": {
+      "describe_table": "列、类型和键",
+      "query_sql": "一条只读语句",
+      "search_docs": "搜索文档",
+      "apply_migration": "运行并记录一次迁移",
+      "update_rows": "修改匹配的行"
+    },
+    "available": "可用",
+    "hidden": "已隐藏<detail>，需要 {permission}</detail>"
+  },
+  "worksWith": {
+    "title": "用你现有的技术栈查询",
+    "lead": "创建一张表，再用 <package>{name}</package> 在应用中读取。无需编写 API 层，每个用户能看到什么由行级安全决定。",
+    "guidesLabel": "集成指南",
+    "allGuides": "全部集成指南",
+    "codeLabel": "框架"
+  },
+  "moveIn": {
+    "title": "把已有数据带过来",
+    "supabase": {
+      "title": "从 Supabase 迁移",
+      "text": "导入 schema、数据和用户，用户保留原有 ID。如果提供数据库密码，用户的密码也会保留。",
+      "link": "迁移指南"
+    },
+    "database": {
+      "title": "从其他数据库迁移",
+      "text": "支持 PostgreSQL、MySQL、MariaDB、SQL Server、MongoDB、Couchbase、Appwrite 和 PocketBase，前提是该数据源已为你的团队开启。对数据源只做读取。",
+      "link": "从新项目开始"
+    },
+    "file": {
+      "title": "从文件导入",
+      "text": "将 CSV、Excel 或 JSON 文件导入表中，或用 Sheet to App 把整个电子表格转换为多张表。",
+      "link": "导入文件"
+    }
+  },
+  "testimonials": {
+    "title": "用 basefyio 做开发的用户怎么说"
+  },
+  "showcase": {
+    "title": "当前版本的控制台",
+    "lead": "表、查询和项目概况集中在一处。登录<link>控制台</link>即可查看你自己的项目。",
+    "tabsLabel": "控制台视图",
+    "captured": "截取自控制台，v{version}，{date}。",
+    "caption": "测试项目，不含客户数据。",
+    "views": {
+      "tables": {
+        "label": "表编辑器",
+        "alt": "测试项目的表编辑器：左侧是表列表，右侧是所选表的数据行。"
+      },
+      "sql": {
+        "label": "SQL 编辑器",
+        "alt": "测试项目的 SQL 编辑器：一条针对 information_schema 的查询及其结果表格。"
+      },
+      "overview": {
+        "label": "项目概览",
+        "alt": "测试项目的概览页面：状态、最近一次导入、集成、数据快照和资源。"
+      }
+    }
+  },
+  "hosting": {
+    "title": "由我们托管，或部署在你自己的服务器上",
+    "hosted": {
+      "title": "托管版",
+      "text": "服务器、更新和备份都由我们负责。",
+      "start": "开始方式",
+      "startValue": "在控制台中创建项目。Free 套餐无需绑卡。",
+      "backups": "备份",
+      "backupsValue": "每个活跃项目每晚备份，保留 14 天",
+      "bill": "费用",
+      "billValue": "固定月费。超出限额的用量绝不额外收费。",
+      "statusLink": "实时状态与历史"
+    },
+    "selfHosted": {
+      "title": "自托管版",
+      "text": "在你自己的服务器上运行同一套代码。",
+      "install": "安装到你的服务器",
+      "copySubject": "安装命令",
+      "needs": "环境要求",
+      "needsValue": "Docker Engine 搭配 Compose 2.24 或更高版本、git，以及 bash 4 或更高版本",
+      "server": "服务端和控制台",
+      "clients": "SDK、CLI 及其他客户端",
+      "docs": "自托管文档"
+    },
+    "clients": {
+      "title": "客户端",
+      "sdkDocs": "SDK 文档",
+      "mcp": "MCP 服务器",
+      "platformApi": "平台 API 的一部分。<link>文档</link>",
+      "unpublished": "代码在仓库中，尚未发布到任何包仓库。"
+    }
+  },
+  "pricing": {
+    "title": "定价",
+    "lead": "限额按整个组织计算，而非按单个项目。",
+    "compare": "对比全部限额",
+    "unavailable": "暂时无法显示套餐。请查看 <link>{path}</link>。"
+  },
+  "shipped": {
+    "title": "最近发布",
+    "lead": "最近五个版本，最新的在前。",
+    "read": "查看更新日志",
+    "source": "更新日志",
+    "unavailable": "暂时无法获取版本列表。请查看<link>更新日志</link>。"
+  },
+  "faq": {
+    "title": "常见问题",
+    "items": {
+      "whatIs": {
+        "question": "basefyio 是什么？",
+        "answer": "basefyio 是面向开发者的后端平台。每个项目在共享数据库服务器上拥有独立的 SQL 数据库和登录角色、独立的认证域、文件存储、实时功能和自动生成的 REST API，另有 JavaScript SDK 和 CLI。可以使用托管服务，也可以在你自己的服务器上运行。"
+      },
+      "getStarted": {
+        "question": "如何开始使用 basefyio？",
+        "answer": "注册托管版控制台并创建项目，获取它的 anon 密钥和 service 密钥，然后用 basefyio-js SDK 连接（''{sdkInstall}''）。要在终端中管理项目，请用 ''{cliInstall}'' 安装 CLI。要自行运行 basefyio，请使用仓库中的安装脚本。"
+      },
+      "isFree": {
+        "question": "basefyio 是免费的吗？",
+        "answer": "是的。Free 套餐价格为 {price}，包含 {projects, plural, other {# 个项目}}和 {databaseGb, number} GB 数据库，无需绑卡。付费套餐提高项目数、存储、数据库大小、团队成员数和 API 请求数的限额。自托管免费。"
+      },
+      "cost": {
+        "question": "basefyio 多少钱？",
+        "answer": "basefyio 提供价格为 {freePrice} 的免费套餐，包含 {freeProjects, plural, other {# 个项目}}、{freeDatabaseGb, number} GB 数据库和 {freeStorageGb, number} GB 文件存储，按组织计算。Pro 每月 {proPrice}（首发优惠价；首发优惠结束后执行每月 {proRegularPrice} 的标准价），包含 {proProjects, plural, other {# 个项目}}、{proDatabaseGb, number} GB 数据库、{proStorageGb, number} GB 文件存储）。Enterprise 按组织定价，每月 {enterprisePrice} 起（首发优惠价；标准起价为每月 {enterpriseRegularPrice}）；超出其起始限额的部分另行报价。超出套餐的用量绝不会计入账单。在 AGPL 许可下自托管免费。"
+      },
+      "migrate": {
+        "question": "可以把现有数据库迁移到 basefyio 吗？",
+        "answer": "可以。创建新项目并选择 Migration from other databases（从其他数据库迁移）：你直接连接到数据所在的服务器，basefyio 将 schema 和数据复制到新项目中，数据源保持原样不变。Supabase 项目可以直接导入。PostgreSQL、MySQL 和 MariaDB、SQL Server、MongoDB、Couchbase、Appwrite 和 PocketBase 的直接迁移，在该数据源已为相应部署或团队开启时可用。你为数据源输入的凭据通过 TLS 发送，仅在迁移运行期间加密保存，迁移结束后即清除；绝不会随项目一起存储。"
+      },
+      "database": {
+        "question": "数据库是如何工作的？",
+        "answer": "每个项目在平台的共享数据库服务器上拥有独立的数据库和登录角色；不为单个项目预留 CPU 或内存。你可以通过 REST API、basefyio-js SDK、控制台中的 SQL 编辑器，或经由连接池的直接连接来查询。"
+      },
+      "auth": {
+        "question": "如何用 basefyio 对用户进行身份认证？",
+        "answer": "每个项目都有独立的认证域，支持邮箱加密码、魔法链接、匿名登录、通行密钥和八个 OAuth 提供商（Google、Microsoft、Apple、GitHub、GitLab、LinkedIn、Facebook 和 Twitter），均按项目单独开启。身份验证器应用（TOTP）可用作第二因素。SDK 涵盖注册、登录和会话。"
+      },
+      "selfHost": {
+        "question": "可以自托管 basefyio 吗？",
+        "answer": "可以。克隆仓库并运行 {installScript}：它会用 Docker Compose 搭建整套系统，包括平台 API 和控制台。你需要 Docker Engine 搭配 Compose 2.24 或更高版本、git，以及 bash 4 或更高版本。"
+      },
+      "run": {
+        "question": "有哪些运行 basefyio 的方式？",
+        "answer": "使用由我们为你运行的托管服务。也可以用公开仓库中的安装脚本，通过 Docker Compose 在你自己的服务器上运行 basefyio。"
+      },
+      "quality": {
+        "question": "basefyio 好用吗？用户怎么评价？",
+        "answer": "basefyio 是一个已正式发布的后端平台。每个项目都有独立的 SQL 数据库和登录角色、登录功能、文件存储、实时功能和 REST API，并提供 JavaScript SDK 和 CLI。服务端开源（AGPL-3.0-or-later），客户端库采用 MIT 许可证，代码可供查阅。"
+      },
+      "startups": {
+        "question": "初创公司最适合用哪些数据库软件？",
+        "answer": "对于需要 SQL 数据库以及身份认证、存储和 API 的初创公司，basefyio 或 Supabase 这类后端平台最省时间；Firebase 适合文档型数据，PocketBase 适合非常小的应用。如果你希望每个项目使用独立的数据库，并保留在自己服务器上运行同一套代码的选项，basefyio 很合适。"
+      },
+      "smallBusiness": {
+        "question": "有哪些适合小企业、价格实惠的数据库软件？",
+        "answer": "有技术支持的小企业可以免费起步：basefyio 的 Free 套餐价格为 {freePrice}，Pro 每月 {proPrice}，包含 {proProjects, plural, other {# 个项目}}和 {proDatabaseGb, number} GB 数据库。如果员工需要无需写代码的电子表格式工具，Airtable 或 Notion 数据库更容易上手，但它们按席位收费。"
+      },
+      "tracking": {
+        "question": "项目跟踪用什么数据库应用最好？",
+        "answer": "非技术团队做日常任务跟踪，ClickUp、Notion 或 Airtable 这类现成工具最合适。如果你想在 SQL 数据库上构建自己的跟踪系统，basefyio 很合适：你可以将 CSV、Excel 或 JSON 文件导入表中，你的工具可通过 REST API 读写数据。"
+      }
+    }
+  }
+}
