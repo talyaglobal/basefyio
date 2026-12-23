@@ -6,7 +6,7 @@
   "copy": {
     "copy": "Copy<hidden> {subject}</hidden>",
     "copied": "Copied<hidden> {subject}</hidden>",
-    "failed": "Copy failed<hidden> {subject}</hidden>",
+    "failed": "Copy failed<hidden>: {subject}</hidden>",
     "copiedStatus": "Copied to the clipboard.",
     "failedStatus": "Could not copy: the clipboard is not available here. Select the text and copy it instead."
   },
@@ -16,7 +16,7 @@
     "failed": "Copy failed",
     "copyCommand": "Copy the command {command}",
     "copiedCommand": "Copied the command {command}",
-    "failedCommand": "Copy failed the command {command}"
+    "failedCommand": "Copy failed: the command {command}"
   },
   "code": {
     "terminal": "Terminal",
