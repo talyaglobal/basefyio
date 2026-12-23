@@ -56,9 +56,14 @@ export function judge({ staff }, { status, code }) {
   return ['PASS', ''];
 }
 
-/** The same without any credentials: only a route on the public list may answer. */
-export function judgeAnonymous({ route }, { status }) {
+/** The data API a project's public (anon) key may read, besides PUBLIC. Everything else must refuse the key. */
+export const PUBLIC_KEY = /^rest\/v1\/(embeddings\/(disclosure|status)|realtime\/bindings)$/;
+
+/** The same without a sign-in, bare or with the project's public key: only the listed routes may answer. */
+export function judgeAnonymous({ route }, { status }, withPublicKey = false) {
   if (!status || status >= 500) return ['FAIL', status ? `answered ${status}` : 'no answer'];
-  if (status < 400 && !PUBLIC.test(route)) return ['FAIL', `answered ${status} without a sign-in`];
+  if (status < 400 && !PUBLIC.test(route) && !(withPublicKey && PUBLIC_KEY.test(route))) {
+    return ['FAIL', `answered ${status} ${withPublicKey ? 'to the public key' : 'without a sign-in'}`];
+  }
   return ['PASS', ''];
 }

@@ -47,3 +47,11 @@ test('without a sign-in only a route on the public list may answer', () => {
   assert.equal(judgeAnonymous({ route: 'billing/plans/x' }, { status: 200 })[0], 'FAIL');
   assert.equal(judgeAnonymous({ route: 'health' }, { status: 500 })[0], 'FAIL');
 });
+
+test('the public key opens only its own part of the data API', () => {
+  const c = { route: 'rest/v1/embeddings/status' };
+  assert.equal(judgeAnonymous(c, { status: 200 }, true)[0], 'PASS');
+  assert.equal(judgeAnonymous(c, { status: 200 })[0], 'FAIL');
+  assert.equal(judgeAnonymous({ route: 'sql/history' }, { status: 200 }, true)[0], 'FAIL');
+  assert.equal(judgeAnonymous({ route: 'projects/:projectId/api-keys' }, { status: 200 }, true)[0], 'FAIL');
+});
