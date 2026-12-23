@@ -27,7 +27,9 @@ import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
 import { EdgeFunctionsModule } from './edge-functions.module';
 import { FunctionsProbeService } from './functions-probe.service';
 import { FunctionsOrphanSweepService } from './functions-orphan-sweep.service';
-import { TeamsModule } from '../teams/teams.module';
+import { BillingService } from '../billing/billing.service';
+import { EmailService } from '../email/email.service';
+import { PlatformMfaService } from '../auth/platform-mfa.service';
 import { TeamsService } from '../teams/teams.service';
 import { EdgeFunctionsService } from './edge-functions.service';
 import { FunctionSecretsService } from './function-secrets.service';
@@ -116,10 +118,18 @@ describe('EdgeFunctionsModule wiring', () => {
     await ref.close();
   });
 
-  it('TeamsModule imports EdgeFunctionsModule, so a team delete reaches the Functions cleanup (R4b)', () => {
-    expect(Reflect.getMetadata(MODULE_METADATA.IMPORTS, TeamsModule)).toContain(EdgeFunctionsModule);
-    const params: unknown[] = Reflect.getMetadata('design:paramtypes', TeamsService) ?? [];
-    expect(params).toContain(EdgeFunctionsCleanupService);
+  it('a team delete reaches the Functions cleanup through the teardown of its trashed projects (R4b)', async () => {
+    const outside = [PrismaService, EmailService, QuotaService, UsageService, BillingService, RealtimeEventsService, PlatformMfaService];
+    @Module({ providers: [TeamsService, ...outside.map((provide) => ({ provide, useValue: {} }))] })
+    class TeamsProbeModule {}
+    @Module({ imports: [ProjectsProbeModule, TeamsProbeModule] })
+    class BothModule {}
+    const ref = await compile(BothModule);
+    // Not imported by the teams module: it is looked up when a team is deleted.
+    const projects = (ref.get(TeamsService, { strict: false }) as any).projects();
+    expect(projects).toBeInstanceOf(ProjectsService);
+    expect(projects.edgeFunctionsCleanup).toBeInstanceOf(EdgeFunctionsCleanupService);
+    await ref.close();
   });
 
   it('ProjectsModule imports EdgeFunctionsModule, which exports the cleanup', () => {
