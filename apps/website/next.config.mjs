@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const { version: RELEASE_VERSION } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
@@ -31,6 +32,14 @@ const nextConfig = {
   // Reading a message on the server must not put next-intl's browser provider, and with it the
   // message formatter (13 kB gzipped), on the page: only the subtrees of ClientMessages load it.
   experimental: { optimizePackageImports: ['next-intl'] },
+  // A React hydration bug in the react-dom that Next.js 15.5 carries; the loader explains it and when to delete it.
+  webpack(config) {
+    config.module.rules.push({
+      test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+      use: fileURLToPath(new URL('./scripts/react-hydration-replay.cjs', import.meta.url)),
+    });
+    return config;
+  },
   // No page uses next/image, so the optimizer (/_next/image) stays off.
   images: { unoptimized: true },
   async headers() {
