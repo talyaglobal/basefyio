@@ -54,7 +54,7 @@ export default async function AboutPage() {
           ]}
         />
         <PageHeader title={t("meta.title")} lead={t("page.lead")}>
-          <p className="mt-4 max-w-[42rem] text-prose text-muted-foreground">{t("page.domain")}</p>
+          <p className="mt-4 max-w-[42rem] text-prose text-muted-foreground">{t("page.domain", { other: "basefy.io" })}</p>
         </PageHeader>
 
         <Block title={t("facts.title")} first>

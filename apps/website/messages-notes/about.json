@@ -2,6 +2,7 @@
   "meta.title": "Page title and main heading.",
   "page.breadcrumbHome": "Breadcrumb link to the home page.",
   "page.breadcrumbAbout": "Breadcrumb: the current page, About.",
+  "page.domain": "{other} is the address of an unrelated website with a similar name.",
   "facts.caption": "Caption of a table of facts about basefyio.",
   "facts.source": "Link to the pricing page, shown as the source of the table.",
   "facts.labels.name": "Table row: the product's name.",

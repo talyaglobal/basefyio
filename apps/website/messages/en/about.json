@@ -7,7 +7,7 @@
     "breadcrumbHome": "Home",
     "breadcrumbAbout": "About",
     "lead": "basefyio is a backend-as-a-service platform for developers. Every project gets its own SQL database, an isolated authentication realm, S3-compatible object storage and an auto-generated REST API, and the whole platform can run on your own infrastructure.",
-    "domain": "The product's website is basefyio.com. It is not related to sites with similar names such as basefy.io."
+    "domain": "The product's website is basefyio.com. It is not related to sites with similar names such as {other}."
   },
   "facts": {
     "title": "Facts at a glance",
