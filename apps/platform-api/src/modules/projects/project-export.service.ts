@@ -432,7 +432,10 @@ export class ProjectExportService {
 
     for (const object of objects) {
       if (now - object.lastModified.getTime() > EXPORT_TTL_MS) {
-        await this.storage.removePlatformObject(EXPORT_BUCKET, object.name);
+        // One file that cannot be removed must not keep the ones after it.
+        await this.storage.removePlatformObject(EXPORT_BUCKET, object.name).catch((err: any) =>
+          this.logger.warn(`Export cleanup failed for ${object.name}: ${err?.message ?? err}`),
+        );
       }
     }
   }

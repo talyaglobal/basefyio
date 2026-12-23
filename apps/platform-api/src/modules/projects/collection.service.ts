@@ -9,6 +9,7 @@ import { Pool, PoolClient } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import {
+  assertEveryFieldFiltered,
   buildNoSqlFilter,
   buildNoSqlSort,
   buildNoSqlProjection,
@@ -45,6 +46,13 @@ export interface CollectionIndex {
   removable: boolean;
 }
 const MAX_DOCUMENT_SIZE_BYTES = 16 * 1024 * 1024; // 16 MB
+
+/** A document is a JSON object. An array merged into one (`data || '[…]'`) would turn the stored document into an array. */
+function assertDocumentObject(doc: unknown): void {
+  if (doc === null || typeof doc !== 'object' || Array.isArray(doc)) {
+    throw new BadRequestException('Each document must be a JSON object');
+  }
+}
 
 @Injectable()
 export class CollectionService {
@@ -355,15 +363,27 @@ export class CollectionService {
       // made the sidebar badge show 0 documents.
       const rows: CollectionInfo[] = [];
       for (const t of tables.rows as { name: string }[]) {
-        const c = await client.query(
-          `SELECT COUNT(*)::int AS n FROM ${this.qualifiedName(t.name)}`,
-        );
-        rows.push({ name: t.name, documentCount: c.rows[0]?.n ?? 0 });
+        rows.push({ name: t.name, documentCount: await this.documentCount(client, t.name) });
       }
       return rows;
     } finally {
       client.release();
       await pool.end();
+    }
+  }
+
+  /** The exact count; the planner's estimate when counting outlives the time limit, so one very large collection does not cost the whole list. */
+  private async documentCount(client: PoolClient, collection: string): Promise<number> {
+    try {
+      const res = await client.query(`SELECT COUNT(*)::int AS n FROM ${this.qualifiedName(collection)}`);
+      return res.rows[0]?.n ?? 0;
+    } catch (err: any) {
+      if (err?.code === '42P01') return 0; // dropped since the list was read
+      if (err?.code !== '57014') throw err;
+      const res = await client.query(`SELECT GREATEST(reltuples, 0)::float8 AS n FROM pg_class WHERE oid = to_regclass($1)`, [
+        this.qualifiedName(collection),
+      ]);
+      return Math.round(res.rows[0]?.n ?? 0);
     }
   }
 
@@ -378,6 +398,7 @@ export class CollectionService {
     this.validateCollectionName(collectionName);
     const docs = Array.isArray(doc) ? doc : [doc];
     if (!docs.length) throw new BadRequestException('No documents provided');
+    docs.forEach(assertDocumentObject);
 
     // Validate document sizes
     for (const d of docs) {
@@ -545,6 +566,7 @@ export class CollectionService {
   ): Promise<DocumentResult> {
     this.validateCollectionName(collectionName);
     this.assertDocumentId(docId);
+    assertDocumentObject(update);
 
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
@@ -592,6 +614,7 @@ export class CollectionService {
   ): Promise<DocumentResult> {
     this.validateCollectionName(collectionName);
     this.assertDocumentId(docId);
+    assertDocumentObject(newDoc);
 
     const size = Buffer.byteLength(JSON.stringify(newDoc), 'utf8');
     if (size > MAX_DOCUMENT_SIZE_BYTES) {
@@ -664,6 +687,7 @@ export class CollectionService {
       return { message: 'Document deleted' };
     } catch (err: any) {
       if (err instanceof NotFoundException) throw err;
+      if (err.code === '42P01') throw new NotFoundException(`Collection "${collectionName}" not found`);
       throw databaseCallFailed('Delete failed', err, true);
     } finally {
       client.release();
@@ -684,6 +708,7 @@ export class CollectionService {
         'A filter is required for bulk delete to prevent accidental data loss',
       );
     }
+    assertEveryFieldFiltered(filter);
 
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
