@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { latestRequest } from '@/lib/latest-request';
 import type { PrimaryKeyRepairResult, PrimaryKeyRepairSummary } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -90,12 +91,17 @@ export function RepairPrimaryKeysDialog({
 
   const canSubmit = supabaseUrl.trim() !== '' && serviceRoleKey.trim() !== '' && busy === null;
 
+  // A preview answers for the source it was asked about: after an edit it is dropped.
+  const previews = useRef(latestRequest());
+
   function reset() {
+    previews.current.next();
     setPreview(null);
     setApplied(null);
   }
 
   async function run(dryRun: boolean) {
+    const newest = previews.current.next();
     setBusy(dryRun ? 'preview' : 'apply');
     try {
       const summary = await api.projects.repairSupabaseImportKeys(projectId, {
@@ -105,6 +111,7 @@ export function RepairPrimaryKeysDialog({
         dryRun,
       });
       if (dryRun) {
+        if (!newest()) return;
         setPreview(summary);
         setApplied(null);
         if (summary.wouldAdd === 0) {
