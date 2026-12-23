@@ -1,3 +1,8 @@
+## 0.2.1
+
+- A refresh that meets a rate limit (429) or any other passing error no longer signs the user out: only a refused token
+  (400 or 401) ends the session. A refresh that answers after `signOut` no longer brings the session back.
+
 ## 0.2.0
 
 - Functions contract v1 clarifications: only typed byte data (`Uint8List`, other `TypedData`, `ByteBuffer`)

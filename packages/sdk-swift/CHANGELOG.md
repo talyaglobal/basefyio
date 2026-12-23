@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A refresh that meets a rate limit (429) or any other passing error no longer signs the user out: only a refused token
+  (400 or 401) ends the session. A refresh that answers after `signOut` no longer brings the session back.
 - `functions.invoke` and `functions.stream` refuse a method that is not an HTTP token and a header whose name is not a
   token or whose value contains CR, LF or NUL, before any request is sent (a programming error, like an invalid name).
 - Add `client.functions`: `invoke` (raw and decoded), `stream`, `FunctionBody`, `FunctionResponse` and `FunctionsError`

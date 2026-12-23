@@ -386,8 +386,12 @@ export class StorageBucketApi {
         if (failures > maxRetries) throw err;
         await sleep(baseDelay * 2 ** (failures - 1));
         // Ask the server where it really is before sending the next chunk.
-        const fresh = await this.http.json<UploadSession>(sessionPath);
-        offset = fresh.offset;
+        // Still no connection: the next round sends the same chunk again, up to maxRetries.
+        try {
+          offset = (await this.http.json<UploadSession>(sessionPath)).offset;
+        } catch (again: any) {
+          if (typeof again?.status === 'number' && NON_RETRYABLE.has(again.status)) throw again;
+        }
       }
       report();
     }

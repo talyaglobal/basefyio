@@ -76,6 +76,36 @@ void main() {
       expect(bf.auth.session, isNull);
     });
 
+    test('a rate limit or an outage does not end the session', () async {
+      for (final status in [403, 429, 503]) {
+        final bf = client(Seen(), (req) async {
+          if (req.url.path.endsWith('/auth/signin'))
+            return jsonResponse(
+                {'accessToken': 'a', 'refreshToken': 'r', 'expiresIn': 3600});
+          return jsonResponse({'message': 'later'}, status);
+        });
+        await bf.auth.signIn('a@b.co', 'pw');
+        await expectLater(bf.auth.refresh(), throwsA(isA<BasefyioException>()));
+        expect(bf.auth.session?.accessToken, 'a', reason: '$status');
+      }
+    });
+
+    test('a refresh that answers after sign-out does not sign back in',
+        () async {
+      late final BasefyioClient bf;
+      bf = client(Seen(), (req) async {
+        if (req.url.path.endsWith('/auth/signin'))
+          return jsonResponse(
+              {'accessToken': 'a', 'refreshToken': 'r', 'expiresIn': 3600});
+        bf.auth.signOut();
+        return jsonResponse(
+            {'accessToken': 'late', 'refreshToken': 'r2', 'expiresIn': 3600});
+      });
+      await bf.auth.signIn('a@b.co', 'pw');
+      await expectLater(bf.auth.refresh(), throwsA(isA<BasefyioException>()));
+      expect(bf.auth.session, isNull);
+    });
+
     test('a token set from outside is never refreshed', () async {
       final seen = Seen();
       final bf = client(seen, (_) async => jsonResponse([]));

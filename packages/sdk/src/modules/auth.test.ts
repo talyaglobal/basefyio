@@ -175,6 +175,47 @@ describe('AuthClient — anonymous sessions', () => {
   });
 });
 
+describe('a refresh that is still under way', () => {
+  const NEXT = { ...TOKENS, accessToken: 'late', refreshToken: 'late-r' };
+  /** Signed in, with a refresh the test answers itself. */
+  async function refreshing() {
+    let settle!: { ok: (v: unknown) => void; fail: (e: unknown) => void };
+    const waiting = new Promise((ok, fail) => { settle = { ok, fail }; });
+    const { http } = fakeHttp({ '/rest/v1/auth/signin': TOKENS, '/rest/v1/auth/me': {}, '/rest/v1/auth/signout': {} });
+    const json = http.json.bind(http);
+    http.json = ((path: string, options?: never) =>
+      path === '/rest/v1/auth/refresh' ? waiting : json(path, options)) as typeof http.json;
+    const auth = new AuthClient(http, false);
+    await auth.signIn({ email: 'a@b.c', password: 'x' });
+    return { auth, settle, pending: auth.refreshSession() };
+  }
+
+  it('does not sign the user back in after a sign-out', async () => {
+    const { auth, settle, pending } = await refreshing();
+    await auth.signOut();
+    const events: string[] = [];
+    auth.onAuthStateChange((e) => events.push(e));
+    settle.ok(NEXT);
+    const { data, error } = await pending;
+    expect(data).toBeNull();
+    expect(error?.message).toBe('The session has ended');
+    expect(auth.getSession()).toBeNull();
+    expect(events).toEqual([]);
+  });
+
+  it('does not replace or end the session of somebody who signed in meanwhile', async () => {
+    for (const late of ['ok', 'refused'] as const) {
+      const { auth, settle, pending } = await refreshing();
+      await auth.signOut();
+      auth.setAccessToken('other-user');
+      if (late === 'ok') settle.ok(NEXT);
+      else settle.fail({ message: 'Invalid refresh token', status: 401 });
+      await pending;
+      expect(auth.getSession()?.accessToken).toBe('other-user');
+    }
+  });
+});
+
 describe('AuthClient.refreshSession (#246)', () => {
   async function signedIn(responses: Record<string, unknown>) {
     const { http, sent } = fakeHttp({ '/rest/v1/auth/signin': TOKENS, '/rest/v1/auth/me': { sub: 'u1' }, ...responses });

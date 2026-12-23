@@ -164,6 +164,40 @@ describe('uploadResumable', () => {
     expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(3);
   });
 
+  it('survives a connection that is still down when the offset is read again', async () => {
+    let down = 0;
+    const { http, calls } = fakeHttp((call) => {
+      if (call.method === 'POST' && call.path === `${BASE}/upload-sessions`) return session();
+      if (call.path.endsWith('/complete')) return stored;
+      const offset = Number(call.headers?.['Upload-Offset']);
+      if ((call.method === 'PATCH' && offset === 4 && down === 0) || (down > 0 && down < 3)) {
+        down++;
+        throw new TypeError('fetch failed');
+      }
+      if (call.method === 'PATCH') return patched(offset + (call.body as Blob).size);
+      return session({ offset: 4 });
+    });
+
+    const { data, error } = await bucket(http).uploadResumable('big.bin', bytes, { retryDelayMs: 1 });
+
+    expect(error).toBeNull();
+    expect(data?.sessionId).toBe('s1');
+    expect(calls.filter((c) => c.method === 'PATCH').at(-1)!.headers!['Upload-Offset']).toBe('8');
+  });
+
+  it('stops when the session is gone while the connection comes back', async () => {
+    const { http, calls } = fakeHttp((call) => {
+      if (call.method === 'POST') return session();
+      if (call.method === 'PATCH') throw new TypeError('fetch failed');
+      throw { message: 'Upload session not found', status: 404 };
+    });
+
+    const { error } = await bucket(http).uploadResumable('big.bin', bytes, { retryDelayMs: 1 });
+
+    expect(error).toEqual({ message: 'Upload session not found', status: 404 });
+    expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(1);
+  });
+
   it('does not retry a request the server called wrong', async () => {
     const { http, calls } = fakeHttp((call) => {
       if (call.method === 'POST') return session();

@@ -60,6 +60,37 @@ final class AuthTests: XCTestCase {
         XCTAssertNil(c.auth.session)
     }
 
+    func testARateLimitOrAnOutageDoesNotEndTheSession() async throws {
+        for status in [403, 429, 503] {
+            let c = try makeClient { req, _ in
+                req.url!.path.hasSuffix("/signin") ? jsonReply(["accessToken": "a", "refreshToken": "r", "expiresIn": 3600]) : jsonReply(["message": "later"], status: status)
+            }
+            try await c.auth.signIn(email: "a@b.co", password: "pw")
+            do {
+                _ = try await c.auth.refresh()
+                XCTFail("expected an error")
+            } catch is BasefyioError {}
+            XCTAssertEqual(c.auth.session?.accessToken, "a", "\(status)")
+        }
+    }
+
+    func testARefreshThatAnswersAfterSignOutDoesNotSignBackIn() async throws {
+        final class Box: @unchecked Sendable { var auth: AuthClient? }
+        let box = Box()
+        let c = try makeClient { req, _ in
+            if req.url!.path.hasSuffix("/signin") { return jsonReply(["accessToken": "a", "refreshToken": "r", "expiresIn": 3600]) }
+            box.auth?.signOut()
+            return jsonReply(["accessToken": "late", "refreshToken": "r2", "expiresIn": 3600])
+        }
+        box.auth = c.auth
+        try await c.auth.signIn(email: "a@b.co", password: "pw")
+        do {
+            _ = try await c.auth.refresh()
+            XCTFail("expected an error")
+        } catch is BasefyioError {}
+        XCTAssertNil(c.auth.session)
+    }
+
     func testATokenSetFromOutsideIsNeverRefreshed() async throws {
         let c = try makeClient { _, _ in jsonReply([]) }
         c.auth.setAccessToken("ext")
