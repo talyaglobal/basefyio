@@ -1,6 +1,6 @@
 name: Mobile iOS
 
-# Builds the iOS app, tests it in a simulator and photographs the Home tab. Nothing is signed or published, so the
+# Builds the iOS app, tests it in a simulator and photographs it. Nothing is signed or published, so the
 # workflow needs no secrets.
 
 on:
@@ -8,10 +8,26 @@ on:
     branches: ['wp/mobile-**', main, development]
     paths:
       - 'apps/mobile/ios/**'
+      - 'apps/mobile/messages/**'
+      - 'apps/mobile/messages-notes/**'
+      - 'apps/mobile/scripts/**'
+      - 'apps/mobile/fixtures/**'
+      - 'packages/ui/tokens.json'
+      - 'packages/ui/scripts/*-tokens.mjs'
+      - 'scripts/i18n/icu.mjs'
+      - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-ios.yml'
   pull_request:
     paths:
       - 'apps/mobile/ios/**'
+      - 'apps/mobile/messages/**'
+      - 'apps/mobile/messages-notes/**'
+      - 'apps/mobile/scripts/**'
+      - 'apps/mobile/fixtures/**'
+      - 'packages/ui/tokens.json'
+      - 'packages/ui/scripts/*-tokens.mjs'
+      - 'scripts/i18n/icu.mjs'
+      - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-ios.yml'
 
 permissions:
@@ -22,8 +38,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  generated:
+    name: Generated files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Design tokens are generated from packages/ui/tokens.json
+        run: node packages/ui/scripts/build-tokens.mjs --check
+      - name: Text generator tests
+        run: node --test apps/mobile/scripts/build-strings.test.mjs
+      - name: Text is generated from apps/mobile/messages and used in both apps
+        run: node apps/mobile/scripts/build-strings.mjs --check
+
   build-and-test:
     name: Build, test and screenshots
+    # Cheap checks first: a macOS round takes many minutes.
+    needs: generated
     # GitHub's image with the newest Xcode major version (27); `macos-latest` still carries Xcode 26.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -46,15 +79,16 @@ jobs:
           xcrun simctl list runtimes
           xcrun simctl list devices available
 
+      - name: String catalogs mean what the messages say
+        run: scripts/check-string-catalog.sh
+
       - name: Generate the Xcode project
         run: |
           command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen generate
 
-      - name: Pick simulators
-        run: |
-          echo "IPHONE=$(scripts/pick-simulator.py iPhone 'iPhone 18 Pro')" >> "$GITHUB_ENV"
-          echo "IPAD=$(scripts/pick-simulator.py iPad 'iPad Pro 11-inch (M5)')" >> "$GITHUB_ENV"
+      - name: Pick a simulator
+        run: echo "IPHONE=$(scripts/pick-simulator.py iPhone 'iPhone 18 Pro')" >> "$GITHUB_ENV"
 
       - name: Unit and UI tests
         run: |
@@ -73,7 +107,31 @@ jobs:
         run: |
           app=build/DerivedData/Build/Products/Debug-iphonesimulator/Basefyio.app
           scripts/screenshots.sh "$app" build/screenshots "$IPHONE" ios-home light dark
+
+      # The cold iPad simulator takes about nine minutes, so branches skip it.
+      - name: iPad screenshot
+        if: github.ref == 'refs/heads/main'
+        run: |
+          IPAD=$(scripts/pick-simulator.py iPad 'iPad Pro 11-inch (M5)')
+          app=build/DerivedData/Build/Products/Debug-iphonesimulator/Basefyio.app
           scripts/screenshots.sh "$app" build/screenshots "$IPAD" ios-ipad-home light
+
+      - name: Screenshots of the UI tests
+        if: ${{ !cancelled() }}
+        run: |
+          [ -d build/Tests.xcresult ] || exit 0
+          xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/attachments
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          source = pathlib.Path("build/attachments")
+          target = pathlib.Path("build/screenshots")
+          target.mkdir(parents=True, exist_ok=True)
+          for test in json.loads((source / "manifest.json").read_text()):
+              for item in test["attachments"]:
+                  name = item["suggestedHumanReadableName"]
+                  if name.startswith("ios-"):
+                      shutil.copy(source / item["exportedFileName"], target / f"{name.split('_')[0]}.png")
+          PY
 
       - name: Upload screenshots
         if: ${{ !cancelled() }}

@@ -10,7 +10,8 @@ states on the other three. Sign-in arrives with the mobile backend.
 |---|---|
 | `:app` | Activity, adaptive navigation (bottom bar or rail), signed-out screens, launcher icon |
 | `:core:network` | Retrofit + OkHttp + kotlinx.serialization client, `X-Basefyio-Client` header |
-| `:core:design` | Brand colour scheme (light and dark), status colours, shared empty state |
+| `:core:design` | Generated colour tokens, the Material scheme made from them, shared empty state |
+| `:core:strings` | Generated text resources, nothing else |
 | `:feature:home` | Home screen and its ViewModel |
 
 Retrofit + OkHttp (not Ktor) because the API client will be generated from the mobile OpenAPI
@@ -47,8 +48,8 @@ Run from `apps/mobile/android`.
 ./gradlew :app:connectedDebugAndroidTest   # needs a running emulator or device
 ```
 
-The instrumented test starts the real app, so it makes one request to the public status endpoint.
-It uninstalls the app when it finishes.
+`NavigationTest` starts the real app, so it makes requests to the public status endpoint;
+`StatusCardTest` uses scripted answers. The run uninstalls the app when it finishes.
 
 ## Run on an emulator
 
@@ -62,11 +63,18 @@ adb shell am start -n com.basefyio.app/.MainActivity
 adb emu kill                                                    # when done
 ```
 
+## Shared with the iOS app
+
+Text, colours, fixtures, the rules of the status card and the accessibility identifiers (test tags):
+see [`../README.md`](../README.md).
+
+- Text: `import com.basefyio.app.core.strings.R as StringsR`, then
+  `stringResource(StringsR.string.home_status_title)`. Keep that alias: the usage check looks for it.
+- Colours: `MaterialTheme.colorScheme`, or `LocalColorTokens.current` for the status tones.
+  `Tokens.kt` and the app's `colors.xml` files are generated.
+
 ## Not final
 
 - The launcher icon is temporary (the brand mark on plain cobalt); the real icon comes in the
   design stage.
-- Colours in `core/design` are copied from `packages/ui/tokens.json`; the design stage generates
-  them.
-- Strings are English in `res/values/strings.xml`; translations are added later.
 - Release builds are minified and unsigned: signing and store upload are not set up.

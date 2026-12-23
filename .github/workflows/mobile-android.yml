@@ -5,10 +5,26 @@ on:
     branches: ['wp/mobile-**', main, development]
     paths:
       - 'apps/mobile/android/**'
+      - 'apps/mobile/messages/**'
+      - 'apps/mobile/messages-notes/**'
+      - 'apps/mobile/scripts/**'
+      - 'apps/mobile/fixtures/**'
+      - 'packages/ui/tokens.json'
+      - 'packages/ui/scripts/*-tokens.mjs'
+      - 'scripts/i18n/icu.mjs'
+      - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-android.yml'
   pull_request:
     paths:
       - 'apps/mobile/android/**'
+      - 'apps/mobile/messages/**'
+      - 'apps/mobile/messages-notes/**'
+      - 'apps/mobile/scripts/**'
+      - 'apps/mobile/fixtures/**'
+      - 'packages/ui/tokens.json'
+      - 'packages/ui/scripts/*-tokens.mjs'
+      - 'scripts/i18n/icu.mjs'
+      - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-android.yml'
 
 permissions:
@@ -30,6 +46,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Design tokens are generated from packages/ui/tokens.json
+        working-directory: .
+        run: node packages/ui/scripts/build-tokens.mjs --check
+      - name: Text generator tests
+        working-directory: .
+        run: node --test apps/mobile/scripts/build-strings.test.mjs
+      - name: Text is generated from apps/mobile/messages and used in both apps
+        working-directory: .
+        run: node apps/mobile/scripts/build-strings.mjs --check
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
