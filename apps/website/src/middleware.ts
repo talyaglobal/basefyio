@@ -5,7 +5,7 @@ import { CONTENT_LOCALE_HEADER, decideRoute, LOCALE_HEADER, LOCALE_SOURCE_HEADER
 import { contentLocaleOf } from "@/lib/i18n/translations";
 
 /**
- * Turns the decision of src/lib/i18n/routing.ts (three hosts, language prefixes) into a response.
+ * Turns the decision of src/lib/i18n/routing.ts (three hosts, languages) into a response.
  *
  * Files, Next internals and the website's own API routes are excluded by the
  * matcher — /api/docs-nav is served on every host, /api (exact) is the API

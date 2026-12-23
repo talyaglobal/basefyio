@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getDocsOrigin, getStatusOrigin } from "../public-hosts.ts";
 import { pageAddresses } from "./alternates.ts";
+import { ADDRESS_MODE, type AddressMode } from "./href.ts";
 import { hasTranslation, type HasTranslation } from "./translations.ts";
 
 type Entry = MetadataRoute.Sitemap[number];
@@ -13,9 +14,9 @@ function appPath(address: string): string {
   return url.pathname;
 }
 
-/** One entry per language the page exists in, each with the full list of alternates. Unchanged when there is only one. */
-export function sitemapLanguages(entry: Entry, enabled: ReadonlyArray<string>, has: HasTranslation = hasTranslation): Entry[] {
-  const { languages } = pageAddresses({ url: entry.url, path: appPath(entry.url), locale: "en", enabled, has });
+/** One entry per address the page has, each with the full list of alternates. Unchanged when there is only one: one language, or plain mode. */
+export function sitemapLanguages(entry: Entry, enabled: ReadonlyArray<string>, has: HasTranslation = hasTranslation, mode: AddressMode = ADDRESS_MODE): Entry[] {
+  const { languages } = pageAddresses({ url: entry.url, path: appPath(entry.url), locale: "en", enabled, has, mode });
   if (!languages) return [entry];
   return Object.entries(languages)
     .filter(([code]) => code !== "x-default")

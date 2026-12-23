@@ -17,7 +17,7 @@ type Over = Partial<RouteInput>;
 function route(url: string, over: Over = {}) {
   const [, host, pathname, search] = /^([^/]+)(\/[^?]*)(\?.*)?$/.exec(url) as RegExpExecArray;
   return decideRoute({
-    host, pathname, search: search ?? "", method: "GET", cookie: null, acceptLanguage: null, fetchDest: null, enabled: MANY, docsSections, ...over,
+    host, pathname, search: search ?? "", method: "GET", cookie: null, acceptLanguage: null, fetchDest: null, enabled: MANY, docsSections, mode: "prefixed", ...over,
   });
 }
 /** One line per decision: "307 https://…", or "render <path> <locale> <source>", then the canonical and Vary. */
@@ -29,6 +29,11 @@ function table(name: string, rows: Array<[url: string, expected: string, over?: 
   test(name, () => {
     for (const [url, expected, over] of rows) assert.equal(show(route(url, over)), expected, `${url} ${JSON.stringify(over ?? {})}`);
   });
+}
+
+/** The same for the site's own mode: `mode` is left out, so the constant decides. */
+function plainTable(name: string, rows: Array<[url: string, expected: string, over?: Over]>) {
+  table(`plain: ${name}`, rows.map(([url, expected, over]) => [url, expected, { ...over, mode: undefined }]));
 }
 
 const HOST_RULES: Array<[string, string]> = [
@@ -79,18 +84,18 @@ const HOST_RULES: Array<[string, string]> = [
 ];
 
 test("English only: today's host rules, whatever the browser sends, and nothing varies", () => {
-  for (const [url, expected] of HOST_RULES) {
-    assert.equal(show(route(url, { enabled: EN })), expected, url);
+  for (const mode of ["plain", "prefixed"] as const) for (const [url, expected] of HOST_RULES) {
+    assert.equal(show(route(url, { enabled: EN, mode })), expected, url);
     for (const over of [{ acceptLanguage: "tr,de;q=0.8" }, { cookie: "bf_locale=tr" }, { cookie: "bf_tz_locale=tr" }] as Over[]) {
-      const got = route(url, { enabled: EN, ...over });
-      assert.equal(show(got), expected, `${url} ${JSON.stringify(over)}`);
+      const got = route(url, { enabled: EN, mode, ...over });
+      assert.equal(show(got), expected, `${mode} ${url} ${JSON.stringify(over)}`);
     }
   }
 });
 
 test("a permanent host redirect never depends on the language of the browser", () => {
-  for (const [url, expected] of HOST_RULES.filter(([, e]) => e.startsWith("308"))) {
-    assert.equal(show(route(url, { acceptLanguage: "tr", cookie: "bf_locale=de" })), expected, url);
+  for (const mode of ["plain", "prefixed"] as const) for (const [url, expected] of HOST_RULES.filter(([, e]) => e.startsWith("308"))) {
+    assert.equal(show(route(url, { acceptLanguage: "tr", cookie: "bf_locale=de", mode })), expected, `${mode} ${url}`);
   }
 });
 
@@ -98,7 +103,7 @@ test("no host header: rendered as it is", () => {
   assert.equal(show(route("x/tr/pricing", { host: "" })), "render - en none");
 });
 
-table("order of selection: prefix, cookie, Accept-Language, time zone, English", [
+table("prefixed: order of selection: prefix, cookie, Accept-Language, time zone, English", [
   ["basefyio.com/", "307 https://basefyio.com/tr vary", { acceptLanguage: "tr" }],
   ["basefyio.com/pricing?plan=pro", "307 https://basefyio.com/tr/pricing?plan=pro vary", { acceptLanguage: "tr-TR,en;q=0.5" }],
   ["basefyio.com/", "render - en cookie vary", { acceptLanguage: "tr", cookie: "a=b; bf_locale=en" }],
@@ -114,7 +119,7 @@ table("order of selection: prefix, cookie, Accept-Language, time zone, English",
   ["basefyio.com/ar/pricing", "render /pricing ar prefix"],
 ]);
 
-table("prefixes on the three hosts", [
+table("prefixed: prefixes on the three hosts", [
   ["docs.basefyio.com/", "307 https://docs.basefyio.com/tr vary", { acceptLanguage: "tr" }],
   ["docs.basefyio.com/auth", "307 https://docs.basefyio.com/tr/auth vary", { acceptLanguage: "tr" }],
   // No docs page is translated yet: the canonical is the English page.
@@ -143,7 +148,7 @@ table("prefixes on the three hosts", [
   ["localhost:3002/tr/docs/auth", "render /docs/auth tr prefix"],
 ]);
 
-table("prefixes without a page of their own", [
+table("prefixed: prefixes without a page of their own", [
   ["basefyio.com/en/pricing?a=1", "308 https://basefyio.com/pricing?a=1"],
   ["basefyio.com/en", "308 https://basefyio.com/"],
   ["docs.basefyio.com/en/auth", "308 https://docs.basefyio.com/auth"],
@@ -165,12 +170,79 @@ table("excluded paths are never negotiated", [
   ["basefyio.com/tr/design", "307 https://basefyio.com/design"],
 ]);
 
-table("only a page load is redirected for language", [
+table("prefixed: only a page load is redirected for language", [
   ["basefyio.com/pricing", "307 https://basefyio.com/tr/pricing vary", { acceptLanguage: "tr", fetchDest: "document" }],
   ["basefyio.com/pricing", "307 https://basefyio.com/tr/pricing vary", { acceptLanguage: "tr", method: "HEAD" }],
   ["basefyio.com/pricing", "render - en none vary", { acceptLanguage: "tr", fetchDest: "empty" }],
   ["basefyio.com/pricing", "render - en none vary", { acceptLanguage: "tr", method: "POST" }],
 ]);
+
+plainTable("the language is rendered in place: cookie, Accept-Language, time zone, English", [
+  ["basefyio.com/", "render - tr accept-language vary", { acceptLanguage: "tr" }],
+  ["basefyio.com/pricing?plan=pro", "render - tr accept-language vary", { acceptLanguage: "tr-TR,en;q=0.5", fetchDest: "document" }],
+  ["basefyio.com/pricing", "render - en cookie vary", { acceptLanguage: "tr", cookie: "a=b; bf_locale=en" }],
+  ["basefyio.com/pricing", "render - tr cookie vary", { acceptLanguage: "en", cookie: "bf_locale=tr" }],
+  ["basefyio.com/", "render - de cookie vary", { acceptLanguage: "tr", cookie: "bf_locale=de; bf_tz_locale=ar" }],
+  ["basefyio.com/", "render - en accept-language vary", { acceptLanguage: "en-US,tr;q=0.8", cookie: "bf_tz_locale=tr" }],
+  // A language the site does not have falls through to the hint, and without one to English.
+  ["basefyio.com/", "render - tr time-zone vary", { acceptLanguage: "ja", cookie: "bf_tz_locale=tr" }],
+  ["basefyio.com/", "render - en default vary", { acceptLanguage: "ja", cookie: "bf_tz_locale=-" }],
+  ["basefyio.com/", "render - en default vary", { acceptLanguage: "fr", cookie: "bf_locale=fr; bf_tz_locale=fr" }],
+  // A crawler sends neither a language nor a cookie.
+  ["basefyio.com/", "render - en default vary"],
+  ["basefyio.com/pricing", "render - en default vary"],
+]);
+
+plainTable("a fetch gets the language of the page it comes from", [
+  ["basefyio.com/pricing", "render - tr accept-language vary", { acceptLanguage: "tr", fetchDest: "empty" }],
+  ["basefyio.com/pricing", "render - tr cookie vary", { acceptLanguage: "en", cookie: "bf_locale=tr", fetchDest: "empty" }],
+  ["basefyio.com/pricing", "render - en cookie vary", { acceptLanguage: "tr", cookie: "bf_locale=en", fetchDest: "empty" }],
+  ["basefyio.com/pricing", "render - tr accept-language vary", { acceptLanguage: "tr", method: "HEAD" }],
+  ["basefyio.com/pricing", "render - tr accept-language vary", { acceptLanguage: "tr", method: "POST" }],
+]);
+
+plainTable("a language prefix leads to the address without it, on the same host", [
+  ["basefyio.com/en/pricing?a=1", "308 https://basefyio.com/pricing?a=1"],
+  ["basefyio.com/en", "308 https://basefyio.com/"],
+  ["basefyio.com/tr", "307 https://basefyio.com/"],
+  ["basefyio.com/tr/pricing?a=1", "307 https://basefyio.com/pricing?a=1", { cookie: "bf_locale=de", acceptLanguage: "tr" }],
+  // Switched off, or the only language: the same answer.
+  ["basefyio.com/fr/pricing", "307 https://basefyio.com/pricing"],
+  ["basefyio.com/tr/pricing", "307 https://basefyio.com/pricing", { enabled: EN }],
+  ["docs.basefyio.com/tr/auth?a=1", "307 https://docs.basefyio.com/auth?a=1"],
+  ["docs.basefyio.com/tr/rest-api", "307 https://docs.basefyio.com/rest-api"],
+  ["docs.basefyio.com/en/auth", "308 https://docs.basefyio.com/auth"],
+  ["status.basefyio.com/tr", "307 https://status.basefyio.com/"],
+  ["basefyio.com/tr/docs/auth", "307 https://basefyio.com/docs/auth"],
+  ["basefyio.com/tr/kvkk", "307 https://basefyio.com/kvkk"],
+  ["localhost:3002/tr/docs/auth", "307 http://localhost:3002/docs/auth"],
+  // Not a prefix: an ordinary (missing) page.
+  ["basefyio.com/pt-BR/pricing", "render - en default vary"],
+]);
+
+plainTable("the docs and status hosts", [
+  ["docs.basefyio.com/", "render /docs tr accept-language <https://docs.basefyio.com/> vary", { acceptLanguage: "tr" }],
+  ["docs.basefyio.com/auth", "render /docs/auth tr accept-language <https://docs.basefyio.com/auth> vary", { acceptLanguage: "tr" }],
+  ["docs.basefyio.com/auth", "render /docs/auth tr cookie <https://docs.basefyio.com/auth> vary", { cookie: "bf_locale=tr", translated: () => true }],
+  ["docs.basefyio.com/pitr", "308 https://docs.basefyio.com/backups", { acceptLanguage: "tr" }],
+  ["status.basefyio.com/", "render /status tr accept-language vary", { acceptLanguage: "tr" }],
+  ["status.basefyio.com/pricing", "308 https://basefyio.com/pricing", { acceptLanguage: "tr" }],
+  ["localhost:3002/docs/auth", "render - tr accept-language vary", { acceptLanguage: "tr" }],
+]);
+
+plainTable("excluded paths are never negotiated", [
+  ["basefyio.com/kvkk", "render - en none", { acceptLanguage: "tr", cookie: "bf_locale=tr" }],
+  ["basefyio.com/opengraph-image", "render - en none", { acceptLanguage: "tr" }],
+]);
+
+test("plain: no redirect of a language prefix is followed by another one for language", () => {
+  for (const url of ["basefyio.com/tr/pricing", "docs.basefyio.com/tr/auth", "status.basefyio.com/tr"]) {
+    const over: Over = { mode: undefined, acceptLanguage: "tr", cookie: "bf_locale=tr" };
+    const first = route(url, over);
+    assert.equal(first.kind, "redirect");
+    if (first.kind === "redirect") assert.equal(route(first.location.replace("https://", ""), over).kind, "render", url);
+  }
+});
 
 test("no route folder, docs page or docs alias is named like a language prefix", () => {
   const prefixes = new Set(["en", ...LOCALES.map((l) => l.prefix).filter((p): p is string => p !== null)]);

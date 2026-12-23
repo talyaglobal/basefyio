@@ -1,11 +1,25 @@
 /**
- * Language prefixes in addresses. English has none ("/pricing"), every other language has the
- * prefix of the registry ("/tr/pricing", "docs.<apex>/tr/auth"). Pure and safe in the browser.
+ * The addresses of the site and the reader's language. Pure and safe in the browser.
  */
 import { getLocale, localeForPrefix } from "@basefyio/i18n";
 import { getDocsOrigin, getSiteUrl, getStatusOrigin } from "../public-hosts.ts";
 
-/** Pages that exist in one language only: never redirected for language, never prefixed. */
+/**
+ * How a language shows in an address.
+ *
+ * "plain": it does not. Every language is served at the same address ("/pricing"), and the reader's
+ * preference alone decides: the bf_locale cookie, Accept-Language, the time zone hint, English.
+ *
+ * "prefixed": English has no prefix ("/pricing"), every other language has the one of the registry
+ * ("/tr/pricing", "docs.<apex>/tr/auth"). Search engines can only list a translated page that has an
+ * address of its own, so this mode is kept working for the day translated pages should rank.
+ */
+export type AddressMode = "plain" | "prefixed";
+
+/** A constant and not an environment variable: the browser bundle and the server need the same answer. */
+export const ADDRESS_MODE: AddressMode = "plain";
+
+/** Pages that exist in one language only: never negotiated, never prefixed. */
 const EXCLUDED = ["/design", "/kvkk"];
 
 /** Images Next.js generates at the root under a name without an extension. */
@@ -33,9 +47,9 @@ export function splitLocalePrefix(pathname: string): { locale: string | null; pa
   return m && locale ? { locale, path: m[2] || "/" } : { locale: null, path: pathname };
 }
 
-/** "/tr" for Turkish, "" for English and for anything without a prefix of its own. */
-export function localePrefix(locale: string): string {
-  const prefix = getLocale(locale)?.prefix;
+/** "/tr" for Turkish, "" for English, for anything without a prefix of its own, and for every language in plain mode. */
+export function localePrefix(locale: string, mode: AddressMode = ADDRESS_MODE): string {
+  const prefix = mode === "prefixed" ? getLocale(locale)?.prefix : null;
   return prefix ? `/${prefix}` : "";
 }
 
@@ -47,8 +61,8 @@ function prefixTail(tail: string, prefix: string): string {
 }
 
 /** The address of a page in `locale`, from its absolute English address. For canonical, hreflang and the sitemap. */
-export function localizeAbsoluteUrl(url: string, locale: string): string {
-  const prefix = localePrefix(locale);
+export function localizeAbsoluteUrl(url: string, locale: string, mode: AddressMode = ADDRESS_MODE): string {
+  const prefix = localePrefix(locale, mode);
   const m = /^(https?:\/\/[^/?#]+)(.*)$/i.exec(url);
   if (!prefix || !m) return url;
   return m[1] + prefixTail(m[2].startsWith("/") ? m[2] : `/${m[2]}`, prefix);
@@ -62,12 +76,13 @@ function siteOrigins(): string[] {
 /**
  * The href for a reader of `locale`. Internal absolute paths and full addresses of our own three
  * hosts get the prefix; everything else (other sites, the dashboard, "#", "?", mailto:, files, the
- * API, the excluded pages, prefixed paths) comes back unchanged. For English nothing ever changes.
+ * API, the excluded pages, prefixed paths) comes back unchanged. For English, and in plain mode,
+ * nothing ever changes.
  */
-export function localizeHref(href: string, locale: string): string {
-  const prefix = localePrefix(locale);
+export function localizeHref(href: string, locale: string, mode: AddressMode = ADDRESS_MODE): string {
+  const prefix = localePrefix(locale, mode);
   if (!prefix) return href;
   if (href.startsWith("/")) return href.startsWith("//") ? href : prefixTail(href, prefix);
   const own = siteOrigins().some((o) => href.startsWith(o) && /^(?:[/?#]|$)/.test(href.slice(o.length)));
-  return own ? localizeAbsoluteUrl(href, locale) : href;
+  return own ? localizeAbsoluteUrl(href, locale, mode) : href;
 }

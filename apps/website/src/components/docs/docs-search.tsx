@@ -152,7 +152,7 @@ export function DocsSearch({ className, text }: { className?: string; text: Docs
 
   useEffect(() => setActive(0), [query]);
 
-  /** The English address; the reader's prefix is added by LocaleAnchor and in go(). */
+  /** The plain address; LocaleAnchor and go() pass it through localizeHref. */
   function hrefOf(hit: Hit): string {
     return docsPath(hit.record.href) + (hit.record.anchor ? `#${hit.record.anchor}` : "");
   }

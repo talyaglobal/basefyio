@@ -4,7 +4,7 @@ import { Check, ChevronDown, Languages } from "lucide-react";
 import { serializeLocaleCookie, type AnyLocaleCode } from "@basefyio/i18n";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useSitePathname } from "@/components/i18n/locale-provider";
-import { isUnlocalizedPath, localePrefix } from "@/lib/i18n/href";
+import { ADDRESS_MODE, isUnlocalizedPath, localePrefix, type AddressMode } from "@/lib/i18n/href";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import styles from "./site-menu.module.css";
@@ -21,7 +21,7 @@ export interface LanguageSwitcherProps {
   menuLabel: string;
 }
 
-/** Remembers the reader's explicit choice for every basefyio host, before the link is followed. */
+/** Remembers the reader's explicit choice for every basefyio host, before the next document is loaded. */
 function remember(code: string) {
   try {
     document.cookie = serializeLocaleCookie(code as AnyLocaleCode, {
@@ -29,7 +29,7 @@ function remember(code: string) {
       secure: window.location.protocol === "https:",
     });
   } catch {
-    /* Cookies are blocked: the address still carries the language. */
+    /* Cookies are blocked: a prefixed address still carries the language, a plain one cannot. */
   }
 }
 
@@ -38,30 +38,47 @@ export function shortLanguageCode(code: string): string {
   return code.split("-")[0].toUpperCase();
 }
 
-/** The same page in another language. */
-export function useLanguageHref(): (code: string) => string {
+/** What an option of the list does: lead to an address of its own (prefixed mode), or be chosen in place (plain mode). */
+export type LanguageAction = { hrefFor: (code: string) => string } | { choose: (code: string) => void };
+
+/** The same page in another language, in the site's address mode. */
+export function useLanguageAction(mode: AddressMode = ADDRESS_MODE): LanguageAction {
   const pathname = useSitePathname();
   // A page that exists in one language leads to the home page of the chosen one.
-  const path = isUnlocalizedPath(pathname) ? "/" : pathname;
-  return (code) => {
-    const prefix = localePrefix(code);
-    // Rendered in the browser only (the menu is closed on the server), so the query is known.
-    return (prefix && path === "/" ? prefix : `${prefix}${path}`) + window.location.search;
+  const single = isUnlocalizedPath(pathname);
+  if (mode === "plain") {
+    return {
+      choose: (code) => {
+        remember(code);
+        // A new document, never a client-side navigation: the root layout holds <html lang>. reload()
+        // rather than a link to the same address, which would only scroll when there is a #hash.
+        if (single) window.location.assign("/");
+        else window.location.reload();
+      },
+    };
+  }
+  const path = single ? "/" : pathname;
+  return {
+    hrefFor: (code) => {
+      const prefix = localePrefix(code, mode);
+      // Rendered in the browser only (the menu is closed on the server), so the query is known.
+      return (prefix && path === "/" ? prefix : `${prefix}${path}`) + window.location.search;
+    },
   };
 }
 
-/** The languages as plain links: a new language needs a new document, since the root layout holds <html lang>. */
+/** The languages, each under its own name: plain links in prefixed mode, buttons in plain mode. */
 export function LanguageList({
   options,
   current,
-  hrefFor,
+  action,
   listClassName,
   itemClassName,
   mark = false,
 }: {
   options: LanguageOption[];
   current: string;
-  hrefFor: (code: string) => string;
+  action: LanguageAction;
   listClassName?: string;
   itemClassName: string;
   /** Draws a check beside the current language. */
@@ -69,21 +86,33 @@ export function LanguageList({
 }): ReactNode {
   return (
     <ul className={listClassName}>
-      {options.map((o) => (
-        <li key={o.code}>
-          <a
-            href={hrefFor(o.code)}
-            hrefLang={o.code}
-            lang={o.code}
-            aria-current={o.code === current ? "true" : undefined}
-            onClick={() => remember(o.code)}
-            className={itemClassName}
-          >
+      {options.map((o) => {
+        const common = { lang: o.code, "aria-current": o.code === current ? ("true" as const) : undefined };
+        const content = (
+          <>
             {o.nativeName}
             {mark && o.code === current ? <Check aria-hidden="true" size={16} strokeWidth={1.5} className="shrink-0" /> : null}
-          </a>
-        </li>
-      ))}
+          </>
+        );
+        return (
+          <li key={o.code}>
+            {"hrefFor" in action ? (
+              <a {...common} href={action.hrefFor(o.code)} hrefLang={o.code} onClick={() => remember(o.code)} className={itemClassName}>
+                {content}
+              </a>
+            ) : (
+              <button /* design-lint-disable-line raw-element -- a full-width row of the menu; the ghost Button centres its text and sets its own size, and classes are not merged */
+                {...common}
+                type="button"
+                onClick={() => action.choose(o.code)}
+                className={cx("w-full text-start", itemClassName)}
+              >
+                {content}
+              </button>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -101,7 +130,7 @@ export function LanguageSwitcher({ current, options, label, menuLabel, compact =
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonId = useId();
   const menuId = useId();
-  const hrefFor = useLanguageHref();
+  const action = useLanguageAction();
 
   useEffect(() => {
     if (!open) return;
@@ -173,7 +202,7 @@ export function LanguageSwitcher({ current, options, label, menuLabel, compact =
           <LanguageList
             options={options}
             current={current.code}
-            hrefFor={hrefFor}
+            action={action}
             mark={compact}
             itemClassName={cx(
               "flex h-control items-center rounded-[6px] px-2 text-body text-foreground transition-colors duration-fast hover:bg-hover aria-[current=true]:bg-selected aria-[current=true]:font-medium",
@@ -192,7 +221,7 @@ export function LanguageSwitcher({ current, options, label, menuLabel, compact =
  */
 export function LanguageRow({ current, options, label, menuLabel }: LanguageSwitcherProps) {
   const [open, setOpen] = useState(false);
-  const hrefFor = useLanguageHref();
+  const action = useLanguageAction();
 
   return (
     <details className={cx(styles.row, "group")} onToggle={(e) => setOpen(e.currentTarget.open)}>
@@ -209,7 +238,7 @@ export function LanguageRow({ current, options, label, menuLabel }: LanguageSwit
           <LanguageList
             options={options}
             current={current.code}
-            hrefFor={hrefFor}
+            action={action}
             mark
             listClassName="-mx-2 flex flex-col pb-3 sm:grid sm:grid-cols-2 sm:gap-x-4"
             itemClassName="flex min-h-11 items-center justify-between gap-2 rounded-[10px] px-2 text-prose text-foreground transition-colors duration-fast hover:bg-hover aria-[current=true]:bg-selected aria-[current=true]:font-medium"
