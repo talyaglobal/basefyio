@@ -599,4 +599,31 @@ describe('ProjectBranchService — list, delete, stale sweep', () => {
     expect(args.where.createdAt.lt).toBeInstanceOf(Date);
     expect(args.data).toMatchObject({ branchSyncStatus: 'failed' });
   });
+
+  it('marks the copy it is running as interrupted when the process stops, and nothing else', async () => {
+    const { svc, prisma } = fakes();
+    await svc.onModuleDestroy();
+    expect(prisma.project.updateMany).not.toHaveBeenCalled();
+
+    let dumpStarted!: () => void;
+    const started = new Promise<void>((r) => (dumpStarted = r));
+    let finishDump!: () => void;
+    execFileMock.mockImplementation((cmd: string, _a: string[], _o: unknown, cb: (e: any, r?: any) => void) => {
+      if (cmd !== 'pg_dump') return cb(null, { stdout: '', stderr: '' });
+      finishDump = () => cb(null, { stdout: '', stderr: '' });
+      dumpStarted();
+    });
+    const copy = svc.populateBranch(parentRow, branchRow, 'schema', 'u1');
+    await started;
+    await svc.onModuleDestroy();
+    expect(prisma.project.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['child'] }, branchSyncStatus: 'pending' },
+      data: { branchSyncStatus: 'failed', branchSyncError: expect.stringMatching(/interrupted.*Reset/) },
+    });
+    finishDump();
+    await copy;
+    prisma.project.updateMany.mockClear();
+    await svc.onModuleDestroy();
+    expect(prisma.project.updateMany).not.toHaveBeenCalled();
+  });
 });

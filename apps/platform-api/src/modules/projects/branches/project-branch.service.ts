@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnModuleDestroy,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -39,6 +40,8 @@ const execFileAsync = promisify(execFile);
 
 export { previewBranchOf } from './preview-branch';
 export type { PreviewBranch, BranchDataMode, BranchSyncStatus } from './preview-branch';
+
+export const INTERRUPTED_COPY = 'The copy was interrupted by a platform update. Reset the branch to copy it again.';
 
 /** A branch left "pending" this long was interrupted by a restart; it will never finish. */
 const STALE_SYNC_MS = 2 * 60 * 60 * 1000;
@@ -82,7 +85,7 @@ export const DEDICATED_BRANCH_REFUSAL =
   'Your project was not changed. Branch a project on Shared compute, or contact support if you need branches here.';
 
 @Injectable()
-export class ProjectBranchService {
+export class ProjectBranchService implements OnModuleDestroy {
   private readonly logger = new Logger(ProjectBranchService.name);
 
   constructor(
@@ -93,6 +96,24 @@ export class ProjectBranchService {
     private readonly realtime: RealtimeEventsService,
     private readonly projectDb?: ProjectDatabaseService,
   ) {}
+
+  /** Branches this process is copying right now. */
+  private readonly copying = new Set<string>();
+
+  /**
+   * The copy ends with this process. Say so at once: left "pending", the branch would look busy (and
+   * could be neither compared nor reset) until the hourly sweep gives up on it two hours later.
+   */
+  async onModuleDestroy(): Promise<void> {
+    const ids = [...this.copying];
+    if (!ids.length) return;
+    await this.prisma.project
+      .updateMany({
+        where: { id: { in: ids }, branchSyncStatus: 'pending' },
+        data: { branchSyncStatus: 'failed', branchSyncError: INTERRUPTED_COPY },
+      })
+      .catch((err: any) => this.logger.error(`Interrupted branch copies not marked: ${err?.message}`));
+  }
 
   get limitPerProject(): number {
     return envInt('BRANCH_LIMIT_PER_PROJECT', 3);
@@ -268,6 +289,20 @@ export class ProjectBranchService {
    * branch row carries the outcome in branchSyncStatus / branchSyncError.
    */
   async populateBranch(
+    parent: DbTarget & { id: string; teamId: string },
+    branch: DbTarget & { id: string },
+    dataMode: BranchDataMode,
+    userId: string,
+  ): Promise<void> {
+    this.copying.add(branch.id);
+    try {
+      await this.copyIntoBranch(parent, branch, dataMode, userId);
+    } finally {
+      this.copying.delete(branch.id);
+    }
+  }
+
+  private async copyIntoBranch(
     parent: DbTarget & { id: string; teamId: string },
     branch: DbTarget & { id: string },
     dataMode: BranchDataMode,
@@ -634,7 +669,7 @@ export class ProjectBranchService {
       },
       data: {
         branchSyncStatus: 'failed',
-        branchSyncError: 'Population was interrupted by a server restart; delete this branch and create it again.',
+        branchSyncError: INTERRUPTED_COPY,
       },
     });
     if (res.count > 0) this.logger.warn(`Marked ${res.count} stale preview branch sync(s) as failed`);
