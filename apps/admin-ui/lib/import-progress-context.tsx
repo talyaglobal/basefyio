@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { getAccessToken, hasSession } from '@/lib/auth';
 import { createContext, useContext, useState, useRef, useCallback, useEffect, type ReactNode } from 'react';
 import { api } from '@/lib/api';
@@ -116,6 +117,10 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
   const [onReopenModal, setOnReopenModalState] = useState<(() => void) | null>(null);
   const resumedRef = useRef(false);
   const lastAutoCancelToastJobRef = useRef<string | null>(null);
+  // Read through a ref: a change of language must not give startTracking a new identity.
+  const t = useTranslations('common.importToast');
+  const text = useRef(t);
+  text.current = t;
 
   const isAutoCancelledFailure = useCallback((error: string) => {
     const value = (error || '').toLowerCase();
@@ -229,8 +234,8 @@ export function ImportProgressProvider({ children }: { children: ReactNode }) {
       clearPersistedJob();
       if (isAutoCancelledFailure(error) && lastAutoCancelToastJobRef.current !== jobId) {
         lastAutoCancelToastJobRef.current = jobId;
-        toast.warning('Previous stuck import was auto-cancelled', {
-          description: 'Your import worker recovered old queue items. Please retry this import.',
+        toast.warning(text.current('autoCancelled'), {
+          description: text.current('autoCancelledDescription'),
         });
       }
     };

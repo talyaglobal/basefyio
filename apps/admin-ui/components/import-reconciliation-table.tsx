@@ -1,8 +1,10 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import type { TableReconciliation } from '@/lib/types';
 import { Button } from '@/components/ui/button';
+import { formatNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, CheckCircle2, KeyRound, Minus } from 'lucide-react';
 
@@ -45,10 +47,6 @@ function needsAttention(t: TableReconciliation): boolean {
 
 const rank: Record<RowKind, number> = { mismatch: 0, uncounted: 1, estimated: 2, match: 3 };
 
-function fmt(n: number | null | undefined): string {
-  return n == null ? '—' : n.toLocaleString('en-US');
-}
-
 export interface ImportReconciliationTableProps {
   tables: TableReconciliation[];
   /** Tighter rows and matching tables folded away by default. */
@@ -71,6 +69,7 @@ export function ImportReconciliationTable({
   onRepairKeys,
   className,
 }: ImportReconciliationTableProps) {
+  const t = useTranslations('importReport.table');
   const summary = useMemo(() => summarizeReconciliation(tables), [tables]);
   const sorted = useMemo(
     () =>
@@ -99,98 +98,96 @@ export function ImportReconciliationTable({
         <table className={cn('w-full text-left text-xs', !compact && 'min-w-[32rem]')}>
           <thead className="sticky top-0 bg-muted/60 text-xs text-muted-foreground">
             <tr>
-              <th className="px-3 py-2 font-medium">Table</th>
-              <th className="px-3 py-2 text-right font-medium">Source</th>
-              <th className="px-3 py-2 text-right font-medium">Imported</th>
-              <th className="px-3 py-2 text-right font-medium">Here</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium">Key</th>
+              <th className="px-3 py-2 font-medium">{t('table')}</th>
+              <th className="px-3 py-2 text-right font-medium">{t('source')}</th>
+              <th className="px-3 py-2 text-right font-medium">{t('imported')}</th>
+              <th className="px-3 py-2 text-right font-medium">{t('here')}</th>
+              <th className="px-3 py-2 font-medium">{t('status')}</th>
+              <th className="px-3 py-2 font-medium">{t('key')}</th>
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-3 py-3 text-center text-muted-foreground">
-                  {summary.unverifiedEmpty > 0
-                    ? `No differences found, but ${summary.unverifiedEmpty} table(s) are empty as counted through the source's API, where row-level security can hide every row. Run Sync Changes with the source database password to count them directly.`
-                    : 'Every counted table matches the source.'}
+                  {summary.unverifiedEmpty > 0 ? t('unverified', { count: summary.unverifiedEmpty }) : t('allMatch')}
                 </td>
               </tr>
             )}
-            {visible.map((t) => {
-              const kind = kindOf(t);
+            {visible.map((row) => {
+              const kind = kindOf(row);
               const diff =
-                t.sourceRows != null && t.destinationRows != null
-                  ? t.sourceRows - t.destinationRows
+                row.sourceRows != null && row.destinationRows != null
+                  ? row.sourceRows - row.destinationRows
                   : null;
               return (
                 <tr
-                  key={t.table}
+                  key={row.table}
                   className={cn(
                     'border-t',
                     kind === 'mismatch' && 'bg-warning-subtle/70',
                   )}
                 >
                   <td className="px-3 py-1.5 font-mono text-xs">
-                    <span className="break-all">{t.table}</span>
-                    {t.note && (
-                      <span className="block max-w-xs truncate text-xs text-muted-foreground" title={t.note}>
-                        {t.note}
+                    <span className="break-all">{row.table}</span>
+                    {row.note && (
+                      <span className="block max-w-xs truncate text-xs text-muted-foreground" title={row.note}>
+                        {row.note}
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-1.5 text-right tabular-nums" title={sourceTitle(t)}>
-                    {kind === 'estimated' ? `~${fmt(t.sourceRows)}` : fmt(t.sourceRows)}
+                  <td className="px-3 py-1.5 text-right tabular-nums" title={t(sourceTitle(row))}>
+                    {kind === 'estimated' ? `~${formatNumber(row.sourceRows)}` : formatNumber(row.sourceRows)}
                   </td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmt(t.importedRows)}</td>
-                  <td className="px-3 py-1.5 text-right tabular-nums">{fmt(t.destinationRows)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(row.importedRows)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">{formatNumber(row.destinationRows)}</td>
                   <td className="px-3 py-1.5">
                     {kind === 'mismatch' && (
                       <span className="inline-flex items-center gap-1 text-warning-text">
                         <AlertTriangle className="h-3 w-3 shrink-0" />
                         {diff != null && diff > 0
-                          ? `${diff.toLocaleString('en-US')} missing`
+                          ? t('missing', { count: diff })
                           : diff != null
-                            ? `${Math.abs(diff).toLocaleString('en-US')} extra`
-                            : 'differs'}
+                            ? t('extra', { count: Math.abs(diff) })
+                            : t('differs')}
                       </span>
                     )}
                     {kind === 'match' && (
                       <span className="inline-flex items-center gap-1 text-success-text">
                         <CheckCircle2 className="h-3 w-3 shrink-0" />
-                        match
+                        {t('match')}
                       </span>
                     )}
                     {kind === 'estimated' && (
-                      <span className="text-muted-foreground">estimated</span>
+                      <span className="text-muted-foreground">{t('estimated')}</span>
                     )}
                     {kind === 'uncounted' && (
                       <span className="inline-flex items-center gap-1 text-muted-foreground">
                         <Minus className="h-3 w-3 shrink-0" />
-                        source not counted
+                        {t('notCounted')}
                       </span>
                     )}
                   </td>
                   <td className="px-3 py-1.5">
-                    {t.primaryKey === 'present' && (
-                      <span className="inline-flex items-center gap-1 text-muted-foreground" title="Primary key present">
+                    {row.primaryKey === 'present' && (
+                      <span className="inline-flex items-center gap-1 text-muted-foreground" title={t('keyPresentTitle')}>
                         <KeyRound className="h-3 w-3 shrink-0" />
-                        yes
+                        {t('keyYes')}
                       </span>
                     )}
-                    {t.primaryKey === 'added' && (
-                      <span className="inline-flex items-center gap-1 text-success-text" title="Primary key added by the repair">
+                    {row.primaryKey === 'added' && (
+                      <span className="inline-flex items-center gap-1 text-success-text" title={t('keyAddedTitle')}>
                         <KeyRound className="h-3 w-3 shrink-0" />
-                        added
+                        {t('keyAdded')}
                       </span>
                     )}
-                    {t.primaryKey === 'missing' && (
-                      <span className="inline-flex items-center gap-1 text-warning-text" title="No primary key: a sync cannot match this table's rows">
+                    {row.primaryKey === 'missing' && (
+                      <span className="inline-flex items-center gap-1 text-warning-text" title={t('keyMissingTitle')}>
                         <AlertTriangle className="h-3 w-3 shrink-0" />
-                        none
+                        {t('keyNone')}
                       </span>
                     )}
-                    {t.primaryKey === 'unknown' && <span className="text-muted-foreground">—</span>}
+                    {row.primaryKey === 'unknown' && <span className="text-muted-foreground">—</span>}
                   </td>
                 </tr>
               );
@@ -202,14 +199,18 @@ export function ImportReconciliationTable({
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {summary.counted > 0
-            ? `${summary.matching} of ${summary.counted} counted table(s) match the source${summary.unverifiedEmpty > 0 ? ` (${summary.unverifiedEmpty} only as empty through the API)` : ''}`
-            : 'The source could not be counted'}
+            ? t(summary.unverifiedEmpty > 0 ? 'matchingUnverified' : 'matching', {
+                matching: summary.matching,
+                counted: summary.counted,
+                unverified: summary.unverifiedEmpty,
+              })
+            : t('uncounted')}
           {summary.keyless > 0 && (
             <>
               {' '}
               &middot;{' '}
               <span className="text-warning-text">
-                {summary.keyless} without a primary key
+                {t('keyless', { count: summary.keyless })}
               </span>
             </>
           )}
@@ -221,7 +222,7 @@ export function ImportReconciliationTable({
               className="underline-offset-2 hover:underline"
               onClick={() => setShowAll(true)}
             >
-              Show {hidden} matching table(s)
+              {t('showMatching', { count: hidden })}
             </button>
           )}
           {foldable && showAll && visible.length > 0 && hidden === 0 && sorted.some((t) => !needsAttention(t)) && (
@@ -230,7 +231,7 @@ export function ImportReconciliationTable({
               className="underline-offset-2 hover:underline"
               onClick={() => setShowAll(false)}
             >
-              Hide matching tables
+              {t('hideMatching')}
             </button>
           )}
           {summary.keyless > 0 && onRepairKeys && (
@@ -242,7 +243,7 @@ export function ImportReconciliationTable({
               onClick={onRepairKeys}
             >
               <KeyRound className="h-3 w-3" />
-              Add missing primary keys
+              {t('addKeys')}
             </Button>
           )}
         </span>
@@ -251,15 +252,16 @@ export function ImportReconciliationTable({
   );
 }
 
-function sourceTitle(t: TableReconciliation): string {
+/** The key of the sentence that says how the source was counted. */
+function sourceTitle(t: TableReconciliation) {
   switch (t.sourceCountMethod) {
     case 'direct':
-      return 'Counted over the direct database connection';
+      return 'countedDirect';
     case 'rest':
-      return 'Exact count over the API (respects the source’s row-level security)';
+      return 'countedRest';
     case 'rest-planned':
-      return 'Planner estimate over the API: the exact count timed out';
+      return 'countedPlanned';
     default:
-      return 'The source could not be counted';
+      return 'uncounted';
   }
 }

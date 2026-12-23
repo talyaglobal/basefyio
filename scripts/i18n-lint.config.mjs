@@ -133,7 +133,7 @@ export const STRICT_PATHS = [
   // The changelog pages, in the dashboard and public.
   'apps/admin-ui/app/dashboard/changelog/**', 'apps/admin-ui/app/changelog/**',
   // Import and migration. What the New Project dialog and lib/*-migration write is not extracted yet.
-  'apps/admin-ui/components/import-data-dialog.tsx', 'apps/admin-ui/lib/import-plan.ts', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/tables/layout.tsx',
+  'apps/admin-ui/components/import-data-dialog.tsx', 'apps/admin-ui/lib/import-plan.ts', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/tables/layout.tsx', 'apps/admin-ui/components/import-progress-toast.tsx', 'apps/admin-ui/components/import-reconciliation-table.tsx', 'apps/admin-ui/components/project-import-log-card.tsx', 'apps/admin-ui/lib/import-progress-context.tsx',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
