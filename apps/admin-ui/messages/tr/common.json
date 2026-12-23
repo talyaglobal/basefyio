@@ -124,5 +124,26 @@
     "PAUSED": "Duraklatılmış",
     "PROVISIONING": "Hazırlanıyor",
     "ERROR": "Hata"
+  },
+  "importToast": {
+    "running": "İçe aktarılıyor...",
+    "finishedWithIssues": "Sorunlarla tamamlandı",
+    "complete": "İçe aktarma tamamlandı",
+    "failed": "İçe aktarma başarısız",
+    "open": "İçe aktarma ayrıntılarını aç",
+    "minimize": "Küçült",
+    "dismiss": "Kapat",
+    "clickToOpen": "Ayrıntıları açmak için tıklayın",
+    "tables": "{count, plural, one {{count} tablo} other {{count} tablo}}",
+    "usersAdded": "{count, plural, one {{count} kullanıcı eklendi} other {{count} kullanıcı eklendi}}",
+    "passwordsKept": " · {count, plural, one {{count} parola korundu} other {{count} parola korundu}}",
+    "files": "{count, plural, one {{count} dosya} other {{count} dosya}}",
+    "differ": "{count, plural, one {{count} tablo kaynaktan farklı} other {{count} tablo kaynaktan farklı}}",
+    "warnings": "Hatalar ve uyarılar ({count})",
+    "warningsLabel": "İçe aktarma uyarıları",
+    "tablesNotImported": "Tamamı içe aktarılamayan tablolar: {tables}",
+    "usersSkipped": "{count, plural, one {Kimlik doğrulama: {count} kullanıcı atlandı.} other {Kimlik doğrulama: {count} kullanıcı atlandı.}}",
+    "autoCancelled": "Takılan önceki içe aktarma otomatik olarak iptal edildi",
+    "autoCancelledDescription": "İçe aktarma işçiniz eski kuyruk öğelerini kurtardı. Lütfen bu içe aktarmayı tekrar deneyin."
   }
 }

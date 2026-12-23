@@ -1,0 +1,49 @@
+{
+  "title": "Proje maliyetleri",
+  "intro": "Bu faturalandırma döneminde her projenin işlem, depolama ve trafik toplamı.",
+  "daysLeft": "{days, plural, one {# gün kaldı} other {# gün kaldı}}",
+  "updating": "Rakamlar standart kullanım ücretleriyle hesaplanır ve dönem {date} tarihinde bitene kadar güncellenmeye devam eder.",
+  "planNote": "<plan>{planName}</plan> planınız sabit aylık fiyatıyla faturalandırılır; bu döküm yalnızca bilgi amaçlı bir tahmindir ve faturanıza eklenmez (veritabanı ve dosya depolama dahil).{free, select, yes { Free planın ücreti $0,00 olduğundan bu tutarlar sizden alınmaz.} other {}}",
+  "currentPlan": "mevcut",
+  "storageNote": "Dosya depolama 6 saatte bir ölçülür; yeni projelerin görünmesi 6 saati bulabilir.",
+  "storagePending": " Bazı projelerin dosya depolaması henüz ölçülmedi.",
+  "hideRates": "Kullanım ücretlerini gizle",
+  "showRates": "Kullanım ücretlerini göster",
+  "compute": "İşlem (compute)",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "Paylaşımlı altyapıdaki projeler veritabanı boyutlarına göre boyutlandırılır.",
+  "storage": "Veritabanı ve dosya depolama",
+  "egress": "Giden trafik",
+  "apiRequests": "API istekleri",
+  "rate": {
+    "included": "Dahil",
+    "hour": "{price}/sa",
+    "gbMonth": "{price}/GB-ay",
+    "gb": "{price}/GB",
+    "million": "{price}/M"
+  },
+  "noProjects": "Bu faturalandırma döneminde etkin proje yok.",
+  "sortBy": "Sıralama",
+  "sort": {
+    "cost": "Şimdiye kadar en yüksek maliyet",
+    "projected": "En yüksek tahmin",
+    "name": "Ad"
+  },
+  "columns": {
+    "project": "Proje",
+    "soFar": "Şimdiye kadar",
+    "projected": "Tahmini"
+  },
+  "inactive": "Çöp kutusundaki veya devre dışı projeler ({count})",
+  "requests": "{count, plural, one {# istek} other {# istek}}",
+  "traffic": "{size} trafik",
+  "otherUsage": "Diğer kullanım",
+  "totalSoFar": "Şimdiye kadarki kullanım değeri",
+  "totalProjected": "Tahmini kullanım değeri",
+  "footnote": "{other, select, yes {Yukarıdaki satırların toplamı organizasyonun Kullanım kartına eşittir. Çöp kutusundaki veya devre dışı projelerin ve sonradan kalıcı olarak silinmiş ya da başka organizasyona taşınmış projelerin (Diğer kullanım) bu dönemdeki istek ve trafiği plan limitlerinize sayılır ancak bu tabloda fiyatlandırılmaz. Dosya depolamaları ve veritabanı boyutları sayılmaz: bu rakamlara yalnızca listelenen projeler eklenir.} other {Yukarıdaki satırların toplamı organizasyonun Kullanım kartına eşittir. Çöp kutusundaki veya devre dışı projelerin bu dönemdeki istek ve trafiği plan limitlerinize sayılır ancak bu tabloda fiyatlandırılmaz. Dosya depolamaları ve veritabanı boyutları sayılmaz: bu rakamlara yalnızca listelenen projeler eklenir.}}",
+  "row": {
+    "show": "{name} için maliyet ayrıntılarını göster",
+    "hide": "{name} için maliyet ayrıntılarını gizle",
+    "compute": "{tier} işlem gücü"
+  }
+}

@@ -124,5 +124,26 @@
     "PAUSED": "Pausado",
     "PROVISIONING": "Provisionando",
     "ERROR": "Erro"
+  },
+  "importToast": {
+    "running": "Importando...",
+    "finishedWithIssues": "Concluído com problemas",
+    "complete": "Importação concluída",
+    "failed": "Falha na importação",
+    "open": "Abrir detalhes da importação",
+    "minimize": "Minimizar",
+    "dismiss": "Dispensar",
+    "clickToOpen": "Clique para abrir os detalhes",
+    "tables": "{count, plural, one {{count} tabela} many {{count} de tabelas} other {{count} tabelas}}",
+    "usersAdded": "{count, plural, one {{count} usuário adicionado} many {{count} de usuários adicionados} other {{count} usuários adicionados}}",
+    "passwordsKept": " · {count, plural, one {{count} senha mantida} many {{count} de senhas mantidas} other {{count} senhas mantidas}}",
+    "files": "{count, plural, one {{count} arquivo} many {{count} de arquivos} other {{count} arquivos}}",
+    "differ": "{count, plural, one {{count} tabela difere da origem} many {{count} de tabelas diferem da origem} other {{count} tabelas diferem da origem}}",
+    "warnings": "Erros e avisos ({count})",
+    "warningsLabel": "Avisos da importação",
+    "tablesNotImported": "Tabelas não importadas por completo: {tables}",
+    "usersSkipped": "{count, plural, one {Autenticação: {count} usuário ignorado.} many {Autenticação: {count} de usuários ignorados.} other {Autenticação: {count} usuários ignorados.}}",
+    "autoCancelled": "A importação anterior travada foi cancelada automaticamente",
+    "autoCancelledDescription": "Seu processo de importação recuperou itens antigos da fila. Tente esta importação novamente."
   }
 }

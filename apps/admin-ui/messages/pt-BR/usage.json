@@ -1,0 +1,29 @@
+{
+  "title": "Uso",
+  "description": "Uso atual dos limites do seu plano",
+  "upgrade": "Subir de plano",
+  "notAvailable": "O uso não está disponível para esta organização.",
+  "metric": {
+    "projects": "Projetos",
+    "members": "Membros da equipe",
+    "storage": "Armazenamento",
+    "database": "Tamanho do banco de dados",
+    "apiRequests": "Requisições de API (neste mês)",
+    "bandwidth": "Banda (neste mês)",
+    "activeUsers": "Usuários ativos por mês"
+  },
+  "measuring": "O tamanho do banco de dados é medido a cada hora e o armazenamento de arquivos a cada 6 horas (e após uma importação); requisições, banda e usuários ativos por mês são atualizados continuamente. Os tamanhos usam unidades binárias: 1 GB = 1.024 MB = 1.073.741.824 bytes.",
+  "lastMeasured": "Última medição: <time>{date}</time>.",
+  "enforced": {
+    "api_requests": "Requisições de API: o limite é aplicado. Os proprietários recebem e-mail em 80% e em 100%; acima do limite mais uma tolerância de 10%, as requisições de API são recusadas (HTTP 429) até o contador reiniciar no dia 1 (UTC).",
+    "egress": "Tráfego de saída: o limite é aplicado. Os proprietários recebem e-mail em 80% e em 100%; acima do limite mais uma tolerância de 10%, as requisições são recusadas (HTTP 429) até o contador reiniciar no dia 1 (UTC).",
+    "mau": "Usuários ativos por mês: o limite é aplicado. Os proprietários recebem e-mail em 80% e em 100%; acima do limite mais uma tolerância de 10%, novos cadastros nos seus projetos são recusados (HTTP 402); usuários existentes continuam entrando.",
+    "db_size": "Tamanho do banco de dados: o limite é aplicado. Os proprietários recebem e-mail em 80% e em 100%; acima do limite mais uma tolerância de 10%, gravações que adicionam dados são recusadas (HTTP 402); ler e excluir continuam funcionando."
+  },
+  "counted": {
+    "api_requests": "Requisições de API: contadas e exibidas em relação ao limite; não são recusadas no momento.",
+    "egress": "Tráfego de saída: contado e exibido em relação ao limite; não é recusado no momento.",
+    "mau": "Usuários ativos por mês: contados e exibidos em relação ao limite; não são recusados no momento.",
+    "db_size": "Tamanho do banco de dados: contado e exibido em relação ao limite; não é recusado no momento."
+  }
+}

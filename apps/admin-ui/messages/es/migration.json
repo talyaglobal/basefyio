@@ -1,0 +1,190 @@
+{
+  "connection": {
+    "connectWith": "Conectar con",
+    "connectionString": "Cadena de conexión",
+    "hostAndPort": "Host y puerto",
+    "separateFields": "Campos separados",
+    "host": "Host",
+    "port": "Puerto",
+    "portInvalid": "El puerto debe ser un número del 1 al 65535.",
+    "database": "Base de datos <optional>(opcional)</optional>",
+    "databaseHint": "Déjalo vacío para listar las bases de datos del servidor. Elige una o varias: cada una se convierte en un proyecto nuevo.",
+    "user": "Usuario",
+    "password": "Contraseña",
+    "trust": "Confiar en este certificado",
+    "trustSelfSigned": "La conexión sigue cifrada, pero no se comprueba el certificado del servidor. Úsalo solo con un servidor autofirmado que tú controles.",
+    "serverCa": "Certificado CA del servidor (opcional)",
+    "caPem": "Certificado CA (PEM)",
+    "caHint": "La autoridad de certificación que firmó el certificado del servidor. Hasta 16 KB.",
+    "caHintCloud": "La autoridad de certificación que firmó el certificado del servidor, por ejemplo la raíz de un proveedor de nube. Hasta 16 KB.",
+    "readOnlyUser": "Usa un usuario de solo lectura",
+    "readOnlyIntro": "basefyio solo lee el origen. Crea un usuario que no pueda hacer nada más:"
+  },
+  "appwrite": {
+    "endpoint": "Endpoint de la API",
+    "endpointHint": "Se muestra en la consola de Appwrite, en Settings del proyecto, por ejemplo {url}. Debe usar https://.",
+    "projectId": "ID del proyecto",
+    "databaseId": "ID de la base de datos (opcional)",
+    "everyDatabase": "Todas las bases de datos",
+    "databaseHint": "Déjalo vacío para copiar todas las bases de datos del proyecto; después de Probar conexión puedes elegir una.",
+    "apiKey": "Clave de API",
+    "apiKeyHint": "Crea una clave solo con los permisos de lectura: databases.read, collections.read, attributes.read y documents.read. Se envía una vez por TLS, se usa solo para leer y no se guarda.",
+    "trustHint": "La conexión sigue cifrada, pero no se comprueba el certificado del servidor. Úsalo solo con un servidor autoalojado con un certificado autofirmado que tú controles."
+  },
+  "couchbase": {
+    "stringHint": "Una cadena couchbases:// con uno o más hosts, tal como la muestran Capella o tu clúster. basefyio lee a través del servicio Query del clúster por TLS (puerto 18093), así que ese puerto debe aceptar las direcciones de basefyio.",
+    "queryPort": "Puerto TLS de Query",
+    "bucket": "Bucket <optional>(opcional)</optional>",
+    "bucketHint": "Déjalo vacío para listar los buckets del clúster. Elige uno o varios: cada uno se convierte en un proyecto nuevo. Se listan todos los scopes y colecciones del bucket; el scope system se omite.",
+    "userName": "Nombre de usuario",
+    "passwordHint": "Se envía una vez por TLS y no se guarda.",
+    "trustHint": "La conexión sigue cifrada, pero no se comprueba el certificado del clúster. Úsalo solo con un clúster autofirmado que tú controles; para Capella, pega abajo su certificado CA.",
+    "clusterCa": "Certificado CA del clúster (opcional)",
+    "caHint": "La autoridad de certificación que firmó el certificado del clúster (Capella: el Security Certificate del clúster). Hasta 16 KB.",
+    "readOnlyIntro": "basefyio solo lee el origen: cada sentencia se envía con la marca de solo lectura del servicio Query. Basta con un usuario que tenga solo estos roles:",
+    "readOnlyRoles": "{dataReader} y {querySelect} en el bucket",
+    "readOnlyIndex": "Una colección se lee en orden de clave: en Couchbase Server anterior a la 7.6 necesita un índice primario (CREATE PRIMARY INDEX ON la colección). Las que no lo tienen aparecen en No migrado."
+  },
+  "mssql": {
+    "stringHint": "Una cadena ADO.NET (Server=...;Database=...), una cadena JDBC sqlserver:// o una URL mssql://. Si no incluye el nombre de la base de datos, Probar conexión lista las bases de datos del servidor para elegir una o varias (un proyecto nuevo cada una). Contiene la contraseña, así que se oculta, se envía una vez por TLS y no se guarda. El cifrado está siempre activado; solo inicios de sesión de SQL Server, e indica el puerto en lugar del nombre de instancia.",
+    "readOnlyAfter": "El servidor debe aceptar conexiones cifradas desde las direcciones de basefyio. Si la base de datos permite el aislamiento SNAPSHOT, todas las tablas se leen desde un mismo instante."
+  },
+  "mysql": {
+    "stringHint": "Una cadena mysql:// o mariadb://. Si no incluye el nombre de la base de datos, Probar conexión lista las bases de datos del servidor para elegir una o varias (un proyecto nuevo cada una). Contiene la contraseña, así que se oculta, se envía una vez por TLS y no se guarda. Codifica con porcentaje los caracteres especiales de la contraseña.",
+    "readOnlyAfter": "El servidor debe aceptar conexiones TLS desde las direcciones de basefyio."
+  },
+  "pocketbase": {
+    "url": "URL de PocketBase",
+    "urlHint": "La dirección en la que funciona el panel de PocketBase, sin /_/. Debe usar https://; basefyio solo lee.",
+    "signInWith": "Iniciar sesión con",
+    "modePassword": "Correo y contraseña de superusuario",
+    "modeToken": "Token de API",
+    "email": "Correo del superusuario",
+    "token": "Token de API",
+    "loginHint": "Para leer todas las colecciones se necesita un superusuario. El inicio de sesión se envía una vez por TLS, se usa solo para leer y no se guarda.",
+    "loginHintToken": "Para leer todas las colecciones se necesita un superusuario. El inicio de sesión se envía una vez por TLS, se usa solo para leer y no se guarda. El token debe ser un token de autenticación de superusuario que siga siendo válido."
+  },
+  "batchSize": {
+    "copying": "{noun, select, bucket {{count, plural, one {{count} bucket} many {{count} de buckets} other {{count} buckets}}, {size}, unos {time} de copia} other {{count, plural, one {{count} base de datos} many {{count} de bases de datos} other {{count} bases de datos}}, {size}, unos {time} de copia}}",
+    "known": "{noun, select, bucket {{count, plural, one {{count} bucket} many {{count} de buckets} other {{count} buckets}}, {size}} other {{count, plural, one {{count} base de datos} many {{count} de bases de datos} other {{count} bases de datos}}, {size}}}",
+    "partlyKnown": "{noun, select, bucket {{count, plural, one {{count} bucket} many {{count} de buckets} other {{count} buckets}}, {size} conocidos ({unknown, plural, one {{unknown} tamaño desconocido} many {{unknown} de tamaños desconocidos} other {{unknown} tamaños desconocidos}})} other {{count, plural, one {{count} base de datos} many {{count} de bases de datos} other {{count} bases de datos}}, {size} conocidos ({unknown, plural, one {{unknown} tamaño desconocido} many {{unknown} de tamaños desconocidos} other {{unknown} tamaños desconocidos}})}}",
+    "unknown": "{noun, select, bucket {{count, plural, one {{count} bucket} many {{count} de buckets} other {{count} buckets}}, tamaño desconocido} other {{count, plural, one {{count} base de datos} many {{count} de bases de datos} other {{count} bases de datos}}, tamaño desconocido}}"
+  },
+  "batchPlan": {
+    "tables": "{noun, select, bucket {Se copian todas las tablas de cada bucket elegido} other {Se copian todas las tablas de cada base de datos elegida}}",
+    "collections": "{noun, select, bucket {Se copian todas las colecciones de cada bucket elegido} other {Se copian todas las colecciones de cada base de datos elegida}}",
+    "summary": "{noun, select, bucket {{size}. Cada bucket se convierte en su propio proyecto, así que {count, plural, one {se crea y migra {count} proyecto nuevo} many {se crean y migran {count} de proyectos nuevos} other {se crean y migran {count} proyectos nuevos}}, uno tras otro. Iniciar vuelve a probar cada bucket justo antes de empezarlo.} other {{size}. Cada base de datos se convierte en su propio proyecto, así que {count, plural, one {se crea y migra {count} proyecto nuevo} many {se crean y migran {count} de proyectos nuevos} other {se crean y migran {count} proyectos nuevos}}, uno tras otro. Iniciar vuelve a probar cada base de datos justo antes de empezarla.}}",
+    "noReview": "{noun, select, bucket {Se usa la estructura propuesta para todas las colecciones de todos los buckets, sin revisión; elige un bucket por separado para revisarlo. Un bucket que requiere revisión (supera el límite de tamaño o tiene colecciones que no se pueden copiar tal cual) no se inicia, y la lista indica por qué.} other {Se usa la estructura propuesta para todas las colecciones de todas las bases de datos, sin revisión; elige una base de datos por separado para revisarla. Una base de datos que requiere revisión (supera el límite de tamaño o tiene colecciones que no se pueden copiar tal cual) no se inicia, y la lista indica por qué.}}"
+  },
+  "batchProgress": {
+    "status": {
+      "waiting": "En espera",
+      "validating": "Probando",
+      "running": "En ejecución",
+      "done": "Hecho",
+      "failed": "Fallidos",
+      "cancelled": "No ejecutada"
+    },
+    "done": "{done} de {total} completadas",
+    "failed": "{count} con error",
+    "notRun": "{count} sin ejecutar",
+    "keepOpen": "{noun, select, bucket {Mantén esta ventana abierta hasta que termine el último bucket: el siguiente se inicia desde aquí, después del anterior.} other {Mantén esta ventana abierta hasta que termine la última base de datos: la siguiente se inicia desde aquí, después de la anterior.}}",
+    "messages": "{count, plural, one {{count} mensaje en la consola} many {{count} de mensajes en la consola} other {{count} mensajes en la consola}}"
+  },
+  "consoleLog": {
+    "title": "Consola",
+    "lines": "{count, plural, one {{count} línea} many {{count} de líneas} other {{count} líneas}}",
+    "linesLive": "{count, plural, one {{count} línea · en directo} many {{count} de líneas · en directo} other {{count} líneas · en directo}}",
+    "paused": "Desplazamiento automático en pausa",
+    "jumpToLatest": "Ir a lo último",
+    "copy": "Copiar registro",
+    "clear": "Limpiar",
+    "empty": "Valida el origen para empezar. Cada paso de la migración se escribe aquí a medida que ocurre.",
+    "copied": "Registro copiado",
+    "copyFailed": "No se pudo copiar el registro"
+  },
+  "databaseList": {
+    "picked": "{noun, select, bucket {Bucket <name>{database}</name><rest> · uno de {total} en {host}</rest>} other {Base de datos <name>{database}</name><rest> · una de {total} en {host}</rest>}}",
+    "pickedLabelled": "{noun, select, bucket {Bucket <name>{database}</name> ({label})<rest> · uno de {total} en {host}</rest>} other {Base de datos <name>{database}</name> ({label})<rest> · una de {total} en {host}</rest>}}",
+    "change": "{noun, select, bucket {Cambiar bucket} other {Cambiar base de datos}}",
+    "none": "{noun, select, bucket {Este inicio de sesión no ve ningún bucket en el servidor. Escribe el nombre del bucket en el formulario y prueba de nuevo.} other {Este inicio de sesión no ve ninguna base de datos en el servidor. Escribe el nombre de la base de datos en el formulario y prueba de nuevo.}}",
+    "legendAll": "Bases de datos a copiar",
+    "legendMany": "{noun, select, bucket {Elige los buckets que quieres migrar} other {Elige las bases de datos que quieres migrar}}",
+    "legendOne": "{noun, select, bucket {Elige el bucket que quieres migrar} other {Elige la base de datos que quieres migrar}}",
+    "introAll": "Copia todas las bases de datos del proyecto o elige una. Al elegir una se vuelve a probar la conexión para ella.",
+    "introManyTables": "{noun, select, bucket {{count, plural, one {{shown} bucket} many {{shown} buckets} other {{shown} buckets}} en {host}. Marca uno para elegir sus tablas, o varios: cada uno se convierte en un proyecto nuevo y se migran uno tras otro con todas sus tablas.} other {{count, plural, one {{shown} base de datos} many {{shown} bases de datos} other {{shown} bases de datos}} en {host}. Marca una para elegir sus tablas, o varias: cada una se convierte en un proyecto nuevo y se migran una tras otra con todas sus tablas.}}",
+    "introManyDocuments": "{noun, select, bucket {{count, plural, one {{shown} bucket} many {{shown} buckets} other {{shown} buckets}} en {host}. Marca uno para revisar sus colecciones y la propuesta, o varios: cada uno se convierte en un proyecto nuevo y se migran uno tras otro con todas las colecciones en la estructura propuesta.} other {{count, plural, one {{shown} base de datos} many {{shown} bases de datos} other {{shown} bases de datos}} en {host}. Marca una para revisar sus colecciones y la propuesta, o varias: cada una se convierte en un proyecto nuevo y se migran una tras otra con todas las colecciones en la estructura propuesta.}}",
+    "introOne": "{noun, select, bucket {{count, plural, one {{shown} bucket} many {{shown} buckets} other {{shown} buckets}} en {host}. Elige un bucket por migración; al elegirlo se vuelve a probar la conexión para él.} other {{count, plural, one {{shown} base de datos} many {{shown} bases de datos} other {{shown} bases de datos}} en {host}. Elige una base de datos por migración; al elegirla se vuelve a probar la conexión para ella.}}",
+    "filter": "{noun, select, bucket {Filtrar buckets} other {Filtrar bases de datos}}",
+    "selectAll": "Seleccionar todo",
+    "selectAllShown": "Seleccionar todo lo mostrado",
+    "clear": "Limpiar",
+    "noneSelected": "Nada seleccionado",
+    "selected": "{count} seleccionadas: {size}",
+    "allDatabases": "Todas las bases de datos",
+    "sizeUnknown": "tamaño desconocido",
+    "noMatch": "{noun, select, bucket {Ningún bucket coincide con el filtro.} other {Ninguna base de datos coincide con el filtro.}}",
+    "continueWith": "Continuar con {name}",
+    "more": "{noun, select, bucket {El servidor tiene más buckets que los primeros {limit} que se listan aquí. Escribe el nombre de otro en el formulario para usarlo.} other {El servidor tiene más bases de datos que las primeras {limit} que se listan aquí. Escribe el nombre de otra en el formulario para usarla.}}"
+  },
+  "panes": {
+    "resizeColumns": "Cambiar el tamaño de los paneles de origen y destino",
+    "resizeConsole": "Cambiar el tamaño de la consola"
+  },
+  "proposal": {
+    "title": "Propuesta",
+    "collections": "{count, plural, one {{count} colección} many {{count} de colecciones} other {{count} colecciones}}",
+    "documents": "unos {count, plural, one {# documento} many {# de documentos} other {# documentos}}",
+    "size": "unos {size}",
+    "time": "aproximadamente {time}",
+    "estimated": "{estimate} (estimado a partir de una muestra)",
+    "selectOne": "Selecciona al menos una colección a la izquierda.",
+    "becomes": " pasa a ser ",
+    "parent": " (ruta principal en {path})",
+    "noSample": "No se tomó ningún documento de muestra.",
+    "presence": ", en el {percent} % de la muestra",
+    "moreFields": "{count, plural, one {{count} campo más} many {{count} de campos más} other {{count} campos más}}",
+    "notMigrated": "No se migrará",
+    "approved": "Aprobada. Iniciar copia exactamente estas colecciones.",
+    "approve": "Aprobar propuesta"
+  },
+  "schemaOptions": {
+    "legend": "Objetos de esquema que copiar",
+    "indexes": "Copiar índices",
+    "foreignKeys": "Copiar claves foráneas (integridad referencial)",
+    "alwaysCopied": "Las claves primarias y las restricciones de unicidad siempre se copian.",
+    "needsPassword": "Necesita la contraseña de la base de datos: sin ella, las tablas se reconstruyen solo con sus claves primarias."
+  },
+  "steps": {
+    "label": "Pasos de la migración",
+    "sourceType": "Tipo de origen",
+    "test": "Probar conexión",
+    "choose": "Elegir datos",
+    "review": "Revisar e iniciar"
+  },
+  "tablePicker": {
+    "title": "{kind, select, collection {Colecciones} other {Tablas}}",
+    "empty": "El origen no lista ninguna tabla. Los usuarios y el almacenamiento se pueden migrar igualmente.",
+    "selected": "{selected} de {total} seleccionadas",
+    "selectShown": "Seleccionar mostradas",
+    "selectAll": "Seleccionar todo",
+    "clearShown": "Quitar mostradas",
+    "clear": "Limpiar",
+    "filter": "{kind, select, collection {Filtrar colecciones} other {Filtrar tablas}}",
+    "noMatch": "{kind, select, collection {Ninguna colección coincide con el filtro.} other {Ninguna tabla coincide con el filtro.}}",
+    "selectSchema": "{kind, select, collection {Seleccionar todas las colecciones de {schema}} other {Seleccionar todas las tablas de {schema}}}",
+    "selectSchemaFiltered": "{kind, select, collection {Seleccionar todas las colecciones de {schema} que coincidan con el filtro} other {Seleccionar todas las tablas de {schema} que coincidan con el filtro}}",
+    "aboutRows": "{unit, select, documents {unos {count, plural, one {# documento} many {# de documentos} other {# documentos}}} other {unas {count, plural, one {# fila} many {# de filas} other {# filas}}}}",
+    "indexes": "{count, plural, one {{count} índice} many {{count} de índices} other {{count} índices}}",
+    "unique": "{count} únicas",
+    "hasPrimaryKey": "Tiene clave primaria",
+    "primaryKey": "clave primaria",
+    "foreignKeysTo": "Claves foráneas hacia {tables}",
+    "foreignKeys": "{count, plural, one {{count} clave foránea hacia {tables}} many {{count} de claves foráneas hacia {tables}} other {{count} claves foráneas hacia {tables}}}"
+  },
+  "duration": {
+    "seconds": "{count} s",
+    "minutes": "{count} min",
+    "hours": "{hours} h"
+  }
+}

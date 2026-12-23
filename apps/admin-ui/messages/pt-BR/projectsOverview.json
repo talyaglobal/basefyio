@@ -28,7 +28,7 @@
   },
   "cards": {
     "database": "Banco de dados",
-    "authRealm": "Realm de Auth",
+    "authRealm": "Realm de autenticação",
     "anonKey": "Chave anon",
     "loading": "Carregando...",
     "commits": "Commits recentes",
@@ -46,8 +46,8 @@
       "done": "Host copiado"
     },
     "authRealm": {
-      "button": "Copiar realm de Auth",
-      "done": "Realm de Auth copiado"
+      "button": "Copiar realm de autenticação",
+      "done": "Realm de autenticação copiado"
     },
     "anonKey": {
       "button": "Copiar chave anon",

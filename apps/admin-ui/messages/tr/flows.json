@@ -1,0 +1,159 @@
+{
+  "title": "Akışlar",
+  "description": "İşleri tetikleyiciler ve eylemlerle otomatikleştirin. Bir akış tetiklendiğinde eylemlerini sırayla çalıştırır.",
+  "newFlow": "Yeni akış",
+  "loadFailed": "Akışlar yüklenemedi",
+  "loadError": "Akışlar yüklenemedi: {error}",
+  "tryAgain": "Tekrar dene",
+  "loading": "Yükleniyor…",
+  "cancel": "İptal",
+  "empty": "Henüz akış yok. İlk otomasyonunuzu oluşturun.",
+  "trigger": {
+    "manual": "Elle (Çalıştır düğmesi veya API)",
+    "webhook": "Webhook (imzalı HTTP çağrısı)",
+    "schedule": "Zamanlama (cron)"
+  },
+  "badge": {
+    "manual": "Elle",
+    "webhook": "Webhook",
+    "schedule": "Zamanlama"
+  },
+  "action": {
+    "log": "Günlüğe satır yaz",
+    "http": "HTTP isteği gönder",
+    "sql": "SQL çalıştır (salt okunur)"
+  },
+  "cron": {
+    "quarterHour": "her 15 dakikada",
+    "hour": "her saat",
+    "weekdays": "hafta içi 09:00",
+    "midnight": "her gün gece yarısı"
+  },
+  "secret": {
+    "title": "Webhook secret’ı",
+    "description": "Yalnızca bir kez gösterilir. Şimdi saklayın: bu akışa yapılan her çağrıyı imzalar ve bir daha okunamaz (yenisini almak için yenileyin).",
+    "stored": "Sakladım"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "Secret",
+    "copyUrl": "Webhook URL’sini kopyala",
+    "copySecret": "Webhook secret’ını kopyala",
+    "send": "<signature>{header}</signature> başlığıyla bir POST gönderin. 5 dakikadan eski istekler ve aynı imzalı isteğin tekrarları reddedilir. JSON gövdesi çalıştırmanın girdisi olur. Eski <old>{legacyHeader}</old> başlığı hâlâ çalışır ancak kullanımdan kalkıyor."
+  },
+  "card": {
+    "hideDetails": "{name} ayrıntılarını gizle",
+    "showDetails": "{name} ayrıntılarını göster",
+    "actions": "{count, plural, one {# eylem} other {# eylem}}",
+    "nextRun": "Sonraki çalıştırma {date} (cron UTC)",
+    "notScheduled": "Devre dışıyken zamanlanmaz",
+    "flowEnabled": "Akış etkin",
+    "enabled": "Etkin",
+    "disabled": "Devre dışı",
+    "run": "Çalıştır",
+    "runNameWithInput": "{name} akışını girdiyle çalıştır",
+    "runWithInput": "Girdiyle çalıştır",
+    "edit": "{name} akışını düzenle",
+    "delete": "{name} sorgusunu sil",
+    "webhook": "Webhook",
+    "rotate": "Secret’ı yenile",
+    "recentRuns": "Son çalıştırmalar",
+    "noRuns": "Henüz çalıştırma yok.",
+    "loadOlder": "Eski çalıştırmaları yükle",
+    "runsFailed": "Çalıştırmalar yüklenemedi",
+    "olderFailed": "Eski çalıştırmalar yüklenemedi",
+    "updateFailed": "Akış güncellenemedi",
+    "runFailedRequest": "Akış çalıştırılamadı",
+    "deleteFailed": "Akış silinemedi",
+    "rotateFailed": "Secret yenilenemedi",
+    "queued": "Çalıştırma sıraya alındı ve hâlâ sürüyor. Sonucu Son çalıştırmalar altında görünür.",
+    "succeeded": "Çalıştırma başarılı",
+    "runFailed": "Çalıştırma başarısız",
+    "runFailedWith": "Çalıştırma başarısız: {error}"
+  },
+  "delete": {
+    "title": "Akışı sil",
+    "description": "“{name}” silinsin mi? Bu işlem geri alınamaz.",
+    "confirm": "Sil"
+  },
+  "rotate": {
+    "title": "Webhook secret’ını yenile",
+    "description": "Mevcut secret’ı kullanan çağrılar artık reddedilir. Yeni secret yalnızca bir kez gösterilir.",
+    "confirm": "Yenile"
+  },
+  "input": {
+    "title": "{name} akışını girdiyle çalıştır",
+    "description": "Eylemler girdiyi <code>{example}</code> olarak okur. Çalıştırmayla birlikte saklanır, bu yüzden içine gizli bilgi koymayın.",
+    "label": "Girdi (JSON, isteğe bağlı)",
+    "run": "Çalıştır",
+    "notJson": "Girdi geçerli bir JSON değil: {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value} sn",
+    "hide": "Çalıştırma ayrıntılarını gizle",
+    "show": "Çalıştırma ayrıntılarını göster",
+    "details": "Ayrıntılar",
+    "noSteps": "Adım ayrıntısı kaydedilmemiş.",
+    "ok": "Tamam",
+    "failed": "Başarısız",
+    "step": "Adım {step}",
+    "response": "{step}. adımın yanıtı"
+  },
+  "problem": {
+    "name": "Akışa bir ad verin.",
+    "cron": "5 alanlı bir cron ifadesi girin, örn. {example}.",
+    "message": "Günlüğe yazılacak mesajı girin.",
+    "url": "Bir http(s) URL’si girin.",
+    "query": "Tek bir SELECT ifadesi girin.",
+    "timeout": "Zaman aşımı 1 ile 30 saniye arasıdır.",
+    "emptyHeader": "{header} başlığı için bir değer girin veya kaldırın.",
+    "body": "Gövde geçerli bir JSON değil."
+  },
+  "header": {
+    "invalid": "Başlık adında boşluk veya iki nokta olmaz.",
+    "taken": "Bu başlık zaten listede.",
+    "value": "{number}. eylemin {header} başlığı",
+    "hidden": "Saklanan değer (gizli); değiştirmek için yazın",
+    "valuePlaceholder": "Değer",
+    "remove": "{number}. eylemin {header} başlığını kaldır",
+    "needsAgain": "Bu URL için saklanan bir değer yok: saklanan değer yeni bir URL’ye hiçbir zaman gönderilmez. Değeri girin veya başlığı kaldırın.",
+    "namePlaceholder": "Başlık adı, örn. Authorization",
+    "newName": "{number}. eylemin yeni başlık adı",
+    "add": "Başlık ekle"
+  },
+  "dialog": {
+    "discardTitle": "Değişiklikleriniz silinsin mi?",
+    "discardDescription": "Bu akışta kaydedilmemiş değişiklikler var.",
+    "discardConfirm": "Değişikliklerden vazgeç",
+    "saved": "Akış kaydedildi",
+    "created": "Akış oluşturuldu",
+    "saveFailed": "Akış kaydedilemedi",
+    "blocked": "{error} Güvenlik nedeniyle dahili ve özel adresler engellenir; herkese açık bir https:// URL’si kullanın.",
+    "editTitle": "{name} akışını düzenle",
+    "newTitle": "Yeni akış",
+    "description": "Bir tetikleyici ve sırayla çalıştırılacak eylemleri tanımlayın.",
+    "name": "Ad",
+    "namePlaceholder": "Yeni siparişte haber ver",
+    "trigger": "Tetikleyici",
+    "triggerType": "Tetikleyici türü",
+    "cronLabel": "Cron ifadesi (UTC)",
+    "webhookNote": "Kaydettikten sonra akışın URL’sini ve bir secret alırsınız. Çağrılar bu secret ile imzalanmalıdır (HMAC-SHA256).",
+    "actions": "İşlemler",
+    "add": "Ekle",
+    "note": "Eylemler sırayla çalışır. Günlük mesajında, HTTP URL’sinde (yol ve sorgu), başlıklarında ve gövdesinde <mono>{inputExample}</mono> (çalıştırmanın girdisi), <mono>{stepExample}</mono> (önceki bir adımın <code>{okField}</code>, <code>{statusField}</code> veya <code>{detailField}</code> alanı, 0’dan sayılır), <mono>{runExample}</mono> ve <mono>{flowExample}</mono> kullanabilirsiniz; eksik değer boştur. SQL sorguları şablon değeri almaz. HTTP çağrısı, yanıt gelmeden 10 saniye sonra veya ayarladığınız zaman aşımından (tüm çağrı için 1 ile 30 saniye) sonra vazgeçer. Yönlendirmeler izlenmez ve 3xx yanıtı adımı başarısız sayar; başarısız çalıştırma, yaklaşık 3 saniye sonra ilk eylemden başlayarak bir kez yeniden denenir. Çalıştırma, her HTTP yanıtının ilk 2000 karakterini saklar ve ekipteki herkes okuyabilir: içindeki token’lar, parolalar ve gizli başlık değerleri maskelenir, ancak yanıtı gizli kalması gereken bir servisi çağırmaktan kaçının.",
+    "noActions": "En az bir eylem ekleyin.",
+    "actionType": "{number}. eylemin türü",
+    "removeAction": "{number}. eylemi kaldır",
+    "logPlaceholder": "Günlüğe yazılacak mesaj, örn. Yeni sipariş {example}",
+    "sqlLabel": "{number}. eylemin SQL sorgusu",
+    "sqlNote": "Bu projenin veritabanında SQL editörünün kontrolleriyle, salt okunur çalıştırılıp geri alınan tek bir SELECT, WITH, VALUES, TABLE veya EXPLAIN ifadesi. Adım sonucu satır sayısını ve ilk satırları gösterir.",
+    "method": "HTTP yöntemi",
+    "bodyPlaceholder": "İstek gövdesi (isteğe bağlı), örn. {example}",
+    "bodyLabel": "{number}. eylemin istek gövdesi",
+    "timeout": "Zaman aşımı (saniye)",
+    "timeoutLabel": "{number}. eylemin saniye cinsinden zaman aşımı",
+    "save": "Kaydet",
+    "create": "Oluştur"
+  }
+}

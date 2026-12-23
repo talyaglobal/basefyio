@@ -1,0 +1,74 @@
+{
+  "title": "Asesores",
+  "intro": "Comprueba el esquema de tu base de datos en busca de problemas de seguridad y rendimiento. El análisis solo lee el catálogo; cada hallazgo incluye SQL que puedes revisar y ejecutar tú en el editor SQL.",
+  "lastScanned": "Último análisis: {time}",
+  "refresh": "Actualizar",
+  "findingsLabel": "Hallazgos de los asesores",
+  "documentDatabase": "Los asesores revisan bases de datos relacionales. Este proyecto usa una base de datos documental.",
+  "scanning": "Analizando la base de datos…",
+  "scanFailed": "No se pudo analizar la base de datos",
+  "tryAgain": "Reintentar",
+  "noIssues": "No se encontraron problemas",
+  "noIssuesHint": "Tu esquema supera todas las comprobaciones de seguridad y rendimiento.",
+  "filterPlaceholder": "Filtrar hallazgos por tabla, índice o texto",
+  "filterLabel": "Filtrar hallazgos",
+  "noCategoryIssues": "{category, select, security {No se encontraron problemas de seguridad.} other {No se encontraron problemas de rendimiento.}}",
+  "skipped": "Algunas comprobaciones no se pudieron ejecutar: {checks}.",
+  "category": {
+    "security": "Seguridad",
+    "performance": "Rendimiento"
+  },
+  "severity": {
+    "error": "Error",
+    "warn": "Advertencia",
+    "info": "Información"
+  },
+  "storageRule": {
+    "owner-only": "Solo el propietario",
+    "authenticated-read": "Solo usuarios con sesión iniciada",
+    "owner-write": "Leen los usuarios, escribe el propietario"
+  },
+  "finding": {
+    "applyTitle": "¿Aplicar esta corrección?",
+    "applyDescription": "Ejecuta {sql} en la base de datos del proyecto. Quienes lean la vista verán solo las filas que permitan las políticas de las tablas.",
+    "setRuleTitle": "¿Establecer «{rule}» en {bucket}?",
+    "ownerOnlyDescription": "Cada archivo pasa a poder leerse, sustituirse y eliminarse solo por el usuario con sesión iniciada que lo subió. Los archivos subidos solo con una clave no tienen propietario y solo se puede acceder a ellos con la clave de servicio.",
+    "sharedDescription": "Los archivos siguen compartidos entre usuarios con sesión iniciada; la clave pública sola se rechaza.",
+    "sqlCopied": "SQL de corrección copiado",
+    "setRule": "Establecer una regla de acceso:",
+    "suggested": "Corrección sugerida (revísala antes de ejecutarla)",
+    "apply": "Aplicar corrección",
+    "copy": "Copiar",
+    "ruleSet": "Regla de acceso establecida en {bucket}",
+    "fixed": "{entity} corregido",
+    "notRun": "La corrección no se ejecutó"
+  },
+  "group": {
+    "copiedAll": "{count, plural, one {SQL de corrección copiado para # hallazgo} many {SQL de corrección copiado para # de hallazgos} other {SQL de corrección copiado para # hallazgos}}",
+    "shownOf": "{shown} de {total}",
+    "capped": "Se muestran los primeros {limit} hallazgos de esta comprobación; tu base de datos puede tener más. Corrígelos y actualiza para ver el resto.",
+    "copyAll": "Copiar todo el SQL de corrección ({count})"
+  },
+  "slow": {
+    "title": "Consultas lentas",
+    "intro": "Las sentencias con mayor tiempo medio de ejecución en esta base de datos, según pg_stat_statements.",
+    "read": "Leído: {time}",
+    "since": " · estadísticas recopiladas desde {time}",
+    "hidden": " · {count} sentencias de la plataforma ocultas",
+    "showPlatform": "Mostrar las sentencias de la plataforma (configuración de sesión, lecturas del catálogo por el panel y la API)",
+    "refresh": "Actualizar",
+    "loading": "Leyendo las estadísticas de consultas…",
+    "loadFailed": "No se pudieron leer las estadísticas de consultas",
+    "runInEditor": "Ejecutar en el editor SQL",
+    "sqlCopied": "SQL copiado",
+    "copy": "Copiar",
+    "empty": "Aún no hay sentencias registradas. Ejecuta algunas consultas y actualiza.",
+    "avg": "media {time}",
+    "max": "máx. {time}",
+    "total": "total {time}",
+    "calls": "{count, plural, one {# llamada} many {# de llamadas} other {# llamadas}}",
+    "rows": "{count, plural, one {# fila} many {# de filas} other {# filas}}",
+    "queryCopied": "Consulta copiada",
+    "copyQuery": "Copiar consulta"
+  }
+}

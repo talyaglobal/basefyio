@@ -124,5 +124,26 @@
     "PAUSED": "Pausado",
     "PROVISIONING": "Aprovisionando",
     "ERROR": "Error"
+  },
+  "importToast": {
+    "running": "Importando...",
+    "finishedWithIssues": "Finalizado con problemas",
+    "complete": "Importación completada",
+    "failed": "Error en la importación",
+    "open": "Abrir detalles de la importación",
+    "minimize": "Minimizar",
+    "dismiss": "Descartar",
+    "clickToOpen": "Haz clic para abrir los detalles",
+    "tables": "{count, plural, one {{count} tabla} many {{count} de tablas} other {{count} tablas}}",
+    "usersAdded": "{count, plural, one {{count} usuario añadido} many {{count} de usuarios añadidos} other {{count} usuarios añadidos}}",
+    "passwordsKept": " · {count, plural, one {{count} contraseña conservada} many {{count} de contraseñas conservadas} other {{count} contraseñas conservadas}}",
+    "files": "{count, plural, one {{count} archivo} many {{count} de archivos} other {{count} archivos}}",
+    "differ": "{count, plural, one {{count} tabla difiere del origen} many {{count} de tablas difieren del origen} other {{count} tablas difieren del origen}}",
+    "warnings": "Errores y advertencias ({count})",
+    "warningsLabel": "Advertencias de importación",
+    "tablesNotImported": "Tablas no importadas por completo: {tables}",
+    "usersSkipped": "{count, plural, one {Autenticación: {count} usuario omitido.} many {Autenticación: {count} de usuarios omitidos.} other {Autenticación: {count} usuarios omitidos.}}",
+    "autoCancelled": "Se canceló automáticamente la importación anterior atascada",
+    "autoCancelledDescription": "Tu proceso de importación recuperó elementos antiguos de la cola. Vuelve a intentar esta importación."
   }
 }

@@ -9,11 +9,11 @@
       "description": "Um resumo do seu projeto: estatísticas do banco de dados, atividade recente e ações rápidas.",
       "steps": {
         "1": "Veja de relance a quantidade de tabelas e o total de linhas.",
-        "2": "Confira os cartões do Advisors para ver dicas de segurança e desempenho.",
+        "2": "Confira os cartões de Recomendações para ver dicas de segurança e desempenho.",
         "3": "Use os botões de ação rápida para ir às tarefas comuns."
       },
       "tips": {
-        "1": "Fique de olho nos avisos do Advisors: eles apontam políticas de RLS ausentes e índices não usados."
+        "1": "Fique de olho nos avisos de Recomendações: eles apontam políticas de RLS ausentes e índices não usados."
       }
     },
     "tables": {
@@ -35,7 +35,7 @@
       "description": "Escreva e execute consultas SQL direto no seu banco de dados. Os resultados aparecem na hora.",
       "steps": {
         "1": "Escreva seu SQL no editor (o preenchimento automático ajuda com nomes de tabelas e colunas).",
-        "2": "Pressione Ctrl+Enter (ou o botão “Run”) para executar.",
+        "2": "Pressione Ctrl+Enter (ou o botão “Executar”) para executar.",
         "3": "Veja os resultados na tabela abaixo; clique no cabeçalho de uma coluna para ordenar.",
         "4": "Exporte os resultados como CSV ou JSON com o botão de download."
       },
@@ -45,12 +45,12 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "Armazenamento",
       "description": "Envie, organize e sirva arquivos com armazenamento de objetos compatível com S3 (com tecnologia MinIO).",
       "steps": {
         "1": "Crie um bucket para organizar seus arquivos (ex.: “avatars”, “documents”).",
         "2": "Envie arquivos arrastando-os para a visualização do bucket.",
-        "3": "Marque um bucket como “Public” para permitir acesso direto por URL.",
+        "3": "Marque um bucket como “Público” para permitir acesso direto por URL.",
         "4": "Use URLs pré-assinadas para dar acesso temporário a arquivos privados."
       },
       "tips": {
@@ -78,7 +78,7 @@
       "steps": {
         "1": "Selecione uma tabela no menu suspenso para ver os endpoints CRUD.",
         "2": "Cada cartão mostra a URL completa, os cabeçalhos e um corpo de exemplo.",
-        "3": "Clique em “Copy as curl” para obter um comando pronto para executar.",
+        "3": "Clique em “Copiar como curl” para obter um comando pronto para executar.",
         "4": "Consulte a referência de filtros no final para a sintaxe das consultas."
       },
       "tips": {

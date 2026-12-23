@@ -9,11 +9,11 @@
       "description": "Projenizin özeti: veritabanı istatistikleri, son etkinlikler ve hızlı işlemler.",
       "steps": {
         "1": "Tablo sayınızı ve toplam satır sayınızı tek bakışta görün.",
-        "2": "Güvenlik ve performans ipuçları için Advisors kartlarını inceleyin.",
+        "2": "Güvenlik ve performans ipuçları için Öneriler kartlarını inceleyin.",
         "3": "Sık yapılan işlere geçmek için hızlı işlem düğmelerini kullanın."
       },
       "tips": {
-        "1": "Advisors uyarılarını takip edin; eksik RLS politikalarını ve kullanılmayan indeksleri bildirirler."
+        "1": "Öneriler uyarılarını takip edin; eksik RLS politikalarını ve kullanılmayan indeksleri bildirirler."
       }
     },
     "tables": {
@@ -35,7 +35,7 @@
       "description": "SQL sorgularını doğrudan veritabanınızda yazın ve çalıştırın. Sonuçlar anında gösterilir.",
       "steps": {
         "1": "SQL’inizi editöre yazın (tablo/sütun adlarında otomatik tamamlama yardımcı olur).",
-        "2": "Çalıştırmak için Ctrl+Enter’a (veya “Run” düğmesine) basın.",
+        "2": "Çalıştırmak için Ctrl+Enter’a (veya “Çalıştır” düğmesine) basın.",
         "3": "Sonuçları aşağıdaki tabloda görün; sıralamak için sütun başlığına tıklayın.",
         "4": "İndirme düğmesiyle sonuçları CSV veya JSON olarak dışa aktarın."
       },
@@ -45,12 +45,12 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "Depolama",
       "description": "S3 uyumlu nesne depolama ile dosya yükleyin, düzenleyin ve sunun (MinIO altyapısıyla).",
       "steps": {
         "1": "Dosyalarınızı düzenlemek için bir bucket oluşturun (ör. “avatars”, “documents”).",
         "2": "Dosyaları bucket görünümüne sürükleyerek yükleyin.",
-        "3": "URL ile doğrudan erişime izin vermek için bir bucket’ı “Public” yapın.",
+        "3": "URL ile doğrudan erişime izin vermek için bir bucket’ı “Herkese açık” yapın.",
         "4": "Özel dosyalara süreli erişim için ön imzalı URL’ler kullanın."
       },
       "tips": {
@@ -78,7 +78,7 @@
       "steps": {
         "1": "CRUD endpoint’lerini görmek için açılır listeden bir tablo seçin.",
         "2": "Her kart tam URL’yi, başlıkları ve örnek gövdeyi gösterir.",
-        "3": "Çalıştırmaya hazır bir komut almak için “Copy as curl” seçeneğine tıklayın.",
+        "3": "Çalıştırmaya hazır bir komut almak için “curl olarak kopyala” seçeneğine tıklayın.",
         "4": "Sorgu söz dizimi için alttaki filtre başvurusuna bakın."
       },
       "tips": {

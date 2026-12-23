@@ -28,7 +28,7 @@
   },
   "cards": {
     "database": "Veritabanı",
-    "authRealm": "Auth realm",
+    "authRealm": "Kimlik doğrulama realm’i",
     "anonKey": "Anon anahtarı",
     "loading": "Yükleniyor...",
     "commits": "Son commit’ler",
@@ -46,8 +46,8 @@
       "done": "Host kopyalandı"
     },
     "authRealm": {
-      "button": "Auth realm’i kopyala",
-      "done": "Auth realm kopyalandı"
+      "button": "Kimlik doğrulama realm’ini kopyala",
+      "done": "Kimlik doğrulama realm’i kopyalandı"
     },
     "anonKey": {
       "button": "Anon anahtarını kopyala",

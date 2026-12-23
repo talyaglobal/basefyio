@@ -9,7 +9,7 @@
     "sheetToApp": "Sheet to App",
     "whatsNew": "Yenilikler",
     "project": "Proje",
-    "functions": "Functions",
+    "functions": "Fonksiyonlar",
     "team": "Ekip",
     "organization": "Organizasyon",
     "account": "Hesap",
@@ -63,8 +63,8 @@
       "title": "Sheet to App",
       "summary": "Bir Excel veya CSV dosyasını bir proje için gerçek veritabanı tablolarına dönüştürün.",
       "items": {
-        "1": "“New from Excel”: bir .xlsx, .xls veya .csv dosyası yükleyin",
-        "2": "“Starter template”: doldurabileceğiniz örnek bir çalışma kitabı",
+        "1": "“Excel’den yeni”: bir .xlsx, .xls veya .csv dosyası yükleyin",
+        "2": "“Başlangıç şablonu”: doldurabileceğiniz örnek bir çalışma kitabı",
         "3": "Durumlarıyla birlikte blueprint’lerinizin listesi"
       },
       "tips": {
@@ -72,8 +72,8 @@
         "2": "Herhangi bir tablo oluşturulmadan önce veri modelini incelemek için bir blueprint açın."
       },
       "details": {
-        "1": "Blueprint, bir hesap tablosundan okunan veri modelidir: sayfalarından ve başlık satırlarından alınan tablolar ve sütunlar. Dosya yükleyip “Analyze” düğmesine basmak bir taslak oluşturur; henüz veritabanına hiçbir şey yazılmaz.",
-        "2": "Tablolar yalnızca blueprint’i açıp onayladığınızda ve seçtiğiniz bir proje için “Generate tables” düğmesine bastığınızda oluşturulur."
+        "1": "Blueprint, bir hesap tablosundan okunan veri modelidir: sayfalarından ve başlık satırlarından alınan tablolar ve sütunlar. Dosya yükleyip “Analiz et” düğmesine basmak bir taslak oluşturur; henüz veritabanına hiçbir şey yazılmaz.",
+        "2": "Tablolar yalnızca blueprint’i açıp onayladığınızda ve seçtiğiniz bir proje için “Tabloları oluştur” düğmesine bastığınızda oluşturulur."
       }
     },
     "blueprint": {
@@ -81,19 +81,19 @@
       "summary": "Hesap tablonuzdan okunan veri modelini inceleyin ve tablolarını bir projede oluşturun.",
       "items": {
         "1": "Veri modeli: tablolar, sütunlar ve türleri",
-        "2": "Taslak modeli değiştirmek için “Edit”",
-        "3": "“Approve”, ardından hedef proje seçip “Generate tables”",
-        "4": "Güncellenen bir dosyayı okumak için “Sync from Excel”",
-        "5": "“Schema migrations”: oluşturulan tablolardaki değişiklikleri planlayıp uygulayın"
+        "2": "Taslak modeli değiştirmek için “Düzenle”",
+        "3": "“Onayla”, ardından hedef proje seçip “Tabloları oluştur”",
+        "4": "Güncellenen bir dosyayı okumak için “Excel’den eşitle”",
+        "5": "“Şema migration’ları”: oluşturulan tablolardaki değişiklikleri planlayıp uygulayın"
       },
       "tips": {
-        "1": "Tablolarla birlikte hesap tablosu verilerini de yüklemek için “Import the rows too” kutusunu işaretleyin.",
+        "1": "Tablolarla birlikte hesap tablosu verilerini de yüklemek için “Satırları da içe aktar” kutusunu işaretleyin.",
         "2": "Aynı ada sahip mevcut tablolar olduğu gibi bırakılır.",
         "3": "Bir blueprint’i silmek, oluşturduğu tabloları kaldırmaz."
       },
       "details": {
-        "1": "Bu sayfa, incelenmiş bir hesap tablosu modelini seçili proje veritabanında tablolara dönüştürür. “Generate tables” yalnızca eksik olanları oluşturur; var olan bir tablonun üzerine asla yazmaz.",
-        "2": "Hesap tablosu değiştiğinde “Sync from Excel” onu yeniden okur, “Plan changes” ise farkı gösterir. Veri silecek bir plan, uygulanmadan önce ek onay ister."
+        "1": "Bu sayfa, incelenmiş bir hesap tablosu modelini seçili proje veritabanında tablolara dönüştürür. “Tabloları oluştur” yalnızca eksik olanları oluşturur; var olan bir tablonun üzerine asla yazmaz.",
+        "2": "Hesap tablosu değiştiğinde “Excel’den eşitle” onu yeniden okur, “Değişiklikleri planla” ise farkı gösterir. Veri silecek bir plan, uygulanmadan önce ek onay ister."
       }
     },
     "changelog": {
@@ -138,7 +138,7 @@
         "2": "Son yedek, son içe aktarma, bağlı entegrasyonlar ve veri özeti",
         "3": "Kaynaklar: plan, bölge, işlem gücü, veritabanı boyutu ve dosya depolama",
         "4": "Her biri kopyalama düğmeli veritabanı host’u, auth realm ve anon anahtarı",
-        "5": "Sıradaki faydalı adım için Advisors önerileri"
+        "5": "Sıradaki faydalı adım için Öneriler bölümündeki ipuçları"
       },
       "tips": {
         "1": "Yeniden adlandırmak için proje adına tıklayın.",
@@ -158,7 +158,7 @@
         "1": "SQL tabloları, JSON koleksiyonları ve varlıklar için arama ve filtreli bir kenar çubuğu",
         "2": "“Create New”: bir SQL tablosu, bir NoSQL koleksiyonu veya bir varlık",
         "3": "Satır eklemek, düzenlemek ve silmek için bir veri ızgarası",
-        "4": "CSV, XLSX veya JSON’dan “Import Data”, CSV veya JSON’a “Export”",
+        "4": "CSV, XLSX veya JSON’dan “Import Data”, CSV veya JSON’a “Dışa aktar”",
         "5": "Sütun düzenleme, yabancı anahtarlar ve tablonun satır düzeyinde güvenlik politikalarına bağlantı"
       },
       "tips": {
@@ -177,7 +177,7 @@
       "summary": "Bu proje veritabanında SQL yazıp çalıştırın ve sonuçlarla çalışın.",
       "items": {
         "1": "Birden fazla sekme, biçimlendirme ve .sql dosyası açma seçeneği olan bir editör",
-        "2": "“Run”; ifadeleri ayrı ayrı çalıştırma ve hatalarda devam etme seçeneğiyle",
+        "2": "“Çalıştır”; ifadeleri ayrı ayrı çalıştırma ve hatalarda devam etme seçeneğiyle",
         "3": "Projedeki herkesle paylaşılan kayıtlı sorgular ve geçmiş",
         "4": "Sayfalamalı sonuçlar, Markdown veya JSON olarak kopyalama, CSV veya Excel indirme",
         "5": "Satır ve sütunu gösteren hatalar"
@@ -189,7 +189,7 @@
       },
       "details": {
         "1": "SQL editörü proje veritabanıyla doğrudan konuşur. Şema değişiklikleri, raporlar ve tek seferlik düzeltmeler için doğru yerdir.",
-        "2": "İfadeler “Run” düğmesine bastığınız anda çalışır. Yazmalar ve şema değişiklikleri hemen uygulanır; bu yüzden üretim verisinde çalıştırmadan önce ifadeyi gözden geçirin.",
+        "2": "İfadeler “Çalıştır” düğmesine bastığınız anda çalışır. Yazmalar ve şema değişiklikleri hemen uygulanır; bu yüzden üretim verisinde çalıştırmadan önce ifadeyi gözden geçirin.",
         "3": "Kaydettiğiniz sorguları projedeki herkes görür; bu, raporları ekibinizle paylaşmanın kolay bir yoludur."
       }
     },
@@ -197,11 +197,11 @@
       "title": "Veritabanı",
       "summary": "Proje veritabanının yapısını inceleyip yönetin: indeksler, tetikleyiciler, fonksiyonlar, eklentiler, politikalar ve roller.",
       "items": {
-        "1": "“Schemas”, “Columns” ve “Enums”, salt okunur",
-        "2": "“Indexes”, “Triggers” ve “Database functions”; her birinde oluşturma işlemi",
+        "1": "“Şemalar”, “Sütunlar” ve “Enum’lar”, salt okunur",
+        "2": "“İndeksler”, “Tetikleyiciler” ve “Veritabanı fonksiyonları”; her birinde oluşturma işlemi",
         "3": "Açıp kapatabileceğiniz eklentiler ve tek tıkla önerilen eklenti seti",
-        "4": "“Policies”: tablo bazında satır düzeyinde güvenlik; şablonlar ve SQL önizlemesiyle",
-        "5": "“Roles”: veritabanı rolleri ve API rolleri"
+        "4": "“Politikalar”: tablo bazında satır düzeyinde güvenlik; şablonlar ve SQL önizlemesiyle",
+        "5": "“Roller”: veritabanı rolleri ve API rolleri"
       },
       "tips": {
         "1": "Veritabanı fonksiyonları API üzerinden /rpc/'<name>' adresinden çağrılabilir.",
@@ -214,39 +214,39 @@
       }
     },
     "projectAdvisors": {
-      "title": "Advisors",
+      "title": "Öneriler",
       "summary": "Veritabanı şemanızın güvenlik ve performans kontrolleri; her biri inceleyebileceğiniz bir düzeltmeyle.",
       "items": {
-        "1": "“Security” ve “Performance” altında önem derecesine göre gruplanmış bulgular",
+        "1": "“Güvenlik” ve “Performans” altında önem derecesine göre gruplanmış bulgular",
         "2": "Her bulgu için kopyalayabileceğiniz veya uygulayabileceğiniz önerilen bir SQL düzeltmesi",
-        "3": "“Slow queries”: ifade başına ortalama, en yüksek ve toplam süre"
+        "3": "“Yavaş sorgular”: ifade başına ortalama, en yüksek ve toplam süre"
       },
       "tips": {
-        "1": "“Apply fix” düğmesine basmadan önce önerilen SQL’i okuyun; proje veritabanında çalışır.",
+        "1": "“Düzeltmeyi uygula” düğmesine basmadan önce önerilen SQL’i okuyun; proje veritabanında çalışır.",
         "2": "Bulguların güncellendiğini görmek için şema değişikliğinden sonra yenileyin.",
-        "3": "Advisors ilişkisel veritabanlarını kontrol eder; belge projelerinde bulgu gösterilmez."
+        "3": "Öneriler ilişkisel veritabanlarını kontrol eder; belge projelerinde bulgu gösterilmez."
       },
       "details": {
-        "1": "Advisors veritabanı kataloğunu okur ve satır düzeyinde güvenliği olmayan tablolar veya eksik indeksler gibi sorunlara dikkat çeker. Taramanın kendisi yalnızca okur; hiçbir şeyi değiştirmez.",
-        "2": "“Apply fix” onay ister ve ardından düzeltme ifadesini proje veritabanında çalıştırır. Yavaş sorgular listesi, indeks eklemeye veya yeniden yazmaya değer ifadeleri bulmanıza yardımcı olur."
+        "1": "Öneriler sayfası veritabanı kataloğunu okur ve satır düzeyinde güvenliği olmayan tablolar veya eksik indeksler gibi sorunlara dikkat çeker. Taramanın kendisi yalnızca okur; hiçbir şeyi değiştirmez.",
+        "2": "“Düzeltmeyi uygula” onay ister ve ardından düzeltme ifadesini proje veritabanında çalıştırır. Yavaş sorgular listesi, indeks eklemeye veya yeniden yazmaya değer ifadeleri bulmanıza yardımcı olur."
       }
     },
     "projectStorage": {
-      "title": "Storage",
+      "title": "Depolama",
       "summary": "Bu projenin dosyalarını erişim kuralları ve yükleme limitleriyle bucket’larda saklayın ve sunun.",
       "items": {
         "1": "Erişimi, yükleme limitleri, nesne sayısı ve boyutuyla bucket’lar",
-        "2": "“New bucket”: herkese açık veya özel; özel bucket’lar için erişim kuralıyla",
+        "2": "“Yeni bucket”: herkese açık veya özel; özel bucket’lar için erişim kuralıyla",
         "3": "Dosya ve klasör yükleme, önizleme, bağlantı kopyalama ve indirme için bir dosya tarayıcısı",
         "4": "Bucket ayarları: erişim denetimi, yükleme limitleri ve silme"
       },
       "tips": {
-        "1": "“Owner only” seçili özel bucket’lar, kullanıcı dosyaları için en güvenli varsayılandır.",
+        "1": "“Yalnızca sahibi” seçili özel bucket’lar, kullanıcı dosyaları için en güvenli varsayılandır.",
         "2": "İstenmeyen yüklemeleri reddetmek için en büyük dosya boyutunu ve izin verilen dosya türlerini belirleyin.",
         "3": "Herkese açık bir bucket, dosya URL’sine sahip herkesin içindeki her dosyayı okumasına izin verir."
       },
       "details": {
-        "1": "Storage; görseller, belgeler ve dışa aktarımlar gibi dosyaları tutar. Uygulamalar bunları API üzerinden yükler ve okur; bu sayfa onları elle yönetmenizi sağlar.",
+        "1": "Depolama; görseller, belgeler ve dışa aktarımlar gibi dosyaları tutar. Uygulamalar bunları API üzerinden yükler ve okur; bu sayfa onları elle yönetmenizi sağlar.",
         "2": "Bir bucket’ı herkese açık yapmak da silmek de onay ister. Silme, bucket’taki her dosyayı kaldırır ve geri alınamaz.",
         "3": "Bucket limitinden büyük yüklemeler reddedilir. Dosya adı zaten varsa yeniden adlandırmayı, atlamayı veya değiştirmeyi seçersiniz."
       }
@@ -255,17 +255,17 @@
       "title": "Kimlik doğrulama",
       "summary": "Uygulamanızın kullanıcıları ve nasıl giriş yaptıkları: sağlayıcılar, politikalar, oturumlar ve e-postalar.",
       "items": {
-        "1": "“Users”: ekleme, düzenleme, parola sıfırlama ve silme",
+        "1": "“Kullanıcılar”: ekleme, düzenleme, parola sıfırlama ve silme",
         "2": "“Sessions and MFA”: oturumları iptal etme ve ikinci faktörleri sıfırlama",
-        "3": "“Policies”: kaba kuvvet koruması, yenileme token’ları ve parola kuralları",
-        "4": "“Settings”: kendi kendine kayıt, anonim giriş, e-posta doğrulama, geçiş anahtarları ve bot koruması",
+        "3": "“Politikalar”: kaba kuvvet koruması, yenileme token’ları ve parola kuralları",
+        "4": "“Ayarlar”: kendi kendine kayıt, anonim giriş, e-posta doğrulama, geçiş anahtarları ve bot koruması",
         "5": "“Providers”: yönlendirme URL’leriyle Google, Microsoft, Apple, GitHub ve diğerleri",
-        "6": "“Email”: gönderim sağlayıcısı ve e-posta şablonları"
+        "6": "“E-posta”: gönderim sağlayıcısı ve e-posta şablonları"
       },
       "tips": {
         "1": "Uygulamanızın giriş sonrası döndüğü her adresi “Redirect URLs” altına ekleyin.",
         "2": "Bir sağlayıcı için gösterilen geri çağırma URL’sini o sağlayıcının konsoluna kopyalayın.",
-        "3": "“Settings” sekmesinde bir şey değiştirdikten sonra “Save Settings” düğmesine basın."
+        "3": "“Ayarlar” sekmesinde bir şey değiştirdikten sonra “Save Settings” düğmesine basın."
       },
       "details": {
         "1": "Bu sayfa, basefyio ekibinizin üyelerini değil, bu proje üzerinde geliştirdiğiniz uygulamaya giriş yapan kişileri yönetir.",
@@ -292,22 +292,22 @@
       }
     },
     "projectRealtime": {
-      "title": "Realtime",
+      "title": "Gerçek zamanlı",
       "summary": "Ekleme, güncelleme ve silmeleri abone istemcilere yayınlayın ve olayları canlı izleyin.",
       "items": {
-        "1": "Tablo bazında anahtarlar, ayrıca “Turn on all” ve “Turn off all”",
+        "1": "Tablo bazında anahtarlar, ayrıca “Tümünü aç” ve “Tümünü kapat”",
         "2": "Broadcast kanalları için kanal erişim kuralları",
         "3": "Olay kaynağı: API veya veritabanı günlüğü",
         "4": "Duraklatma ve sürdürme özellikli canlı olay denetleyicisi",
         "5": "Bu projeye uygulanan limitler"
       },
       "tips": {
-        "1": "Özel veri içeren bir tabloda Realtime’ı açmadan önce satır düzeyinde güvenliği açın.",
+        "1": "Özel veri içeren bir tabloda Gerçek zamanlı özelliğini açmadan önce satır düzeyinde güvenliği açın.",
         "2": "Olay kaynağı API olduğunda ham SQL yalnızca tek bir INSERT, UPDATE veya DELETE RETURNING ile bittiğinde yayınlanır; platform dışından yapılan yazmalar yayınlanmaz. Veritabanı günlüğü kaynağı bunları da kapsar.",
         "3": "Olayları idempotent şekilde işleyin: teslimat garanti edilmez (best effort)."
       },
       "details": {
-        "1": "Realtime, uygulamaların sürekli sorgulama yapmadan veri değişikliklerine tepki vermesini sağlar. İstemciler bir tabloya abone olur ve her değişikliği olduğu anda alır.",
+        "1": "Gerçek zamanlı özelliği, uygulamaların sürekli sorgulama yapmadan veri değişikliklerine tepki vermesini sağlar. İstemciler bir tabloya abone olur ve her değişikliği olduğu anda alır.",
         "2": "Bir tabloyu açmak yayını hemen başlatır. Satır düzeyinde güvenlik yoksa satırların tamamı, proje API anahtarına sahip herkese gider; sayfa bu konuda uyarır."
       }
     },
@@ -343,11 +343,11 @@
       "tips": {
         "1": "Kurtarma veya üzerine yazarak geri yükleme öncesinde mevcut veritabanının bir kopyası kaydedilir.",
         "2": "Canlı projeye dokunmadan eski verileri incelemek için yeni bir proje olarak geri yükleyin.",
-        "3": "Büyük değişikliklerden sonra en yeni yedeğin geri yüklenebildiğini doğrulamak için “Verify now” çalıştırın."
+        "3": "Büyük değişikliklerden sonra en yeni yedeğin geri yüklenebildiğini doğrulamak için “Şimdi doğrula” çalıştırın."
       },
       "details": {
         "1": "Bu sayfa projeyi hatalara ve veri kaybına karşı korur. Zamanda noktaya kurtarma, onaylamak için RESTORE yazdıktan sonra veritabanını seçtiğiniz ana geri sarar.",
-        "2": "“Verify now” en yeni yedeği geçici bir veritabanına geri yükler, tabloları karşılaştırır ve kopyayı siler; projenize dokunulmaz.",
+        "2": "“Şimdi doğrula” en yeni yedeği geçici bir veritabanına geri yükler, tabloları karşılaştırır ve kopyayı siler; projenize dokunulmaz.",
         "3": "Mevcut projenin üzerine geri yükleme proje adını ister. Yeni proje olarak geri yükleme, planınızın proje limitinden sayılır."
       }
     },
@@ -355,12 +355,12 @@
       "title": "Branch’ler",
       "summary": "Preview branch’ler: değişiklikleri güvenle denemek için bu projenin ayrı kopyaları.",
       "items": {
-        "1": "“New branch”: yalnızca şemayı ya da şema ve verileri kopyalayın",
+        "1": "“Yeni branch”: yalnızca şemayı ya da şema ve verileri kopyalayın",
         "2": "Durumlarıyla birlikte branch listesi",
         "3": "Bir branch’i karşılaştırın, sıfırlayın veya silin"
       },
       "tips": {
-        "1": "Auth kullanıcıları, depolama dosyaları, flows ve Realtime ayarları kopyalanmaz.",
+        "1": "Kimlik doğrulama kullanıcıları, depolama dosyaları, akışlar ve Gerçek zamanlı ayarları kopyalanmaz.",
         "2": "Bir branch’i sıfırlamak veya silmek onu 24 saatliğine çöp kutusuna taşır.",
         "3": "Branch’ler PostgreSQL projelerinde kullanılabilir ve tek seviye derinliğindedir."
       },
@@ -376,37 +376,37 @@
         "1": "GitHub: bir depo ve branch bağlayın",
         "2": "Vercel: bir proje bağlayın ve deploy’larını görün",
         "3": "Buildfyio: bir çalışma alanı ve proje seçin",
-        "4": "“Sync Variables”: proje URL’sini, anahtarları ve veritabanı URL’lerini bağlı hizmete gönderin"
+        "4": "“Değişkenleri eşitle”: proje URL’sini, anahtarları ve veritabanı URL’lerini bağlı hizmete gönderin"
       },
       "tips": {
         "1": "Ekip bağlantıları “Ekip > Entegrasyonlar” altında bir kez kurulur; projeler bunları yeniden kullanır.",
         "2": "Hassas değerler bağlı hizmette şifreli değişkenler olarak saklanır."
       },
       "details": {
-        "1": "Entegrasyonlar anahtarları elle kopyalamaktan kurtarır. Bir hizmet bağlandığında “Sync Variables”, uygulamanızın ihtiyaç duyduğu değerleri o hizmetin ortamına yazar.",
+        "1": "Entegrasyonlar anahtarları elle kopyalamaktan kurtarır. Bir hizmet bağlandığında “Değişkenleri eşitle”, uygulamanızın ihtiyaç duyduğu değerleri o hizmetin ortamına yazar.",
         "2": "Ekip bağlantısı yoksa veya süresi dolmuşsa kart, bağlantının kurulduğu ekip ayarlarına götürür."
       }
     },
     "projectFlows": {
-      "title": "Flows",
+      "title": "Akışlar",
       "summary": "Bir tetikleyici ve sırayla çalışan eylemler listesiyle işleri otomatikleştirin.",
       "items": {
-        "1": "“New flow”: bir ad, bir tetikleyici ve bir veya daha fazla eylem",
+        "1": "“Yeni akış”: bir ad, bir tetikleyici ve bir veya daha fazla eylem",
         "2": "Tetikleyiciler: manuel, imzalı webhook veya UTC’ye göre zamanlama",
         "3": "Eylemler: bir günlük satırı yazma, HTTP isteği gönderme veya salt okunur bir SQL sorgusu çalıştırma",
-        "4": "“Run”, “Run with input”, etkinleştirme veya devre dışı bırakma ve adım ayrıntılarıyla son çalıştırmalar"
+        "4": "“Çalıştır”, “Girdiyle çalıştır”, etkinleştirme veya devre dışı bırakma ve adım ayrıntılarıyla son çalıştırmalar"
       },
       "tips": {
         "1": "Webhook gizli anahtarını gösterildiğinde saklayın; yalnızca bir kez gösterilir.",
         "2": "Girdi değerlerini eylemlere aktarmak için {inputPlaceholder} biçiminde yer tutucular kullanın."
       },
       "details": {
-        "1": "Flows, kod deploy etmeden küçük otomasyonları halleder: başka bir hizmeti zamanlamayla çağırın veya bir webhook’a tepki verin.",
+        "1": "Akışlar, kod deploy etmeden küçük otomasyonları halleder: başka bir hizmeti zamanlamayla çağırın veya bir webhook’a tepki verin.",
         "2": "Her çalıştırma adımlarıyla birlikte kaydedilir; hangi eylemin neden başarısız olduğunu görebilirsiniz. Webhook gizli anahtarını yenilemek, eski anahtarı kullanan çağrıların başarısız olmasına neden olur."
       }
     },
     "projectFunctions": {
-      "title": "Functions",
+      "title": "Fonksiyonlar",
       "summary": "Projenizin kendi adresinde isteğe bağlı çalışan sunucu tarafı TypeScript.",
       "items": {
         "1": "Durum, erişim ve etkin sürümle birlikte fonksiyon listesi",
@@ -416,10 +416,10 @@
       "tips": {
         "1": "Fonksiyon adı adresinin bir parçasıdır ve sonradan değiştirilemez.",
         "2": "Ödeme webhook’u veya zamanlanmış temizlik gibi bir şablondan başlayın.",
-        "3": "Functions proje için kapalıysa “Ayarlar” altından açın."
+        "3": "Fonksiyonlar proje için kapalıysa “Ayarlar” altından açın."
       },
       "details": {
-        "1": "Functions, kendi backend kodunuzu projenin yanında çalıştırır: webhook’lar, diğer hizmetlerle entegrasyonlar, zamanlanmış işler ve tarayıcıda çalışmaması gereken mantık.",
+        "1": "Fonksiyonlar, kendi backend kodunuzu projenin yanında çalıştırır: webhook’lar, diğer hizmetlerle entegrasyonlar, zamanlanmış işler ve tarayıcıda çalışmaması gereken mantık.",
         "2": "Fonksiyon oluşturmak seçilen şablonu hemen deploy eder; deploy biter bitmez adresinden çağrılabilir. Kodunu düzenlemek, test etmek ve günlüklerini okumak için bir fonksiyonu açın."
       }
     },
@@ -427,11 +427,11 @@
       "title": "Fonksiyon",
       "summary": "Tek bir fonksiyonu düzenleyin, deploy edin, test edin ve gözlemleyin.",
       "items": {
-        "1": "“Overview”: adres, kimin çağırabileceği, deploy ve kullanım",
-        "2": "“Code”: dosyaları düzenleyin ve yeni bir sürüm deploy edin",
+        "1": "“Genel bakış”: adres, kimin çağırabileceği, deploy ve kullanım",
+        "2": "“Kod”: dosyaları düzenleyin ve yeni bir sürüm deploy edin",
         "3": "“Test”: canlı adrese gerçek bir istek gönderin",
-        "4": "“Invocations”, “Logs” ve “Metrics”",
-        "5": "“Versions”, “Schedules”, “Triggers” ve “Secrets”"
+        "4": "“Invocations”, “Günlükler” ve “Metrics”",
+        "5": "“Versions”, “Schedules”, “Tetikleyiciler” ve “Secrets”"
       },
       "tips": {
         "1": "Test isteği gerçek bir çağrıdır ve çağrı sayısına eklenir.",
@@ -468,7 +468,7 @@
       "items": {
         "1": "Canlı güncellenen bir etkinlik listesi",
         "2": "Arama, olay türü filtresi ve tarih aralığı",
-        "3": "“Export CSV”"
+        "3": "“CSV olarak dışa aktar”"
       },
       "tips": {
         "1": "“Bu tabloyu kim değiştirdi?” sorusunu hızlıca yanıtlamak için türe göre filtreleyin.",
@@ -483,10 +483,10 @@
       "title": "Proje ayarları",
       "summary": "Bu projenin adı, veri erişimi, ağ kuralları, alan adları ve yaşam döngüsü.",
       "items": {
-        "1": "“General”: ad, açıklama, klasör ve etiketler",
-        "2": "“Data access”: Data API ve yeni tablolar için varsayılanlar",
+        "1": "“Genel”: ad, açıklama, klasör ve etiketler",
+        "2": "“Veri erişimi”: Data API ve yeni tablolar için varsayılanlar",
         "3": "Ağ erişimi, veritabanı TLS’i ve özel alan adları",
-        "4": "Functions açık veya kapalı ve yapay zekâ asistanı sağlayıcısı",
+        "4": "Fonksiyonlar açık veya kapalı ve yapay zekâ asistanı sağlayıcısı",
         "5": "“Inactivity”: boştayken projeyi duraklatın",
         "6": "“Danger zone”: projeyi devre dışı bırakın veya silin"
       },
@@ -527,7 +527,7 @@
         "1": "Projeler, ekip üyeleri, depolama ve veritabanı boyutu",
         "2": "Bu ayki API istekleri ve bant genişliği",
         "3": "Aylık etkin kullanıcılar",
-        "4": "Functions kullanımı"
+        "4": "Fonksiyon kullanımı"
       },
       "tips": {
         "1": "Veritabanı boyutu her saat, dosya depolama ise 6 saatte bir ölçülür.",
@@ -557,7 +557,7 @@
       "details": {
         "1": "Faturalandırma, ekip sahibinin ekibin ödediklerini yönettiği yerdir. Diğer üyeler görüntüleyebilir ancak değiştiremez.",
         "2": "Yükseltmeden önce bugün ödenecek tutarı görürsünüz. Free plana geçiş sizi önce adımlar boyunca yönlendirir ve sizin adınıza hiçbir şeyi silmez.",
-        "3": "Ödeme başarısız olursa bir şerit, yeniden deneme durumunu ve “Pay now” düğmesini gösterir."
+        "3": "Ödeme başarısız olursa bir şerit, yeniden deneme durumunu ve “Şimdi öde” düğmesini gösterir."
       }
     },
     "orgNew": {

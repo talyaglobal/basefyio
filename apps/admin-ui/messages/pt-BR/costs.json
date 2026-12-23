@@ -1,0 +1,49 @@
+{
+  "title": "Custos dos projetos",
+  "intro": "O que a computação, o armazenamento e o tráfego de cada projeto somam neste período de faturamento.",
+  "daysLeft": "{days, plural, one {Resta # dia} many {Restam # de dias} other {Restam # dias}}",
+  "updating": "Os valores usam as tarifas padrão de uso e continuam atualizando até o período terminar em {date}.",
+  "planNote": "Seu plano <plan>{planName}</plan> é cobrado pelo preço mensal fixo; este detalhamento é apenas uma estimativa informativa e não é somado à fatura (banco de dados e armazenamento de arquivos inclusos).{free, select, yes { O plano Free custa US$ 0,00, então esses valores não são cobrados de você.} other {}}",
+  "currentPlan": "atual",
+  "storageNote": "O armazenamento de arquivos é medido a cada 6 horas; projetos novos podem levar até 6 horas para aparecer.",
+  "storagePending": " Alguns projetos ainda não tiveram o armazenamento de arquivos medido.",
+  "hideRates": "Ocultar tarifas de uso",
+  "showRates": "Mostrar tarifas de uso",
+  "compute": "Computação",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "Projetos em infraestrutura compartilhada são dimensionados pelo tamanho do banco de dados.",
+  "storage": "Banco de dados e armazenamento de arquivos",
+  "egress": "Tráfego de saída",
+  "apiRequests": "Requisições de API",
+  "rate": {
+    "included": "Incluído",
+    "hour": "{price}/h",
+    "gbMonth": "{price}/GB-mês",
+    "gb": "{price}/GB",
+    "million": "{price}/M"
+  },
+  "noProjects": "Nenhum projeto ativo neste período de faturamento.",
+  "sortBy": "Ordenar por",
+  "sort": {
+    "cost": "Maior custo até agora",
+    "projected": "Maior projeção",
+    "name": "Nome"
+  },
+  "columns": {
+    "project": "Projeto",
+    "soFar": "Até agora",
+    "projected": "Projetado"
+  },
+  "inactive": "Projetos na lixeira ou desativados ({count})",
+  "requests": "{count, plural, one {# requisição} many {# de requisições} other {# requisições}}",
+  "traffic": "{size} de tráfego",
+  "otherUsage": "Outro uso",
+  "totalSoFar": "Valor de uso até agora",
+  "totalProjected": "Valor de uso projetado",
+  "footnote": "{other, select, yes {As linhas acima somam o cartão de Uso da organização. Requisições e tráfego deste período de projetos na lixeira ou desativados, e de projetos já excluídos permanentemente ou movidos para outra organização (Outro uso), contam para os limites do plano, mas não são precificados nesta tabela. O armazenamento de arquivos e o tamanho do banco deles não contam: só os projetos listados somam a esses valores.} other {As linhas acima somam o cartão de Uso da organização. Requisições e tráfego deste período de projetos na lixeira ou desativados contam para os limites do plano, mas não são precificados nesta tabela. O armazenamento de arquivos e o tamanho do banco deles não contam: só os projetos listados somam a esses valores.}}",
+  "row": {
+    "show": "Mostrar detalhes de custo de {name}",
+    "hide": "Ocultar detalhes de custo de {name}",
+    "compute": "Computação {tier}"
+  }
+}

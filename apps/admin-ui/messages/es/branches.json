@@ -1,0 +1,127 @@
+{
+  "pageTitle": "Ramas",
+  "panel": {
+    "title": "Ramas de preview",
+    "intro": "Una rama es un proyecto independiente con su propia base de datos, dominio de autenticación y claves de API, creado a partir del esquema de este proyecto (y opcionalmente de sus datos). Prueba allí una migración o una función nueva; este proyecto nunca se toca.",
+    "new": "Rama nueva",
+    "isBranch": "Este proyecto es a su vez una rama de preview de <parent>{name}</parent>. Las ramas tienen un solo nivel; crea ramas nuevas desde el proyecto principal.",
+    "itsParent": "su proyecto principal",
+    "postgresOnly": "Las ramas de preview solo están disponibles para proyectos PostgreSQL.",
+    "stale": "La lista de abajo puede estar desactualizada. {error}",
+    "notLoaded": "No se pudieron cargar las ramas de preview. {error}",
+    "loadFailed": "No se pudieron cargar las ramas de preview",
+    "tryAgain": "Reintentar",
+    "loading": "Cargando ramas…",
+    "empty": "Aún no hay ramas de preview.",
+    "columns": {
+      "branch": "Rama",
+      "copied": "Copiado",
+      "status": "Estado",
+      "created": "Creado",
+      "actions": "Acciones"
+    },
+    "setupFailed": "{error} Reintentar la vuelve a configurar; Eliminar la quita.",
+    "setupFailedNoReason": "La configuración falló.",
+    "copyFailed": "{error} Restablecer vuelve a copiarla desde este proyecto.",
+    "dataMode": {
+      "full": "Esquema + datos",
+      "schema": "Solo el esquema"
+    },
+    "retryTitle": "Volver a configurar esta rama con el mismo nombre y modo de copia",
+    "retry": "Reintentar",
+    "open": "Abrir",
+    "diffTitle": "Comparar el esquema de esta rama con el de este proyecto",
+    "diff": "Diferencias",
+    "resetTitle": "Volver a crear esta rama a partir del esquema actual de este proyecto",
+    "resetLabel": "Restablecer {name} desde este proyecto",
+    "deleteLabel": "Eliminar {name}",
+    "deleteWhenSetUp": "Se puede eliminar cuando la configuración haya terminado o fallado",
+    "removeFailed": "Quitar esta rama fallida",
+    "moveToTrash": "Mover esta rama a la papelera",
+    "limits": "Las ramas no cuentan para el límite de proyectos del plan; cada proyecto puede tener unas pocas ramas activas a la vez. Al eliminar este proyecto, sus ramas también van a la papelera; restaurarlo no las recupera."
+  },
+  "chip": {
+    "settingUp": "Configurando",
+    "setupFailed": "Configuración fallida",
+    "copying": "Copiando",
+    "failed": "Fallidos",
+    "partial": "Parcial",
+    "ready": "Lista"
+  },
+  "progress": {
+    "running": "{phase, select, starting {Iniciando la configuración} one {Configurando {first}} other {Configurando {first} y {second}}}… {seconds} s",
+    "slow": "{phase, select, starting {Iniciando la configuración} one {Configurando {first}} other {Configurando {first} y {second}}}… {seconds} s, más lento de lo habitual; se marca como fallida si no termina en {minutes} min",
+    "overdue": "{phase, select, starting {Iniciando la configuración} one {Configurando {first}} other {Configurando {first} y {second}}}… {seconds} s, pasado el límite; se está marcando como fallida"
+  },
+  "messages": {
+    "creating": "Creando la rama de preview «{name}». Su progreso se muestra en la lista; puedes salir de esta página.",
+    "createFailed": "No se pudo crear la rama de preview",
+    "accepted": "Se aceptó la rama de preview «{name}»; su progreso se muestra en la lista.",
+    "unknown": "El servidor no respondió al crear «{name}». Puede que ya exista: revisa esta lista antes de reintentarlo.",
+    "notListed": "El servidor no respondió al crear «{name}» ({reason}). No está en la lista; inténtalo de nuevo.",
+    "noResponse": "sin respuesta",
+    "retrying": "Configurando «{name}» de nuevo. Su progreso se muestra en la lista.",
+    "retryFailed": "No se pudo reintentar la rama de preview",
+    "movedToTrash": "Rama de preview «{name}» movida a la papelera",
+    "deleteFailed": "No se pudo eliminar la rama de preview",
+    "reset": "Rama de preview «{name}» restablecida. La nueva se está configurando; su progreso se muestra en la lista.",
+    "resetFailed": "No se pudo restablecer la rama de preview"
+  },
+  "delete": {
+    "title": "¿Eliminar la rama de preview «{name}»?",
+    "setupFailed": "Su configuración falló, así que no contiene datos; se elimina de inmediato. Este proyecto no se ve afectado.",
+    "description": "El proyecto de la rama, su base de datos y su dominio de autenticación van a la papelera y se purgan a las 24 horas. Este proyecto no se ve afectado.",
+    "confirm": "Eliminar rama"
+  },
+  "reset": {
+    "title": "¿Restablecer «{name}» desde este proyecto?",
+    "description": "{mode, select, full {La rama se vuelve a crear a partir del esquema y los datos actuales de {project}.} other {La rama se vuelve a crear a partir del esquema actual de {project}.}} Se pierde todo lo cambiado en la rama. La rama actual va a la papelera (se puede restaurar durante 24 horas) y la nueva tiene su propia URL y claves de API. Este proyecto solo se lee.",
+    "thisProject": "este proyecto",
+    "typeToConfirm": "Escribe <name>{name}</name> para confirmar.",
+    "moving": "Moviendo la rama a la papelera e iniciando la nueva…",
+    "cancel": "Cancelar",
+    "resetting": "Restableciendo…",
+    "confirm": "Restablecer rama"
+  },
+  "create": {
+    "title": "Nueva rama de preview",
+    "description": "{mode, select, full {Crea un proyecto independiente a partir de {project}. El cuadro de diálogo se cierra de inmediato y la rama aparece en la lista como «Configurando» (su base de datos y autenticación, normalmente de 20 a 60 segundos) y luego «Copiando» mientras se copian el esquema y los datos. Una configuración que no termine en 5 minutos se marca como fallida y puedes reintentarla o eliminarla.} other {Crea un proyecto independiente a partir de {project}. El cuadro de diálogo se cierra de inmediato y la rama aparece en la lista como «Configurando» (su base de datos y autenticación, normalmente de 20 a 60 segundos) y luego «Copiando» mientras se copia el esquema. Una configuración que no termine en 5 minutos se marca como fallida y puedes reintentarla o eliminarla.}}",
+    "name": "Nombre de la rama",
+    "nameRule": "De 2 a 40 caracteres: minúsculas, dígitos y guiones; empieza y termina con una letra o un dígito.",
+    "whatToCopy": "Qué copiar",
+    "schemaOnly": "Solo el esquema",
+    "schemaOnlyHint": "Tablas, vistas, funciones y políticas, sin filas. Rápido con cualquier tamaño.",
+    "schemaAndData": "Esquema y datos",
+    "schemaAndDataHint": "Todas las filas en este momento. Las bases de datos grandes se rechazan; crea una rama solo con el esquema.",
+    "notCopied": "No se copia: usuarios de autenticación, archivos de almacenamiento, flujos ni ajustes de tiempo real. La rama empieza con un dominio de autenticación vacío y buckets vacíos, y tiene sus propias claves de API.",
+    "cancel": "Cancelar",
+    "creating": "Creando…",
+    "confirm": "Crear rama"
+  },
+  "diff": {
+    "title": "Cambios de esquema en «{name}»",
+    "description": "Comparado con el esquema actual de este proyecto. Solo lectura: no se aplica nada. Para trasladar un cambio, ejecuta su definición en el editor SQL de este proyecto.",
+    "failed": "No se pudieron comparar los esquemas",
+    "comparing": "Comparando esquemas…",
+    "identical": "La rama tiene el mismo esquema que este proyecto.",
+    "summary": "{added} solo en la rama · {removed} solo en este proyecto · {changed} cambiados · comparado {time}",
+    "branchOnly": "Solo en la rama",
+    "missing": "Falta en la rama",
+    "changed": "Cambiado",
+    "thisProject": "Este proyecto",
+    "branch": "Rama",
+    "truncated": "Hay más diferencias que no se muestran.",
+    "category": {
+      "tables": "Tablas",
+      "columns": "Columnas",
+      "constraints": "Restricciones",
+      "indexes": "Índices",
+      "views": "Vistas",
+      "functions": "Funciones de base de datos",
+      "triggers": "Disparadores",
+      "policies": "Políticas",
+      "enums": "Enums",
+      "extensions": "Extensiones"
+    }
+  }
+}
