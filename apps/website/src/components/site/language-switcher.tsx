@@ -137,7 +137,6 @@ export function LanguageSwitcher({ current, options, label, menuLabel, compact =
         <button /* design-lint-disable-line raw-element -- the grey of the GitHub and Docs links beside it; the ghost Button sets its own text colour and classes are not merged */
           type="button"
           id={buttonId}
-          aria-haspopup="true"
           aria-expanded={open}
           aria-controls={menuId}
           aria-label={name}

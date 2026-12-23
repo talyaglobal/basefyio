@@ -54,7 +54,9 @@ test("the closed header button shows the code, is named after the language and d
   const html = renderToStaticMarkup(
     React.createElement(LanguageSwitcher, { compact: true, current: languageOption("tr"), options: OPTIONS, label: "Language", menuLabel: "Choose a language" }),
   );
-  assert.match(html, /<button[^>]*aria-haspopup="true"/);
+  // A list of links that opens is a disclosure, not a menu: no popup role is announced.
+  assert.match(html, /<button[^>]*aria-controls="[^"]+"/);
+  assert.doesNotMatch(html, /aria-haspopup/);
   assert.match(html, /aria-expanded="false"/);
   assert.match(html, /aria-label="Language: Türkçe"/);
   assert.match(html, />TR<\/span><\/button>/);
@@ -138,7 +140,7 @@ async function header(enabled) {
 
 test("the header has no language control while one language is switched on", async () => {
   const one = await header(["en"]);
-  assert.doesNotMatch(one.html, /aria-haspopup|language\.label/);
+  assert.doesNotMatch(one.html, /language\.label/);
   assert.equal("languages" in one.menu, false);
 });
 
@@ -146,7 +148,7 @@ test("with several languages the button stands after Docs and before the divider
   const { html, menu } = await header(["en", "tr"]);
   assert.match(html, /aria-label="language\.label: English"/);
   const docs = html.indexOf(menu.sections.find((s) => s.item?.href.endsWith("/docs")).item.href + '"');
-  const button = html.indexOf("aria-haspopup");
+  const button = html.indexOf('aria-label="language.label');
   const divider = html.indexOf("w-px");
   assert.ok(docs !== -1 && docs < button && button < divider, `${docs} ${button} ${divider}`);
   assert.deepEqual(menu.languages.options.map((o) => o.code), ["en", "tr"]);
