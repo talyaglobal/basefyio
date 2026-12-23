@@ -113,6 +113,9 @@ export default async function globalSetup(config: FullConfig) {
   });
   const page = await context.newPage();
   await page.goto('/login');
+  // The form is in the server's HTML before React is: a click that comes first sends it the browser's own
+  // way and the run never reaches the dashboard.
+  await page.waitForLoadState('networkidle');
   await page.locator('input[type="email"], input[name="email"]').first().fill(email);
   await page.locator('input[type="password"]').first().fill(password);
   await page.getByRole('button', { name: /^sign in$/i }).first().click();
