@@ -124,7 +124,7 @@ How to write text: "Dashboard: writing text" below.
 
 - `lib/format.ts` follows the interface language in the browser, outside React too. On a server it always prints English, because one process renders many visitors at once. Text that is part of the server's HTML takes `useFormatter()` instead.
 - The server and the first client render use UTC. The provider switches to the browser's time zone right after hydration, so there is no mismatch.
-- There is no global `now`: it would freeze "5 minutes ago" in an open tab. Pass one: `format.relativeTime(date, useNow({ updateInterval: 60_000 }))`.
+- There is no global `now`: it would freeze "5 minutes ago" in an open tab. Pass one: `elapsed(format, date, useNow({ updateInterval: 60_000 }))` (`lib/i18n/elapsed.ts`), which rounds down; `format.relativeTime` alone rounds to the nearest unit.
 
 ### Running it locally
 
@@ -150,6 +150,8 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 
 The English text lives only in `apps/admin-ui/messages/en/`. Code holds keys. Moving text into a catalog never changes the English on screen: same words, same elements. The end-to-end tests select by it.
 
+To move the text of an existing file, follow [Moving a dashboard file into the catalogs](i18n-extraction.md): the steps, the patterns and the traps.
+
 ### Where a string goes
 
 | File | Holds | Who gets it |
@@ -157,13 +159,19 @@ The English text lives only in `apps/admin-ui/messages/en/`. Code holds keys. Mo
 | `common.json` | text of components used in more than one segment (password field, plan card, language menu), the default page title | every page |
 | `errors.json` | failed requests, keyed by the error's `code` | every page |
 | `auth.json` | the sign-in pages; one group per page, `shell` for the frame, `shared` for words several of them use | the sign-in pages |
+| `shell.json`, `assistant.json` | header, menus, banners, tab titles; the AI assistant | every dashboard page |
+| `projectShell.json` | the frame of a project | the pages of a project |
+| `organizations.json` | kinds, roles, the organization chooser | the pages that show them |
+| `feedbackComposer.json`, `pageGuide.json`, `contextHelp.json` | a dialog or panel that opens later | on demand: `components/on-demand.tsx` |
+| `consoleGuide.json` | the page guide of the administration page | operators, on demand |
+| `globalError.json` | `app/global-error.tsx`, which has no provider | that page only |
 
 One file per area, named after it in camel case without dots (`billing.json`, `consoleUsers.json`); inside, one group per page or component. Keep `common` and `errors` small: every page downloads them. Text of the operator console never goes into a file a customer page uses.
 
 A new file needs three things:
 
 1. An import and an entry in `ENGLISH` in `lib/i18n/messages.ts`. The keys are typed from then on.
-2. A segment that provides it (next section).
+2. A segment that provides it (next section), or an `onDemand` component that brings it (`components/on-demand.tsx`, [example](i18n-extraction.md#where-a-text-goes-and-how-a-page-gets-it)).
 3. Notes for translators in `apps/admin-ui/messages-notes/<namespace>.json` (see "Catalogs"): what a placeholder holds, verb or noun, where a label sits, how much room it has. Skip what the English text already says.
 
 ### Giving a segment its namespaces
@@ -182,7 +190,7 @@ export default function BillingLayout({ children }: { children: React.ReactNode 
 - Layouts add up: a page under two of them has the namespaces of both. Name a namespace once, in the lowest layout that covers every page reading it.
 - Write the list as a literal array of strings: the test reads it from the source.
 - No `layout.tsx` there yet: add one like the above. It changes no markup.
-- The layout is a client component (`app/dashboard/layout.tsx`, `app/console/layout.tsx`): `git mv` it to a component (`components/dashboard-shell.tsx`), and write a server layout that renders `<SegmentMessages …><DashboardShell>{children}</DashboardShell></SegmentMessages>`. The shell then reads the messages too.
+- The layout is a client component: `git mv` it to a component, and write a server layout around it, like `app/dashboard/layout.tsx` with `components/dashboard-shell.tsx`. The shell then reads the messages too.
 - `lib/__tests__/i18n-segments.test.ts` follows the imports of every page and fails when a page reads a namespace nobody gives it, or a layout gives one nobody reads. Without it the first mistake compiles and shows an empty text in production. It understands `useTranslations('literal')` only, so never compute the namespace.
 - Never import a value from `lib/i18n/messages.ts` or a catalog in a client component: it ships every catalog. `import type` is fine.
 
