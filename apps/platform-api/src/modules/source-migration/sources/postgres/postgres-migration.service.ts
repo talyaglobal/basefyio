@@ -38,6 +38,7 @@ import {
 import { migrationFeatureGate } from '../../features';
 import { publicDns, SafeDialer } from '../../net/safe-dial';
 import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from '../../net/connect-failure';
+import { enqueueMigration } from '../../job/enqueue';
 import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../../job/remote-probe';
@@ -762,11 +763,7 @@ export class PostgresMigrationService {
       maxSourceBytes,
       lockToken,
     };
-    const job = await this.queue.add(POSTGRES_JOB_NAME, data, {
-      attempts: 1,
-      removeOnComplete: { age: 3600 },
-      removeOnFail: { age: 7200 },
-    });
+    const job = await enqueueMigration(this.queue, POSTGRES_JOB_NAME, data, () => this.projectsService.forceDelete(project.id));
     let named: unknown;
     try {
       named = await this.redisClient().eval(

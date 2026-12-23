@@ -27,6 +27,7 @@ import { ProjectsService } from '../../../projects/projects.service';
 import { ProjectActivityKind, ProjectActivityService } from '../../../projects/project-activity.service';
 import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
 import { migrationFeatureGate } from '../../features';
+import { enqueueMigration } from '../../job/enqueue';
 import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
 import { SafeDialer } from '../../net/safe-dial';
 import { recordNotMigrated, type ImportProgress, type TableReconciliation } from '../../progress';
@@ -436,11 +437,7 @@ export class FirestoreMigrationService {
       proposal,
       lockToken,
     };
-    const job = await this.queue.add(FIRESTORE_JOB_NAME, data, {
-      attempts: 1,
-      removeOnComplete: { age: 3600 },
-      removeOnFail: { age: 7200 },
-    });
+    const job = await enqueueMigration(this.queue, FIRESTORE_JOB_NAME, data, preserveProjectOnCancel ? undefined : () => this.projectsService.forceDelete(project.id));
     // The lock now names its job, so a later start can tell a live lock from one a dead worker left.
     let named: unknown;
     try {

@@ -26,6 +26,7 @@ import { ProjectsService } from '../../../projects/projects.service';
 import { ProjectActivityKind, ProjectActivityService } from '../../../projects/project-activity.service';
 import { RealtimeDataService } from '../../../realtime-data/realtime-data.service';
 import { migrationFeatureGate } from '../../features';
+import { enqueueMigration } from '../../job/enqueue';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
 import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../../job/remote-probe';
@@ -614,11 +615,7 @@ export class MongoMigrationService {
       maxSourceBytes,
       lockToken,
     };
-    const job = await this.queue.add(MONGODB_JOB_NAME, data, {
-      attempts: 1,
-      removeOnComplete: { age: 3600 },
-      removeOnFail: { age: 7200 },
-    });
+    const job = await enqueueMigration(this.queue, MONGODB_JOB_NAME, data, () => this.projectsService.forceDelete(project.id));
     let named: unknown;
     try {
       named = await this.redisClient().eval(
