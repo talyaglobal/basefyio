@@ -431,7 +431,7 @@ function DatabasePageInner() {
               </div>
               <div className="space-y-1.5">
                 <Label>{t('index.columns')}</Label>
-                <Input value={ixColumns} onChange={(e) => setIxColumns(e.target.value)} placeholder="email, created_at" /> {/* i18n-lint-disable-line -- column names */}
+                <Input value={ixColumns} onChange={(e) => setIxColumns(e.target.value)} placeholder="email, created_at" /* i18n-lint-disable-line -- column names */ />
               </div>
               <div className="flex items-center gap-4">
                 <label className="flex items-center gap-2 text-sm">
@@ -461,12 +461,12 @@ function DatabasePageInner() {
               </div>
               <div className="flex flex-wrap items-center gap-4">
                 <FormSelect aria-label={t('trigger.timingAria')} value={trTiming} onChange={(e) => setTrTiming(e.target.value as 'BEFORE' | 'AFTER')} className="h-9">
-                  <option value="BEFORE">BEFORE</option> {/* i18n-lint-disable-line -- SQL */}
-                  <option value="AFTER">AFTER</option> {/* i18n-lint-disable-line -- SQL */}
+                  <option value="BEFORE">BEFORE{/* i18n-lint-disable-line -- SQL */}</option>
+                  <option value="AFTER">AFTER{/* i18n-lint-disable-line -- SQL */}</option>
                 </FormSelect>
                 <FormSelect aria-label={t('trigger.forEachAria')} value={trForEach} onChange={(e) => setTrForEach(e.target.value as 'ROW' | 'STATEMENT')} className="h-9">
-                  <option value="ROW">FOR EACH ROW</option> {/* i18n-lint-disable-line -- SQL */}
-                  <option value="STATEMENT">FOR EACH STATEMENT</option> {/* i18n-lint-disable-line -- SQL */}
+                  <option value="ROW">FOR EACH ROW{/* i18n-lint-disable-line -- SQL */}</option>
+                  <option value="STATEMENT">FOR EACH STATEMENT{/* i18n-lint-disable-line -- SQL */}</option>
                 </FormSelect>
                 {['INSERT', 'UPDATE', 'DELETE'].map((ev) => (
                   <label key={ev} className="flex items-center gap-1.5 text-sm">
