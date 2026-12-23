@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GitHubService, isRepoName } from './github.service';
 import { VercelService } from './vercel.service';
-import { BuildfyioEnvVar, BuildfyioService, BuildfyioUnauthorizedException } from './buildfyio.service';
+import { BuildfyioEnvVar, BuildfyioProject, BuildfyioService, BuildfyioUnauthorizedException } from './buildfyio.service';
 import { BuildfyioTeamTokenService } from './buildfyio-team-token.service';
 import { openBuildfyioToken, sealBuildfyioToken } from './buildfyio-token';
 import {
@@ -594,7 +594,7 @@ export class IntegrationsService {
     // A status view degrades to the stored ids when Buildfyio cannot be read (as listProjects).
     const projects = await this.callBuildfyio(project.teamId, resolved, (t) =>
       this.buildfyio.fetchProjects(t, orgId),
-    ).catch((err: any) => {
+    ).catch((err: any): BuildfyioProject[] => {
       this.logger.warn(`Failed to fetch Buildfyio projects: ${err?.message}`);
       return [];
     });
