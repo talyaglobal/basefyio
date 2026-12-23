@@ -71,6 +71,8 @@ export interface ExportJobResult {
   size: number;
   /** What the Storage part of the archive actually holds (absent when Storage was not exported). */
   storage?: { buckets: number; objects: number; bytes: number; skipped?: string; missing?: number };
+  /** Parts that were asked for and are not in the archive, in the reader's words. */
+  notIncluded?: string[];
 }
 
 /** An active job older than this with no progress is an orphan of a dead process. */
@@ -173,6 +175,9 @@ export class ExportProcessor extends WorkerHost {
     await mkdir(storageDir, { recursive: true });
     await mkdir(metadataDir, { recursive: true });
 
+    // The archive is still worth keeping without one of these, but nobody should learn it from a restore.
+    const notIncluded: string[] = [];
+
     try {
       await this.activity.append(project.id, {
         userId: job.data.userId,
@@ -201,6 +206,7 @@ export class ExportProcessor extends WorkerHost {
         try {
           await this.exportAuth(project.id, project.keycloakRealm, authDir);
         } catch (err: any) {
+          notIncluded.push('users and sign-in settings');
           this.logger.warn(
             `Auth export skipped for "${project.slug}" (realm "${project.keycloakRealm}"): ${err?.message}`,
           );
@@ -221,7 +227,9 @@ export class ExportProcessor extends WorkerHost {
         } satisfies ExportJobProgress);
         try {
           storageSummary = await this.exportStorage(project.id, storageDir);
+          if (storageSummary.missing) notIncluded.push(`${storageSummary.missing} stored file(s)`);
         } catch (err: any) {
+          notIncluded.push('stored files');
           storageSummary = { buckets: 0, objects: 0, bytes: 0, skipped: err?.message ?? 'unknown' };
           this.logger.warn(
             `Storage export skipped for "${project.slug}": ${err?.message}`,
@@ -244,6 +252,7 @@ export class ExportProcessor extends WorkerHost {
         try {
           await this.exportMetadata(project.id, metadataDir);
         } catch (err: any) {
+          notIncluded.push('project settings');
           this.logger.warn(`Metadata export skipped for "${project.slug}": ${err?.message}`);
           await writeFile(
             join(metadataDir, 'metadata-export-skipped.txt'),
@@ -323,7 +332,7 @@ export class ExportProcessor extends WorkerHost {
         userId: job.data.userId,
         kind: ProjectActivityKind.PROJECT_UPDATED,
         title: isAuto ? 'Daily auto-backup completed' : 'Project export completed',
-        detail: storedName,
+        detail: notIncluded.length ? `${storedName} (not included: ${notIncluded.join(', ')})` : storedName,
       });
 
       return {
@@ -332,6 +341,7 @@ export class ExportProcessor extends WorkerHost {
         filename: storedName,
         size: uploaded.size,
         ...(storageSummary ? { storage: storageSummary } : {}),
+        ...(notIncluded.length ? { notIncluded } : {}),
       };
     } catch (err: any) {
       const reason = err?.message ?? 'Unknown error';
