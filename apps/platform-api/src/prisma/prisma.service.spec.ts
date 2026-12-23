@@ -15,7 +15,7 @@ jest.mock('@prisma/client', () => ({
 import { isEncrypted, decryptField, encryptField } from '../common/crypto/field-crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { AUTH_CONFIG_SECRET_FIELDS, PrismaService } from './prisma.service';
+import { AUTH_CONFIG_SECRET_FIELDS, CUSTOMER_SECRET_COLUMNS, CUSTOMER_SECRET_FIELDS, PrismaService } from './prisma.service';
 
 /** The middleware under test, with a `next` that echoes what it was given. */
 function middleware() {
@@ -103,6 +103,17 @@ describe('PrismaService credential middleware', () => {
     expect(await find('Team', { githubOAuthToken: bad })).toEqual([{ githubOAuthToken: bad }]);
     expect(await find('Project', { vercelToken: bad, authConfig: { smtpPass: bad } })).toEqual([{ vercelToken: bad, authConfig: { smtpPass: bad } }]);
     await expect(find('Project', { dbPassword: bad })).rejects.toThrow();
+  });
+
+  it('backfills exactly the columns of the encrypted fields', () => {
+    const schema = readFileSync(join(__dirname, '../../prisma/schema.prisma'), 'utf8');
+    const expected: Record<string, string[]> = {};
+    for (const [model, fields] of Object.entries(CUSTOMER_SECRET_FIELDS)) {
+      const body = new RegExp(`model ${model} \\{([\\s\\S]*?)\\n\\}`).exec(schema)![1];
+      const table = /@@map\("(\w+)"\)/.exec(body)![1];
+      expected[table] = fields!.map((f) => new RegExp(`^\\s+${f}\\s.*@map\\("(\\w+)"\\)`, 'm').exec(body)![1]);
+    }
+    expect(CUSTOMER_SECRET_COLUMNS).toEqual(expected);
   });
 
   it('covers every secret column of the project auth settings', () => {
