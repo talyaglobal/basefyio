@@ -107,7 +107,8 @@ export class MobileAuthController {
   async exchangeMobileCode(@Body() dto: ExchangeMobileCodeDto): Promise<MobileSessionDto> {
     const { tokens, login, discard } = await this.login.exchange(dto.code, dto.nonce);
     try {
-      return { deviceId: await this.devices.register(login, dto.device), ...tokens };
+      const { id } = await this.devices.register(login, dto.device);
+      return { deviceId: id, ...tokens };
     } catch (err) {
       // The code is spent and the app gets no tokens: do not leave a session behind that no device list shows.
       await discard();

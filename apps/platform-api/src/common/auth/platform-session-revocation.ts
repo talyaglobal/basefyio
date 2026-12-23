@@ -59,6 +59,11 @@ export async function recordEndedPlatformSessions(
   await Promise.all(writes);
 }
 
+/** Takes the record of one session back: it could not be ended after all. */
+export async function forgetEndedPlatformSession(store: { del(key: string): Promise<void> }, sid: string): Promise<void> {
+  await store.del(sidKey(sid));
+}
+
 /** Whether these verified dashboard-token claims belong to an ended session. One GET. */
 export async function isPlatformTokenRevoked(
   store: PlatformRevocationReader,

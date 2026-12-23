@@ -106,6 +106,8 @@ export interface LoginChallengeAnswer {
   ip?: string;
 }
 
+type SignedInDevice = { id: string; keycloakUserId: string; sessionId: string };
+
 /** Shape of the CLI login nonce: 32 random bytes, hex. */
 export const CLI_NONCE_RE = /^[a-f0-9]{64}$/;
 
@@ -1385,8 +1387,7 @@ return 0
     keepSessionId?: string,
   ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
     try {
-      const { keptCurrent } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
-      await this.retireMobileDevices(userId);
+      const { keptCurrent } = await this.endSessionsAndDevices(userId, email, keepSessionId);
       return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
@@ -1397,11 +1398,19 @@ return 0
     }
   }
 
+  /** Throws when a session could not be ended, a phone's included. */
+  private async endSessionsAndDevices(userId: string, email?: string, keepSessionId?: string): Promise<{ keptCurrent: boolean }> {
+    const devices = await this.signedInDevices(userId);
+    const { keptCurrent, ended } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
+    if (!(await this.retireMobileDevices(userId, devices, ended))) throw new Error('A session of a mobile device was not ended');
+    return { keptCurrent };
+  }
+
   private async endPlatformSessionsWithRetry(
     userId: string,
     email?: string,
     keepSessionId?: string,
-  ): Promise<{ keptCurrent: boolean }> {
+  ): Promise<{ keptCurrent: boolean; ended: string[] }> {
     try {
       return await this.keycloak.endPlatformUserSessions(userId, { email, keepSessionId });
     } catch {
@@ -1410,18 +1419,51 @@ return 0
   }
 
   /**
-   * After every session of an account ended: its phones leave the device list and get no more push notifications.
-   * `userId` is the basefyio or the Keycloak id. Never throws: the sessions are ended either way.
+   * The phones of an account that are signed in, read before its sessions are ended: one that signs in meanwhile is not
+   * among them and stays. `userId` is the basefyio or the Keycloak id. Never throws.
    */
-  private async retireMobileDevices(userId: string): Promise<void> {
+  private async signedInDevices(userId: string): Promise<SignedInDevice[]> {
     try {
-      await this.prisma.device.updateMany({
+      return await this.prisma.device.findMany({
         where: { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null },
-        data: { revokedAt: new Date(), pushToken: null, pushTokenHash: null, pushEnvironment: null },
+        select: { id: true, keycloakUserId: true, sessionId: true },
       });
     } catch (err: any) {
-      this.logger.error(`Could not retire the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      this.logger.error(`Could not read the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      return [];
     }
+  }
+
+  /**
+   * After the sessions of an account ended: its phones leave the device list and get no more push notifications, each
+   * only when its own session is over. A phone whose session was not among `ended` (it belongs to another Keycloak
+   * account of the same user, or the ending failed half-way) is signed out on its own. False when that failed for one:
+   * it stays listed, so that it can be signed out there, without its push token. Never throws.
+   */
+  private async retireMobileDevices(userId: string, devices: SignedInDevice[], ended: string[]): Promise<boolean> {
+    const noPush = { pushToken: null, pushTokenHash: null, pushEnvironment: null };
+    const owner = { OR: [{ userId }, { keycloakUserId: userId }], revokedAt: null };
+    const update = async (where: Record<string, unknown>, data: Record<string, unknown>) => {
+      try {
+        await this.prisma.device.updateMany({ where: { ...owner, ...where }, data: { ...data, ...noPush } });
+      } catch (err: any) {
+        this.logger.error(`Could not retire the mobile devices of user ${userId}: ${err?.message ?? err}`);
+      }
+    };
+    if (ended.length) await update({ sessionId: { in: ended } }, { revokedAt: new Date() });
+    let all = true;
+    for (const { id, keycloakUserId, sessionId } of devices) {
+      if (ended.includes(sessionId)) continue;
+      try {
+        await this.keycloak.endPlatformOfflineSession(keycloakUserId, sessionId);
+        await update({ id, sessionId }, { revokedAt: new Date() });
+      } catch (err: any) {
+        all = false;
+        this.logger.error(`Could not end the session of mobile device ${id} of user ${userId}: ${err?.message ?? err}`);
+        await update({ id, sessionId }, {});
+      }
+    }
+    return all;
   }
 
   /**
@@ -1430,8 +1472,7 @@ return 0
    */
   async signOutEverywhere(userId: string, email?: string) {
     try {
-      await this.endPlatformSessionsWithRetry(userId, email);
-      await this.retireMobileDevices(userId);
+      await this.endSessionsAndDevices(userId, email);
     } catch (err: any) {
       const status = err?.response?.status ?? err?.status;
       this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
@@ -3149,12 +3190,14 @@ return 0
     if (!isActive) {
       // Access tokens already issued stay valid until they expire unless their sessions are ended
       // and recorded (SEC-61). Best effort: the account is disabled either way.
+      const devices = await this.signedInDevices(targetUserId);
+      let ended: string[] = [];
       try {
-        await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email });
-        await this.retireMobileDevices(targetUserId);
+        ({ ended } = await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email }));
       } catch (err: any) {
         this.logger.warn(`Could not end the sessions of deactivated user ${targetUserId}: ${err?.message ?? err}`);
       }
+      await this.retireMobileDevices(targetUserId, devices, ended);
     }
     return { id: target.id, email: target.email, isActive };
   }

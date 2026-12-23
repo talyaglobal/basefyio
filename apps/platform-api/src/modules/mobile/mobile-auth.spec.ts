@@ -125,7 +125,7 @@ describe('mobile sign-in', () => {
         return 'fails' in tokens ? throwError(() => ({ response: (tokens as any).fails })) : of({ data: tokens });
       }),
     };
-    devices = { register: jest.fn(async () => 'device-1') };
+    devices = { register: jest.fn(async () => ({ id: 'device-1', isNew: true })) };
     ensureUserProfile = jest.fn(async () => ({}));
     keycloak = {
       getPlatformOAuthClientId: jest.fn(() => 'basefyio-platform'),

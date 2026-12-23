@@ -8,7 +8,7 @@ import type { MobileDeviceDetailsDto } from './dto/auth.dto';
 import type { MobileDeviceDto, RegisterPushTokenDto } from './dto/device.dto';
 import type { MobilePlatform } from './mobile-client';
 
-/** Signed-in devices per user. One more signs the longest unused one out, so the list is always complete. */
+/** Signed-in devices per user. One more signs the longest unused one out. */
 export const MAX_DEVICES = 50;
 
 const NO_PUSH = { pushToken: null, pushTokenHash: null, pushEnvironment: null };
@@ -23,8 +23,12 @@ export class MobileDevicesService {
     private readonly keycloak: KeycloakAdminService,
   ) {}
 
-  /** Called at the end of a sign-in. Returns the device id: the earlier one when this device was known. */
-  async register(login: MobileLogin, details: MobileDeviceDetailsDto = {}): Promise<string> {
+  /**
+   * Called at the end of a sign-in. `id`: the earlier one when this device was known. An entry never loses the id of a
+   * session that still lives: when the former session of a known device cannot be ended, that entry stays as it is and
+   * this sign-in gets one of its own. `isNew`: the app named no device of this user.
+   */
+  async register(login: MobileLogin, details: MobileDeviceDetailsDto = {}): Promise<{ id: string; isNew: boolean }> {
     const { userId, keycloakUserId, sessionId } = login;
     const known = details.id ? await this.prisma.device.findFirst({ where: { id: details.id, userId } }) : null;
     const data = {
@@ -40,38 +44,48 @@ export class MobileDevicesService {
       lastSeenAt: new Date(),
       revokedAt: null,
     };
-    const { id } = known
-      ? await this.prisma.device.update({ where: { id: known.id }, data })
-      : await this.prisma.device.create({ data: { userId, ...data } });
-
-    // Neither is awaited: the sign-in does not depend on it.
-    if (known && !known.revokedAt) {
-      this.keycloak.endPlatformOfflineSession(known.keycloakUserId, known.sessionId).catch((err) => {
-        this.logger.warn(`Could not end the former session of device ${id}: ${err?.message ?? err}`);
-      });
+    let id: string | undefined;
+    if (known && (known.revokedAt || (await this.endFormer(known)))) {
+      // Not when another sign-in on this device took the entry meanwhile.
+      const { count } = await this.prisma.device.updateMany({ where: { id: known.id, userId, sessionId: known.sessionId }, data });
+      if (count) id = known.id;
     }
+    id ??= (await this.prisma.device.create({ data: { userId, ...data } })).id;
+
+    // Not awaited: the sign-in does not depend on it.
     this.retireOldest(userId).catch((err) => {
       this.logger.warn(`Could not sign out the oldest devices of user ${userId}: ${err?.message ?? err}`);
     });
-    return id;
+    return { id, isNew: !known };
   }
 
-  /** Signs out what is over the limit, the longest unused first. */
+  private async endFormer(device: { id: string; keycloakUserId: string; sessionId: string }): Promise<boolean> {
+    try {
+      await this.keycloak.endPlatformOfflineSession(device.keycloakUserId, device.sessionId);
+      return true;
+    } catch (err: any) {
+      this.logger.warn(`Could not end the former session of device ${device.id}; it stays listed beside the new one: ${err?.message ?? err}`);
+      return false;
+    }
+  }
+
+  /** Signs out what is over the limit, the longest unused first. One that fails stays listed until the next sign-in tries again. */
   private async retireOldest(userId: string): Promise<void> {
     const over = await this.prisma.device.findMany({
       where: { userId, revokedAt: null },
       orderBy: { lastSeenAt: 'desc' },
       skip: MAX_DEVICES,
     });
-    for (const device of over) await this.end(device);
+    for (const device of over) {
+      await this.end(device).catch((err) => {
+        this.logger.warn(`Could not sign out device ${device.id}, one over the limit: ${err?.message ?? err}`);
+      });
+    }
   }
 
+  /** Every one, also what is over MAX_DEVICES for a moment: a device that is signed in is never hidden. */
   async list(userId: string): Promise<MobileDeviceDto[]> {
-    const rows = await this.prisma.device.findMany({
-      where: { userId, revokedAt: null },
-      orderBy: { lastSeenAt: 'desc' },
-      take: MAX_DEVICES,
-    });
+    const rows = await this.prisma.device.findMany({ where: { userId, revokedAt: null }, orderBy: { lastSeenAt: 'desc' } });
     return rows.map((d) => ({
       id: d.id,
       platform: d.platform as MobilePlatform,

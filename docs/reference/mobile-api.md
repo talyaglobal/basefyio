@@ -87,7 +87,9 @@ the app never sees a password. No token appears in a URL.
 
 `exchange` also takes an optional `device` (`id`, `model`, `osVersion`, `locale`, `timezone`) and answers with `deviceId`.
 Keep that id, also after signing out, and send it as `device.id` next time: the device then keeps its entry in the list.
-A user has up to 50 signed-in devices; one more signs the longest unused one out.
+Keep the one of every answer: when the former session of the device could not be ended, it stays listed under the old id
+and this sign-in gets a new one. A user has up to 50 signed-in devices; one more signs the longest unused one out. One that
+could not be signed out stays listed, and the next sign-in tries again.
 
 ### The session of a device
 
@@ -96,9 +98,12 @@ A device always has an offline session of its own (30 days idle) or the sign-in 
 - Signing out of the dashboard does not sign the phone out, and the other way round.
 - `DELETE /api/mobile/v1/devices/<deviceId>` ends the session and refuses its access token at once. It is also how the app
   signs itself out; `POST /api/auth/logout` would leave the device in the list. `sessionEnded: false` means the session had
-  ended before.
-- "Sign out of all devices", a password change or reset, and a deactivated account end every device session. Those
-  devices leave the list and lose their push token.
+  ended before. The refusal of the access token is written first: when that or the ending fails, the answer is 503 and
+  nothing changed. (Like every session check, it lets a token pass while Redis does not answer.)
+- "Sign out of all devices", a password change or reset, and a deactivated account end every device session, also one
+  under another Keycloak account of the same user. Those devices leave the list and lose their push token. A device whose
+  session could not be ended loses its push token and stays listed, and the first two say that it did not work. A device
+  that signs in at that moment, after the sessions were read, stays signed in.
 
 `basefyio login` works differently: it takes a session from the browser without a question, and Keycloak gives that one
 the id of the browser's session. The phone does not use that way for this reason.
