@@ -83,7 +83,10 @@ export async function Agents() {
                     <li key={tool} className="flex items-center gap-3 px-4 py-2.5 text-body-sm">
                       <Icon aria-hidden="true" size={16} strokeWidth={1.75} className={readOnly ? "shrink-0 text-brand-text" : "shrink-0 text-faint"} />
                       <code className={readOnly ? "w-36 shrink-0 text-foreground" : "w-36 shrink-0 text-muted-foreground"}>{tool}</code>
-                      <span className="hidden min-w-0 flex-1 truncate text-muted-foreground sm:block">{t(`tools.${tool}`)}</span>
+                      {/* One line between lg and xl, where the column is narrowest; wraps everywhere else. */}
+                      <span className="hidden min-w-0 flex-1 text-muted-foreground sm:block lg:max-xl:truncate" title={t(`tools.${tool}`)}>
+                        {t(`tools.${tool}`)}
+                      </span>
                       <span className="ml-auto shrink-0 text-right text-muted-foreground">
                         {readOnly
                           ? t("available")

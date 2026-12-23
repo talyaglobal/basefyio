@@ -127,7 +127,8 @@ export function Hosting({ status, npm }: HostingProps) {
             <div className="flex flex-1 flex-col gap-4 p-5 md:p-6">
               <Window
                 tone="terminal"
-                title={t("selfHosted.install")}
+                // The strip has room for two lines; a long title uses them instead of being cut.
+                title={<span className="whitespace-normal">{t("selfHosted.install")}</span>}
                 toolbar={<CopyButton text={SELF_HOST} subject={t("selfHosted.copySubject")} />}
                 flat
               >
