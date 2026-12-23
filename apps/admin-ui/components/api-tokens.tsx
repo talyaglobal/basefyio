@@ -308,7 +308,8 @@ function SecretModal({ token, onClose }: { token: CreatedApiToken | null; onClos
   };
   return (
     <Dialog open={!!token} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-lg grid-cols-[minmax(0,1fr)] overflow-y-auto">
+      {/* Shown once: only a button closes it, never a stray click or Escape. */}
+      <DialogContent className="max-h-[90vh] max-w-lg grid-cols-[minmax(0,1fr)] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Copy your API token</DialogTitle>
           <DialogDescription className="text-danger-text">
