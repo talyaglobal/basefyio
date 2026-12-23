@@ -13,6 +13,7 @@ import { DATA_IMPORT_QUEUE } from '../queue/queue.module';
 import { streamRows, type FileFormat, WORKER_CHUNK_ROWS } from './lib/file-parser';
 import { castValue, type InferredType, type ValueFormat } from './lib/type-inferrer';
 import type { ImportEncoding } from './lib/text-decoding';
+import type { RowSource } from './lib/row-source';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { neutraliseCsvFormula } from '../../common/csv/formula-guard';
 import { drainState } from '../../common/utils/drain-state';
@@ -267,7 +268,7 @@ export class DataImportProcessor extends WorkerHost {
           percent: Math.min(95, Math.round(((fileIdx) / totalFiles) * 90) + 5),
         });
 
-        const fileBuffer = await this.fetchSource(sourceKey);
+        const file = await this.stagedFile(sourceKey);
 
       // Stream rows in WORKER_CHUNK_ROWS-sized batches. Each batch:
       // 1. validate every cell via castValue → split into good rows + bad rows.
@@ -276,7 +277,7 @@ export class DataImportProcessor extends WorkerHost {
       // Note: if the request was cancelled, the queue marks data._cancelled = true.
       // We re-read job data each chunk and bail early.
       await streamRows(
-        fileBuffer,
+        file,
         data.format,
         async (headers, rows) => {
         const done = Math.min(rows.length, Math.max(0, rowsDone - fileRow));
@@ -553,14 +554,19 @@ export class DataImportProcessor extends WorkerHost {
     throw new DelayedError();
   }
 
-  private async fetchSource(key: string): Promise<Buffer> {
-    const stream = await this.minio.getObject(STAGING_BUCKET, key);
-    const chunks: Buffer[] = [];
-    return new Promise<Buffer>((resolve, reject) => {
-      stream.on('data', (c: Buffer) => chunks.push(c));
-      stream.on('end', () => resolve(Buffer.concat(chunks)));
-      stream.on('error', reject);
-    });
+  /** A staged file, read in ranges so that its size does not decide how much memory the import needs. */
+  private async stagedFile(key: string): Promise<RowSource> {
+    const { size } = await this.minio.statObject(STAGING_BUCKET, key);
+    return {
+      size,
+      read: async (offset, length) => {
+        if (length === 0) return Buffer.alloc(0);
+        const stream = await this.minio.getPartialObject(STAGING_BUCKET, key, offset, length);
+        const chunks: Buffer[] = [];
+        for await (const c of stream) chunks.push(c as Buffer);
+        return Buffer.concat(chunks);
+      },
+    };
   }
 
   private async refreshJobData(job: Job<JobData, JobResult>): Promise<JobData | null> {

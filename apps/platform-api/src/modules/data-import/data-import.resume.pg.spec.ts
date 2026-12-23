@@ -86,10 +86,12 @@ d('data import: taking over a stopped job', () => {
       queue,
     );
     (p as any).minio = {
-      getObject: async (_b: string, key: string) => {
+      statObject: async (_b: string, key: string) => {
         if (!files.has(key)) throw new Error('The specified key does not exist.');
-        return Readable.from([Buffer.from(files.get(key)!)]);
+        return { size: Buffer.byteLength(files.get(key)!) };
       },
+      getPartialObject: async (_b: string, key: string, offset: number, length: number) =>
+        Readable.from([Buffer.from(files.get(key)!).subarray(offset, offset + length)]),
       removeObject: async (_b: string, key: string) => void removed.push(key),
       putObject: async () => undefined,
     };

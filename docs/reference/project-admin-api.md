@@ -1738,6 +1738,9 @@ are listed in `warnings`.
 
 ### Data import (CSV, XLSX, JSON)
 
+CSV files are read piece by piece and have no size limit of their own. Excel and JSON files are read in one
+piece and are limited to 200 MB; save larger ones as CSV.
+
 The job answers `{ rowsRead, rowsInserted, rowsUpdated, rowsSkippedConflict, rowsBad, errorKey }`; a row that cannot be
 read or does not fit its column type is counted in `rowsBad` and listed in the `/errors` CSV with the reason. The dashboard
 shows this summary when the job ends. When a new table is created with the conflict mode Skip or Update, the chosen conflict
