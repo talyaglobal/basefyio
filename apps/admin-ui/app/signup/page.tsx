@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { authRefusal } from '@/lib/i18n/auth-refusal';
+import { providerName } from '@/lib/i18n/provider-name';
 import { errorText } from '@/lib/i18n/error-text';
 import { validatePlatformPassword } from '@/lib/password-policy';
 import { PlanOption } from '@/components/plan-option';
@@ -282,7 +283,7 @@ function SignupForm() {
       const { url } = await api.auth.getOAuthRedirect(provider, window.location.origin + '/signup');
       window.location.href = url;
     } catch (err: any) {
-      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider }) }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider: providerName(provider) }) }));
       setOauthLoading(null);
     }
   }

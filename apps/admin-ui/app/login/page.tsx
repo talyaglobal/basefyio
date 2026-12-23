@@ -10,6 +10,7 @@ import { oauthLoginError } from '@/lib/oauth-errors';
 import { loginNoticeKey } from '@/lib/session-end';
 import { api } from '@/lib/api';
 import { authRefusal } from '@/lib/i18n/auth-refusal';
+import { providerName } from '@/lib/i18n/provider-name';
 import { errorText } from '@/lib/i18n/error-text';
 import { setTokens, startProactiveRefresh, isAuthenticated, hasSessionMarker } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -302,7 +303,7 @@ function LoginForm() {
       const { url } = await api.auth.getOAuthRedirect(provider, window.location.origin + '/login');
       window.location.href = url;
     } catch (err: any) {
-      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider }) }));
+      toast.error(errorText(authRefusal(err), tErrors, { fallback: t('error.providerFailed', { provider: providerName(provider) }) }));
       setOauthLoading(null);
     }
   }
