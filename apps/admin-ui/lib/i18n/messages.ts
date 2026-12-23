@@ -3,6 +3,7 @@ import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
+import changelog from '../../messages/en/changelog.json';
 import common from '../../messages/en/common.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
@@ -26,6 +27,7 @@ const ENGLISH = {
   account,
   assistant,
   auth,
+  changelog,
   common,
   consoleGuide,
   contextHelp,

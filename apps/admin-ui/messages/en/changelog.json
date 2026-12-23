@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "title": "Changelog",
+    "description": "Latest updates, new features, and improvements to basefyio. Stay up to date with what we ship."
+  },
+  "list": {
+    "title": "Changelog",
+    "description": "Latest updates, new features, and improvements to basefyio.",
+    "empty": "No entries yet.",
+    "readMore": "Read more →"
+  },
+  "kind": {
+    "feature": "New feature",
+    "bugfix": "Bug fix",
+    "improvement": "Improvement",
+    "breaking": "Breaking change"
+  },
+  "article": {
+    "allUpdates": "All updates",
+    "nav": "Release notes",
+    "older": "Older",
+    "newer": "Newer"
+  }
+}
