@@ -182,5 +182,12 @@
   },
   "sidePanel": {
     "close": "Close the side panel"
+  },
+  "tour": {
+    "page": "Tour of this page",
+    "navigation": "Tour of the navigation",
+    "loadFailed": "Could not load the tour. Try again.",
+    "stillLoading": "This page is still loading. Try again in a moment.",
+    "nothing": "There is nothing to show on this page yet."
   }
 }

@@ -59,6 +59,7 @@ import shell from '../../messages/en/shell.json';
 import storage from '../../messages/en/storage.json';
 import sqlWorkbench from '../../messages/en/sqlWorkbench.json';
 import team from '../../messages/en/team.json';
+import tours from '../../messages/en/tours.json';
 import trash from '../../messages/en/trash.json';
 import usage from '../../messages/en/usage.json';
 import usageMeter from '../../messages/en/usageMeter.json';
@@ -127,6 +128,7 @@ const ENGLISH = {
   storage,
   sqlWorkbench,
   team,
+  tours,
   trash,
   usage,
   usageMeter,

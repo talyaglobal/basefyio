@@ -1,4 +1,7 @@
 {
   "from": "Start date of a filter.",
-  "to": "End date of a filter."
+  "to": "End date of a filter.",
+  "timeline": "One line per event of a project.",
+  "timeline.category": "Small label above an event: what area it belongs to.",
+  "timeline.by": "Who did it: {name} is a person or “System”."
 }

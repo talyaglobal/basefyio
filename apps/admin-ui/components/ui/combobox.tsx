@@ -68,7 +68,7 @@ export function Combobox({
                 className="flex h-10 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground"
               />
             </div>
-            <Command.List className="max-h-60 overflow-y-auto bg-popover p-1">
+            <Command.List label={t('suggestions')} className="max-h-60 overflow-y-auto bg-popover p-1">
               <Command.Empty className="py-6 text-center text-sm text-muted-foreground">
                 {emptyText ?? t('noResults')}
               </Command.Empty>

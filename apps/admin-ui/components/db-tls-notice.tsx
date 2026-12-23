@@ -1,6 +1,7 @@
 'use client';
 
 import { ShieldAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { DB_TLS_DOCS_URL, showDbTlsNotice } from '@/lib/db-tls-notice';
 
 /**
@@ -9,6 +10,7 @@ import { DB_TLS_DOCS_URL, showDbTlsNotice } from '@/lib/db-tls-notice';
  * project's database user.
  */
 export function DbTlsNotice({ project }: { project: { dbTlsNoticeAt?: string | null } | null }) {
+  const t = useTranslations('projectShell.dbTlsNotice');
   if (!showDbTlsNotice(project)) return null;
   return (
     <div
@@ -19,10 +21,8 @@ export function DbTlsNotice({ project }: { project: { dbTlsNoticeAt?: string | n
       <div className="flex items-start gap-3 text-sm text-warning-text">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          <strong>Turn on TLS for your database connection.</strong>{' '}
-          Database connections to db.basefyio.com now require TLS. Apps that connect without encryption are
-          refused. Add <code className="font-mono">sslmode=require</code> to your connection string; host, port,
-          user and password stay the same.
+          <strong>{t('title')}</strong>{' '}
+          {t.rich('text', { code: (c) => <code className="font-mono">{c}</code> })}
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
@@ -32,7 +32,7 @@ export function DbTlsNotice({ project }: { project: { dbTlsNoticeAt?: string | n
           rel="noopener noreferrer"
           className="rounded-lg bg-warning px-3 py-1.5 text-xs font-medium text-warning-foreground transition-colors hover:bg-warning/90"
         >
-          Connection guide
+          {t('guide')}
         </a>
       </div>
     </div>

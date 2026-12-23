@@ -20,5 +20,6 @@
   "changelog.kind": "What kind of change the release brings. Small label.",
   "activeTeam": "One line under a page title. <name> is the name of the organization or team.",
   "guide": "The panel that explains the page on screen.",
-  "guide.rail": "Written vertically on a narrow strip: one short word."
+  "guide.rail": "Written vertically on a narrow strip: one short word.",
+  "tour": "The guided tour: “page” and “navigation” name the header button."
 }

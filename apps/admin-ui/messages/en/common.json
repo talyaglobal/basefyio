@@ -93,7 +93,8 @@
     "selectDate": "Select date",
     "select": "Select...",
     "search": "Search...",
-    "noResults": "No results found."
+    "noResults": "No results found.",
+    "suggestions": "Suggestions"
   },
   "saveBar": {
     "label": "Unsaved changes",
@@ -151,5 +152,17 @@
     "title": "Discard unsaved changes?",
     "text": "You have changes that are not saved. They are lost if you leave this page.",
     "confirm": "Discard changes"
+  },
+  "exportToast": {
+    "title": "Export queue running",
+    "count": "{count, plural, one {# active export} other {# active exports}}",
+    "open": "Open export status",
+    "more": "+{count} more in queue",
+    "show": "Show export status",
+    "current": "Current: {name}"
+  },
+  "toast": {
+    "cancel": "Cancel",
+    "undo": "Undo"
   }
 }

@@ -61,5 +61,10 @@
     "activate": "Activate",
     "activating": "Activating…"
   },
-  "crashed": "Something went wrong loading this project."
+  "crashed": "Something went wrong loading this project.",
+  "dbTlsNotice": {
+    "title": "Turn on TLS for your database connection.",
+    "text": "Database connections to db.basefyio.com now require TLS. Apps that connect without encryption are refused. Add <code>sslmode=require</code> to your connection string; host, port, user and password stay the same.",
+    "guide": "Connection guide"
+  }
 }
