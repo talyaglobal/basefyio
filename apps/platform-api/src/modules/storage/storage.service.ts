@@ -20,6 +20,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { QuotaService } from '../billing/quota.service';
 import { StorageCatalogService } from './storage-catalog.service';
+import { USER_METADATA_HEADER, userMetadataHeader } from './storage-catalog.sql';
 import { BucketLimitsService } from './bucket-limits.service';
 import { downloadOnlyHeaders, signedCacheControl, withoutAnonymousListing } from './storage-public-safety';
 import { assertObjectPath, assertWritableObjectPath, splitForDelete } from './object-path';
@@ -1091,6 +1092,7 @@ export class StorageService {
     contentType: string,
     meta: Record<string, string> = {},
     knownEmpty = false,
+    userMetadata?: Record<string, unknown>,
   ) {
     if (!path || path === '/') {
       throw new BadRequestException('File path is required');
@@ -1104,6 +1106,7 @@ export class StorageService {
     const minioBucket = await this.ownedBucket(project, bucketName);
 
     const objectName = path.replace(/^\/+/, '');
+    const userMetaHeader = userMetadata ? userMetadataHeader(userMetadata, meta) : null;
 
     // A zero here would be taken literally and store an empty object — the file
     // would exist, the count would match, and the loss would be invisible. When
@@ -1119,6 +1122,7 @@ export class StorageService {
     await this.client.putObject(minioBucket, objectName, empty ? Buffer.alloc(0) : body, empty ? 0 : (declared as number), {
       'Content-Type': contentType,
       ...meta,
+      ...(userMetaHeader ? { [USER_METADATA_HEADER]: userMetaHeader } : {}),
       ...downloadOnlyHeaders(contentType),
     });
 
@@ -1131,7 +1135,11 @@ export class StorageService {
       );
     }
     await this.recordGrowth(project, stat.size, replaced?.size);
-    const id = await this.catalog?.recordUpload(projectId, bucketName, objectName, stat, contentType, meta);
+    // The catalog gets the metadata whole, also when it was too long for the store.
+    const id = await this.catalog?.recordUpload(projectId, bucketName, objectName, stat, contentType, {
+      ...meta,
+      ...(userMetadata ? { [USER_METADATA_HEADER]: JSON.stringify(userMetadata) } : {}),
+    });
     return {
       name: objectName,
       size: stat.size,

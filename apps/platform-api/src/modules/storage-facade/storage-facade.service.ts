@@ -15,7 +15,6 @@ import { StorageCatalogService } from '../storage/storage-catalog.service';
 import {
   CatalogBucketRow,
   CatalogObjectRow,
-  USER_METADATA_HEADER,
   objectMetadata,
 } from '../storage/storage-catalog.sql';
 import { StorageService } from '../storage/storage.service';
@@ -290,7 +289,6 @@ export class StorageFacadeService {
     const meta: Record<string, string> = {};
     if (owner) meta['x-amz-meta-owner'] = owner;
     if (input.cacheControl) meta['Cache-Control'] = input.cacheControl;
-    if (input.userMetadata) meta[USER_METADATA_HEADER] = JSON.stringify(input.userMetadata).slice(0, 2048);
 
     let body = Buffer.isBuffer(input.body) ? Readable.from(input.body) : input.body;
     let size = Buffer.isBuffer(input.body) ? input.body.length : input.size ?? 0;
@@ -321,6 +319,7 @@ export class StorageFacadeService {
         input.contentType || 'application/octet-stream',
         meta,
         size === 0 && (Buffer.isBuffer(input.body) || spooled !== undefined),
+        input.userMetadata,
       );
     } finally {
       if (spooled) await removeSpooled(spooled);
