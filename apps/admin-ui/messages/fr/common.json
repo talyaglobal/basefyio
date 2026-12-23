@@ -124,5 +124,26 @@
     "PAUSED": "En pause",
     "PROVISIONING": "En préparation",
     "ERROR": "Erreur"
+  },
+  "importToast": {
+    "running": "Import en cours...",
+    "finishedWithIssues": "Terminé avec des problèmes",
+    "complete": "Import terminé",
+    "failed": "Échec de l’import",
+    "open": "Ouvrir les détails de l’import",
+    "minimize": "Réduire",
+    "dismiss": "Ignorer",
+    "clickToOpen": "Cliquez pour ouvrir les détails",
+    "tables": "{count, plural, one {{count} table} many {{count} de tables} other {{count} tables}}",
+    "usersAdded": "{count, plural, one {{count} utilisateur ajouté} many {{count} d’utilisateurs ajoutés} other {{count} utilisateurs ajoutés}}",
+    "passwordsKept": " · {count, plural, one {{count} mot de passe conservé} many {{count} de mots de passe conservés} other {{count} mots de passe conservés}}",
+    "files": "{count, plural, one {{count} fichier} many {{count} de fichiers} other {{count} fichiers}}",
+    "differ": "{count, plural, one {{count} table diffère de la source} many {{count} de tables diffèrent de la source} other {{count} tables diffèrent de la source}}",
+    "warnings": "Erreurs et avertissements ({count})",
+    "warningsLabel": "Avertissements d’import",
+    "tablesNotImported": "Tables importées partiellement : {tables}",
+    "usersSkipped": "{count, plural, one {Authentification : {count} utilisateur ignoré.} many {Authentification : {count} d’utilisateurs ignorés.} other {Authentification : {count} utilisateurs ignorés.}}",
+    "autoCancelled": "L’import bloqué précédent a été annulé automatiquement",
+    "autoCancelledDescription": "Votre worker d’import a récupéré d’anciens éléments de la file. Veuillez relancer cet import."
   }
 }

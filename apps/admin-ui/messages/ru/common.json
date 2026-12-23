@@ -124,5 +124,26 @@
     "PAUSED": "На паузе",
     "PROVISIONING": "Создаётся",
     "ERROR": "Ошибка"
+  },
+  "importToast": {
+    "running": "Импорт...",
+    "finishedWithIssues": "Завершено с проблемами",
+    "complete": "Импорт завершён",
+    "failed": "Импорт не удался",
+    "open": "Открыть подробности импорта",
+    "minimize": "Свернуть",
+    "dismiss": "Скрыть",
+    "clickToOpen": "Нажмите, чтобы открыть подробности",
+    "tables": "{count, plural, one {{count} таблица} few {{count} таблицы} many {{count} таблиц} other {{count} таблицы}}",
+    "usersAdded": "{count, plural, one {Добавлен {count} пользователь} few {Добавлено {count} пользователя} many {Добавлено {count} пользователей} other {Добавлено {count} пользователя}}",
+    "passwordsKept": " · {count, plural, one {сохранён {count} пароль} few {сохранено {count} пароля} many {сохранено {count} паролей} other {сохранено {count} пароля}}",
+    "files": "{count, plural, one {{count} файл} few {{count} файла} many {{count} файлов} other {{count} файла}}",
+    "differ": "{count, plural, one {{count} таблица отличается от источника} few {{count} таблицы отличаются от источника} many {{count} таблиц отличаются от источника} other {{count} таблицы отличаются от источника}}",
+    "warnings": "Ошибки и предупреждения ({count})",
+    "warningsLabel": "Предупреждения импорта",
+    "tablesNotImported": "Не полностью импортированные таблицы: {tables}",
+    "usersSkipped": "{count, plural, one {Аутентификация: пропущен {count} пользователь.} few {Аутентификация: пропущено {count} пользователя.} many {Аутентификация: пропущено {count} пользователей.} other {Аутентификация: пропущено {count} пользователя.}}",
+    "autoCancelled": "Предыдущий зависший импорт отменён автоматически",
+    "autoCancelledDescription": "Обработчик импорта восстановил старые элементы очереди. Запустите этот импорт ещё раз."
   }
 }

@@ -1,0 +1,5 @@
+{
+  "title": "Fonctions",
+  "description": "Appels de ce mois par projet. {calls, plural, one {Votre offre autorise # appel par projet et par mois} many {Votre offre autorise # d’appels par projet et par mois} other {Votre offre autorise # appels par projet et par mois}} et {functions, plural, one {# fonction par projet} many {# de fonctions par projet} other {# fonctions par projet}}. Une fois la limite atteinte, les appels sont refusés (HTTP 429) jusqu’au 1er du mois suivant (UTC) ou jusqu’à un changement d’offre. Les fonctions sont incluses dans l’offre ; elles ne sont pas facturées et il n’y a pas de frais de dépassement.",
+  "suspendedProject": "{name} (suspendu)"
+}

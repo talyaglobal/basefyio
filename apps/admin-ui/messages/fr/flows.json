@@ -1,0 +1,159 @@
+{
+  "title": "Flux",
+  "description": "Automatisez des tâches avec des déclencheurs et des actions. Un flux exécute ses actions dans l’ordre quand il est déclenché.",
+  "newFlow": "Nouveau flux",
+  "loadFailed": "Impossible de charger les flux",
+  "loadError": "Impossible de charger les flux : {error}",
+  "tryAgain": "Réessayer",
+  "loading": "Chargement…",
+  "cancel": "Annuler",
+  "empty": "Aucun flux pour le moment. Créez votre première automatisation.",
+  "trigger": {
+    "manual": "Manuel (bouton « Exécuter » ou API)",
+    "webhook": "Webhook (appel HTTP signé)",
+    "schedule": "Planification (cron)"
+  },
+  "badge": {
+    "manual": "Manuel",
+    "webhook": "Webhook",
+    "schedule": "Planification"
+  },
+  "action": {
+    "log": "Écrire une ligne de journal",
+    "http": "Envoyer une requête HTTP",
+    "sql": "Exécuter du SQL (lecture seule)"
+  },
+  "cron": {
+    "quarterHour": "toutes les 15 minutes",
+    "hour": "toutes les heures",
+    "weekdays": "en semaine à 09:00",
+    "midnight": "chaque jour à minuit"
+  },
+  "secret": {
+    "title": "Secret du webhook",
+    "description": "Affiché une seule fois. Enregistrez-le maintenant : il signe chaque appel à ce flux et ne pourra plus être relu (renouvelez-le pour en obtenir un nouveau).",
+    "stored": "Je l’ai enregistré"
+  },
+  "howTo": {
+    "urlLabel": "URL",
+    "secretLabel": "Secret",
+    "copyUrl": "Copier l’URL du webhook",
+    "copySecret": "Copier le secret du webhook",
+    "send": "Envoyez un POST avec l’en-tête <signature>{header}</signature>. Les requêtes de plus de 5 minutes et les répétitions d’une même requête signée sont refusées. Le corps JSON devient l’entrée de l’exécution. L’ancien en-tête <old>{legacyHeader}</old> fonctionne encore mais est obsolète."
+  },
+  "card": {
+    "hideDetails": "Masquer les détails de {name}",
+    "showDetails": "Afficher les détails de {name}",
+    "actions": "{count, plural, one {# action} many {# d’actions} other {# actions}}",
+    "nextRun": "Prochaine exécution {date} (cron en UTC)",
+    "notScheduled": "Non planifié tant qu’il est désactivé",
+    "flowEnabled": "Flux activé",
+    "enabled": "Activé",
+    "disabled": "Désactivé",
+    "run": "Exécuter",
+    "runNameWithInput": "Exécuter {name} avec une entrée",
+    "runWithInput": "Exécuter avec une entrée",
+    "edit": "Modifier {name}",
+    "delete": "Supprimer {name}",
+    "webhook": "Webhook",
+    "rotate": "Renouveler le secret",
+    "recentRuns": "Exécutions récentes",
+    "noRuns": "Aucune exécution pour le moment.",
+    "loadOlder": "Charger les exécutions plus anciennes",
+    "runsFailed": "Impossible de charger les exécutions",
+    "olderFailed": "Impossible de charger les exécutions plus anciennes",
+    "updateFailed": "Impossible de mettre à jour le flux",
+    "runFailedRequest": "Impossible d’exécuter le flux",
+    "deleteFailed": "Impossible de supprimer le flux",
+    "rotateFailed": "Impossible de renouveler le secret",
+    "queued": "Exécution mise en file et toujours en cours. Son résultat apparaît sous « Exécutions récentes ».",
+    "succeeded": "Exécution réussie",
+    "runFailed": "Échec de l’exécution",
+    "runFailedWith": "Échec de l’exécution : {error}"
+  },
+  "delete": {
+    "title": "Supprimer le flux",
+    "description": "Supprimer « {name} » ? Cette action est irréversible.",
+    "confirm": "Supprimer"
+  },
+  "rotate": {
+    "title": "Renouveler le secret du webhook",
+    "description": "Les appelants qui utilisent le secret actuel sont désormais refusés. Le nouveau secret n’est affiché qu’une fois.",
+    "confirm": "Renouveler"
+  },
+  "input": {
+    "title": "Exécuter {name} avec une entrée",
+    "description": "Les actions lisent l’entrée avec <code>{example}</code>. Elle est enregistrée avec l’exécution : n’y mettez pas de secrets.",
+    "label": "Entrée (JSON, facultative)",
+    "run": "Exécuter",
+    "notJson": "L’entrée n’est pas un JSON valide : {reason}"
+  },
+  "run": {
+    "ms": "{value} ms",
+    "seconds": "{value} s",
+    "hide": "Masquer les détails de l’exécution",
+    "show": "Afficher les détails de l’exécution",
+    "details": "Détails",
+    "noSteps": "Aucun détail d’étape enregistré.",
+    "ok": "OK",
+    "failed": "Échec",
+    "step": "Étape {step}",
+    "response": "Réponse de l’étape {step}"
+  },
+  "problem": {
+    "name": "Donnez un nom au flux.",
+    "cron": "Saisissez une expression cron à 5 champs, p. ex. {example}.",
+    "message": "Saisissez le message à journaliser.",
+    "url": "Saisissez une URL http(s).",
+    "query": "Saisissez une instruction SELECT.",
+    "timeout": "Le délai maximal est de 1 à 30 secondes.",
+    "emptyHeader": "Saisissez une valeur pour l’en-tête {header} ou retirez-le.",
+    "body": "Le corps n’est pas un JSON valide."
+  },
+  "header": {
+    "invalid": "Un nom d’en-tête ne contient ni espace ni deux-points.",
+    "taken": "Cet en-tête figure déjà dans la liste.",
+    "value": "En-tête {header} de l’action {number}",
+    "hidden": "Valeur enregistrée (masquée) ; saisissez pour la remplacer",
+    "valuePlaceholder": "Valeur",
+    "remove": "Retirer l’en-tête {header} de l’action {number}",
+    "needsAgain": "Aucune valeur enregistrée pour cette URL : une valeur enregistrée n’est jamais envoyée à une nouvelle URL. Saisissez la valeur ou retirez l’en-tête.",
+    "namePlaceholder": "Nom de l’en-tête, p. ex. Authorization",
+    "newName": "Nom du nouvel en-tête de l’action {number}",
+    "add": "Ajouter un en-tête"
+  },
+  "dialog": {
+    "discardTitle": "Abandonner vos changements ?",
+    "discardDescription": "Ce flux contient des changements non enregistrés.",
+    "discardConfirm": "Abandonner les changements",
+    "saved": "Flux enregistré",
+    "created": "Flux créé",
+    "saveFailed": "Impossible d’enregistrer le flux",
+    "blocked": "{error} Les adresses internes et privées sont bloquées pour des raisons de sécurité ; utilisez une URL https:// publique.",
+    "editTitle": "Modifier {name}",
+    "newTitle": "Nouveau flux",
+    "description": "Définissez un déclencheur et les actions à exécuter, dans l’ordre.",
+    "name": "Nom",
+    "namePlaceholder": "Notifier à chaque nouvelle commande",
+    "trigger": "Déclencheur",
+    "triggerType": "Type de déclencheur",
+    "cronLabel": "Expression cron (UTC)",
+    "webhookNote": "Après l’enregistrement, vous recevez l’URL du flux et un secret. Les appels doivent être signés avec le secret (HMAC-SHA256).",
+    "actions": "Actions",
+    "add": "Ajouter",
+    "note": "Les actions s’exécutent dans l’ordre. Dans un message de journal, une URL HTTP (chemin et requête), ses en-têtes et son corps, vous pouvez utiliser <mono>{inputExample}</mono> (l’entrée de l’exécution), <mono>{stepExample}</mono> (le <code>{okField}</code>, <code>{statusField}</code> ou <code>{detailField}</code> d’une étape précédente, en comptant à partir de 0), <mono>{runExample}</mono> et <mono>{flowExample}</mono> ; une valeur manquante est vide. Les requêtes SQL n’acceptent pas de valeurs de modèle. Un appel HTTP abandonne après 10 secondes sans réponse, ou après le délai que vous fixez (1 à 30 secondes, pour l’appel entier). Les redirections ne sont pas suivies et une réponse 3xx fait échouer l’étape ; une exécution échouée est retentée une fois, depuis la première action, après environ 3 secondes. Une exécution conserve les 2 000 premiers caractères de chaque réponse HTTP, et chaque membre de l’équipe peut la lire : les tokens, mots de passe et valeurs d’en-têtes secrets y sont masqués, mais évitez d’appeler un service dont la réponse doit rester privée.",
+    "noActions": "Ajoutez au moins une action.",
+    "actionType": "Type de l’action {number}",
+    "removeAction": "Retirer l’action {number}",
+    "logPlaceholder": "Message à journaliser, p. ex. Nouvelle commande {example}",
+    "sqlLabel": "Requête SQL de l’action {number}",
+    "sqlNote": "Une instruction SELECT, WITH, VALUES, TABLE ou EXPLAIN sur la base de ce projet, en lecture seule et annulée ensuite, avec les vérifications de l’éditeur SQL. Le résultat de l’étape affiche le nombre de lignes et les premières lignes.",
+    "method": "Méthode HTTP",
+    "bodyPlaceholder": "Corps de la requête (facultatif), p. ex. {example}",
+    "bodyLabel": "Corps de la requête de l’action {number}",
+    "timeout": "Délai maximal (secondes)",
+    "timeoutLabel": "Délai maximal de l’action {number} en secondes",
+    "save": "Enregistrer",
+    "create": "Créer"
+  }
+}

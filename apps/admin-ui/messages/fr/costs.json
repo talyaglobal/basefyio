@@ -1,0 +1,49 @@
+{
+  "title": "Coûts des projets",
+  "intro": "Ce que représentent le calcul, le stockage et le trafic de chaque projet sur cette période de facturation.",
+  "daysLeft": "{days, plural, one {# jour restant} many {# de jours restants} other {# jours restants}}",
+  "updating": "Les montants sont calculés aux tarifs d’utilisation standard et sont mis à jour jusqu’à la fin de la période, le {date}.",
+  "planNote": "Votre offre <plan>{planName}</plan> est facturée à son prix mensuel fixe ; cette répartition est une estimation donnée à titre indicatif et n’est pas ajoutée à votre facture (stockage de la base et des fichiers inclus).{free, select, yes { L’offre Free coûte 0 $ : ces montants ne vous sont pas facturés.} other {}}",
+  "currentPlan": "actuelle",
+  "storageNote": "Le stockage de fichiers est mesuré toutes les 6 heures ; un nouveau projet peut mettre jusqu’à 6 heures à apparaître.",
+  "storagePending": " Le stockage de fichiers de certains projets n’a pas encore été mesuré.",
+  "hideRates": "Masquer les tarifs d’utilisation",
+  "showRates": "Afficher les tarifs d’utilisation",
+  "compute": "Calcul",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "Les projets sur infrastructure partagée sont dimensionnés selon l’empreinte de leur base.",
+  "storage": "Stockage de la base et des fichiers",
+  "egress": "Trafic sortant",
+  "apiRequests": "Requêtes API",
+  "rate": {
+    "included": "Inclus",
+    "hour": "{price}/h",
+    "gbMonth": "{price}/GB-mois",
+    "gb": "{price}/GB",
+    "million": "{price}/M"
+  },
+  "noProjects": "Aucun projet actif sur cette période de facturation.",
+  "sortBy": "Trier par",
+  "sort": {
+    "cost": "Coût le plus élevé à ce jour",
+    "projected": "Projection la plus élevée",
+    "name": "Nom"
+  },
+  "columns": {
+    "project": "Projet",
+    "soFar": "À ce jour",
+    "projected": "Projection"
+  },
+  "inactive": "Projets dans la corbeille ou désactivés ({count})",
+  "requests": "{count, plural, one {# requête} many {# de requêtes} other {# requêtes}}",
+  "traffic": "{size} de trafic",
+  "otherUsage": "Autre consommation",
+  "totalSoFar": "Valeur consommée à ce jour",
+  "totalProjected": "Valeur de consommation projetée",
+  "footnote": "{other, select, yes {La somme des lignes ci-dessus correspond à la carte « Consommation » de l’organisation. Les requêtes et le trafic de cette période des projets dans la corbeille ou désactivés, ainsi que des projets supprimés définitivement ou déplacés vers une autre organisation (« Autre consommation »), comptent dans les limites de votre offre mais ne sont pas chiffrés dans ce tableau. Leur stockage de fichiers et la taille de leur base ne comptent pas : seuls les projets listés entrent dans ces totaux.} other {La somme des lignes ci-dessus correspond à la carte « Consommation » de l’organisation. Les requêtes et le trafic de cette période des projets dans la corbeille ou désactivés comptent dans les limites de votre offre mais ne sont pas chiffrés dans ce tableau. Leur stockage de fichiers et la taille de leur base ne comptent pas : seuls les projets listés entrent dans ces totaux.}}",
+  "row": {
+    "show": "Afficher le détail des coûts de {name}",
+    "hide": "Masquer le détail des coûts de {name}",
+    "compute": "Calcul {tier}"
+  }
+}

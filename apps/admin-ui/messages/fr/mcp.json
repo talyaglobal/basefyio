@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "Laissez un agent IA (Claude Code, Cursor et d’autres) travailler avec vos projets basefyio. Créez un token, puis collez l’invite dans votre agent.",
+    "createHeading": "1. Créer un token d’agent",
+    "readOnly": "Lecture seule",
+    "readOnlyText": "L’agent peut consulter les données, le schéma et les paramètres. Il ne peut rien modifier.",
+    "readWrite": "Lecture et écriture",
+    "readWriteText": "L’agent peut aussi modifier des données et exécuter du SQL qui écrit.",
+    "shownOnce": "Affiché une seule fois. Enregistrez-le comme {variable} dans l’environnement de votre projet.",
+    "copyToken": "Copier le token",
+    "createToken": "Créer le token",
+    "createFailed": "Impossible de créer le token",
+    "manage": "Gérez-le ou révoquez-le à tout moment dans <tokens>Tokens d’API</tokens>.",
+    "pasteHeading": "2. Collez ceci dans votre agent",
+    "copied": "Copié",
+    "copyPrompt": "Copier l’invite",
+    "prompt": "Connecte-toi au serveur MCP basefyio pour pouvoir travailler avec mes projets basefyio.\n\n- URL du serveur : {url}\n- Transport : HTTP\n- En-tête d’authentification : {header}\n- Le token se trouve dans la variable d’environnement {variable}. Ne l’affiche jamais et ne l’écris dans aucun fichier.\n\nPour Claude Code, exécute :\n{command}\n\nUne fois connecté, liste les outils que tu peux utiliser et dis-moi quels projets tu vois."
+  },
+  "setup": {
+    "title": "Connecter un agent IA (MCP)",
+    "intro": "Placez le token dans l’environnement de votre projet sous {variable}. L’agent reçoit les outils basefyio que les droits de ce token permettent, et rien de plus.",
+    "environment": "Environnement (.env)",
+    "clients": "Clients configurés avec mcpServers (.mcp.json, url + headers)",
+    "pasteToken": "collez le token ici",
+    "copy": "Copier",
+    "copied": "Copié"
+  }
+}

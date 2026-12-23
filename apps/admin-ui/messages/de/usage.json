@@ -1,0 +1,29 @@
+{
+  "title": "Nutzung",
+  "description": "Aktuelle Nutzung Ihrer Tariflimits",
+  "upgrade": "Upgraden",
+  "notAvailable": "Für diese Organisation ist keine Nutzung verfügbar.",
+  "metric": {
+    "projects": "Projekte",
+    "members": "Teammitglieder",
+    "storage": "Speicher",
+    "database": "Datenbankgröße",
+    "apiRequests": "API-Anfragen (diesen Monat)",
+    "bandwidth": "Bandbreite (diesen Monat)",
+    "activeUsers": "Monatlich aktive Nutzer"
+  },
+  "measuring": "Die Datenbankgröße wird stündlich und der Dateispeicher alle 6 Stunden gemessen (sowie nach einem Import); Anfragen, Bandbreite und monatlich aktive Nutzer werden fortlaufend aktualisiert. Größen verwenden binäre Einheiten: 1 GB = 1.024 MB = 1.073.741.824 Bytes.",
+  "lastMeasured": "Zuletzt gemessen: <time>{date}</time>.",
+  "enforced": {
+    "api_requests": "API-Anfragen: durchgesetzt. Eigentümer erhalten bei 80 % und 100 % eine E-Mail; jenseits des Limits plus 10 % Toleranz werden API-Anfragen abgelehnt (HTTP 429), bis der Zähler am 1. (UTC) zurückgesetzt wird.",
+    "egress": "Egress: durchgesetzt. Eigentümer erhalten bei 80 % und 100 % eine E-Mail; jenseits des Limits plus 10 % Toleranz werden Anfragen abgelehnt (HTTP 429), bis der Zähler am 1. (UTC) zurückgesetzt wird.",
+    "mau": "Monatlich aktive Nutzer: durchgesetzt. Eigentümer erhalten bei 80 % und 100 % eine E-Mail; jenseits des Limits plus 10 % Toleranz werden neue Registrierungen in Ihren Projekten abgelehnt (HTTP 402); bestehende Nutzer können sich weiter anmelden.",
+    "db_size": "Datenbankgröße: durchgesetzt. Eigentümer erhalten bei 80 % und 100 % eine E-Mail; jenseits des Limits plus 10 % Toleranz werden Schreibzugriffe, die Daten hinzufügen, abgelehnt (HTTP 402); Lesen und Löschen funktionieren weiterhin."
+  },
+  "counted": {
+    "api_requests": "API-Anfragen: werden gezählt und dem Limit gegenübergestellt; derzeit nicht abgelehnt.",
+    "egress": "Egress: wird gezählt und dem Limit gegenübergestellt; derzeit nicht abgelehnt.",
+    "mau": "Monatlich aktive Nutzer: werden gezählt und dem Limit gegenübergestellt; derzeit nicht abgelehnt.",
+    "db_size": "Datenbankgröße: wird gezählt und dem Limit gegenübergestellt; derzeit wird nichts abgelehnt."
+  }
+}

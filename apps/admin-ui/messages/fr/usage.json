@@ -1,0 +1,29 @@
+{
+  "title": "Utilisation",
+  "description": "Utilisation actuelle des limites de votre offre",
+  "upgrade": "Changer d’offre",
+  "notAvailable": "L’utilisation n’est pas disponible pour cette organisation.",
+  "metric": {
+    "projects": "Projets",
+    "members": "Membres de l’équipe",
+    "storage": "Stockage",
+    "database": "Taille de la base",
+    "apiRequests": "Requêtes API (ce mois-ci)",
+    "bandwidth": "Bande passante (ce mois-ci)",
+    "activeUsers": "Utilisateurs actifs mensuels"
+  },
+  "measuring": "La taille de la base est mesurée toutes les heures et le stockage de fichiers toutes les 6 heures (et après un import) ; les requêtes, la bande passante et les utilisateurs actifs mensuels sont mis à jour en continu. Les tailles utilisent des unités binaires : 1 GB = 1 024 MB = 1 073 741 824 octets.",
+  "lastMeasured": "Dernière mesure : <time>{date}</time>.",
+  "enforced": {
+    "api_requests": "Requêtes API : limite appliquée. Les propriétaires reçoivent un e-mail à 80 % et 100 % ; au-delà de la limite plus 10 % de tolérance, les requêtes API sont refusées (HTTP 429) jusqu’à la remise à zéro du compteur le 1er (UTC).",
+    "egress": "Trafic sortant : limite appliquée. Les propriétaires reçoivent un e-mail à 80 % et 100 % ; au-delà de la limite plus 10 % de tolérance, les requêtes sont refusées (HTTP 429) jusqu’à la remise à zéro du compteur le 1er (UTC).",
+    "mau": "Utilisateurs actifs mensuels : limite appliquée. Les propriétaires reçoivent un e-mail à 80 % et 100 % ; au-delà de la limite plus 10 % de tolérance, les nouvelles inscriptions à vos projets sont refusées (HTTP 402) ; les utilisateurs existants continuent de se connecter.",
+    "db_size": "Taille de la base : limite appliquée. Les propriétaires reçoivent un e-mail à 80 % et 100 % ; au-delà de la limite plus 10 % de tolérance, les écritures qui ajoutent des données sont refusées (HTTP 402) ; la lecture et la suppression fonctionnent toujours."
+  },
+  "counted": {
+    "api_requests": "Requêtes API : comptées et affichées par rapport à la limite ; non refusées pour le moment.",
+    "egress": "Trafic sortant : compté et affiché par rapport à la limite ; non refusé pour le moment.",
+    "mau": "Utilisateurs actifs mensuels : comptés et affichés par rapport à la limite ; non refusés pour le moment.",
+    "db_size": "Taille de la base : comptée et affichée par rapport à la limite ; aucun refus pour le moment."
+  }
+}

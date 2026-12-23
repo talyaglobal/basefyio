@@ -9,11 +9,11 @@
       "description": "Un résumé de votre projet : statistiques de la base de données, activité récente et actions rapides.",
       "steps": {
         "1": "Vérifiez d’un coup d’œil le nombre de tables et le nombre total de lignes.",
-        "2": "Consultez les cartes Advisors pour des conseils de sécurité et de performances.",
+        "2": "Consultez les cartes « Conseils » pour des conseils de sécurité et de performances.",
         "3": "Utilisez les boutons d’action rapide pour accéder aux tâches courantes."
       },
       "tips": {
-        "1": "Surveillez les avertissements d’Advisors : ils signalent les règles RLS manquantes et les index inutilisés."
+        "1": "Surveillez les avertissements de la page Conseils : ils signalent les règles RLS manquantes et les index inutilisés."
       }
     },
     "tables": {
@@ -35,7 +35,7 @@
       "description": "Écrivez et exécutez des requêtes SQL directement sur votre base de données. Les résultats s’affichent instantanément.",
       "steps": {
         "1": "Écrivez votre SQL dans l’éditeur (l’autocomplétion aide pour les noms de tables et de colonnes).",
-        "2": "Appuyez sur Ctrl+Enter (ou sur le bouton « Run ») pour exécuter.",
+        "2": "Appuyez sur Ctrl+Enter (ou sur le bouton « Exécuter ») pour exécuter.",
         "3": "Consultez les résultats dans le tableau ci-dessous ; cliquez sur un en-tête de colonne pour trier.",
         "4": "Exportez les résultats en CSV ou en JSON avec le bouton de téléchargement."
       },
@@ -45,7 +45,7 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "Stockage",
       "description": "Importez, organisez et servez des fichiers avec un stockage objet compatible S3 (propulsé par MinIO).",
       "steps": {
         "1": "Créez un bucket pour organiser vos fichiers (par ex. « avatars », « documents »).",
@@ -78,8 +78,8 @@
       "steps": {
         "1": "Sélectionnez une table dans la liste déroulante pour voir ses endpoints CRUD.",
         "2": "Chaque carte montre l’URL complète, les en-têtes et un exemple de corps.",
-        "3": "Cliquez sur « Copy as curl » pour obtenir une commande prête à exécuter.",
-        "4": "Consultez la section « Filter Reference » en bas de page pour la syntaxe des requêtes."
+        "3": "Cliquez sur « Copier en curl » pour obtenir une commande prête à exécuter.",
+        "4": "Consultez la section « Référence des filtres » en bas de page pour la syntaxe des requêtes."
       },
       "tips": {
         "1": "Utilisez la clé anon pour les lectures côté client et la clé service pour les écritures côté serveur.",
