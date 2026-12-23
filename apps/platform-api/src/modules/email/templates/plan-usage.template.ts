@@ -1,6 +1,7 @@
 import type { EnforcedMetric } from '../../billing/plan-enforcement.rules';
+import { escapeHtml } from '../html-to-text';
 import { mailFigure } from '../i18n/mail-format';
-import { mailText, raw } from '../i18n/mail-text';
+import { mailText } from '../i18n/mail-text';
 import { baseLayout } from './base.template';
 
 /**
@@ -12,9 +13,6 @@ const BUTTON =
   "display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; " +
   "padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, " +
   "'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;";
-
-const escape = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export interface PlanUsageData {
   teamName: string;
@@ -32,14 +30,14 @@ export function planUsageTemplate(data: PlanUsageData & { billingUrl: string }, 
   const figures = {
     current: mailFigure(locale, data.current, data.unit),
     limit: mailFigure(locale, data.limit, data.unit),
-    plan: raw(escape(data.planName)),
+    plan: data.planName,
   };
   const content = `
       <div class="body">
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9888;</div>
         </div>
-        <h1 class="greeting">${t(`title${data.threshold}`, { team: raw(escape(data.teamName)) })}</h1>
+        <h1 class="greeting">${t(`title${data.threshold}`, { team: data.teamName })}</h1>
         <p class="text">
           ${t(`${data.metric}.figure`, figures)}
         </p>
@@ -54,7 +52,7 @@ export function planUsageTemplate(data: PlanUsageData & { billingUrl: string }, 
         </p>
 
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${data.billingUrl}" target="_blank" style="${BUTTON}">${common('openBilling')}</a>
+          <a href="${escapeHtml(data.billingUrl)}" target="_blank" style="${BUTTON}">${common('openBilling')}</a>
         </div>
 
         <div class="divider"></div>

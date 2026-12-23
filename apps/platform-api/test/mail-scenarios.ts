@@ -14,6 +14,10 @@ import { FunctionAlertsService } from '../src/modules/edge-functions/function-al
 import { PlatformMfaService } from '../src/modules/auth/platform-mfa.service';
 import { StatusSubscriptionsService } from '../src/modules/platform-status/status-subscriptions.service';
 import { AnnouncementMailService } from '../src/modules/announcement-mail/announcement-mail.service';
+import { ProjectSdkAuthService } from '../src/modules/projects/project-sdk-auth.service';
+import { SupabaseAuthCompatService } from '../src/modules/projects/supabase-auth-compat.service';
+import { ObservabilityService } from '../src/modules/observability/observability.service';
+import { PgPrimaryProbeService } from '../src/modules/platform-alerts/pg-primary-probe.service';
 import { Logger } from '@nestjs/common';
 import { stripeDailySummaryTemplate } from '../src/modules/email/templates/stripe-daily-summary.template';
 
@@ -39,6 +43,33 @@ const CONFIG: Record<string, unknown> = {
   announcementMail: { enabled: true, mode: 'live', paceMs: 0, maxPerRun: 200, lookbackDays: 14, unsubscribeSecret: 'secret' },
 };
 const config = { get: (k: string) => CONFIG[k] } as any;
+
+/**
+ * `data(…)` marks what a service reads from its database or caller. `withSwapped` runs `fn` with the n-th
+ * text of that data replaced, and says whether there was an n-th: mail-escaping.spec.ts tries every one.
+ */
+let swap: { left: number; value: string } | null = null;
+const data = <T>(value: T): T =>
+  mapTexts(value, (text) => (swap && swap.left-- === 0 ? swap.value : text));
+export async function withSwapped(n: number, value: string, fn: () => Promise<unknown>): Promise<boolean> {
+  const mine = (swap = { left: n, value });
+  try {
+    await fn();
+  } finally {
+    swap = null;
+  }
+  return mine.left < 0;
+}
+
+/** A copy of `value` with every text in it (not the keys) passed through `change`. */
+export function mapTexts<T>(value: T, change: (text: string) => string): T {
+  if (typeof value === 'string') return change(value) as T;
+  if (Array.isArray(value)) return value.map((v) => mapTexts(v, change)) as T;
+  if (value && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mapTexts(v, change)])) as T;
+  }
+  return value;
+}
 
 export interface Scenario {
   name: string;
@@ -91,8 +122,8 @@ const planUsage = (metric: string, label: string, unit: 'count' | 'bytes', level
   name: `plan usage: ${metric}, ${level}`,
   run: ({ email }) => {
     const metrics = [{ metric, label, unit, current, limit, percent: 90, level, mode: 'enforce', blocking: false, wouldBlock: false }];
-    const enforcement = { teamState: async () => ({ planDisplayName: 'Free', exempt: false, metrics }) };
-    return new PlanUsageAlertsService({ teamMember: owners } as any, kv(), email, enforcement as any).alertTeam('t1', 'Acme & Co', NOW);
+    const enforcement = { teamState: async () => ({ ...data({ planDisplayName: 'Free' }), exempt: false, metrics }) };
+    return new PlanUsageAlertsService({ teamMember: owners } as any, kv(), email, enforcement as any).alertTeam('t1', data('Acme & Co'), NOW);
   },
 });
 
@@ -101,8 +132,8 @@ const functionQuota = (used: number): Scenario => ({
   run: ({ email }) => {
     const prisma = {
       teamMember: owners,
-      project: { findFirst: async () => ({ name: 'Shop', teamId: 't1', team: { name: 'Acme & Co' } }) },
-      subscription: { findUnique: async () => ({ plan: { displayName: 'Free', name: 'free' } }) },
+      project: { findFirst: async () => data({ name: 'Shop', teamId: 't1', team: { name: 'Acme & Co' } }) },
+      subscription: { findUnique: async () => data({ plan: { displayName: 'Free', name: 'free' } }) },
     };
     const limits = { forProject: async () => ({ invocationsMonth: 100_000 }) };
     return new FunctionQuotaAlertsService(prisma as any, {} as any, limits as any, {} as any, email, kv()).alertProject('p1', used, '202612');
@@ -116,10 +147,10 @@ function functionAlerts(email: EmailService, windows: any[] = [], emails: string
   };
   const prisma = {
     teamMember: owners,
-    project: { findFirst: async () => ({ name: 'Shop <db>', teamId: 't1' }) },
+    project: { findFirst: async () => data({ name: 'Shop <db>', teamId: 't1' }) },
     edgeFunctionAlertSettings: { findUnique: async () => settings, findMany: async () => [settings] },
-    edgeFunction: { findFirst: async () => ({ slug: 'hello' }) },
-    edgeFunctionSchedule: { findFirst: async () => ({ cron: '0 3 * * *', timezone: 'Europe/Istanbul' }) },
+    edgeFunction: { findFirst: async () => data({ slug: 'hello' }) },
+    edgeFunctionSchedule: { findFirst: async () => data({ cron: '0 3 * * *', timezone: 'Europe/Istanbul' }) },
   };
   const svc: any = new FunctionAlertsService(
     prisma as any, { serverEnabled: () => true } as any, { errorWindow: async () => windows.shift() ?? [] } as any, config, email, kv(),
@@ -128,7 +159,7 @@ function functionAlerts(email: EmailService, windows: any[] = [], emails: string
   return svc as FunctionAlertsService;
 }
 const scheduleFailure = (attempts: number) => ({
-  projectId: 'p1', functionId: 'f1', scheduleId: 's1', status: 'error', httpStatus: 500, error: '500 <x>', attempts,
+  projectId: 'p1', functionId: 'f1', scheduleId: 's1', status: 'error', httpStatus: 500, error: data('500 <x>'), attempts,
 });
 
 const feedback = (name: string, change: any): Scenario => ({
@@ -137,7 +168,7 @@ const feedback = (name: string, change: any): Scenario => ({
     const prisma = { user: { findUnique: async () => ({ email: TO, locale }) } };
     const svc: any = new FeedbackNotifierService(prisma as any, email, { publish: async () => undefined } as any, {} as any);
     svc.logger = quiet;
-    return svc.deliver({ id: 'f1', userId: 'u1', title: 'Charts <b>are</b> empty' }, 'root', change);
+    return svc.deliver({ id: 'f1', userId: 'u1', title: data('Charts <b>are</b> empty') }, 'root', data(change));
   },
 });
 
@@ -147,7 +178,7 @@ const AUTO_CLOSED = {
     const prisma = {
       user: { findUnique: async () => ({ email: TO, locale }) },
       feedback: {
-        findMany: async () => [{ id: 'f1', userId: 'u1', title: 'Charts are empty', status: 'DONE', doneAt: new Date(NOW.getTime() - 100 * HOUR) }],
+        findMany: async () => [{ id: 'f1', userId: 'u1', title: data('Charts are empty'), status: 'DONE', doneAt: new Date(NOW.getTime() - 100 * HOUR) }],
         updateMany: async () => ({ count: 1 }),
       },
     };
@@ -190,7 +221,7 @@ const INCIDENT = {
 const incident = (name: string, event: 'opened' | 'updated' | 'resolved', change: any): Scenario => ({
   name: `status incident: ${name}`,
   run: ({ email, locale }) =>
-    statusService(email, locale).notifyIncident({ ...INCIDENT, ...change } as any, event, { api: 'API', auth: 'Auth' }),
+    statusService(email, locale).notifyIncident(data({ ...INCIDENT, ...change }) as any, event, data({ api: 'API', auth: 'Auth' })),
 });
 
 const CHANGELOG = Array.from({ length: 8 }, (_, i) => ({
@@ -200,14 +231,35 @@ const CHANGELOG = Array.from({ length: 8 }, (_, i) => ({
 const news = (name: string, count: number, firstName: string | null): Scenario => ({
   name: `product news: ${name}`,
   run: ({ email, locale }) => {
-    const user = { id: 'u1', email: TO, firstName, locale, createdAt: new Date('2026-01-01'), marketingOptOutAt: null, marketingConsentAt: new Date('2026-01-01') };
+    const user = { id: 'u1', email: TO, firstName: data(firstName), locale, createdAt: new Date('2026-01-01'), marketingOptOutAt: null, marketingConsentAt: new Date('2026-01-01') };
     const prisma = {
       user: { count: async () => 0, findMany: async () => [user], findUnique: async () => user, findFirst: async () => user },
       announcementMailLog: { findMany: async () => [], createMany: async () => ({ count: 1 }) },
     };
-    return new AnnouncementMailService(prisma as any, email, config).run({ now: NOW, changelog: CHANGELOG.slice(0, count) });
+    return new AnnouncementMailService(prisma as any, email, config).run({ now: NOW, changelog: data(CHANGELOG.slice(0, count)) });
   },
 });
+
+/** The mails of a project's own users that `project-sdk-auth` builds itself. */
+const projectMail = (name: string, cfg: Record<string, unknown>, send: (compat: any, sdkAuth: any) => unknown): Scenario => ({
+  name: `project mail: ${name}`,
+  run: async ({ email }) => {
+    const sdkAuth: any = Object.create(ProjectSdkAuthService.prototype);
+    Object.assign(sdkAuth, { email, logger: quiet, authConfig: { getRaw: async () => cfg } });
+    let mail: Promise<unknown> = Promise.resolve();
+    const compat: any = Object.create(SupabaseAuthCompatService.prototype);
+    compat.logger = quiet;
+    compat.sdkAuth = { sendProjectEmail: (...args: unknown[]) => (mail = sdkAuth.sendProjectEmail(...args)) };
+    await send(compat, sdkAuth);
+    await mail;
+  },
+});
+const LINK = { hashed_token: 'hash', email_otp: '123456', action_link: 'https://x.test/verify?token=a', redirect_to: 'https://shop.test/in', verification_type: 'invite' };
+const OWN_TEMPLATE = {
+  inviteUserSubject: '{{project_name}} for {{email}}',
+  inviteUserBody: '<h1>{{project_name}}</h1><p>{{email}} {{new_email}} {{ .SiteURL }}</p><a href="{{ .RedirectTo }}">{{otp}}</a>',
+};
+const roots = { user: { findMany: async () => [{ email: TO }] } };
 
 /** (a) Mail to a customer or visitor: written in the recipient's language. */
 export const CUSTOMER_MAILS: Scenario[] = [
@@ -278,9 +330,9 @@ export const CUSTOMER_MAILS: Scenario[] = [
 /** (b) Mail to the operator, (c) mail of a customer's project, and the import mail: English in every setting. */
 export const ENGLISH_MAILS: Scenario[] = [
   { name: 'feedback notification', run: ({ email }) => email.sendFeedbackNotification(TO, { displayName: 'Ada', email: TO, url: 'https://x.test', title: 'T', description: 'D', type: 'BUG', createdAt: 'today', attachments: [{ url: 'https://x.test/a', mimeType: 'image/png', kind: 'image' }] }) },
-  { name: 'job application notification', run: ({ email }) => email.sendJobApplicationNotification(TO, { role: 'R', reference: 'BF-1', fullName: 'Ada', email: TO, location: 'L', talentPoolConsent: true, receivedAt: 'now', consoleUrl: 'https://x.test' }) },
-  { name: 'enterprise notification', run: ({ email }) => email.sendEnterpriseInquiryNotification(TO, { reference: 'EQ-1', receivedAt: 'now', name: 'Ada', email: TO, company: 'Acme', building: 'B' }) },
-  { name: 'stripe daily summary', run: ({ email }) => email.sendRawHtml(TO, 'Report', stripeDailySummaryTemplate({ date: 'today', totalRevenue: '$1.00', totalGross: '$1.00', totalFees: '$0.00', mrr: '$1.00', activeSubscriptions: 1, pastDueSubscriptions: 0, canceledSubscriptions: 0, totalCustomers: 1, recentCharges: [], recentInvoices: [], activeSubscriptionsList: [] } as any)) },
+  { name: 'job application notification', run: ({ email }) => email.sendJobApplicationNotification(TO, { role: 'R', reference: 'BF-1', fullName: 'Ada', email: TO, location: 'L', phone: '+1 555', githubUrl: 'https://x.test/g', linkedinUrl: 'https://x.test/l', websiteUrl: 'not a link', talentPoolConsent: true, receivedAt: 'now', consoleUrl: 'https://x.test' }) },
+  { name: 'enterprise notification', run: ({ email }) => email.sendEnterpriseInquiryNotification(TO, { reference: 'EQ-1', receivedAt: 'now', name: 'Ada', email: TO, company: 'Acme', building: 'B', stack: 'S', projects: 'P', databaseSize: 'DB', apiRequests: 'R', monthlyActiveUsers: 'M', startWhen: 'now', compliance: 'C' }) },
+  { name: 'stripe daily summary', run: ({ email }) => email.sendRawHtml(TO, 'Report', stripeDailySummaryTemplate({ date: 'today', totalRevenue: '$1.00', totalGross: '$1.00', totalFees: '$0.00', mrr: '$1.00', activeSubscriptions: 1, pastDueSubscriptions: 0, canceledSubscriptions: 0, totalCustomers: 1, recentCharges: [{ date: 'Dec 22', customer: 'Ada', amount: '$1.00', status: 'paid' }], recentInvoices: [{ number: 'N1', customer: 'Ada', amount: '$1.00', status: 'open', url: 'https://x.test/inv' }], activeSubscriptionsList: [{ customer: 'Ada', plan: 'Pro', amount: '$1.00/mo', periodEnd: 'Jan 1' }] })) },
   { name: 'imported user credentials', run: ({ email }) => email.sendImportedUserCredentials(TO, 'ada', 'pw', 'Shop', 'tok') },
   { name: 'project verify e-mail', run: ({ email }) => email.sendProjectVerifyEmail(TO, 'Shop', '123456', 'https://x.test/v') },
   { name: 'project reset password', run: ({ email }) => email.sendProjectResetPassword(TO, 'Shop', '123456') },
@@ -289,6 +341,29 @@ export const ENGLISH_MAILS: Scenario[] = [
   { name: 'project magic link', run: ({ email }) => email.sendProjectMagicLink(TO, 'Shop', 'https://x.test/m', '123456') },
   { name: 'project change e-mail', run: ({ email }) => email.sendProjectChangeEmail(TO, 'new@example.test', 'Shop', '123456', 'https://x.test/c') },
   { name: 'project reauth', run: ({ email }) => email.sendProjectReauth(TO, 'Shop', '123456') },
+  projectMail('invite, no template of its own', {}, (compat) =>
+    compat.sendLinkMail({ id: 'p1', ...data({ name: 'Shop' }) }, data(LINK), 'invite', TO, {})),
+  projectMail('own template', OWN_TEMPLATE, (compat) =>
+    compat.sendLinkMail({ id: 'p1', ...data({ name: 'Shop' }) }, data(LINK), 'invite', data(TO), data({ new_email: 'new@example.test' }))),
+  projectMail('standard template', {}, (_compat, sdkAuth) =>
+    sdkAuth.sendProjectEmail('p1', TO, data('Shop'), 'change_email', data({ otp: '1', new_email: 'new@example.test', confirm_url: 'https://x.test/c' }))),
+  {
+    name: 'root alert: audit',
+    run: ({ email }) => {
+      const svc: any = Object.create(ObservabilityService.prototype);
+      svc.email = email;
+      svc.logger = quiet;
+      svc.prisma = { ...roots, rootAlert: { create: async (q: any) => ({ ...q.data, id: 'a1', createdAt: NOW }) } };
+      return svc.createRootAlert('K', 'HIGH', data('Many failures by Ada'), data('Ada failed 5 times'));
+    },
+  },
+  {
+    name: 'root alert: database primary',
+    run: ({ email }) => {
+      const svc: any = new PgPrimaryProbeService(roots as any, config, {} as any, email);
+      return svc.mailRoots(data({ kind: 'k', title: 'Primary changed', detail: 'It restarted' }));
+    },
+  },
 ];
 
 /** Runs one scenario and returns what would have left. The machine's local sign-in time becomes a constant. */

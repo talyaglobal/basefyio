@@ -1,5 +1,6 @@
 import { getLocale } from '@basefyio/i18n';
 import { isBeta, RELEASE_LABEL } from '../../../common/utils/release-stage';
+import { escapeHtml } from '../html-to-text';
 import { langAttributes, mirrorStyles } from '../i18n/mail-locale';
 import { mailText } from '../i18n/mail-text';
 
@@ -12,7 +13,7 @@ function betaBadge(): string {
 /**
  * A button every mail client draws as a button (#311): a table cell with its own
  * colour, a VML shape for Outlook on Windows, and inline styles, since some clients
- * drop the <style> block that `.cta-button` lives in. `url` and `label` are trusted.
+ * drop the <style> block that `.cta-button` lives in. `url` is plain, `label` is HTML.
  */
 export function ctaButton(url: string, label: string): string {
   return `
@@ -20,13 +21,13 @@ export function ctaButton(url: string, label: string): string {
         <tr>
           <td align="center" bgcolor="#2563eb" style="border-radius: 10px;">
             <!--[if mso]>
-            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:48px;v-text-anchor:middle;width:260px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
+            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${escapeHtml(url)}" style="height:48px;v-text-anchor:middle;width:260px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
               <w:anchorlock/>
               <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">${label}</center>
             </v:roundrect>
             <![endif]-->
             <!--[if !mso]><!-->
-            <a href="${url}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">${label}</a>
+            <a href="${escapeHtml(url)}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">${label}</a>
             <!--<![endif]-->
           </td>
         </tr>

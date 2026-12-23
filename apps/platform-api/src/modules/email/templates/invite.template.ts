@@ -1,5 +1,6 @@
 import { baseLayout } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 interface InviteData {
   invitedUsername: string;
@@ -13,8 +14,8 @@ interface InviteData {
 export function inviteTemplate(data: InviteData, locale = 'en'): string {
   const t = mailText(locale, 'team.invite');
   const variant = data.isNewUser ? 'newcomer' : 'member';
-  const team = raw(data.teamName);
-  const inviter = raw(data.inviterUsername);
+  const team = data.teamName;
+  const inviter = data.inviterUsername;
   const content = `
       <div class="body">
         <div style="text-align: center;">
@@ -22,7 +23,7 @@ export function inviteTemplate(data: InviteData, locale = 'en'): string {
         </div>
         <h1 class="greeting">${t('title')}</h1>
         <p class="text">
-          ${t('intro', { name: raw(data.invitedUsername), inviter, team })}
+          ${t('intro', { name: data.invitedUsername, inviter, team })}
         </p>
 
         <div style="background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%); border-radius: 12px; padding: 28px; margin: 24px 0; text-align: center;">
@@ -30,7 +31,7 @@ export function inviteTemplate(data: InviteData, locale = 'en'): string {
             ${t('organization')}
           </div>
           <div style="font-size: 24px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
-            ${data.teamName}
+            ${escapeHtml(data.teamName)}
           </div>
           <div style="font-size: 14px; color: #64748b;">
             ${t('invitedBy', { inviter })}
@@ -41,13 +42,13 @@ export function inviteTemplate(data: InviteData, locale = 'en'): string {
           <tr>
             <td align="center" bgcolor="#2563eb" style="border-radius: 10px;">
               <!--[if mso]>
-              <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${data.acceptUrl}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
+              <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${escapeHtml(data.acceptUrl)}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
                 <w:anchorlock/>
                 <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">${t(`${variant}.accept`)}</center>
               </v:roundrect>
               <![endif]-->
               <!--[if !mso]><!-->
-              <a href="${data.acceptUrl}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">${t(`${variant}.accept`)}</a>
+              <a href="${escapeHtml(data.acceptUrl)}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">${t(`${variant}.accept`)}</a>
               <!--<![endif]-->
             </td>
           </tr>
@@ -55,7 +56,7 @@ export function inviteTemplate(data: InviteData, locale = 'en'): string {
 
         <p class="text" style="text-align: center; font-size: 13px; color: #94a3b8;">
           ${t(`${variant}.link`, {
-            link: (words) => `<a href="${data.dashboardUrl}" style="color: #2563eb; text-decoration: none; font-weight: 500;">${words}</a>`,
+            link: (words) => `<a href="${escapeHtml(data.dashboardUrl)}" style="color: #2563eb; text-decoration: none; font-weight: 500;">${words}</a>`,
           })}
         </p>
 

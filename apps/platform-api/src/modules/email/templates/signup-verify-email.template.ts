@@ -1,5 +1,6 @@
 import { baseLayout } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 interface SignupVerifyEmailData {
   email: string;
@@ -17,13 +18,13 @@ export function signupVerifyEmailTemplate(data: SignupVerifyEmailData, locale = 
         </div>
         <h1 class="greeting">${t('title')}</h1>
         <p class="text">
-          ${data.firstName ? t('introNamed', { name: raw(data.firstName) }) : t('intro')}
+          ${data.firstName ? t('introNamed', { name: data.firstName }) : t('intro')}
         </p>
 
         <div class="info-card" style="text-align: center;">
           <div class="info-card-title">${t('code')}</div>
           <div style="font-size: 32px; font-weight: 700; letter-spacing: 6px; color: #2563eb; font-family: monospace; padding: 8px 0;">
-            ${data.otp}
+            ${escapeHtml(data.otp)}
           </div>
         </div>
 

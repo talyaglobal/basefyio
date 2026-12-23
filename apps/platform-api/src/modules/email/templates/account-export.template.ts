@@ -1,8 +1,8 @@
 import { baseLayout, ctaButton } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 interface AccountExportReadyData {
-  /** Already HTML-escaped. */
   displayName: string;
   /** Account page that holds the download; the file itself is never attached. */
   downloadUrl: string;
@@ -17,13 +17,13 @@ export function accountExportReadyTemplate(data: AccountExportReadyData, locale 
     <div class="body">
       <h1 class="greeting">${t('title')}</h1>
       <p class="text">
-        ${t('intro', { name: raw(data.displayName) })}
+        ${t('intro', { name: data.displayName })}
       </p>
 
       ${ctaButton(data.downloadUrl, t('download'))}
 
       <p class="text">
-        ${t('expiry', { date: raw(data.expiresAt) })}
+        ${t('expiry', { date: data.expiresAt })}
       </p>
 
       <div class="info-card">
@@ -44,9 +44,9 @@ export function accountExportCodeTemplate(data: { displayName: string; code: str
     <div class="body">
       <h1 class="greeting">${t('title')}</h1>
       <p class="text">
-        ${t('intro', { name: raw(data.displayName) })}
+        ${t('intro', { name: data.displayName })}
       </p>
-      <p style="font-size: 28px; font-weight: 700; letter-spacing: 6px; text-align: center; margin: 24px 0;">${data.code}</p>
+      <p style="font-size: 28px; font-weight: 700; letter-spacing: 6px; text-align: center; margin: 24px 0;">${escapeHtml(data.code)}</p>
       <p class="text">${t('expiry')}</p>
 
       <div class="info-card">

@@ -1,12 +1,9 @@
 import type { IncidentView } from '../../platform-status/platform-status.types';
+import { escapeHtml } from '../html-to-text';
 import { englishAttributes } from '../i18n/mail-locale';
 import { mailDateTime } from '../i18n/mail-format';
-import { mailText, raw } from '../i18n/mail-text';
+import { mailText } from '../i18n/mail-text';
 import { baseLayout } from './base.template';
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
 
 /** The confirmation of a subscription to the status page. */
 export function statusConfirmMail(confirmUrl: string, locale = 'en'): { subject: string; html: string } {
@@ -14,7 +11,7 @@ export function statusConfirmMail(confirmUrl: string, locale = 'en'): { subject:
   const html = baseLayout(
     `<div class="body"><h1 class="greeting">${t('title')}</h1>` +
       `<p class="text">${t('intro')}</p>` +
-      `<p class="text"><a href="${confirmUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${t('submit')}</a></p>` +
+      `<p class="text"><a href="${escapeHtml(confirmUrl)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${t('submit')}</a></p>` +
       `<p class="text" style="color:#64748b;font-size:13px">${t('ignore')}</p></div>`,
     '',
     locale,
@@ -40,7 +37,7 @@ export function statusIncidentMail(
     escapeHtml(incident.components.map((c) => componentLabels[c] ?? c).join(', ')),
   ];
   const html = baseLayout(
-    `<div class="body"><h1 class="greeting">${t(`${event}.title`, { title: raw(escapeHtml(incident.title)) })}</h1>` +
+    `<div class="body"><h1 class="greeting">${t(`${event}.title`, { title: incident.title })}</h1>` +
       `<p class="text">${facts.filter(Boolean).join(' · ')}</p>` +
       (latest?.text ? `<p class="text"${english}>${escapeHtml(latest.text)}</p>` : '') +
       `<p class="text" style="color:#64748b;font-size:13px">${
@@ -48,8 +45,8 @@ export function statusIncidentMail(
           ? t('startedResolved', { start: time(incident.startedAt), end: time(incident.resolvedAt) })
           : t('started', { start: time(incident.startedAt) })
       }</p>` +
-      `<p class="text"><a href="${urls.statusPage}">${t('open')}</a></p>` +
-      `<p class="text" style="color:#94a3b8;font-size:12px">${t('reason', { link: (words) => `<a href="${urls.unsubscribe}">${words}</a>` })}</p></div>`,
+      `<p class="text"><a href="${escapeHtml(urls.statusPage)}">${t('open')}</a></p>` +
+      `<p class="text" style="color:#94a3b8;font-size:12px">${t('reason', { link: (words) => `<a href="${escapeHtml(urls.unsubscribe)}">${words}</a>` })}</p></div>`,
     '',
     locale,
   );

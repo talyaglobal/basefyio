@@ -1,19 +1,11 @@
 import { baseLayout } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 const BUTTON =
   "display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; " +
   "padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, " +
   "'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;";
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** The last notice before a project in the trash is deleted for good (#262). */
 export function projectPurgeWarningTemplate(data: {
@@ -27,7 +19,7 @@ export function projectPurgeWarningTemplate(data: {
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9888;</div>
         </div>
-        <h1 class="greeting">${t('title', { project: raw(escapeHtml(data.projectName)) })}</h1>
+        <h1 class="greeting">${t('title', { project: data.projectName })}</h1>
         <p class="text">
           ${t('intro')}
         </p>

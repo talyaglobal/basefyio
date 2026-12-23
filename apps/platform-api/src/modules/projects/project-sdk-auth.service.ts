@@ -47,6 +47,7 @@ import {
 } from '../../common/auth/unverified-email-token';
 /** `SDK_EMAIL_VERIFY_ENFORCE=on` makes SDK sign-up, sign-in and refresh refuse unconfirmed addresses (#580); off = log only. */
 export const SDK_EMAIL_VERIFY_ENFORCE_ENV = 'SDK_EMAIL_VERIFY_ENFORCE';
+import { escapeHtml, subjectLine } from '../email/html-to-text';
 import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
 import {
   installKeycloakGuard,
@@ -2293,7 +2294,7 @@ export class ProjectSdkAuthService {
       '{{.NewEmail}}': extraVars.new_email || '',
     };
 
-    const resolvedSubject = this.applyVars(customSubject || DEFAULT_SUBJECTS[type], vars);
+    const resolvedSubject = subjectLine(this.applyVars(customSubject || DEFAULT_SUBJECTS[type], vars));
     const resolvedBody = customBody
       ? this.applyVars(customBody, vars, true)
       : extraVars.default_html
@@ -2408,9 +2409,8 @@ export class ProjectSdkAuthService {
    * request (redirect_to, site_url, a name) can never add markup to a mail the platform sends.
    */
   private applyVars(template: string, vars: Record<string, string>, html = false): string {
-    const esc = (v: string) =>
-      v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(k, html ? esc(v) : v), template);
+    // A function as the replacement: `$&` and `` $` `` in a value are text, not patterns.
+    return Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(k, () => (html ? escapeHtml(v) : v)), template);
   }
 
   private generateOtp(): string {

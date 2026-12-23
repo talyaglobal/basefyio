@@ -66,7 +66,10 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** HTML-escape a value a user chose (a name, an organization) before it goes into a template. */
+/**
+ * HTML-escapes a value for text or a double-quoted attribute. The one escaping of the mails: templates get
+ * plain data and call this (or `mailText`, which does) where they insert it; nothing is escaped before that.
+ */
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -74,4 +77,9 @@ export function escapeHtml(value: unknown): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/** A subject is plain text on one line: a line break in a name must not start another mail header. */
+export function subjectLine(subject: string): string {
+  return subject.replace(/[\r\n]+/g, ' ');
 }

@@ -416,10 +416,12 @@ The text of the platform's e-mails to people is in `apps/platform-api/messages/e
 await this.email.sendStudentVerifyEmail(to, otp, { userId });
 ```
 
+**Escaping.** A template gets plain data and escapes it once, where it inserts it: as a value of `t()`, or with `escapeHtml()` from `html-to-text.ts`, also in `href`. This holds for every mail, also those to our own inboxes and those of customer projects. Never escape before the template, it would show `&amp;amp;`. `raw()` is only for HTML the template wrote itself. Subjects are plain text; `EmailService` takes line breaks out of them. `mail-escaping.spec.ts` puts HTML into every text of every mail.
+
 **Adding a mail**
 
 1. Write the text in a catalog, and a note where it needs one. The subject and the plain text are messages too.
-2. Write the template with `const t = mailText(locale, 'team.invite')`: `t(key, values)` for HTML (values are escaped, `raw()` marks HTML that is ready), `t.text(key, values)` for the subject. Dates, amounts and figures come from `mail-format.ts`.
+2. Write the template with `const t = mailText(locale, 'team.invite')`: `t(key, values)` for HTML (it escapes the values), `t.text(key, values)` for the subject. Dates, amounts and figures come from `mail-format.ts`.
 3. Add a method with an optional `recipient` as its last argument to `EmailService`, or call `sendRendered(to, recipient, render)`. Fields added to a queue job are optional: older jobs are still in the queue.
 4. Add the mail to `apps/platform-api/test/mail-scenarios.ts` and run `npm test -- src/modules/email`. It compares every English mail with its snapshot, builds each one in the pseudo-locale and fails on a message nobody uses.
 

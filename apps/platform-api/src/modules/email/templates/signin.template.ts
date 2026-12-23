@@ -1,5 +1,6 @@
 import { baseLayout } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 interface SignInData {
   displayName: string;
@@ -18,7 +19,7 @@ export function signInTemplate(data: SignInData, locale = 'en'): string {
         </div>
         <h1 class="greeting">${t('title')}</h1>
         <p class="text">
-          ${t('intro', { name: raw(data.displayName) })}
+          ${t('intro', { name: data.displayName })}
         </p>
 
         <div class="info-card">
@@ -26,13 +27,13 @@ export function signInTemplate(data: SignInData, locale = 'en'): string {
           <table style="width: 100%; border-collapse: collapse;">
             <tr>
               <td style="padding: 6px 0; font-size: 14px; color: #64748b;">${t('time')}</td>
-              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right;">${data.timestamp}</td>
+              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right;">${escapeHtml(data.timestamp)}</td>
             </tr>
             ${
               data.ipAddress
                 ? `<tr>
               <td style="padding: 6px 0; font-size: 14px; color: #64748b;">${t('ipAddress')}</td>
-              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right;">${data.ipAddress}</td>
+              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right;">${escapeHtml(data.ipAddress)}</td>
             </tr>`
                 : ''
             }
@@ -40,7 +41,7 @@ export function signInTemplate(data: SignInData, locale = 'en'): string {
               data.userAgent
                 ? `<tr>
               <td style="padding: 6px 0; font-size: 14px; color: #64748b;">${t('device')}</td>
-              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right; font-size: 12px; max-width: 200px; word-break: break-word;">${data.userAgent}</td>
+              <td style="padding: 6px 0; font-size: 14px; font-weight: 500; color: #0f172a; text-align: right; font-size: 12px; max-width: 200px; word-break: break-word;">${escapeHtml(data.userAgent)}</td>
             </tr>`
                 : ''
             }
@@ -51,13 +52,13 @@ export function signInTemplate(data: SignInData, locale = 'en'): string {
           <tr>
             <td align="center" bgcolor="#2563eb" style="border-radius: 10px;">
               <!--[if mso]>
-              <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${data.dashboardUrl}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
+              <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${escapeHtml(data.dashboardUrl)}" style="height:48px;v-text-anchor:middle;width:240px;" arcsize="21%" strokecolor="#2563eb" fillcolor="#2563eb">
                 <w:anchorlock/>
                 <center style="color:#ffffff;font-family:sans-serif;font-size:15px;font-weight:bold;">${t('open')}</center>
               </v:roundrect>
               <![endif]-->
               <!--[if !mso]><!-->
-              <a href="${data.dashboardUrl}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">${t('open')}</a>
+              <a href="${escapeHtml(data.dashboardUrl)}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; font-weight: 600; letter-spacing: 0.2px;">${t('open')}</a>
               <!--<![endif]-->
             </td>
           </tr>

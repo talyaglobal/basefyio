@@ -72,7 +72,7 @@ export function jobApplicationNotificationTemplate(d: JobApplicationNotification
         ${row('Links', links)}
         ${row('Talent pool', d.talentPoolConsent ? 'May be kept for future roles (consent given)' : 'This role only')}
 
-        ${ctaButton(escapeHtml(d.consoleUrl), 'Open in the console')}
+        ${ctaButton(d.consoleUrl, 'Open in the console')}
 
         <p class="text" style="text-align: center; font-size: 13px; color: #94a3b8;">
           Received ${escapeHtml(d.receivedAt)}

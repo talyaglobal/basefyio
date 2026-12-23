@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { escapeHtml } from '../html-to-text';
 
 export interface StripeDailySummaryData {
   date: string;
@@ -41,35 +42,35 @@ export function stripeDailySummaryTemplate(data: StripeDailySummaryData): string
 
   const chargeRows = data.recentCharges.slice(0, 15).map((c) => `
     <tr>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">${c.date}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${c.customer}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right; font-weight: 600;">${c.amount}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">${escapeHtml(c.date)}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${escapeHtml(c.customer)}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right; font-weight: 600;">${escapeHtml(c.amount)}</td>
       <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">
-        <span style="display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: #fff; background-color: ${statusColor(c.status)};">${c.status}</span>
+        <span style="display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: #fff; background-color: ${statusColor(c.status)};">${escapeHtml(c.status)}</span>
       </td>
     </tr>
   `).join('');
 
   const invoiceRows = data.recentInvoices.slice(0, 15).map((inv) => `
     <tr>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-family: monospace;">${inv.number}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${inv.customer}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right; font-weight: 600;">${inv.amount}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-family: monospace;">${escapeHtml(inv.number)}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${escapeHtml(inv.customer)}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right; font-weight: 600;">${escapeHtml(inv.amount)}</td>
       <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">
-        <span style="display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: #fff; background-color: ${statusColor(inv.status)};">${inv.status}</span>
+        <span style="display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; color: #fff; background-color: ${statusColor(inv.status)};">${escapeHtml(inv.status)}</span>
       </td>
       <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">
-        ${inv.url ? `<a href="${inv.url}" style="color: #2563eb; text-decoration: none;">View</a>` : '—'}
+        ${inv.url ? `<a href="${escapeHtml(inv.url)}" style="color: #2563eb; text-decoration: none;">View</a>` : '—'}
       </td>
     </tr>
   `).join('');
 
   const subRows = data.activeSubscriptionsList.slice(0, 20).map((s) => `
     <tr>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${s.customer}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${s.plan}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right; font-weight: 600;">${s.amount}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">${s.periodEnd}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${escapeHtml(s.customer)}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${escapeHtml(s.plan)}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right; font-weight: 600;">${escapeHtml(s.amount)}</td>
+      <td style="padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 13px; color: #64748b;">${escapeHtml(s.periodEnd)}</td>
     </tr>
   `).join('');
 
@@ -79,7 +80,7 @@ export function stripeDailySummaryTemplate(data: StripeDailySummaryData): string
         <div class="icon-circle icon-green">&#128176;</div>
       </div>
       <h1 class="greeting">Stripe Daily Summary</h1>
-      <p class="text" style="text-align: center; color: #64748b;">${data.date}</p>
+      <p class="text" style="text-align: center; color: #64748b;">${escapeHtml(data.date)}</p>
 
       <!-- Summary Cards -->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin: 24px 0;">
@@ -87,13 +88,13 @@ export function stripeDailySummaryTemplate(data: StripeDailySummaryData): string
           <td style="padding: 4px;">
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 16px; text-align: center;">
               <div style="font-size: 12px; color: #16a34a; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Net Revenue</div>
-              <div style="font-size: 24px; font-weight: 700; color: #15803d; margin-top: 4px;">${data.totalRevenue}</div>
+              <div style="font-size: 24px; font-weight: 700; color: #15803d; margin-top: 4px;">${escapeHtml(data.totalRevenue)}</div>
             </div>
           </td>
           <td style="padding: 4px;">
             <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 16px; text-align: center;">
               <div style="font-size: 12px; color: #2563eb; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">MRR</div>
-              <div style="font-size: 24px; font-weight: 700; color: #1d4ed8; margin-top: 4px;">${data.mrr}</div>
+              <div style="font-size: 24px; font-weight: 700; color: #1d4ed8; margin-top: 4px;">${escapeHtml(data.mrr)}</div>
             </div>
           </td>
         </tr>
@@ -101,13 +102,13 @@ export function stripeDailySummaryTemplate(data: StripeDailySummaryData): string
           <td style="padding: 4px;">
             <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; text-align: center;">
               <div style="font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Gross</div>
-              <div style="font-size: 20px; font-weight: 700; color: #0f172a; margin-top: 4px;">${data.totalGross}</div>
+              <div style="font-size: 20px; font-weight: 700; color: #0f172a; margin-top: 4px;">${escapeHtml(data.totalGross)}</div>
             </div>
           </td>
           <td style="padding: 4px;">
             <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 16px; text-align: center;">
               <div style="font-size: 12px; color: #dc2626; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Stripe Fees</div>
-              <div style="font-size: 20px; font-weight: 700; color: #b91c1c; margin-top: 4px;">${data.totalFees}</div>
+              <div style="font-size: 20px; font-weight: 700; color: #b91c1c; margin-top: 4px;">${escapeHtml(data.totalFees)}</div>
             </div>
           </td>
         </tr>

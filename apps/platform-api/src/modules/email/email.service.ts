@@ -41,7 +41,7 @@ import { projectPurgeWarningTemplate } from './templates/project-trash.template'
 import { socialAccountResetTemplate } from './templates/social-account-reset.template';
 import { accountExportCodeTemplate, accountExportReadyTemplate } from './templates/account-export.template';
 import { describeChange, type FeedbackChange } from '../feedback/feedback-notify';
-import { escapeHtml, htmlToText } from './html-to-text';
+import { htmlToText, subjectLine } from './html-to-text';
 import {
   jobApplicationNotificationTemplate,
   jobApplicationReceivedTemplate,
@@ -397,11 +397,10 @@ export class EmailService implements OnModuleInit {
       ? `${this.appUrl}/signup?email=${encodeURIComponent(to)}`
       : `${this.appUrl}/dashboard/team`;
 
-    // Names are chosen by users: escaped, so a name can never add markup or links to the mail.
     const html = inviteTemplate({
-      invitedUsername: escapeHtml(invitedDisplay),
-      inviterUsername: escapeHtml(inviterDisplay),
-      teamName: escapeHtml(teamName),
+      invitedUsername: invitedDisplay,
+      inviterUsername: inviterDisplay,
+      teamName,
       acceptUrl,
       dashboardUrl: `${this.appUrl}/dashboard/team`,
       isNewUser,
@@ -526,7 +525,7 @@ export class EmailService implements OnModuleInit {
   ) {
     const locale = await this.languageFor(to, recipient);
     const html = accountExportReadyTemplate({
-      displayName: escapeHtml(data.displayName),
+      displayName: data.displayName,
       downloadUrl: `${this.appUrl}/dashboard/account?export=${encodeURIComponent(data.exportId)}#download-my-data`,
       expiresAt: mailDateTime(locale, data.expiresAt, (d) => `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`),
     }, locale);
@@ -536,7 +535,7 @@ export class EmailService implements OnModuleInit {
   /** The one-time code that confirms an export request of an account that has no password. */
   async sendAccountExportCode(to: string, displayName: string, code: string, recipient: MailRecipient = {}) {
     const locale = await this.languageFor(to, recipient);
-    const html = accountExportCodeTemplate({ displayName: escapeHtml(displayName), code: escapeHtml(code) }, locale);
+    const html = accountExportCodeTemplate({ displayName, code }, locale);
     return this.send({ to, subject: mailText(locale, 'account.exportCode').text('subject'), html });
   }
 
@@ -548,7 +547,7 @@ export class EmailService implements OnModuleInit {
   async sendSocialAccountResetNotice(to: string, displayName: string, provider: 'google' | 'github', recipient: MailRecipient = {}) {
     const locale = await this.languageFor(to, recipient);
     const html = socialAccountResetTemplate({
-      displayName: escapeHtml(displayName),
+      displayName,
       providerName: provider === 'github' ? 'GitHub' : 'Google',
       loginUrl: `${this.appUrl}/login`,
     }, locale);
@@ -744,6 +743,8 @@ export class EmailService implements OnModuleInit {
     /** What the log lines show instead of the recipient (an applicant's address stays out of the logs). */
     logTo?: string;
   }) {
+    // Every mail passes here: names in a subject can hold a line break, which would start a new header.
+    params = { ...params, subject: subjectLine(params.subject) };
     if (this.relay && this.relayRouter && (await this.relayRouter.shouldRelay(params.to))) {
       const sent = await this.sendRelay(params);
       if (sent) return sent;

@@ -1,8 +1,7 @@
 import { baseLayout, ctaButton } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { mailText } from '../i18n/mail-text';
 
 interface SocialAccountResetData {
-  /** Already HTML-escaped. */
   displayName: string;
   providerName: 'Google' | 'GitHub';
   loginUrl: string;
@@ -16,7 +15,7 @@ export function socialAccountResetTemplate(data: SocialAccountResetData, locale 
     <div class="body">
       <h1 class="greeting">${t('title', { provider })}</h1>
       <p class="text">
-        ${t('intro', { name: raw(data.displayName), provider })}
+        ${t('intro', { name: data.displayName, provider })}
       </p>
 
       ${ctaButton(data.loginUrl, t('submit', { provider }))}

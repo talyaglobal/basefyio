@@ -1,5 +1,6 @@
 import { baseLayout, ctaButton } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 interface ForgotPasswordData {
   displayName: string;
@@ -16,7 +17,7 @@ export function forgotPasswordTemplate(data: ForgotPasswordData, locale = 'en'):
       </div>
       <h1 class="greeting">${t('title')}</h1>
       <p class="text">
-        ${t('intro', { name: raw(data.displayName) })}
+        ${t('intro', { name: data.displayName })}
       </p>
 
       ${ctaButton(data.resetUrl, t('submit'))}
@@ -32,7 +33,7 @@ export function forgotPasswordTemplate(data: ForgotPasswordData, locale = 'en'):
 
       <p class="text" style="font-size: 13px; color: #94a3b8;">
         ${t('copyLink')}<br />
-        <a href="${data.resetUrl}" style="color: #2563eb; word-break: break-all;">${data.resetUrl}</a>
+        <a href="${escapeHtml(data.resetUrl)}" style="color: #2563eb; word-break: break-all;">${escapeHtml(data.resetUrl)}</a>
       </p>
     </div>`;
 

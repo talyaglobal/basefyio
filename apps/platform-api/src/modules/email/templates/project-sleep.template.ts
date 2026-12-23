@@ -1,5 +1,6 @@
 import { baseLayout } from './base.template';
-import { mailText, raw } from '../i18n/mail-text';
+import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 /**
  * The two notices an idle project produces: a warning while there is still
@@ -27,7 +28,7 @@ export function projectSleepWarningTemplate(data: {
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9203;</div>
         </div>
-        <h1 class="greeting">${t('title', { project: raw(data.projectName) })}</h1>
+        <h1 class="greeting">${t('title', { project: data.projectName })}</h1>
         <p class="text">
           ${t('intro', { days: data.idleDays })}
         </p>
@@ -44,7 +45,7 @@ export function projectSleepWarningTemplate(data: {
         <p class="text">${t('keep')}</p>
 
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${data.dashboardUrl}" target="_blank" style="${BUTTON}">${t('open')}</a>
+          <a href="${escapeHtml(data.dashboardUrl)}" target="_blank" style="${BUTTON}">${t('open')}</a>
         </div>
 
         <div class="divider"></div>
@@ -67,7 +68,7 @@ export function projectAsleepTemplate(data: {
         <div style="text-align: center;">
           <div class="icon-circle icon-blue">&#9208;</div>
         </div>
-        <h1 class="greeting">${t('title', { project: raw(data.projectName) })}</h1>
+        <h1 class="greeting">${t('title', { project: data.projectName })}</h1>
         <p class="text">
           ${t('intro', { days: data.idleDays })}
         </p>
@@ -77,7 +78,7 @@ export function projectAsleepTemplate(data: {
         </p>
 
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${data.dashboardUrl}" target="_blank" style="${BUTTON}">${t('activate')}</a>
+          <a href="${escapeHtml(data.dashboardUrl)}" target="_blank" style="${BUTTON}">${t('activate')}</a>
         </div>
 
         <div class="divider"></div>
