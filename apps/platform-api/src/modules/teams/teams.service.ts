@@ -7,13 +7,14 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { activeTeamOf } from './active-team';
 import { PrismaService } from '../../prisma/prisma.service';
-import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
 import { EmailService } from '../email/email.service';
 import { QuotaService } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
 import { BillingService } from '../billing/billing.service';
+import { ProjectsService } from '../projects/projects.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { getDisplayName } from '../../common/utils/display-name';
 import { PlatformMfaService, mfaUnavailable } from '../auth/platform-mfa.service';
@@ -76,7 +77,8 @@ export class TeamsService {
     private readonly billing: BillingService,
     private readonly realtime: RealtimeEventsService,
     private readonly mfa: PlatformMfaService,
-    @Optional() private readonly edgeFunctionsCleanup?: EdgeFunctionsCleanupService,
+    // Looked up when an organization is deleted: this module does not import the projects module.
+    @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
   private async teamUserIds(teamId: string): Promise<string[]> {
@@ -823,34 +825,24 @@ export class TeamsService {
     };
     await assertNoTrashedCompute(this.prisma);
 
-    // The purge below skips the project teardown, and the Functions tables have no foreign key to the project (R4b):
-    // remove their rows, artefacts and sandboxes first. Best effort: whatever fails here is found by the Functions
-    // orphan sweep once the project rows are gone, so a storage or router outage never blocks the team delete.
-    if (this.edgeFunctionsCleanup) {
-      const trashed = await this.prisma.project.findMany({ where: { teamId, status: 'DELETED' }, select: { id: true } });
-      for (const { id } of trashed) {
-        await this.edgeFunctionsCleanup
-          .removeProjectData(id)
-          .catch((err) => this.logger.warn(`Functions data of project ${id} not removed before team delete (${teamId}); the orphan sweep retries: ${err?.message ?? err}`));
+    // The trash first, each project with its full teardown (database, sign-in realm, roles, Functions
+    // data). A project that could not be removed keeps its row and the organization stays, so
+    // nothing is left on the server without an owner; the same request can be repeated.
+    const trashed = await this.prisma.project.count({ where: { teamId, status: 'DELETED' } });
+    if (trashed > 0) {
+      const { failed } = await this.projects().purgeTrashOfTeam(teamId, ownerUserId);
+      if (failed.length > 0) {
+        throw new ConflictException(
+          `Could not empty the trash of this organization yet (${failed.join(', ')}). Try again in a few minutes.`,
+        );
       }
     }
 
+    // The payment processor before the rows: they hold the only record of what to cancel.
+    await this.billing.endProcessorSubscription(teamId);
+
     await this.prisma.$transaction(async (tx) => {
-      // Checked again inside the transaction: a project trashed meanwhile is refused too.
-      await assertNoTrashedCompute(tx);
-
-      // Team deletion is blocked by projects.team_id FK even for soft-deleted projects.
-      // Purge already soft-deleted project rows first.
-      const purged = await tx.project.deleteMany({
-        where: {
-          teamId,
-          status: 'DELETED',
-        },
-      });
-      if (purged.count > 0) {
-        this.logger.log(`Purged ${purged.count} soft-deleted project(s) before team delete (${teamId})`);
-      }
-
+      // Any row left stops the delete: a project created or moved to the trash meanwhile is not dropped unseen.
       const remainingProjects = await tx.project.count({ where: { teamId } });
       if (remainingProjects > 0) {
         throw new ForbiddenException('Move or delete active projects first to remove this team');
@@ -866,6 +858,11 @@ export class TeamsService {
     });
 
     return { id: team.id, name: team.name, deleted: true as const };
+  }
+
+  private projects(): ProjectsService {
+    if (!this.moduleRef) throw new Error('TeamsService needs the module reference to empty the trash');
+    return this.moduleRef.get(ProjectsService, { strict: false });
   }
 
   async linkEmailInvitesToUser(email: string, userId: string): Promise<number> {

@@ -8,6 +8,7 @@ import {
   BadRequestException,
   ConflictException,
   OnModuleInit,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { activeTeamOf } from '../teams/active-team';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -2023,6 +2024,28 @@ export class BillingService implements OnModuleInit {
   /** Cancel = move to Free at the end of the paid period, through the same checks. */
   async cancelSubscription(teamId: string, userId: string) {
     return this.downgradeToFree(teamId, userId);
+  }
+
+  /**
+   * Called right before an organization is deleted. Its rows cascade away with it, and a subscription
+   * still running at the payment processor would go on charging the card with nobody able to stop it.
+   * When the processor does not confirm, the delete is refused and nothing has changed.
+   */
+  async endProcessorSubscription(teamId: string): Promise<void> {
+    const sub = await this.prisma.subscription.findUnique({
+      where: { teamId },
+      select: { stripeSubscriptionId: true },
+    });
+    if (!sub?.stripeSubscriptionId) return; // prepaid or Free: nothing renews without the row
+    try {
+      await this.stripe.endSubscriptionNow(sub.stripeSubscriptionId);
+    } catch (err: any) {
+      this.logger.error(`Subscription of team ${teamId} not ended, team delete refused: ${err?.message ?? err}`);
+      throw new ServiceUnavailableException(
+        'The subscription of this organization could not be cancelled right now, so the organization was not deleted. Try again in a few minutes.',
+      );
+    }
+    this.logger.log(`Subscription of team ${teamId} ended because the team is being deleted`);
   }
 
   /** Resume a subscription that was set to move to Free */

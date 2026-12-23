@@ -3048,6 +3048,9 @@ return 0
       );
     }
 
+    // The payment processor before the rows: they hold the only record of what to cancel.
+    await this.billing.endProcessorSubscription(teamId);
+
     await this.prisma.$transaction([
       this.prisma.user.updateMany({
         where: { activeTeamId: teamId },

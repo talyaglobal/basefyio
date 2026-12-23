@@ -3897,6 +3897,28 @@ export class ProjectsService implements OnApplicationBootstrap {
     return { message: 'Project deletion started', status: 'deleting' };
   }
 
+  /**
+   * Empties the trash of an organization that is being deleted, a few projects at a time. A project whose
+   * teardown fails keeps its row, and its name is returned so the caller keeps the organization too.
+   */
+  async purgeTrashOfTeam(teamId: string, userId: string): Promise<{ removed: number; failed: string[] }> {
+    const queue = await this.prisma.project.findMany({ where: { teamId, status: 'DELETED' } });
+    const total = queue.length;
+    const failed: string[] = [];
+    const worker = async () => {
+      for (let project = queue.shift(); project; project = queue.shift()) {
+        try {
+          await this.performPermanentTeardown(project, userId);
+        } catch (err: any) {
+          failed.push(project.name);
+          this.logger.error(`Teardown failed for "${project.name}" (${project.id}) with its team ${teamId}: ${err?.message ?? err}`);
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    return { removed: total - failed.length, failed };
+  }
+
   /** Heavy teardown for a permanently-deleted project: realm, database, row. */
   private async performPermanentTeardown(
     project: {

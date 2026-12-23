@@ -6,10 +6,9 @@ import { BillingModule } from '../billing/billing.module';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { RealtimeStreamService } from '../../common/realtime/realtime-stream.service';
 import { ObservabilityModule } from '../observability/observability.module';
-import { EdgeFunctionsModule } from '../edge-functions/edge-functions.module';
 
 @Module({
-  imports: [AuthModule, BillingModule, ObservabilityModule, EdgeFunctionsModule],
+  imports: [AuthModule, BillingModule, ObservabilityModule],
   controllers: [TeamsController],
   providers: [TeamsService, RealtimeEventsService, RealtimeStreamService],
   exports: [TeamsService],

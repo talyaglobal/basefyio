@@ -273,6 +273,18 @@ export class StripeService implements OnModuleInit {
     });
   }
 
+  /** Ends a subscription at once. One that is already over, or that this account does not know, counts as ended. */
+  async endSubscriptionNow(subscriptionId: string): Promise<void> {
+    this.assertEnabled();
+    try {
+      const current = await this.stripe.subscriptions.retrieve(subscriptionId);
+      if (current.status === 'canceled' || current.status === 'incomplete_expired') return;
+      await this.stripe.subscriptions.cancel(subscriptionId);
+    } catch (err) {
+      if ((err as { code?: string }).code !== 'resource_missing') throw err;
+    }
+  }
+
   async resumeSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
     this.assertEnabled();
     return this.stripe.subscriptions.update(subscriptionId, {
