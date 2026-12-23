@@ -182,7 +182,8 @@ describe('uploadResumable', () => {
 
     expect(error).toBeNull();
     expect(data?.sessionId).toBe('s1');
-    expect(calls.filter((c) => c.method === 'PATCH').at(-1)!.headers!['Upload-Offset']).toBe('8');
+    const patches = calls.filter((c) => c.method === 'PATCH').map((c) => c.headers!['Upload-Offset']);
+    expect(patches[patches.length - 1]).toBe('8');
   });
 
   it('stops when the session is gone while the connection comes back', async () => {

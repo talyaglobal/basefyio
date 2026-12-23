@@ -182,10 +182,9 @@ describe('a refresh that is still under way', () => {
     let settle!: { ok: (v: unknown) => void; fail: (e: unknown) => void };
     const waiting = new Promise((ok, fail) => { settle = { ok, fail }; });
     const { http } = fakeHttp({ '/rest/v1/auth/signin': TOKENS, '/rest/v1/auth/me': {}, '/rest/v1/auth/signout': {} });
-    const json = http.json.bind(http);
-    http.json = ((path: string, options?: never) =>
-      path === '/rest/v1/auth/refresh' ? waiting : json(path, options)) as typeof http.json;
-    const auth = new AuthClient(http, false);
+    const { json } = http as { json: (path: string, options?: unknown) => Promise<unknown> };
+    const held = { json: (path: string, options?: unknown) => (path === '/rest/v1/auth/refresh' ? waiting : json(path, options)) };
+    const auth = new AuthClient(held as never, false);
     await auth.signIn({ email: 'a@b.c', password: 'x' });
     return { auth, settle, pending: auth.refreshSession() };
   }
