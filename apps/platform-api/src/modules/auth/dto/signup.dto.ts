@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 
@@ -30,10 +31,12 @@ export class SignupDto {
   password!: string;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   firstName?: string;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   lastName?: string;
 
