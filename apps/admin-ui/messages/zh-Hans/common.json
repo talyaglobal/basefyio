@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "取消",
     "undo": "撤销"
+  },
+  "planLimit": {
+    "message": "已达到当前套餐的上限。",
+    "upgrade": "升级"
   }
 }

@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "Abbrechen",
     "undo": "Rückgängig"
+  },
+  "planLimit": {
+    "message": "Das Limit Ihres Tarifs ist erreicht.",
+    "upgrade": "Upgraden"
   }
 }

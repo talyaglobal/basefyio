@@ -426,15 +426,21 @@ async function refusedError(path: string, res: Response): Promise<Error & { code
   return err;
 }
 
+// This module has no translator: the root layout hands the two texts over (components/plan-limit-text.tsx).
+let planLimitText = { fallback: 'Your plan limit is reached.', upgrade: 'Upgrade' };
+export function setPlanLimitText(text: typeof planLimitText): void {
+  planLimitText = text;
+}
+
 /** Plan limit reached (HTTP 402): one toast with a way to the plans, whichever screen made the call. */
 function notifyPlanLimit(path: string, message: string): void {
   if (typeof window === 'undefined') return;
   // Billing calls answer 402 for a payment problem on a page that already shows it.
   if (path.startsWith('/billing')) return;
-  toast.error(message || 'Your plan limit is reached.', {
+  toast.error(message || planLimitText.fallback, {
     // The same message shows once, however many requests are refused at the same time.
     id: `plan-limit:${message}`,
-    action: { label: 'Upgrade', onClick: () => window.location.assign('/dashboard/billing#plans') },
+    action: { label: planLimitText.upgrade, onClick: () => window.location.assign('/dashboard/billing#plans') },
   });
 }
 

@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "Annuler",
     "undo": "Annuler"
+  },
+  "planLimit": {
+    "message": "Vous avez atteint la limite de votre offre.",
+    "upgrade": "Changer d’offre"
   }
 }

@@ -36,7 +36,6 @@
     "apps/admin-ui/components/launch-pricing-card.tsx": 21,
     "apps/admin-ui/components/management-doc-page.tsx": 4,
     "apps/admin-ui/components/quickbooks-tab.tsx": 78,
-    "apps/admin-ui/lib/api.ts": 2,
     "apps/admin-ui/lib/careers-utils.ts": 7,
     "apps/admin-ui/lib/decks/export/docx.ts": 5,
     "apps/admin-ui/lib/decks/export/pptx.ts": 2,

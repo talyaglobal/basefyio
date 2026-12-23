@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "Cancelar",
     "undo": "Desfazer"
+  },
+  "planLimit": {
+    "message": "Você atingiu o limite do seu plano.",
+    "upgrade": "Subir de plano"
   }
 }

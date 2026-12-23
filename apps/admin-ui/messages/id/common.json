@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "Batal",
     "undo": "Urungkan"
+  },
+  "planLimit": {
+    "message": "Batas paket Anda sudah tercapai.",
+    "upgrade": "Upgrade"
   }
 }

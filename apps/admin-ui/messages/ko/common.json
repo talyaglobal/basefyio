@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "취소",
     "undo": "실행 취소"
+  },
+  "planLimit": {
+    "message": "요금제 한도에 도달했습니다.",
+    "upgrade": "업그레이드"
   }
 }

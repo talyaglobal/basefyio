@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "İptal",
     "undo": "Geri al"
+  },
+  "planLimit": {
+    "message": "Planınızın sınırına ulaştınız.",
+    "upgrade": "Planı yükselt"
   }
 }

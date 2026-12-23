@@ -164,5 +164,9 @@
   "toast": {
     "cancel": "キャンセル",
     "undo": "元に戻す"
+  },
+  "planLimit": {
+    "message": "ご利用のプランの上限に達しました。",
+    "upgrade": "アップグレード"
   }
 }
