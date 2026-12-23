@@ -296,6 +296,7 @@ export class ProjectExportService {
       if (!secret) throw new BadRequestException('This backup is encrypted and cannot be decrypted right now. Please contact support.');
       const decrypt = createDecryptStream(secret);
       file.stream.on('error', (err) => decrypt.destroy(err));
+      decrypt.once('close', () => file.stream.destroy());
       stream = file.stream.pipe(decrypt);
       size = undefined; // the plaintext length is not known up front
     }
@@ -409,6 +410,7 @@ export class ProjectExportService {
       }
       const decrypt = createDecryptStream(key);
       stream.on('error', (err) => decrypt.destroy(err));
+      decrypt.once('close', () => stream.destroy());
       source = stream.pipe(decrypt);
     }
     const chunks: Buffer[] = [];

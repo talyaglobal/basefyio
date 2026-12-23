@@ -261,6 +261,7 @@ export class ImageTransformService {
     pipeline = pipeline.toFormat(format, { quality: opts.quality ?? 80 });
 
     source.on('error', (err: Error) => pipeline.destroy(err));
+    pipeline.once('close', () => source.destroy());
     return { stream: source.pipe(pipeline), contentType: this.contentTypeFor(format), format };
   }
 }

@@ -410,11 +410,11 @@ describe('StorageController — handler behaviour', () => {
 
   it('downloadObject falls back to a generic type and encodes a non-ASCII file name (RFC 5987)', async () => {
     const { storage, controller } = deps();
-    const stream = { pipe: jest.fn(), destroy: jest.fn() };
+    const stream = { pipe: jest.fn(), on: jest.fn(), destroy: jest.fn() };
     (storage as any).getObject = jest.fn().mockResolvedValue({ stream, stat: { size: 7, metaData: {} } });
     (storage as any).resolveBucket = jest.fn().mockResolvedValue({ minioBucket: 'bf-p-docs' });
     (storage as any).bucketIsPublic = jest.fn().mockResolvedValue(false);
-    const res: any = { set: jest.fn() };
+    const res: any = { set: jest.fn(), once: jest.fn() };
     await controller.downloadObject('p1', 'docs', 'reports/Ödeme raporu.pdf', serviceReq, undefined, res);
     const encoded = encodeURIComponent('Ödeme raporu.pdf');
     expect(res.set).toHaveBeenCalledWith({

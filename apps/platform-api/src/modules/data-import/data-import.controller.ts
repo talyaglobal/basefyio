@@ -24,6 +24,7 @@ import { DataImportService } from './data-import.service';
 import { StartImportDto } from './dto/start-import.dto';
 import { isImportEncoding, type ImportEncoding } from './lib/text-decoding';
 import { PlanGate } from '../../common/decorators/plan-gate.decorator';
+import { sendStream } from '../../common/utils/send-stream';
 
 /** 'auto' unless the caller named a supported character set. */
 function parseEncoding(raw: string | undefined): ImportEncoding | 'auto' {
@@ -247,6 +248,6 @@ export class DataImportController {
       'Content-Disposition',
       `attachment; filename="import-${jobId}-errors.csv"`,
     );
-    stream.pipe(res);
+    sendStream(res, stream);
   }
 }

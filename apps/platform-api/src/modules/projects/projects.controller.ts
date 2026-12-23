@@ -44,6 +44,7 @@ import { parseIntQuery } from '../../common/utils/query-int';
 import { ProjectActivityService } from './project-activity.service';
 import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
+import { sendStream } from '../../common/utils/send-stream';
 
 @Controller('projects')
 @UseGuards(JwtOrPlatformTokenGuard, ScopesGuard)
@@ -925,8 +926,7 @@ export class ProjectsController {
     if (file.stat?.size != null) {
       res.setHeader('Content-Length', String(file.stat.size));
     }
-    file.stream.on('error', () => res.destroy());
-    file.stream.pipe(res);
+    sendStream(res, file.stream);
   }
 
   @Scopes('backups:read')
@@ -952,8 +952,7 @@ export class ProjectsController {
     res.setHeader('Content-Type', 'application/zip');
     res.setHeader('Content-Disposition', `attachment; filename="${file.filename.replace(/"/g, '')}"`);
     if (file.size != null) res.setHeader('Content-Length', String(file.size));
-    file.stream.on('error', () => res.destroy());
-    file.stream.pipe(res);
+    sendStream(res, file.stream);
   }
 
   /** Delete a manual export from cloud backups (#34). Nightly backups follow retention. */
