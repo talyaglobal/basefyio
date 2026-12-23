@@ -39,6 +39,7 @@ import { ArchiveTooLargeError, NotAnArchiveError, extractArchive, packDump, save
 import { FILE_DETAILS, restoredFiles } from './backups/archive-storage';
 import { BackupDecryptError } from './backups/backup-crypto';
 import { authUserRestoreWarnings, restoreArchivedUsers } from './backups/restore-auth-users';
+import { AuthBanExpiryService } from './auth-ban-expiry.service';
 import { ProjectAuthUsersService } from './project-auth-users.service';
 import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
@@ -100,6 +101,7 @@ export class ProjectArchiveImportService {
     private readonly prisma?: PrismaService,
     @Optional() private readonly walLifecycle?: WalLifecycleService,
     @Optional() private readonly authUsers?: ProjectAuthUsersService,
+    @Optional() private readonly bans?: AuthBanExpiryService,
   ) {}
 
   async importArchive(
@@ -463,6 +465,11 @@ export class ProjectArchiveImportService {
 
     const result = await restoreArchivedUsers(users, {
       importUsers: (batch) => this.keycloak.importRealmUsers(realmName, batch),
+      banEndsAt: async (userId, at) => {
+        await this.bans
+          ?.schedule(realmName, userId, at)
+          .catch((err: any) => this.logger.warn(`End of the ban of ${userId} not recorded: ${err?.message ?? err}`));
+      },
     });
     warnings.push(...authUserRestoreWarnings(result));
     // The addresses go to the log, not into the answer.

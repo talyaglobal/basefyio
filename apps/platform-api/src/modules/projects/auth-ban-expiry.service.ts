@@ -2,18 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { RedisService } from '../redis/redis.service';
+import { banEnd } from './ban-end';
+
+export { banEnd };
 
 /** Bans with an end, scored by that time (ms). Members are `<realm>|<user id>`. */
 const KEY = 'bf:auth:ban-ends';
 const PER_RUN = 200;
-
-/** When a `banned_until` value ends: ms, Infinity for a ban without an end, null when it bans nobody now. */
-export function banEnd(value: string | null | undefined, now = Date.now()): number | null {
-  if (!value) return null;
-  if (value.trim().toLowerCase() === 'infinity') return Infinity;
-  const at = Date.parse(value);
-  return at > now ? at : null;
-}
 
 /**
  * Lifts a ban when its time is over. The realm only knows "enabled" and "disabled", so without this

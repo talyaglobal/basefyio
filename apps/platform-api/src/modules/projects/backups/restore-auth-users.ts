@@ -29,9 +29,16 @@ export interface AuthUsersRestoreResult {
 export interface AuthUsersRestoreDeps {
   importUsers: (users: ImportedRealmUser[]) => Promise<ImportedRealmUserResult[]>;
   wait?: (ms: number) => Promise<void>;
+  /** Called for every user restored with a ban that ends, so it is lifted then. */
+  banEndsAt?: (userId: string, at: number) => Promise<void>;
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+/** The end of a ban, over by now or not; null when the archive names none. */
+const banEndOf = (u: Record<string, unknown>): number | null => {
+  const at = u.enabled === false ? Date.parse(text(u.bannedUntil)) : NaN;
+  return Number.isFinite(at) ? at : null;
+};
 const document = (v: unknown): Record<string, unknown> | null =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 
@@ -45,6 +52,8 @@ export function archivedUser(entry: unknown): { user: ImportedRealmUser; keptId:
   const keptId = UUID_RE.test(id);
   const phone = text(u.phoneNumber);
   const created = Number(u.createdTimestamp);
+  const banEnds = banEndOf(u);
+  const banOver = banEnds !== null && banEnds <= Date.now();
   return {
     keptId,
     user: {
@@ -54,7 +63,8 @@ export function archivedUser(entry: unknown): { user: ImportedRealmUser; keptId:
       // The realm's user profile requires both names; an empty one makes the sign-in fail.
       firstName: text(u.firstName) || local,
       lastName: text(u.lastName) || local,
-      enabled: u.enabled !== false,
+      // A ban that ended while the backup lay there is over.
+      enabled: u.enabled !== false || banOver,
       // Read by policies as proof of the address, so only what the source had confirmed.
       emailVerified: u.emailVerified === true,
       ...(Number.isSafeInteger(created) && created > 0 ? { createdTimestamp: created } : {}),
@@ -63,6 +73,7 @@ export function archivedUser(entry: unknown): { user: ImportedRealmUser; keptId:
         user_metadata: [JSON.stringify(document(u.user_metadata) ?? {})],
         ...(phone ? { phoneNumber: [phone], phoneVerified: [String(u.phoneVerified === true)] } : {}),
         ...(u.isAnonymous === true ? { is_anonymous: ['true'] } : {}),
+        ...(banEnds !== null && !banOver ? { banned_until: [new Date(banEnds).toISOString()] } : {}),
       },
     },
   };
@@ -93,7 +104,7 @@ export async function restoreArchivedUsers(entries: unknown[], deps: AuthUsersRe
     else out.failed.push(text(document(entry)?.username) || '(no e-mail address)');
   }
 
-  const record = (batch: typeof list, results: ImportedRealmUserResult[]) => {
+  const record = async (batch: typeof list, results: ImportedRealmUserResult[]) => {
     const byName = new Map(results.map((r) => [r.username.toLowerCase(), r]));
     for (const { user, keptId } of batch) {
       const result = byName.get(user.username);
@@ -102,6 +113,8 @@ export async function restoreArchivedUsers(entries: unknown[], deps: AuthUsersRe
         out.restored++;
         if (!keptId) out.newIds++;
         if (!user.enabled) out.disabled++;
+        const until = user.attributes?.banned_until?.[0];
+        if (until) await deps.banEndsAt?.(result.id ?? user.id, Date.parse(until));
       } else {
         out.existing.push(user.email);
         if (!keptId || result.id !== user.id) out.otherIds++;
@@ -117,7 +130,7 @@ export async function restoreArchivedUsers(entries: unknown[], deps: AuthUsersRe
       continue;
     }
     try {
-      record(batch, await send(batch.map((b) => b.user)));
+      await record(batch, await send(batch.map((b) => b.user)));
       continue;
     } catch (err) {
       away = isKeycloakUnavailable(err);
@@ -129,7 +142,7 @@ export async function restoreArchivedUsers(entries: unknown[], deps: AuthUsersRe
         continue;
       }
       try {
-        record([item], await send([item.user]));
+        await record([item], await send([item.user]));
       } catch (err) {
         away = isKeycloakUnavailable(err);
         if (away || statusOf(err) !== 409) {
@@ -140,7 +153,7 @@ export async function restoreArchivedUsers(entries: unknown[], deps: AuthUsersRe
         // there, has this one. The account is worth having under a new id; the caller says so.
         const renamed = { user: { ...item.user, id: randomUUID() }, keptId: false };
         try {
-          record([renamed], await send([renamed.user]));
+          await record([renamed], await send([renamed.user]));
         } catch (again) {
           away = isKeycloakUnavailable(again);
           out.failed.push(item.user.email);
