@@ -236,7 +236,7 @@ export default async function PricingPage() {
               </div>
             </div>
           )}
-          <EducationLine className="text-balance text-center text-prose text-foreground lg:whitespace-nowrap" />
+          <EducationLine className="text-balance text-center text-prose text-foreground" />
           <PlanBasics />
         </Container>
       </Section>

@@ -31,7 +31,7 @@ export function PlanBasics() {
   );
 }
 
-/** The education discount as the billing code grants it (student.discount). One line from lg, wrapped below. */
+/** The education discount as the billing code grants it (student.discount). One line where it fits, wrapped where not. */
 export function EducationLine({ className }: { className?: string }) {
   const t = useTranslations("pricing.education");
   return (
