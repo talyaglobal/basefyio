@@ -62,7 +62,8 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
     api.customDomains
       .list(projectId)
       .then(setOverview)
-      .catch(() => setOverview(null));
+      // A failed refresh keeps the domains on screen; before the first answer there is nothing to show.
+      .catch(() => undefined);
   }, [projectId]);
 
   useLiveArea({ project: projectId }, ['custom-domains'], load);
@@ -77,7 +78,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
     setBusy('add');
     try {
       const d = await api.customDomains.add(projectId, hostname.trim());
-      setOverview((o) => (o ? { ...o, domains: [...o.domains, d] } : o));
+      setOverview((o) => (o ? { ...o, domains: [...o.domains.filter((x) => x.id !== d.id), d] } : o));
       setHostname('');
       toast.success(`${d.hostname} added. Set its DNS records next.`);
     } catch (err: any) {
