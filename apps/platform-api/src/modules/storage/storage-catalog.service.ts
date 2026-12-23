@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { ProjectRlsRunner } from '../project-db/project-rls-runner';
 import { emitStorageObjectEvent, storageEventsWanted } from '../../common/events/function-event-hooks';
+import { canonicalBucketName } from './bucket-names';
 import {
   CatalogBucketInput,
   CatalogBucketRow,
@@ -14,6 +15,7 @@ import {
   MOVE_OBJECT_SQL,
   SELECT_BUCKET_SQL,
   SELECT_BUCKETS_SQL,
+  SELECT_BUCKET_IDS_SQL,
   SELECT_OBJECT_NAMES_SQL,
   SELECT_OBJECT_SQL,
   UPDATE_BUCKET_SQL,
@@ -183,6 +185,22 @@ export class StorageCatalogService {
   }
 
   // ── Reads (owner role) ──────────────────────────────────
+
+  /**
+   * The id the project's own policies know this bucket by: the row it was created as, whichever spelling of its name
+   * the request used. Without it a request could be judged as one for a bucket of another name.
+   */
+  async bucketId(projectId: string, name: string): Promise<string> {
+    try {
+      const { rows } = await this.runner.runAsOwner(projectId, (c) =>
+        c.query<{ id: string }>(SELECT_BUCKET_IDS_SQL, [canonicalBucketName(name)]),
+      );
+      return rows[0]?.id ?? name;
+    } catch (err) {
+      if (isCatalogMissingError(err)) return name; // the query that follows says what is missing
+      throw err;
+    }
+  }
 
   async getBucket(projectId: string, name: string): Promise<CatalogBucketRow | null> {
     const { rows } = await this.runner.runAsOwner(projectId, (c) =>

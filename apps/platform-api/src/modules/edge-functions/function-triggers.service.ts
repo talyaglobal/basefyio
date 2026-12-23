@@ -1,3 +1,4 @@
+import { sameBucketName } from '../storage/bucket-names';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit, Optional, ServiceUnavailableException } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -416,7 +417,7 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
       const list = (await this.current()).storage.get(e.projectId) ?? [];
       let n = 0;
       for (const t of list) {
-        if (!t.events.includes(e.event) || (t.bucket && t.bucket !== e.bucket)) continue;
+        if (!t.events.includes(e.event) || (t.bucket && !sameBucketName(t.bucket, e.bucket))) continue;
         const data = { bucket: e.bucket, name: e.name, ...(e.size !== undefined ? { size: e.size } : {}), ...(e.contentType ? { contentType: e.contentType } : {}) };
         if (await this.events.enqueueTriggerEvent(t, eventTypeOf('storage', e.event), data)) n++;
       }

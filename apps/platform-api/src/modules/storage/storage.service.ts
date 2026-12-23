@@ -33,6 +33,7 @@ import {
   inOtherNamespace,
   isPlatformBucket,
   physicalBucketName as buildPhysicalName,
+  sameBucketName,
   physicalPrefix,
   platformPrefix,
 } from './bucket-names';
@@ -263,7 +264,7 @@ export class StorageService {
     for (const b of await this.ownedPhysicalBuckets(project)) {
       const stats = await this.bucketStats(b.physical);
       const isPublic = await this.isBucketPublic(b.physical);
-      const l = limits.get(b.name);
+      const l = limits.get(b.name) ?? [...limits].find(([name]) => sameBucketName(name, b.name))?.[1];
 
       results.push({
         id: b.physical,
@@ -290,7 +291,7 @@ export class StorageService {
     const results: PublicBucketSummary[] = [];
     for (const b of await this.ownedPhysicalBuckets(project)) {
       if (!(await this.isBucketPublic(b.physical))) continue;
-      const l = limits.get(b.name);
+      const l = limits.get(b.name) ?? [...limits].find(([name]) => sameBucketName(name, b.name))?.[1];
       results.push({
         id: b.physical,
         name: b.name,

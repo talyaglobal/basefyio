@@ -248,7 +248,7 @@ class FakeStore {
  * user owns what they upload and sees everything; the service role sees all.
  */
 function rlsRunnerStub(store: FakeStore) {
-  const calls: Array<{ role: string; sql: string; dryRun: boolean }> = [];
+  const calls: Array<{ role: string; sql: string; dryRun: boolean; values?: unknown[] }> = [];
   const client = (ctx: { role: string; jwtClaims?: Record<string, unknown> }) => ({
     query: async (text: string, values: unknown[] = []) => {
       const sql = text.replace(/\s+/g, ' ').trim();
@@ -331,7 +331,7 @@ function rlsRunnerStub(store: FakeStore) {
       const c = client(ctx);
       const wrapped = {
         query: async (text: string, values?: unknown[]) => {
-          calls.push({ role: ctx.role, sql: text.replace(/\s+/g, ' ').trim().slice(0, 40), dryRun: !!opts.dryRun });
+          calls.push({ role: ctx.role, sql: text.replace(/\s+/g, ' ').trim().slice(0, 40), dryRun: !!opts.dryRun, values });
           return c.query(text, values);
         },
       };
@@ -458,6 +458,8 @@ beforeAll(async () => {
     ),
     upsertBucket: jest.fn().mockResolvedValue(undefined),
     ensureBucket: jest.fn().mockResolvedValue(undefined),
+    // The catalog knows a bucket by the name it was created with.
+    bucketId: jest.fn(async (_p: string, name: string) => name.toLowerCase()),
     updateBucket: jest.fn().mockResolvedValue(undefined),
     emptyBucket: jest.fn().mockResolvedValue(undefined),
   };
@@ -1228,6 +1230,21 @@ describe('rls mode', () => {
     expect(catalogStub.ensureBucket).toHaveBeenCalledWith('p1', 'public-docs');
     // upsertBucket overwrites `public`; only bucket create / update paths may call it.
     expect(catalogStub.upsertBucket).not.toHaveBeenCalled();
+  });
+
+  it('the policies judge a bucket under its own name, however the request spells it', async () => {
+    await service().from('docs').upload('own/a.txt', 'x');
+    // As in the real store, both spellings lead to the same files.
+    store.buckets.set('DOCS', store.buckets.get('docs')!);
+    runner.calls.length = 0;
+    await user('alice').from('DOCS').upload('own/a.txt', 'y', { upsert: true });
+    await user('alice').from('DOCS').download('own/a.txt');
+    await user('alice').from('DOCS').list('own');
+    await user('alice').from('DOCS').remove(['own/a.txt']);
+    const named = runner.calls.flatMap((c) => c.values ?? []).filter((v) => typeof v === 'string' && /^docs$/i.test(v));
+    expect(named.length).toBeGreaterThanOrEqual(4);
+    expect(named.every((v) => v === 'docs')).toBe(true);
+    store.buckets.delete('DOCS');
   });
 
   it('download, info and signed URLs go through a SELECT the policies filter', async () => {

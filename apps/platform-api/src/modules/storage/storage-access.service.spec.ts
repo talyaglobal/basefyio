@@ -127,13 +127,35 @@ describe('StorageAccessService', () => {
         create: { projectId: 'p1', bucket: 'b', pathPrefix: '', mode: 'authenticated-read', createdBy: 'member-1' },
       }),
     );
+    prisma.storagePolicy.findMany.mockClear();
     await access.resolveMode('p1', 'b', 'k');
-    expect(prisma.storagePolicy.findMany).toHaveBeenCalledTimes(2);
+    expect(prisma.storagePolicy.findMany).toHaveBeenCalledTimes(1);
 
     await access.removePolicy('p1', 'b', '/private/');
     expect(prisma.storagePolicy.deleteMany).toHaveBeenCalledWith({
-      where: { projectId: 'p1', bucket: 'b', pathPrefix: 'private/' },
+      where: { projectId: 'p1', bucket: { in: ['b'] }, pathPrefix: 'private/' },
     });
+  });
+
+  it('a rule holds for its bucket however the request spells the name', async () => {
+    const { access } = build([{ bucket: 'my-files', pathPrefix: '', mode: 'owner-only' }]);
+    for (const name of ['my-files', 'My-Files', 'MY-FILES', 'my_files', 'my.files']) {
+      expect(await access.resolveMode('p1', name, 'a.txt')).toBe('owner-only');
+      await expect(
+        access.assertCanModifyAll({ kind: 'authenticated', sub: 'bob' }, 'p1', name, ['a.txt'], async () => ({ metaData: { owner: 'alice' } }), 'delete'),
+      ).rejects.toThrow(/Only the owner/);
+    }
+    expect(await access.resolveMode('p1', 'my-files2', 'a.txt')).toBeNull();
+  });
+
+  it('of two rules kept under two spellings the stricter counts, until one of them is set again', async () => {
+    const { access, prisma } = build([
+      { bucket: 'Docs', pathPrefix: '', mode: 'public-read' },
+      { bucket: 'docs', pathPrefix: '', mode: 'owner-only' },
+    ]);
+    expect(await access.resolveMode('p1', 'Docs', 'a.txt')).toBe('owner-only');
+    await access.setPolicy('p1', 'docs', { mode: 'public-read' });
+    expect(prisma.storagePolicy.deleteMany).toHaveBeenCalledWith({ where: { projectId: 'p1', bucket: { in: ['Docs'] }, pathPrefix: '' } });
   });
 
   it('rejects an unknown mode and a traversing prefix', async () => {
@@ -314,7 +336,7 @@ describe('initialBucketMode() (#320)', () => {
 
   it('applyInitialRule writes a whole-bucket rule only when there is one', async () => {
     const upsert = jest.fn().mockResolvedValue({});
-    const svc = new StorageAccessService({ storagePolicy: { upsert } } as any);
+    const svc = new StorageAccessService({ storagePolicy: { upsert, findMany: jest.fn().mockResolvedValue([]) } } as any);
     expect(await svc.applyInitialRule('p1', 'files', false, undefined, 'u1')).toBe('owner-only');
     expect(upsert).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -330,11 +352,15 @@ describe('initialBucketMode() (#320)', () => {
 
 describe('removeBucketPolicies (#578)', () => {
   it('deletes every rule of the bucket in the project and drops the cache', async () => {
-    const prisma = { storagePolicy: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) } };
+    const prisma = { storagePolicy: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 2 }),
+        findMany: jest.fn().mockResolvedValue([{ bucket: 'Docs' }, { bucket: 'other' }]),
+      },
+    };
     const svc = new StorageAccessService(prisma as any);
     const invalidate = jest.spyOn(svc, 'invalidate');
     await expect(svc.removeBucketPolicies('p1', 'docs')).resolves.toBe(2);
-    expect(prisma.storagePolicy.deleteMany).toHaveBeenCalledWith({ where: { projectId: 'p1', bucket: 'docs' } });
+    expect(prisma.storagePolicy.deleteMany).toHaveBeenCalledWith({ where: { projectId: 'p1', bucket: { in: ['docs', 'Docs'] } } });
     expect(invalidate).toHaveBeenCalledWith('p1');
   });
 });
