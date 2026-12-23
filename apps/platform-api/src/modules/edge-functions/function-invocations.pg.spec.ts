@@ -58,6 +58,12 @@ d('function_invocations / function_logs on Postgres', () => {
     const logs = await svc.logs('p1', 'hello', { since: new Date(now.getTime() - 60_000).toISOString() });
     expect(logs.items.map((l) => l.message)).toEqual(['hi']);
     expect((await svc.logs('p2', 'hello', {})).items).toEqual([]);
+
+    // One project's binary output does not cost another project the lines of the same batch.
+    const line = (project: string, message: string) => ({ type: 'log', project, slug: 'hello', ts: now.toISOString(), level: 'info', message });
+    expect(await svc.ingest({ events: [line('p3', 'a\u0000\ud83d'), line('p2', 'kept')] })).toMatchObject({ logs: 2 });
+    expect((await svc.logs('p2', 'hello', {})).items.map((l) => l.message)).toEqual(['kept']);
+    expect((await svc.logs('p3', 'hello', {})).items.map((l) => l.message)).toEqual(['a\ufffd\ufffd']);
   });
 
   it('drops partitions past retention and removes a project', async () => {
