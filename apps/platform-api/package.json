@@ -78,6 +78,7 @@
     "drizzle-orm": "^0.45.4",
     "googleapis": "^144.0.0",
     "helmet": "^7.0.0",
+    "intl-messageformat": "10.7.18",
     "ioredis": "^5.9.3",
     "jwks-rsa": "^3.0.0",
     "minio": "^8.0.6",
