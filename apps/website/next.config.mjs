@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const { version: RELEASE_VERSION } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 
@@ -26,6 +27,14 @@ const nextConfig = {
     '/api/docs-md/[slug]': ['./content/docs/**/*'],
     '/api/docs-search': ['./content/docs/**/*'],
     '/llms-full.txt': ['./content/docs/**/*'],
+  },
+  // A React hydration bug in the react-dom that Next.js 15.5 carries; the loader explains it and when to delete it.
+  webpack(config) {
+    config.module.rules.push({
+      test: /[\\/]next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.(production|development)\.js$/,
+      use: fileURLToPath(new URL('./scripts/react-hydration-replay.cjs', import.meta.url)),
+    });
+    return config;
   },
   // No page uses next/image, so the optimizer (/_next/image) stays off.
   images: { unoptimized: true },
