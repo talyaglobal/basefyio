@@ -92,6 +92,7 @@ import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefy
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { formatDateTime } from '@/lib/format';
 import { PageHeader } from '@/components/ui/page-header';
+import { readPreference, savePreference } from '@/lib/preferences';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 const STATUS_COLORS: Record<string, string> = {
@@ -210,7 +211,7 @@ export default function ProjectsPage() {
   const currentUserId = useMemo(() => parseJwt(getAccessToken() ?? '')?.sub ?? null, []);
   const [viewMode, setViewMode]             = useState<ProjectsViewMode>(() => {
     if (typeof window === 'undefined') return 'grid';
-    const stored = localStorage.getItem(PROJECTS_VIEW_MODE_KEY);
+    const stored = readPreference(PROJECTS_VIEW_MODE_KEY);
     return stored === 'list' ? 'list' : 'grid';
   });
 
@@ -419,7 +420,7 @@ export default function ProjectsPage() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(PROJECTS_VIEW_MODE_KEY, viewMode);
+    savePreference(PROJECTS_VIEW_MODE_KEY, viewMode);
   }, [viewMode]);
 
   // ── Sidebar counts follow the search and filters (not folder / tag selection) ──

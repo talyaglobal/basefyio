@@ -29,6 +29,7 @@ import { TourPrefsProvider } from '@/lib/tour-prefs';
 import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { followActiveTeam } from '@/lib/view-team';
+import { readPreference, savePreference } from '@/lib/preferences';
 
 interface DashboardContextValue {
   activeTeamId: string;
@@ -133,12 +134,12 @@ export default function DashboardLayout({
   const [user, setUser] = useState<UserInfo | null>(null);
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [viewTeamId, setViewTeamIdRaw] = useState<string>(() => {
-    if (typeof window !== 'undefined') return sessionStorage.getItem('basefyio_view_team') || 'all';
+    if (typeof window !== 'undefined') return readPreference('basefyio_view_team', 'session') || 'all';
     return 'all';
   });
   const setViewTeamId = useCallback((id: string) => {
     setViewTeamIdRaw(id);
-    sessionStorage.setItem('basefyio_view_team', id);
+    savePreference('basefyio_view_team', id, 'session');
   }, []);
   // Whatever moved the active team (opening a project, an organization page), a
   // single-team view follows, so the header and Overview name the same one (#375).

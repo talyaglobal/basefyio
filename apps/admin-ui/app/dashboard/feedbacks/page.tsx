@@ -40,6 +40,7 @@ import { MarkdownView } from '@/components/markdown-view';
 import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor, typeCountsNote } from '@/lib/feedback-format';
 import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
 import { FormSelect } from '@/components/ui/form-select';
+import { readPreference, savePreference } from '@/lib/preferences';
 
 type FeedbackItem = Awaited<ReturnType<typeof api.feedback.listPage>>['items'][number];
 type FeedbackCounts = Awaited<ReturnType<typeof api.feedback.listPage>>['counts'];
@@ -212,7 +213,7 @@ export default function FeedbacksPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const saved = window.localStorage.getItem(FEEDBACK_STATUS_FILTER_KEY);
+    const saved = readPreference(FEEDBACK_STATUS_FILTER_KEY);
     if (!saved || saved === 'ALL') {
       setFilterStatus('OPEN');
       return;
@@ -226,7 +227,7 @@ export default function FeedbacksPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem(
+    savePreference(
       FEEDBACK_STATUS_FILTER_KEY,
       filterStatus ?? 'ALL',
     );
@@ -234,7 +235,7 @@ export default function FeedbacksPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const saved = window.localStorage.getItem(FEEDBACK_TYPE_FILTER_KEY);
+    const saved = readPreference(FEEDBACK_TYPE_FILTER_KEY);
     if (saved === 'ISSUE' || saved === 'IDEA') {
       setFilterType(saved);
     }
@@ -242,7 +243,7 @@ export default function FeedbacksPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem(FEEDBACK_TYPE_FILTER_KEY, filterType ?? 'ALL');
+    savePreference(FEEDBACK_TYPE_FILTER_KEY, filterType ?? 'ALL');
   }, [filterType]);
 
   async function handleStatusChange(id: string, status: string) {
