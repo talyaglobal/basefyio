@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { LOG_LEVEL_CLASS, formatLogTime, logTimeZoneLabel, type FunctionLogLine } from '@/lib/functions';
 
@@ -18,13 +19,14 @@ export function LogLines({
   className?: string;
   innerRef?: React.Ref<HTMLDivElement>;
 }) {
+  const t = useTranslations('functions.logLines');
   // The zone is read after mount so the server render and the first client render match.
   const [zone, setZone] = useState<string | null>(null);
   useEffect(() => setZone(logTimeZoneLabel()), []);
   return (
     <>
     {lines.length > 0 && zone && (
-      <p className="text-xs text-muted-foreground">Times are in your local time zone ({zone}). Hover a time to see the full UTC timestamp.</p>
+      <p className="text-xs text-muted-foreground">{t('timeZone', { zone })}</p>
     )}
     <div
       ref={innerRef}

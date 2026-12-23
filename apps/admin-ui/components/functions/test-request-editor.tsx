@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Loader2, Plus, Send, X } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -23,6 +24,7 @@ import {
   type TestMethod,
   type TestOutcome,
 } from '@/lib/function-test';
+import { errorText } from '@/lib/i18n/error-text';
 
 type KeyChoice = 'anon' | 'service' | 'none';
 
@@ -39,6 +41,8 @@ interface TestResult {
 
 /** Calls the live gateway address of the function. The last request and answer live in state only. */
 export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction }) {
+  const t = useTranslations('functions.test');
+  const tErrors = useTranslations('errors');
   const [method, setMethod] = useState<TestMethod>('POST');
   const [subPath, setSubPath] = useState('');
   const [query, setQuery] = useState('');
@@ -48,7 +52,8 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
   const [serviceKey, setServiceKey] = useState('');
   const [sending, setSending] = useState(false);
   const [revealing, setRevealing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // What went wrong: one of this panel's own sentences, or the failed request itself.
+  const [error, setError] = useState<{ reason: 'enterServiceKey' | 'noAnswer' | 'notReached' } | { cause: unknown } | null>(null);
   const [result, setResult] = useState<TestResult | null>(null);
 
   const hasBody = method !== 'GET';
@@ -61,8 +66,8 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
     setRevealing(true);
     try {
       setServiceKey((await api.projects.revealServiceKey(projectId)).serviceKey);
-    } catch (e: any) {
-      toast.error(e?.message || 'The service key cannot be shown. Paste it instead.');
+    } catch (e) {
+      toast.error(errorText(e, tErrors, { fallback: t('revealFailed') }));
     } finally {
       setRevealing(false);
     }
@@ -76,7 +81,10 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
       const headers = headersFromRows(rows);
       if (keyChoice === 'anon') headers.apikey = (await api.projects.apiKeys(projectId)).anonKey;
       if (keyChoice === 'service') {
-        if (!serviceKey.trim()) throw new Error('Enter the service key, or choose another key.');
+        if (!serviceKey.trim()) {
+          setError({ reason: 'enterServiceKey' });
+          return;
+        }
         headers.apikey = serviceKey.trim();
       }
       if (hasBody && body.trim() && !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')) {
@@ -101,10 +109,10 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
     } catch (e: any) {
       setError(
         e?.name === 'TimeoutError'
-          ? 'No answer after 150 seconds.'
+          ? { reason: 'noAnswer' }
           : e?.message === 'Failed to fetch'
-            ? 'The request did not reach the gateway (network error, or the browser blocked it).'
-            : e?.message || 'The request failed.',
+            ? { reason: 'notReached' }
+            : { cause: e },
       );
     } finally {
       setSending(false);
@@ -114,12 +122,12 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-muted-foreground">
-        Sends a real request to the live address of this function (it counts as an invocation). Nothing you enter here is saved.
+        {t('intro')}
       </p>
 
       <div className="grid gap-3 sm:grid-cols-[8rem_1fr_1fr]">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="test-method">Method</Label>
+          <Label htmlFor="test-method">{t('method')}</Label>
           <Select value={method} onValueChange={(v) => setMethod(v as TestMethod)}>
             <SelectTrigger id="test-method"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -128,25 +136,25 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
           </Select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="test-path">Sub-path</Label>
+          <Label htmlFor="test-path">{t('subPath')}</Label>
           <Input id="test-path" value={subPath} onChange={(e) => setSubPath(e.target.value)} placeholder="items/42" autoComplete="off" spellCheck={false} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="test-query">Query string</Label>
+          <Label htmlFor="test-query">{t('queryString')}</Label>
           <Input id="test-query" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="limit=10&sort=desc" autoComplete="off" spellCheck={false} />
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="test-key">Key to send</Label>
+        <Label htmlFor="test-key">{t('keyToSend')}</Label>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-56">
             <Select value={keyChoice} onValueChange={(v) => setKeyChoice(v as KeyChoice)}>
               <SelectTrigger id="test-key"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="anon">Anon key</SelectItem>
-                <SelectItem value="service">Service key</SelectItem>
-                <SelectItem value="none">No key</SelectItem>
+                <SelectItem value="anon">{t('anonKey')}</SelectItem>
+                <SelectItem value="service">{t('serviceKey')}</SelectItem>
+                <SelectItem value="none">{t('noKey')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -156,61 +164,65 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
                 type="password"
                 value={serviceKey}
                 onChange={(e) => setServiceKey(e.target.value)}
-                placeholder="Service key"
-                aria-label="Service key"
+                placeholder={t('serviceKey')}
+                aria-label={t('serviceKey')}
                 autoComplete="off"
                 spellCheck={false}
                 className="w-72"
               />
               <Button type="button" variant="outline" size="sm" onClick={() => void revealService()} disabled={revealing}>
-                {revealing && <Loader2 className="animate-spin" aria-hidden />} Reveal
+                {revealing && <Loader2 className="animate-spin" aria-hidden />} {t('reveal')}
               </Button>
             </>
           )}
         </div>
         <p className="text-sm text-muted-foreground">
           {fn.authMode === 'user'
-            ? 'This function needs a signed-in user: also add a header Authorization with value "Bearer <user token>" below.'
+            ? t('keyHelp.user', { header: 'Authorization', value: 'Bearer <user token>' })
             : fn.authMode === 'public'
-              ? 'This function is public: no key is needed. Without a key the call goes to the project address, which names the project in the URL.'
-              : 'The key is sent in the apikey header.'}
+              ? t('keyHelp.public')
+              : t('keyHelp.key')}
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label>Request headers</Label>
+        <Label>{t('requestHeaders')}</Label>
         {rows.map((row, i) => (
           <div key={i} className="flex items-center gap-2">
-            <Input value={row.key} onChange={(e) => updateRow(i, { key: e.target.value })} placeholder="Header name" aria-label={`Header ${i + 1} name`} autoComplete="off" spellCheck={false} className="w-56" />
-            <Input value={row.value} onChange={(e) => updateRow(i, { value: e.target.value })} placeholder="Value" aria-label={`Header ${i + 1} value`} autoComplete="off" spellCheck={false} />
-            <Button type="button" variant="ghost" size="icon" aria-label={`Remove header ${i + 1}`} onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}>
+            <Input value={row.key} onChange={(e) => updateRow(i, { key: e.target.value })} placeholder={t('headerName')} aria-label={t('headerNameLabel', { number: i + 1 })} autoComplete="off" spellCheck={false} className="w-56" />
+            <Input value={row.value} onChange={(e) => updateRow(i, { value: e.target.value })} placeholder={t('value')} aria-label={t('headerValueLabel', { number: i + 1 })} autoComplete="off" spellCheck={false} />
+            <Button type="button" variant="ghost" size="icon" aria-label={t('removeHeader', { number: i + 1 })} onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}>
               <X aria-hidden />
             </Button>
           </div>
         ))}
         <div>
           <Button type="button" variant="outline" size="sm" onClick={() => setRows((prev) => [...prev, { key: '', value: '' }])}>
-            <Plus aria-hidden /> Add header
+            <Plus aria-hidden /> {t('addHeader')}
           </Button>
         </div>
       </div>
 
       {hasBody && (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="test-body">Body</Label>
+          <Label htmlFor="test-body">{t('body')}</Label>
           <Textarea id="test-body" value={body} onChange={(e) => setBody(e.target.value)} spellCheck={false} className="h-40 font-mono text-mono-sm" />
-          <p className="text-sm text-muted-foreground">JSON or plain text. Content-Type is set for you unless you add that header.</p>
+          <p className="text-sm text-muted-foreground">{t('bodyHelp')}</p>
         </div>
       )}
 
       <div>
         <Button onClick={() => void send()} disabled={sending}>
-          {sending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />} Send request
+          {sending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />} {t('send')}
         </Button>
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-3">
-        {error && <Alert variant="danger" title="Request failed.">{error}</Alert>}
+        {error && (
+          <Alert variant="danger" title={t('requestFailed')}>
+            {'reason' in error ? t(error.reason) : errorText(error.cause, tErrors, { fallback: t('failed') })}
+          </Alert>
+        )}
         {result && <ResultView result={result} />}
       </div>
     </div>
@@ -218,6 +230,7 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
 }
 
 function ResultView({ result }: { result: TestResult }) {
+  const t = useTranslations('functions.test');
   const relay = result.outcome === 'relay-error' ? relayErrorMessage(result.body) : null;
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-card p-4">
@@ -228,27 +241,27 @@ function ResultView({ result }: { result: TestResult }) {
         <span className="text-sm text-muted-foreground">{result.durationMs} ms</span>
         {result.invocationId && (
           <span className="text-sm text-muted-foreground">
-            Invocation <code className="font-mono text-mono-sm">{result.invocationId}</code>: find it in the Logs and Invocations tabs.
+            {t.rich('invocation', { code: (chunks) => <code className="font-mono text-mono-sm">{chunks}</code>, id: result.invocationId })}
           </span>
         )}
       </div>
       {relay && (
-        <Alert variant="warning" title="The platform stopped this call before or after your code.">
+        <Alert variant="warning" title={t('relayTitle')}>
           {relay.code ? <code className="font-mono text-mono-sm">{relay.code}</code> : null} {relay.message}
         </Alert>
       )}
       {result.outcome === 'function-error' && (
-        <Alert variant="danger" title="Your function answered with an error status.">
-          Check the Logs tab for what it printed.
+        <Alert variant="danger" title={t('functionErrorTitle')}>
+          {t('functionErrorDescription')}
         </Alert>
       )}
-      <h3 className="text-sm font-medium">Response body</h3>
-      <pre className="max-h-96 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-mono-sm whitespace-pre-wrap" tabIndex={0} aria-label="Response body">
-        {result.body === '' ? '(empty)' : formatBody(result.body, result.headers.find(([k]) => k === 'content-type')?.[1] ?? null)}
+      <h3 className="text-sm font-medium">{t('responseBody')}</h3>
+      <pre className="max-h-96 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-mono-sm whitespace-pre-wrap" tabIndex={0} aria-label={t('responseBody')}>
+        {result.body === '' ? t('empty') : formatBody(result.body, result.headers.find(([k]) => k === 'content-type')?.[1] ?? null)}
       </pre>
       <details>
-        <summary className="cursor-pointer text-sm font-medium">Response headers ({result.headers.length})</summary>
-        <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-mono-sm whitespace-pre-wrap" tabIndex={0} aria-label="Response headers">
+        <summary className="cursor-pointer text-sm font-medium">{t('responseHeaders', { count: result.headers.length })}</summary>
+        <pre className="mt-2 max-h-64 overflow-auto rounded-md bg-muted/40 p-3 font-mono text-mono-sm whitespace-pre-wrap" tabIndex={0} aria-label={t('responseHeadersLabel')}>
           {result.headers.map(([k, v]) => `${k}: ${v}`).join('\n')}
         </pre>
       </details>

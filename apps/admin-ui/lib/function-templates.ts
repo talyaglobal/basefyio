@@ -5,6 +5,7 @@
  */
 import { GENERATED_FUNCTION_TEMPLATES } from './function-templates.generated';
 import type { FunctionAuthMode } from './functions';
+import type { Translator } from './i18n/translator';
 
 export interface FunctionTemplateFile {
   path: string;
@@ -28,12 +29,11 @@ export function getTemplate(id: string): FunctionTemplate {
 }
 
 /** The secrets a template needs, as one line for the picker; null when it needs none. */
-export function templateSecretsHint(t: FunctionTemplate): string | null {
+export function templateSecretsHint(t: FunctionTemplate, text: Translator<'functions.templatePicker'>): string | null {
   const required = t.secrets.filter((s) => !s.optional).map((s) => s.name);
   const optional = t.secrets.filter((s) => s.optional).map((s) => s.name);
   if (!required.length && !optional.length) return null;
-  const parts = [];
-  if (required.length) parts.push(`Needs the secret${required.length === 1 ? '' : 's'} ${required.join(', ')}`);
-  if (optional.length) parts.push(`${required.length ? 'optional' : 'Optional secrets'}: ${optional.join(', ')}`);
-  return `${parts.join('; ')}. Add them in the Secrets tab.`;
+  const values = { count: required.length, names: required.join(', '), optional: optional.join(', ') };
+  if (!required.length) return text('optionalSecrets', values);
+  return text(optional.length ? 'needsAndOptionalSecrets' : 'needsSecrets', values);
 }

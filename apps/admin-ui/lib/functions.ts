@@ -1,19 +1,13 @@
 /** Types and pure helpers of the Functions dashboard (control-plane shapes: edge-functions plan, R12). */
 
+import { uiLocale } from '@/lib/format';
+import type { Translator } from '@/lib/i18n/translator';
+
+/** The `t` the validation helpers write their sentence with. */
+export type ProblemText = Translator<'functions.problems'>;
+
 export type FunctionAuthMode = 'key' | 'user' | 'public';
 export const AUTH_MODES: FunctionAuthMode[] = ['key', 'user', 'public'];
-
-export const AUTH_MODE_LABEL: Record<FunctionAuthMode, string> = {
-  key: 'Project key',
-  user: 'Signed-in user',
-  public: 'Public',
-};
-
-export const AUTH_MODE_HELP: Record<FunctionAuthMode, string> = {
-  key: 'Callers send the project key (apikey header).',
-  user: 'Callers send the project key and a signed-in user token.',
-  public: 'Anyone can call it without a key, at the project address (/api/p/<project id>/functions/v1/<name>) or on a custom domain. A call to the shared address /functions/v1/<name> still needs the project key to name the project. Use for webhooks from other services and check the signature in your code.',
-};
 
 export interface FunctionsCapability {
   available: boolean;
@@ -206,12 +200,10 @@ export const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,62}$/;
 const RESERVED_SLUGS = new Set(['capability', 'secrets', 'versions', 'v1', 'usage', 'function-secrets']);
 
 /** A message when the slug cannot be used, else null. */
-export function slugProblem(slug: string): string | null {
-  if (!slug) return 'Enter a name for the function.';
-  if (!SLUG_RE.test(slug)) {
-    return 'Use 1 to 63 characters: lower-case letters, digits, "-" and "_", starting with a letter or digit.';
-  }
-  if (RESERVED_SLUGS.has(slug)) return `"${slug}" is reserved. Pick another name.`;
+export function slugProblem(slug: string, t: ProblemText): string | null {
+  if (!slug) return t('slugEmpty');
+  if (!SLUG_RE.test(slug)) return t('slugFormat');
+  if (RESERVED_SLUGS.has(slug)) return t('slugReserved', { slug });
   return null;
 }
 
@@ -220,15 +212,13 @@ export const MAX_SECRET_VALUE_BYTES = 32 * 1024;
 export const RESERVED_SECRET_PREFIXES = ['BASEFYIO_', 'BF_', 'SUPABASE_', 'DENO_'];
 
 /** A message when the secret name or value cannot be saved, else null. */
-export function secretProblem(name: string, value: string): string | null {
-  if (!SECRET_NAME_RE.test(name)) {
-    return 'A name has 1 to 64 characters: upper-case letters, digits and "_", not starting with a digit.';
-  }
+export function secretProblem(name: string, value: string, t: ProblemText): string | null {
+  if (!SECRET_NAME_RE.test(name)) return t('secretName');
   const reserved = RESERVED_SECRET_PREFIXES.find((p) => name.startsWith(p));
-  if (reserved) return `Names starting with ${reserved} are reserved for the platform.`;
-  if (!value) return 'Enter a value.';
+  if (reserved) return t('secretReserved', { prefix: reserved });
+  if (!value) return t('secretEmpty');
   if (new TextEncoder().encode(value).length > MAX_SECRET_VALUE_BYTES) {
-    return `The value is larger than ${MAX_SECRET_VALUE_BYTES / 1024} KB.`;
+    return t('secretTooLarge', { kilobytes: MAX_SECRET_VALUE_BYTES / 1024 });
   }
   return null;
 }
@@ -322,9 +312,8 @@ export function formatBytes(n: number | null | undefined): string {
 }
 
 /** "12 of 1,000,000" for a limit, "12" when the limit is open. */
-export function usageOf(used: number, limit: number | null | undefined): string {
-  const n = (v: number) => v.toLocaleString('en-US');
-  return limit == null ? n(used) : `${n(used)} of ${n(limit)}`;
+export function usageOf(used: number, limit: number | null | undefined, t: Translator<'functions.overview'>): string {
+  return limit == null ? used.toLocaleString(uiLocale()) : t('usageOf', { used, limit });
 }
 
 /** Query string for the invocations list. */
@@ -355,33 +344,33 @@ export function isHostPortEntry(entry: string): boolean {
 }
 
 /** A message when the egress pattern cannot be saved, else null. The server checks the same, and addresses too. */
-export function egressPatternProblem(pattern: string, tcp?: EgressTcp | null): string | null {
-  if (!pattern) return 'Enter a host.';
-  if (pattern !== pattern.toLowerCase()) return 'Use lower-case letters.';
+export function egressPatternProblem(pattern: string, t: ProblemText, tcp?: EgressTcp | null): string | null {
+  if (!pattern) return t('hostEmpty');
+  if (pattern !== pattern.toLowerCase()) return t('hostCase');
   if (isHostPortEntry(pattern)) {
     const m = HOST_PORT_RE.exec(pattern);
-    if (!m || pattern.includes('*')) return 'Use an exact host and port such as db.example.com:5432 (no wildcard).';
+    if (!m || pattern.includes('*')) return t('hostPortFormat');
     const port = Number(m.groups?.port);
-    if (MAIL_PORTS.includes(port)) return `Port ${port} is a mail port and is never reachable; send mail through an HTTPS mail API.`;
-    if (port === 80 || port === 443) return 'Ports 80 and 443 need no port: enter the host alone.';
-    if (!tcp?.available) return 'Ports other than 80 and 443 are not available on this server.';
-    if (!tcp.ports.includes(port)) return `Port ${port} is not allowed. Allowed ports: ${tcp.ports.join(', ')}.`;
+    if (MAIL_PORTS.includes(port)) return t('mailPort', { port: String(port) });
+    if (port === 80 || port === 443) return t('webPort');
+    if (!tcp?.available) return t('tcpUnavailable');
+    if (!tcp.ports.includes(port)) return t('portNotAllowed', { port: String(port), ports: tcp.ports.join(', ') });
     return null;
   }
   if (pattern.length > 253 || !EGRESS_PATTERN_RE.test(pattern)) {
-    return 'Use a host such as api.example.com, a wildcard such as *.example.com, or * for any public host.';
+    return t('hostFormat');
   }
   return null;
 }
 
 /** Problems for a whole list (count, each entry, duplicates), else null. */
-export function egressListProblem(hosts: string[], tcp?: EgressTcp | null): string | null {
-  if (hosts.length > MAX_EGRESS_HOSTS) return `At most ${MAX_EGRESS_HOSTS} entries are allowed.`;
+export function egressListProblem(hosts: string[], t: ProblemText, tcp?: EgressTcp | null): string | null {
+  if (hosts.length > MAX_EGRESS_HOSTS) return t('tooManyHosts', { max: MAX_EGRESS_HOSTS });
   for (const h of hosts) {
-    const p = egressPatternProblem(h, tcp);
-    if (p) return `"${h}": ${p}`;
+    const p = egressPatternProblem(h, t, tcp);
+    if (p) return t('hostEntry', { host: h, problem: p });
   }
-  if (new Set(hosts).size !== hosts.length) return 'The list has duplicate entries.';
+  if (new Set(hosts).size !== hosts.length) return t('duplicateHosts');
   return null;
 }
 
@@ -469,12 +458,7 @@ export function cronHint(cron: string, timezone = 'UTC'): string | null {
 
 export type MetricsRange = '1h' | '24h' | '7d' | '14d';
 
-export const METRICS_RANGES: Array<{ value: MetricsRange; label: string }> = [
-  { value: '1h', label: 'Last hour' },
-  { value: '24h', label: '24 hours' },
-  { value: '7d', label: '7 days' },
-  { value: '14d', label: '14 days' },
-];
+export const METRICS_RANGES: MetricsRange[] = ['1h', '24h', '7d', '14d'];
 
 export interface MetricsPoint {
   t: string;
@@ -555,20 +539,19 @@ export function bucketLabel(iso: string, range: MetricsRange): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   if (range === '1h' || range === '24h') {
-    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return d.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit', hour12: false });
   }
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return d.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
 }
 
 /** One plain sentence per chart for screen readers. */
-export function metricsSummaryText(m: FunctionMetrics): { calls: string; duration: string; cpu: string } {
-  const t = m.totals;
-  const n = (v: number) => v.toLocaleString('en-US');
-  const rate = formatPct(ratePct(t.errors, t.calls));
+export function metricsSummaryText(m: FunctionMetrics, t: Translator<'functions.metrics.summary'>): { calls: string; duration: string; cpu: string } {
+  const { totals } = m;
+  const rate = formatPct(ratePct(totals.errors, totals.calls));
   return {
-    calls: `${n(t.calls)} calls in this period, ${n(t.errors)} failed (${rate}), ${n(t.rejected)} rejected before the code ran.`,
-    duration: `Median duration ${formatDuration(t.p50Ms)}, 95th percentile ${formatDuration(t.p95Ms)}.`,
-    cpu: `${n(t.coldStarts)} cold starts, average CPU time ${formatDuration(t.avgCpuMs)}.`,
+    calls: t('calls', { calls: totals.calls, failed: totals.errors, rate, rejected: totals.rejected }),
+    duration: t('duration', { median: formatDuration(totals.p50Ms), p95: formatDuration(totals.p95Ms) }),
+    cpu: t('cpu', { coldStarts: totals.coldStarts, average: formatDuration(totals.avgCpuMs) }),
   };
 }
 
@@ -717,7 +700,7 @@ export interface ScheduleInput {
 const EMAIL_RE = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 
 /** Split pasted text on commas, semicolons, spaces and new lines; lower-case and drop duplicates. */
-export function parseEmailList(text: string): { emails: string[]; problem: string | null } {
+export function parseEmailList(text: string, t: ProblemText): { emails: string[]; problem: string | null } {
   const seen = new Set<string>();
   const emails: string[] = [];
   for (const part of text.split(/[\s,;]+/)) {
@@ -727,47 +710,47 @@ export function parseEmailList(text: string): { emails: string[]; problem: strin
     emails.push(e);
   }
   const bad = emails.find((e) => !EMAIL_RE.test(e) || e.length > 254);
-  if (bad) return { emails, problem: `"${bad}" is not a valid email address.` };
-  if (emails.length > ALERT_MAX_EMAILS) return { emails, problem: `Add at most ${ALERT_MAX_EMAILS} extra addresses.` };
+  if (bad) return { emails, problem: t('email', { email: bad }) };
+  if (emails.length > ALERT_MAX_EMAILS) return { emails, problem: t('tooManyEmails', { max: ALERT_MAX_EMAILS }) };
   return { emails, problem: null };
 }
 
 /** Empty is fine (no webhook). Otherwise an https URL with a host and no credentials. */
-export function webhookUrlProblem(url: string): string | null {
+export function webhookUrlProblem(url: string, t: ProblemText): string | null {
   const v = url.trim();
   if (!v) return null;
   let u: URL;
   try {
     u = new URL(v);
   } catch {
-    return 'Enter a full URL such as https://example.com/hook.';
+    return t('webhookUrl');
   }
-  if (u.protocol !== 'https:') return 'The webhook URL must start with https://.';
-  if (u.username || u.password) return 'Leave the user name and password out of the URL.';
-  if (v.length > 2000) return 'The URL is too long.';
+  if (u.protocol !== 'https:') return t('webhookHttps');
+  if (u.username || u.password) return t('webhookCredentials');
+  if (v.length > 2000) return t('webhookLength');
   return null;
 }
 
-export function thresholdProblem(value: number): string | null {
-  if (!Number.isInteger(value) || value < 1 || value > 100) return 'The threshold is a whole number from 1 to 100.';
+export function thresholdProblem(value: number, t: ProblemText): string | null {
+  if (!Number.isInteger(value) || value < 1 || value > 100) return t('threshold');
   return null;
 }
 
-export function minCallsProblem(value: number): string | null {
-  if (!Number.isInteger(value) || value < 1 || value > 10_000) return 'The minimum number of calls is a whole number from 1 to 10,000.';
+export function minCallsProblem(value: number, t: ProblemText): string | null {
+  if (!Number.isInteger(value) || value < 1 || value > 10_000) return t('minCalls');
   return null;
 }
 
-/** Message for the error codes the alert routes return, falling back to the server text. */
-export function alertErrorMessage(e: { code?: string; message?: string } | null | undefined, fallback: string): string {
-  switch (e?.code) {
+/** The message of the alerts catalog for the error codes the alert routes return; null shows the server's text. */
+export function alertErrorKey(code: string | undefined): 'invalidEmail' | 'invalidWebhookUrl' | 'invalidThreshold' | null {
+  switch (code) {
     case 'INVALID_EMAIL':
-      return 'One of the email addresses is not valid.';
+      return 'invalidEmail';
     case 'INVALID_WEBHOOK_URL':
-      return 'The webhook URL is not valid. It must be a public https address.';
+      return 'invalidWebhookUrl';
     case 'INVALID_THRESHOLD':
-      return 'The threshold or the minimum number of calls is out of range.';
+      return 'invalidThreshold';
     default:
-      return e?.message || fallback;
+      return null;
   }
 }
