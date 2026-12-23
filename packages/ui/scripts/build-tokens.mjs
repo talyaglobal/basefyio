@@ -2,15 +2,17 @@
 // Generates the token files of @basefyio/ui from tokens.json (no dependencies).
 //
 //   node scripts/build-tokens.mjs           write tokens.css, tokens-scoped.css, tokens.cjs, tokens.d.ts
+//                                           and the token files of the mobile apps (native-tokens.mjs)
 //   node scripts/build-tokens.mjs --check   exit 1 when a committed file differs from what would be written
 //
 // Every colour variable holds an "H S% L%" triple (both apps wrap it as hsl(var(--x))).
 // Each triple uses the fewest decimals that convert back to exactly the source hex in
 // 8-bit sRGB; the script fails if no precision up to 6 decimals does.
 
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { nativeOutputs } from './native-tokens.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const THEMES = ['light', 'dark'];
@@ -242,6 +244,9 @@ const outputs = {
   'tokens.cjs': tokensCjs,
   'tokens.d.ts': tokensDts,
 };
+for (const [file, content] of Object.entries(nativeOutputs({ resolved, radius: tokens.radius, fail }))) {
+  outputs[`../../${file}`] = content;
+}
 
 const check = process.argv.includes('--check');
 const stale = [];
@@ -250,14 +255,15 @@ for (const [file, content] of Object.entries(outputs)) {
   if (check) {
     if (!existsSync(path) || readFileSync(path, 'utf8') !== content) stale.push(file);
   } else {
+    mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
   }
 }
 
 const count = Object.keys(tokens.variables).length;
 if (check) {
-  if (stale.length) fail(`stale generated files: ${stale.join(', ')}. Run: node packages/ui/scripts/build-tokens.mjs`);
+  if (stale.length) fail(`stale generated files: ${stale.map((f) => f.replace('../../', '')).join(', ')}. Run: node packages/ui/scripts/build-tokens.mjs`);
   console.log(`build-tokens: up to date (${count} colour variables x 2 themes, every triple round-trips to its hex)`);
 } else {
-  console.log(`build-tokens: wrote ${Object.keys(outputs).join(', ')} (${count} colour variables x 2 themes, every triple round-trips to its hex)`);
+  console.log(`build-tokens: wrote ${Object.keys(outputs).map((f) => f.replace('../../', '')).join(', ')} (${count} colour variables x 2 themes, every triple round-trips to its hex)`);
 }

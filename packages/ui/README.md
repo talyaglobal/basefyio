@@ -10,6 +10,7 @@ font families. No React and no build step; apps consume it as source through
 | `tokens.css` | Generated. Variables on `:root` (light) and `.dark` (dark), for the day an app switches over. Not imported yet |
 | `tokens-scoped.css` | Generated. The same variables under `.bf-scope` (see below), so new work lives beside the old look |
 | `tokens.cjs`, `tokens.d.ts` | Generated. Hex constants for JavaScript (OG images, emails): `require('@basefyio/ui/tokens').colors.light.link` |
+| `apps/mobile/**` | Generated. Swift and Kotlin constants and the launch colours of the mobile apps; the list of colours they get is in `scripts/native-tokens.mjs` |
 | `base.css` | Base styles for new work, all under `.bf-scope`: fonts, mono rules, selection, focus ring, reduced motion |
 | `fonts.css`, `fonts/` | Inter, Manrope and Source Code Pro (variable woff2, OFL 1.1); see `fonts/README.md` |
 | `fonts-i18n.css` | Latin Extended, Cyrillic, Devanagari and Arabic faces, fetched only when needed, and the font stacks per language |

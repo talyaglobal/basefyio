@@ -14,6 +14,6 @@ public struct Card<Content: View>: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.surface, in: shape)
-            .overlay { shape.strokeBorder(Theme.hairline, lineWidth: 1) }
+            .overlay { shape.strokeBorder(Theme.border, lineWidth: 1) }
     }
 }

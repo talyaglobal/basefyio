@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.basefyio.app.core.design.LocalStatusColors
+import com.basefyio.app.core.design.LocalColorTokens
 import com.basefyio.app.core.network.PlatformStatus
 import com.basefyio.app.core.network.ServiceState
 import com.basefyio.app.core.network.StatusComponent
@@ -168,7 +168,7 @@ private data class StatePresentation(@StringRes val label: Int, @DrawableRes val
 
 @Composable
 private fun presentation(state: ServiceState): StatePresentation {
-    val colors = LocalStatusColors.current
+    val colors = LocalColorTokens.current
     return when (state) {
         ServiceState.OPERATIONAL ->
             StatePresentation(R.string.state_operational, DesignR.drawable.ic_check_circle, colors.success)
@@ -177,7 +177,7 @@ private fun presentation(state: ServiceState): StatePresentation {
         ServiceState.DOWN ->
             StatePresentation(R.string.state_down, DesignR.drawable.ic_error, colors.danger)
         ServiceState.UNKNOWN ->
-            StatePresentation(R.string.state_unknown, DesignR.drawable.ic_help, colors.unknown)
+            StatePresentation(R.string.state_unknown, DesignR.drawable.ic_help, colors.textSecondary)
     }
 }
 

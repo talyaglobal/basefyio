@@ -59,7 +59,7 @@ private struct LoadedStatus: View {
                     .padding(.bottom, 4)
                     .accessibilityHidden(true)
                 ForEach(status.components) { component in
-                    Divider().overlay(Theme.hairline)
+                    Divider().overlay(Theme.border)
                     ComponentRow(component: component)
                 }
             }
