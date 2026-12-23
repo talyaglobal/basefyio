@@ -56,7 +56,7 @@ A language is switched on for a surface only when its buckets are at zero.
 | armed | the run fails | the run fails, so the baseline follows every drop |
 | not armed | warning | warning |
 
-`ARMED` starts empty: until there is a translation mechanism, new interface text on other branches must not fail CI. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
+`site` is armed: all of its text is in the catalogs, so hardcoded text in a website page or component fails CI. `site-content` and `site-legal` only report, as their English source stays in the code, and so do the dashboard's buckets until their text is extracted. **Arm a bucket in the same change that starts extracting it**, with its baseline regenerated in that change. `--strict` treats every bucket as armed, for local use. An unknown name in `ARMED` fails the run. A missing baseline and `STRICT_PATHS` fail whatever is armed.
 
 Text may move between files of one bucket. After moving text into a catalog:
 

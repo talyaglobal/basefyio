@@ -87,7 +87,7 @@ export const BUCKETS = {
  * a stale baseline only warns. Arm a bucket in the same change that starts extracting its text.
  * `--strict` arms every bucket for one run.
  */
-export const ARMED = [];
+export const ARMED = ['site'];
 
 /** Zero tolerance, no baseline. Add a glob here once its text has moved into the catalogs. */
 export const STRICT_PATHS = [
