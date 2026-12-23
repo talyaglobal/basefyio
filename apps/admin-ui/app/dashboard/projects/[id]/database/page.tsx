@@ -8,7 +8,7 @@
 
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
@@ -24,6 +24,7 @@ import { RlsPolicyEditor } from '@/components/rls-policy-editor';
 import { DatabaseRolesPanel } from '@/components/database-roles-panel';
 import { ReadOnlyListing } from '@/components/database-read-only-listing';
 import { filterDbRows } from '@/lib/db-listing';
+import { latestRequest } from '@/lib/latest-request';
 import { friendlyError } from '@/lib/network-error';
 import { FormSelect } from '@/components/ui/form-select';
 
@@ -87,20 +88,36 @@ function DatabasePageInner() {
   const [columnsPartial, setColumnsPartial] = useState(false);
   const [filter, setFilter] = useState('');
 
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const requests = useRef(latestRequest()).current;
+  const loadingRef = useRef(loading);
+  loadingRef.current = loading;
+
   const load = useCallback(async (t: Tab, silent = false) => {
+    // Another tab was opened while an action of this one was running: its list is loaded already.
+    if (t !== tabRef.current) return;
+    // An answer that arrives after the next tab was opened must not fill that tab with these rows.
+    const newest = requests.next();
+    // A background refresh keeps what is on screen; while the first load still runs there is nothing to keep.
+    const quiet = silent && !loadingRef.current;
     if (t === 'policies' || t === 'roles') {
       // The policy editor and the roles panel load their own data.
       setRows([]);
       setLoading(false);
       return;
     }
-    if (!silent) setLoading(true);
-    setLoadError(null);
+    if (!quiet) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
       if (t === 'columns') {
         const r = await api.projects.dbColumns(id);
+        if (!newest()) return;
         setRows(r.columns);
         setColumnsPartial(r.partial);
+        setLoadError(null);
         return;
       }
       const data =
@@ -110,15 +127,19 @@ function DatabasePageInner() {
         : t === 'triggers' ? await api.projects.dbTriggers(id)
         : t === 'functions' ? await api.projects.dbFunctions(id)
         : await api.projects.dbExtensions(id);
+      if (!newest()) return;
       setRows(data as any[]);
+      setLoadError(null);
     } catch (err: any) {
+      // A failed background refresh keeps the rows that are on screen.
+      if (!newest() || quiet) return;
       // A failed load is not an empty list: say so, and offer a retry instead of "No extensions yet".
       setLoadError(friendlyError(err, 'Could not load this list'));
       setRows([]);
     } finally {
-      setLoading(false);
+      if (newest()) setLoading(false);
     }
-  }, [id]);
+  }, [id, requests]);
 
   // Re-read the table list whenever a create dialog opens, so a table made since the page loaded is offered (#591).
   const loadTables = useCallback(() => {
@@ -312,9 +333,9 @@ function DatabasePageInner() {
                       <td className="px-3 py-2 font-mono text-xs">{r.name}</td>
                       <td className="px-3 py-2 font-mono text-xs">{r.table}</td>
                       <td className="px-3 py-2">
-                        <button aria-label={`Trigger ${r.name} enabled`} type="button" role="switch" aria-checked={r.enabled}
+                        <button aria-label={`Trigger ${r.name} enabled`} type="button" role="switch" aria-checked={r.enabled} disabled={busy}
                           onClick={() => void run(() => api.projects.dbToggleTrigger(id, { name: r.name, table: r.table, enabled: !r.enabled }), `Trigger ${r.enabled ? 'disabled' : 'enabled'}`)}
-                          className={`relative h-5 w-9 rounded-full transition-colors ${r.enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
+                          className={`relative h-5 w-9 rounded-full transition-colors disabled:opacity-50 ${r.enabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
                           <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-background transition-transform ${r.enabled ? 'translate-x-4' : 'translate-x-0'}`} />
                         </button>
                       </td>
