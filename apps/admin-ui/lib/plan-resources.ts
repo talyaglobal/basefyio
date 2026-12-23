@@ -13,40 +13,14 @@ export const ENTERPRISE_CONTACT_HREF = `${(process.env.NEXT_PUBLIC_SITE_URL || '
 export type EnforcedMetric = 'api_requests' | 'egress' | 'mau' | 'db_size';
 export type EnforcementMode = 'off' | 'warn' | 'enforce';
 
-/** What is refused once a metric is past its limit plus the 10% grace, in enforce mode. */
-export function blockedSentence(metric: EnforcedMetric): string {
-  switch (metric) {
-    case 'api_requests':
-      return 'API requests are refused (HTTP 429) until the counter resets on the 1st (UTC).';
-    case 'egress':
-      return 'Requests are refused (HTTP 429) until the counter resets on the 1st (UTC).';
-    case 'mau':
-      return 'New sign-ups to your projects are refused (HTTP 402); existing users keep signing in.';
-    case 'db_size':
-      return 'Writes that add data are refused (HTTP 402); reading and deleting still work.';
-  }
-}
-
-const METRIC_NAME: Record<EnforcedMetric, string> = {
-  api_requests: 'API requests',
-  egress: 'Egress',
-  mau: 'Monthly active users',
-  db_size: 'Database size',
-};
-
 /**
- * Exactly what a limit does today, by its rollout mode (verified against
- * plan-enforcement.rules.ts in platform-api): `warn` and `off` never refuse
- * anything; `enforce` refuses past the limit plus a 10% grace and mails the
- * owners at 80% and 100%. Legacy plans and limits left empty are never enforced.
+ * The message of the `usage` catalog that says exactly what a limit does today, by its rollout mode
+ * (verified against plan-enforcement.rules.ts in platform-api): `warn` and `off` never refuse
+ * anything; `enforce` refuses past the limit plus a 10% grace and mails the owners at 80% and 100%.
+ * Legacy plans and limits left empty are never enforced.
  */
-export function enforcementSentence(metric: EnforcedMetric, mode: EnforcementMode): string {
-  const name = METRIC_NAME[metric];
-  if (mode === 'enforce') {
-    const what = blockedSentence(metric);
-    return `${name}: enforced. Owners are mailed at 80% and 100%; past the limit plus a 10% grace, ${what.charAt(0).toLowerCase()}${what.slice(1)}`;
-  }
-  return `${name}: counted and shown against the limit; not refused at present.`;
+export function enforcementKey(metric: EnforcedMetric, mode: EnforcementMode) {
+  return mode === 'enforce' ? (`enforced.${metric}` as const) : (`counted.${metric}` as const);
 }
 
 export interface PlanLimits {

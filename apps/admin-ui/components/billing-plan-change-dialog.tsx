@@ -1,10 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { formatPlanPrice } from '@/lib/billing-format';
 import { formatDate } from '@/lib/format';
+import { errorText } from '@/lib/i18n/error-text';
+import { PLAN_NAME } from '@/lib/plan-display';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -20,8 +24,6 @@ type Scheduled = {
   effectiveAt: string;
   nextCharge: number;
 };
-
-const money = (cents: number) => `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 
 /**
  * "Cancel" on the current plan card: choose another plan instead of only
@@ -48,6 +50,8 @@ export function PlanChangeDialog({
   onMoveToFree: () => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations('billing.change');
+  const tErrors = useTranslations('errors');
   const [checking, setChecking] = useState<string | null>(null);
   const [scheduled, setScheduled] = useState<Scheduled | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -82,7 +86,7 @@ export function PlanChangeDialog({
         onUpgrade(plan);
       }
     } catch (err: any) {
-      toast.error(err.message || 'Could not check this plan change');
+      toast.error(errorText(err, tErrors, { fallback: t('checkFailed') }));
     } finally {
       setChecking(null);
     }
@@ -97,7 +101,7 @@ export function PlanChangeDialog({
       onOpenChange(false);
       onChanged();
     } catch (err: any) {
-      toast.error(err.message || 'Could not change the plan');
+      toast.error(errorText(err, tErrors, { fallback: t('failed') }));
     } finally {
       setConfirming(false);
     }
@@ -107,30 +111,34 @@ export function PlanChangeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{scheduled ? `Move to ${scheduled.plan.displayName}` : 'Change or cancel your plan'}</DialogTitle>
+          <DialogTitle>{scheduled ? t('moveTitle', { plan: scheduled.plan.displayName }) : t('title')}</DialogTitle>
           <DialogDescription>
             {scheduled
-              ? 'Nothing is charged or refunded today.'
-              : `You are on ${currentPlan?.displayName ?? 'your plan'}. Pick the plan you want instead.`}
+              ? t('moveDescription')
+              : currentPlan
+                ? t('description', { plan: currentPlan.displayName })
+                : t('descriptionNoPlan')}
           </DialogDescription>
         </DialogHeader>
 
         {scheduled ? (
           <div className="space-y-4 text-sm">
             <p className="text-muted-foreground">
-              You keep <span className="font-medium text-foreground">{currentPlan?.displayName}</span> until{' '}
-              <span className="font-medium text-foreground">{formatDate(scheduled.effectiveAt)}</span>, the end of the
-              period you paid for. Then your plan moves to{' '}
-              <span className="font-medium text-foreground">{scheduled.plan.displayName}</span> and{' '}
-              <span className="font-medium text-foreground">{money(scheduled.nextCharge)}/mo</span> is charged.
+              {t.rich('moveSummary', {
+                current: currentPlan?.displayName ?? '',
+                date: formatDate(scheduled.effectiveAt),
+                next: scheduled.plan.displayName,
+                price: formatPlanPrice(scheduled.nextCharge),
+                value: (words) => <span className="font-medium text-foreground">{words}</span>,
+              })}
             </p>
-            <p className="text-muted-foreground">You can undo this from the billing page until then.</p>
+            <p className="text-muted-foreground">{t('moveUndo')}</p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={() => setScheduled(null)} disabled={confirming}>
-                Back
+                {t('back')}
               </Button>
               <Button onClick={confirm} disabled={confirming}>
-                {confirming ? 'Scheduling…' : `Move to ${scheduled.plan.displayName}`}
+                {confirming ? t('scheduling') : t('move', { plan: scheduled.plan.displayName })}
               </Button>
             </div>
           </div>
@@ -149,14 +157,14 @@ export function PlanChangeDialog({
                   <span className="flex items-center gap-2">
                     {up ? <ArrowUp className="h-4 w-4 text-primary" /> : <ArrowDown className="h-4 w-4 text-muted-foreground" />}
                     <span>
-                      <span className="font-medium text-foreground">{up ? 'Upgrade' : 'Switch'} to {plan.displayName}</span>
+                      <span className="font-medium text-foreground">{t(up ? 'upgradeTo' : 'switchTo', { plan: plan.displayName })}</span>
                       <span className="block text-xs text-muted-foreground">
-                        {up ? 'Starts now; the unused part of your plan is credited.' : 'Starts when your paid period ends.'}
+                        {up ? t('upgradeHint') : t('switchHint')}
                       </span>
                     </span>
                   </span>
                   <span className="shrink-0 text-muted-foreground">
-                    {checking === plan.name ? 'Checking…' : `${money(plan.priceMonthly)}/mo`}
+                    {checking === plan.name ? t('checking') : t('price', { price: formatPlanPrice(plan.priceMonthly) })}
                   </span>
                 </button>
               );
@@ -174,13 +182,13 @@ export function PlanChangeDialog({
                 <span className="flex items-center gap-2">
                   <ArrowDown className="h-4 w-4 text-destructive" />
                   <span>
-                    <span className="font-medium text-destructive">Downgrade to Free</span>
+                    <span className="font-medium text-destructive">{t('downgradeTo', { plan: PLAN_NAME.free })}</span>
                     <span className="block text-xs text-muted-foreground">
-                      Ends the paid plan when the period ends. Usage must fit the Free limits.
+                      {t('downgradeHint', { plan: PLAN_NAME.free })}
                     </span>
                   </span>
                 </span>
-                <span className="shrink-0 text-muted-foreground">$0/mo</span>
+                <span className="shrink-0 text-muted-foreground">{t('price', { price: formatPlanPrice(0) })}</span>
               </button>
             )}
           </div>

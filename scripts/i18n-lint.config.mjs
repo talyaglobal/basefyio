@@ -138,6 +138,9 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/project-plan-summary.tsx', 'apps/admin-ui/components/project-provisioning-view.tsx', 'apps/admin-ui/components/move-to-trash-dialog.tsx',
   'apps/admin-ui/components/trashed-project-activity-dialog.tsx', 'apps/admin-ui/components/root-alert*.tsx',
   'apps/admin-ui/lib/overview-charts.ts', 'apps/admin-ui/lib/project-provisioning.ts', 'apps/admin-ui/lib/project-status.ts',
+  // The billing and usage pages.
+  'apps/admin-ui/app/dashboard/billing/**', 'apps/admin-ui/app/dashboard/usage/**', 'apps/admin-ui/components/billing-plan-change-dialog.tsx', 'apps/admin-ui/components/usage-meter.tsx',
+  'apps/admin-ui/lib/billing-format.ts', 'apps/admin-ui/lib/billing-page.ts', 'apps/admin-ui/lib/billing-summary.ts', 'apps/admin-ui/lib/payfyio-checkout.ts', 'apps/admin-ui/lib/plan-resources.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
