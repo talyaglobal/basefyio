@@ -547,6 +547,9 @@ async function refreshAccessToken(): Promise<string | null> {
   return null;
 }
 
+/** Waits of 0.5, 1, 2, 4 and 8 s: long enough to change networks in the middle of an upload. */
+const MAX_CHUNK_RETRIES = 5;
+
 /**
  * fetch() with the access token in the Authorization header, refreshing once
  * on 401. For streams, downloads and uploads that cannot go through
@@ -3896,7 +3899,7 @@ export const api = {
       while (offset < file.size) {
         if (signal?.aborted) await abortSession();
         const slice = file.slice(offset, Math.min(offset + session.chunkSize, file.size));
-        let res: Response;
+        let res: Response | null = null;
         try {
           res = await authorizedFetch(`/api/proxy${sessions}/${session.id}`, {
             signal,
@@ -3909,17 +3912,23 @@ export const api = {
           });
         } catch (err: any) {
           if (err?.name === 'AbortError') await abortSession();
-          throw err;
+          if (!isNetworkError(err)) throw err;
+          // A dropped connection costs one chunk, not the file.
+          if (failures >= MAX_CHUNK_RETRIES) throw new Error(NETWORK_ERROR_MESSAGE);
         }
-        if (res.ok) {
+        if (res?.ok) {
           const body = await parseOkJsonBody<{ offset?: number }>(res);
           offset = typeof body?.offset === 'number' && body.offset > offset ? body.offset : offset + slice.size;
           failures = 0;
-        } else if ((res.status === 409 || res.status >= 500) && failures < 3) {
+        } else if (!res || ((res.status === 409 || res.status >= 500) && failures < MAX_CHUNK_RETRIES)) {
           failures++;
           await new Promise((r) => setTimeout(r, 500 * 2 ** (failures - 1)));
-          const fresh = await request<Session>(`${sessions}/${session.id}`);
-          offset = fresh.offset;
+          try {
+            offset = (await request<Session>(`${sessions}/${session.id}`)).offset;
+          } catch (err: any) {
+            // Still no answer: the next round sends the same chunk again. A refusal (4xx) is final.
+            if (typeof err?.status === 'number' && err.status < 500) throw err;
+          }
         } else {
           const body = await res.json().catch(() => ({} as { message?: string }));
           throw new Error(body.message || `Upload failed: ${res.status}`);

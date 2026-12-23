@@ -66,6 +66,55 @@ describe('files after the access token has run out', () => {
     expect(auth.refresh).toHaveBeenCalledTimes(1);
   });
 
+  describe('a resumable upload on a bad connection', () => {
+    const big = new File(['abcdef'], 'big.bin');
+    const json = (v: unknown, status = 200) => Response.json(v, { status });
+    /** `answer` handles the second chunk and the question where the server is; null means no connection. */
+    const network = (answer: (method: string, n: number) => Response | null) => {
+      const patches: string[] = [];
+      let n = 0;
+      vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        if (String(url).endsWith('/complete')) return json({ name: 'big.bin' });
+        if (method === 'POST') return json({ id: 's', offset: 0, size: 6, chunkSize: 3 });
+        const offset = method === 'PATCH' ? Number(new Headers(init!.headers).get('upload-offset')) : 3;
+        if (method === 'PATCH') patches.push(String(offset));
+        if (offset === 0) return json({ offset: 3 });
+        const res = answer(method, ++n);
+        if (!res) throw new TypeError('Failed to fetch');
+        return res;
+      }));
+      return patches;
+    };
+    const upload = async () => {
+      vi.useFakeTimers();
+      try {
+        const done = api.storage.uploadResumable('p', 'b', 'big.bin', big).then((v) => v, (e: Error) => e);
+        await vi.runAllTimersAsync();
+        return await done;
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+
+    it('goes on from the same chunk when the connection is back', async () => {
+      const patches = network((method, n) => (n <= 3 ? null : json({ offset: method === 'PATCH' ? 6 : 3 })));
+      expect(await upload()).toEqual({ name: 'big.bin' });
+      expect(patches).toEqual(['0', '3', '3', '3']);
+    });
+
+    it('says that the server cannot be reached when it stays away', async () => {
+      network(() => null);
+      expect(((await upload()) as Error).message).toMatch(/Can't reach the server/);
+    });
+
+    it('stops at once when the server refuses', async () => {
+      const patches = network(() => json({ message: 'Storage limit reached' }, 403));
+      expect(((await upload()) as Error).message).toBe('Storage limit reached');
+      expect(patches).toEqual(['0', '3']);
+    });
+  });
+
   it('an upload with a progress bar sends the file again with the new token', async () => {
     const sent: string[] = [];
     vi.stubGlobal('XMLHttpRequest', class {
