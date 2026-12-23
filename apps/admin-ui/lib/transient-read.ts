@@ -9,7 +9,17 @@ const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, 
 /** The connection failed, or a gateway or a stopping server answered in place of the API. */
 export function isTransientReadError(error: unknown): boolean {
   const e = error as { isNetworkError?: boolean; status?: number } | null;
-  return !!e && (e.isNetworkError === true || e.status === 502 || e.status === 503);
+  // 520 to 523 are Cloudflare's own codes for a server it could not reach.
+  return !!e && (e.isNetworkError === true || [502, 503, 520, 521, 522, 523].includes(e.status ?? 0));
+}
+
+/**
+ * The answer was lost on its way, so the work may still be running or done: a dropped connection, a gateway that
+ * gave up, or Cloudflare's 520 and 524 (no answer within about 100 seconds). Never a reason to start it again.
+ */
+export function answerWasLost(error: unknown): boolean {
+  const e = error as { isNetworkError?: boolean; status?: number } | null;
+  return !!e && (e.isNetworkError === true || [502, 504, 520, 524].includes(e.status ?? 0));
 }
 
 export async function retryTransientRead<T>(

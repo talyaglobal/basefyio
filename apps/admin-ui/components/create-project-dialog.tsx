@@ -10,6 +10,8 @@ import { createdByThisRequest } from '@/lib/created-project';
 import { latestRequest } from '@/lib/latest-request';
 import { api, type EventStreamHandle } from '@/lib/api';
 import { strongPassword } from '@/lib/strong-password';
+import { isNetworkError } from '@/lib/network-error';
+import { answerWasLost } from '@/lib/transient-read';
 import { useImportProgress } from '@/lib/import-progress-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -3327,7 +3329,16 @@ export function CreateProjectDialog({
       onOpenChange(false);
       router.push(`/dashboard/projects/${result.project.id}`);
     } catch (err: any) {
-      toast.error(err.message || 'ZIP import failed');
+      if (answerWasLost(err) || isNetworkError(err)) {
+        // The server keeps importing after the connection is gone: a second import would make a second project.
+        toast.warning(
+          'The connection ended before the import answered. It may still be running: check your project list before you import the file again.',
+          { duration: 20_000 },
+        );
+        onCreated();
+      } else {
+        toast.error(err.message || 'ZIP import failed');
+      }
     } finally {
       setZipImporting(false);
     }

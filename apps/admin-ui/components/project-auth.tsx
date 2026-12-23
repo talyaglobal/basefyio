@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { senderEmailError, smtpFieldErrors } from '@/lib/smtp-form';
 import { useEscape } from '@/lib/keyboard';
 import { useEffect, useState, useCallback } from 'react';
@@ -427,8 +428,8 @@ function UsersTab({
     }
   }
 
-  function copyId(id: string) {
-    navigator.clipboard.writeText(id);
+  async function copyId(id: string) {
+    if (!(await copyText(id))) return;
     setCopiedId(id);
     setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
   }
@@ -693,7 +694,7 @@ function UserDetailDrawer({
             <section className="space-y-2 text-sm">
               <DetailRow label="User UID" value={
                 <button type="button" className="flex items-center gap-1 font-mono text-xs hover:text-foreground"
-                  onClick={() => { navigator.clipboard.writeText(detail.id); toast.success('Copied'); }}>
+                  onClick={() => void copyText(detail.id, 'Copied')}>
                   {detail.id} <Copy className="h-3 w-3" />
                 </button>
               } />
@@ -1456,8 +1457,8 @@ function ProviderCard({
     }
   }
 
-  function copyCallback() {
-    navigator.clipboard.writeText(callbackUrl);
+  async function copyCallback() {
+    if (!(await copyText(callbackUrl))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -2676,8 +2677,8 @@ await client.auth.inviteUser('newuser@example.com')
 // Get current user
 const { data: user } = await client.auth.getUser()`;
 
-  function handleCopy() {
-    navigator.clipboard.writeText(code);
+  async function handleCopy() {
+    if (!(await copyText(code))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }

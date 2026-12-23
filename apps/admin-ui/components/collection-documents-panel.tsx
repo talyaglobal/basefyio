@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { pastedDocument } from '@/lib/json-paste';
 import { lastFilledPage, latestRequest } from '@/lib/latest-request';
 import { deleteEach } from '@/lib/bulk-delete';
@@ -549,10 +550,7 @@ export function CollectionDocumentsPanel({
                         size="icon"
                         className="h-7 w-7"
                         title="Copy ID"
-                        onClick={() => {
-                          navigator.clipboard.writeText(doc.id);
-                          toast.success('ID copied');
-                        }}
+                        onClick={() => void copyText(doc.id, 'ID copied')}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </Button>

@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { Copy, Loader2, RefreshCw, Timer } from 'lucide-react';
+import { copyText } from '@/lib/copy-text';
 import { api } from '@/lib/api';
 import type { SlowQueryReport } from '@/lib/advisors';
 import { useProject } from '@/contexts/project-context';
@@ -15,14 +15,7 @@ function ms(v: number): string {
   return v >= 1000 ? `${(v / 1000).toFixed(2)} s` : `${v.toFixed(v < 10 ? 2 : 0)} ms`;
 }
 
-async function copy(text: string, done: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(done);
-  } catch {
-    toast.error('Could not copy to the clipboard');
-  }
-}
+const copy = (text: string, done: string) => copyText(text, done);
 
 /**
  * Slow queries: the statements with the highest mean time, read from

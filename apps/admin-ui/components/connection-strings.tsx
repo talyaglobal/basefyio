@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { copyText } from '@/lib/copy-text';
 import { z } from '@/lib/zod';
 import { api } from '@/lib/api';
 import { strongPassword } from '@/lib/strong-password';
@@ -336,8 +337,7 @@ function CodeExample({
   code: string;
 }) {
   function copy() {
-    navigator.clipboard.writeText(code);
-    toast.success(`${label} copied`);
+    void copyText(code, `${label} copied`);
   }
 
   return (
@@ -1145,10 +1145,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                 variant="secondary"
                 size="sm"
                 className="shrink-0 border-info-border bg-background hover:bg-info-subtle"
-                onClick={() => {
-                  navigator.clipboard.writeText(aiQuickConnectPrompt);
-                  toast.success('AI prompt copied');
-                }}
+                onClick={() => void copyText(aiQuickConnectPrompt, 'AI prompt copied')}
               >
                 <Copy className="mr-1.5 h-3.5 w-3.5" />
                 Copy prompt

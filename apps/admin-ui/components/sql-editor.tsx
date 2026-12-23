@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { browserStores, stripStoredQueryResults } from '@/lib/query-storage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -470,14 +471,13 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
 
   function copyResultAsMarkdown() {
     if (!result) return;
-    navigator.clipboard.writeText(buildMarkdownTable(result));
-    toast.success('Result copied as Markdown');
+    void copyText(buildMarkdownTable(result), 'Result copied as Markdown');
   }
 
   function copyResultAsJson() {
     if (!result) return;
-    navigator.clipboard.writeText(JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2));
-    toast.success('Result copied as JSON');
+    const json = JSON.stringify(rowsForJson(result.rows as Record<string, unknown>[] | undefined, result.fields), null, 2);
+    void copyText(json, 'Result copied as JSON');
   }
 
   function downloadResultAsCsv() {
@@ -791,8 +791,8 @@ export function SqlEditor({ projectId }: SqlEditorProps) {
             variant="ghost"
             size="icon"
             className="h-7 w-7 shrink-0 text-destructive hover:text-destructive"
-            onClick={() => {
-              navigator.clipboard.writeText(error);
+            onClick={async () => {
+              if (!(await copyText(error))) return;
               setCopied(true);
               setTimeout(() => setCopied(false), 2000);
             }}

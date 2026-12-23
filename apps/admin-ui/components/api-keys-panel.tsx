@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -16,10 +17,7 @@ function when(iso: string | null): string {
   return iso ? formatDateTime(iso) : 'never';
 }
 
-async function copy(text: string, what: string) {
-  await navigator.clipboard.writeText(text);
-  toast.success(`${what} copied`);
-}
+const copy = (text: string, what: string) => copyText(text, `${what} copied`);
 
 /**
  * The project's server keys. The service_role key is masked; it can be revealed and copied

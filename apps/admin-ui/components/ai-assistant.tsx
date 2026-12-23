@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth, setAiPanelOpenSignal } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -1435,10 +1436,7 @@ function MessageBubble({
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(part.value);
-                        toast.success('Copied');
-                      }}
+                      onClick={() => void copyText(part.value, 'Copied')}
                       className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
                       <span className="text-xs">Copy</span>
@@ -1557,10 +1555,7 @@ function SqlBlock({
         </div>
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => {
-              navigator.clipboard.writeText(sql);
-              toast.success('Copied');
-            }}
+            onClick={() => void copyText(sql, 'Copied')}
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
             <Copy className="h-3 w-3" />
             <span className="text-xs">Copy</span>

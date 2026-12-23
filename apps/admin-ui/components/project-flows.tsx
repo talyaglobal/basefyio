@@ -1,5 +1,6 @@
 'use client';
 
+import { copyText } from '@/lib/copy-text';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { useCallback, useEffect, useState } from 'react';
@@ -106,14 +107,7 @@ function webhookUrlFor(restUrl: string | null, flowId: string): string | null {
   return `${restUrl.replace(/\/rest\/v1\/?$/, '')}/webhooks/flows/${flowId}`;
 }
 
-async function copy(text: string, what: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(`${what} copied`);
-  } catch {
-    toast.error('Could not copy');
-  }
-}
+const copy = (text: string, what: string) => copyText(text, `${what} copied`);
 
 export function ProjectFlows({ projectId }: { projectId: string }) {
   const [flows, setFlows] = useState<Flow[]>([]);

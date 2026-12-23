@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Bot, Check, Copy, Loader2 } from 'lucide-react';
+import { copyText } from '@/lib/copy-text';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
 import type { CreatedApiToken } from '@/lib/types';
@@ -49,8 +50,8 @@ export function McpConnect() {
     }
   };
 
-  const copy = (text: string, done: (v: boolean) => void) => {
-    navigator.clipboard.writeText(text);
+  const copy = async (text: string, done: (v: boolean) => void) => {
+    if (!(await copyText(text))) return;
     done(true);
     setTimeout(() => done(false), 1500);
   };

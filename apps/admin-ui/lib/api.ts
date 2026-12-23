@@ -1861,10 +1861,7 @@ export const api = {
         body: form,
       });
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error((body as { message?: string }).message || `ZIP import failed: ${res.status}`);
-      }
+      if (!res.ok) throw await refusedError('/projects/import-export-zip', res);
       return (await res.json()) as ProjectArchiveImportResponse;
     },
     /** The database password is optional: with it the source catalogue is read once (rows, indexes, keys). */
@@ -4109,7 +4106,7 @@ export const api = {
         if (isNetworkError(err)) return fallback();
         throw err;
       }
-      if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
+      if ([404, 502, 503, 504, 520, 521, 522, 523, 524].includes(res.status)) {
         return fallback();
       }
       if (!res.ok) throw await responseError(res, 'AI request failed');
