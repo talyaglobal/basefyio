@@ -1,4 +1,4 @@
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { GitHubService } from './github.service';
 import { IntegrationsService } from './integrations.service';
 
@@ -34,5 +34,21 @@ describe('repository names in GitHub addresses', () => {
     svc.github = { validateToken: jest.fn() };
     await expect(svc.connectGitHub('p', 'u', { token: 'x', owner: '..', repo: 'user' })).rejects.toMatchObject({ status: 400 });
     expect(svc.prisma.project.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('repository list', () => {
+  const page = Array.from({ length: 100 }, (_, i) => ({ id: i, name: `r${i}`, owner: { login: 'acme' } }));
+
+  it('a GitHub failure is a 502 that says what to do, not a 500', async () => {
+    const limited = { response: { status: 403, headers: { 'x-ratelimit-remaining': '0' } }, message: 'x' };
+    const svc = (err: unknown) => new GitHubService({ get: () => throwError(() => err) } as any);
+    await expect(svc(limited).listRepos('t')).rejects.toMatchObject({ status: 502, message: expect.stringContaining('limiting') });
+    await expect(svc(new Error('ETIMEDOUT')).listRepos('t')).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('keeps the pages already read when a later one fails', async () => {
+    const get = jest.fn().mockReturnValueOnce(of({ data: page })).mockReturnValueOnce(throwError(() => new Error('x')));
+    expect(await new GitHubService({ get } as any).listRepos('t')).toHaveLength(100);
   });
 });
