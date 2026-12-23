@@ -270,8 +270,6 @@
     "apps/website/src/app/careers/privacy/page.tsx": 72,
     "apps/website/src/app/changelog/[slug]/page.tsx": 6,
     "apps/website/src/app/changelog/page.tsx": 2,
-    "apps/website/src/app/cli-connect/layout.tsx": 2,
-    "apps/website/src/app/cli-connect/page.tsx": 8,
     "apps/website/src/app/compare/[slug]/page.tsx": 22,
     "apps/website/src/app/docs/[[...slug]]/page.tsx": 6,
     "apps/website/src/app/docs/layout.tsx": 1,
@@ -280,8 +278,6 @@
     "apps/website/src/app/integrations/[slug]/page.tsx": 7,
     "apps/website/src/app/learn/[slug]/page.tsx": 11,
     "apps/website/src/app/privacy/page.tsx": 99,
-    "apps/website/src/app/status/page.tsx": 62,
-    "apps/website/src/app/status/subscribe-form.tsx": 12,
     "apps/website/src/app/subprocessors/page.tsx": 10,
     "apps/website/src/app/terms/page.tsx": 31,
     "apps/website/src/app/use-cases/[slug]/page.tsx": 6,
@@ -303,7 +299,6 @@
     "apps/website/src/lib/content/guides.ts": 70,
     "apps/website/src/lib/content/integrations.ts": 60,
     "apps/website/src/lib/content/use-cases.ts": 49,
-    "apps/website/src/lib/function-templates.generated.ts": 22,
-    "apps/website/src/lib/platform-data.ts": 10
+    "apps/website/src/lib/function-templates.generated.ts": 22
   }
 }

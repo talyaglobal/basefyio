@@ -93,6 +93,8 @@ export const STRICT_PATHS = [
   'apps/website/src/app/pricing/**', 'apps/website/src/components/pricing/**', 'apps/website/src/app/enterprise/**', 'apps/website/src/components/enterprise/**',
   // /about and /careers. The applicant privacy notice (app/careers/privacy) is not extracted yet.
   'apps/website/src/app/about/**', 'apps/website/src/app/careers/page.tsx', 'apps/website/src/app/careers/[slug]/**', 'apps/website/src/components/careers/**',
+  // /status, /cli-connect and the plan helpers.
+  'apps/website/src/app/status/**', 'apps/website/src/app/cli-connect/**', 'apps/website/src/lib/platform-data.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
