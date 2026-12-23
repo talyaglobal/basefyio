@@ -1,0 +1,105 @@
+{
+  "questions": {
+    "building": {
+      "prompt": "O que você está criando?",
+      "options": {
+        "crm": "CRM / acompanhamento de vendas",
+        "inventory": "Sistema de inventário / estoque",
+        "erp": "ERP / contabilidade / RH",
+        "marketplace": "Marketplace / e-commerce",
+        "saas": "Aplicação SaaS",
+        "cms": "Gestão de conteúdo (CMS)",
+        "ai": "Aplicação de IA / base de conhecimento",
+        "analytics": "Analytics / painel",
+        "files": "Biblioteca de arquivos / documentos",
+        "other": "Outra coisa"
+      }
+    },
+    "users": {
+      "prompt": "Quem vai usar?",
+      "options": {
+        "me": "Só eu",
+        "smallTeam": "Uma equipe pequena",
+        "department": "Um departamento inteiro",
+        "company": "A empresa inteira",
+        "customers": "Meus clientes / usuários finais"
+      }
+    },
+    "structure": {
+      "prompt": "O que melhor descreve seus dados?",
+      "options": {
+        "tables": "Principalmente tabelas e planilhas",
+        "flexible": "Formulários com campos flexíveis / que mudam",
+        "connected": "Muitos relacionamentos conectados",
+        "files": "Arquivos e documentos grandes",
+        "timeSeries": "Séries temporais / medições",
+        "mix": "Uma mistura disso"
+      }
+    },
+    "priority": {
+      "prompt": "O que mais importa?",
+      "options": {
+        "reliable": "Registros confiáveis, transações e consistência",
+        "iteration": "Iteração rápida e schema flexível",
+        "reporting": "Relatórios, painéis e agregações",
+        "search": "Busca no conteúdo",
+        "files": "Armazenar e compartilhar arquivos",
+        "collaboration": "Colaboração"
+      }
+    },
+    "scale": {
+      "prompt": "Quantos dados você espera?",
+      "options": {
+        "under10k": "Menos de 10.000 registros",
+        "upTo1m": "10.000 – 1 milhão",
+        "upTo100m": "1 – 100 milhões",
+        "over100m": "Mais de 100 milhões"
+      }
+    }
+  },
+  "templates": {
+    "CRM": "Modelo inicial de CRM",
+    "Inventory": "Modelo inicial de estoque",
+    "ERP": "Modelo inicial de ERP",
+    "Marketplace": "Modelo inicial de marketplace",
+    "SaaS": "Modelo inicial de SaaS",
+    "CMS": "Modelo inicial de CMS",
+    "AI": "Modelo inicial de conhecimento com IA",
+    "Analytics": "Modelo inicial de analytics",
+    "Files": "Modelo inicial de biblioteca de arquivos",
+    "General": "Modelo inicial geral"
+  },
+  "recommendation": {
+    "relationalTitle": "Banco de dados relacional",
+    "documentTitle": "Banco de dados de documentos",
+    "describedTables": "Você descreveu seus dados como “{answer}”, o que combina com tabelas bem definidas.",
+    "stableShape": "Suas respostas indicam registros com formato estável, que combinam com tabelas bem definidas.",
+    "transactions": "Você precisa de registros confiáveis e consistência, um ponto forte deste modelo.",
+    "connected": "Seus registros são muito conectados; tabelas relacionadas representam bem esses vínculos.",
+    "reporting": "Você se importa com relatórios ou séries temporais, que rodam com eficiência em tabelas estruturadas.",
+    "describedChanging": "Você descreveu seus dados como “{answer}”, então os campos vão mudar com o tempo.",
+    "variableShape": "{count, select, 0 {Suas respostas indicam registros cujo formato pode variar, o que combina com documentos.} 1 {Sua resposta “{first}” indica registros cujo formato pode variar, o que combina com documentos.} 2 {Suas respostas “{first}” e “{second}” indicam registros cujo formato pode variar, o que combina com documentos.} 3 {Suas respostas “{first}”, “{second}” e “{third}” indicam registros cujo formato pode variar, o que combina com documentos.} other {Suas respostas “{first}”, “{second}”, “{third}” e “{fourth}” indicam registros cujo formato pode variar, o que combina com documentos.}}",
+    "flexible": "Um modelo de documentos flexível permite evoluir o formato sem migrations.",
+    "search": "Você quer busca no conteúdo: ative os embeddings de IA (pgvector) no projeto para busca semântica depois de criá-lo.",
+    "scaleLarge": "Cada projeto tem seu próprio banco de dados. Nesse volume, planeje índices, particionamento ou arquivamento e verifique os limites de armazenamento do seu plano.",
+    "scaleMedium": "O banco de dados do seu projeto lida tranquilamente com esse volume com os índices adequados.",
+    "scaleSmall": "Esse volume cabe bem em um único projeto; não é preciso nenhum escalonamento especial para começar.",
+    "filesNote": "Atenção: arquivos grandes (PDFs, imagens, vídeo) devem ficar no Armazenamento do projeto, e o banco de dados guarda os metadados e links deles.",
+    "documentAlternative": "Modelo de documentos: se seus campos mudam com frequência ou cada registro pode ser diferente.",
+    "relationalAlternative": "Modelo relacional: se seus dados assumem um formato fixo e você precisa de joins ou regras rígidas."
+  },
+  "view": {
+    "recommends": "O basefyio recomenda",
+    "suggestedTemplate": "Modelo sugerido",
+    "starterTables": "Tabelas iniciais:",
+    "starterCollections": "Coleções iniciais:",
+    "scale": "<label>Escala:</label> {text}",
+    "alternative": "<label>Alternativa:</label> {text}",
+    "startOver": "Começar de novo",
+    "use": "Usar este e continuar",
+    "back": "Voltar",
+    "advisor": "Consultor do basefyio",
+    "progress": "{step} / {total}",
+    "footer": "Sem jargão de banco de dados: escolha o que fizer sentido. Você pode mudar tudo depois."
+  }
+}

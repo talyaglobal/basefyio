@@ -1,0 +1,152 @@
+{
+  "exposure": {
+    "anon": "La seguridad a nivel de fila está desactivada: cualquiera con tu clave pública (anon) puede {anon, select, both {leer y cambiar} read {leer} other {cambiar}} todas las filas.",
+    "user": "La seguridad a nivel de fila está desactivada: cualquier usuario con sesión iniciada puede {user, select, both {leer y cambiar} read {leer} other {cambiar}} todas las filas.",
+    "both": "La seguridad a nivel de fila está desactivada: cualquiera con tu clave pública (anon) puede {anon, select, both {leer y cambiar} read {leer} other {cambiar}} todas las filas, y cualquier usuario con sesión iniciada puede {user, select, both {leer y cambiar} read {leer} other {cambiar}} todas las filas."
+  },
+  "banner": {
+    "title": "La seguridad a nivel de fila está desactivada en «{table}»",
+    "confirmNoPolicies": "Con RLS activada y sin políticas, las solicitudes con la clave pública o un token de usuario no ven filas y no pueden escribir. La clave de servicio sigue viéndolo todo. Añade después una política para volver a abrir el acceso.",
+    "confirmPolicies": "{count, plural, one {La # política existente empieza a aplicarse de inmediato. La clave de servicio no se ve afectada.} many {Las # de políticas existentes empiezan a aplicarse de inmediato. La clave de servicio no se ve afectada.} other {Las # políticas existentes empiezan a aplicarse de inmediato. La clave de servicio no se ve afectada.}}"
+  },
+  "grant": {
+    "one": "En esta tabla {role} no tiene el privilegio {privileges}, así que la política por sí sola no da acceso a ese rol. Concédelo a través de la conexión directa a la base de datos (el panel Conexión del proyecto); el editor SQL no ejecuta GRANT.",
+    "two": "En esta tabla {role} no tiene el privilegio {privileges} y {secondRole} no tiene el privilegio {secondPrivileges}, así que la política por sí sola no da acceso a ese rol. Concédelo a través de la conexión directa a la base de datos (el panel Conexión del proyecto); el editor SQL no ejecuta GRANT."
+  },
+  "ownerColumnType": "«{column}» es de tipo {type}, pero el id del usuario con sesión iniciada es un uuid. Elige una columna uuid que guarde el id de usuario, o la política nunca coincidirá.",
+  "templates": {
+    "public_read": {
+      "label": "Cualquiera puede leer",
+      "description": "Cualquiera con la clave pública o una sesión iniciada puede leer todas las filas."
+    },
+    "authenticated_read": {
+      "label": "Los usuarios con sesión pueden leer",
+      "description": "Los usuarios con sesión iniciada leen todas las filas; la clave pública no lee nada."
+    },
+    "own_select": {
+      "label": "Los usuarios leen sus propias filas",
+      "description": "Un usuario con sesión iniciada solo ve las filas cuya columna de propietario coincide con su id de usuario."
+    },
+    "own_insert": {
+      "label": "Los usuarios insertan filas propias",
+      "description": "Un usuario con sesión iniciada puede insertar una fila solo con su propio id de usuario en la columna de propietario."
+    },
+    "own_update": {
+      "label": "Los usuarios actualizan sus propias filas",
+      "description": "Un usuario con sesión iniciada solo puede cambiar sus propias filas y no puede traspasarlas a otra persona."
+    },
+    "own_delete": {
+      "label": "Los usuarios eliminan sus propias filas",
+      "description": "Un usuario con sesión iniciada solo puede eliminar sus propias filas."
+    },
+    "own_all": {
+      "label": "Los usuarios controlan por completo sus filas",
+      "description": "Leer, insertar, actualizar y eliminar, limitado a las filas del usuario con sesión iniciada."
+    },
+    "email_match": {
+      "label": "Filas que coinciden con el correo de sesión",
+      "description": "Un usuario con sesión iniciada ve las filas cuya columna de correo coincide con el correo de su token."
+    }
+  },
+  "roleHints": {
+    "anon": "solicitudes con la clave pública y sin sesión de usuario",
+    "authenticated": "solicitudes que llevan un token de usuario con sesión iniciada",
+    "service_role": "la clave secreta del servidor: omite la seguridad a nivel de fila, así que este permiso es informativo",
+    "public": "todos los roles"
+  },
+  "uidToUuid": {
+    "title": "Hacer que auth.uid() devuelva uuid",
+    "confirm": "auth.uid() devolverá el id del usuario con sesión iniciada como uuid, así que las columnas uuid podrán usar DEFAULT auth.uid() y compararse sin conversión. Nada usa hoy la versión de texto. Desde aquí no podrás volver atrás.",
+    "switch": "Cambiar a uuid",
+    "note": "<code>auth.uid()</code> devuelve el id de usuario como <strong>texto</strong> en este proyecto (se creó antes de que los proyectos nuevos tuvieran la versión uuid), así que una columna uuid necesita una conversión (<code>{cast}</code> o <code>{defaultCast}</code>). Puedes hacer que devuelva uuid, como en Supabase, mientras nada lo use todavía.",
+    "blocked": "No se cambió: estos todavía usan <code>auth.uid()</code> como texto. Cámbialos o elimínalos primero:"
+  },
+  "noUidHelper": "Esta base de datos no tiene el ayudante <code>auth.uid()</code>; las plantillas leen al usuario con sesión iniciada directamente con <code>{call}</code>.",
+  "disable": {
+    "title": "Desactivar la seguridad a nivel de fila en «{table}»",
+    "description": "Todas las filas de «{table}» pasan a poder leerse y escribirse con cualquier clave que permitan los permisos de la tabla. La clave de servicio no se ve afectada en ningún caso.",
+    "confirm": "Desactivar"
+  },
+  "enable": {
+    "title": "Activar la seguridad a nivel de fila en «{table}»",
+    "confirm": "Activar"
+  },
+  "force": {
+    "title": "Forzar la seguridad a nivel de fila en «{table}»",
+    "description": "Las políticas también se aplicarán al propietario de la tabla. La cuadrícula de datos del panel sigue leyendo todas las filas, pero las escrituras desde el editor SQL y las conexiones directas también se filtran.",
+    "confirm": "Forzar"
+  },
+  "drop": {
+    "title": "Eliminar política",
+    "description": "¿Eliminar la política «{policy}» de «{table}»?",
+    "confirm": "Eliminar"
+  },
+  "loadFailed": "No se pudieron cargar las políticas.",
+  "tryAgain": "Reintentar",
+  "intro": "La seguridad a nivel de fila decide qué filas puede leer o escribir cada solicitud. Actívala por tabla y luego añade políticas para los roles <code>anon</code> y <code>authenticated</code>; una solicitud sin una política que coincida no ve nada. Una política no sustituye al privilegio de tabla: el rol también necesita un GRANT sobre la tabla. La clave de servicio siempre omite las políticas.",
+  "reload": "Recargar",
+  "exposed": {
+    "heading": "{count, plural, one {# tabla está abierta a tu clave pública o a cualquier usuario con sesión iniciada: {names}.} many {# de tablas están abiertas a tu clave pública o a cualquier usuario con sesión iniciada: {names}.} other {# tablas están abiertas a tu clave pública o a cualquier usuario con sesión iniciada: {names}.}}",
+    "help": "Con la seguridad a nivel de fila desactivada, los permisos de la tabla se aplican a todas las filas. Actívala y añade políticas, o revoca los permisos, salvo que los datos deban ser públicos."
+  },
+  "noTables": "Aún no hay tablas en el esquema public.",
+  "badge": {
+    "forced": "RLS forzada",
+    "on": "RLS activada",
+    "off": "RLS desactivada"
+  },
+  "policyCount": "{count, plural, one {# política} many {# de políticas} other {# políticas}}",
+  "security": "Seguridad a nivel de fila",
+  "securityOn": "Seguridad a nivel de fila en {table}",
+  "stopForcing": "Dejar de forzar",
+  "forceForOwner": "Forzar para el propietario",
+  "newPolicy": "Nueva política",
+  "noPoliciesOn": "Sin políticas: las solicitudes con la clave pública o un token de usuario no ven filas.",
+  "noPoliciesOff": "Sin políticas. Tienen efecto cuando se activa la seguridad a nivel de fila.",
+  "columns": {
+    "name": "Nombre",
+    "command": "Comando",
+    "roles": "Roles",
+    "kind": "Tipo",
+    "actions": "Acciones"
+  },
+  "missingGrant": "falta permiso",
+  "bypasses": "Omite la seguridad a nivel de fila",
+  "permissive": "Permisiva",
+  "restrictive": "Restrictiva",
+  "editPolicy": "Editar política",
+  "dropPolicy": "Eliminar política",
+  "dialog": {
+    "newTitle": "Nueva política en {table}",
+    "editTitle": "Editar la política «{policy}» de {table}",
+    "editDescription": "Al guardar se elimina la política actual y se crea la nueva definición en una sola transacción.",
+    "newDescription": "Una política permite que los roles elegidos actúen sobre las filas que acepta su expresión.",
+    "template": "Empezar desde una plantilla (opcional)",
+    "templateAria": "Plantilla de política",
+    "byHand": "Escribir las expresiones a mano",
+    "ownerColumn": "Columna de propietario (guarda el id de usuario)",
+    "emailColumn": "Columna de correo",
+    "columnAria": "Columna de la política",
+    "noColumns": "No se encontraron columnas",
+    "chooseColumn": "Elige una columna",
+    "name": "Nombre",
+    "command": "Comando",
+    "commandAria": "Comando de la política",
+    "roles": "Se aplica a los roles",
+    "kind": "Tipo",
+    "permissiveHint": "Permisiva: las filas pasan si alguna política permisiva las acepta",
+    "restrictiveHint": "Restrictiva: las filas también deben superar esta",
+    "using": "USING: qué filas existentes son visibles o se pueden cambiar",
+    "usingUnused": "No se usa en las políticas INSERT",
+    "withCheck": "WITH CHECK: qué filas nuevas o actualizadas se aceptan",
+    "withCheckUnused": "No se usa en las políticas {command}",
+    "withCheckOptional": "Opcional: por defecto es la expresión USING",
+    "sql": "SQL que se ejecutará",
+    "previewHint": "Introduce un nombre para previsualizar la sentencia.",
+    "cancel": "Cancelar",
+    "checkTitle": "Ejecuta la sentencia en una transacción que se revierte, para que Postgres la valide",
+    "check": "Comprobar contra la base de datos",
+    "save": "Guardar cambios",
+    "create": "Crear política"
+  }
+}

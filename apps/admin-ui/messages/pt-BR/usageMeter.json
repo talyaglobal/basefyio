@@ -1,0 +1,5 @@
+{
+  "unlimited": "Ilimitado",
+  "atLimit": "Limite atingido. <link>Suba de plano</link> para aumentá-lo.",
+  "nearLimit": "{percent}% do limite usado. <link>Suba de plano</link> antes de atingi-lo."
+}

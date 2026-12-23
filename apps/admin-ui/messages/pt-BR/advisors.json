@@ -1,0 +1,74 @@
+{
+  "title": "Recomendações",
+  "intro": "Verifica o schema do seu banco de dados em busca de problemas de segurança e desempenho. A varredura só lê o catálogo; cada achado vem com SQL que você pode revisar e executar no editor SQL.",
+  "lastScanned": "Última varredura: {time}",
+  "refresh": "Atualizar",
+  "findingsLabel": "Achados das recomendações",
+  "documentDatabase": "As recomendações verificam bancos de dados relacionais. Este projeto usa um banco de dados de documentos.",
+  "scanning": "Verificando o banco de dados…",
+  "scanFailed": "Não foi possível verificar o banco de dados",
+  "tryAgain": "Tentar de novo",
+  "noIssues": "Nenhum problema encontrado",
+  "noIssuesHint": "Seu schema passa em todas as verificações de segurança e desempenho.",
+  "filterPlaceholder": "Filtrar achados por tabela, índice ou texto",
+  "filterLabel": "Filtrar achados",
+  "noCategoryIssues": "{category, select, security {Nenhum problema de segurança encontrado.} other {Nenhum problema de desempenho encontrado.}}",
+  "skipped": "Algumas verificações não puderam ser executadas: {checks}.",
+  "category": {
+    "security": "Segurança",
+    "performance": "Desempenho"
+  },
+  "severity": {
+    "error": "Erro",
+    "warn": "Aviso",
+    "info": "Informação"
+  },
+  "storageRule": {
+    "owner-only": "Somente o proprietário",
+    "authenticated-read": "Somente usuários conectados",
+    "owner-write": "Usuários leem, proprietário grava"
+  },
+  "finding": {
+    "applyTitle": "Aplicar esta correção?",
+    "applyDescription": "Executa {sql} no banco de dados do projeto. Quem ler a view passa a ver só as linhas permitidas pelas políticas das tabelas.",
+    "setRuleTitle": "Definir “{rule}” em {bucket}?",
+    "ownerOnlyDescription": "Cada arquivo passa a poder ser lido, substituído e excluído somente pelo usuário conectado que o enviou. Arquivos enviados apenas com uma chave não têm proprietário e só podem ser acessados com a chave de serviço.",
+    "sharedDescription": "Os arquivos continuam compartilhados entre usuários conectados; a chave pública sozinha é recusada.",
+    "sqlCopied": "SQL de correção copiado",
+    "setRule": "Definir uma regra de acesso:",
+    "suggested": "Correção sugerida (revise antes de executar)",
+    "apply": "Aplicar correção",
+    "copy": "Copiar",
+    "ruleSet": "Regra de acesso definida em {bucket}",
+    "fixed": "{entity} corrigido",
+    "notRun": "A correção não foi executada"
+  },
+  "group": {
+    "copiedAll": "{count, plural, one {SQL de correção copiado para # achado} many {SQL de correção copiado para # de achados} other {SQL de correção copiado para # achados}}",
+    "shownOf": "{shown} de {total}",
+    "capped": "Mostrando os primeiros {limit} achados desta verificação; seu banco de dados pode ter mais. Corrija-os e atualize para ver o restante.",
+    "copyAll": "Copiar todo o SQL de correção ({count})"
+  },
+  "slow": {
+    "title": "Consultas lentas",
+    "intro": "As instruções com o maior tempo médio de execução neste banco de dados, segundo o pg_stat_statements.",
+    "read": "Lido em {time}",
+    "since": " · estatísticas coletadas desde {time}",
+    "hidden": " · {count} instrução(ões) da plataforma oculta(s)",
+    "showPlatform": "Mostrar instruções da plataforma (configuração de sessão, leituras do catálogo pelo painel e pela API)",
+    "refresh": "Atualizar",
+    "loading": "Lendo estatísticas de consultas…",
+    "loadFailed": "Não foi possível ler as estatísticas de consultas",
+    "runInEditor": "Executar no editor SQL",
+    "sqlCopied": "SQL copiado",
+    "copy": "Copiar",
+    "empty": "Nenhuma instrução registrada ainda. Execute algumas consultas e atualize.",
+    "avg": "média {time}",
+    "max": "máx. {time}",
+    "total": "total {time}",
+    "calls": "{count, plural, one {# chamada} many {# de chamadas} other {# chamadas}}",
+    "rows": "{count, plural, one {# linha} many {# de linhas} other {# linhas}}",
+    "queryCopied": "Consulta copiada",
+    "copyQuery": "Copiar consulta"
+  }
+}

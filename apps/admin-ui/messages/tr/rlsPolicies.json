@@ -1,0 +1,152 @@
+{
+  "exposure": {
+    "anon": "Satır düzeyinde güvenlik kapalı: public (anon) anahtarınıza sahip herkes her satırı {anon, select, both {okuyabilir ve değiştirebilir} read {okuyabilir} other {değiştirebilir}}.",
+    "user": "Satır düzeyinde güvenlik kapalı: giriş yapmış her kullanıcı her satırı {user, select, both {okuyabilir ve değiştirebilir} read {okuyabilir} other {değiştirebilir}}.",
+    "both": "Satır düzeyinde güvenlik kapalı: public (anon) anahtarınıza sahip herkes her satırı {anon, select, both {okuyabilir ve değiştirebilir} read {okuyabilir} other {değiştirebilir}}; giriş yapmış her kullanıcı da her satırı {user, select, both {okuyabilir ve değiştirebilir} read {okuyabilir} other {değiştirebilir}}."
+  },
+  "banner": {
+    "title": "“{table}” tablosunda satır düzeyinde güvenlik kapalı",
+    "confirmNoPolicies": "RLS açık ve politika yokken public anahtarla veya kullanıcı token’ıyla yapılan istekler hiçbir satır göremez ve yazamaz. Servis anahtarı yine her şeyi görür. Erişimi yeniden açmak için sonrasında bir politika ekleyin.",
+    "confirmPolicies": "{count, plural, one {Mevcut # politika hemen uygulanmaya başlar. Servis anahtarı etkilenmez.} other {Mevcut # politika hemen uygulanmaya başlar. Servis anahtarı etkilenmez.}}"
+  },
+  "grant": {
+    "one": "Bu tabloda {role} rolünün {privileges} yetkisi yok, dolayısıyla politika tek başına bu role erişim vermez. Yetkiyi doğrudan veritabanı bağlantısından verin (projenin Bağlantı paneli); SQL editörü GRANT çalıştırmaz.",
+    "two": "Bu tabloda {role} rolünün {privileges} yetkisi ve {secondRole} rolünün {secondPrivileges} yetkisi yok, dolayısıyla politika tek başına bu role erişim vermez. Yetkiyi doğrudan veritabanı bağlantısından verin (projenin Bağlantı paneli); SQL editörü GRANT çalıştırmaz."
+  },
+  "ownerColumnType": "“{column}” sütununun türü {type}, ancak giriş yapmış kullanıcının kimliği bir uuid. Kullanıcı kimliğini tutan bir uuid sütunu seçin, yoksa politika hiçbir zaman eşleşmez.",
+  "templates": {
+    "public_read": {
+      "label": "Herkes okuyabilir",
+      "description": "Public anahtarı veya giriş yapmış oturumu olan herkes her satırı okuyabilir."
+    },
+    "authenticated_read": {
+      "label": "Giriş yapan kullanıcılar okuyabilir",
+      "description": "Giriş yapmış kullanıcılar her satırı okur; public anahtar hiçbir şey okuyamaz."
+    },
+    "own_select": {
+      "label": "Kullanıcılar kendi satırlarını okur",
+      "description": "Giriş yapmış kullanıcı yalnızca sahip sütunu kendi kullanıcı kimliğiyle eşleşen satırları görür."
+    },
+    "own_insert": {
+      "label": "Kullanıcılar sahibi oldukları satırları ekler",
+      "description": "Giriş yapmış kullanıcı yalnızca sahip sütununda kendi kullanıcı kimliği olan bir satır ekleyebilir."
+    },
+    "own_update": {
+      "label": "Kullanıcılar kendi satırlarını günceller",
+      "description": "Giriş yapmış kullanıcı yalnızca kendi satırlarını değiştirebilir ve onları başkasına devredemez."
+    },
+    "own_delete": {
+      "label": "Kullanıcılar kendi satırlarını siler",
+      "description": "Giriş yapmış kullanıcı yalnızca kendi satırlarını silebilir."
+    },
+    "own_all": {
+      "label": "Kullanıcılar kendi satırlarını tam denetler",
+      "description": "Okuma, ekleme, güncelleme ve silme; yalnızca giriş yapmış kullanıcının sahip olduğu satırlarla sınırlı."
+    },
+    "email_match": {
+      "label": "Giriş e-postasıyla eşleşen satırlar",
+      "description": "Giriş yapmış kullanıcı, e-posta sütunu token’ındaki e-postaya eşit olan satırları görür."
+    }
+  },
+  "roleHints": {
+    "anon": "public anahtarla, kullanıcı oturumu olmadan yapılan istekler",
+    "authenticated": "giriş yapmış kullanıcı token’ı taşıyan istekler",
+    "service_role": "gizli sunucu anahtarı; satır düzeyinde güvenliği atlar, bu yüzden bu yetki bilgi amaçlıdır",
+    "public": "her rol"
+  },
+  "uidToUuid": {
+    "title": "auth.uid() uuid döndürsün",
+    "confirm": "auth.uid() giriş yapmış kullanıcı kimliğini uuid olarak döndürecek; böylece uuid sütunları DEFAULT auth.uid() kullanabilir ve dönüştürme olmadan karşılaştırabilir. Bugün metin sürümünü kullanan bir şey yok. Buradan geri dönemezsiniz.",
+    "switch": "uuid’ye geç",
+    "note": "<code>auth.uid()</code> bu projede kullanıcı kimliğini <strong>metin</strong> olarak döndürüyor (yeni projeler uuid sürümünü almadan önce oluşturulmuş), bu yüzden bir uuid sütunu dönüştürme gerektirir (<code>{cast}</code> veya <code>{defaultCast}</code>). Henüz hiçbir şey kullanmıyorken, Supabase’deki gibi uuid döndürmesini sağlayabilirsiniz.",
+    "blocked": "Geçiş yapılmadı: bunlar hâlâ <code>auth.uid()</code> fonksiyonunu metin olarak kullanıyor. Önce onları değiştirin veya kaldırın:"
+  },
+  "noUidHelper": "Bu veritabanında <code>auth.uid()</code> yardımcısı yok; şablonlar giriş yapmış kullanıcıyı doğrudan <code>{call}</code> ile okur.",
+  "disable": {
+    "title": "“{table}” tablosunda satır düzeyinde güvenlik devre dışı bırakılsın mı",
+    "description": "“{table}” tablosundaki her satır, tablo yetkilerinin izin verdiği her anahtar tarafından okunabilir ve yazılabilir hâle gelir. Servis anahtarı her iki durumda da etkilenmez.",
+    "confirm": "Devre dışı bırak"
+  },
+  "enable": {
+    "title": "“{table}” tablosunda satır düzeyinde güvenliği etkinleştir",
+    "confirm": "Etkinleştir"
+  },
+  "force": {
+    "title": "“{table}” tablosunda satır düzeyinde güvenliği zorla",
+    "description": "Politikalar tablo sahibine de uygulanır. Panelin veri tablosu yine her satırı okur, ancak SQL editöründen ve doğrudan bağlantılardan yapılan yazmalar da filtrelenir.",
+    "confirm": "Zorla"
+  },
+  "drop": {
+    "title": "Politikayı kaldır",
+    "description": "“{table}” tablosundaki “{policy}” politikası kaldırılsın mı?",
+    "confirm": "Kaldır"
+  },
+  "loadFailed": "Politikalar yüklenemedi.",
+  "tryAgain": "Tekrar dene",
+  "intro": "Satır düzeyinde güvenlik, her isteğin hangi satırları okuyup yazabileceğine karar verir. Tablo bazında açın, sonra <code>anon</code> ve <code>authenticated</code> rolleri için politika ekleyin; eşleşen politikası olmayan istek hiçbir şey görmez. Politika, tablo yetkisinin yerini tutmaz: rolün tabloda ayrıca GRANT’a ihtiyacı vardır. Servis anahtarı politikaları her zaman atlar.",
+  "reload": "Yeniden yükle",
+  "exposed": {
+    "heading": "{count, plural, one {# tablo public anahtarınıza veya giriş yapmış her kullanıcıya açık: {names}.} other {# tablo public anahtarınıza veya giriş yapmış her kullanıcıya açık: {names}.}}",
+    "help": "Satır düzeyinde güvenlik kapalıyken tablonun yetkileri her satıra uygulanır. Veriler herkese açık olmak üzere değilse satır düzeyinde güvenliği açıp politika ekleyin veya yetkileri geri alın."
+  },
+  "noTables": "Public şemasında henüz tablo yok.",
+  "badge": {
+    "forced": "RLS zorunlu",
+    "on": "RLS açık",
+    "off": "RLS kapalı"
+  },
+  "policyCount": "{count, plural, one {# politika} other {# politika}}",
+  "security": "Satır düzeyinde güvenlik",
+  "securityOn": "{table} üzerinde satır düzeyinde güvenlik",
+  "stopForcing": "Zorlamayı durdur",
+  "forceForOwner": "Sahip için zorla",
+  "newPolicy": "Yeni politika",
+  "noPoliciesOn": "Politika yok: public anahtarla veya kullanıcı token’ıyla yapılan istekler hiçbir satır görmez.",
+  "noPoliciesOff": "Politika yok. Satır düzeyinde güvenlik açıldığında geçerli olurlar.",
+  "columns": {
+    "name": "Ad",
+    "command": "Komut",
+    "roles": "Roller",
+    "kind": "Tür",
+    "actions": "İşlemler"
+  },
+  "missingGrant": "yetki eksik",
+  "bypasses": "Satır düzeyinde güvenliği atlar",
+  "permissive": "İzin verici",
+  "restrictive": "Kısıtlayıcı",
+  "editPolicy": "Politikayı düzenle",
+  "dropPolicy": "Politikayı kaldır",
+  "dialog": {
+    "newTitle": "{table} için yeni politika",
+    "editTitle": "{table} üzerindeki “{policy}” politikasını düzenle",
+    "editDescription": "Kaydetmek, mevcut politikayı kaldırıp yeni tanımı tek bir işlemde oluşturur.",
+    "newDescription": "Politika, seçili rollerin ifadesinin kabul ettiği satırlar üzerinde işlem yapmasını sağlar.",
+    "template": "Bir şablondan başlayın (isteğe bağlı)",
+    "templateAria": "Politika şablonu",
+    "byHand": "İfadeleri elle yaz",
+    "ownerColumn": "Sahip sütunu (kullanıcı kimliğini tutar)",
+    "emailColumn": "E-posta sütunu",
+    "columnAria": "Politika sütunu",
+    "noColumns": "Sütun bulunamadı",
+    "chooseColumn": "Bir sütun seçin",
+    "name": "Ad",
+    "command": "Komut",
+    "commandAria": "Politika komutu",
+    "roles": "Uygulanacağı roller",
+    "kind": "Tür",
+    "permissiveHint": "İzin verici: herhangi bir izin verici politika kabul ederse satır geçer",
+    "restrictiveHint": "Kısıtlayıcı: satırlar bunu da geçmelidir",
+    "using": "USING: hangi mevcut satırlar görünür veya değiştirilebilir",
+    "usingUnused": "INSERT politikalarında kullanılmaz",
+    "withCheck": "WITH CHECK: hangi yeni veya güncellenmiş satırlar kabul edilir",
+    "withCheckUnused": "{command} politikalarında kullanılmaz",
+    "withCheckOptional": "İsteğe bağlı: varsayılan olarak USING ifadesi kullanılır",
+    "sql": "Çalıştırılacak SQL",
+    "previewHint": "İfadeyi önizlemek için bir ad girin.",
+    "cancel": "İptal",
+    "checkTitle": "İfadeyi geri alınan bir işlem içinde çalıştırır, böylece Postgres doğrular",
+    "check": "Veritabanında kontrol et",
+    "save": "Değişiklikleri kaydet",
+    "create": "Politika oluştur"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "title": "Sheet to App (tablodan uygulama)",
+  "loading": "Yükleniyor…",
+  "retry": "Tekrar dene",
+  "cancel": "İptal",
+  "genericDomain": "genel",
+  "list": {
+    "description": "Bir Excel/CSV dosyası yükleyin ve bir proje için gerçek veritabanı tablolarına dönüştürün.",
+    "template": "Başlangıç şablonu",
+    "new": "Excel’den yeni",
+    "name": "Blueprint adı",
+    "analyze": "Analiz et",
+    "loadFailed": "Blueprint’ler yüklenemedi.",
+    "empty": "Henüz blueprint yok. Başlamak için bir Excel dosyası yükleyin."
+  },
+  "file": {
+    "wrongType": "Yalnızca .xlsx, .xls ve .csv dosyaları içe aktarılabilir.",
+    "noSheetsHint": "Kullanılabilir sayfa bulunamadı (başlık satırı ve veri gerekir)",
+    "noSheets": "Kullanılabilir sayfa bulunamadı",
+    "overLimit": "Bir sayfanın yalnızca ilk {limit, number} satırı içe aktarılabilir, bu yüzden {left, plural, one {{left, number} satır} other {{left, number} satır}} dışarıda kalacak. Limiti aşan sayfalar: {sheets}.",
+    "overLimitSheet": "{name} ({count, plural, one {{count, number} satır} other {{count, number} satır}})"
+  },
+  "toast": {
+    "listFailed": "Blueprint’ler yüklenemedi",
+    "loadFailed": "Blueprint yüklenemedi",
+    "analyzed": "{sheets, plural, one {{sheets} sayfa} other {{sheets} sayfa}} analiz edildi, {rows, plural, one {{rows, number} veri satırı} other {{rows, number} veri satırı}} bulundu",
+    "analyzeFailed": "Dosya analiz edilemedi",
+    "synced": "Veri modeli güncellendi; artık bir migration planlayabilirsiniz",
+    "syncFailed": "Eşitlenemedi",
+    "readFailed": "Dosya okunamadı",
+    "noChanges": "Şema değişikliği tespit edilmedi",
+    "planFailed": "Migration planlanamadı",
+    "applied": "Migration uygulandı ({count, plural, one {{count} değişiklik} other {{count} değişiklik}})",
+    "applyFailed": "Migration uygulanamadı",
+    "saved": "Veri modeli kaydedildi",
+    "saveFailed": "Kaydedilemedi",
+    "approved": "Onaylandı",
+    "approveFailed": "Onaylanamadı",
+    "chooseProject": "Önce hedef projeyi seçin",
+    "generated": "Oluşturuldu: {created} tablo, atlandı: {skipped}",
+    "generatedWithRows": "Oluşturuldu: {created}, atlandı: {skipped}, {rows, plural, one {{rows} satır içe aktarıldı} other {{rows} satır içe aktarıldı}}",
+    "noRows": "Hiçbir satır içe aktarılmadı. Aşağıdaki notlar her tablo için nedenini açıklıyor.",
+    "pendingChanges": "Model mevcut tablolardan farklı. Uygulamak için Şema migration’ları altındaki “Değişiklikleri planla” düğmesini kullanın.",
+    "generateFailed": "Oluşturulamadı",
+    "deleted": "Blueprint silindi",
+    "deleteFailed": "Silinemedi"
+  },
+  "applyDialog": {
+    "title": "Yıkıcı migration’ı uygula",
+    "text": "Bu plan veri kaybına yol açabilecek yıkıcı değişiklikler içeriyor (kaldırılan tablo/sütunlar veya tür değişiklikleri). Yine de uygulansın mı?",
+    "confirm": "Uygula (zorla)"
+  },
+  "generateDialog": {
+    "title": "Tabloları oluştur",
+    "text": "“{project}” veritabanında {count, plural, one {{count} tablo} other {{count} tablo}} oluşturulsun mu? Aynı adlı mevcut tablolar olduğu gibi bırakılır; onları değiştirmek için “Değişiklikleri planla” düğmesini kullanın.",
+    "textWithRows": "“{project}” veritabanında {count, plural, one {{count} tablo} other {{count} tablo}} oluşturulup seçili dosyanın satırları içe aktarılsın mı? Aynı adlı mevcut tablolar olduğu gibi bırakılır; onları değiştirmek için “Değişiklikleri planla” düğmesini kullanın.",
+    "selectedProject": "seçili proje",
+    "confirm": "Üret"
+  },
+  "deleteDialog": {
+    "title": "Blueprint’i sil",
+    "text": "Bu blueprint silinsin mi? Oluşturulan tablolar kaldırılmaz.",
+    "confirm": "Sil"
+  },
+  "detail": {
+    "loadFailed": "Bu blueprint yüklenemedi.",
+    "back": "Listeye dön",
+    "editsFirst": "Önce düzenlemelerinizi kaydedin veya iptal edin",
+    "sync": "Excel’den eşitle",
+    "delete": "Blueprint’i sil",
+    "dataModel": "Veri modeli ({count, plural, one {{count} tablo} other {{count} tablo}})",
+    "save": "Değişiklikleri kaydet",
+    "edit": "Düzenle",
+    "links": "Bağlantılar: {links}"
+  },
+  "editor": {
+    "tableName": "Tablo adı",
+    "primaryKey": "Birincil anahtar",
+    "primaryKeyOf": "{table} tablosunun birincil anahtarı",
+    "generatedKey": "id (otomatik)",
+    "columnName": "Sütun adı",
+    "columnType": "Sütun türü",
+    "nullable": "null olabilir",
+    "linkOf": "{column} bağlantısı",
+    "noLink": "Bağlantı yok",
+    "linkGenerated": "{column} (otomatik)",
+    "linkOtherType": "{column} (tür: {type})",
+    "removeColumnNamed": "{column} sütununu kaldır",
+    "removeColumn": "Sütunu kaldır",
+    "lastColumn": "Bir tabloda en az bir sütun olmalı",
+    "example": "örn. {values}",
+    "addColumn": "Sütun ekle"
+  },
+  "column": {
+    "generatedId": "id: uuid (birincil anahtar, otomatik)",
+    "primaryKey": "{name}: {type} (birincil anahtar)",
+    "required": "{name}: {type} (zorunlu)"
+  },
+  "generate": {
+    "approve": "Onayla",
+    "selectProject": "Hedef projeyi seçin",
+    "searchProjects": "Projelerde ara…",
+    "again": "Yeniden oluştur",
+    "first": "Tabloları oluştur",
+    "withRows": "Satırları da içe aktar",
+    "chooseAgain": "Analiz yalnızca örnek satırları sakladı; hepsini içe aktarmak için aynı dosyayı yeniden seçin.",
+    "sheetsReady": "{count, plural, one {{count} sayfa hazır} other {{count} sayfa hazır}}",
+    "chooseFile": "Dosya seçin"
+  },
+  "migrations": {
+    "title": "Şema migration’ları",
+    "plan": "Değişiklikleri planla",
+    "intro": "Modeli düzenleyin veya “Excel’den eşitle” seçeneğini kullanın, ardından farkı oluşturulan tablolara uygulamak için bir migration planlayın. Yeniden adlandırılan sütun, silinen ve yeni eklenen sütun sayılır; değerleri korunmaz.",
+    "none": "Değişiklik yok; oluşturulan tablolar geçerli modelle eşleşiyor.",
+    "apply": "Migration’ı uygula"
+  }
+}

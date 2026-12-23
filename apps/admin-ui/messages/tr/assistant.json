@@ -6,5 +6,188 @@
     "proFeature": "Yapay zekâ asistanı bir Pro özelliğidir",
     "upgrade": "Planı yükselt",
     "orOwnKey": "veya projenin yapay zekâ ayarlarına kendi yapay zekâ sağlayıcı anahtarınızı ekleyin."
+  },
+  "panel": {
+    "newChat": "Yeni sohbet",
+    "open": "Yapay zekâ asistanını aç",
+    "resize": "Genişliği değiştirmek için sürükleyin",
+    "closeTitle": "Yapay zekâ panelini kapat (sohbetleriniz saklanır)",
+    "close": "Yapay zekâ panelini kapat",
+    "conversation": "Konuşma",
+    "deleteChatLabel": "{title} sohbetini sil",
+    "deleteChatTitle": "Bu sohbeti ve geçmişini sil",
+    "clearChat": "Sohbeti temizle",
+    "stopLabel": "Üretmeyi durdur",
+    "stopTitle": "Durdur (Esc)",
+    "send": "Mesajı gönder",
+    "agentHint": "Ajan modu salt okunur sorguları kendisi çalıştırır; veri veya şema değişiklikleri onayınızı bekler",
+    "jumpToLatest": "En sona git",
+    "loadingData": "Proje verileri yükleniyor…",
+    "preparing": "Yanıt hazırlanıyor…",
+    "mentionHint": "Bağlamını yüklemek için bir projeden adıyla bahsedin, örn. <example>“{name}”</example>",
+    "modeHeading": "{mode, select, ask {Sor modu} plan {Plan modu} other {Ajan modu}}",
+    "projectDescription": "“{project}” · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "Sor",
+      "description": "Hızlı soru-cevap",
+      "placeholder": "Bir şey sorun…"
+    },
+    "plan": {
+      "label": "Plan",
+      "description": "Adım adım planlama",
+      "placeholder": "Neyi planlamak istiyorsunuz?"
+    },
+    "agent": {
+      "label": "Ajan",
+      "description": "SQL’i otomatik çalıştırır",
+      "placeholder": "Neyi analiz edeyim?"
+    }
+  },
+  "badge": {
+    "ask": "sor",
+    "plan": "plan",
+    "agent": "ajan"
+  },
+  "suggestion": {
+    "tables": "Hangi tablolar var?",
+    "rls": "RLS’yi nasıl kurarım?",
+    "indexes": "Ne zaman indeks gerekir?",
+    "whatCanDo": "basefyio neler yapabilir?",
+    "connect": "PostgreSQL’e nasıl bağlanırım?",
+    "migrationPlan": "Şemam için bir migration planı taslağı çıkar",
+    "softDelete": "Yumuşak silme (soft delete) stratejisi planla",
+    "newSchema": "Yeni bir proje şeması planla",
+    "auth": "Kimlik doğrulamayı nasıl tasarlamalıyım?",
+    "analyze": "Tüm tabloları analiz et ve özetle",
+    "missingIndexes": "Eksik indeksleri bul",
+    "review": "Projemi incele ve öneriler listele",
+    "healthCheck": "Veritabanı sağlık kontrolü yap"
+  },
+  "confirm": {
+    "deleteTitle": "Bu sohbeti sil",
+    "deleteDescription": "Bu işlem konuşmayı ve geçmişini siler. Saklamak için bunun yerine yapay zekâ panelini kapatın.",
+    "deleteConfirm": "Sohbeti sil",
+    "publicWriteTitle": "Bu, herkesin yazmasına izin verir",
+    "publicWriteDescription": "Bu politikalardan biri yazma için USING (true) veya WITH CHECK (true) kullanıyor; public anahtarınıza sahip herhangi bir ziyaretçi bu satırları değiştirebilir. Yine de çalıştırılsın mı?",
+    "publicWriteConfirm": "Yine de çalıştır",
+    "runsOn": "{description} “{project}” projesinde çalışır."
+  },
+  "confirmRun": {
+    "destructiveTitle": "Yıkıcı SQL çalıştırılsın mı?",
+    "changeTitle": "Veritabanını değiştiren SQL çalıştırılsın mı?",
+    "run": "Çalıştır",
+    "destructive": "{publicWrite, select, yes {Bu SQL veri veya şema nesneleri siler. Yedeğiniz yoksa geri alınamaz. Bu politikalardan biri yazma için USING (true) veya WITH CHECK (true) kullanıyor; public anahtarınıza sahip herkes bu satırları değiştirebilir. Çalıştırmadan önce inceleyin.} other {Bu SQL veri veya şema nesneleri siler. Yedeğiniz yoksa geri alınamaz. Çalıştırmadan önce inceleyin.}}",
+    "change": "{publicWrite, select, yes {Bu SQL veritabanınızı (veri, şema veya izinler) değiştirir. Bu politikalardan biri yazma için USING (true) veya WITH CHECK (true) kullanıyor; public anahtarınıza sahip herkes bu satırları değiştirebilir. Çalıştırmadan önce inceleyin.} other {Bu SQL veritabanınızı (veri, şema veya izinler) değiştirir. Çalıştırmadan önce inceleyin.}}",
+    "readThatWrites": "Bu sorgu okuma gibi görünüyor ama veritabanını değiştiriyor (örneğin yazan bir fonksiyon veya sıra güncellemesi). Çalıştırmadan önce inceleyin."
+  },
+  "run": {
+    "openProject": "SQL çalıştırmak için bir proje açın",
+    "finished": "Sorgu tamamlandı: {count, plural, one {# satır} other {# satır}}",
+    "ok": "Sorgu başarıyla çalıştı.",
+    "result": "**Sonuç** ({count, plural, one {# satır} other {# satır}}):",
+    "sqlError": "SQL hatası: {message}",
+    "sendToChat": "Sohbete gönder",
+    "aiError": "Yapay zekâ hatası: {message}"
+  },
+  "notify": {
+    "title": "Yapay zekâ yanıtladı",
+    "message": "Asistanda yeni bir yapay zekâ yanıtı hazır."
+  },
+  "status": {
+    "generating": "Sorgular üretiliyor…",
+    "analyzing": "Sonuçlar analiz ediliyor…",
+    "readOnly": "Salt okunur sorgu çalıştırılıyor… ({step}/{total})",
+    "approved": "Onaylanan SQL çalıştırılıyor… ({step}/{total})"
+  },
+  "reply": {
+    "openProject": "Bu planı çalıştırmak için bir proje açın.",
+    "handoffAwaiting": "Yukarıdaki planın SQL blokları bunlar. Okumalar kendiliğinden çalıştı; aşağıdaki değişiklikler onayınızı bekliyor.",
+    "stopped": "_Durduruldu._",
+    "cutOff": "_Yanıt yarıda kesildi. Tekrar denemek için mesajı yeniden gönderin._"
+  },
+  "announce": {
+    "generating": "Yanıt üretiliyor",
+    "waiting": "Ajan onayınızı bekliyor",
+    "ready": "Yanıt hazır",
+    "stopped": "Durduruldu",
+    "cutOff": "Yanıt yarıda kesildi",
+    "failed": "Asistan yanıt veremedi"
+  },
+  "error": {
+    "planRequired": "Yapay zekâ asistanı Pro planı ve üzerinde kullanılabilir.",
+    "forbidden": "Burada yapay zekâ asistanına erişiminiz yok.",
+    "failedWith": "Asistan yanıt veremedi: {message}",
+    "failed": "Asistan yanıt veremedi. Tekrar deneyin."
+  },
+  "project": {
+    "writtenFor": "Bu, “{name}” için yazıldı. Çalıştırmak için o projeyi açın.",
+    "writtenForOther": "Bu, başka bir proje için yazıldı. Çalıştırmak için o projeyi açın."
+  },
+  "handoff": {
+    "notAPlan": "Ajan moduna yalnızca tamamlanmış bir plan devredilebilir.",
+    "tooMany": "Bu planda {count} SQL bloğu var; Ajan modu aynı anda en fazla {max} tanesini alır. Daha kısa bir plan isteyin veya blokları tek tek çalıştırın.",
+    "runPlan": "Yukarıdaki planı Ajan modunda çalıştır ({count} SQL {count, plural, one {bloğu} other {bloğu}}).",
+    "carryOut": "Yukarıdaki planı Ajan modunda uygula.",
+    "titleSql": "Ajan moduna geç ve bu planın SQL’ini sırayla çalıştır. Okumalar hemen çalışır; değişiklikler onayınızı bekler.",
+    "title": "Ajan moduna geç ve bu planı uygulamasına izin ver. Değişiklikler onayınızı bekler.",
+    "button": "Ajan modunda çalıştır ({count} SQL)",
+    "buttonNoSql": "Ajana devret"
+  },
+  "outcome": {
+    "sentence": "{total, plural, one {# ifade} other {# ifade}}: {parts}.",
+    "ran": "{count} başarılı",
+    "failed": "{count} başarısız oldu ve hiçbir şeyi değiştirmedi",
+    "skipped": "{count} önceki bir ifade başarısız olduğu için çalıştırılmadı",
+    "cancelled": "{count} kullanıcı tarafından iptal edildi",
+    "pending": "{count} onay bekliyor",
+    "none": "hiçbiri çalışmadı"
+  },
+  "trace": {
+    "awaitingHeading": "Ajan veritabanınızı değiştirmek istiyor: {outcome}",
+    "heading": "Ajan: {outcome}",
+    "failedNote": "{count, plural, one {# ifade} other {# ifade}} başarısız oldu. Aşağıdaki özet ne derse desin, başarısız ifade hiçbir şeyi değiştirmez.",
+    "step": {
+      "ran": "Başarılı",
+      "failed": "Başarısız, hiçbir şey değişmedi",
+      "pending": "Onayınız bekleniyor",
+      "skipped": "Çalıştırılmadı (önceki bir ifade başarısız oldu)",
+      "cancelled": "İptal edildi"
+    },
+    "restored": "Onay bekliyordu; sonradan çalışıp çalışmadığı kaydedilmedi. Yeniden çalıştırmadan önce veriyi kontrol edin.",
+    "affected": "Başarılı · {count, plural, one {# satır} other {# satır}} etkilendi",
+    "returned": "{count, plural, one {# satır} other {# satır}} döndü",
+    "publicWarning": "Uyarı: bu politika, public anahtarınıza sahip herkesin bu satırlara yazmasına izin verir.",
+    "run": "{count, plural, one {# ifadeyi} other {# ifadeyi}} çalıştır",
+    "cancel": "İptal",
+    "nothingChanged": "{named, select, yes {Henüz hiçbir şey değişmedi. “{project}” projesinde sırayla çalışır ve ilk hatada dururlar.} other {Henüz hiçbir şey değişmedi. Sırayla çalışır ve ilk hatada dururlar.}}"
+  },
+  "message": {
+    "showLess": "Daha az göster",
+    "showFull": "Tamamını göster",
+    "editResend": "Düzenle ve yeniden gönder",
+    "cancel": "İptal",
+    "sendAgain": "Yeniden gönder"
+  },
+  "code": {
+    "code": "kod",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copySql": "SQL’i kopyala",
+    "copyCode": "Kodu kopyala",
+    "run": "Çalıştır",
+    "running": "Çalışıyor…"
+  },
+  "sqlCheck": {
+    "checking": "Kontrol ediliyor…",
+    "valid": "Geçerli",
+    "error": "Hata",
+    "notChecked": "Kontrol edilmedi",
+    "retry": "Kontrol başarısız, tekrar dene",
+    "check": "Kontrol et",
+    "checkTitle": "Bu SQL’i çalıştırmadan proje veritabanında kontrol et",
+    "invalidTitle": "Kontrol bir hata buldu; çalıştırmak büyük olasılıkla başarısız olur",
+    "askFix": "AI ile düzelt"
   }
 }
