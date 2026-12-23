@@ -6,6 +6,7 @@ import advisors from '../../messages/en/advisors.json';
 import apiExplorer from '../../messages/en/apiExplorer.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
+import backupExport from '../../messages/en/backupExport.json';
 import backups from '../../messages/en/backups.json';
 import billing from '../../messages/en/billing.json';
 import branches from '../../messages/en/branches.json';
@@ -69,6 +70,7 @@ const ENGLISH = {
   apiExplorer,
   assistant,
   auth,
+  backupExport,
   backups,
   billing,
   branches,

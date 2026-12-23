@@ -166,6 +166,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/mcp-connect.tsx', 'apps/admin-ui/components/mcp-setup.tsx',
   'apps/admin-ui/components/project-advisors-panel.tsx', 'apps/admin-ui/components/project-slow-queries-panel.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/advisors/**',
   'apps/admin-ui/components/project-branches-panel.tsx', 'apps/admin-ui/components/branch-schema-diff-dialog.tsx', 'apps/admin-ui/lib/branch-progress.ts', 'apps/admin-ui/app/dashboard/projects/[id]/branches/**',
+  // Backup and export.
+  'apps/admin-ui/app/dashboard/projects/[id]/export/page.tsx',
   'apps/admin-ui/components/project-pitr-panel.tsx', 'apps/admin-ui/components/project-backup-health-panel.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/export/layout.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/backup/**',
   'apps/admin-ui/components/project-costs-panel.tsx',
   // The table editor, its dialogs and the field types.
