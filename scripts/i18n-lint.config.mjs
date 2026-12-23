@@ -87,6 +87,8 @@ export const STRICT_PATHS = [
   'apps/website/src/ui/**',
   'apps/website/src/components/site/**',
   'apps/website/src/components/i18n/**',
+  'apps/website/src/components/home/**',
+  'apps/website/src/lib/geo/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

@@ -311,20 +311,6 @@
     "apps/website/src/components/docs/mdx-components.tsx": 2,
     "apps/website/src/components/enterprise/assessment-modal.tsx": 5,
     "apps/website/src/components/enterprise/inquiry-form.tsx": 53,
-    "apps/website/src/components/home-faq.tsx": 1,
-    "apps/website/src/components/home/agents.tsx": 16,
-    "apps/website/src/components/home/capabilities.tsx": 12,
-    "apps/website/src/components/home/capability-snippets.tsx": 32,
-    "apps/website/src/components/home/hero-editor.tsx": 26,
-    "apps/website/src/components/home/hero.tsx": 38,
-    "apps/website/src/components/home/hosting.tsx": 16,
-    "apps/website/src/components/home/move-in.tsx": 10,
-    "apps/website/src/components/home/partners.tsx": 1,
-    "apps/website/src/components/home/pricing.tsx": 4,
-    "apps/website/src/components/home/shipped.tsx": 6,
-    "apps/website/src/components/home/showcase.tsx": 9,
-    "apps/website/src/components/home/testimonials.tsx": 1,
-    "apps/website/src/components/home/works-with.tsx": 6,
     "apps/website/src/components/pricing/plan-basics.tsx": 12,
     "apps/website/src/components/pricing/plan-cards.tsx": 14,
     "apps/website/src/components/pricing/plan-table.tsx": 2,
@@ -338,7 +324,6 @@
     "apps/website/src/lib/content/integrations.ts": 60,
     "apps/website/src/lib/content/use-cases.ts": 49,
     "apps/website/src/lib/function-templates.generated.ts": 22,
-    "apps/website/src/lib/geo/profile.ts": 50,
     "apps/website/src/lib/platform-data.ts": 10
   }
 }
