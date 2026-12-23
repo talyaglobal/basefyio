@@ -15,6 +15,10 @@ function check(o: { required?: string; sub?: string; role?: string | null; permi
 
 describe('ManagementPermissionGuard', () => {
   const required = 'canManageUsers';
+  it('refuses everyone on a route that names no permission', async () => {
+    await expect(check({ sub: 'u', role: 'USER' })).rejects.toMatchObject({ status: 403 });
+    await expect(check({ sub: 'u', role: 'ROOT' })).rejects.toMatchObject({ status: 403 });
+  });
   it('lets ROOT and a role with exactly this permission through', async () => {
     await expect(check({ required, sub: 'u', role: 'ROOT' })).resolves.toBe(true);
     await expect(check({ required, sub: 'u', role: 'ADMIN', permission: { canManageUsers: true } })).resolves.toBe(true);
