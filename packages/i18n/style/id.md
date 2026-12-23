@@ -2,7 +2,71 @@
 
 - Register: "Anda" with a capital A; avoid "kamu".
 - Buttons: verb root or short active verb: "Simpan", "Hapus tabel", "Buat proyek". Instructions in text: "Masukkan nama".
-- Sentence case. Prefer established words ("basis data", "kata sandi", "berkas" → use "file"); keep English for terms developers use untranslated.
+- Sentence case. Prefer what developers write ("database", "kata sandi", "file"); keep English for terms developers use untranslated (see Terms).
 - No plural by doubling after a number: "3 proyek". Only the ICU `other` branch exists.
 - Quotation marks: “…”. No space before punctuation or the percent sign.
 - Numbers `1.234,5`. Dates `5 Jan 2027`, 24-hour time.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+
+- project → proyek
+- table, row, column → tabel, baris, kolom; a form field → isian ("kolom" would read as a database column)
+- database → database (what developers write; "basis data" reads as textbook)
+- schema → skema (the verify warning on "schema" is expected)
+- query → query (verb: "melakukan query")
+- backup, restore → backup (verb "di-backup"), pulihkan / pemulihan
+- branch → branch ("cabang" is not used for database branches)
+- deploy → deploy ("men-deploy", "di-deploy"; not "penyebaran")
+- release, changelog → rilis, changelog
+- dashboard → dashboard
+- team, organization → tim, organisasi (never swap: limits are per organization)
+- team member → anggota tim
+- plan → paket (what Indonesian SaaS pricing pages write); "Paket Free", "paket Pro"
+- limit → batas
+- usage → pemakaian / penggunaan ("tarif penggunaan" for usage rates)
+- billing, invoice, quote → penagihan, tagihan, penawaran harga
+- price, pricing → harga; "Harga" as page and menu name
+- launch price, regular price → harga peluncuran, harga normal
+- sign in, sign up → masuk / login ("Masuk" on buttons, "login" as noun and verb in prose), daftar
+- authentication → autentikasi; "auth" stays in feature lists
+- session → sesi
+- OAuth provider → penyedia OAuth
+- magic link, passkey → magic link, passkey
+- API key, anon key, token → API key / key, anon key, token
+- function, edge function → fungsi, edge function
+- vector search, embeddings → pencarian vektor, embedding
+- realtime → realtime
+- broadcast, presence → broadcast, presence
+- storage, file storage → penyimpanan, penyimpanan file
+- storage bucket → bucket
+- signed URL → signed URL
+- row level security → row level security (kept in English; RLS)
+- document store → penyimpanan dokumen
+- e-mail, link, file, password → email, tautan, file, kata sandi
+- docs, documentation → "Docs" on short labels, menu items and buttons; "dokumentasi" in sentences and source lines
+- self-host, self-hosting, self-hosted → self-host, self-hosting, self-hosted ("di server Anda sendiri" in prose)
+- hosted → hosted
+- open source → open source
+- backend, REST API, SDK, CLI, webhook, endpoint, secret, framework, stack → unchanged
+- request, response → request, response (HTTP); a request a person sends us → permintaan
+- migration, migrate → migrasi, memigrasikan
+- uptime, availability → uptime, ketersediaan
+- incident → insiden
+- outage, disruption, down → gangguan; down (state badge) → down
+- degraded → "tidak optimal" (not "terganggu": it shares its root with "gangguan", which is the outage word)
+- impact minor / major / critical → dampak rendah / tinggi / kritis
+- enforce (a limit) → menerapkan batas / penerapan batas; the setting positions "warn" and "enforce" → "hanya memberi peringatan" / "menerapkan batas"
+- maintenance → pemeliharaan
+- status, status page → status, halaman status
+- probe, vantage point → pemeriksaan otomatis, titik pemantauan
+- bandwidth, egress → bandwidth, egress
+- assessment → asesmen
+- work sample (hiring step) → tes kerja
+- careers, role, apply, application (job) → karier, posisi, lamar, lamaran
+- application (software), app → aplikasi
+- use case → use case ("kasus penggunaan" reads as translated)
+- integration, guide, glossary → integrasi, panduan, glosarium
+- AI, coding agent → AI, agen koding
+- min, h, s → mnt, jam, dtk

@@ -1,0 +1,218 @@
+{
+  "homeLink": "basefyio होम",
+  "beta": "बीटा",
+  "nav": {
+    "main": "मुख्य",
+    "groups": {
+      "product": "प्रोडक्ट",
+      "developers": "डेवलपर्स",
+      "resources": "रिसोर्स",
+      "company": "कंपनी",
+      "legal": "कानूनी"
+    },
+    "items": {
+      "database": {
+        "label": "डेटाबेस",
+        "description": "हर प्रोजेक्ट का अपना SQL डेटाबेस"
+      },
+      "auth": {
+        "label": "Auth",
+        "description": "आपके ऐप के यूज़र्स के लिए साइन-इन"
+      },
+      "storage": {
+        "label": "Storage",
+        "description": "बकेट, फ़ोल्डर और साइन किए गए URL"
+      },
+      "realtime": {
+        "label": "Realtime",
+        "description": "रो में बदलाव, ब्रॉडकास्ट, presence"
+      },
+      "functions": {
+        "label": "Functions",
+        "description": "सर्वर पर आपका अपना TypeScript"
+      },
+      "documents": {
+        "label": "डॉक्यूमेंट स्टोर",
+        "description": "JSON डॉक्यूमेंट के कलेक्शन"
+      },
+      "vectors": {
+        "label": "AI और वेक्टर",
+        "description": "एम्बेडिंग और वेक्टर सर्च"
+      },
+      "flows": {
+        "label": "Flows",
+        "description": "शेड्यूल और वेबहुक से चलने वाले रन"
+      },
+      "backups": {
+        "label": "बैकअप",
+        "description": "हर रात बैकअप, 14 दिन तक रखे जाते हैं"
+      },
+      "limits": {
+        "label": "हर सुविधा और उसकी लिमिट"
+      },
+      "compare": {
+        "label": "तुलना",
+        "description": "दूसरे बैकएंड प्लेटफ़ॉर्म के साथ basefyio"
+      },
+      "useCases": {
+        "label": "यूज़ केस",
+        "description": "टीमें क्या बनाती हैं, ऐप्लिकेशन के प्रकार के हिसाब से"
+      },
+      "integrations": {
+        "label": "इंटीग्रेशन",
+        "description": "हर फ़्रेमवर्क के लिए सेटअप गाइड"
+      },
+      "guides": {
+        "label": "गाइड",
+        "description": "विस्तृत वॉक-थ्रू और फ़ैसले"
+      },
+      "glossary": {
+        "label": "शब्दावली",
+        "description": "बैकएंड और डेटाबेस के शब्द"
+      },
+      "docs": {
+        "label": "डॉक्स",
+        "description": "हर हिस्से की गाइड और रेफ़रेंस"
+      },
+      "restApi": {
+        "label": "REST API",
+        "description": "HTTP से अपनी टेबल क्वेरी करें"
+      },
+      "sdk": {
+        "label": "JavaScript SDK",
+        "description": "basefyio-js और दूसरे क्लाइंट"
+      },
+      "cli": {
+        "label": "CLI",
+        "description": "प्रोजेक्ट, माइग्रेशन और टाइप"
+      },
+      "mcp": {
+        "label": "MCP सर्वर",
+        "description": "टोकन से AI एजेंट कनेक्ट करें"
+      },
+      "selfHosting": {
+        "label": "सेल्फ़-होस्टिंग",
+        "description": "अपने सर्वर पर चलाएँ"
+      },
+      "status": {
+        "label": "स्टेटस",
+        "description": "लाइव जाँच और उपलब्धता"
+      },
+      "changelog": {
+        "label": "चेंजलॉग",
+        "description": "हर रिलीज़, उसके नोट्स के साथ"
+      },
+      "github": {
+        "label": "GitHub",
+        "description": "सोर्स कोड, issues और रिलीज़"
+      },
+      "about": {
+        "label": "हमारे बारे में",
+        "description": "basefyio को कौन और कैसे बनाता है"
+      },
+      "blog": {
+        "label": "ब्लॉग",
+        "description": "रिलीज़, फ़ैसले और नोट्स"
+      },
+      "careers": {
+        "label": "करियर",
+        "description": "खुले पद और हमारा भर्ती का तरीका"
+      },
+      "contact": {
+        "label": "संपर्क"
+      },
+      "pricing": {
+        "label": "प्राइसिंग",
+        "description": "प्लान, लिमिट और इस्तेमाल की दरें"
+      },
+      "signIn": {
+        "label": "साइन इन"
+      },
+      "start": {
+        "label": "प्रोजेक्ट शुरू करें"
+      },
+      "dashboard": {
+        "label": "डैशबोर्ड"
+      },
+      "privacy": {
+        "label": "प्राइवेसी"
+      },
+      "terms": {
+        "label": "शर्तें"
+      },
+      "kvkk": {
+        "label": "KVKK नोटिस"
+      },
+      "subprocessors": {
+        "label": "सब-प्रोसेसर"
+      }
+    }
+  },
+  "header": {
+    "github": "GitHub पर basefyio"
+  },
+  "desktopNav": {
+    "platform": "प्लेटफ़ॉर्म",
+    "buildMore": "और भी बनाएँ",
+    "explore": "एक्सप्लोर करें",
+    "build": "बनाएँ",
+    "run": "चलाएँ",
+    "learn": "सीखें",
+    "latestRelease": "नई रिलीज़",
+    "readChangelog": "चेंजलॉग पढ़ें",
+    "selfHostTitle": "एक कमांड में सेल्फ़-होस्ट करें",
+    "selfHostWhere": "रिपॉज़िटरी के क्लोन में।",
+    "selfHostGuide": "सेल्फ़-होस्टिंग गाइड"
+  },
+  "mobileMenu": {
+    "open": "मेन्यू खोलें",
+    "title": "मेन्यू",
+    "close": "मेन्यू बंद करें"
+  },
+  "hiring": "भर्ती जारी",
+  "status": {
+    "operational": "सभी सिस्टम चालू हैं",
+    "degraded": "कुछ सिस्टम प्रभावित हैं",
+    "outage": "सेवा में रुकावट"
+  },
+  "closing": {
+    "title": "एक प्रोजेक्ट से शुरुआत करें",
+    "freePlan": "Free प्लान: {price}, {projects, plural, one {# प्रोजेक्ट} other {# प्रोजेक्ट}}, {database} डेटाबेस। कार्ड की ज़रूरत नहीं।",
+    "freePlanUnknown": "Free प्लान के लिए कार्ड की ज़रूरत नहीं है।",
+    "docs": "डॉक्स पढ़ें"
+  },
+  "footer": {
+    "tagline": "हर प्रोजेक्ट को अपना SQL डेटाबेस मिलता है, साथ में ऑथेंटिकेशन, स्टोरेज, रीयलटाइम और वेक्टर सर्च।",
+    "source": "GitHub पर सोर्स कोड",
+    "status": "स्टेटस",
+    "licences": "सर्वर AGPL-3.0, क्लाइंट MIT",
+    "sendFeedback": "फ़ीडबैक भेजें",
+    "cookieSettings": "कुकी सेटिंग",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "US प्राइवेसी अधिकार",
+      "other": "क्षेत्रीय प्राइवेसी"
+    }
+  },
+  "theme": {
+    "label": "थीम",
+    "system": "सिस्टम",
+    "light": "लाइट",
+    "dark": "डार्क"
+  },
+  "cookies": {
+    "label": "कुकी सेटिंग",
+    "body": "विज़िट मापने के लिए हम एनालिटिक्स कुकी (Google Analytics और DataFast) इस्तेमाल करते हैं।",
+    "gpc": "आपका ब्राउज़र Global Privacy Control सिग्नल भेजता है, इसलिए एनालिटिक्स बंद रहता है।",
+    "policy": "प्राइवेसी पॉलिसी",
+    "kvkkNotice": "प्राइवेसी नोटिस (KVKK)",
+    "accept": "स्वीकार करें",
+    "reject": "अस्वीकार करें",
+    "close": "बंद करें"
+  },
+  "newVersion": {
+    "message": "नया वर्शन उपलब्ध है।",
+    "reload": "रीलोड करें",
+    "dismiss": "हटाएँ"
+  }
+}

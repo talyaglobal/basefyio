@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "notFound": "찾을 수 없음"
+  },
+  "breadcrumbs": {
+    "home": "홈",
+    "learn": "배우기"
+  },
+  "hubIntro": {
+    "title": "이곳에서 볼 수 있는 내용"
+  },
+  "faq": "자주 묻는 질문",
+  "sources": "출처",
+  "englishOnly": "이 페이지는 영어로만 제공됩니다.",
+  "stack": "데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+  "blog": {
+    "meta": {
+      "title": "백엔드 가이드, 튜토리얼, 엔지니어링 노트",
+      "description": "basefyio로 백엔드를 구축하는 가이드, 튜토리얼, 엔지니어링 노트. 데이터베이스, 인증, 스토리지, REST API, SDK, CLI를 다룹니다.",
+      "name": "basefyio 블로그"
+    },
+    "title": "블로그",
+    "intro": {
+      "topics": "이 블로그에는 basefyio 팀의 튜토리얼과 엔지니어링 노트가 있습니다. REST API, 행 수준 보안, 멀티 테넌시, 셀프 호스팅, 릴리스 노트를 다룹니다.",
+      "posts": "각 글에는 작성자와 날짜가 표시되며, 글의 핵심부터 시작합니다.",
+      "order": "최신 글이 먼저 나옵니다."
+    },
+    "empty": "아직 글이 없습니다.",
+    "latest": "최신 · ",
+    "readingTime": "{minutes}분 분량",
+    "tags": "태그: <list></list>",
+    "keepReading": "이어서 읽기",
+    "back": "블로그로 돌아가기"
+  },
+  "changelog": {
+    "meta": {
+      "title": "변경 이력",
+      "description": "basefyio의 모든 릴리스와 릴리스 노트: 새로운 기능, 수정 사항, 업데이트 전에 알아야 할 내용.",
+      "releaseNotFound": "릴리스를 찾을 수 없음",
+      "releaseDescription": "{title}: basefyio 릴리스입니다.",
+      "releaseNotes": "릴리스 노트",
+      "aRelease": "basefyio 릴리스입니다."
+    },
+    "lead": "모든 릴리스를 최신순으로 정리했습니다. 각 릴리스에는 무엇이 바뀌었는지, 조치가 필요한지가 나와 있습니다.",
+    "unavailable": "지금은 릴리스 목록을 읽을 수 없습니다. 잠시 후 다시 시도하세요.",
+    "kind": {
+      "feature": "새 기능",
+      "bugfix": "버그 수정",
+      "improvement": "개선",
+      "breaking": "비호환 변경"
+    },
+    "otherReleases": "다른 릴리스",
+    "older": "이전 릴리스: {title}",
+    "newer": "다음 릴리스: {title}",
+    "all": "전체 릴리스",
+    "notesUnavailable": "지금은 이 릴리스의 노트를 읽을 수 없습니다. 잠시 후 다시 시도하세요."
+  },
+  "compare": {
+    "breadcrumb": "vs. {competitor}",
+    "written": "basefyio 팀 작성. 최종 업데이트: <time>{date}</time>",
+    "verdict": "요약 결론",
+    "different": "basefyio의 차별점",
+    "comparison": "기능 비교",
+    "caption": "기능별 비교: basefyio와 {competitor}",
+    "sourcePages": "출처에 나열된 경쟁 제품 페이지",
+    "sourceDocs": "표에 링크된 경쟁 제품의 공개 문서",
+    "feature": "기능",
+    "chooseCompetitor": "{competitor} 선택이 나은 경우",
+    "chooseBasefyio": "basefyio 선택이 나은 경우",
+    "sourcesNote": "경쟁 제품 정보는 해당 제품의 공개 문서에서 가져왔으며 바뀔 수 있습니다. 최신 상태는 해당 페이지에서 확인하세요. <guide>스타트업에 가장 적합한 백엔드 가이드</guide>와 <home>basefyio 소개</home>도 참고하세요.",
+    "more": "다른 비교 보기",
+    "versus": "basefyio vs. {competitor}",
+    "trademark": "{competitor} 및 해당 로고는 각 소유자의 상표입니다. basefyio는 {competitor} 측과 제휴 관계가 없으며 보증이나 후원을 받지 않습니다.",
+    "nextTitle": "다음 프로젝트에서 basefyio를 사용해 보세요"
+  },
+  "guide": {
+    "written": "최종 업데이트: <time>{date}</time>. basefyio 팀 작성.",
+    "sourcePages": "출처에 나열된 페이지",
+    "sourceDocs": "basefyio 문서",
+    "sourcesNote": "다른 제품에 관한 정보는 해당 제품의 공개 문서에서 가져왔으며 바뀔 수 있습니다.",
+    "related": "관련 콘텐츠",
+    "all": "전체 가이드",
+    "nextTitle": "Free 플랜으로 basefyio를 사용해 보세요",
+    "nextText": "프로젝트를 만들면 데이터베이스, 인증, 스토리지, REST API가 제공됩니다."
+  },
+  "integration": {
+    "install": "설치",
+    "others": "다른 연동",
+    "nextTitle": "basefyio로 {name} 백엔드 만들기"
+  },
+  "term": {
+    "meta": {
+      "title": "{term}의 뜻"
+    },
+    "written": "basefyio 팀 작성. 최종 업데이트: <time>{date}</time>.",
+    "summary": "요약",
+    "related": "관련 용어",
+    "numbers": "숫자로 보는 basefyio",
+    "pricing": "<link>요금과 한도</link>를 확인하세요.",
+    "inBasefyio": "basefyio의 {term}",
+    "nextTitle": "실제로 확인해 보세요",
+    "nextText": "basefyio는 하나의 프로젝트에 데이터베이스, 인증, 스토리지, REST API를 제공합니다."
+  },
+  "useCase": {
+    "more": "다른 활용 사례",
+    "nextTitle": "만들기 시작하세요",
+    "nextText": {
+      "saas-applications": "SaaS 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "mobile-apps": "모바일 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "ecommerce": "온라인 스토어용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "internal-tools": "사내 도구용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "ai-applications": "AI 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "realtime-chat": "채팅 앱용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에.",
+      "analytics-dashboards": "분석 대시보드용 완전한 백엔드: 데이터베이스, 인증, 스토리지, REST API를 하나의 프로젝트에."
+    }
+  },
+  "useCases": {
+    "meta": {
+      "title": "활용 사례",
+      "description": "SaaS 플랫폼, 모바일 앱 백엔드, 내부 도구 등 팀들이 basefyio로 만드는 것을 확인하세요. 모든 종류의 제품을 위한 데이터베이스, 인증, 스토리지, REST API.",
+      "name": "basefyio 활용 사례"
+    },
+    "windowTitle": "테이블 편집기 · 샘플 프로젝트",
+    "shotAlt": "대시보드에 있는 샘플 프로젝트의 테이블 편집기",
+    "intro": {
+      "scope": "이 페이지들은 팀들이 basefyio로 만드는 것을 애플리케이션 유형별로 설명하고, 각각 어떤 기능에 의존하는지 보여 줍니다.",
+      "blocks": "모든 프로젝트에는 전용 SQL 데이터베이스, 인증 영역, 파일 스토리지, REST API가 있어 같은 구성 요소로 대부분의 활용 사례를 다룰 수 있습니다.",
+      "start": "만들려는 제품과 가장 가까운 활용 사례부터 보고, 문서 링크를 따라가세요."
+    },
+    "usesLabel": "사용 기능",
+    "uses": "사용 기능:"
+  },
+  "comparisons": {
+    "meta": {
+      "title": "basefyio 비교",
+      "description": "Supabase, Firebase 등 다른 백엔드 플랫폼과 basefyio의 솔직한 비교. 격리, 쿼리, 종속성 면에서 데이터베이스 백엔드를 비교해 보세요.",
+      "name": "basefyio 비교"
+    },
+    "windowTitle": "프로젝트 개요 · 샘플 프로젝트",
+    "shotAlt": "대시보드에 있는 샘플 프로젝트의 개요 화면",
+    "intro": {
+      "scope": "이 페이지들은 basefyio를 다른 백엔드 플랫폼과 비교하며, 페이지마다 한 플랫폼을 다룹니다. 각 페이지에는 기능 표, 짧은 결론, 상대 플랫폼이 더 나은 선택인 경우의 목록이 있습니다.",
+      "sources": "경쟁 제품 정보는 해당 제품의 공개 페이지에서 가져왔으며, 각 비교 페이지 하단에 출처를 표시합니다. basefyio가 상대적으로 부족한 경우에는 페이지에서 그렇게 밝힙니다.",
+      "plans": "basefyio의 Free 플랜에는 조직당 프로젝트 {projects, plural, other {#개}}와 {databaseGb, number} GB 데이터베이스가 포함되며, Pro는 월 {price}입니다."
+    }
+  },
+  "guides": {
+    "meta": {
+      "title": "basefyio 가이드",
+      "description": "백엔드 선택과 운영 가이드: 셀프 호스팅, 프로젝트별 데이터베이스, 복구, 실시간, AI 검색, 보안, Supabase에서 이전하기.",
+      "name": "basefyio 가이드"
+    },
+    "windowTitle": "SQL 편집기 · 샘플 프로젝트",
+    "shotAlt": "대시보드에 있는 샘플 프로젝트의 SQL 편집기",
+    "intro": {
+      "scope": "이 가이드들은 백엔드 선택과 운영에 관한 실질적인 질문에 답합니다. 소규모 팀에 맞는 데이터베이스 소프트웨어는 무엇인지, 셀프 호스팅에서 무엇을 살펴야 하는지, 복구와 보안은 어떻게 작동하는지 다룹니다.",
+      "structure": "각 가이드는 직접적인 답으로 시작한 다음 그 근거, 도움이 되는 경우의 비교, 다른 제품에 관한 주장의 출처를 제시합니다.",
+      "updates": "가이드에는 날짜가 표시되며, 사실이 바뀌면 업데이트합니다."
+    }
+  },
+  "integrations": {
+    "meta": {
+      "title": "연동",
+      "description": "Next.js, React, Vue, SvelteKit, React Native, Node.js 등 원하는 스택에서 basefyio를 사용하세요. basefyio-js SDK로 데이터베이스, 인증, 스토리지를 이용합니다.",
+      "name": "basefyio 연동"
+    },
+    "windowTitle": "REST API · 샘플 프로젝트",
+    "shotAlt": "샘플 프로젝트의 REST API 탐색기",
+    "intro": {
+      "scope": "각 가이드는 하나의 프레임워크 또는 런타임에서 basefyio-js SDK를 사용하는 방법을 설치부터 첫 쿼리까지 보여 줍니다.",
+      "steps": "모든 가이드는 같은 세 단계를 따릅니다. 프로젝트를 만들고, URL과 anon 키를 복사한 다음, SDK로 REST API를 호출합니다.",
+      "choose": "아래에서 프레임워크를 선택하세요. 목록에 없어도 SDK는 모든 JavaScript 또는 TypeScript 런타임에서 작동합니다."
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "배우기 — 백엔드·데이터베이스 용어집",
+      "description": "REST, 행 수준 보안, 멀티 테넌시, OAuth, ACID 등 백엔드, 데이터베이스, API 개념의 명확한 정의를 담은 basefyio 용어집입니다.",
+      "name": "basefyio 용어집"
+    },
+    "windowTitle": "프로젝트 개요 · 샘플 프로젝트",
+    "shotAlt": "대시보드에 있는 샘플 프로젝트의 개요 화면",
+    "intro": {
+      "scope": "이 용어집은 백엔드, 데이터베이스, API 용어를 쉬운 말로 정의합니다. 각 항목은 그대로 인용할 수 있는 짧은 요약으로 시작합니다.",
+      "product": "각 항목에는 해당 개념이 basefyio에서 어떻게 나타나는지도 보여 주며, 해당하는 경우 기본 플랜 한도를 함께 표시합니다.",
+      "browse": "아래에서 알파벳순으로 찾아보거나, 각 항목 하단의 관련 용어를 따라가세요."
+    }
+  }
+}

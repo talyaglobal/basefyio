@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise：更高限额与优先支持，按起价即可直接选购。需要更多？申请评估，我们为你报价。",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "首页",
+    "lead": "适合需要超出 Pro 套餐限额的组织。每月 {price} 起。"
+  },
+  "includes": {
+    "title": "Enterprise 包含内容",
+    "limit": "{name}：{value}",
+    "everythingPro": "Pro 套餐的全部内容，包括 AI 助手和使用平台密钥的向量嵌入",
+    "support": "优先支持",
+    "note": "以上是起始限额，适用于整个组织。与其他套餐一样，所有项目都运行在平台的共享数据库服务器上。"
+  },
+  "price": {
+    "title": "价格如何确定",
+    "starts": "Enterprise 每月 {price} 起。",
+    "startsLaunch": "Enterprise 每月 {price} 起。这是首发特惠价；首发优惠结束后，执行每月 {regular} 的标准起价。",
+    "higher": "如果用量超出起始限额，套餐价格可能更高。告诉我们你在运行什么、预期规模如何；我们评估后对超出部分报价。不会自动向账单追加任何费用。",
+    "currency": "价格以美元计，不含适用税费。与其他套餐对比，请查看<link>定价</link>。"
+  },
+  "assessment": {
+    "title": "申请评估"
+  },
+  "modal": {
+    "button": "申请评估",
+    "title": "申请 Enterprise 评估",
+    "intro": "Enterprise 包含 Pro 的全部内容、更高限额和优先支持。告诉我们你在运行什么，我们对超出起始限额的需求报价。",
+    "close": "关闭",
+    "loading": "正在加载表单…"
+  },
+  "form": {
+    "intro": "标有“必填”的字段必须填写；其余字段帮助我们估算报价规模。",
+    "humanCheck": "人机验证",
+    "about": "关于你",
+    "name": "姓名",
+    "email": "工作邮箱",
+    "company": "公司或组织",
+    "system": "你的系统",
+    "building": "你在构建什么？",
+    "buildingHint": "产品是什么、谁在使用，以及你需要后端提供什么。",
+    "stack": "当前技术栈",
+    "stackHint": "目前使用的数据库、托管方式和框架。",
+    "scale": "预期规模",
+    "projects": "项目数",
+    "databaseSize": "数据库大小",
+    "apiRequests": "每月 API 请求数",
+    "monthlyActiveUsers": "月活跃用户",
+    "startWhen": "希望何时开始？",
+    "compliance": "合规或区域要求",
+    "complianceHint": "例如数据驻留要求，或你的客户要求的某项认证。",
+    "chooseOne": "请选择",
+    "choices": {
+      "projects": {
+        "1-5": "1 到 5",
+        "6-20": "6 到 20",
+        "21-100": "21 到 100",
+        "100+": "超过 100",
+        "unsure": "尚不确定"
+      },
+      "databaseSize": {
+        "under-10gb": "10 GB 以下",
+        "10-100gb": "10 到 100 GB",
+        "100gb-1tb": "100 GB 到 1 TB",
+        "over-1tb": "超过 1 TB",
+        "unsure": "尚不确定"
+      },
+      "apiRequests": {
+        "under-1m": "1,000,000 以下",
+        "1m-10m": "1,000,000 到 10,000,000",
+        "10m-100m": "10,000,000 到 100,000,000",
+        "over-100m": "超过 100,000,000",
+        "unsure": "尚不确定"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "10,000 以下",
+        "10k-100k": "10,000 到 100,000",
+        "100k-1m": "100,000 到 1,000,000",
+        "over-1m": "超过 1,000,000",
+        "unsure": "尚不确定"
+      },
+      "startWhen": {
+        "now": "尽快",
+        "1-3-months": "1 到 3 个月内",
+        "3-6-months": "3 到 6 个月内",
+        "later": "更晚",
+        "exploring": "目前只是了解"
+      }
+    },
+    "errors": {
+      "name": "请输入你的姓名。",
+      "tooLong": "最多 {max, plural, other {# 个字符}}。",
+      "email": "请输入你的工作邮箱地址。",
+      "emailFormat": "请输入类似 name@company.com 的邮箱地址。",
+      "company": "请输入你的公司或组织。",
+      "tooShort": "请再多介绍一些：至少 {min, plural, other {# 个字符}}。"
+    },
+    "banner": {
+      "captchaNeededTitle": "请完成人机验证",
+      "captchaNeeded": "请勾选按钮上方的验证框，然后重新发送。",
+      "unreachableTitle": "无法连接到服务器",
+      "unreachable": "请检查网络连接后重新发送。你填写的内容保留在本页面上。",
+      "rateTitle": "请求过多",
+      "rate": "请稍后再试。",
+      "captchaFailedTitle": "人机验证未通过",
+      "captchaFailed": "请重新完成验证后发送。",
+      "failedTitle": "你的请求未发送",
+      "failed": "我们这边出了问题。你填写的内容保留在本页面上；请几分钟后重试，或发送邮件至 {email}。"
+    },
+    "captchaBroken": "人机验证无法加载。请重新加载页面，或发送邮件至 {email}。",
+    "privacy": "你填写的内容仅用于评估你的请求和回复你。",
+    "sending": "发送中…",
+    "submit": "申请评估",
+    "done": {
+      "title": "谢谢，我们已收到你的请求",
+      "body": "你的参考编号是 <strong>{reference}</strong>。我们团队的工作人员会阅读并通过邮件回复，询问你的系统情况或给出报价。我们还向你提供的邮箱发送了一封简短的确认邮件。",
+      "close": "关闭"
+    }
+  }
+}

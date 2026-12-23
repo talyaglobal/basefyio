@@ -119,7 +119,7 @@ export default async function RootLayout({
       <body>
         <I18nProvider locale={locale} enabled={enabled} messages={await loadMessages(locale)}>
           <GlobalErrorCatcher />
-          <VersionSkewGuard />
+          <VersionSkewGuard text={{ message: 'A new version is available.', reload: 'Reload', dismiss: 'Dismiss' }} />
           <ThemeProvider nonce={nonce}>
             <ImportProgressProvider>
               <ExportProgressProvider>

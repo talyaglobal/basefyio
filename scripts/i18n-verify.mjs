@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // i18n-verify: checks the translated catalogs against the English ones. Node 20+, no dependencies.
 //   apps/{admin-ui,website}/messages/<locale>/<namespace>.json, English in messages/en
+//   apps/{admin-ui,website}/messages/source-only.json, namespaces that are never translated (optional)
+//   apps/{admin-ui,website}/messages-notes/<namespace>.json, notes for translators (optional)
 //   node scripts/i18n-verify.mjs [--locales tr,es] [--app website] [--structure-only] [--json]
 //   node scripts/i18n-verify.mjs --missing [--json] [--locales tr]   keys to translate (missing or stale)
 //   node scripts/i18n-verify.mjs --lock [--accept-unchanged]         record what was translated from what
@@ -11,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { longestReading, parseIcu, visibleText } from './i18n/icu.mjs';
+import { SOURCE_ONLY_FILE, sourceOnlyFiles } from './i18n/source-only.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -35,6 +38,49 @@ export function flatten(value, problems = [], prefix = '', out = {}) {
     else problems.push(`${key}: must be a string or an object`);
   }
   return out;
+}
+
+// ---------- notes ----------
+// apps/<app>/messages-notes/<namespace>.json: { "key.path": "one line for the translator" }. The path is a
+// message or a group of messages, inside the namespace.
+
+/** The keys of a flat catalog and every group above them. */
+function paths(flat) {
+  return new Set(Object.keys(flat).flatMap((key) => key.split('.').map((_, i, parts) => parts.slice(0, i + 1).join('.'))));
+}
+
+/** The notes of one app by namespace. A note that points at nothing is reported. */
+function readNotes(app, root, english, problems) {
+  const dir = path.join(root, 'apps', app, 'messages-notes');
+  const notes = {};
+  for (const name of fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort() : []) {
+    const report = (key, message) => problems.push({ level: 'error', file: `apps/${app}/messages-notes/${name}`, key, message });
+    if (!english[name]) {
+      report(null, 'there is no English catalog of this name');
+      continue;
+    }
+    let value;
+    try {
+      value = readJson(path.join(dir, name));
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('the notes file must be an object');
+    } catch (e) {
+      report(null, e.message);
+      continue;
+    }
+    const known = paths(english[name]);
+    for (const [key, note] of Object.entries(value)) {
+      if (typeof note !== 'string' || !note.trim()) report(key, 'a note is one line of text');
+      else if (!known.has(key)) report(key, 'no message or group of this name in the English catalog');
+    }
+    notes[name] = value;
+  }
+  return notes;
+}
+
+/** The notes that concern these keys: their own and those of the groups they are in. */
+function notesFor(notes, keys) {
+  const wanted = paths(Object.fromEntries(keys.map((k) => [k.key, ''])));
+  return Object.fromEntries(Object.entries(notes).filter(([path]) => wanted.has(path)));
 }
 
 // ---------- structure ----------
@@ -128,6 +174,25 @@ export function compareMessages(source, target, locale) {
   return { errors, warnings };
 }
 
+// ---------- apostrophes ----------
+
+/**
+ * In ICU an apostrophe next to a brace quotes it: '{name}' prints "{name}", not the value. A single one
+ * directly before "{" or directly after "}" is an error; '' prints an apostrophe. One that a letter
+ * follows after "}" is a suffix or a possessive ({name}'nin, {team}'s) and prints as written.
+ */
+export function quoteTraps(message) {
+  const traps = [];
+  for (const m of message.matchAll(/'+/g)) {
+    if (m[0].length % 2 === 0) continue;
+    const next = message[m.index + m[0].length] ?? '';
+    if (next === '{' || (message[m.index - 1] === '}' && !/\p{L}/u.test(next))) {
+      traps.push(`a single apostrophe next to a brace starts ICU quoting; write '' or ’: ${message.slice(Math.max(0, m.index - 12), m.index + 13)}`);
+    }
+  }
+  return traps;
+}
+
 // ---------- glossary and length ----------
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -195,6 +260,7 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
   const present = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name) : [];
   for (const l of present) if (!LOCALES.includes(l)) report('error', l, null, 'not a locale of packages/i18n');
   if (!names.length) {
+    readNotes(app, root, {}, problems);
     for (const l of present) if (l !== SOURCE && LOCALES.includes(l) && jsonIn(l).length) report('error', l, null, 'there is no English catalog');
     return { problems, todo };
   }
@@ -204,6 +270,7 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
     for (const [key, text] of Object.entries(flat)) {
       const file = `${SOURCE}/${name}`;
       if (!text.trim()) report('error', file, key, 'empty value');
+      for (const m of quoteTraps(text)) report('error', file, key, m);
       try {
         for (const m of checkWording(visibleText(parseIcu(text)))) report('error', file, key, m);
       } catch (e) {
@@ -212,10 +279,23 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
     }
   }
 
+  const notes = readNotes(app, root, english, problems);
+  let sourceOnly = [];
+  try {
+    sourceOnly = sourceOnlyFiles(dir);
+    for (const name of sourceOnly) if (!english[name]) report('error', SOURCE_ONLY_FILE, null, `there is no English catalog ${name}`);
+  } catch (e) {
+    report('error', SOURCE_ONLY_FILE, null, e.message);
+  }
+  const translatable = names.filter((n) => !sourceOnly.includes(n));
+
   const wanted = (locales ?? present).filter((l) => l !== SOURCE && LOCALES.includes(l));
   for (const locale of wanted) {
-    for (const name of jsonIn(locale)) if (!english[name]) report('error', `${locale}/${name}`, null, 'there is no English catalog of this name');
-    for (const name of names) {
+    for (const name of jsonIn(locale)) {
+      if (!english[name]) report('error', `${locale}/${name}`, null, 'there is no English catalog of this name');
+      else if (sourceOnly.includes(name)) report('error', `${locale}/${name}`, null, `this namespace is not translated (${SOURCE_ONLY_FILE})`);
+    }
+    for (const name of translatable) {
       const file = `${locale}/${name}`;
       const source = english[name];
       const target = load(file) ?? {};
@@ -234,7 +314,7 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
         }
         if (lock && lock[key]?.[0] !== hash(text)) keys.push({ key, reason: 'stale', source: text, current: value });
         const cmp = compareMessages(text, value, locale);
-        for (const m of cmp.errors) report('error', file, key, m);
+        for (const m of [...cmp.errors, ...quoteTraps(value)]) report('error', file, key, m);
         for (const m of cmp.warnings) report('warning', file, key, m);
         if (locale === PSEUDO) continue;
         let from;
@@ -249,7 +329,10 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
         for (const m of [...checkWording(to), ...terms.errors]) report('error', file, key, m);
         for (const m of [...terms.warnings, ...checkLength(text, value, locale)]) report('warning', file, key, m);
       }
-      if (keys.length) todo.push({ app, locale, namespace: name.replace(/\.json$/, ''), keys });
+      if (keys.length) {
+        const about = notesFor(notes[name] ?? {}, keys);
+        todo.push({ app, locale, namespace: name.replace(/\.json$/, ''), keys, ...(Object.keys(about).length ? { notes: about } : {}) });
+      }
     }
   }
   return { problems, todo };
@@ -272,8 +355,9 @@ export function writeLocks(app, { root = REPO, locales = null, acceptUnchanged =
   let written = 0;
   const stillStale = [];
   const present = fs.readdirSync(dir).filter((l) => l !== SOURCE && l !== PSEUDO && LOCALES.includes(l));
+  const sourceOnly = sourceOnlyFiles(dir);
   for (const locale of present.filter((l) => !locales || locales.includes(l))) {
-    for (const name of fs.readdirSync(path.join(dir, locale)).filter((n) => n.endsWith('.json') && fs.existsSync(path.join(dir, SOURCE, n)))) {
+    for (const name of fs.readdirSync(path.join(dir, locale)).filter((n) => n.endsWith('.json') && !sourceOnly.includes(n) && fs.existsSync(path.join(dir, SOURCE, n)))) {
       const source = flatten(readJson(path.join(dir, SOURCE, name)));
       const target = flatten(readJson(path.join(dir, locale, name)));
       const old = readLock(dir, locale, name) ?? {};

@@ -1,0 +1,17 @@
+{
+  "screen": {
+    "title": "Something went wrong",
+    "body": "The page could not be shown. Please try again.",
+    "retry": "Try again",
+    "updating": "Updating to the latest version…"
+  },
+  "notFound": {
+    "metaTitle": "Page not found",
+    "eyebrow": "Error 404",
+    "title": "This page does not exist",
+    "body": "The address may have changed or never existed. Try one of these instead.",
+    "home": "Home",
+    "docs": "Docs",
+    "pricing": "Pricing"
+  }
+}

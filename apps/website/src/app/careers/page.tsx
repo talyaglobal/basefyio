@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { CareersView } from "@/components/careers/careers-view";
 import { getChangelog, getOpenPostings, getStatusSummary } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 
-const TITLE = "Careers";
-const DESCRIPTION =
-  "Open roles at basefyio, an open-source backend platform built in the open by a small team at Talya Smart, and how hiring works here.";
-
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({ path: "/careers", title: TITLE, description: DESCRIPTION });
+  const t = await getTranslations("careers.meta");
+  return buildMetadata({ path: "/careers", title: t("title"), description: t("description") });
 }
 
 export default async function CareersPage() {

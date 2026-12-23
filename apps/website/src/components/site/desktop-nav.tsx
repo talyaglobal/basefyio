@@ -12,8 +12,17 @@ import type { ShellRelease, ShellStatus } from "./shell-data";
 import { HiringBadge, StatusDot } from "./menu-parts";
 import styles from "./site-menu.module.css";
 
+/** The words of the menus besides the links, in the reader's language (shell.nav, shell.desktopNav). */
+export type DesktopNavText = Record<
+  | "main" | "product" | "developers" | "company" | "hiring"
+  | "platform" | "buildMore" | "explore" | "build" | "run" | "learn"
+  | "latestRelease" | "readChangelog" | "selfHostTitle" | "selfHostWhere" | "selfHostGuide",
+  string
+>;
+
 export interface DesktopNavProps {
-  nav: Pick<SiteNav, "product" | "developers" | "company" | "pricing" | "careers">;
+  text: DesktopNavText;
+  nav: Pick<SiteNav<NavItem>, "product" | "developers" | "company" | "pricing" | "careers">;
   /** The newest release for the Product menu's card; null shows the self-hosting card. */
   release: ShellRelease | null;
   /** Formatted date of that release ("14 Dec 2026"). */
@@ -31,7 +40,7 @@ export interface DesktopNavProps {
 const PANEL_WIDTH: Record<string, number> = { product: 880, developers: 600, company: 300 };
 
 const triggerClass = cx(
-  "inline-flex h-9 items-center gap-1 rounded-[10px] px-3 text-body font-medium text-foreground",
+  "inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-[10px] px-3 text-body font-medium text-foreground group-data-[fit=tight]/header:px-2",
   "transition-colors duration-fast ease-site hover:bg-hover data-[state=open]:bg-hover",
   "aria-[current=page]:text-brand-text",
 );
@@ -42,7 +51,7 @@ const triggerClass = cx(
  * trigger that opened it. Opens on hover after a short intent delay and on click, Enter or Space;
  * Escape and a click outside close it; arrow keys move between triggers and through a menu.
  */
-export function DesktopNav({ nav, release, releaseDate, status, openRoles = 0, selfHostCommand, selfHostHref }: DesktopNavProps) {
+export function DesktopNav({ text, nav, release, releaseDate, status, openRoles = 0, selfHostCommand, selfHostHref }: DesktopNavProps) {
   const pathname = useSitePathname();
   const [value, setValue] = useState("");
   const [x, setX] = useState(0);
@@ -97,16 +106,17 @@ export function DesktopNav({ nav, release, releaseDate, status, openRoles = 0, s
       onValueChange={onValueChange}
       delayDuration={80}
       skipDelayDuration={300}
-      aria-label="Main"
-      className="hidden lg:block"
+      aria-label={text.main}
+      className="hidden lg:block group-data-[fit=compact]/header:hidden"
     >
       <NavigationMenu.List className="flex items-center gap-0.5">
         <NavigationMenu.Item value="product">
           <Trigger value="product" onPointerDown={onTriggerPointerDown}>
-            Product
+            {text.product}
           </Trigger>
           <NavigationMenu.Content className={cx(styles.content, "absolute left-0 top-0 w-[880px]")}>
             <ProductPanel
+              text={text}
               nav={nav.product}
               release={release}
               releaseDate={releaseDate}
@@ -118,10 +128,10 @@ export function DesktopNav({ nav, release, releaseDate, status, openRoles = 0, s
 
         <NavigationMenu.Item value="developers">
           <Trigger value="developers" onPointerDown={onTriggerPointerDown}>
-            Developers
+            {text.developers}
           </Trigger>
           <NavigationMenu.Content className={cx(styles.content, "absolute left-0 top-0 w-[600px]")}>
-            <DevelopersPanel nav={nav.developers} status={status} />
+            <DevelopersPanel text={text} nav={nav.developers} status={status} />
           </NavigationMenu.Content>
         </NavigationMenu.Item>
 
@@ -135,17 +145,17 @@ export function DesktopNav({ nav, release, releaseDate, status, openRoles = 0, s
 
         <NavigationMenu.Item value="company">
           <Trigger value="company" onPointerDown={onTriggerPointerDown}>
-            Company
+            {text.company}
           </Trigger>
           <NavigationMenu.Content className={cx(styles.content, "absolute left-0 top-0 w-[300px]")}>
             <div className="p-3">
               <ul className="flex flex-col gap-0.5">
                 {nav.company.map((entry) => (
-                  <li key={entry.label}>
+                  <li key={entry.href}>
                     <MenuLink
                       entry={entry}
                       current={isCurrent(entry.href)}
-                      badge={entry.href === nav.careers.href && openRoles > 0 ? <HiringBadge /> : null}
+                      badge={entry.href === nav.careers.href && openRoles > 0 ? <HiringBadge>{text.hiring}</HiringBadge> : null}
                     />
                   </li>
                 ))}
@@ -238,13 +248,15 @@ function GroupLabel({ children, id }: { children: ReactNode; id?: string }) {
 }
 
 function ProductPanel({
+  text,
   nav,
   release,
   releaseDate,
   selfHostCommand,
   selfHostHref,
 }: {
-  nav: SiteNav["product"];
+  text: DesktopNavText;
+  nav: SiteNav<NavItem>["product"];
   release: ShellRelease | null;
   releaseDate: string | null;
   selfHostCommand: string;
@@ -254,20 +266,20 @@ function ProductPanel({
     <div className="flex flex-col">
       <div className="grid grid-cols-[1fr_1fr_280px] gap-3 p-3">
         <section aria-labelledby="menu-platform">
-          <GroupLabel id="menu-platform">Platform</GroupLabel>
+          <GroupLabel id="menu-platform">{text.platform}</GroupLabel>
           <ul className="flex flex-col gap-0.5">
             {nav.platform.map((entry) => (
-              <li key={entry.label}>
+              <li key={entry.href}>
                 <MenuLink entry={entry} />
               </li>
             ))}
           </ul>
         </section>
         <section aria-labelledby="menu-more">
-          <GroupLabel id="menu-more">Build more</GroupLabel>
+          <GroupLabel id="menu-more">{text.buildMore}</GroupLabel>
           <ul className="flex flex-col gap-0.5">
             {nav.more.map((entry) => (
-              <li key={entry.label}>
+              <li key={entry.href}>
                 <MenuLink entry={entry} />
               </li>
             ))}
@@ -275,19 +287,19 @@ function ProductPanel({
         </section>
         <div className="flex flex-col gap-3 rounded-[10px] bg-subtle p-2 dark:bg-muted">
           <section aria-labelledby="menu-explore">
-            <GroupLabel id="menu-explore">Explore</GroupLabel>
+            <GroupLabel id="menu-explore">{text.explore}</GroupLabel>
             <ul className="flex flex-col">
               {nav.explore.map((entry) => (
-                <li key={entry.label}>
+                <li key={entry.href}>
                   <CompactLink entry={entry} />
                 </li>
               ))}
             </ul>
           </section>
           {release ? (
-            <ReleaseCard release={release} date={releaseDate} />
+            <ReleaseCard text={text} release={release} date={releaseDate} />
           ) : (
-            <SelfHostCard command={selfHostCommand} href={selfHostHref} />
+            <SelfHostCard text={text} command={selfHostCommand} href={selfHostHref} />
           )}
         </div>
       </div>
@@ -307,7 +319,7 @@ function ProductPanel({
 }
 
 /** The newest release: version in mono, date, title; the whole card links to its notes. */
-function ReleaseCard({ release, date }: { release: ShellRelease; date: string | null }) {
+function ReleaseCard({ text, release, date }: { text: DesktopNavText; release: ShellRelease; date: string | null }) {
   return (
     <NavigationMenu.Link asChild>
       <NavLink
@@ -315,7 +327,7 @@ function ReleaseCard({ release, date }: { release: ShellRelease; date: string | 
         className="group flex flex-col gap-1.5 rounded-[10px] border border-border bg-background p-3 shadow-raised transition-[border-color,box-shadow] duration-fast ease-site hover:border-border-strong"
       >
         <span className="flex items-center gap-2 text-caption text-faint">
-          <span>Latest release</span>
+          <span>{text.latestRelease}</span>
           {date ? (
             <>
               <span aria-hidden="true">·</span>
@@ -328,7 +340,7 @@ function ReleaseCard({ release, date }: { release: ShellRelease; date: string | 
         </span>
         <span className="line-clamp-2 text-body font-medium text-foreground">{release.title}</span>
         <span className="mt-0.5 inline-flex items-center gap-1 text-body-sm text-muted-foreground group-hover:text-brand-text">
-          Read the changelog
+          {text.readChangelog}
           <ArrowRight aria-hidden="true" size={13} strokeWidth={1.75} />
         </span>
       </NavLink>
@@ -337,7 +349,7 @@ function ReleaseCard({ release, date }: { release: ShellRelease; date: string | 
 }
 
 /** Shown when the changelog does not answer: the real self-hosting command and its guide. */
-function SelfHostCard({ command, href }: { command: string; href: string }) {
+function SelfHostCard({ text, command, href }: { text: DesktopNavText; command: string; href: string }) {
   return (
     <NavigationMenu.Link asChild>
       <NavLink
@@ -346,7 +358,7 @@ function SelfHostCard({ command, href }: { command: string; href: string }) {
       >
         <span className="flex items-center gap-2 text-body font-medium text-foreground">
           <Glyph name="self-hosting" size={20} className="text-brand-text" />
-          Self-host in one command
+          {text.selfHostTitle}
         </span>
         <code className="block rounded-[6px] border border-border bg-subtle px-2 py-1.5 text-body-sm text-foreground">
           <span aria-hidden="true" className="select-none text-faint">
@@ -354,9 +366,9 @@ function SelfHostCard({ command, href }: { command: string; href: string }) {
           </span>
           {command}
         </code>
-        <span className="text-body-sm text-muted-foreground">In a clone of the repository.</span>
+        <span className="text-body-sm text-muted-foreground">{text.selfHostWhere}</span>
         <span className="inline-flex items-center gap-1 text-body-sm text-muted-foreground group-hover:text-brand-text">
-          Self-hosting guide
+          {text.selfHostGuide}
           <ArrowRight aria-hidden="true" size={13} strokeWidth={1.75} />
         </span>
       </NavLink>
@@ -364,25 +376,25 @@ function SelfHostCard({ command, href }: { command: string; href: string }) {
   );
 }
 
-function DevelopersPanel({ nav, status }: { nav: SiteNav["developers"]; status: ShellStatus | null }) {
+function DevelopersPanel({ text, nav, status }: { text: DesktopNavText; nav: SiteNav<NavItem>["developers"]; status: ShellStatus | null }) {
   return (
     <div className="flex flex-col">
       <div className="grid grid-cols-2 gap-3 p-3">
         <section aria-labelledby="menu-build">
-          <GroupLabel id="menu-build">Build</GroupLabel>
+          <GroupLabel id="menu-build">{text.build}</GroupLabel>
           <ul className="flex flex-col gap-0.5">
             {nav.build.map((entry) => (
-              <li key={entry.label}>
+              <li key={entry.href}>
                 <MenuLink entry={entry} />
               </li>
             ))}
           </ul>
         </section>
         <section aria-labelledby="menu-run">
-          <GroupLabel id="menu-run">Run</GroupLabel>
+          <GroupLabel id="menu-run">{text.run}</GroupLabel>
           <ul className="flex flex-col gap-0.5">
             {nav.run.map((entry) => (
-              <li key={entry.label}>
+              <li key={entry.href}>
                 <MenuLink
                   entry={entry}
                   icon={entry.glyph ? undefined : <GithubMark size={20} className="text-foreground" />}
@@ -395,11 +407,11 @@ function DevelopersPanel({ nav, status }: { nav: SiteNav["developers"]; status: 
       </div>
       <section aria-labelledby="menu-learn" className="flex items-center gap-1 border-t border-border bg-subtle px-3 py-2 dark:bg-muted">
         <p id="menu-learn" className="px-2.5 text-caption text-faint">
-          Learn
+          {text.learn}
         </p>
         <ul className="flex items-center gap-0.5">
           {nav.learn.map((entry) => (
-            <li key={entry.label}>
+            <li key={entry.href}>
               <CompactLink entry={entry} />
             </li>
           ))}

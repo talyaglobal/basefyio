@@ -1,0 +1,16 @@
+{
+  "defaultTitle": "basefyio — Geliştiricilere Backend-as-a-Service ve REST API",
+  "defaultDescription": "basefyio: geliştiriciler için barındırılan SQL veritabanı, kimlik doğrulama, depolama ve otomatik REST API; JavaScript SDK ve CLI ile.",
+  "schema": {
+    "organization": "Geliştiriciler için backend-as-a-service platformu: veritabanı, kimlik doğrulama, depolama ve otomatik oluşturulan REST API.",
+    "webSite": "Üretim ortamına hazır backend'ler kurmak için barındırılan veritabanı, kimlik doğrulama, REST API, SDK ve CLI.",
+    "product": "Her projeye kendi SQL veritabanını, kimlik doğrulamayı, S3 uyumlu depolamayı, REST API'yi, JavaScript SDK'yı ve CLI'yı sunan backend platformu.",
+    "offers": "Free planı ve ücretli planlar mevcut",
+    "features": {
+      "database": "Her projeye kendi SQL veritabanı",
+      "restApi": "Güçlü sorgu söz dizimine sahip REST API",
+      "auth": "OAuth ve e-posta ile kimlik doğrulama",
+      "storage": "Nesne depolama"
+    }
+  }
+}

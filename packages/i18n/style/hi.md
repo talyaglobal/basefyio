@@ -6,3 +6,52 @@
 - Avoid gendered verb forms about the user; prefer the passive ("प्रोजेक्ट बनाया गया").
 - Sentences end with "।"; buttons, labels and headings have no end mark. Quotation marks: “…”.
 - Latin digits with Indian grouping: `12,34,567.8`. Dates `5 जन॰ 2027`.
+
+## Terms
+
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. Postpositions after a placeholder are used only where the form does not depend on the value.
+
+- project → प्रोजेक्ट
+- table, row, column → टेबल, रो, कॉलम (what developers say; "पंक्ति", "स्तंभ" read as textbook)
+- database, schema, query → डेटाबेस, स्कीमा, क्वेरी
+- backup, restore → बैकअप, रीस्टोर ("रीस्टोर करें")
+- branch, deploy, release, changelog → ब्रांच, डिप्लॉय ("डिप्लॉय करें"), रिलीज़, चेंजलॉग
+- dashboard → डैशबोर्ड
+- team, organization → टीम, ऑर्गनाइज़ेशन (never swap them: limits are per organization)
+- plan, limit, usage → प्लान, लिमिट, इस्तेमाल
+- billing, invoice, quote → बिलिंग, इनवॉइस, कोटेशन ("कोट" reads as a coat or a citation)
+- price, pricing → कीमत; "प्राइसिंग" as page and menu name
+- launch price, regular price → लॉन्च कीमत, सामान्य कीमत
+- sign in, sign up → साइन इन करें, साइन अप करें
+- authentication, session → ऑथेंटिकेशन, सेशन
+- API key, anon key, secret key → API key, anon key, सीक्रेट key ("key" stays Latin: "की" reads as the postposition)
+- token → टोकन
+- function, edge function → फ़ंक्शन, एज फ़ंक्शन
+- vector search, embeddings → वेक्टर सर्च, एम्बेडिंग
+- realtime, storage, bucket (generic) → रीयलटाइम, स्टोरेज, बकेट
+- row level security → रो-लेवल सिक्योरिटी (RLS stays)
+- document store, JSON document → डॉक्यूमेंट स्टोर, JSON डॉक्यूमेंट
+- docs, documentation → डॉक्स, डॉक्यूमेंटेशन
+- self-host, self-hosting, self-hosted, hosted → सेल्फ़-होस्ट करें, सेल्फ़-होस्टिंग, सेल्फ़-होस्टेड, होस्टेड
+- open source → ओपन सोर्स
+- backend, webhook, endpoint, migration → बैकएंड, वेबहुक, एंडपॉइंट, माइग्रेशन
+- REST API, SDK, CLI → unchanged
+- uptime, availability → अपटाइम, उपलब्धता
+- incident, outage, degraded, maintenance → इंसिडेंट, आउटेज, प्रभावित, मेंटेनेंस
+- impact minor / major / critical → मामूली / बड़ा / गंभीर असर
+- enforce (a limit) → लिमिट लागू करना (never a word for penalty)
+- status, status page → स्टेटस, स्टेटस पेज
+- careers, role (job), apply, application → करियर, पद, अप्लाई करें, आवेदन
+- application (software), app → ऐप्लिकेशन, ऐप
+- use case, integration, guide, glossary → यूज़ केस, इंटीग्रेशन, गाइड, शब्दावली
+- AI, coding agent → AI, कोडिंग एजेंट
+- e-mail, link → ईमेल, लिंक
+- min, h, s (time) → मिनट, घंटे, सेकंड (written out); ms, GB, vCPU unchanged
+- free tier → Free टियर; Free plan → Free प्लान
+- presence, broadcast → presence, ब्रॉडकास्ट
+- company or organization (form field) → कंपनी या संगठन
+- check (automated), probe → जाँच, ऑटोमैटिक जाँच (probe)
+- vantage point → निगरानी पॉइंट
+- large numbers → where the page also prints figures (limits, form choices) type digits with Indian grouping (10,00,000); लाख / करोड़ only in free-standing prose or unit phrases ("प्रति 10 लाख")
+- down (an outage state) → डाउन ("बंद" is for closing and switching off)
+- warn / enforce (positions of the limit setting) → “सिर्फ़ चेतावनी” / “लिमिट लागू”

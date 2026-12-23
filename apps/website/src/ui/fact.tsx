@@ -1,5 +1,7 @@
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cx, requireText } from "./cx";
+import { formatNumber } from "@/lib/i18n/numbers";
 import { Link } from "./link";
 import { SourceLine, type Source } from "./source-line";
 
@@ -9,7 +11,7 @@ export interface FactSource extends Source {
 }
 
 export interface FactProps {
-  /** The number or claim. Numbers are grouped en-US style (50,000). */
+  /** The number or claim. Numbers are grouped in the reader's format (50,000). */
   value: number | string;
   /** Every number has its unit: "GB", "ms", "requests a month", "%". */
   unit?: string;
@@ -24,8 +26,8 @@ export interface FactProps {
   className?: string;
 }
 
-function formatValue(value: number | string): string {
-  return typeof value === "number" ? value.toLocaleString("en-US") : value;
+function formatValue(value: number | string, locale: string): string {
+  return typeof value === "number" ? formatNumber(value, locale) : value;
 }
 
 /**
@@ -33,18 +35,20 @@ function formatValue(value: number | string): string {
  * is checked again at render time, so a page with an unsourced Fact fails its static build.
  */
 export function Fact({ value, unit, label, source, date, layout = "inline", className }: FactProps) {
+  const t = useTranslations("ui.fact");
+  const locale = useLocale();
   if (!source) throw new Error("basefyio ui: Fact needs a source.");
   const sourceLabel = requireText(source.label, "Fact source.label");
   const href = requireText(source.href, "Fact source.href");
-  const shown = formatValue(value);
+  const shown = formatValue(value, locale);
 
   if (layout === "inline") {
     return (
       <span className={className}>
         <data value={String(value)}>{shown}</data>
         {unit ? ` ${unit}` : null}{" "}
-        <Link href={href} className="text-body-sm" title={sourceLabel} aria-label={`Source: ${sourceLabel}`}>
-          (source)
+        <Link href={href} className="text-body-sm" title={sourceLabel} aria-label={t("sourceNamed", { source: sourceLabel })}>
+          {t("source")}
         </Link>
       </span>
     );

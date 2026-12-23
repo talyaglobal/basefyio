@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { MouseEvent, Ref } from "react";
 import { cx } from "./cx";
 
@@ -26,8 +27,9 @@ export interface ErrorSummaryProps {
  * (it takes focus programmatically) after the failed submit; it is also an alert region.
  */
 export function ErrorSummary({ errors, title, ref, className }: ErrorSummaryProps) {
+  const t = useTranslations("ui.errorSummary");
   if (errors.length === 0) return null;
-  const heading = title ?? `Fix ${errors.length} ${errors.length === 1 ? "field" : "fields"} to continue`;
+  const heading = title ?? t("title", { count: errors.length });
 
   function go(event: MouseEvent<HTMLAnchorElement>, id: string) {
     const target = document.getElementById(id);

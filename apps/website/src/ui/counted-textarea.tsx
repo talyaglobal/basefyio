@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState, type ChangeEvent } from "react";
+import { useTranslations } from "next-intl";
+import { useId, useState, type ChangeEvent, type ReactNode } from "react";
 import { cx } from "./cx";
 import { Textarea, type TextareaProps } from "./textarea";
 
@@ -11,8 +12,6 @@ export interface CountedTextareaProps extends Omit<TextareaProps, "minLength" | 
   maxLength: number;
 }
 
-const fmt = (n: number) => n.toLocaleString("en-US");
-
 /**
  * A Textarea with a live character counter under its right edge: "37 of at least 100" while the
  * answer is short, "1,240 / 2,000" once it is long enough. Controlled or uncontrolled, like the
@@ -20,6 +19,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
  * would talk over every keystroke): the reader hears it when they return to the field.
  */
 export function CountedTextarea({ minLength, maxLength, value, defaultValue, onChange, className, ...rest }: CountedTextareaProps) {
+  const t = useTranslations("ui.countedTextarea");
   const counterId = `${useId()}-count`;
   const controlled = value !== undefined;
   const [own, setOwn] = useState(String(defaultValue ?? ""));
@@ -32,7 +32,7 @@ export function CountedTextarea({ minLength, maxLength, value, defaultValue, onC
 
   const short = minLength !== undefined && length < minLength;
   const over = length > maxLength;
-  const words = short ? `${fmt(length)} of at least ${fmt(minLength)}` : `${fmt(length)} / ${fmt(maxLength)}`;
+  const hidden = (words: ReactNode) => <span className="sr-only">{words}</span>;
 
   return (
     <div className={cx("flex flex-col gap-1.5", className)}>
@@ -52,8 +52,7 @@ export function CountedTextarea({ minLength, maxLength, value, defaultValue, onC
           over ? "text-danger-text" : short ? "text-muted-foreground" : "text-faint",
         )}
       >
-        <span className="sr-only">Characters: </span>
-        {words}
+        {short ? t.rich("short", { count: length, min: minLength, hidden }) : t.rich("count", { count: length, max: maxLength, hidden })}
       </p>
     </div>
   );

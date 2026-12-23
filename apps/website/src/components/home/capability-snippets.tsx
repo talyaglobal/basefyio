@@ -1,5 +1,8 @@
 import { Link2, ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { CSSProperties } from "react";
+import { formatFigure } from "@/lib/i18n/numbers";
 import { Badge } from "@/ui/badge";
 import { cx } from "@/ui/cx";
 import { DataGrid } from "@/ui/data-grid";
@@ -16,19 +19,22 @@ import { RLS_POLICY } from "./sample";
 
 /** Database: the todos table with typed headers, and the policy that guards it (security.mdx). */
 export async function DatabaseSnippet() {
+  const t = await getTranslations("home.snippets");
   return (
     <div className="flex h-full flex-col gap-4">
       <div className="overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
-        <div className="flex h-9 items-center gap-2 border-b border-border px-3">
+        {/* The badge takes a second line when its words do not fit beside the table name. */}
+        <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-3 py-1">
           <Glyph name="database" size={16} className="text-brand-text" />
+          {/* i18n-lint-disable-next-line -- table name */}
           <span className="font-bf-mono text-body-sm font-medium text-foreground">todos</span>
           <Badge tone="brand" className="ml-auto gap-1">
             <ShieldCheck aria-hidden="true" size={12} strokeWidth={1.75} />
-            Row level security on
+            {t("rls")}
           </Badge>
         </div>
         <DataGrid
-          label="todos, sample rows"
+          label={t("tableLabel", { table: "todos" })}
           columns={[
             { name: "title", type: "text" },
             { name: "user_id", type: "uuid", mono: true },
@@ -44,9 +50,9 @@ export async function DatabaseSnippet() {
       <div className="overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
         <div className="flex h-9 items-center justify-between border-b border-border px-3 text-body-sm">
           <span className="font-bf-mono text-foreground">policies.sql</span>
-          <span className="text-caption text-faint">SQL editor</span>
+          <span className="text-caption text-faint">{t("sqlEditor")}</span>
         </div>
-        <CodeLines code={RLS_POLICY} lang="sql" label="Row level security policy" numbers />
+        <CodeLines code={RLS_POLICY} lang="sql" label={t("policyLabel")} numbers />
       </div>
     </div>
   );
@@ -54,29 +60,30 @@ export async function DatabaseSnippet() {
 
 /** Auth: a sign-in card with the two providers the docs walk through and a magic-link code (auth.mdx). */
 export function AuthSnippet() {
+  const t = useTranslations("home.snippets");
   const code = ["4", "8", "2", "9", "1"];
   return (
     <div className="flex h-full items-center justify-center">
       <div
         role="img"
-        aria-label="A sample sign-in card: continue with Google or GitHub, or a six-digit code sent to an e-mail address"
+        aria-label={t("signInCardLabel")}
         className="w-full max-w-[20rem] rounded-lg border border-border bg-background p-5 shadow-soft"
       >
-        <p className="text-title-sm text-foreground">Sign in to todo-app</p>
-        <p className="mt-1 text-body-sm text-muted-foreground">Sample app</p>
+        <p className="text-title-sm text-foreground">{t("signInTitle", { project: "todo-app" })}</p>
+        <p className="mt-1 text-body-sm text-muted-foreground">{t("sampleApp")}</p>
         <div className="mt-4 flex flex-col gap-2">
-          {["Continue with Google", "Continue with GitHub"].map((label) => (
+          {["Google", "GitHub"].map((provider) => (
             <span
-              key={label}
+              key={provider}
               className="flex h-9 items-center justify-center rounded-[10px] border border-border-strong bg-background text-body-sm font-medium text-foreground shadow-raised"
             >
-              {label}
+              {t("continueWith", { provider })}
             </span>
           ))}
         </div>
         <div className="my-4 flex items-center gap-3 text-caption text-faint">
           <span className="h-px flex-1 bg-border" />
-          or a code by e-mail
+          {t("orCode")}
           <span className="h-px flex-1 bg-border" />
         </div>
         <span className="flex h-9 items-center rounded-[10px] border border-border bg-subtle px-3 text-body-sm text-muted-foreground">
@@ -102,6 +109,7 @@ export function AuthSnippet() {
 
 /** Functions: a whole function, and the two commands that ship and call it (functions.mdx). */
 export async function FunctionSnippet() {
+  const t = await getTranslations("home.snippets");
   const code = `export default {
   async fetch(req: Request) {
     const { name } = await req.json();
@@ -117,10 +125,10 @@ basefyio functions invoke hello --data '{"name":"Ada"}'`;
           <Glyph name="functions" size={16} className="text-brand-text" />
           <span className="font-bf-mono text-foreground">functions/hello/index.ts</span>
         </div>
-        <CodeLines code={code} lang="typescript" label="A function" numbers />
+        <CodeLines code={code} lang="typescript" label={t("functionLabel")} numbers />
       </div>
       <div className="overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
-        <CodeLines code={commands} lang="bash" label="Deploy and call the function" />
+        <CodeLines code={commands} lang="bash" label={t("deployLabel")} />
       </div>
     </div>
   );
@@ -128,10 +136,11 @@ basefyio functions invoke hello --data '{"name":"Ada"}'`;
 
 /** Storage: a private bucket and a signed URL with its expiry (storage.mdx: 60 s to 7 days, default 1 hour). */
 export async function StorageSnippet() {
+  const [t, locale] = await Promise.all([getTranslations("home.snippets"), getLocale()]);
   const files = [
     { name: "jane.png", type: "image/png", size: "182 KB" },
     { name: "sam.jpg", type: "image/jpeg", size: "96 KB" },
-    { name: "team-photo.webp", type: "image/webp", size: "1.2 MB" },
+    { name: "team-photo.webp", type: "image/webp", size: `${formatFigure("1.2", locale)} MB` },
   ];
   const signed = `await bf.storage.from('avatars')
   .createSignedUrl('jane.png', {
@@ -142,8 +151,9 @@ export async function StorageSnippet() {
       <div className="overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
         <div className="flex h-9 items-center gap-2 border-b border-border px-3">
           <Glyph name="storage" size={16} className="text-brand-text" />
+          {/* i18n-lint-disable-next-line -- bucket name */}
           <span className="font-bf-mono text-body-sm font-medium text-foreground">avatars</span>
-          <Badge className="ml-auto">Private</Badge>
+          <Badge className="ml-auto">{t("bucketPrivate")}</Badge>
         </div>
         <ul className="divide-y divide-border text-body-sm">
           {files.map((f) => (
@@ -158,10 +168,10 @@ export async function StorageSnippet() {
       <div className="flex flex-1 flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
         <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3 text-body-sm">
           <Link2 aria-hidden="true" size={16} strokeWidth={1.75} className="shrink-0 text-brand-text" />
-          <span className="text-foreground">Signed URL</span>
-          <span className="ml-auto text-caption text-faint">60 s to 7 days</span>
+          <span className="text-foreground">{t("signedUrl")}</span>
+          <span className="ml-auto text-caption text-faint">{t("signedUrlRange")}</span>
         </div>
-        <CodeLines code={signed} lang="javascript" label="Create a signed URL" />
+        <CodeLines code={signed} lang="javascript" label={t("signedUrlLabel")} />
       </div>
     </div>
   );
@@ -169,6 +179,7 @@ export async function StorageSnippet() {
 
 /** Realtime: change events arriving over server-sent events, and who is present (realtime.mdx). */
 export function RealtimeSnippet() {
+  const t = useTranslations("home.snippets");
   const events = [
     { type: "INSERT", entity: "todos", detail: '"Plan the launch"' },
     { type: "UPDATE", entity: "todos", detail: '{ "done": true }' },
@@ -189,8 +200,8 @@ export function RealtimeSnippet() {
         <svg aria-hidden="true" viewBox="0 0 8 8" width="8" height="8" className="shrink-0 text-success-text">
           <circle cx="4" cy="4" r="4" fill="currentColor" />
         </svg>
-        <span className="text-foreground">Server-sent events</span>
-        <span className="ml-auto flex items-center gap-1" role="img" aria-label="Three people present, sample">
+        <span className="text-foreground">{t("serverSentEvents")}</span>
+        <span className="ml-auto flex items-center gap-1" role="img" aria-label={t("presenceLabel")}>
           {people.map((p) => (
             <span
               key={p}
@@ -201,7 +212,7 @@ export function RealtimeSnippet() {
           ))}
         </span>
       </div>
-      <ol className="flex flex-1 flex-col gap-0.5 p-2 font-bf-mono text-body-sm" aria-label="Events, sample">
+      <ol className="flex flex-1 flex-col gap-0.5 p-2 font-bf-mono text-body-sm" aria-label={t("eventsLabel")}>
         {events.map((e, i) => (
           <li
             key={i}
@@ -223,6 +234,7 @@ export function RealtimeSnippet() {
 
 /** Document stores: one document of a collection; the fields sit under data, the id is a UUID (document-stores.mdx). */
 export async function DocumentSnippet() {
+  const t = await getTranslations("home.snippets");
   const doc = `{
   "id": "5c1e…7b20",
   "data": {
@@ -238,7 +250,7 @@ export async function DocumentSnippet() {
         <Glyph name="documents" size={16} className="text-brand-text" />
         <span className="font-bf-mono text-foreground">bf.collection(&apos;notes&apos;)</span>
       </div>
-      <CodeLines code={doc} lang="json" label="A sample document" />
+      <CodeLines code={doc} lang="json" label={t("documentLabel")} />
     </div>
   );
 }
@@ -258,24 +270,25 @@ const NEAREST: Array<[number, number]> = [
 
 /** AI and vectors: a search by meaning and its three nearest results (ai.mdx: /embeddings/search). */
 export function VectorSnippet() {
+  const t = useTranslations("home.snippets");
   const results = [
-    { content: "To reset your password, open Settings…", distance: "0.12" },
-    { content: "Change the e-mail of your account…", distance: "0.31" },
-    { content: "Turn on two-factor sign-in…", distance: "0.38" },
+    { content: t("resultReset"), distance: "0.12" },
+    { content: t("resultEmail"), distance: "0.31" },
+    { content: t("resultTwoFactor"), distance: "0.38" },
   ];
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-3 font-bf-mono text-body-sm">
         <span className="text-success-text">POST</span>
         <span className="truncate text-foreground">/embeddings/search</span>
-        <span className="ml-auto hidden truncate text-muted-foreground xl:inline">&quot;reset my password&quot;</span>
+        <span className="ml-auto hidden truncate text-muted-foreground xl:inline">{t("searchQuery")}</span>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="flex items-center justify-center border-b border-border bg-subtle p-2 sm:border-b-0 sm:border-r">
           <svg
             viewBox="0 0 170 166"
             role="img"
-            aria-label="Stored vectors as points; the query point is joined to its three nearest neighbours"
+            aria-label={t("vectorsLabel")}
             className="block h-32 w-full sm:h-full sm:max-h-48"
           >
             {NEAREST.map(([x, y], i) => (
@@ -291,11 +304,11 @@ export function VectorSnippet() {
             <circle cx={QUERY[0]} cy={QUERY[1]} r="6" className="fill-brand" />
           </svg>
         </div>
-        <ol className="flex flex-col divide-y divide-border text-body-sm" aria-label="Nearest results, sample">
+        <ol className="flex flex-col divide-y divide-border text-body-sm" aria-label={t("resultsLabel")}>
           {results.map((r) => (
             <li key={r.distance} className="flex flex-1 flex-col justify-center gap-0.5 px-3 py-2">
-              <span className="line-clamp-1 text-foreground">{r.content}</span>
-              <span className="font-bf-mono text-caption tabular-nums text-muted-foreground">distance {r.distance}</span>
+              <span className="line-clamp-1 text-foreground [html:not([lang=en])_&]:line-clamp-2">{r.content}</span>
+              <span className="font-bf-mono text-caption tabular-nums text-muted-foreground">{t("distance", { value: r.distance })}</span>
             </li>
           ))}
         </ol>
@@ -306,13 +319,14 @@ export function VectorSnippet() {
 
 /** Flows: a scheduled trigger and two actions, each with the result of its last run (flows.mdx). */
 export function FlowSnippet() {
+  const t = useTranslations("home.snippets");
   const steps = [
-    { kind: "Trigger", name: "schedule", detail: "0 6 * * *  (UTC)", result: null },
-    { kind: "Action 1", name: "sql.read", detail: "select count(*) from todos", result: "ok" },
-    { kind: "Action 2", name: "http.request", detail: "POST example.com/hook", result: "200" },
+    { kind: t("trigger"), name: "schedule", detail: "0 6 * * *  (UTC)", result: null },
+    { kind: t("action", { number: 1 }), name: "sql.read", detail: "select count(*) from todos", result: "ok" },
+    { kind: t("action", { number: 2 }), name: "http.request", detail: "POST example.com/hook", result: "200" },
   ];
   return (
-    <ol className="flex h-full flex-col" aria-label="A sample flow and its last run">
+    <ol className="flex h-full flex-col" aria-label={t("flowLabel")}>
       {steps.map((s, i) => (
         <li key={s.kind} className="flex flex-col">
           {i > 0 ? <span aria-hidden="true" className="ml-[1.4rem] h-3 w-px bg-border-strong" /> : null}
@@ -343,6 +357,7 @@ export function FlowSnippet() {
 
 /** Backups: fourteen nightly backups (kept 14 days) with one picked to restore (backups.mdx). */
 export function BackupSnippet() {
+  const t = useTranslations("home.snippets");
   const nights = 14;
   const picked = 10;
   return (
@@ -350,7 +365,7 @@ export function BackupSnippet() {
       <svg
         viewBox="0 0 196 64"
         role="img"
-        aria-label="Fourteen nightly backups; one is picked as the restore point"
+        aria-label={t("backupsLabel")}
         className="block w-full"
       >
         {Array.from({ length: nights }, (_, i) => {
@@ -374,23 +389,23 @@ export function BackupSnippet() {
           <svg viewBox="0 0 10 10" width="10" height="10">
             <circle cx="5" cy="5" r="4" className="fill-brand-subtle-strong stroke-brand-text" strokeWidth="1.25" />
           </svg>
-          Nightly backup
+          {t("nightlyBackup")}
         </li>
         <li className="flex items-center gap-1.5">
           <svg viewBox="0 0 10 10" width="10" height="10">
             <circle cx="5" cy="5" r="4" className="fill-gold" />
           </svg>
-          Restore point
+          {t("restorePoint")}
         </li>
       </ul>
       <div className="flex flex-col gap-1 border-t border-border pt-3 text-body-sm">
         <span className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground">Nightly, kept</span>
-          <span className="tabular-nums text-foreground">14 days</span>
+          <span className="text-muted-foreground">{t("nightlyKept")}</span>
+          <span className="tabular-nums text-foreground">{t("keptDays", { days: nights })}</span>
         </span>
         <span className="flex items-center justify-between gap-2">
-          <span className="text-muted-foreground">Restore to</span>
-          <span className="text-foreground">a new project</span>
+          <span className="text-muted-foreground">{t("restoreTo")}</span>
+          <span className="text-foreground">{t("newProject")}</span>
         </span>
       </div>
     </div>

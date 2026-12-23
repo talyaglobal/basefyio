@@ -1,0 +1,189 @@
+{
+  "meta": {
+    "notFound": "未找到"
+  },
+  "breadcrumbs": {
+    "home": "首页",
+    "learn": "学习"
+  },
+  "hubIntro": {
+    "title": "这里有什么"
+  },
+  "faq": "常见问题",
+  "sources": "来源",
+  "englishOnly": "本页面仅提供英文版。",
+  "stack": "数据库、认证、存储和 REST API，集于一个项目。",
+  "blog": {
+    "meta": {
+      "title": "后端指南、教程与工程笔记",
+      "description": "使用 basefyio 构建后端的指南、教程和工程笔记：数据库、认证、存储、REST API、SDK 和 CLI。",
+      "name": "basefyio 博客"
+    },
+    "title": "博客",
+    "intro": {
+      "topics": "博客收录 basefyio 团队的教程和工程笔记：REST API、行级安全、多租户、自托管和版本发布说明。",
+      "posts": "每篇文章都标明作者和日期，并开门见山给出观点。",
+      "order": "最新文章排在最前。"
+    },
+    "empty": "暂无文章。",
+    "latest": "最新 · ",
+    "readingTime": "阅读约 {minutes} 分钟",
+    "tags": "标签：<list></list>",
+    "keepReading": "继续阅读",
+    "back": "返回博客"
+  },
+  "changelog": {
+    "meta": {
+      "title": "更新日志",
+      "description": "basefyio 的每个版本及其发布说明：新增了什么、修复了什么，以及更新前需要了解的事项。",
+      "releaseNotFound": "未找到该版本",
+      "releaseDescription": "{title}，basefyio 的一个版本。",
+      "releaseNotes": "版本说明",
+      "aRelease": "basefyio 的一个版本。"
+    },
+    "lead": "全部版本，最新的在前。每个版本都说明改了什么，以及你是否需要做些什么。",
+    "unavailable": "暂时无法读取版本列表。请稍后再试。",
+    "kind": {
+      "feature": "新功能",
+      "bugfix": "问题修复",
+      "improvement": "改进",
+      "breaking": "破坏性变更"
+    },
+    "otherReleases": "其他版本",
+    "older": "较早：{title}",
+    "newer": "较新：{title}",
+    "all": "全部版本",
+    "notesUnavailable": "暂时无法读取此版本的说明。请稍后再试。"
+  },
+  "compare": {
+    "breadcrumb": "vs. {competitor}",
+    "written": "由 basefyio 团队撰写。最后更新：<time>{date}</time>",
+    "verdict": "总体结论",
+    "different": "basefyio 有何不同",
+    "comparison": "功能对比",
+    "caption": "basefyio 与 {competitor} 逐项功能对比",
+    "sourcePages": "“来源”下列出的竞品页面",
+    "sourceDocs": "竞品的公开文档，链接见表格",
+    "feature": "功能",
+    "chooseCompetitor": "何时选择 {competitor}",
+    "chooseBasefyio": "何时选择 basefyio",
+    "sourcesNote": "竞品信息来自其公开文档，可能发生变化。请查看其页面了解当前情况。另见<guide>初创公司最佳后端指南</guide>和 <home>basefyio 是什么</home>。",
+    "more": "更多对比",
+    "versus": "basefyio vs. {competitor}",
+    "trademark": "{competitor} 及其徽标是其各自所有者的商标。basefyio 与 {competitor} 没有关联，也未获其认可。",
+    "nextTitle": "下个项目试试 basefyio"
+  },
+  "guide": {
+    "written": "最后更新：<time>{date}</time>。由 basefyio 团队撰写。",
+    "sourcePages": "“来源”下列出的页面",
+    "sourceDocs": "basefyio 文档",
+    "sourcesNote": "其他产品的信息来自其公开文档，可能发生变化。",
+    "related": "相关内容",
+    "all": "全部指南",
+    "nextTitle": "用免费套餐试试 basefyio",
+    "nextText": "创建一个项目，即可获得数据库、认证、存储和 REST API。"
+  },
+  "integration": {
+    "install": "安装",
+    "others": "其他集成",
+    "nextTitle": "在 basefyio 上构建你的 {name} 后端"
+  },
+  "term": {
+    "meta": {
+      "title": "什么是 {term}？"
+    },
+    "written": "由 basefyio 团队撰写。最后更新：<time>{date}</time>。",
+    "summary": "简而言之",
+    "related": "相关术语",
+    "numbers": "basefyio 相关数据",
+    "pricing": "请查看<link>定价与限额</link>。",
+    "inBasefyio": "basefyio 中的 {term}",
+    "nextTitle": "实际体验一下",
+    "nextText": "basefyio 在一个项目中为你提供数据库、认证、存储和 REST API。"
+  },
+  "useCase": {
+    "more": "更多应用场景",
+    "nextTitle": "开始构建",
+    "nextText": {
+      "saas-applications": "为你的 SaaS 应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "mobile-apps": "为你的移动应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "ecommerce": "为你的网店提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "internal-tools": "为你的内部工具提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "ai-applications": "为你的 AI 应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "realtime-chat": "为你的聊天应用提供完整后端：数据库、认证、存储和 REST API，集于一个项目。",
+      "analytics-dashboards": "为你的分析仪表盘提供完整后端：数据库、认证、存储和 REST API，集于一个项目。"
+    }
+  },
+  "useCases": {
+    "meta": {
+      "title": "应用场景",
+      "description": "看看团队在 basefyio 上构建什么：SaaS 平台、移动应用后端、内部工具等。为各类产品提供数据库、认证、存储和 REST API。",
+      "name": "basefyio 应用场景"
+    },
+    "windowTitle": "表编辑器 · 示例项目",
+    "shotAlt": "控制台中示例项目的表编辑器",
+    "intro": {
+      "scope": "这些页面按应用类型介绍团队在 basefyio 上构建什么，以及各自依赖哪些功能。",
+      "blocks": "每个项目都有独立的 SQL 数据库、认证域、文件存储和 REST API，同一套基础组件即可覆盖大多数应用场景。",
+      "start": "从与你的产品最接近的场景开始，再顺着链接查阅文档。"
+    },
+    "usesLabel": "所用功能",
+    "uses": "用到："
+  },
+  "comparisons": {
+    "meta": {
+      "title": "对比 basefyio",
+      "description": "basefyio 与 Supabase、Firebase 等其他后端平台的坦诚对比。看看这套数据库后端在隔离、查询和厂商锁定方面表现如何。",
+      "name": "basefyio 对比"
+    },
+    "windowTitle": "项目概览 · 示例项目",
+    "shotAlt": "控制台中示例项目的项目概览",
+    "intro": {
+      "scope": "这些页面将 basefyio 与其他后端平台进行对比，每页一个平台。每页包含功能对照表、简短结论，以及对方平台更合适的情形清单。",
+      "sources": "竞品信息来自其公开页面，来源列在每篇对比的底部。在 basefyio 相对较弱的地方，页面会如实说明。",
+      "plans": "basefyio 的 Free 套餐为每个组织提供 {projects, plural, other {# 个项目}}和 {databaseGb, number} GB 数据库；Pro 每月 {price}。"
+    }
+  },
+  "guides": {
+    "meta": {
+      "title": "basefyio 指南",
+      "description": "后端选型与运行指南：自托管、每个项目一个数据库、数据恢复、实时功能、AI 搜索、安全，以及从 Supabase 迁移。",
+      "name": "basefyio 指南"
+    },
+    "windowTitle": "SQL 编辑器 · 示例项目",
+    "shotAlt": "控制台中示例项目的 SQL 编辑器",
+    "intro": {
+      "scope": "这些指南回答后端选型与运行中的实际问题：哪种数据库软件适合小团队、自托管应关注什么，以及数据恢复和安全如何运作。",
+      "structure": "每篇指南先给出直接答案，再说明理由，在有帮助时附上对比，涉及其他产品的说法均注明来源。",
+      "updates": "指南标有日期，事实变化时会更新。"
+    }
+  },
+  "integrations": {
+    "meta": {
+      "title": "集成",
+      "description": "在你的技术栈中使用 basefyio：Next.js、React、Vue、SvelteKit、React Native、Node.js 等。通过 basefyio-js SDK 使用数据库、认证和存储。",
+      "name": "basefyio 集成"
+    },
+    "windowTitle": "REST API · 示例项目",
+    "shotAlt": "示例项目的 REST API 浏览器",
+    "intro": {
+      "scope": "每篇指南介绍如何在某个框架或运行时中使用 basefyio-js SDK，从安装到第一次查询。",
+      "steps": "所有指南都是相同的三步：创建项目，复制项目的 URL 和 anon 密钥，然后通过 SDK 调用 REST API。",
+      "choose": "在下方选择你的框架。如果没有列出，SDK 也可在任何 JavaScript 或 TypeScript 运行时中使用。"
+    }
+  },
+  "terms": {
+    "meta": {
+      "title": "学习 — 后端与数据库术语表",
+      "description": "清晰解释后端、数据库和 API 概念：REST、行级安全、多租户、OAuth、ACID 等。basefyio 术语表。",
+      "name": "basefyio 术语表"
+    },
+    "windowTitle": "项目概览 · 示例项目",
+    "shotAlt": "控制台中示例项目的项目概览",
+    "intro": {
+      "scope": "本术语表用平实的语言解释后端、数据库和 API 术语。每个词条开头都有一段可单独引用的简短摘要。",
+      "product": "词条还会说明该概念在 basefyio 中的体现，适用时附上默认套餐限额。",
+      "browse": "可在下方按字母顺序浏览，或沿着词条底部的相关术语继续阅读。"
+    }
+  }
+}

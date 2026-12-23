@@ -38,7 +38,10 @@ function failedAssetUrl(target: EventTarget | null): string | null {
   return null;
 }
 
-export function VersionSkewGuard() {
+/** In the reader's language (shell.newVersion). */
+export type NewVersionText = Record<'message' | 'reload' | 'dismiss', string>;
+
+export function VersionSkewGuard({ text }: { text: NewVersionText }) {
   const [showBanner, setShowBanner] = useState(false);
   const pathname = usePathname();
   const lastCheck = useRef(0);
@@ -144,17 +147,17 @@ export function VersionSkewGuard() {
       data-skew-ignore
       className="fixed bottom-4 right-4 z-[1000] max-md:bottom-20 flex max-w-sm items-center gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground shadow-float"
     >
-      <span>A new version is available.</span>
+      <span>{text.message}</span>
       <button
         type="button"
         onClick={hardReload}
         className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
       >
-        Reload
+        {text.reload}
       </button>
       <button
         type="button"
-        aria-label="Dismiss"
+        aria-label={text.dismiss}
         onClick={() => setShowBanner(false)}
         className="text-muted-foreground hover:text-foreground"
       >

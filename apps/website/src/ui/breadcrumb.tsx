@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from "next-intl";
+import { frameText, type TextLanguage } from "@/lib/i18n/text-language";
 import { cx } from "./cx";
 import { Link } from "./link";
 
@@ -5,6 +7,8 @@ export interface BreadcrumbItem {
   label: string;
   /** Omit on the last item: it is the current page. */
   href?: string;
+  /** The language of the label, when it is not in the language of the page: a title without a translation, text delivered by an API. */
+  language?: TextLanguage;
 }
 
 export interface BreadcrumbProps {
@@ -18,8 +22,9 @@ export interface BreadcrumbProps {
  * from screen readers.
  */
 export function Breadcrumb({ items, className }: BreadcrumbProps) {
+  const t = useTranslations("ui.breadcrumb");
   return (
-    <nav aria-label="Breadcrumb" className={cx("text-body-sm", className)}>
+    <nav aria-label={t("label")} className={cx("text-body-sm", className)} {...frameText(useLocale())}>
       <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {items.map((item, i) => {
           const last = i === items.length - 1;
@@ -33,9 +38,11 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
                 </span>
               ) : null}
               {item.href && !last ? (
-                <Link href={item.href}>{item.label}</Link>
+                <Link href={item.href} {...item.language}>
+                  {item.label}
+                </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined} className="text-foreground">
+                <span aria-current={last ? "page" : undefined} className="text-foreground" {...item.language}>
                   {item.label}
                 </span>
               )}

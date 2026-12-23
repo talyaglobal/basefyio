@@ -1,0 +1,8 @@
+{
+  "language": {
+    "label": "Bahasa",
+    "current": "Bahasa: {name}",
+    "settingDescription": "Bahasa antarmuka. Pilihan ini disimpan di akun Anda, sehingga berlaku di setiap perangkat Anda.",
+    "saveFailed": "Bahasa sudah berubah di browser ini, tetapi tidak dapat disimpan ke akun Anda. Pilih lagi untuk mencoba ulang."
+  }
+}

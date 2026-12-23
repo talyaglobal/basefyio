@@ -13,13 +13,14 @@ export function FormBanner({
   tone,
   title,
   children,
-  backToCareers,
+  back,
   ref,
 }: {
   tone: "danger" | "warning";
   title: string;
   children: string;
-  backToCareers?: boolean;
+  /** The words of a link back to the careers page; without them there is no link. */
+  back?: string;
   ref?: Ref<HTMLDivElement>;
 }) {
   const Icon = tone === "danger" ? CircleAlert : TriangleAlert;
@@ -29,10 +30,10 @@ export function FormBanner({
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-body font-semibold">{title}</p>
         <p className="text-body">{children}</p>
-        {backToCareers ? (
+        {back ? (
           <p className="text-body">
             <Link href="/careers" className="text-inherit">
-              Back to careers
+              {back}
             </Link>
           </p>
         ) : null}

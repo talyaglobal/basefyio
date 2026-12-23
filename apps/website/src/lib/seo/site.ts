@@ -1,4 +1,5 @@
 import { getLocale } from "@basefyio/i18n";
+import meta from "../../../messages/en/meta.json";
 
 /**
  * Single source of truth for site-wide SEO defaults.
@@ -16,10 +17,8 @@ export const SITE = {
   /** The source language. JSON-LD inLanguage starts from it and localizeSchema() changes it. */
   lang: "en",
   twitter: "@basefyio",
-  defaultTitle:
-    "basefyio — Backend-as-a-Service & REST API for Developers",
-  defaultDescription:
-    "basefyio: hosted SQL database, auth, storage and an auto-generated REST API for developers, with a JavaScript SDK and a CLI.",
+  /** The English description, for the RSS feed. A page reads meta.defaultTitle and meta.defaultDescription through the catalog. */
+  defaultDescription: meta.defaultDescription,
   /** Path (relative to site root) of the default social share image. */
   defaultOgImage: "/og-image.png",
   keywords: [

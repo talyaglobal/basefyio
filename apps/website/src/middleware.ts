@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { DOCS_NAV_ITEMS } from "@/app/docs/docs-nav-items";
 import { siteLocales } from "@/lib/i18n/enabled";
-import { decideRoute, LOCALE_HEADER, LOCALE_SOURCE_HEADER } from "@/lib/i18n/routing";
+import { CONTENT_LOCALE_HEADER, decideRoute, LOCALE_HEADER, LOCALE_SOURCE_HEADER } from "@/lib/i18n/routing";
+import { contentLocaleOf } from "@/lib/i18n/translations";
 
 /**
  * Turns the decision of src/lib/i18n/routing.ts (three hosts, language prefixes) into a response.
@@ -38,6 +39,7 @@ export function middleware(req: NextRequest) {
     const headers = new Headers(req.headers);
     headers.set(LOCALE_HEADER, decision.locale);
     headers.set(LOCALE_SOURCE_HEADER, decision.source);
+    headers.set(CONTENT_LOCALE_HEADER, contentLocaleOf(decision.rewrite ?? pathname, decision.locale));
     if (decision.rewrite === null) {
       res = NextResponse.next({ request: { headers } });
     } else {

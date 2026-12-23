@@ -8,14 +8,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { longestReading, parseIcu, textNodes } from './icu.mjs';
+import { sourceOnlyFiles } from './source-only.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const APPS = ['admin-ui', 'website'];
 const PSEUDO = 'en-XA';
 
 const PLAIN = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-const ACCENTED = [...'åƀçðéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÅƁÇÐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ'];
-const MAP = new Map([...PLAIN].map((c, i) => [c, ACCENTED[i]]));
+/** The letters of the pseudo-locale, in the order of PLAIN. */
+export const ACCENTED = 'åƀçðéƒĝĥîĵķļɱñöþǫŕšţûṽŵẋýžÅƁÇÐÉƑĜĤÎĴĶĻṀÑÖÞǪŔŠŢÛṼŴẊÝŽ';
+const MAP = new Map([...PLAIN].map((c, i) => [c, [...ACCENTED][i]]));
 const accent = (s) => [...s].map((c) => MAP.get(c) ?? c).join('');
 const FILLER = accent('one two three four five six seven eight nine ten ');
 
@@ -53,7 +55,8 @@ export function main(argv = process.argv.slice(2), { root = REPO, log = console.
     const target = path.join(messages, PSEUDO);
     fs.rmSync(target, { recursive: true, force: true });
     fs.mkdirSync(target, { recursive: true });
-    for (const name of fs.readdirSync(path.join(messages, 'en')).filter((n) => n.endsWith('.json')).sort()) {
+    const sourceOnly = sourceOnlyFiles(messages);
+    for (const name of fs.readdirSync(path.join(messages, 'en')).filter((n) => n.endsWith('.json') && !sourceOnly.includes(n)).sort()) {
       try {
         const catalog = JSON.parse(fs.readFileSync(path.join(messages, 'en', name), 'utf8'));
         fs.writeFileSync(path.join(target, name), `${JSON.stringify(pseudoCatalog(catalog), null, 2)}\n`);

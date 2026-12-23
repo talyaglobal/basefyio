@@ -19,12 +19,15 @@ export interface LanguageDropdownProps {
   variant?: 'ghost' | 'outline';
   align?: 'start' | 'end';
   className?: string;
+  /** The top bar's button: the short code of the language ("EN", "PT") instead of its name. */
+  compact?: boolean;
 }
 
 export function LanguageDropdown({
   variant = 'ghost',
   align = 'end',
   className,
+  compact = false,
 }: LanguageDropdownProps) {
   const t = useTranslations('common.language');
   const { locale, enabled, pending, chooseLocale } = useLanguage();
@@ -36,13 +39,19 @@ export function LanguageDropdown({
         <Button
           type="button"
           variant={variant}
-          className={cn('h-9 shrink-0 gap-2 px-2.5', className)}
+          className={cn('h-9 shrink-0 gap-2 px-2.5', compact && 'gap-1.5 px-2 text-muted-foreground hover:text-foreground', className)}
           aria-label={t('current', { name: current })}
           aria-busy={pending}
         >
           <Languages className="h-4 w-4" aria-hidden />
-          <span lang={locale}>{current}</span>
-          <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden />
+          {compact ? (
+            <span>{locale.split('-')[0].toUpperCase()}</span>
+          ) : (
+            <>
+              <span lang={locale}>{current}</span>
+              <ChevronDown className="h-3.5 w-3.5 opacity-60" aria-hidden />
+            </>
+          )}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

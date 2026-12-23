@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EnglishOnlyNotice } from "@/components/i18n/english-only-notice";
 import { SiteShell } from "@/components/site-shell";
 import { PageHeader, Measure } from "@/components/page/parts";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -22,6 +23,7 @@ export default async function SubprocessorsPage() {
   return (
     <SiteShell>
       <Container {...body} className="py-10 md:py-14">
+        <EnglishOnlyNotice className="mb-6" />
         <PageHeader title={TITLE} meta={`Last updated: ${SUBPROCESSORS_UPDATED}`} />
 
         <Measure className="max-w-none">

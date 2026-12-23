@@ -1,0 +1,17 @@
+{
+  "screen": {
+    "title": "Terjadi kesalahan",
+    "body": "Halaman tidak dapat ditampilkan. Silakan coba lagi.",
+    "retry": "Coba lagi",
+    "updating": "Memperbarui ke versi terbaru…"
+  },
+  "notFound": {
+    "metaTitle": "Halaman tidak ditemukan",
+    "eyebrow": "Error 404",
+    "title": "Halaman ini tidak ada",
+    "body": "Alamatnya mungkin sudah berubah atau tidak pernah ada. Coba salah satu halaman berikut.",
+    "home": "Beranda",
+    "docs": "Docs",
+    "pricing": "Harga"
+  }
+}

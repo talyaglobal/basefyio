@@ -1,19 +1,42 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps } from "react";
 import { X } from "lucide-react";
+import type { MessagesProps } from "@/components/i18n/messages-provider";
 import { Button } from "@/ui/button";
 import { Heading } from "@/ui/heading";
+import type { InquiryForm as InquiryFormType } from "./inquiry-form";
 
-/** Loaded with the first opening, so a pricing view fetches neither the form nor its human check. */
-const InquiryForm = dynamic(() => import("./inquiry-form").then((m) => m.InquiryForm), {
-  ssr: false,
-  loading: () => (
+export type AssessmentModalText = Record<"button" | "title" | "intro" | "close" | "loading", string>;
+
+/** next/dynamic gives its loading view no props, so the one line it shows comes through here. */
+const LoadingText = createContext("");
+
+function LoadingForm() {
+  return (
     <p className="text-body text-muted-foreground" role="status">
-      Loading the form…
+      {useContext(LoadingText)}
     </p>
-  ),
+  );
+}
+
+/** Loaded with the first opening, so a pricing view fetches neither the form nor its human check, nor the message formatter. */
+const InquiryForm = dynamic(async () => {
+  const [{ InquiryForm: Form }, { MessagesProvider }] = await Promise.all([
+    import("./inquiry-form"),
+    import("@/components/i18n/messages-provider"),
+  ]);
+  return function InquiryFormWithMessages({ messages, ...props }: { messages: MessagesProps } & ComponentProps<typeof InquiryFormType>) {
+    return (
+      <MessagesProvider {...messages}>
+        <Form {...props} />
+      </MessagesProvider>
+    );
+  };
+}, {
+  ssr: false,
+  loading: () => <LoadingForm />,
 });
 
 /**
@@ -22,7 +45,17 @@ const InquiryForm = dynamic(() => import("./inquiry-form").then((m) => m.Inquiry
  * sheet over the whole screen on a phone, a panel from sm. Closing keeps what was typed; after a
  * request was sent, the next opening starts with an empty form.
  */
-export function AssessmentModal({ apiUrl, contactEmail }: { apiUrl: string; contactEmail: string }) {
+export function AssessmentModal({
+  apiUrl,
+  contactEmail,
+  messages,
+  text,
+}: {
+  apiUrl: string;
+  contactEmail: string;
+  messages: MessagesProps;
+  text: AssessmentModalText;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLSpanElement>(null);
   const pressedOutside = useRef(false);
@@ -69,7 +102,7 @@ export function AssessmentModal({ apiUrl, contactEmail }: { apiUrl: string; cont
     <>
       <span ref={trigger} className="flex">
         <Button variant="secondary" size="lg" className="w-full" aria-haspopup="dialog" onClick={show}>
-          Request an assessment
+          {text.button}
         </Button>
       </span>
       <dialog
@@ -89,29 +122,31 @@ export function AssessmentModal({ apiUrl, contactEmail }: { apiUrl: string; cont
           <div className="flex items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
             <div className="flex min-w-0 flex-col gap-1">
               <Heading level={2} size="title" id={titleId}>
-                Request an Enterprise assessment
+                {text.title}
               </Heading>
               <p id={introId} className="text-body text-muted-foreground">
-                Enterprise includes everything on Pro, higher limits and priority support. Tell us what you run and we
-                quote what you need beyond the starting limits.
+                {text.intro}
               </p>
             </div>
             <Button variant="ghost" size="lg" icon={X} onClick={close} className="-mr-2 -mt-1">
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{text.close}</span>
             </Button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6">
-            {mounted ? (
-              <InquiryForm
-                key={formKey}
-                apiUrl={apiUrl}
-                contactEmail={contactEmail}
-                onSent={() => {
-                  sent.current = true;
-                }}
-                onClose={close}
-              />
-            ) : null}
+            <LoadingText.Provider value={text.loading}>
+              {mounted ? (
+                <InquiryForm
+                  key={formKey}
+                  messages={messages}
+                  apiUrl={apiUrl}
+                  contactEmail={contactEmail}
+                  onSent={() => {
+                    sent.current = true;
+                  }}
+                  onClose={close}
+                />
+              ) : null}
+            </LoadingText.Provider>
           </div>
         </div>
       </dialog>

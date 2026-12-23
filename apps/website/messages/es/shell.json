@@ -1,0 +1,119 @@
+{
+  "homeLink": "Inicio de basefyio",
+  "beta": "beta",
+  "nav": {
+    "main": "Principal",
+    "groups": {
+      "product": "Producto",
+      "developers": "Desarrolladores",
+      "resources": "Recursos",
+      "company": "Empresa",
+      "legal": "Legal"
+    },
+    "items": {
+      "database": { "label": "Base de datos", "description": "Base de datos SQL propia por proyecto" },
+      "auth": { "label": "Auth", "description": "Inicio de sesión para los usuarios de tu app" },
+      "storage": { "label": "Storage", "description": "Buckets, carpetas y URL firmadas" },
+      "realtime": { "label": "Realtime", "description": "Cambios en filas, broadcast, presencia" },
+      "functions": { "label": "Functions", "description": "Tu propio TypeScript en el servidor" },
+      "documents": { "label": "Almacenes de documentos", "description": "Colecciones de documentos JSON" },
+      "vectors": { "label": "IA y vectores", "description": "Embeddings y búsqueda vectorial" },
+      "flows": { "label": "Flows", "description": "Ejecuciones programadas y por webhook" },
+      "backups": { "label": "Copias de seguridad", "description": "Copias nocturnas, guardadas 14 días" },
+      "limits": { "label": "Todas las funciones y sus límites" },
+      "compare": { "label": "Comparar", "description": "basefyio junto a otras plataformas backend" },
+      "useCases": { "label": "Casos de uso", "description": "Lo que crean los equipos, por tipo de app" },
+      "integrations": { "label": "Integraciones", "description": "Guías de configuración por framework" },
+      "guides": { "label": "Guías", "description": "Recorridos detallados y decisiones" },
+      "glossary": { "label": "Glosario", "description": "Términos de backend y bases de datos" },
+      "docs": { "label": "Docs", "description": "Guías y referencia de cada parte" },
+      "restApi": { "label": "API REST", "description": "Consulta tus tablas por HTTP" },
+      "sdk": { "label": "SDK de JavaScript", "description": "basefyio-js y los demás clientes" },
+      "cli": { "label": "CLI", "description": "Proyectos, migraciones y tipos" },
+      "mcp": { "label": "Servidor MCP", "description": "Conecta un agente de IA con un token" },
+      "selfHosting": { "label": "Autoalojamiento", "description": "Ejecútalo en tus propios servidores" },
+      "status": { "label": "Estado", "description": "Comprobaciones en vivo y disponibilidad" },
+      "changelog": { "label": "Changelog", "description": "Cada versión, con sus notas" },
+      "github": { "label": "GitHub", "description": "El código, las issues y las versiones" },
+      "about": { "label": "Acerca de", "description": "Quién crea basefyio y cómo" },
+      "blog": { "label": "Blog", "description": "Versiones, decisiones y notas" },
+      "careers": { "label": "Empleo", "description": "Puestos abiertos y cómo contratamos" },
+      "contact": { "label": "Contacto" },
+      "pricing": { "label": "Precios", "description": "Planes, límites y tarifas de uso" },
+      "signIn": { "label": "Iniciar sesión" },
+      "start": { "label": "Crear un proyecto" },
+      "dashboard": { "label": "Panel" },
+      "privacy": { "label": "Privacidad" },
+      "terms": { "label": "Términos" },
+      "kvkk": { "label": "Aviso KVKK" },
+      "subprocessors": { "label": "Subencargados" }
+    }
+  },
+  "header": {
+    "github": "basefyio en GitHub"
+  },
+  "desktopNav": {
+    "platform": "Plataforma",
+    "buildMore": "Crea más",
+    "explore": "Explorar",
+    "build": "Crear",
+    "run": "Operar",
+    "learn": "Aprender",
+    "latestRelease": "Última versión",
+    "readChangelog": "Leer el changelog",
+    "selfHostTitle": "Autoalojamiento con un comando",
+    "selfHostWhere": "En un clon del repositorio.",
+    "selfHostGuide": "Guía de autoalojamiento"
+  },
+  "mobileMenu": {
+    "open": "Abrir menú",
+    "title": "Menú",
+    "close": "Cerrar menú"
+  },
+  "hiring": "Contratamos",
+  "status": {
+    "operational": "Todos los sistemas operativos",
+    "degraded": "Algunos sistemas están degradados",
+    "outage": "Interrupción del servicio"
+  },
+  "closing": {
+    "title": "Empieza con un proyecto",
+    "freePlan": "Plan Free: {price}, {projects, plural, one {# proyecto} many {# de proyectos} other {# proyectos}}, base de datos de {database}. Sin tarjeta.",
+    "freePlanUnknown": "El plan Free no requiere tarjeta.",
+    "docs": "Leer la documentación"
+  },
+  "footer": {
+    "tagline": "Cada proyecto tiene su propia base de datos SQL, con auth, almacenamiento, tiempo real y búsqueda vectorial.",
+    "source": "Código en GitHub",
+    "status": "Estado",
+    "licences": "Servidor AGPL-3.0, bibliotecas cliente MIT",
+    "sendFeedback": "Enviar comentarios",
+    "cookieSettings": "Configuración de cookies",
+    "regionalPrivacy": {
+      "eu": "RGPD",
+      "us": "Privacidad en EE. UU.",
+      "other": "Privacidad regional"
+    }
+  },
+  "theme": {
+    "label": "Tema",
+    "system": "Sistema",
+    "light": "Claro",
+    "dark": "Oscuro"
+  },
+  "cookies": {
+    "label": "Configuración de cookies",
+    "body": "Usamos cookies analíticas (Google Analytics y DataFast) para medir las visitas.",
+    "gpc": "Tu navegador envía una señal Global Privacy Control, así que la analítica permanece desactivada.",
+    "policy": "Política de privacidad",
+    "kvkkNotice": "Aviso de privacidad (KVKK)",
+    "accept": "Aceptar",
+    "reject": "Rechazar",
+    "close": "Cerrar"
+  },
+  "newVersion": {
+    "message": "Hay una nueva versión disponible.",
+    "reload": "Recargar",
+    "dismiss": "Descartar"
+  }
+}

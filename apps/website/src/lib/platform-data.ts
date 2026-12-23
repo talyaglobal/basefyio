@@ -7,6 +7,8 @@
  * answers in time. Callers then drop the block to one plain sentence; no loader ever falls
  * back to typed-in numbers.
  */
+import { formatFigure, formatNumber, formatUsd } from "@/lib/i18n/numbers";
+import type { Translator } from "@/i18n/translator";
 import planFacts from "@/lib/content/plan-facts.json";
 import { readRelease, type ReleaseRead } from "@/lib/changelog-read";
 import { offeredPlans } from "@/lib/offered-plans";
@@ -100,29 +102,31 @@ function toNumber(v: number | string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** The plans' words come from the `pricing` messages; the figures and their units are formatted here. */
+type PlanTranslator = Translator<"pricing">;
+
 /** A null, zero or negative limit is not enforced: it reads "No limit". */
 function isCapped(n: number | null): n is number {
   return n !== null && n > 0;
 }
 
 /** Binary gigabytes, as the plans are defined (1 GB = 1024 MB); whole numbers. */
-export function formatPlanBytes(v: number | string | null | undefined): string {
+export function formatPlanBytes(v: number | string | null | undefined, t: PlanTranslator, locale: string): string {
   const n = toNumber(v);
-  if (!isCapped(n)) return "No limit";
+  if (!isCapped(n)) return t("planValues.noLimit");
   const gb = n / 1024 ** 3;
-  if (gb >= 1024 && Number.isInteger(gb / 1024)) return `${(gb / 1024).toLocaleString("en-US")} TB`;
+  if (gb >= 1024 && Number.isInteger(gb / 1024)) return `${formatNumber(gb / 1024, locale)} TB`;
   const rounded = gb >= 10 ? Math.round(gb) : Math.round(gb * 10) / 10;
-  return `${rounded.toLocaleString("en-US")} GB`;
+  return `${formatNumber(rounded, locale)} GB`;
 }
 
-export function formatPlanCount(v: number | null | undefined): string {
+export function formatPlanCount(v: number | null | undefined, t: PlanTranslator, locale: string): string {
   const n = toNumber(v);
-  return isCapped(n) ? n.toLocaleString("en-US") : "No limit";
+  return isCapped(n) ? formatNumber(n, locale) : t("planValues.noLimit");
 }
 
-export function formatPlanPrice(cents: number): string {
-  const usd = cents / 100;
-  return `$${Number.isInteger(usd) ? usd.toLocaleString("en-US") : usd.toFixed(2)}`;
+export function formatPlanPrice(cents: number, locale: string): string {
+  return formatUsd(cents / 100, locale, { cents: true });
 }
 
 export function hasPrioritySupport(plan: PublicPlan): boolean {
@@ -130,7 +134,7 @@ export function hasPrioritySupport(plan: PublicPlan): boolean {
 }
 
 /** The rows of the plan table: label, then one cell per plan, in plan order. */
-export function planTableRows(plans: PublicPlan[]): Array<{ label: string; cells: string[] }> {
+export function planTableRows(plans: PublicPlan[], t: PlanTranslator, locale: string): Array<{ label: string; cells: string[] }> {
   const fl = plans.map((p) => p.functionLimits);
   const withFunctions = fl.every((f) => !!f);
   const fnRow = (label: string, cell: (f: NonNullable<PublicPlan["functionLimits"]>) => string) => ({
@@ -139,44 +143,36 @@ export function planTableRows(plans: PublicPlan[]): Array<{ label: string; cells
   });
   const functionRows = withFunctions
     ? [
-        fnRow("Functions per project", (f) => formatPlanCount(f.functionsPerProject)),
-        fnRow("Function calls per month", (f) => formatPlanCount(f.callsPerMonth)),
-        fnRow("Longest function call", (f) => `${f.wallClockSeconds} s`),
-        fnRow("Function memory", (f) => `${f.memoryMb} MB`),
-        fnRow("Parallel function calls", (f) => formatPlanCount(f.concurrency)),
-        fnRow("Shortest cron interval", (f) => `${f.scheduleMinMinutes} min`),
+        fnRow(t("planRows.functionsPerProject"), (f) => formatPlanCount(f.functionsPerProject, t, locale)),
+        fnRow(t("planRows.functionCalls"), (f) => formatPlanCount(f.callsPerMonth, t, locale)),
+        fnRow(t("planRows.functionDuration"), (f) => `${formatFigure(f.wallClockSeconds, locale)} s`),
+        fnRow(t("planRows.functionMemory"), (f) => `${formatFigure(f.memoryMb, locale)} MB`),
+        fnRow(t("planRows.functionConcurrency"), (f) => formatPlanCount(f.concurrency, t, locale)),
+        fnRow(t("planRows.cronInterval"), (f) => `${formatFigure(f.scheduleMinMinutes, locale)} min`),
       ]
     : [];
   const embeddingRows =
     plans.length > 0 && plans.every((p) => typeof p.embeddingsWithPlatformKey === "boolean")
       ? [
           {
-            label: "Embeddings with the platform key",
-            cells: plans.map((p) => (p.embeddingsWithPlatformKey ? "Included" : "\u2014")),
+            label: t("planRows.embeddings"),
+            cells: plans.map((p) => (p.embeddingsWithPlatformKey ? t("planValues.included") : "\u2014")),
           },
         ]
       : [];
   return [
-    { label: "Price per month", cells: plans.map((p) => formatPlanPrice(p.priceMonthly)) },
-    { label: "Projects", cells: plans.map((p) => formatPlanCount(p.maxProjects)) },
-    { label: "Database size", cells: plans.map((p) => formatPlanBytes(p.maxDbSizeBytes)) },
-    { label: "File storage", cells: plans.map((p) => formatPlanBytes(p.maxStorageBytes)) },
-    { label: "API requests per month", cells: plans.map((p) => formatPlanCount(p.maxApiRequests)) },
-    { label: "Bandwidth per month", cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes)) },
-    { label: "Monthly active users", cells: plans.map((p) => formatPlanCount(p.maxMau)) },
-    { label: "Team members", cells: plans.map((p) => formatPlanCount(p.maxTeamMembers)) },
+    { label: t("planRows.price"), cells: plans.map((p) => formatPlanPrice(p.priceMonthly, locale)) },
+    { label: t("limitNames.projects"), cells: plans.map((p) => formatPlanCount(p.maxProjects, t, locale)) },
+    { label: t("limitNames.databaseSize"), cells: plans.map((p) => formatPlanBytes(p.maxDbSizeBytes, t, locale)) },
+    { label: t("limitNames.fileStorage"), cells: plans.map((p) => formatPlanBytes(p.maxStorageBytes, t, locale)) },
+    { label: t("limitNames.apiRequests"), cells: plans.map((p) => formatPlanCount(p.maxApiRequests, t, locale)) },
+    { label: t("limitNames.bandwidth"), cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes, t, locale)) },
+    { label: t("limitNames.activeUsers"), cells: plans.map((p) => formatPlanCount(p.maxMau, t, locale)) },
+    { label: t("planRows.members"), cells: plans.map((p) => formatPlanCount(p.maxTeamMembers, t, locale)) },
     ...functionRows,
     ...embeddingRows,
-    { label: "Support", cells: plans.map((p) => (hasPrioritySupport(p) ? "Priority" : "—")) },
+    { label: t("planRows.support"), cells: plans.map((p) => (hasPrioritySupport(p) ? t("planValues.priority") : "—")) },
   ];
-}
-
-/** A rate in US dollars with as many decimals as it needs to stay readable ($0.0028, $0.1425). */
-export function formatUsdRate(n: number): string {
-  if (n === 0) return "$0";
-  if (n >= 1) return `$${n.toFixed(2)}`;
-  const digits = Math.max(2, Math.min(6, -Math.floor(Math.log10(n)) + 3));
-  return `$${n.toFixed(digits).replace(/0+$/, "").replace(/\.$/, "")}`;
 }
 
 // ── Changelog ───────────────────────────────────────────────────────────────

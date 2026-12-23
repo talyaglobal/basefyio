@@ -46,7 +46,10 @@ export function Turnstile({
   onToken,
   onError,
   action = "careers",
+  label,
 }: {
+  /** The widget's accessible name, in the page's language. */
+  label: string;
   /** The widget action the API checks the token against ("careers", "enterprise"). */
   action?: string;
   siteKey: string;
@@ -87,5 +90,5 @@ export function Turnstile({
     };
   }, [siteKey, resetKey, action]);
 
-  return <div ref={ref} className="min-h-[65px]" aria-label="Human check" />;
+  return <div ref={ref} className="min-h-[65px]" aria-label={label} />;
 }

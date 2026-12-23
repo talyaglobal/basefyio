@@ -1,0 +1,218 @@
+{
+  "homeLink": "basefyio — на главную",
+  "beta": "бета",
+  "nav": {
+    "main": "Основное",
+    "groups": {
+      "product": "Продукт",
+      "developers": "Разработчикам",
+      "resources": "Ресурсы",
+      "company": "Компания",
+      "legal": "Правовое"
+    },
+    "items": {
+      "database": {
+        "label": "База данных",
+        "description": "Отдельная SQL-база на каждый проект"
+      },
+      "auth": {
+        "label": "Auth",
+        "description": "Вход для пользователей вашего приложения"
+      },
+      "storage": {
+        "label": "Storage",
+        "description": "Бакеты, папки и подписанные URL"
+      },
+      "realtime": {
+        "label": "Realtime",
+        "description": "Изменения строк, broadcast, presence"
+      },
+      "functions": {
+        "label": "Functions",
+        "description": "Ваш TypeScript на сервере"
+      },
+      "documents": {
+        "label": "Хранилища документов",
+        "description": "Коллекции JSON-документов"
+      },
+      "vectors": {
+        "label": "ИИ и векторы",
+        "description": "Эмбеддинги и векторный поиск"
+      },
+      "flows": {
+        "label": "Flows",
+        "description": "Запуски по расписанию и webhook"
+      },
+      "backups": {
+        "label": "Бэкапы",
+        "description": "Ночные бэкапы, хранятся 14 дней"
+      },
+      "limits": {
+        "label": "Все возможности и их лимиты"
+      },
+      "compare": {
+        "label": "Сравнение",
+        "description": "basefyio и другие бэкенд-платформы"
+      },
+      "useCases": {
+        "label": "Сценарии",
+        "description": "Что создают команды, по типам приложений"
+      },
+      "integrations": {
+        "label": "Интеграции",
+        "description": "Настройка для каждого фреймворка"
+      },
+      "guides": {
+        "label": "Руководства",
+        "description": "Подробные разборы и выбор решений"
+      },
+      "glossary": {
+        "label": "Глоссарий",
+        "description": "Термины бэкенда и баз данных"
+      },
+      "docs": {
+        "label": "Документация",
+        "description": "Руководства и справочник по всему"
+      },
+      "restApi": {
+        "label": "REST API",
+        "description": "Запросы к таблицам по HTTP"
+      },
+      "sdk": {
+        "label": "JavaScript SDK",
+        "description": "basefyio-js и другие клиенты"
+      },
+      "cli": {
+        "label": "CLI",
+        "description": "Проекты, миграции и типы"
+      },
+      "mcp": {
+        "label": "MCP-сервер",
+        "description": "Подключите ИИ-агента по токену"
+      },
+      "selfHosting": {
+        "label": "Свой сервер",
+        "description": "Запуск на ваших серверах"
+      },
+      "status": {
+        "label": "Статус",
+        "description": "Живые проверки и доступность"
+      },
+      "changelog": {
+        "label": "Изменения",
+        "description": "Все релизы с описаниями"
+      },
+      "github": {
+        "label": "GitHub",
+        "description": "Код, issues и релизы"
+      },
+      "about": {
+        "label": "О нас",
+        "description": "Кто и как создаёт basefyio"
+      },
+      "blog": {
+        "label": "Блог",
+        "description": "Релизы, решения и заметки"
+      },
+      "careers": {
+        "label": "Карьера",
+        "description": "Вакансии и как мы нанимаем"
+      },
+      "contact": {
+        "label": "Контакты"
+      },
+      "pricing": {
+        "label": "Цены",
+        "description": "Тарифы, лимиты и ставки использования"
+      },
+      "signIn": {
+        "label": "Войти"
+      },
+      "start": {
+        "label": "Создать проект"
+      },
+      "dashboard": {
+        "label": "Панель"
+      },
+      "privacy": {
+        "label": "Конфиденциальность"
+      },
+      "terms": {
+        "label": "Условия"
+      },
+      "kvkk": {
+        "label": "Уведомление KVKK"
+      },
+      "subprocessors": {
+        "label": "Субобработчики"
+      }
+    }
+  },
+  "header": {
+    "github": "basefyio на GitHub"
+  },
+  "desktopNav": {
+    "platform": "Платформа",
+    "buildMore": "Ещё возможности",
+    "explore": "Обзор",
+    "build": "Разработка",
+    "run": "Запуск",
+    "learn": "Обучение",
+    "latestRelease": "Последний релиз",
+    "readChangelog": "История изменений",
+    "selfHostTitle": "Свой сервер одной командой",
+    "selfHostWhere": "В клоне репозитория.",
+    "selfHostGuide": "Руководство по установке"
+  },
+  "mobileMenu": {
+    "open": "Открыть меню",
+    "title": "Меню",
+    "close": "Закрыть меню"
+  },
+  "hiring": "Нанимаем",
+  "status": {
+    "operational": "Все системы работают",
+    "degraded": "Некоторые системы работают со сбоями",
+    "outage": "Нарушение работы сервиса"
+  },
+  "closing": {
+    "title": "Начните с одного проекта",
+    "freePlan": "Тариф Free: {price}, {projects, plural, one {# проект} few {# проекта} many {# проектов} other {# проекта}}, база данных {database}. Карта не нужна.",
+    "freePlanUnknown": "Для тарифа Free карта не нужна.",
+    "docs": "Читать документацию"
+  },
+  "footer": {
+    "tagline": "У каждого проекта своя SQL-база данных, а сверху — аутентификация, хранилище, реальное время и векторный поиск.",
+    "source": "Код на GitHub",
+    "status": "Статус",
+    "licences": "Сервер AGPL-3.0, клиентские библиотеки MIT",
+    "sendFeedback": "Оставить отзыв",
+    "cookieSettings": "Настройки cookie",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "Права на конфиденциальность в США",
+      "other": "Конфиденциальность в регионе"
+    }
+  },
+  "theme": {
+    "label": "Тема",
+    "system": "Системная",
+    "light": "Светлая",
+    "dark": "Тёмная"
+  },
+  "cookies": {
+    "label": "Настройки cookie",
+    "body": "Мы используем аналитические cookie (Google Analytics и DataFast), чтобы измерять посещаемость.",
+    "gpc": "Ваш браузер передаёт сигнал Global Privacy Control, поэтому аналитика остаётся отключённой.",
+    "policy": "Политика конфиденциальности",
+    "kvkkNotice": "Уведомление о конфиденциальности (KVKK)",
+    "accept": "Принять",
+    "reject": "Отклонить",
+    "close": "Закрыть"
+  },
+  "newVersion": {
+    "message": "Доступна новая версия.",
+    "reload": "Обновить",
+    "dismiss": "Скрыть"
+  }
+}

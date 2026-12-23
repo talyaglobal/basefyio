@@ -1,0 +1,6 @@
+{
+  "howto.steps.install.text": "{cliInstall} is a shell command; keep the doubled apostrophes around it.",
+  "howto.steps.signIn.text": "{login} and {loginSelfHosted} are shell commands; keep the doubled apostrophes around them.",
+  "sections.documentation.description": "{extension} and {homeFile} are file names.",
+  "sections.comparisons.entry": "{competitor} is another product's name."
+}

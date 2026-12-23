@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { ClientMessages } from "@/components/i18n/client-messages";
 import { getPublicApiUrl } from "@/lib/site-url";
 import { Accordion } from "@/ui/accordion";
 import { Badge } from "@/ui/badge";
@@ -358,14 +359,14 @@ export function CareersFormSection() {
       }
     >
       {(theme: Theme) => (
-        <>
+        <ClientMessages paths={["ui"]}>
           <Sub title="File drop: empty, a file over it, chosen">
             <FileDropStates theme={theme} />
           </Sub>
           <Sub title="Fields after a submit with errors">
             <CareersFieldsDemo theme={theme} />
           </Sub>
-        </>
+        </ClientMessages>
       )}
     </WideSpecimen>
   );

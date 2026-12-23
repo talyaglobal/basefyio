@@ -7,6 +7,7 @@
  */
 export type ReleaseStage = "beta" | "ga";
 
+/** On the share images, which are English by decision; the header has shell.beta. */
 export const RELEASE_LABEL = "beta";
 
 export function releaseStage(): ReleaseStage {

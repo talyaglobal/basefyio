@@ -1,0 +1,196 @@
+{
+  "meta": {
+    "title": "Preise",
+    "description": "Tarife und Limits von basefyio, live vom Tarif-Endpunkt: was jedes Limit zählt, was beim Erreichen passiert, Nutzungssätze und Abrechnung.",
+    "productDescription": "Backend-Plattform: eigene SQL-Datenbank je Projekt, Auth, Speicher, Echtzeit und eine REST-API.",
+    "enterpriseOffer": "Einstiegspreis. Enthält {maxProjects, plural, one {# Projekt} other {# Projekte}}, {databaseGb, number} GB Datenbank, {fileStorageGb, number} GB Dateispeicher, {egressGbPerMonth, number} GB Bandbreite pro Monat, {apiRequestsPerMonth, plural, one {# API-Anfrage} other {# API-Anfragen}} pro Monat; für höhere Limits gibt es ein Angebot.",
+    "enterprisePriceName": "Einstiegspreis pro Monat"
+  },
+  "hero": {
+    "lead": "Ein klarer Monatspreis und klare Limits für Ihre ganze Organisation. Kostenlos starten, beim Wachsen aufsteigen. Nutzung über ein Limit hinaus wird nie zusätzlich berechnet."
+  },
+  "unavailable": {
+    "body": "Die Tarife sind gerade nicht verfügbar. Versuchen Sie es in einer Minute erneut oder lesen Sie die Limits in der <link>Doku</link>."
+  },
+  "cards": {
+    "price": "<amount>{price}</amount><regular></regular><unit>pro Monat</unit>",
+    "enterprisePrice": "<from>Ab</from><amount>{price}</amount><regular></regular><unit>/ Monat</unit>",
+    "regularPrice": "Regulärer Preis",
+    "regularPriceTitle": "Regulärer Preis nach der Einführung",
+    "regularStartingPrice": "Regulärer Einstiegspreis",
+    "regularStartingPriceTitle": "Regulärer Einstiegspreis nach der Einführung",
+    "launchBadge": "Einführungspreis",
+    "noCard": "Keine Kreditkarte nötig",
+    "startingLimits": "Mit den Einstiegslimits unten",
+    "flatPrice": "Fester Monatspreis",
+    "start": "Projekt starten",
+    "choose": "{plan} wählen",
+    "audience": {
+      "free": "Zum Ausprobieren und für kleine Projekte.",
+      "pro": "Für Apps in Produktion.",
+      "enterprise": "Für Workloads, die höhere Limits brauchen."
+    },
+    "includes": {
+      "free": "Das ganze Backend: SQL-Datenbank, REST-API, Auth, Dateispeicher und Echtzeit.",
+      "pro": "Alles aus dem Free-Tarif, dazu der KI-Assistent und Embeddings über den Schlüssel der Plattform.",
+      "enterprise": "Alles aus dem Pro-Tarif, dazu Prioritätssupport."
+    },
+    "needMore": {
+      "free": "Mehr als diese Limits nötig? Wechseln Sie zu Pro, wann immer Sie so weit sind. Nutzung über ein Limit hinaus wird nie zusätzlich berechnet.",
+      "pro": "Mehr als diese Limits nötig? Wählen Sie Enterprise oder fragen Sie eine Bedarfsanalyse an, und wir machen ein Angebot für Ihren Bedarf. Nutzung über ein Limit hinaus wird nie zusätzlich berechnet.",
+      "enterprise": "Mehr als diese Limits nötig? Fragen Sie eine Bedarfsanalyse an, und wir machen ein Angebot über die Differenz. Höhere Nutzung kann einen höheren Preis bedeuten, aber nie automatisch."
+    }
+  },
+  "limitNames": {
+    "projects": "Projekte",
+    "databaseSize": "Datenbankgröße",
+    "fileStorage": "Dateispeicher",
+    "bandwidth": "Bandbreite pro Monat",
+    "apiRequests": "API-Anfragen pro Monat",
+    "activeUsers": "Monatlich aktive Nutzer"
+  },
+  "basics": {
+    "title": "Was jeder Tarif enthält",
+    "backend": {
+      "title": "Das ganze Backend",
+      "text": "SQL-Datenbank, REST-API, Auth, Dateispeicher und Echtzeit in jedem Projekt."
+    },
+    "functions": {
+      "title": "Functions",
+      "text": "Ihr eigener Servercode, bis zu den Limits des Tarifs. Wird Projekt für Projekt freigeschaltet."
+    },
+    "backups": {
+      "title": "Tägliche Backups",
+      "text": "Jedes aktive Projekt wird jede Nacht gesichert. Backups werden {days, plural, one {# Tag} other {# Tage}} aufbewahrt."
+    },
+    "overage": {
+      "title": "Keine Zusatzkosten",
+      "text": "Nutzung über ein Limit hinaus wird nie zusätzlich berechnet. Für Free ist keine Kreditkarte nötig."
+    }
+  },
+  "education": {
+    "line": "Bildungsrabatt: {discount} Nachlass auf den Monatspreis des Pro-Tarifs, sobald Sie eine akademische <nowrap>E-Mail</nowrap>-Adresse verifizieren."
+  },
+  "table": {
+    "title": "Tarife und ihre Limits",
+    "limitColumn": "Limit",
+    "notIncluded": "Nicht enthalten"
+  },
+  "counts": {
+    "title": "Was zählt",
+    "caption": "Wie jedes Limit gemessen wird",
+    "source": "Preise und Limits, in der Doku",
+    "limitColumn": "Limit",
+    "countsColumn": "Was zählt",
+    "projects": {
+      "limit": "Projekte",
+      "counts": "Projekte der Organisation. Projekte im Papierkorb, deaktivierte Projekte und Preview-Branches zählen nicht."
+    },
+    "databaseSize": {
+      "limit": "Datenbankgröße",
+      "counts": "Die Datenbanken aller Projekte der Organisation zusammen, stündlich gemessen."
+    },
+    "fileStorage": {
+      "limit": "Dateispeicher",
+      "counts": "Die Dateien in allen Buckets der Organisation zusammen. Ein abgeschlossener Upload zählt sofort; die Summe wird {hours, plural, one {stündlich} other {alle # Stunden}} neu gemessen."
+    },
+    "apiRequests": {
+      "limit": "API-Anfragen",
+      "counts": "Anfragen an die Projekte der Organisation, je Kalendermonat."
+    },
+    "bandwidth": {
+      "limit": "Bandbreite",
+      "counts": "Ausgehender Datenverkehr: die Bytes der Antworten, die die API sendet, je Kalendermonat, Dateidownloads über die API eingeschlossen. Uploads zählen nicht."
+    },
+    "activeUsers": {
+      "limit": "Monatlich aktive Nutzer",
+      "counts": "Unterschiedliche Endnutzer der Projekte der Organisation, die sich in einem Kalendermonat angemeldet, eine Sitzung erneuert oder die API mit ihrem Token aufgerufen haben. Die Zahl ist eine Schätzung (Abweichung etwa {error}), die stündlich neu berechnet wird."
+    },
+    "members": {
+      "limit": "Teammitglieder",
+      "counts": "Mitglieder der Organisation."
+    },
+    "reset": "Monatliche Zähler (API-Anfragen, Bandbreite, monatlich aktive Nutzer) beginnen am 1. jedes Monats um 00:00 UTC neu."
+  },
+  "reach": {
+    "title": "Wenn Sie ein Limit erreichen",
+    "add": "Projekte, Teammitglieder und Dateispeicher werden beim Hinzufügen geprüft. Ein neues Projekt, eine Einladung oder ein Upload, der das Limit überschreiten würde, wird mit HTTP <code>{status}</code> und einer Meldung abgelehnt, die das Limit und den Tarif nennt.",
+    "addExample": "Projekte, Teammitglieder und Dateispeicher werden beim Hinzufügen geprüft. Ein neues Projekt, eine Einladung oder ein Upload, der das Limit überschreiten würde, wird mit HTTP <code>{status}</code> und einer Meldung abgelehnt, die das Limit und den Tarif nennt, zum Beispiel: „{example}“",
+    "measured": "API-Anfragen, Bandbreite, monatlich aktive Nutzer und Datenbankgröße werden laufend gemessen. Für jeden dieser vier Werte hat die Plattform eine Einstellung, ob das Limit angewendet wird. Steht sie auf Warnen, wird nichts abgelehnt, und die Nutzung über dem Limit wird in Billing (Abrechnung) angezeigt. Steht sie auf Anwenden, erhalten die Inhaber der Organisation eine E-Mail bei {first} und bei {second} des Limits, und erst oberhalb von {third} wird etwas abgelehnt: Anfragen mit HTTP <code>{rateStatus}</code> bis zum 1. des nächsten Monats (API-Anfragen, Bandbreite), neue Registrierungen mit <code>{paymentStatus}</code>, während sich bestehende Nutzer weiter anmelden können (monatlich aktive Nutzer), und Schreibzugriffe, die Daten hinzufügen, mit <code>{paymentStatus}</code>, während Lesen und Löschen weiter funktionieren (Datenbankgröße).",
+    "keep": "Beim Überschreiten eines Limits wird nichts gelöscht. Für den Wechsel in einen kleineren Tarif muss die Organisation zuerst mit Projekten, Mitgliedern, Dateispeicher und Datenbankgröße hineinpassen."
+  },
+  "rates": {
+    "title": "Nutzungssätze",
+    "intro": "Diese Sätze fließen in die Kostenschätzung je Projekt in Billing (Abrechnung) ein. Sie sind nur eine Schätzung und werden nicht zusätzlich zum Tarif berechnet.",
+    "usageCaption": "Speicher, Egress und Anfragen",
+    "itemColumn": "Posten",
+    "rateColumn": "Satz",
+    "storage": "Datenbank- und Dateispeicher",
+    "egress": "Egress",
+    "apiRequests": "API-Anfragen",
+    "perGbMonth": "{rate} pro GB-Monat",
+    "perGb": "{rate} pro GB",
+    "perMillion": "{rate} pro Million",
+    "included": "Inklusive",
+    "computeCaption": "Geplante dedizierte Compute-Größen",
+    "sizeColumn": "Größe",
+    "memoryColumn": "Arbeitsspeicher",
+    "perHourColumn": "Pro Stunde",
+    "perMonthColumn": "Pro Monat",
+    "shared": "Heute läuft jedes Projekt auf dem gemeinsam genutzten Datenbankserver, und für ein einzelnes Projekt sind weder CPU noch Arbeitsspeicher reserviert. Die dedizierten Größen oben sind geplant und können noch nicht ausgewählt werden.",
+    "unavailable": "Die Nutzungssätze sind gerade nicht verfügbar."
+  },
+  "billing": {
+    "title": "Abrechnung",
+    "advance": "Tarife werden zu ihrem Monatspreis in US-Dollar im Voraus berechnet. Die Preise verstehen sich ohne anfallende Steuern. Enterprise-Limits über den Einstiegslimits werden wie in einem Angebot vereinbart abgerechnet.",
+    "upgrade": "Der Wechsel in einen höheren Tarif wird sofort berechnet, mit Gutschrift für den ungenutzten Teil des laufenden Zeitraums (anteilig).",
+    "cancel": "Sie können jederzeit unter Dashboard > Billing (Abrechnung) kündigen. Eine Kündigung oder ein Wechsel in einen günstigeren Tarif oder zu Free wird zum Ende des bezahlten Zeitraums wirksam. Für den Wechsel zu Free müssen außerdem zuerst offene Beträge bezahlt sein.",
+    "card": "Bei einem Bezahltarif bleibt eine Karte hinterlegt. Der Free-Tarif braucht keine Karte.",
+    "trial": "Es gibt keine kostenlose Testphase: Der Free-Tarif ist der Tarif ohne Kosten.",
+    "failed": "Schlägt eine Verlängerungszahlung fehl und ist nach {days, plural, one {# Tag} other {# Tagen}} noch offen, wird das Konto der Organisation eingefroren, bis die Zahlung durchgeht."
+  },
+  "faq": {
+    "title": "Fragen",
+    "cost": {
+      "question": "Was kostet basefyio?",
+      "answer": "basefyio hat drei Tarife: {free, select, listed {Free {freePrice} ({count, plural, one {{projects} Projekt} other {{projects} Projekte}}, {database} Datenbank, {storage} Dateispeicher)} other {Free {freePrice}}}{pro, select, launch {; Pro {proPrice} pro Monat, ein besonderer Einführungspreis; der reguläre Preis von {proRegular} pro Monat gilt, wenn die Einführung endet} regular {; Pro {proPrice} pro Monat} other {}}; {launch, select, active {Enterprise ab {enterprisePrice} pro Monat, ein besonderer Einführungspreis (regulärer Einstiegspreis {enterpriseRegular} pro Monat)} other {Enterprise ab {enterprisePrice} pro Monat}}. Die Preise sind in US-Dollar, verstehen sich ohne anfallende Steuern und werden monatlich berechnet; die Limits gelten für die gesamte Organisation."
+    },
+    "enterprise": {
+      "question": "Wie wird der Enterprise-Preis festgelegt?",
+      "answer": "Enterprise beginnt bei {price} pro Monat{launch, select, active { (besonderer Einführungspreis; der reguläre Einstiegspreis ist {regular} pro Monat)} other {}}. Darin enthalten sind {maxProjects, plural, one {# Projekt} other {# Projekte}}, {databaseGb, number} GB Datenbank, {fileStorageGb, number} GB Dateispeicher, {egressGbPerMonth, number} GB Bandbreite pro Monat und {apiRequestsPerMonth, plural, one {# API-Anfrage} other {# API-Anfragen}} pro Monat, und Sie können den Tarif sofort wählen. Geht Ihre Nutzung über diese Limits hinaus, kann der Tarif höher bepreist werden: Sie fragen eine Bedarfsanalyse an, sagen uns, was Sie betreiben, und wir machen ein Angebot über die Differenz. Nichts wird automatisch zusätzlich berechnet."
+    },
+    "perProject": {
+      "question": "Gelten die Limits je Projekt?",
+      "answer": "Nein. Jedes Limit gilt für die gesamte Organisation: Datenbankgröße und Dateispeicher sind die Summen über alle ihre Projekte."
+    },
+    "overage": {
+      "question": "Wird Nutzung über den Tarif hinaus zusätzlich berechnet?",
+      "answer": "Nein. Jeder Tarif wird zu seinem Monatspreis berechnet, Enterprise zu seinem Einstiegspreis, sofern wir kein Angebot für höhere Limits vereinbart haben. Datenbankgröße, Dateispeicher, Bandbreite und API-Anfragen werden nie zusätzlich berechnet."
+    },
+    "trial": {
+      "question": "Gibt es eine kostenlose Testphase?",
+      "answer": "Nein. Der Free-Tarif ist der Tarif ohne Kosten und braucht keine Karte. Ein Bezahltarif wird ab dem Tag berechnet, an dem Sie ihn wählen."
+    },
+    "education": {
+      "question": "Gibt es einen Rabatt für Bildung?",
+      "answer": "Ja. Eine Organisation erhält {discount} Nachlass auf den Monatspreis des Pro-Tarifs, sobald ihr Inhaber eine akademische E-Mail-Adresse mit einem dorthin gesendeten Code verifiziert."
+    }
+  },
+  "planRows": {
+    "price": "Preis pro Monat",
+    "members": "Teammitglieder",
+    "functionsPerProject": "Funktionen je Projekt",
+    "functionCalls": "Funktionsaufrufe pro Monat",
+    "functionDuration": "Längster Funktionsaufruf",
+    "functionMemory": "Arbeitsspeicher je Funktion",
+    "functionConcurrency": "Parallele Funktionsaufrufe",
+    "cronInterval": "Kürzestes Cron-Intervall",
+    "embeddings": "Embeddings mit Plattformschlüssel",
+    "support": "Support"
+  },
+  "planValues": {
+    "noLimit": "Kein Limit",
+    "included": "Inklusive",
+    "priority": "Vorrangig"
+  }
+}

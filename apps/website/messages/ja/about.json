@@ -1,0 +1,50 @@
+{
+  "meta": {
+    "title": "basefyioについて",
+    "description": "basefyioはTalya Smartのオープンソースのバックエンドプラットフォーム。すべてのプロジェクトに専用のSQLデータベース、認証、ストレージ、REST API。対象ユーザーと連絡先を紹介します。"
+  },
+  "page": {
+    "breadcrumbHome": "ホーム",
+    "breadcrumbAbout": "概要",
+    "lead": "basefyioは開発者向けのBaaS（Backend-as-a-Service）プラットフォームです。すべてのプロジェクトに専用のSQLデータベース、分離された認証レルム、S3互換のオブジェクトストレージ、自動生成されるREST APIが用意されます。プラットフォーム全体を自社のインフラで動かすこともできます。",
+    "domain": "製品のWebサイトはbasefyio.comです。{other}のような似た名前のサイトとは関係ありません。"
+  },
+  "facts": {
+    "title": "基本情報",
+    "caption": "basefyioの基本情報",
+    "source": "料金",
+    "labels": {
+      "name": "名称",
+      "madeBy": "開発元",
+      "licenses": "ライセンス",
+      "hosting": "ホスティング",
+      "freePlan": "Freeプラン",
+      "paidPlans": "有料プラン",
+      "status": "提供状況"
+    },
+    "values": {
+      "name": "basefyio（Webサイト：basefyio.com）",
+      "licenses": "サーバーとダッシュボードはAGPL-3.0-or-later、SDKとCLIはMIT",
+      "hosting": "basefyioによるホスティング、または自社サーバー",
+      "freePlan": "{price}、プロジェクト{projects, plural, other {#件}}、データベース{databaseGb, number} GB、ファイルストレージ{storageGb, number} GB（上限は組織ごとに適用）",
+      "paidPlans": "Proは月額{proPrice}（ローンチ特別価格。ローンチ価格の終了後は通常価格の月額{proRegular}が適用されます）、Enterpriseは月額{enterprisePrice}から（ローンチ特別価格。通常の開始価格は月額{enterpriseRegular}）",
+      "status": "一般提供中"
+    }
+  },
+  "what": {
+    "title": "basefyioとは",
+    "body": "basefyioはマルチテナント型のプラットフォームです。1つのインストールで多数のプロジェクトを管理し、各プロジェクトは互いに分離されます。データベース、認証、ストレージ、REST APIに加えて、リアルタイムの変更イベント、自動化フロー、AI検索（埋め込みとRAGクエリ）、スプレッドシートをテーブルに変換するApp Builder、SQLエディター付きのダッシュボード、JavaScript/TypeScript SDK、コマンドラインツールを備えています。製品は一般提供中です。"
+  },
+  "audience": {
+    "title": "対象ユーザー",
+    "body": "認証、ストレージ、APIを自分で構築せずにバックエンドを使いたく、データがどこで動くかを自分で管理したい開発者と小規模チーム向けです。<useCases>ユースケース</useCases>と<guide>スタートアップ向けバックエンド選びのガイド</guide>をご覧いただくか、basefyioを<compare>他のプラットフォーム</compare>と比較してください。"
+  },
+  "builder": {
+    "title": "開発元",
+    "body": "basefyioはTalya Smartが開発・運営しています。サーバーとダッシュボードはAGPL-3.0-or-laterのオープンソースで、クライアントSDKとCLIはMITライセンスです。ソースコードは<github>GitHub</github>で公開しています。"
+  },
+  "contact": {
+    "title": "お問い合わせ",
+    "body": "<mail>{email}</mail>までメールでご連絡ください。使い方は<docs>ドキュメント</docs>、サービスの稼働状況は<status>ステータスページ</status>で確認できます。法的情報：<privacy>プライバシー</privacy>、<terms>利用規約</terms>。"
+  }
+}

@@ -35,7 +35,15 @@ export const EXCLUDE = [
  */
 export const BUCKETS = {
   // The English source of the marketing content; it is exported to the catalogs later.
-  'site-content': ['apps/website/src/lib/content/**'],
+  'site-content': [
+    'apps/website/src/lib/content/**',
+    // Long content, not interface chrome: translated in a later stage, with the documentation.
+    // A long article written in JSX.
+    'apps/website/src/app/guides/best-backend-database-for-startups/**',
+    // Titles, descriptions and help texts of the function templates, generated from the template
+    // files by tests/functions-acceptance/templates.mjs.
+    'apps/website/src/lib/function-templates.generated.ts',
+  ],
   // Legal pages and notices. The cookie consent banner is interface chrome and stays in `site`.
   'site-legal': [
     'apps/website/src/app/privacy/**',
@@ -79,16 +87,45 @@ export const BUCKETS = {
  * a stale baseline only warns. Arm a bucket in the same change that starts extracting its text.
  * `--strict` arms every bucket for one run.
  */
-export const ARMED = [];
+export const ARMED = ['site'];
 
 /** Zero tolerance, no baseline. Add a glob here once its text has moved into the catalogs. */
-export const STRICT_PATHS = [];
+export const STRICT_PATHS = [
+  // The website's shell and its primitives (docs/ops/i18n-guards.md, "Website").
+  'apps/website/src/ui/**',
+  'apps/website/src/components/site/**',
+  'apps/website/src/components/i18n/**',
+  'apps/website/src/components/home/**',
+  'apps/website/src/lib/geo/**',
+  // /pricing and /enterprise.
+  'apps/website/src/app/pricing/**', 'apps/website/src/components/pricing/**', 'apps/website/src/app/enterprise/**', 'apps/website/src/components/enterprise/**',
+  // /about and /careers. The applicant privacy notice (app/careers/privacy) is not extracted yet.
+  'apps/website/src/app/about/**', 'apps/website/src/app/careers/page.tsx', 'apps/website/src/app/careers/[slug]/**', 'apps/website/src/components/careers/**',
+  // The docs frame and the content page templates.
+  'apps/website/src/app/docs/**', 'apps/website/src/components/docs/**', 'apps/website/src/components/seo/**', 'apps/website/src/components/changelog/**',
+  'apps/website/src/app/blog/**', 'apps/website/src/app/changelog/**', 'apps/website/src/app/use-cases/**',
+  'apps/website/src/app/compare/[slug]/**', 'apps/website/src/app/guides/[slug]/**', 'apps/website/src/app/integrations/[slug]/**', 'apps/website/src/app/learn/[slug]/**',
+  'apps/website/src/app/compare/page.tsx', 'apps/website/src/app/guides/page.tsx', 'apps/website/src/app/integrations/page.tsx', 'apps/website/src/app/learn/page.tsx',
+  // /status, /cli-connect and the plan helpers.
+  'apps/website/src/app/status/**', 'apps/website/src/app/cli-connect/**', 'apps/website/src/lib/platform-data.ts',
+];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
 export const TEXT_FIELDS = [
   'label', 'title', 'description', 'placeholder', 'text', 'message', 'heading',
   'confirmText', 'confirmLabel', 'cancelText', 'cancelLabel', 'summary', 'desc', 'hint', 'caption', 'note', 'tooltip', 'helperText', 'emptyText', 'subtitle',
 ];
+
+/** More such names, for the files under a glob. */
+export const EXTRA_TEXT_FIELDS = {
+  'apps/website/src/**': ['lead', 'intro', 'eyebrow', 'kicker', 'windowTitle', 'shotAlt', 'answer', 'question', 'cta', 'sub', 'body'],
+};
+
+/**
+ * Files where a constant shown as text counts as that text: `const X = 'Some text'` with `{X}`,
+ * `title={X}` or `{TABLE[key]}` in the same file. Not the dashboard: its baseline was taken without it.
+ */
+export const RESOLVE_CONSTS = ['apps/website/src/**'];
 
 /** Text only as JSX attributes. */
 export const TEXT_ATTRIBUTES = ['aria-label', 'alt'];

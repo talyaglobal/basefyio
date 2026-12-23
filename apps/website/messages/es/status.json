@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "Estado de basefyio",
+    "description": "Disponibilidad de basefyio en vivo: API, panel, auth, endpoint de base de datos, almacenamiento y tiempo real, cada 30 s. Historial mensual e incidentes."
+  },
+  "header": {
+    "eyebrow": "Estado de basefyio",
+    "lastKnown": "Último estado conocido",
+    "updated": "actualizado {time}",
+    "measured": "medido cada 30 segundos desde {count, plural, one {# punto de observación} many {# de puntos de observación} other {# puntos de observación}}",
+    "report": "Informar de un problema"
+  },
+  "notice": {
+    "done": "Listo",
+    "invalid": "No válido",
+    "confirmed": "Suscripción confirmada. Te avisaremos de los incidentes cuando se abran, cambien y se resuelvan.",
+    "confirmInvalid": "Ese enlace de confirmación ya no es válido. Vuelve a suscribirte para recibir uno nuevo.",
+    "unsubscribed": "Suscripción cancelada. No se enviarán más correos sobre incidentes a esa dirección.",
+    "unsubscribeInvalid": "Ese enlace para cancelar la suscripción ya no es válido."
+  },
+  "state": {
+    "operational": "Operativo",
+    "degraded": "Degradado",
+    "down": "Caído",
+    "unknown": "Sin datos"
+  },
+  "overall": {
+    "operational": {
+      "title": "Todos los sistemas operativos",
+      "text": "Todos los indicadores han superado su última comprobación."
+    },
+    "degraded": {
+      "title": "Algunos sistemas están degradados",
+      "text": "Una comprobación ha fallado en los últimos minutos o hay un incidente abierto. Detalles abajo."
+    },
+    "down": {
+      "title": "Interrupción del servicio",
+      "text": "Al menos un indicador está caído ahora mismo. Sigue el incidente abierto más abajo."
+    },
+    "unknown": {
+      "title": "Aún no hay mediciones",
+      "text": "Ninguna comprobación automática ha enviado datos en los últimos cinco minutos; las cifras de abajo son las últimas registradas."
+    }
+  },
+  "unavailable": "No se han podido cargar los datos de estado. Inténtalo de nuevo en un minuto.",
+  "sections": {
+    "open": "Incidentes abiertos",
+    "maintenance": "Mantenimiento programado",
+    "system": "Estado del sistema",
+    "history": "Historial de incidentes"
+  },
+  "system": {
+    "last90": "últimos 90 días",
+    "tracked": "Seguimiento mediante incidentes: ninguna comprobación automática se ejecuta contra estos, así que su estado es el que comunica el equipo."
+  },
+  "component": {
+    "checks": "{count, plural, one {# comprobación} many {# de comprobaciones} other {# comprobaciones}}",
+    "areas": "{count, plural, one {# área} many {# de áreas} other {# áreas}}",
+    "target": "objetivo {target}\u00a0%",
+    "met": "Cumplido: {target}\u00a0%",
+    "missed": "Incumplido: {target}\u00a0%",
+    "last90": "90 días {availability}"
+  },
+  "days": {
+    "chart": "{component}: un cuadrado por día",
+    "future": "{day}: aún no",
+    "none": "{day}: sin mediciones",
+    "measured": "{day}: {availability}\u00a0% · {down} min de caída de {total} observados"
+  },
+  "legend": {
+    "good": "99,9\u00a0% o más",
+    "bad": "menos del 99\u00a0%",
+    "none": "sin mediciones"
+  },
+  "month": {
+    "previous": "Anterior",
+    "previousLabel": "Mes anterior",
+    "next": "Siguiente",
+    "nextLabel": "Mes siguiente",
+    "current": "Este mes"
+  },
+  "numbers": {
+    "title": "{month} en cifras",
+    "final": "definitivo",
+    "inProgress": "mes en curso",
+    "caption": "Disponibilidad por componente, {month}",
+    "component": "Componente",
+    "availability": "Disponibilidad",
+    "target": "Objetivo",
+    "down": "Caída",
+    "incidents": "Incidentes",
+    "p95": "Peor p95 diario",
+    "downMinutes": "{minutes} min",
+    "observedHours": "/ {hours} h observadas"
+  },
+  "history": {
+    "noneIn": "No se han notificado incidentes en {month}.",
+    "noneThisMonth": "No se han notificado incidentes este mes."
+  },
+  "incident": {
+    "maintenance": "Mantenimiento",
+    "status": {
+      "INVESTIGATING": "Investigando",
+      "IDENTIFIED": "Identificado",
+      "MONITORING": "En observación",
+      "RESOLVED": "Resuelto"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "investigando",
+      "IDENTIFIED": "identificado",
+      "MONITORING": "en observación",
+      "RESOLVED": "resuelto"
+    },
+    "impact": {
+      "MINOR": "impacto bajo",
+      "MAJOR": "impacto alto",
+      "CRITICAL": "impacto crítico"
+    },
+    "impactOther": "impacto {impact}",
+    "ongoing": "en curso desde hace {duration}",
+    "auto": "abierto por las comprobaciones",
+    "postmortem": "Post-mortem"
+  },
+  "duration": {
+    "minutes": "{minutes} min",
+    "hours": "{hours} h",
+    "hoursMinutes": "{hours} h {minutes} min"
+  },
+  "footer": {
+    "method": "Se mide cada 30 segundos desde dentro de la red de la plataforma, no desde la internet pública; un minuto cuenta como caído cuando falla la mayoría de los puntos de observación. Objetivos por mes natural: 99,97\u00a0% para la API, auth y el endpoint de la base de datos; 99,9\u00a0% para el panel, el almacenamiento y el tiempo real. El mantenimiento anunciado queda excluido; los despliegues, no. Cada mes se registra cuando termina y permanece aquí.",
+    "wrong": "¿Algo va mal y esta página no lo muestra? <link>Informa del problema</link>."
+  },
+  "subscribe": {
+    "button": "Suscribirse a las novedades",
+    "formLabel": "Suscribirse a las novedades de estado",
+    "title": "Correos de incidentes",
+    "intro": "Un correo cuando un incidente se abre, cambia o se resuelve. Puedes cancelar la suscripción desde cualquiera de ellos.",
+    "email": "Correo electrónico",
+    "sending": "Enviando…",
+    "send": "Enviar confirmación",
+    "close": "Cerrar",
+    "failed": "No se ha podido completar la suscripción. Inténtalo de nuevo en un minuto.",
+    "already": "Esta dirección ya recibe las novedades.",
+    "check": "Revisa tu bandeja de entrada: confirma la dirección y listo.",
+    "unreachable": "No se pudo contactar con la API. Inténtalo de nuevo en un minuto."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "Hubungkan CLI",
+    "description": "Beri CLI basefyio otorisasi untuk mengakses akun Anda dari terminal (alur browser)."
+  },
+  "invalid": {
+    "title": "Permintaan tidak valid",
+    "body": "Tautan ini tidak memiliki parameter yang diperlukan. Jalankan <command></command> lagi."
+  },
+  "consent": {
+    "title": "Hubungkan CLI ke akun Anda",
+    "intro": "CLI basefyio meminta akses ke akun Anda. Izinkan agar CLI dapat mengelola proyek Anda dari terminal.",
+    "listTitle": "CLI akan dapat",
+    "projects": "Membaca dan mengelola proyek Anda",
+    "migrations": "Menjalankan migrasi database",
+    "secrets": "Mengakses secret dan variabel environment",
+    "allow": "Izinkan akses",
+    "cancel": "Batal"
+  }
+}

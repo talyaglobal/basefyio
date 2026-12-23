@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -12,78 +13,63 @@ import { buildMetadata } from "@/lib/seo/metadata";
 import { aboutPageSchema } from "@/lib/seo/json-ld";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
 import { docsUrl } from "@/lib/public-hosts";
-import { ENTERPRISE_PRICE_PHRASE, PLAN, PRO_PRICE_PHRASE } from "@/lib/content/plan-facts";
+import { PLAN_DATA } from "@/lib/content/plan-facts";
+import { aboutPlanArgs } from "@/lib/about-plan-args";
+import { CONTACT_EMAIL } from "@/components/site/nav";
 import { ABOUT_UPDATED } from "@/lib/seo/dates";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
 import { Prose } from "@/ui/prose";
 import { Table, TBody, Td, Th, Tr } from "@/ui/table";
 
-const TITLE = "About basefyio";
-const DESCRIPTION =
-  "basefyio is an open-source backend platform from Talya Smart: its own SQL database, auth, storage and a REST API for every project. Who it is for and how to reach us.";
-
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({
-    path: "/about",
-    title: TITLE,
-    description: DESCRIPTION,
-  });
+  const t = await getTranslations("about.meta");
+  return buildMetadata({ path: "/about", title: t("title"), description: t("description") });
 }
 
 export default async function AboutPage() {
   const base = (await getSiteUrlFromRequest()).replace(/\/$/, "");
   const url = `${base}/about`;
+  const t = await getTranslations("about");
+  const plans = aboutPlanArgs(PLAN_DATA, await getLocale());
 
-  const facts: Array<[string, string]> = [
-    ["Name", "basefyio (website: basefyio.com)"],
-    ["Made by", "Talya Smart"],
-    ["Licenses", "Server and dashboard AGPL-3.0-or-later, SDK and CLI MIT"],
-    ["Hosting", "Hosted by basefyio, or your own servers"],
-    [
-      "Free plan",
-      `${PLAN.free.price}, ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (limits apply per organization)`,
-    ],
-    [
-      "Paid plans",
-      `Pro ${PRO_PRICE_PHRASE}; Enterprise ${ENTERPRISE_PRICE_PHRASE}`,
-    ],
-    ["Status", "Generally available"],
-  ];
+  const facts = [
+    ["name", t("facts.values.name")],
+    ["madeBy", "Talya Smart"],
+    ["licenses", t("facts.values.licenses")],
+    ["hosting", t("facts.values.hosting")],
+    ["freePlan", t("facts.values.freePlan", plans.free)],
+    ["paidPlans", t("facts.values.paidPlans", plans.paid)],
+    ["status", t("facts.values.status")],
+  ] as const;
 
   return (
     <SiteShell>
-      <JsonLd data={aboutPageSchema(url, base)} />
+      <JsonLd data={aboutPageSchema(url, base, t("meta.title"))} />
       <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "About", url },
+            { name: t("page.breadcrumbHome"), url: `${base}/` },
+            { name: t("page.breadcrumbAbout"), url },
           ]}
         />
-        <PageHeader
-          title="About basefyio"
-          lead="basefyio is a backend-as-a-service platform for developers. Every project gets its own SQL database, an isolated authentication realm, S3-compatible object storage and an auto-generated REST API, and the whole platform can run on your own infrastructure."
-        >
-          <p className="mt-4 max-w-[42rem] text-prose text-muted-foreground">
-            The product&apos;s website is basefyio.com. It is not related to
-            sites with similar names such as basefy.io.
-          </p>
+        <PageHeader title={t("meta.title")} lead={t("page.lead")}>
+          <p className="mt-4 max-w-[42rem] text-prose text-muted-foreground">{t("page.domain", { other: "basefy.io" })}</p>
         </PageHeader>
 
-        <Block title="Facts at a glance" first>
+        <Block title={t("facts.title")} first>
           <TableSurface>
             <Table
-              caption="basefyio at a glance"
+              caption={t("facts.caption")}
               density="default"
-              source={{ label: "Pricing", href: "/pricing" }}
+              source={{ label: t("facts.source"), href: "/pricing" }}
               sourceDate={ABOUT_UPDATED}
             >
               <TBody>
-                {facts.map(([label, value]) => (
-                  <Tr key={label}>
+                {facts.map(([key, value]) => (
+                  <Tr key={key}>
                     <Th scope="row" className="w-[28%]">
-                      {label}
+                      {t(`facts.labels.${key}`)}
                     </Th>
                     <Td>{value}</Td>
                   </Tr>
@@ -93,69 +79,56 @@ export default async function AboutPage() {
           </TableSurface>
         </Block>
 
-        <Block title="What it is">
+        <Block title={t("what.title")}>
+          <Measure>
+            <Prose size="lg" className="text-muted-foreground">
+              <p>{t("what.body")}</p>
+            </Prose>
+          </Measure>
+        </Block>
+
+        <Block title={t("audience.title")}>
           <Measure>
             <Prose size="lg" className="text-muted-foreground">
               <p>
-                basefyio is a multi-tenant platform: one installation manages
-                many projects, each isolated from the others. Besides the
-                database, auth, storage and REST API, it includes realtime
-                change events, automation flows, AI search (embeddings and RAG
-                queries), an App Builder that turns a spreadsheet into tables, a
-                dashboard with a SQL editor, a JavaScript/TypeScript SDK and a
-                command-line tool. The product is generally available.
+                {t.rich("audience.body", {
+                  useCases: (words) => <Link href="/use-cases">{words}</Link>,
+                  guide: (words) => <Link href="/guides/best-backend-database-for-startups">{words}</Link>,
+                  compare: (words) => <Link href="/compare">{words}</Link>,
+                })}
               </p>
             </Prose>
           </Measure>
         </Block>
 
-        <Block title="Who it is for">
+        <Block title={t("builder.title")}>
           <Measure>
             <Prose size="lg" className="text-muted-foreground">
               <p>
-                Developers and small teams who want a backend without building
-                authentication, storage and an API themselves, and who care
-                about owning where their data runs. See{" "}
-                <Link href="/use-cases">use cases</Link> and the{" "}
-                <Link href="/guides/best-backend-database-for-startups">
-                  guide to choosing a backend for a startup
-                </Link>
-                , or compare basefyio with{" "}
-                <Link href="/compare">other platforms</Link>.
+                {t.rich("builder.body", {
+                  github: (words) => (
+                    <Link href="https://github.com/talyaglobal/basefyio" newTab>
+                      {words}
+                    </Link>
+                  ),
+                })}
               </p>
             </Prose>
           </Measure>
         </Block>
 
-        <Block title="Who builds it">
+        <Block title={t("contact.title")}>
           <Measure>
             <Prose size="lg" className="text-muted-foreground">
               <p>
-                basefyio is developed and operated by Talya Smart. The server
-                and dashboard are open source under AGPL-3.0-or-later; the
-                client SDK and CLI are MIT-licensed. The source is on{" "}
-                <Link href="https://github.com/talyaglobal/basefyio" newTab>
-                  GitHub
-                </Link>
-                .
-              </p>
-            </Prose>
-          </Measure>
-        </Block>
-
-        <Block title="Contact">
-          <Measure>
-            <Prose size="lg" className="text-muted-foreground">
-              <p>
-                Email{" "}
-                <Link href="mailto:support@talyasmart.com">
-                  support@talyasmart.com
-                </Link>
-                . Documentation is at <Link href={docsUrl()}>the docs</Link>,
-                and service health is on the{" "}
-                <Link href="/status">status page</Link>. Legal:{" "}
-                <Link href="/privacy">privacy</Link> and{" "}
-                <Link href="/terms">terms</Link>.
+                {t.rich("contact.body", {
+                  email: CONTACT_EMAIL,
+                  mail: (words) => <Link href={`mailto:${CONTACT_EMAIL}`}>{words}</Link>,
+                  docs: (words) => <Link href={docsUrl()}>{words}</Link>,
+                  status: (words) => <Link href="/status">{words}</Link>,
+                  privacy: (words) => <Link href="/privacy">{words}</Link>,
+                  terms: (words) => <Link href="/terms">{words}</Link>,
+                })}
               </p>
             </Prose>
           </Measure>

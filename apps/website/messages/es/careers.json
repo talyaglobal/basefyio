@@ -1,0 +1,317 @@
+{
+  "meta": {
+    "title": "Empleo",
+    "description": "Puestos abiertos en basefyio, una plataforma backend de código abierto que un pequeño equipo de Talya Smart crea en abierto, y cómo contratamos.",
+    "notFoundTitle": "Puesto no encontrado",
+    "postingDescription": "{title} en basefyio.",
+    "applyTitle": "Solicitud: {title}",
+    "applyDescription": "Solicita el puesto de {title} en basefyio."
+  },
+  "common": {
+    "breadcrumbHome": "Inicio",
+    "changelog": "Changelog",
+    "howWeHire": "Cómo contratamos",
+    "notTaking": "En este momento no aceptamos solicitudes.",
+    "sendOpen": "Enviar solicitud espontánea"
+  },
+  "labels": {
+    "locationMode": "{location} ({mode})",
+    "workMode": {
+      "REMOTE": "Remoto",
+      "HYBRID": "Híbrido",
+      "ONSITE": "Presencial"
+    },
+    "employment": {
+      "FULL_TIME": "Jornada completa",
+      "PART_TIME": "Media jornada",
+      "CONTRACT": "Por contrato",
+      "INTERNSHIP": "Prácticas"
+    }
+  },
+  "hero": {
+    "badge": "Contratamos",
+    "title": "Crea la plataforma en la que otros creadores confían",
+    "lead": "basefyio es una plataforma backend de código abierto: una base de datos SQL para cada proyecto, con inicio de sesión, almacenamiento y tiempo real encima. La crea un pequeño equipo de Talya Smart, en abierto: el changelog, la página de estado y el código fuente son públicos.",
+    "factsLabel": "basefyio en cifras"
+  },
+  "window": {
+    "label": "Las últimas entradas del changelog de basefyio",
+    "open": "Abrir"
+  },
+  "facts": {
+    "releases": {
+      "unit": "{count, plural, one {versión} many {de versiones} other {versiones}}",
+      "label": "en los últimos 30 días"
+    },
+    "version": "versión actual",
+    "licence": {
+      "label": "para el servidor; las bibliotecas cliente son MIT",
+      "source": "LICENSE en GitHub"
+    }
+  },
+  "principles": {
+    "title": "Cómo trabajamos",
+    "lead": "Cinco hábitos, y cada uno se puede comprobar desde fuera.",
+    "items": {
+      "ship": {
+        "title": "Publicar poco y a menudo",
+        "text": "Los cambios salen en pasos pequeños y cada uno queda por escrito para que cualquiera lo lea."
+      },
+      "numbers": {
+        "title": "Mostrar las cifras",
+        "text": "La disponibilidad se mide con comprobaciones automáticas y se publica, haya sido bueno el mes o no.",
+        "proof": "Página de estado"
+      },
+      "source": {
+        "title": "Mantener el código abierto",
+        "text": "El servidor y el panel son AGPL-3.0 y las bibliotecas cliente son MIT, todo en GitHub.",
+        "proof": "Código en GitHub"
+      },
+      "write": {
+        "title": "Dejar las cosas por escrito",
+        "text": "Cómo funciona la plataforma y cuáles son sus límites está en la documentación, no en la cabeza de alguien.",
+        "proof": "Documentación"
+      },
+      "limits": {
+        "title": "Decir lo que el producto no hace",
+        "text": "La página de inicio indica lo que un proyecto no incluye, junto a lo que sí hace.",
+        "proof": "Lo que no está incluido"
+      }
+    }
+  },
+  "roles": {
+    "title": "Puestos abiertos",
+    "lead": "{count, plural, one {# puesto abierto} many {# de puestos abiertos} other {# puestos abiertos}}, por equipos.",
+    "see": "Ver puestos abiertos",
+    "seeCount": "Ver puestos abiertos ({count})",
+    "teamLabel": "Puestos de {team}",
+    "unavailable": "No se han podido cargar los puestos abiertos. Vuelve a mirar dentro de un rato.",
+    "none": "Ahora mismo no hay puestos abiertos."
+  },
+  "openApplication": {
+    "title": "¿No ves tu puesto? Cuéntanos qué crearías.",
+    "body": "Envía una solicitud espontánea. Una persona las lee todas, y tú eliges en qué te gustaría trabajar."
+  },
+  "hiring": {
+    "lead": "Cuatro pasos. Te decimos de antemano qué te pide cada uno.",
+    "steps": {
+      "application": {
+        "title": "Solicitud",
+        "text": "Una persona lee cada solicitud."
+      },
+      "conversation": {
+        "title": "Conversación",
+        "text": "Hablas con alguien con quien trabajarías."
+      },
+      "sample": {
+        "title": "Prueba práctica",
+        "text": "Una tarea pequeña y real. Te decimos de antemano el tiempo previsto."
+      },
+      "decision": {
+        "title": "Decisión",
+        "text": "Respondemos en cualquier caso."
+      }
+    },
+    "privacy": "En el <link>aviso de privacidad para solicitantes</link> se explica qué conservamos sobre ti y durante cuánto tiempo."
+  },
+  "posting": {
+    "sections": {
+      "about": "Sobre el puesto",
+      "do": "Qué harás",
+      "lookFor": "Qué buscamos",
+      "nice": "Se valorará",
+      "offer": "Qué ofrecemos"
+    },
+    "steps": {
+      "read": "Una persona lee tu solicitud.",
+      "talk": "Hablas con alguien con quien trabajarías.",
+      "sample": "Una prueba práctica pequeña y real. Te decimos de antemano el tiempo previsto.",
+      "answer": "Respondemos en cualquier caso."
+    },
+    "more": "Más sobre <hire>cómo contratamos</hire> y el <privacy>aviso de privacidad para solicitantes</privacy>.",
+    "aside": "Sobre este puesto"
+  },
+  "sidebar": {
+    "title": "El puesto",
+    "team": "Equipo",
+    "location": "Ubicación",
+    "workMode": "Modalidad",
+    "employmentType": "Tipo de empleo",
+    "compensation": "Retribución",
+    "posted": "Publicado",
+    "closes": "Cierre de solicitudes",
+    "apply": "Solicitar este puesto",
+    "barApply": "Solicitar"
+  },
+  "closed": {
+    "title": "Ahora mismo no aceptamos solicitudes",
+    "body": "Las solicitudes para {title} están cerradas por el momento. Vuelve a mirar la página de empleo dentro de un tiempo.",
+    "back": "Volver a Empleo"
+  },
+  "apply": {
+    "crumbs": {
+      "careers": "Empleo",
+      "apply": "Solicitud"
+    },
+    "title": "Solicitud: {title}",
+    "formLabel": "Solicitud para {title}",
+    "progress": "Paso {step} de {total} · <muted>{section}</muted>",
+    "draftSaved": "Borrador guardado",
+    "rail": "Tu solicitud",
+    "sectionsNav": "Secciones del formulario",
+    "optional": "Opcional",
+    "complete": ", completada",
+    "sections": {
+      "about": "Sobre ti",
+      "work": "Tu trabajo",
+      "practical": "Datos prácticos"
+    },
+    "allOptional": "Todo opcional",
+    "next": {
+      "title": "Qué pasa después",
+      "read": "Una persona de basefyio lee tu solicitud.",
+      "talk": "Si encaja, te invitamos a hablar con alguien con quien trabajarías.",
+      "answer": "Decidamos lo que decidamos, te respondemos."
+    },
+    "draft": {
+      "savedAt": "Borrador guardado en este dispositivo · {time}",
+      "hint": "Tus respuestas se guardan en este dispositivo mientras escribes.",
+      "confirm": "¿Eliminar el borrador y vaciar el formulario?",
+      "yes": "Sí, descartar",
+      "keep": "Conservar",
+      "discard": "Descartar borrador",
+      "cvNote": "Tu CV no forma parte del borrador: vuelve a elegirlo si regresas.",
+      "restored": "Hemos recuperado el borrador que empezaste en este dispositivo."
+    },
+    "fields": {
+      "fullName": "Nombre completo",
+      "email": "Correo electrónico",
+      "location": "Dónde resides",
+      "locationPlaceholder": "Ciudad, país",
+      "phone": "Teléfono (opcional)",
+      "cv": "CV",
+      "cvRules": "PDF o DOCX, hasta 10 MB",
+      "cvPrompt": "Suelta tu CV aquí o <choose>elige un archivo</choose>",
+      "cvRelease": "Suelta para añadir tu CV",
+      "github": "GitHub (opcional)",
+      "githubPlaceholder": "usuario",
+      "linkedin": "LinkedIn (opcional)",
+      "linkedinPlaceholder": "tu-nombre",
+      "website": "Sitio web o portafolio (opcional)",
+      "proudOf": "Algo que hayas creado y que te enorgullezca",
+      "proudOfPlaceholder": "Qué era, qué hiciste, qué se rompió y cómo lo arreglaste. El código público se agradece, pero no es obligatorio.",
+      "interest": "¿En qué te gustaría trabajar?",
+      "interestHint": "La parte de la plataforma y qué harías en ella.",
+      "availability": "¿Cuándo podrías empezar?",
+      "availabilityPlaceholder": "Por ejemplo: en dos meses",
+      "note": "¿Algo más que debamos saber?",
+      "heardFrom": "¿Cómo conociste basefyio?",
+      "chooseOne": "Elige una opción"
+    },
+    "heardFrom": {
+      "searchEngine": "Un buscador",
+      "github": "GitHub",
+      "changelog": "El changelog o el blog",
+      "friend": "Un amigo o colega",
+      "social": "Redes sociales",
+      "other": "Otro sitio"
+    },
+    "consent": "He leído el <link>aviso de privacidad para solicitantes</link> (Aday Aydınlatma Metni). <muted>(obligatorio)</muted>",
+    "talent": "Conserva mi solicitud hasta 24 meses para poder contactarme sobre futuros puestos. Puedo retirar este permiso en cualquier momento.",
+    "humanCheck": "Verificación humana",
+    "captchaBroken": "No se pudo cargar la verificación humana. Desactiva los bloqueadores de contenido en esta página y recarga, o escribe a {email}.",
+    "uploadProgress": "Progreso de la subida",
+    "processing": "Procesando…",
+    "sending": "Enviando… {percent}\u00a0%",
+    "submit": "Enviar solicitud",
+    "requiredNote": "Los campos marcados como obligatorios deben completarse.",
+    "errors": {
+      "fullName": "Introduce tu nombre completo.",
+      "tooLong": "Usa como máximo {count, plural, one {{max} carácter} many {{max} de caracteres} other {{max} caracteres}}.",
+      "tooShort": "Escribe al menos {count, plural, one {{min} carácter} many {{min} de caracteres} other {{min} caracteres}}.",
+      "email": "Introduce un correo electrónico válido.",
+      "location": "Dinos dónde resides (ciudad, país).",
+      "phone": "Introduce un número de teléfono con dígitos, espacios y, si quieres, un + al principio.",
+      "github": "Introduce un usuario de GitHub o una dirección de github.com.",
+      "linkedin": "Introduce un nombre de perfil de LinkedIn o una dirección de linkedin.com.",
+      "website": "Introduce una dirección web, como example.com/portfolio.",
+      "interest": "Cuéntanos en qué te gustaría trabajar.",
+      "cvMissing": "Adjunta tu CV en un archivo PDF o DOCX.",
+      "cvType": "El CV debe ser un archivo PDF o Word (.docx).",
+      "cvSize": "El CV supera los 10 MB. Elige un archivo más pequeño.",
+      "cvEmpty": "Ese archivo está vacío. Vuelve a elegir tu CV.",
+      "cvAgain": "Vuelve a elegir tu CV.",
+      "consent": "Confirma que has leído el aviso de privacidad para solicitantes."
+    },
+    "failures": {
+      "captchaNeeded": {
+        "title": "Completa la verificación humana",
+        "body": "Marca la casilla que está encima del botón de envío y vuelve a enviar."
+      },
+      "timeout": {
+        "title": "La subida tardó demasiado"
+      },
+      "network": {
+        "title": "No pudimos contactar con el servidor",
+        "body": "Comprueba tu conexión y vuelve a enviar. Tus respuestas se conservan en esta página y en este dispositivo."
+      },
+      "validation": {
+        "title": "Algunas respuestas necesitan atención",
+        "body": "Corrige los campos marcados abajo y vuelve a enviar."
+      },
+      "captcha": {
+        "title": "No pudimos confirmar que eres una persona",
+        "body": "Completa la verificación que está encima del botón de envío y vuelve a enviar."
+      },
+      "upload": {
+        "title": "No pudimos leer el archivo subido",
+        "body": "Vuelve a elegir tu CV (un archivo PDF o DOCX) y envía de nuevo."
+      },
+      "tooLarge": {
+        "title": "Ese CV es demasiado grande",
+        "body": "El límite es de 10 MB. Guarda el CV con un tamaño menor, vuelve a elegirlo y envía de nuevo. Tus demás respuestas se conservan."
+      },
+      "fileType": {
+        "title": "No pudimos aceptar ese archivo",
+        "body": "El CV debe ser un archivo PDF o Word (.docx). Expórtalo en uno de esos formatos, vuelve a elegirlo y envía de nuevo."
+      },
+      "applied": {
+        "title": "Ya has solicitado este puesto",
+        "body": "Solicitaste este puesto en los últimos 60 días. Nos pondremos en contacto."
+      },
+      "rate": {
+        "title": "Demasiadas solicitudes desde aquí",
+        "later": "Inténtalo de nuevo más tarde. Tus respuestas se conservan en esta página y en este dispositivo.",
+        "seconds": "Inténtalo de nuevo en unos {seconds, plural, one {# segundo} many {# de segundos} other {# segundos}}. Tus respuestas se conservan en esta página y en este dispositivo.",
+        "minutes": "Inténtalo de nuevo en unos {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}. Tus respuestas se conservan en esta página y en este dispositivo.",
+        "hours": "Inténtalo de nuevo en unas {hours, plural, one {# hora} many {# de horas} other {# horas}}. Tus respuestas se conservan en esta página y en este dispositivo.",
+        "hoursMinutes": "Inténtalo de nuevo en unas {hours, plural, one {# hora} many {# de horas} other {# horas}} y {minutes, plural, one {# minuto} many {# de minutos} other {# minutos}}. Tus respuestas se conservan en esta página y en este dispositivo."
+      },
+      "careersClosed": {
+        "title": "Ahora mismo no aceptamos solicitudes",
+        "body": "Las solicitudes están cerradas por el momento. Tus respuestas se conservan en este dispositivo por si vuelven a abrirse."
+      },
+      "roleClosed": {
+        "title": "Este puesto ya no está abierto",
+        "body": "El puesto se cerró o se retiró mientras escribías. Tus respuestas se conservan en este dispositivo."
+      },
+      "storage": {
+        "title": "No pudimos guardar tu CV en este momento",
+        "body": "El problema es nuestro. Tus respuestas y tu archivo siguen aquí: vuelve a enviar dentro de unos minutos."
+      },
+      "server": {
+        "title": "Algo ha fallado por nuestra parte",
+        "body": "Tus respuestas se conservan. Vuelve a enviar dentro de unos minutos y, si sigue ocurriendo, escribe a {email}."
+      }
+    },
+    "done": {
+      "title": "Solicitud recibida",
+      "thanks": "Gracias por solicitar el puesto de <role>{title}</role>.",
+      "reference": "Tu referencia",
+      "referenceLabel": "Referencia {reference}",
+      "copySubject": "referencia",
+      "sent": "Hemos enviado una copia a <address>{email}</address>. Indica la referencia si nos escribes.",
+      "back": "Volver a Empleo"
+    }
+  }
+}

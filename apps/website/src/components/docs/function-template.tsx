@@ -1,3 +1,5 @@
+import { useLocale, useTranslations } from "next-intl";
+import { frameText } from "@/lib/i18n/text-language";
 import { CodeBlock } from "@/ui/code-block";
 import { ProseTable } from "@/ui/prose-table";
 import { GENERATED_FUNCTION_TEMPLATES } from "@/lib/function-templates.generated";
@@ -10,6 +12,8 @@ import { GENERATED_FUNCTION_TEMPLATES } from "@/lib/function-templates.generated
  *   <FunctionTemplate id="payment-webhook" />
  */
 export function FunctionTemplate({ id }: { id: string }) {
+  const t = useTranslations("docs.template");
+  const frame = frameText(useLocale());
   const template = GENERATED_FUNCTION_TEMPLATES.find((t) => t.id === id);
   if (!template) throw new Error(`FunctionTemplate: unknown template id "${id}"`);
   const file = template.files.find((f) => f.path === "index.ts") ?? template.files[0];
@@ -28,10 +32,10 @@ export function FunctionTemplate({ id }: { id: string }) {
         <div className="mt-4">
           <ProseTable>
             <thead>
-              <tr>
-                <th scope="col">Secret</th>
-                <th scope="col">Required</th>
-                <th scope="col">What it is</th>
+              <tr {...frame}>
+                <th scope="col">{t("secret")}</th>
+                <th scope="col">{t("required")}</th>
+                <th scope="col">{t("purpose")}</th>
               </tr>
             </thead>
             <tbody>
@@ -40,7 +44,7 @@ export function FunctionTemplate({ id }: { id: string }) {
                   <td>
                     <code>{s.name}</code>
                   </td>
-                  <td>{s.optional ? "No" : "Yes"}</td>
+                  <td {...frame}>{s.optional ? t("no") : t("yes")}</td>
                   <td>{s.help}</td>
                 </tr>
               ))}
@@ -48,12 +52,10 @@ export function FunctionTemplate({ id }: { id: string }) {
           </ProseTable>
         </div>
       ) : (
-        <p className="mt-4">This template needs no secrets.</p>
+        <p className="mt-4" {...frame}>{t("noSecrets")}</p>
       )}
-      <p className="mt-4">
-        Auth mode: <code>{template.authMode}</code>. Create it from the template, set the required secrets and deploy:
-      </p>
-      <CodeBlock code={commands} lang="bash" title="Terminal" className="my-0 mt-2" />
+      <p className="mt-4" {...frame}>{t.rich("authMode", { mode: template.authMode, code: (words) => <code>{words}</code> })}</p>
+      <CodeBlock code={commands} lang="bash" className="my-0 mt-2" />
     </div>
   );
 }

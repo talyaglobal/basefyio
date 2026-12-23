@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "title": "连接 CLI",
+    "description": "授权 basefyio CLI 从终端访问你的账户（浏览器流程）。"
+  },
+  "invalid": {
+    "title": "无效请求",
+    "body": "此链接缺少必需参数。请重新运行 <command></command>。"
+  },
+  "consent": {
+    "title": "将 CLI 连接到你的账户",
+    "intro": "basefyio CLI 正在请求访问你的账户。授权后即可在终端中管理你的项目。",
+    "listTitle": "CLI 将能够",
+    "projects": "读取和管理你的项目",
+    "migrations": "运行数据库迁移",
+    "secrets": "访问密钥和环境变量",
+    "allow": "允许访问",
+    "cancel": "取消"
+  }
+}

@@ -1,38 +1,8 @@
-"use client";
+import { useTranslations } from "next-intl";
+import { MarketingFeedbackClient } from "./marketing-feedback-client";
 
-import { TextButton } from "@/ui/text-button";
-
-/**
- * Feedback entry point for the marketing/content site.
- *
- * Submitting feedback needs the user's authenticated session, which lives in
- * the app origin (app.basefyio.com) — the marketing origin can't read it
- * (cross-site storage isolation, and the JWT is deliberately not a root cookie).
- * So this routes to the authenticated feedback composer when signed in, and to
- * login otherwise. The `basefyio_logged_in` marker is a readable root-domain
- * cookie, so we can tell which case applies client-side.
- */
-function isLoggedIn(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.cookie.split("; ").some((c) => c.startsWith("basefyio_logged_in=1"));
-}
-
+/** "Send feedback", in the footer and under the docs pages. */
 export function MarketingFeedback({ appUrl, className }: { appUrl: string; className?: string }) {
-  function go() {
-    const base = appUrl.replace(/\/+$/, "");
-    if (isLoggedIn()) {
-      // Lands on the dashboard with the feedback composer auto-opened.
-      window.location.href = `${base}/dashboard?feedback=compose`;
-    } else {
-      // Send unauthenticated visitors to login, returning to compose afterward.
-      const next = encodeURIComponent("/dashboard?feedback=compose");
-      window.location.href = `${base}/login?next=${next}`;
-    }
-  }
-
-  return (
-    <TextButton onClick={go} className={className}>
-      Send feedback
-    </TextButton>
-  );
+  const t = useTranslations("shell.footer");
+  return <MarketingFeedbackClient label={t("sendFeedback")} appUrl={appUrl} className={className} />;
 }

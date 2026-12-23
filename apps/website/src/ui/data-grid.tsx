@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 
@@ -30,12 +31,13 @@ export interface DataGridProps {
  * frame). Scrolls sideways inside its parent; nothing wraps.
  */
 export function DataGrid({ label, columns, rows, rowNumbers = true, selected, className }: DataGridProps) {
+  const t = useTranslations("ui.dataGrid");
   return (
     <div className={cx("min-w-0 overflow-x-auto", className)}>
       <table aria-label={label} className="w-full border-collapse whitespace-nowrap text-left text-body-sm">
         <thead>
           <tr className="h-8 border-b border-border bg-subtle">
-            {rowNumbers ? <th scope="col" className="w-10 border-r border-border px-2" aria-label="Row" /> : null}
+            {rowNumbers ? <th scope="col" className="w-10 border-r border-border px-2" aria-label={t("row")} /> : null}
             {columns.map((column) => (
               <th
                 key={column.name}

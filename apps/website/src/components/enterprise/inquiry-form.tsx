@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import type { Translator } from "@/i18n/translator";
 import { Turnstile } from "@/components/careers/turnstile";
 import { FormBanner } from "@/components/careers/form-banner";
 import { Button } from "@/ui/button";
@@ -9,7 +11,7 @@ import { ErrorSummary, type FormError } from "@/ui/error-summary";
 import { Field } from "@/ui/field";
 import { Heading } from "@/ui/heading";
 import { Input } from "@/ui/input";
-import { Select, type SelectOption } from "@/ui/select";
+import { Select } from "@/ui/select";
 
 /**
  * The Enterprise assessment request. Posts JSON to `POST /api/enterprise/inquiries` (the field
@@ -49,64 +51,43 @@ const EMPTY: Values = {
 const ORDER: Name[] = Object.keys(EMPTY) as Name[];
 const id = (n: Name) => `eq-${n}`;
 
-export const ENTERPRISE_CHOICES: Record<"projects" | "databaseSize" | "apiRequests" | "monthlyActiveUsers" | "startWhen", SelectOption[]> = {
-  projects: [
-    { value: "1-5", label: "1 to 5" },
-    { value: "6-20", label: "6 to 20" },
-    { value: "21-100", label: "21 to 100" },
-    { value: "100+", label: "More than 100" },
-    { value: "unsure", label: "Not sure yet" },
-  ],
-  databaseSize: [
-    { value: "under-10gb", label: "Under 10 GB" },
-    { value: "10-100gb", label: "10 to 100 GB" },
-    { value: "100gb-1tb", label: "100 GB to 1 TB" },
-    { value: "over-1tb", label: "More than 1 TB" },
-    { value: "unsure", label: "Not sure yet" },
-  ],
-  apiRequests: [
-    { value: "under-1m", label: "Under 1 million" },
-    { value: "1m-10m", label: "1 to 10 million" },
-    { value: "10m-100m", label: "10 to 100 million" },
-    { value: "over-100m", label: "More than 100 million" },
-    { value: "unsure", label: "Not sure yet" },
-  ],
-  monthlyActiveUsers: [
-    { value: "under-10k", label: "Under 10,000" },
-    { value: "10k-100k", label: "10,000 to 100,000" },
-    { value: "100k-1m", label: "100,000 to 1 million" },
-    { value: "over-1m", label: "More than 1 million" },
-    { value: "unsure", label: "Not sure yet" },
-  ],
-  startWhen: [
-    { value: "now", label: "As soon as possible" },
-    { value: "1-3-months", label: "In 1 to 3 months" },
-    { value: "3-6-months", label: "In 3 to 6 months" },
-    { value: "later", label: "Later than that" },
-    { value: "exploring", label: "Only exploring for now" },
-  ],
-};
+/** The API's choice values, in the order shown; the words are `enterprise.form.choices`. */
+export const ENTERPRISE_CHOICES = {
+  projects: ["1-5", "6-20", "21-100", "100+", "unsure"],
+  databaseSize: ["under-10gb", "10-100gb", "100gb-1tb", "over-1tb", "unsure"],
+  apiRequests: ["under-1m", "1m-10m", "10m-100m", "over-100m", "unsure"],
+  monthlyActiveUsers: ["under-10k", "10k-100k", "100k-1m", "over-1m", "unsure"],
+  startWhen: ["now", "1-3-months", "3-6-months", "later", "exploring"],
+} as const;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The same rules as the API, so most mistakes are caught before sending. */
-export function validateInquiry(v: Values): Partial<Record<Name, string>> {
+export function validateInquiry(v: Values, t: Translator<"enterprise.form.errors">): Partial<Record<Name, string>> {
   const e: Partial<Record<Name, string>> = {};
   const name = v.name.trim();
-  if (name.length < 2) e.name = "Enter your name.";
-  else if (name.length > 120) e.name = "Use at most 120 characters.";
+  if (name.length < 2) e.name = t("name");
+  else if (name.length > 120) e.name = t("tooLong", { max: 120 });
   const email = v.email.trim();
-  if (!email) e.email = "Enter your work e-mail address.";
-  else if (email.length > 254 || !EMAIL_RE.test(email)) e.email = "Enter an e-mail address like name@company.com.";
+  if (!email) e.email = t("email");
+  else if (email.length > 254 || !EMAIL_RE.test(email)) e.email = t("emailFormat");
   const company = v.company.trim();
-  if (!company) e.company = "Enter your company or organization.";
-  else if (company.length > 160) e.company = "Use at most 160 characters.";
+  if (!company) e.company = t("company");
+  else if (company.length > 160) e.company = t("tooLong", { max: 160 });
   const building = v.building.trim();
-  if (building.length < 20) e.building = "Tell us a little more: at least 20 characters.";
-  else if (building.length > 4000) e.building = "Use at most 4,000 characters.";
-  if (v.stack.trim().length > 1000) e.stack = "Use at most 1,000 characters.";
-  if (v.compliance.trim().length > 1000) e.compliance = "Use at most 1,000 characters.";
+  if (building.length < 20) e.building = t("tooShort", { min: 20 });
+  else if (building.length > 4000) e.building = t("tooLong", { max: 4000 });
+  if (v.stack.trim().length > 1000) e.stack = t("tooLong", { max: 1000 });
+  if (v.compliance.trim().length > 1000) e.compliance = t("tooLong", { max: 1000 });
   return e;
+}
+
+type ChoiceName = keyof typeof ENTERPRISE_CHOICES;
+type ChoiceKey = { [N in ChoiceName]: `choices.${N}.${(typeof ENTERPRISE_CHOICES)[N][number]}` }[ChoiceName];
+
+function choiceOptions(t: Translator<"enterprise.form">, name: ChoiceName) {
+  const values: readonly string[] = ENTERPRISE_CHOICES[name];
+  return values.map((value) => ({ value, label: t(`choices.${name}.${value}` as ChoiceKey) }));
 }
 
 type Phase = { kind: "editing" } | { kind: "sending" } | { kind: "done"; reference: string };
@@ -125,6 +106,8 @@ export function InquiryForm({
   /** Set when the form sits in a dialog: the thank-you message then has a Close button. */
   onClose?: () => void;
 }) {
+  const t = useTranslations("enterprise.form");
+  const errorText = useTranslations("enterprise.form.errors");
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<Name, string>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -158,7 +141,7 @@ export function InquiryForm({
   const set = (n: Name) => (e: { target: { value: string } }) => {
     const next = { ...values, [n]: e.target.value };
     setValues(next);
-    if (submitted) setErrors(validateInquiry(next));
+    if (submitted) setErrors(validateInquiry(next, errorText));
   };
 
   const summary: FormError[] = ORDER.filter((n) => errors[n]).map((n) => ({ id: id(n), message: errors[n]! }));
@@ -168,14 +151,14 @@ export function InquiryForm({
     if (phase.kind === "sending") return;
     setSubmitted(true);
     setBanner(null);
-    const local = validateInquiry(values);
+    const local = validateInquiry(values, errorText);
     setErrors(local);
     if (Object.keys(local).length) {
       requestAnimationFrame(() => summaryRef.current?.focus());
       return;
     }
     if (siteKey && !token) {
-      setBanner({ title: "Complete the human check", body: "Tick the check above the button, then send again." });
+      setBanner({ title: t("banner.captchaNeededTitle"), body: t("banner.captchaNeeded") });
       requestAnimationFrame(() => bannerRef.current?.focus());
       return;
     }
@@ -232,15 +215,12 @@ export function InquiryForm({
     }
     const answer: Banner =
       status === 0
-        ? { title: "We could not reach the server", body: "Check your connection and send again. Your answers are kept on this page." }
+        ? { title: t("banner.unreachableTitle"), body: t("banner.unreachable") }
         : status === 429
-          ? { title: "Too many requests", body: message || "Please try again later." }
+          ? { title: t("banner.rateTitle"), body: message || t("banner.rate") }
           : code.startsWith("captcha")
-            ? { title: "The human check did not pass", body: message || "Complete the check again and send." }
-            : {
-                title: "Your request was not sent",
-                body: message || `Something went wrong on our side. Your answers are kept on this page; try again in a few minutes or write to ${contactEmail}.`,
-              };
+            ? { title: t("banner.captchaFailedTitle"), body: message || t("banner.captchaFailed") }
+            : { title: t("banner.failedTitle"), body: message || t("banner.failed", { email: contactEmail }) };
     setBanner(answer);
     requestAnimationFrame(() => bannerRef.current?.focus());
   }
@@ -249,17 +229,15 @@ export function InquiryForm({
     return (
       <div className="flex flex-col gap-4 rounded-lg border border-border bg-background p-6 shadow-soft-sm" role="status">
         <h2 ref={doneRef} tabIndex={-1} className="text-title font-semibold text-foreground">
-          Thank you, we received your request
+          {t("done.title")}
         </h2>
         <p className="text-prose text-foreground">
-          Your reference is <strong>{phase.reference}</strong>. A person on our team reads it and
-          answers by e-mail, with questions about your system or with a quote. We also sent a short confirmation to the
-          address you gave.
+          {t.rich("done.body", { reference: phase.reference, strong: (words) => <strong>{words}</strong> })}
         </p>
         {onClose ? (
           <div>
             <Button variant="primary" size="lg" onClick={onClose}>
-              Close
+              {t("done.close")}
             </Button>
           </div>
         ) : null}
@@ -268,16 +246,25 @@ export function InquiryForm({
   }
 
   const sending = phase.kind === "sending";
-  const choice = (n: keyof typeof ENTERPRISE_CHOICES, label: string) => (
-    <Field label={label} id={id(n)} error={errors[n]}>
-      {(c) => <Select {...c} size="lg" placeholder="Choose one" options={ENTERPRISE_CHOICES[n]} value={values[n]} onChange={set(n)} />}
+  const choice = (n: ChoiceName) => (
+    <Field label={t(n)} id={id(n)} error={errors[n]}>
+      {(c) => (
+        <Select
+          {...c}
+          size="lg"
+          placeholder={t("chooseOne")}
+          options={choiceOptions(t, n)}
+          value={values[n]}
+          onChange={set(n)}
+        />
+      )}
     </Field>
   );
 
   return (
     <form noValidate onSubmit={onSubmit} className="relative flex flex-col gap-8" aria-describedby="eq-intro">
       <p id="eq-intro" className="text-body text-muted-foreground">
-        Fields marked required are needed; the rest help us size the quote.
+        {t("intro")}
       </p>
       {summary.length ? <ErrorSummary ref={summaryRef} errors={summary} /> : null}
       {banner ? (
@@ -288,51 +275,51 @@ export function InquiryForm({
 
       <section className="flex flex-col gap-5" aria-labelledby="eq-about">
         <Heading level={2} size="title" id="eq-about">
-          About you
+          {t("about")}
         </Heading>
-        <Field label="Name" id={id("name")} required error={errors.name}>
+        <Field label={t("name")} id={id("name")} required error={errors.name}>
           {(c) => <Input {...c} size="lg" autoComplete="name" maxLength={120} value={values.name} onChange={set("name")} />}
         </Field>
-        <Field label="Work e-mail" id={id("email")} required error={errors.email}>
+        <Field label={t("email")} id={id("email")} required error={errors.email}>
           {(c) => <Input {...c} size="lg" type="email" autoComplete="email" maxLength={254} value={values.email} onChange={set("email")} />}
         </Field>
-        <Field label="Company or organization" id={id("company")} required error={errors.company}>
+        <Field label={t("company")} id={id("company")} required error={errors.company}>
           {(c) => <Input {...c} size="lg" autoComplete="organization" maxLength={160} value={values.company} onChange={set("company")} />}
         </Field>
       </section>
 
       <section className="flex flex-col gap-5" aria-labelledby="eq-system">
         <Heading level={2} size="title" id="eq-system">
-          Your system
+          {t("system")}
         </Heading>
         <Field
-          label="What are you building?"
-          hint="The product, who uses it and what you need from the backend."
+          label={t("building")}
+          hint={t("buildingHint")}
           id={id("building")}
           required
           error={errors.building}
         >
           {(c) => <CountedTextarea {...c} rows={6} minLength={20} maxLength={4000} value={values.building} onChange={set("building")} />}
         </Field>
-        <Field label="Current stack" hint="Database, hosting, frameworks you use today." id={id("stack")} error={errors.stack}>
+        <Field label={t("stack")} hint={t("stackHint")} id={id("stack")} error={errors.stack}>
           {(c) => <CountedTextarea {...c} rows={3} maxLength={1000} value={values.stack} onChange={set("stack")} />}
         </Field>
       </section>
 
       <section className="flex flex-col gap-5" aria-labelledby="eq-scale">
         <Heading level={2} size="title" id="eq-scale">
-          Expected scale
+          {t("scale")}
         </Heading>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {choice("projects", "Projects")}
-          {choice("databaseSize", "Database size")}
-          {choice("apiRequests", "API requests per month")}
-          {choice("monthlyActiveUsers", "Monthly active users")}
-          {choice("startWhen", "When do you want to start?")}
+          {choice("projects")}
+          {choice("databaseSize")}
+          {choice("apiRequests")}
+          {choice("monthlyActiveUsers")}
+          {choice("startWhen")}
         </div>
         <Field
-          label="Compliance or region needs"
-          hint="For example data residency or a certification your customers ask for."
+          label={t("compliance")}
+          hint={t("complianceHint")}
           id={id("compliance")}
           error={errors.compliance}
         >
@@ -343,6 +330,7 @@ export function InquiryForm({
       {/* Honeypot: invisible to people, tempting to bots. */}
       <div aria-hidden="true" className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden">
         <label>
+          {/* i18n-lint-disable-next-line -- honeypot: no person sees or hears it */}
           Fax
           <input ref={honeypot} type="text" name="fax" tabIndex={-1} autoComplete="off" defaultValue="" />
         </label>
@@ -354,6 +342,7 @@ export function InquiryForm({
             siteKey={siteKey}
             resetKey={captchaKey}
             action="enterprise"
+            label={t("humanCheck")}
             onToken={(t) => {
               setToken(t);
               if (t) setCaptchaBroken(false);
@@ -363,15 +352,15 @@ export function InquiryForm({
         ) : null}
         {captchaBroken ? (
           <p className="text-body text-warning-text" role="status">
-            The human check could not load. Reload the page, or write to {contactEmail}.
+            {t("captchaBroken", { email: contactEmail })}
           </p>
         ) : null}
         <p className="text-body text-muted-foreground">
-          We use your answers only to assess your request and reply to you.
+          {t("privacy")}
         </p>
         <div>
           <Button type="submit" variant="primary" size="lg" disabled={sending} aria-busy={sending || undefined}>
-            {sending ? "Sending…" : "Request an assessment"}
+            {sending ? t("sending") : t("submit")}
           </Button>
         </div>
       </div>
