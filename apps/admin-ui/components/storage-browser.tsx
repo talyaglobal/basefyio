@@ -36,6 +36,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import { newBucketName } from '@/lib/bucket-name';
 import { checkRename } from '@/lib/storage-rename';
 import {
   SIZE_UNITS,
@@ -169,8 +170,8 @@ function BucketList({
   useEffect(() => { load(); }, [load]);
   useLiveProjectRefresh(projectId, ['storage.'], load);
 
-  // Bucket names are lowercase letters, digits and hyphens; the form says so instead of fixing silently.
-  const bucketName = newName.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+  // The name the API accepts; the form says when it differs from what was typed instead of fixing it silently.
+  const bucketName = newBucketName(newName);
 
   async function handleCreate() {
     if (!bucketName) return;
@@ -245,11 +246,8 @@ function BucketList({
             />
             {bucketName !== newName.trim() && (
               <p className="text-xs text-warning-text">
-                Names use lowercase letters, digits and hyphens. This bucket will be created as &quot;{bucketName}&quot;.
+                Names use lowercase letters, digits, hyphens, underscores, dots and spaces. This bucket will be created as &quot;{bucketName}&quot;.
               </p>
-            )}
-            {bucketName.length > 0 && bucketName.length < 3 && (
-              <p className="text-xs text-destructive">Bucket names need at least 3 characters.</p>
             )}
           </div>
           <label className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm cursor-pointer">
@@ -275,7 +273,7 @@ function BucketList({
               <option value="default">Default — any signed-in user can list and write</option>
             </FormSelect>
           )}
-          <Button size="sm" onClick={handleCreate} disabled={bucketName.length < 3}>
+          <Button size="sm" onClick={handleCreate} disabled={!bucketName}>
             Create
           </Button>
           <Button size="sm" variant="ghost" onClick={() => { setCreating(false); setNewName(''); setNewSize(''); setNewTypes(''); }}>

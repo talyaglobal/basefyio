@@ -141,7 +141,8 @@ Changing the secret, or the service key when it stands in, invalidates every URL
 | DELETE | `/api/storage/v1/bucket/:id` | service | must be empty → `{ message: "Successfully deleted" }` |
 
 ¹ In `rls` mode, what the policies on `storage.buckets` allow; in `presets` mode, a signed-in
-user or the service key. Bucket names are 3–63 characters of letters, digits and hyphens.
+user or the service key. Bucket names are 1–63 characters: letters, digits, hyphens, underscores, dots and spaces, with a
+letter or digit at both ends.
 
 `file_size_limit` is bytes or a size string (`"5MB"`, `"1.5GB"`; binary units), `null` for none;
 `allowed_mime_types` is a list of `type/subtype`, `type/*` or `*/*`, `null` for any type. The

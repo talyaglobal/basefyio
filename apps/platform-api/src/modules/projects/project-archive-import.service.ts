@@ -18,7 +18,7 @@ import { Client } from 'pg';
 import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
-import { StorageService } from '../storage/storage.service';
+import { BucketNameInUseException, StorageService } from '../storage/storage.service';
 import { parseAllowedMimeTypes, parseFileSizeLimit } from '../storage/bucket-limits';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -507,8 +507,12 @@ export class ProjectArchiveImportService {
       try {
         await this.storage.createBucket(projectId, undefined, bucketName, !!bucket.public);
         created = true;
-      } catch {
-        // Bucket may already exist.
+      } catch (err: any) {
+        // Bucket may already exist; one of another name under the same storage name is not this one.
+        if (err instanceof BucketNameInUseException) {
+          warnings.push(`Storage bucket skipped: ${err.message}`);
+          continue;
+        }
       }
 
       // The name comes from the uploaded archive, and createBucket above is

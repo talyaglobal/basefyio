@@ -54,7 +54,7 @@ await bf.storage.deleteBucket('avatars')
 await bf.storage.deleteBucket('avatars', { force: true })
 ```
 
-Bucket names are 3–63 characters, lowercase letters, numbers and hyphens, and can't start or end with a hyphen.
+Bucket names are 1–63 characters: lowercase letters, numbers, hyphens, underscores, dots and spaces, starting and ending with a letter or number. Names that differ only in those separators, such as `user_files` and `user-files`, count as the same name.
 
 ### Upload limits
 

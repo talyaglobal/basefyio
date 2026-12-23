@@ -142,7 +142,7 @@ export function assertBucketBody(body: { name?: unknown; public?: unknown } | un
   }
   const name = body?.name;
   if (typeof name === 'string' && /[A-Z]/.test(name)) {
-    throw new BadRequestException('Bucket name must use lowercase letters, digits and hyphens only');
+    throw new BadRequestException('Bucket name must use lowercase letters; digits, hyphens, underscores, dots and spaces are allowed too');
   }
   if (body?.public !== undefined && typeof body.public !== 'boolean') {
     throw new BadRequestException('"public" must be true or false');

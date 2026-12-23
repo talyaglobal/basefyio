@@ -39,6 +39,7 @@ import { StorageAccessService } from '../storage/storage-access.service';
 import { StorageCatalogService } from '../storage/storage-catalog.service';
 import { BucketLimitsService } from '../storage/bucket-limits.service';
 import { StorageService } from '../storage/storage.service';
+import { BUCKET_NAME_RE, BUCKET_NAME_RULE } from '../storage/bucket-names';
 import { ProjectWakeService } from './project-wake.service';
 import { StorageFacadeService } from './storage-facade.service';
 import { StorageSigningService } from './storage-signing.service';
@@ -225,9 +226,7 @@ class FakeStore {
     return [...this.buckets.entries()].map(([name, b]) => ({ name, physical: this.physical(name), createdAt: b.createdAt }));
   }
   async createBucket(_p: string, _u: string | undefined, name: string, isPublic = false) {
-    if (!/^[A-Za-z0-9][A-Za-z0-9-]{1,60}[A-Za-z0-9]$/.test(name)) {
-      throw new Error('Bucket name must be 3-63 chars, alphanumeric and hyphens');
-    }
+    if (!BUCKET_NAME_RE.test(name)) throw new Error(BUCKET_NAME_RULE);
     if (this.buckets.has(name)) throw new ConflictException(`Bucket "${name}" already exists`);
     this.buckets.set(name, { public: isPublic, createdAt: '2026-10-28T00:00:00.000Z', objects: new Map() });
     return { id: this.physical(name), name, public: isPublic };

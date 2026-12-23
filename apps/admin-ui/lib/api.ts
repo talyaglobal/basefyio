@@ -3757,12 +3757,12 @@ export const api = {
       });
     },
     deleteBucket(projectId: string, bucketName: string) {
-      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${bucketName}?force=true`, {
+      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}?force=true`, {
         method: 'DELETE',
       });
     },
     updateBucket(projectId: string, bucketName: string, isPublic: boolean) {
-      return request<{ public: boolean }>(`/projects/${projectId}/storage/buckets/${bucketName}`, {
+      return request<{ public: boolean }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}`, {
         method: 'PATCH',
         body: JSON.stringify({ public: isPublic }),
       });
@@ -3776,7 +3776,7 @@ export const api = {
     },
     listObjects(projectId: string, bucketName: string, prefix = '') {
       const p = prefix ? `?prefix=${encodeURIComponent(prefix)}` : '';
-      return request<StorageObject[]>(`/projects/${projectId}/storage/buckets/${bucketName}/objects${p}`);
+      return request<StorageObject[]>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects${p}`);
     },
     /**
      * One-request upload. With `onProgress` / `signal` it goes over XHR, which
@@ -3791,7 +3791,7 @@ export const api = {
     ) {
       const form = new FormData();
       form.append('file', file);
-      const url = `/api/proxy/projects/${projectId}/storage/buckets/${bucketName}/objects?path=${encodeURIComponent(path)}`;
+      const url = `/api/proxy/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects?path=${encodeURIComponent(path)}`;
 
       if (opts?.onProgress || opts?.signal) {
         const send = (token: string | null | undefined) => new Promise<{ status: number; body: any }>((resolve, reject) => {
@@ -3839,17 +3839,17 @@ export const api = {
     },
     downloadUrl(projectId: string, bucketName: string, path: string) {
       return request<{ url: string; expiresIn: number }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/url?path=${encodeURIComponent(path)}`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/url?path=${encodeURIComponent(path)}`,
       );
     },
     deleteObjects(projectId: string, bucketName: string, paths: string[]) {
-      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${bucketName}/objects`, {
+      return request<{ message: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects`, {
         method: 'DELETE',
         body: JSON.stringify({ paths }),
       });
     },
     createFolder(projectId: string, bucketName: string, path: string) {
-      return request<{ name: string }>(`/projects/${projectId}/storage/buckets/${bucketName}/folders`, {
+      return request<{ name: string }>(`/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/folders`, {
         method: 'POST',
         body: JSON.stringify({ path }),
       });
@@ -3857,12 +3857,12 @@ export const api = {
     publicUrl(projectId: string, bucketName: string, path = '') {
       const p = path ? `?path=${encodeURIComponent(path)}` : '';
       return request<{ public: boolean; url: string | null }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/public-url${p}`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/public-url${p}`,
       );
     },
     findExisting(projectId: string, bucketName: string, paths: string[]) {
       return request<{ existing: string[] }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/exists`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/exists`,
         { method: 'POST', body: JSON.stringify({ paths }) },
       );
     },
@@ -3875,7 +3875,7 @@ export const api = {
     },
     moveObjects(projectId: string, bucketName: string, sources: string[], destFolder: string) {
       return request<{ moved: number }>(
-        `/projects/${projectId}/storage/buckets/${bucketName}/objects/move`,
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/move`,
         { method: 'POST', body: JSON.stringify({ sources, destFolder }) },
       );
     },
