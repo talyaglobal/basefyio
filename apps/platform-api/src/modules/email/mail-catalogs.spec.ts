@@ -137,6 +137,18 @@ describe('another language', () => {
     expect(mail.subject).toBe('Payment failed for Acme & Co');
   });
 
+  it('breaks Korean lines between words, and leaves the other languages alone', async () => {
+    const wrapper = async (locale: string | null) => {
+      if (locale) process.env.I18N_EMAIL_LOCALES = locale;
+      const [mail] = await render(named('welcome'), locale);
+      return /<div class="wrapper"[^>]*>/.exec(mail.html)![0];
+    };
+    expect(await wrapper('ko')).toBe('<div class="wrapper" lang="ko" dir="ltr" style="word-break: keep-all; overflow-wrap: break-word;">');
+    expect(await wrapper('ja')).toBe('<div class="wrapper" lang="ja" dir="ltr">');
+    delete process.env.I18N_EMAIL_LOCALES;
+    expect(await wrapper(null)).toBe('<div class="wrapper">');
+  });
+
   it('mirrors a right-to-left mail and marks English data as English', async () => {
     process.env.I18N_EMAIL_LOCALES = 'ar';
     catalog.setCatalogForTest('ar', {});

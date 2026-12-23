@@ -1,7 +1,7 @@
 import { getLocale } from '@basefyio/i18n';
 import { isBeta, RELEASE_LABEL } from '../../../common/utils/release-stage';
 import { escapeHtml } from '../html-to-text';
-import { langAttributes, mirrorStyles } from '../i18n/mail-locale';
+import { langAttributes, lineBreakStyle, mirrorStyles } from '../i18n/mail-locale';
 import { mailText } from '../i18n/mail-text';
 
 /** The "beta" pill next to the mark while the product is in beta; nothing afterwards. */
@@ -216,7 +216,7 @@ export function baseLayout(content: string, footerExtra = '', locale = 'en'): st
   </style>
 </head>
 <body>
-  <div class="wrapper"${langAttributes(locale)}>
+  <div class="wrapper"${langAttributes(locale)}${lineBreakStyle(locale)}>
     <div class="container">
       <div class="header" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 32px 40px; text-align: center;">
         <div class="logo-wrap" style="display: inline-block; padding: 10px 22px; border-radius: 999px; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); border: 1px solid #cbd5e1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7); margin-bottom: 12px;">

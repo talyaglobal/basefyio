@@ -27,6 +27,15 @@ export function langAttributes(locale: string): string {
   return locale === 'en' ? '' : ` lang="${locale}" dir="${getLocale(locale)?.dir ?? 'ltr'}"`;
 }
 
+/**
+ * Korean puts spaces between words, so a line breaks there and not inside one (the website and the
+ * dashboard set the same rule). An inline style on the outermost <div>: `word-break` is inherited,
+ * and some mail clients drop the <style> block.
+ */
+export function lineBreakStyle(locale: string): string {
+  return locale === 'ko' ? ' style="word-break: keep-all; overflow-wrap: break-word;"' : '';
+}
+
 /** Marks text that exists in English only (changelog entries, incident reports) inside a translated mail. */
 export function englishAttributes(locale: string): string {
   return locale === 'en' ? '' : ' lang="en" dir="ltr"';
