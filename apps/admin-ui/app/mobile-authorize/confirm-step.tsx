@@ -1,8 +1,10 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
 import { Loader2, Smartphone } from 'lucide-react';
 import { api } from '@/lib/api';
+import { providerName } from '@/lib/i18n/provider-name';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,8 +15,6 @@ export interface Confirmation {
   totp: boolean;
   provider: 'google' | 'github' | null;
 }
-
-const PROVIDER_LABEL = { google: 'Google', github: 'GitHub' } as const;
 
 /**
  * After Allow: the user proves once more who they are, which gives the phone a session of its own. There is no way
@@ -29,6 +29,9 @@ export function ConfirmStep({
   follow: (url: string) => void;
   onExpired: () => void;
 }) {
+  const t = useTranslations('auth.mobile.confirm');
+  const tMobile = useTranslations('auth.mobile');
+  const tShared = useTranslations('auth.shared');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,11 +49,10 @@ export function ConfirmStep({
       setCode('');
       if (e.status === 404) onExpired();
       else if (e.code === 'password_invalid') {
-        const left = e.details?.triesLeft ?? 0;
-        const what = totp ? 'The password or the code is wrong. Use a new code from your authenticator app.' : 'Wrong password.';
-        setMessage(`${what} ${left} ${left === 1 ? 'try' : 'tries'} left.`);
-      } else if (e.status === 429) setMessage('Too many attempts. Wait a few minutes and try again.');
-      else setMessage('That did not work. Wait a moment and try again.');
+        const count = e.details?.triesLeft ?? 0;
+        setMessage(totp ? t('wrongPasswordOrCode', { count }) : t('wrongPassword', { count }));
+      } else if (e.status === 429) setMessage(t('tooManyAttempts'));
+      else setMessage(tMobile('failed'));
     }
   }
 
@@ -67,16 +69,15 @@ export function ConfirmStep({
             <Smartphone className="h-6 w-6" />
           </div>
           <div className="text-center">
-            <h1 className="text-xl font-semibold">Confirm it is you</h1>
+            <h1 className="text-xl font-semibold">{t('title')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              The app gets a session of its own. It stays signed in when you sign out of the dashboard, and you can sign it
-              out at any time.
+              {t('intro')}
             </p>
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="mobile-password">Password</Label>
+          <Label htmlFor="mobile-password">{tShared('password')}</Label>
           <PasswordInput
             id="mobile-password"
             autoComplete="current-password"
@@ -90,7 +91,7 @@ export function ConfirmStep({
         </div>
         {totp && (
           <div className="space-y-2">
-            <Label htmlFor="mobile-totp">Authenticator code</Label>
+            <Label htmlFor="mobile-totp">{t('codeLabel')}</Label>
             <Input
               id="mobile-totp"
               inputMode="numeric"
@@ -102,7 +103,7 @@ export function ConfirmStep({
               aria-describedby="mobile-totp-hint"
             />
             <p id="mobile-totp-hint" className="text-xs text-muted-foreground">
-              A code works once. If you just used one to sign in, wait for the next.
+              {t('codeHint')}
             </p>
           </div>
         )}
@@ -115,7 +116,7 @@ export function ConfirmStep({
         <div className="flex flex-col gap-3">
           <Button type="submit" className="w-full" disabled={busy || !password || (totp && code.length < 6)}>
             {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign in to the app
+            {t('submit')}
           </Button>
           {provider && (
             <Button
@@ -125,7 +126,7 @@ export function ConfirmStep({
               disabled={busy}
               onClick={() => void run(() => api.auth.useMobileLoginProvider(confirmId))}
             >
-              Use {PROVIDER_LABEL[provider]} instead
+              {t('useProvider', { provider: providerName(provider) })}
             </Button>
           )}
         </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Smartphone, CheckCircle, XCircle, Loader2, RefreshCw } from 'lucide-react';
 import { api } from '@/lib/api';
 import { classifyCliStateError } from '@/lib/cli-authorize-error';
@@ -19,6 +20,9 @@ import { ConfirmStep, type Confirmation } from './confirm-step';
 
 const PLATFORM_LABEL = { ios: 'iOS', android: 'Android' } as const;
 
+/** What the app may do, as messages of `auth.mobile.permissions`. */
+const PERMISSIONS = ['everything', 'untilSignedOut'] as const;
+
 /** Sign in (again), then come back to this request. */
 function signIn(state: string, retried = false) {
   const path = mobileAuthorizePath(state, retried);
@@ -27,13 +31,14 @@ function signIn(state: string, retried = false) {
 }
 
 function Expired() {
+  const t = useTranslations('auth.mobile');
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
       <div className="max-w-sm w-full text-center space-y-4 rounded-lg border bg-card p-8">
         <XCircle className="mx-auto h-10 w-10 text-destructive" />
-        <h1 className="text-lg font-semibold">Sign-in request expired</h1>
+        <h1 className="text-lg font-semibold">{t('expiredTitle')}</h1>
         <p className="text-sm text-muted-foreground">
-          This request has expired or was already used. Go back to the basefyio app and sign in again.
+          {t('expiredText')}
         </p>
       </div>
     </div>
@@ -41,6 +46,7 @@ function Expired() {
 }
 
 function MobileAuthorizeContent() {
+  const t = useTranslations('auth.mobile');
   const searchParams = useSearchParams();
   const state = searchParams.get('state');
 
@@ -97,7 +103,7 @@ function MobileAuthorizeContent() {
   function handleFailure(err: unknown) {
     setAction(null);
     if ((err as { status?: number })?.status === 404) setStatus('expired');
-    else setMessage('That did not work. Wait a moment and try again.');
+    else setMessage(t('failed'));
   }
 
   async function handleAllow() {
@@ -138,9 +144,9 @@ function MobileAuthorizeContent() {
       <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
         <div className="max-w-sm w-full text-center space-y-4 rounded-lg border bg-card p-8">
           <XCircle className="mx-auto h-10 w-10 text-destructive" />
-          <h1 className="text-lg font-semibold">Could not reach basefyio</h1>
+          <h1 className="text-lg font-semibold">{t('unreachableTitle')}</h1>
           <p className="text-sm text-muted-foreground">
-            The connection failed for a moment. You are still signed in; try again.
+            {t('unreachableText')}
           </p>
           <Button
             className="w-full"
@@ -150,7 +156,7 @@ function MobileAuthorizeContent() {
             }}
           >
             <RefreshCw className="mr-2 h-4 w-4" />
-            Try again
+            {t('retry')}
           </Button>
         </div>
       </div>
@@ -173,28 +179,28 @@ function MobileAuthorizeContent() {
             <Smartphone className="h-6 w-6" />
           </div>
           <div className="text-center">
-            <h1 className="text-xl font-semibold">Sign in to the mobile app</h1>
+            <h1 className="text-xl font-semibold">{t('title')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              An app wants full access to your basefyio account.
+              {t('intro')}
             </p>
           </div>
         </div>
 
         <dl className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Device</dt>
+            <dt className="text-muted-foreground">{t('device')}</dt>
             <dd className="min-w-0 break-words text-right font-medium">{device.deviceName}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Platform</dt>
+            <dt className="text-muted-foreground">{t('platform')}</dt>
             <dd className="font-medium">{PLATFORM_LABEL[device.platform] ?? device.platform}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">App version</dt>
+            <dt className="text-muted-foreground">{t('appVersion')}</dt>
             <dd className="font-medium">{device.appVersion}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Requested at</dt>
+            <dt className="text-muted-foreground">{t('requestedAt')}</dt>
             <dd className="text-right font-medium">
               {new Date(device.startedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
             </dd>
@@ -203,19 +209,19 @@ function MobileAuthorizeContent() {
 
         {email && (
           <p className="text-center text-sm">
-            Signed in as <span className="font-medium">{email}</span>
+            {t.rich('signedInAs', { email, strong: (words) => <span className="font-medium">{words}</span> })}
             <br />
             <Button variant="link" size="sm" onClick={handleSwitchAccount} disabled={action !== null}>
-              Not you? Switch account
+              {t('switchAccount')}
             </Button>
           </p>
         )}
 
         <ul className="space-y-2 text-sm">
-          {['Everything you can do on the dashboard: projects, teams and billing', 'Until you sign this device out'].map((item) => (
+          {PERMISSIONS.map((item) => (
             <li key={item} className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 shrink-0 text-primary" />
-              <span>{item}</span>
+              <span>{t(`permissions.${item}`)}</span>
             </li>
           ))}
         </ul>
@@ -223,15 +229,14 @@ function MobileAuthorizeContent() {
         <div className="flex flex-col gap-3">
           <Button className="w-full" onClick={handleAllow} disabled={action !== null}>
             {action === 'allow' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Allow
+            {t('allow')}
           </Button>
           <Button variant="ghost" className="w-full" onClick={handleDeny} disabled={action !== null}>
             {action === 'deny' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Deny
+            {t('deny')}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Allow only if you started this sign-in just now, in the basefyio app on this phone. If a website, a message
-            or another app brought you here, choose Deny.
+            {t('warning')}
           </p>
           {message && (
             <p role="alert" className="text-center text-sm text-destructive">
