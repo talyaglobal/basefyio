@@ -34,7 +34,12 @@ data class StatusComponent(
     val state: ServiceState,
     /** Percentage from 0 to 100; null when nothing was measured. */
     val availability30d: Double?,
+    /** One entry per day, oldest first. */
+    val days: List<StatusDay> = emptyList(),
 )
+
+/** [day] is `2026-12-23`, in UTC; [percent] is null when nothing was measured. */
+data class StatusDay(val day: String, val percent: Double?)
 
 enum class ServiceState(val serverName: String) {
     OPERATIONAL("operational"),
@@ -70,21 +75,26 @@ internal object PlatformStatusSerializer : KSerializer<PlatformStatus> {
     private fun component(element: JsonElement): StatusComponent? {
         val item = element as? JsonObject ?: return null
         val id = item.string("probe") ?: return null
-        val percent = (item["last30d"] as? JsonObject)?.get("availabilityPct") as? JsonPrimitive
         return StatusComponent(
             id = id,
             label = item.string("label")?.takeUnless(String::isBlank) ?: id,
             state = ServiceState.from(item.string("state")),
-            availability30d = percent?.takeUnless { it.isString }?.doubleOrNull,
+            availability30d = (item["last30d"] as? JsonObject)?.number("availabilityPct"),
+            days = (item["days"] as? JsonArray).orEmpty().mapNotNull { day ->
+                (day as? JsonObject)?.let { StatusDay(it.string("day") ?: return@let null, it.number("availabilityPct")) }
+            },
         )
     }
-
-    private fun instant(text: String): Instant? = try {
-        OffsetDateTime.parse(text).toInstant()
-    } catch (_: DateTimeException) {
-        null
-    }
 }
+
+internal fun instant(text: String): Instant? = try {
+    OffsetDateTime.parse(text).toInstant()
+} catch (_: DateTimeException) {
+    null
+}
+
+private fun JsonObject.number(key: String): Double? =
+    (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull
 
 /** The text under [key]; null when it is missing or not a text. */
 internal fun JsonObject.string(key: String): String? =

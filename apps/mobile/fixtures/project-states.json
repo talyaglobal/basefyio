@@ -1,0 +1,9 @@
+[
+  {"server": "ACTIVE", "state": "active", "text": "Active"},
+  {"server": "PAUSED", "state": "asleep", "text": "Asleep"},
+  {"server": "PROVISIONING", "state": "settingUp", "text": "Setting up"},
+  {"server": "FAILED", "state": "failed", "text": "Setup failed"},
+  {"server": "DEACTIVATED", "state": "deactivated", "text": "Deactivated"},
+  {"server": "MOVING_HOME", "state": "unknown", "text": "MOVING_HOME"},
+  {"server": "active", "state": "unknown", "text": "active"}
+]

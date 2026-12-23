@@ -85,6 +85,9 @@ actor SessionScript {
              "teams": [{"id": "team-1", "name": "Acme", "role": "OWNER"},
                        {"id": "team-2", "name": "Side project", "role": "MEMBER"}]}
             """)
+        case "home", "projects":
+            // These tests are about the session; the demo mode has the projects.
+            return (503, #"{"statusCode": 503, "code": "unavailable", "message": "Try again"}"#)
         default:
             if name == .signOutFails, !failed {
                 failed = true

@@ -244,7 +244,7 @@ const outputs = {
   'tokens.cjs': tokensCjs,
   'tokens.d.ts': tokensDts,
 };
-for (const [file, content] of Object.entries(nativeOutputs({ resolved, radius: tokens.radius, fail }))) {
+for (const [file, content] of Object.entries(nativeOutputs({ resolved, radius: tokens.radius, font: tokens.font, fail }))) {
   outputs[`../../${file}`] = content;
 }
 

@@ -1,0 +1,61 @@
+{
+  "loading": "Loading the project…",
+  "loadFailed": "Could not load this project",
+  "state": {
+    "active": "Active",
+    "asleep": "Asleep",
+    "settingUp": "Setting up",
+    "failed": "Setup failed",
+    "deactivated": "Deactivated"
+  },
+  "about": {
+    "active": "The API, sign-in, storage and realtime answer requests.",
+    "asleep": "Nothing answers requests. Data and settings are kept, and the project keeps its place in the plan.",
+    "settingUp": "This usually takes under a minute. You can leave this screen.",
+    "failed": "Nothing was left behind: everything created for this project was removed. Try again on the dashboard.",
+    "deactivated": "The API, sign-in, storage and realtime do not answer."
+  },
+  "wake": "Wake up",
+  "sleep": "Put to sleep",
+  "waking": "Waking up…",
+  "puttingToSleep": "Putting to sleep…",
+  "sleepConfirm": "Put {project} to sleep?",
+  "sleepConfirmMessage": "Its API stops answering until the project is woken up.",
+  "actionFailed": "That did not work. Try again.",
+  "setup": {
+    "title": "Setup",
+    "progress": "{done} of {total} steps done",
+    "step": {
+      "database": "Database",
+      "authentication": "Authentication",
+      "api": "API"
+    },
+    "stepAbout": {
+      "database": "PostgreSQL database, roles and row-level security",
+      "authentication": "Sign-in realm and API keys",
+      "api": "REST API and connection pooler"
+    },
+    "stepState": {
+      "done": "Done",
+      "running": "In progress",
+      "pending": "Waiting",
+      "failed": "Failed"
+    }
+  },
+  "facts": {
+    "title": "Details",
+    "database": "Database",
+    "relational": "PostgreSQL",
+    "nosql": "NoSQL",
+    "region": "Region",
+    "regionEuCentral": "EU Central",
+    "slug": "Slug",
+    "id": "Project ID",
+    "created": "Created",
+    "updated": "Last change",
+    "imported": "Last import",
+    "branchOf": "Branch of {project}",
+    "branches": "Branches"
+  },
+  "notices": "Notifications"
+}

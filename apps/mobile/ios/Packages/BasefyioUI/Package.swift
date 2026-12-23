@@ -7,8 +7,12 @@ let package = Package(
     products: [
         .library(name: "BasefyioUI", targets: ["BasefyioUI"]),
     ],
+    dependencies: [
+        .package(path: "../BasefyioKit"),
+    ],
     targets: [
-        .target(name: "BasefyioUI"),
+        // The fonts in Resources are the unmodified files of their authors; licences: apps/mobile/licenses.
+        .target(name: "BasefyioUI", dependencies: ["BasefyioKit"], resources: [.process("Resources")]),
     ],
     swiftLanguageModes: [.v6]
 )

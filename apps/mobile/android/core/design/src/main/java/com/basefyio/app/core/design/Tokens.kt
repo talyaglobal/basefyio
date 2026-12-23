@@ -10,6 +10,10 @@ import androidx.compose.ui.unit.dp
 data class ColorTokens(
     /** App ground. */
     val background: Color,
+    /** Ground of screens made of cards. */
+    val ground: Color,
+    /** Cards on that ground. */
+    val card: Color,
     /** Cards on the ground. */
     val surface: Color,
     /** Component ground: navigation bar, tracks. */
@@ -30,24 +34,48 @@ data class ColorTokens(
     val brand: Color,
     /** Text on the brand fill. */
     val onBrand: Color,
+    /** Links and text buttons. */
+    val brandText: Color,
     /** Selection fill. */
     val brandContainer: Color,
     /** Secondary accent. At most one use per screen. */
     val gold: Color,
     /** Text on the gold fill. */
     val onGold: Color,
+    /** The one saturated panel of a screen. */
+    val stage: Color,
+    /** Text and solid marks on the stage. */
+    val onStage: Color,
+    /** Secondary text on the stage. */
+    val stageMuted: Color,
+    /** Grid lines on the stage (decorative only). */
+    val stageLine: Color,
+    /** Pills and tracks on the stage. */
+    val stageChip: Color,
+    /** Second mark on the stage, beside onStage. */
+    val stageAccent: Color,
+    /** Failed part of a chart on the stage. */
+    val stageDanger: Color,
+    /** The mark on a ground. */
+    val logo: Color,
     /** Status text and icons: working. */
     val success: Color,
     /** Status text and icons: degraded. */
     val warning: Color,
     /** Status text and icons: down; errors. */
     val danger: Color,
+    /** Ground behind success text. */
+    val successContainer: Color,
+    /** Ground behind warning text. */
+    val warningContainer: Color,
     /** Ground behind danger text. */
     val dangerContainer: Color,
 )
 
 val LightColorTokens = ColorTokens(
     background = Color(0xFFFFFFFF),
+    ground = Color(0xFFF1F6FE),
+    card = Color(0xFFFFFFFF),
     surface = Color(0xFFF7FAFF),
     surfaceMuted = Color(0xFFF1F6FE),
     surfaceHigh = Color(0xFFE7F0FC),
@@ -58,17 +86,30 @@ val LightColorTokens = ColorTokens(
     border = Color(0xFFD2DFF3),
     brand = Color(0xFF0047AB),
     onBrand = Color(0xFFFFFFFF),
+    brandText = Color(0xFF0047AB),
     brandContainer = Color(0xFFE4EEFC),
     gold = Color(0xFFF2B707),
     onGold = Color(0xFF2B2000),
+    stage = Color(0xFF0047AB),
+    onStage = Color(0xFFFFFFFF),
+    stageMuted = Color(0xFFC9DAF7),
+    stageLine = Color(0xFF1F5DB8),
+    stageChip = Color(0xFF0B3C8C),
+    stageAccent = Color(0xFF8FB4FF),
+    stageDanger = Color(0xFFFE8C80),
+    logo = Color(0xFF0A2F78),
     success = Color(0xFF0B5D2A),
     warning = Color(0xFF8A5600),
     danger = Color(0xFF94020D),
+    successContainer = Color(0xFFE5F7E7),
+    warningContainer = Color(0xFFFFF7E3),
     dangerContainer = Color(0xFFFFEBE7),
 )
 
 val DarkColorTokens = ColorTokens(
     background = Color(0xFF0B1220),
+    ground = Color(0xFF0B1220),
+    card = Color(0xFF101A2E),
     surface = Color(0xFF101A2E),
     surfaceMuted = Color(0xFF16223A),
     surfaceHigh = Color(0xFF1D2B48),
@@ -79,12 +120,23 @@ val DarkColorTokens = ColorTokens(
     border = Color(0xFF34466A),
     brand = Color(0xFF4C86F0),
     onBrand = Color(0xFF0B1B3A),
+    brandText = Color(0xFF8FB4FF),
     brandContainer = Color(0xFF1B3266),
     gold = Color(0xFFF2B707),
     onGold = Color(0xFF2B2000),
+    stage = Color(0xFF10224A),
+    onStage = Color(0xFFEAF0FA),
+    stageMuted = Color(0xFFA9B7D0),
+    stageLine = Color(0xFF1D3566),
+    stageChip = Color(0xFF0B1836),
+    stageAccent = Color(0xFF8FB4FF),
+    stageDanger = Color(0xFFFE8C80),
+    logo = Color(0xFFEAF0FA),
     success = Color(0xFF7CD591),
     warning = Color(0xFFE9B452),
     danger = Color(0xFFFE8C80),
+    successContainer = Color(0xFF0F2A22),
+    warningContainer = Color(0xFF2B230F),
     dangerContainer = Color(0xFF33181E),
 )
 
@@ -94,4 +146,12 @@ object RadiusTokens {
     val sm = 10.dp
     val md = 14.dp
     val lg = 18.dp
+}
+
+/** The bundled fonts. */
+object FontTokens {
+    /** Titles and large numerals. */
+    val display = R.font.manrope_semibold
+    /** Ids, slugs and code. */
+    val mono = R.font.sourcecodepro_medium
 }

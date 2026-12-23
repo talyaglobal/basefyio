@@ -11,27 +11,39 @@ struct SignInView: View {
 
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 32) {
-                VStack(spacing: 12) {
-                    Text(Strings.signInTitle)
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("signIn.title")
-                    Text(Strings.signInMessage)
-                        .foregroundStyle(Theme.textSecondary)
+        GeometryReader { geometry in
+            // The brand gives way to the text: large type and a phone on its side need the room.
+            let share = dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact ? 0.3 : 0.5
+            ScrollView {
+                VStack(spacing: 0) {
+                    BrandStage()
+                        .frame(height: max(220, (geometry.size.height + geometry.safeAreaInsets.top) * share))
+                        // The same surface when the content is pulled down.
+                        .background { Theme.stage.padding(.top, -1000) }
+                    VStack(alignment: .leading, spacing: 28) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(Strings.signInTitle)
+                                .font(Theme.display(30, relativeTo: .largeTitle))
+                                .foregroundStyle(Theme.textPrimary)
+                                .accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("signIn.title")
+                            Text(Strings.signInMessage)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        actions
+                    }
+                    .frame(maxWidth: 440, alignment: .leading)
+                    .padding(28)
+                    .frame(maxWidth: .infinity)
                 }
-                .multilineTextAlignment(.center)
-                actions
             }
-            .frame(maxWidth: 400)
-            .padding(24)
-            .frame(maxWidth: .infinity)
+            .scrollBounceBehavior(.basedOnSize)
+            .ignoresSafeArea(edges: .top)
         }
-        .defaultScrollAnchor(.center)
-        .scrollBounceBehavior(.basedOnSize)
         .background(Theme.background)
     }
 
@@ -58,7 +70,7 @@ struct SignInView: View {
             PrimaryButton(title: Strings.signInSignIn, action: start)
                 .accessibilityIdentifier("signIn.signIn")
             Button(action: start) {
-                Text(Strings.signInCreateAccount).frame(maxWidth: .infinity)
+                Text(Strings.signInCreateAccount).fontWeight(.semibold).foregroundStyle(Theme.brandText).frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
@@ -69,6 +81,7 @@ struct SignInView: View {
     private func progress(_ text: LocalizedStringResource) -> some View {
         ProgressView { Text(text) }
             .foregroundStyle(Theme.textSecondary)
+            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("signIn.progress")
     }
@@ -98,6 +111,7 @@ struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
+                .fontWeight(.semibold)
                 .foregroundStyle(Theme.onBrand)
                 .frame(maxWidth: .infinity)
         }

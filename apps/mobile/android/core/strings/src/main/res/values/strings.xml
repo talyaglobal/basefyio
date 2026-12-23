@@ -20,7 +20,15 @@
     <string name="account_teams">Teams</string>
     <!-- App version, then the build number: Version 0.1.0 (1). -->
     <string name="account_version">Version %1$s (%2$s)</string>
+    <!-- Read aloud by screen readers for the arrow that leaves a screen. -->
+    <string name="common_back">Back</string>
     <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <!-- Shown for a moment after something was copied. -->
+    <string name="common_copied">Copied</string>
+    <string name="common_copy">Copy</string>
+    <!-- Short notice above data that is still on screen but may be old. A Retry button sits beside it. -->
+    <string name="common_refresh_failed">Could not refresh</string>
     <!-- Button beside or below an error message: try again. -->
     <string name="common_retry">Retry</string>
     <!-- Names of the four main tabs, also the title of each screen. Very little room: one short word. -->
@@ -31,14 +39,48 @@
     <string name="common_tabs_inbox">Inbox</string>
     <!-- Noun: how much of the plan has been used. -->
     <string name="common_tabs_usage">Usage</string>
+    <!-- Age of something, as short as possible. {count} is a number. Also used inside other texts, so no capital letter. -->
+    <string name="common_time_days">%1$s d ago</string>
+    <!-- Age of something, as short as possible. {count} is a number. Also used inside other texts, so no capital letter. -->
+    <string name="common_time_hours">%1$s h ago</string>
+    <!-- Age of something, as short as possible. {count} is a number. Also used inside other texts, so no capital letter. -->
+    <string name="common_time_just_now">just now</string>
+    <!-- Age of something, as short as possible. {count} is a number. Also used inside other texts, so no capital letter. -->
+    <string name="common_time_minutes">%1$s min ago</string>
+    <!-- {time} is one of the common.time texts, for example 3 min ago. -->
+    <string name="common_updated">Updated %1$s</string>
+    <!-- {address} is app.basefyio.com. -->
+    <string name="home_empty_message">Create your first project on the dashboard at %1$s. It appears here as soon as it is set up.</string>
+    <string name="home_empty_title">No projects yet</string>
+    <string name="home_load_failed">Could not load your projects</string>
+    <string name="home_loading">Loading your projects…</string>
+    <!-- The largest text on the screen: how many projects the team has. -->
+    <plurals name="home_projects_count">
+        <item quantity="one">%1$,d project</item>
+        <item quantity="other">%1$,d projects</item>
+    </plurals>
+    <plurals name="home_projects_deactivated">
+        <item quantity="one">%1$,d deactivated project is not listed.</item>
+        <item quantity="other">%1$,d deactivated projects are not listed.</item>
+    </plurals>
+    <string name="home_projects_title">Projects</string>
     <!-- Column heading above percentages such as 99.97%. Little room. -->
     <string name="home_status_availability">30-day availability</string>
     <!-- Read aloud by screen readers for one row. {component} is a name such as API, {state} one of the status.state texts, {availability} a percentage. -->
     <string name="home_status_component_description">%1$s: %2$s. 30-day availability: %3$s.</string>
     <!-- Same as componentDescription, when nothing was measured. -->
     <string name="home_status_component_description_no_data">%1$s: %2$s. 30-day availability: no data.</string>
+    <!-- Left end of a chart with one bar per day. Little room. -->
+    <string name="home_status_days_ago">30 days ago</string>
+    <!-- Read aloud by screen readers in place of the chart. -->
+    <string name="home_status_days_description">Availability by day, last 30 days. Lowest day: %1$s.</string>
+    <string name="home_status_days_description_no_data">Availability by day, last 30 days: no data.</string>
+    <!-- Title of the sheet that lists every part of the platform. -->
+    <string name="home_status_details">Status of each part</string>
     <string name="home_status_load_failed">Could not load status</string>
     <string name="home_status_loading">Loading status…</string>
+    <!-- The part of the platform with the lowest availability of the last 30 days, for example Lowest: API, 99.84%. -->
+    <string name="home_status_lowest">Lowest: %1$s, %2$s</string>
     <!-- One line that sums up the whole platform. -->
     <string name="home_status_overall_degraded">Some systems degraded</string>
     <!-- One line that sums up the whole platform. -->
@@ -58,9 +100,144 @@
     <!-- State of one part of the platform, for example the API. One word where possible. -->
     <string name="home_status_state_unknown">Unknown</string>
     <string name="home_status_title">Platform status</string>
+    <!-- Right end of the same chart. Little room. -->
+    <string name="home_status_today">Today</string>
     <!-- {time} is a time of day in the device's format, for example 2:05 PM or 14:05. -->
     <string name="home_status_updated">Updated %1$s</string>
+    <!-- Read aloud by screen readers for the button that shows the name of the team. -->
+    <string name="home_switch_team">Switch team</string>
+    <!-- Number of unread notifications by severity, beside an icon. Little room. -->
+    <plurals name="home_unread_critical">
+        <item quantity="one">%1$,d critical alert</item>
+        <item quantity="other">%1$,d critical alerts</item>
+    </plurals>
+    <!-- Number of unread notifications by severity, beside an icon. Little room. -->
+    <string name="home_unread_none">No unread alerts</string>
+    <!-- Number of unread notifications by severity, beside an icon. Little room. -->
+    <string name="home_unread_open">Open the inbox</string>
+    <!-- Number of unread notifications by severity, beside an icon. Little room. -->
+    <plurals name="home_unread_warning">
+        <item quantity="one">%1$,d warning</item>
+        <item quantity="other">%1$,d warnings</item>
+    </plurals>
+    <!-- Read aloud by screen readers. {share} is a percentage. -->
+    <string name="home_usage_description">%1$s: %2$s of %3$s, %4$s.</string>
+    <string name="home_usage_description_no_limit">%1$s: %2$s, no limit.</string>
+    <string name="home_usage_metric_active_users">Monthly active users</string>
+    <string name="home_usage_metric_api_requests">API requests</string>
+    <string name="home_usage_metric_bandwidth">Bandwidth</string>
+    <string name="home_usage_metric_database">Database size</string>
+    <string name="home_usage_metric_members">Team members</string>
+    <string name="home_usage_metric_projects">Projects</string>
+    <string name="home_usage_metric_storage">File storage</string>
+    <string name="home_usage_near">Close to the limit</string>
+    <string name="home_usage_no_limit">%1$s, no limit</string>
+    <!-- For example 24.6 GB of 30 GB. -->
+    <string name="home_usage_of_limit">%1$s of %2$s</string>
+    <!-- {plan} is the name of the plan, for example Pro. -->
+    <string name="home_usage_plan">%1$s plan</string>
+    <string name="home_usage_reached">Limit reached</string>
+    <string name="home_usage_show_all">Show all</string>
+    <string name="home_usage_show_less">Show less</string>
+    <string name="home_usage_title">Plan usage</string>
+    <!-- Heading above notifications that belong to no project. -->
+    <string name="inbox_account">Team and account</string>
+    <string name="inbox_all">All</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_activity">Activity</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_backups">Backups</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_billing">Billing</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_feedback">Feedback</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_product">Product</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_security">Security</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_team">Team</string>
+    <!-- Kinds of notifications, on filter buttons. One word where possible. -->
+    <string name="inbox_category_usage">Usage</string>
+    <string name="inbox_empty_message">Alerts about your projects, your team and your plan appear here.</string>
+    <string name="inbox_empty_title">Nothing here yet</string>
+    <!-- A filter button: the category, then how many of it are unread. -->
+    <string name="inbox_filter">%1$s %2$s</string>
+    <string name="inbox_load_failed">Could not load your notifications</string>
+    <string name="inbox_loading">Loading notifications…</string>
+    <!-- Revealed by swiping a row. Little room. -->
+    <string name="inbox_mark_read">Mark as read</string>
     <string name="inbox_placeholder">Notifications are not available in this version yet.</string>
+    <string name="inbox_severity_critical">Critical</string>
+    <string name="inbox_severity_info">Info</string>
+    <string name="inbox_severity_warning">Warning</string>
+    <!-- Read aloud by screen readers at the start of a row. -->
+    <string name="inbox_unread">Unread</string>
+    <plurals name="inbox_unread_count">
+        <item quantity="one">%1$,d unread</item>
+        <item quantity="other">%1$,d unread</item>
+    </plurals>
+    <!-- One or two sentences below the state. -->
+    <string name="project_about_active">The API, sign-in, storage and realtime answer requests.</string>
+    <!-- One or two sentences below the state. -->
+    <string name="project_about_asleep">Nothing answers requests. Data and settings are kept, and the project keeps its place in the plan.</string>
+    <!-- One or two sentences below the state. -->
+    <string name="project_about_deactivated">The API, sign-in, storage and realtime do not answer.</string>
+    <!-- One or two sentences below the state. -->
+    <string name="project_about_failed">Nothing was left behind: everything created for this project was removed. Try again on the dashboard.</string>
+    <!-- One or two sentences below the state. -->
+    <string name="project_about_setting_up">This usually takes under a minute. You can leave this screen.</string>
+    <string name="project_action_failed">That did not work. Try again.</string>
+    <!-- {project} is the name of the project that this preview branch belongs to. -->
+    <string name="project_facts_branch_of">Branch of %1$s</string>
+    <string name="project_facts_branches">Branches</string>
+    <string name="project_facts_created">Created</string>
+    <string name="project_facts_database">Database</string>
+    <string name="project_facts_id">Project ID</string>
+    <string name="project_facts_imported">Last import</string>
+    <string name="project_facts_nosql">NoSQL</string>
+    <string name="project_facts_region">Region</string>
+    <string name="project_facts_region_eu_central">EU Central</string>
+    <string name="project_facts_relational">PostgreSQL</string>
+    <!-- Short name of the project in addresses. Usually left in English. -->
+    <string name="project_facts_slug">Slug</string>
+    <string name="project_facts_title">Details</string>
+    <string name="project_facts_updated">Last change</string>
+    <string name="project_load_failed">Could not load this project</string>
+    <string name="project_loading">Loading the project…</string>
+    <string name="project_notices">Notifications</string>
+    <string name="project_putting_to_sleep">Putting to sleep…</string>
+    <!-- For example 1 of 3 steps done. -->
+    <string name="project_setup_progress">%1$s of %2$s steps done</string>
+    <string name="project_setup_step_api">API</string>
+    <string name="project_setup_step_authentication">Authentication</string>
+    <string name="project_setup_step_database">Database</string>
+    <string name="project_setup_step_about_api">REST API and connection pooler</string>
+    <string name="project_setup_step_about_authentication">Sign-in realm and API keys</string>
+    <string name="project_setup_step_about_database">PostgreSQL database, roles and row-level security</string>
+    <string name="project_setup_step_state_done">Done</string>
+    <string name="project_setup_step_state_failed">Failed</string>
+    <string name="project_setup_step_state_pending">Waiting</string>
+    <string name="project_setup_step_state_running">In progress</string>
+    <string name="project_setup_title">Setup</string>
+    <!-- Button on an active project. -->
+    <string name="project_sleep">Put to sleep</string>
+    <!-- Question with the buttons sleep and cancel. {project} is a name. -->
+    <string name="project_sleep_confirm">Put %1$s to sleep?</string>
+    <string name="project_sleep_confirm_message">Its API stops answering until the project is woken up.</string>
+    <!-- State of a project, on a small label. One or two words. -->
+    <string name="project_state_active">Active</string>
+    <!-- State of a project, on a small label. One or two words. -->
+    <string name="project_state_asleep">Asleep</string>
+    <!-- State of a project, on a small label. One or two words. -->
+    <string name="project_state_deactivated">Deactivated</string>
+    <!-- State of a project, on a small label. One or two words. -->
+    <string name="project_state_failed">Setup failed</string>
+    <!-- State of a project, on a small label. One or two words. -->
+    <string name="project_state_setting_up">Setting up</string>
+    <!-- Button on a project that is asleep. -->
+    <string name="project_wake">Wake up</string>
+    <string name="project_waking">Waking up…</string>
     <!-- Button. Opens the same page as Sign in. -->
     <string name="sign_in_create_account">Create account</string>
     <!-- After the user chose Deny in the browser. -->

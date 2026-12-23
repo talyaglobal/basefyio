@@ -1,6 +1,7 @@
+import BasefyioKit
 import SwiftUI
 
-/// A bordered surface that groups related content.
+/// A bordered surface that groups related content on `Theme.ground`.
 public struct Card<Content: View>: View {
     private let content: Content
 
@@ -9,11 +10,68 @@ public struct Card<Content: View>: View {
     }
 
     public var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         VStack(alignment: .leading, spacing: 16) { content }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.surface, in: shape)
+            .padding(18)
+            .cardSurface()
+    }
+}
+
+extension View {
+    func cardSurface() -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.card, in: shape)
+            .clipShape(shape)
             .overlay { shape.strokeBorder(Theme.border, lineWidth: 1) }
+    }
+}
+
+/// The heading of a card or of a group of cards.
+public struct SectionTitle: View {
+    private let title: LocalizedStringResource
+
+    public init(_ title: LocalizedStringResource) { self.title = title }
+
+    public var body: some View {
+        Text(title)
+            .font(Theme.display(19, relativeTo: .title3))
+            .foregroundStyle(Theme.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Says that the data below is the last that arrived, and how old it is.
+public struct StaleNotice: View {
+    private let age: String
+    private let isLoading: Bool
+    private let retry: () -> Void
+
+    public init(age: String, isLoading: Bool, retry: @escaping () -> Void) {
+        self.age = age
+        self.isLoading = isLoading
+        self.retry = retry
+    }
+
+    public var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                StatusLabel(Strings.commonRefreshFailed, tone: .warning)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(Strings.commonUpdated(time: age))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("stale.notice")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: retry) { Text(Strings.commonRetry).foregroundStyle(Theme.textPrimary) }
+                .buttonStyle(.bordered)
+                .disabled(isLoading)
+                .accessibilityIdentifier("stale.retry")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Theme.warningContainer, in: RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
     }
 }

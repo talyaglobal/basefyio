@@ -1,39 +1,6 @@
 import XCTest
 
-@MainActor
-final class AppTests: XCTestCase {
-    private let app = XCUIApplication()
-
-    /// `session` names a script of `SessionScript.swift`; nil starts the app as a user has it. `status` scripts the
-    /// answers of the status endpoint, for example "ok,fail".
-    private func launch(session: String? = "signedIn", status: String? = nil, _ more: String...) {
-        continueAfterFailure = true
-        app.launchArguments = more
-        if let session { app.launchArguments += ["-sessionScript", session] }
-        if let status { app.launchArguments += ["-statusScript", status] }
-        app.launch()
-    }
-
-    /// The workflow runs the tests that call this again on a simulator set to dark, with SCREENSHOTS=dark.
-    private func keepScreen(_ name: String) {
-        keepScreenshot("\(name)-\(ProcessInfo.processInfo.environment["SCREENSHOTS"] ?? "light")")
-    }
-
-    private func element(_ id: String) -> XCUIElement {
-        app.descendants(matching: .any)[id].firstMatch
-    }
-
-    private func assertAppears(_ element: XCUIElement, _ name: String, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 30), "\(name) is missing\n\(app.debugDescription)", line: line)
-    }
-
-    private func keepScreenshot(_ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-    }
-
+final class AppTests: UITestCase {
     /// The app as a user gets it, with the real Keychain and nothing scripted.
     func testLaunchWithoutASessionShowsTheSignInScreen() {
         launch(session: nil)
@@ -55,6 +22,14 @@ final class AppTests: XCTestCase {
         }
     }
 
+    /// The projects cannot be loaded in these scripts. The rest of Home does not depend on them.
+    func testHomeKeepsThePlatformStatusWhenTheProjectsFail() {
+        launch(status: "ok")
+        assertAppears(element("home.loadFailed"), "the failure")
+        XCTAssertTrue(element("home.retry").exists)
+        XCTAssertTrue(element("home.status.overall").exists)
+    }
+
     private func openAccount() {
         assertAppears(element("tab.account"), "the Account tab")
         element("tab.account").tap()
@@ -70,7 +45,7 @@ final class AppTests: XCTestCase {
         // The app remembers the chosen team, also from an earlier run of this test. An unknown team means no choice.
         launch(session: "signIn", "-selectedTeamID", "none")
         assertAppears(element("signIn.signIn"), "Sign in")
-        keepScreen("ios-sign-in")
+        keepScreen("ios-signin-default")
         element("signIn.signIn").tap()
         assertAppears(element("signIn.progress"), "the progress")
 
@@ -83,7 +58,6 @@ final class AppTests: XCTestCase {
         element("account.team.team-2").tap()
         XCTAssertTrue(element("account.team.team-2").isSelected)
         XCTAssertFalse(element("account.team.team-1").isSelected)
-        keepScreen("ios-account")
 
         element("account.signOut").tap()
         assertAppears(app.alerts.buttons["Cancel"], "Cancel")
@@ -112,7 +86,7 @@ final class AppTests: XCTestCase {
         XCTAssertEqual(
             element("signIn.failed").label, "Could not reach basefyio. Check your connection and try again."
         )
-        keepScreen("ios-sign-in-failed")
+        keepScreen("ios-signin-failed")
         element("signIn.retry").tap()
         assertAppears(element("tab.home"), "Home after Retry")
     }
@@ -160,6 +134,8 @@ final class AppTests: XCTestCase {
         assertAppears(element("home.status.overall"), "the overall line")
         XCTAssertEqual(element("home.status.overall").label, "Some systems degraded")
         XCTAssertTrue(element("home.status.updated").label.hasPrefix("Updated "))
+        element("home.status.details").tap()
+        assertAppears(element("home.status.component.api"), "the parts")
         for (id, text) in [
             ("api", "API: Operational. 30-day availability: 99.97%."),
             ("auth", "Auth: Degraded. 30-day availability: 99.99%."),
@@ -168,7 +144,7 @@ final class AppTests: XCTestCase {
         ] {
             XCTAssertEqual(element("home.status.component.\(id)").label, text)
         }
-        keepScreenshot("ios-states")
+        keepScreenshot("ios-states-light")
     }
 
     func testFailedFirstLoadOffersRetry() {

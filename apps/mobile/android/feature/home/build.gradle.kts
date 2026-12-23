@@ -25,9 +25,12 @@ dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:network"))
     implementation(project(":core:strings"))
+    implementation(project(":core:workspace"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
+    // The bars of the platform status.
+    implementation(libs.vico.compose)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

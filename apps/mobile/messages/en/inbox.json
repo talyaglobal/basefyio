@@ -1,3 +1,30 @@
 {
-  "placeholder": "Notifications are not available in this version yet."
+  "placeholder": "Notifications are not available in this version yet.",
+  "loading": "Loading notifications…",
+  "loadFailed": "Could not load your notifications",
+  "account": "Team and account",
+  "markRead": "Mark as read",
+  "unread": "Unread",
+  "unreadCount": "{count, plural, one {# unread} other {# unread}}",
+  "all": "All",
+  "filter": "{category} {count}",
+  "severity": {
+    "critical": "Critical",
+    "warning": "Warning",
+    "info": "Info"
+  },
+  "category": {
+    "security": "Security",
+    "billing": "Billing",
+    "usage": "Usage",
+    "backups": "Backups",
+    "activity": "Activity",
+    "team": "Team",
+    "feedback": "Feedback",
+    "product": "Product"
+  },
+  "empty": {
+    "title": "Nothing here yet",
+    "message": "Alerts about your projects, your team and your plan appear here."
+  }
 }

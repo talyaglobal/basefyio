@@ -6,6 +6,10 @@ import SwiftUI
 extension Theme {
     /// App ground.
     public static let background = Color(light: 0xFFFFFF, dark: 0x0B1220)
+    /// Ground of screens made of cards.
+    public static let ground = Color(light: 0xF1F6FE, dark: 0x0B1220)
+    /// Cards on that ground.
+    public static let card = Color(light: 0xFFFFFF, dark: 0x101A2E)
     /// Cards on the ground.
     public static let surface = Color(light: 0xF7FAFF, dark: 0x101A2E)
     /// Component ground: navigation bar, tracks.
@@ -26,18 +30,40 @@ extension Theme {
     public static let brand = Color(light: 0x0047AB, dark: 0x4C86F0)
     /// Text on the brand fill.
     public static let onBrand = Color(light: 0xFFFFFF, dark: 0x0B1B3A)
+    /// Links and text buttons.
+    public static let brandText = Color(light: 0x0047AB, dark: 0x8FB4FF)
     /// Selection fill.
     public static let brandContainer = Color(light: 0xE4EEFC, dark: 0x1B3266)
     /// Secondary accent. At most one use per screen.
     public static let gold = Color(light: 0xF2B707, dark: 0xF2B707)
     /// Text on the gold fill.
     public static let onGold = Color(light: 0x2B2000, dark: 0x2B2000)
+    /// The one saturated panel of a screen.
+    public static let stage = Color(light: 0x0047AB, dark: 0x10224A)
+    /// Text and solid marks on the stage.
+    public static let onStage = Color(light: 0xFFFFFF, dark: 0xEAF0FA)
+    /// Secondary text on the stage.
+    public static let stageMuted = Color(light: 0xC9DAF7, dark: 0xA9B7D0)
+    /// Grid lines on the stage (decorative only).
+    public static let stageLine = Color(light: 0x1F5DB8, dark: 0x1D3566)
+    /// Pills and tracks on the stage.
+    public static let stageChip = Color(light: 0x0B3C8C, dark: 0x0B1836)
+    /// Second mark on the stage, beside onStage.
+    public static let stageAccent = Color(light: 0x8FB4FF, dark: 0x8FB4FF)
+    /// Failed part of a chart on the stage.
+    public static let stageDanger = Color(light: 0xFE8C80, dark: 0xFE8C80)
+    /// The mark on a ground.
+    public static let logo = Color(light: 0x0A2F78, dark: 0xEAF0FA)
     /// Status text and icons: working.
     public static let success = Color(light: 0x0B5D2A, dark: 0x7CD591)
     /// Status text and icons: degraded.
     public static let warning = Color(light: 0x8A5600, dark: 0xE9B452)
     /// Status text and icons: down; errors.
     public static let danger = Color(light: 0x94020D, dark: 0xFE8C80)
+    /// Ground behind success text.
+    public static let successContainer = Color(light: 0xE5F7E7, dark: 0x0F2A22)
+    /// Ground behind warning text.
+    public static let warningContainer = Color(light: 0xFFF7E3, dark: 0x2B230F)
     /// Ground behind danger text.
     public static let dangerContainer = Color(light: 0xFFEBE7, dark: 0x33181E)
 
@@ -47,5 +73,13 @@ extension Theme {
         public static let sm: CGFloat = 10
         public static let md: CGFloat = 14
         public static let lg: CGFloat = 18
+    }
+
+    /// PostScript names of the bundled fonts; the files have the same names.
+    enum FontName {
+        /// Titles and large numerals.
+        static let display = "Manrope-SemiBold"
+        /// Ids, slugs and code.
+        static let mono = "SourceCodePro-Medium"
     }
 }

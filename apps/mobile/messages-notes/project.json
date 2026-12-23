@@ -1,0 +1,10 @@
+{
+  "state": "State of a project, on a small label. One or two words.",
+  "about": "One or two sentences below the state.",
+  "wake": "Button on a project that is asleep.",
+  "sleep": "Button on an active project.",
+  "sleepConfirm": "Question with the buttons sleep and cancel. {project} is a name.",
+  "setup.progress": "For example 1 of 3 steps done.",
+  "facts.slug": "Short name of the project in addresses. Usually left in English.",
+  "facts.branchOf": "{project} is the name of the project that this preview branch belongs to."
+}

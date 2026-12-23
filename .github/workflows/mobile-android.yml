@@ -11,6 +11,8 @@ on:
       - 'apps/mobile/fixtures/**'
       - 'packages/ui/tokens.json'
       - 'packages/ui/scripts/*-tokens.mjs'
+      - 'packages/ui/logo/**'
+      - 'apps/mobile/licenses/**'
       - 'scripts/i18n/icu.mjs'
       - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-android.yml'
@@ -23,6 +25,8 @@ on:
       - 'apps/mobile/fixtures/**'
       - 'packages/ui/tokens.json'
       - 'packages/ui/scripts/*-tokens.mjs'
+      - 'packages/ui/logo/**'
+      - 'apps/mobile/licenses/**'
       - 'scripts/i18n/icu.mjs'
       - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-android.yml'
@@ -49,6 +53,9 @@ jobs:
       - name: Design tokens are generated from packages/ui/tokens.json
         working-directory: .
         run: node packages/ui/scripts/build-tokens.mjs --check
+      - name: Both apps have the same fonts, with their licences
+        working-directory: .
+        run: node --test apps/mobile/scripts/fonts.test.mjs
       - name: Text generator tests
         working-directory: .
         run: node --test apps/mobile/scripts/build-strings.test.mjs
@@ -71,6 +78,17 @@ jobs:
           manifest=$(find app/build/intermediates/merged_manifest/release -name AndroidManifest.xml)
           grep -q 'android:host="app.basefyio.com"' "$manifest"
           ! grep -q 'android:scheme="basefyio"' "$manifest"
+      - name: The release build has no demo mode
+        run: |
+          debug=$(find app/build/outputs/apk/debug -name '*.apk')
+          release=$(find app/build/outputs/apk/release -name '*.apk')
+          # The debug build proves that the check looks for the right thing.
+          unzip -l "$debug" | grep -q 'assets/demo.json'
+          unzip -p "$debug" 'classes*.dex' | grep -aq 'DemoServer'
+          # An inverted command (! …) does not stop the script, hence the ifs.
+          if unzip -l "$release" | grep 'demo'; then exit 1; fi
+          if unzip -p "$release" 'classes*.dex' | grep -a 'DemoServer'; then exit 1; fi
+          if grep 'DemoServer' app/build/outputs/mapping/release/mapping.txt; then exit 1; fi
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

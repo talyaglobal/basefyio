@@ -1,0 +1,7 @@
+{
+  "account": "Heading above notifications that belong to no project.",
+  "markRead": "Revealed by swiping a row. Little room.",
+  "unread": "Read aloud by screen readers at the start of a row.",
+  "filter": "A filter button: the category, then how many of it are unread.",
+  "category": "Kinds of notifications, on filter buttons. One word where possible."
+}

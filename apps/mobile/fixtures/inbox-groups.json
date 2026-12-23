@@ -1,0 +1,186 @@
+{
+  "notices": [
+    {
+      "id": "1",
+      "type": "x",
+      "category": "backups",
+      "severity": "info",
+      "projectId": "a",
+      "projectName": "A",
+      "title": "1",
+      "message": "",
+      "createdAt": "2026-12-23T11:45:00.000Z",
+      "readAt": null
+    },
+    {
+      "id": "2",
+      "type": "x",
+      "category": "activity",
+      "severity": "critical",
+      "projectId": "b",
+      "projectName": "B",
+      "title": "2",
+      "message": "",
+      "createdAt": "2026-12-23T03:45:00.000Z",
+      "readAt": null
+    },
+    {
+      "id": "3",
+      "type": "x",
+      "category": "backups",
+      "severity": "info",
+      "projectId": "b",
+      "projectName": "B",
+      "title": "3",
+      "message": "",
+      "createdAt": "2026-12-22T06:45:00.000Z",
+      "readAt": "2026-12-22T06:45:00.000Z"
+    },
+    {
+      "id": "4",
+      "type": "x",
+      "category": "billing",
+      "severity": "warning",
+      "projectId": null,
+      "projectName": null,
+      "title": "4",
+      "message": "",
+      "createdAt": "2026-12-23T07:45:00.000Z",
+      "readAt": null
+    },
+    {
+      "id": "5",
+      "type": "x",
+      "category": "usage",
+      "severity": "warning",
+      "projectId": "c",
+      "projectName": "C",
+      "title": "5",
+      "message": "",
+      "createdAt": "2026-12-23T08:45:00.000Z",
+      "readAt": null
+    },
+    {
+      "id": "6",
+      "type": "x",
+      "category": "security",
+      "severity": "critical",
+      "projectId": "d",
+      "projectName": "D",
+      "title": "6",
+      "message": "",
+      "createdAt": "2026-12-23T10:45:00.000Z",
+      "readAt": "2026-12-23T10:45:00.000Z"
+    },
+    {
+      "id": "7",
+      "type": "x",
+      "category": "activity",
+      "severity": "info",
+      "projectId": "a",
+      "projectName": "A",
+      "title": "7",
+      "message": "",
+      "createdAt": "2026-12-23T09:45:00.000Z",
+      "readAt": null
+    },
+    {
+      "id": "8",
+      "type": "x",
+      "category": "mystery",
+      "severity": "mystery",
+      "projectId": "d",
+      "projectName": "D",
+      "title": "8",
+      "message": "",
+      "createdAt": "2026-12-21T10:45:00.000Z",
+      "readAt": "2026-12-21T10:45:00.000Z"
+    },
+    {
+      "id": "no title",
+      "projectId": "a"
+    }
+  ],
+  "groups": [
+    {
+      "project": "b",
+      "unread": 1,
+      "notices": [
+        "2",
+        "3"
+      ]
+    },
+    {
+      "project": "c",
+      "unread": 1,
+      "notices": [
+        "5"
+      ]
+    },
+    {
+      "project": null,
+      "unread": 1,
+      "notices": [
+        "4"
+      ]
+    },
+    {
+      "project": "a",
+      "unread": 2,
+      "notices": [
+        "1",
+        "7"
+      ]
+    },
+    {
+      "project": "d",
+      "unread": 0,
+      "notices": [
+        "6",
+        "8"
+      ]
+    }
+  ],
+  "filters": [
+    {
+      "category": "security",
+      "unread": 0
+    },
+    {
+      "category": "billing",
+      "unread": 1
+    },
+    {
+      "category": "usage",
+      "unread": 1
+    },
+    {
+      "category": "backups",
+      "unread": 1
+    },
+    {
+      "category": "activity",
+      "unread": 2
+    }
+  ],
+  "filtered": {
+    "category": "backups",
+    "groups": [
+      {
+        "project": "a",
+        "unread": 1,
+        "notices": [
+          "1"
+        ]
+      },
+      {
+        "project": "b",
+        "unread": 0,
+        "notices": [
+          "3"
+        ]
+      }
+    ]
+  },
+  "badge": 3
+}

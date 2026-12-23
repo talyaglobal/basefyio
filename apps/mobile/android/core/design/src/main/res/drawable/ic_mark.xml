@@ -1,0 +1,17 @@
+<!-- packages/ui/logo/mark.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24.6"
+    android:viewportHeight="24.6">
+    <group 
+        android:translateX="-3.85"
+        android:translateY="-3.9">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M12.83 25.34Q11.31 25.34 10.01 24.61Q8.71 23.88 7.96 22.21L8.12 22.15V25H5V5H8.3V13.53L8.07 13.32Q8.75 11.74 10.04 11Q11.33 10.26 12.87 10.26Q14.67 10.26 16 11.17Q17.32 12.08 18.06 13.77Q18.79 15.47 18.79 17.82Q18.79 20.17 18.05 21.85Q17.31 23.54 15.97 24.44Q14.64 25.34 12.83 25.34ZM11.73 22.77Q13.31 22.77 14.28 21.45Q15.25 20.14 15.25 17.75Q15.25 15.41 14.31 14.12Q13.37 12.83 11.75 12.83Q10.76 12.83 9.94 13.35Q9.12 13.88 8.64 14.98Q8.16 16.08 8.16 17.77Q8.16 20.28 9.2 21.53Q10.23 22.77 11.73 22.77Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M19.5,25.6h8.2v2.4h-8.2z" />
+    </group>
+</vector>

@@ -1,19 +1,26 @@
 import BasefyioKit
-import BasefyioUI
 import SwiftUI
 
-/// The rules of this card are in `apps/mobile/SPEC.md`.
-struct PlatformStatusCard: View {
-    let content: PlatformStatusModel.Content
-    let isLoading: Bool
-    let retry: () -> Void
+/// The platform in short: its state, the last thirty days and the weakest part. Tapping it lists every part.
+/// The rules of this card are in `apps/mobile/SPEC.md`, sections 1 to 5.
+public struct PlatformStatusCard: View {
+    private let content: PlatformStatusModel.Content
+    private let isLoading: Bool
+    private let retry: () -> Void
+    private let showDetails: () -> Void
 
-    var body: some View {
+    public init(
+        content: PlatformStatusModel.Content, isLoading: Bool, retry: @escaping () -> Void, showDetails: @escaping () -> Void
+    ) {
+        self.content = content
+        self.isLoading = isLoading
+        self.retry = retry
+        self.showDetails = showDetails
+    }
+
+    public var body: some View {
         Card {
-            Text(Strings.homeStatusTitle)
-                .font(.headline)
-                .foregroundStyle(Theme.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            SectionTitle(Strings.homeStatusTitle)
 
             switch content {
             case .loading:
@@ -29,7 +36,7 @@ struct PlatformStatusCard: View {
                 if couldNotRefresh {
                     RefreshNotice(isLoading: isLoading, retry: retry)
                 }
-                LoadedStatus(status: status)
+                LoadedStatus(status: status, showDetails: showDetails)
             }
         }
         .accessibilityElement(children: .contain)
@@ -70,11 +77,48 @@ private struct RefreshNotice: View {
 
 private struct LoadedStatus: View {
     let status: PlatformStatus
+    let showDetails: () -> Void
+
+    var body: some View {
+        OverallStatus(status: status)
+        let strip = AvailabilityStrip(status.components)
+        if !strip.days.isEmpty { AvailabilityChart(strip: strip) }
+        if !status.components.isEmpty {
+            Button(action: showDetails) {
+                HStack(spacing: 8) {
+                    Group {
+                        if let lowest = status.lowestComponent {
+                            Text(Strings.homeStatusLowest(
+                                component: lowest.label, availability: StatusText.availability(lowest.availability30d)
+                            ))
+                        } else {
+                            Text(Strings.homeStatusDetails)
+                        }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.outline)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(Strings.homeStatusDetails))
+            .accessibilityIdentifier("home.status.details")
+        }
+    }
+}
+
+private struct OverallStatus: View {
+    let status: PlatformStatus
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             StatusLabel(status.overall.overallTitle, tone: status.overall.tone)
-                .font(.title3.weight(.semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(Theme.textPrimary)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("home.status.overall")
@@ -85,22 +129,31 @@ private struct LoadedStatus: View {
                     .accessibilityIdentifier("home.status.updated")
             }
         }
+    }
+}
 
-        if !status.components.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                // Each row repeats this for VoiceOver.
-                Text(Strings.homeStatusAvailability)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.bottom, 4)
-                    .accessibilityHidden(true)
-                ForEach(status.components) { component in
-                    Divider().overlay(Theme.border)
-                    ComponentRow(component: component)
-                }
+/// Every part of the platform, for the sheet.
+public struct PlatformParts: View {
+    private let status: PlatformStatus
+
+    public init(status: PlatformStatus) { self.status = status }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // Each row repeats this for VoiceOver.
+            Text(Strings.homeStatusAvailability)
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.bottom, 6)
+                .accessibilityHidden(true)
+            ForEach(status.components) { component in
+                Divider().overlay(Theme.border)
+                ComponentRow(component: component)
             }
         }
+        .padding(18)
+        .cardSurface()
     }
 }
 

@@ -43,8 +43,23 @@ public enum Strings {
         LocalizedStringResource("account.version", defaultValue: "Version \(version) (\(build))")
     }
 
+    /// Back
+    public static let commonBack = LocalizedStringResource("common.back", defaultValue: "Back")
+
     /// Cancel
     public static let commonCancel = LocalizedStringResource("common.cancel", defaultValue: "Cancel")
+
+    /// Close
+    public static let commonClose = LocalizedStringResource("common.close", defaultValue: "Close")
+
+    /// Copied
+    public static let commonCopied = LocalizedStringResource("common.copied", defaultValue: "Copied")
+
+    /// Copy
+    public static let commonCopy = LocalizedStringResource("common.copy", defaultValue: "Copy")
+
+    /// Could not refresh
+    public static let commonRefreshFailed = LocalizedStringResource("common.refreshFailed", defaultValue: "Could not refresh")
 
     /// Retry
     public static let commonRetry = LocalizedStringResource("common.retry", defaultValue: "Retry")
@@ -61,6 +76,56 @@ public enum Strings {
     /// Usage
     public static let commonTabsUsage = LocalizedStringResource("common.tabs.usage", defaultValue: "Usage")
 
+    /// {count} d ago
+    public static func commonTimeDays(count: String) -> LocalizedStringResource {
+        LocalizedStringResource("common.time.days", defaultValue: "\(count) d ago")
+    }
+
+    /// {count} h ago
+    public static func commonTimeHours(count: String) -> LocalizedStringResource {
+        LocalizedStringResource("common.time.hours", defaultValue: "\(count) h ago")
+    }
+
+    /// just now
+    public static let commonTimeJustNow = LocalizedStringResource("common.time.justNow", defaultValue: "just now")
+
+    /// {count} min ago
+    public static func commonTimeMinutes(count: String) -> LocalizedStringResource {
+        LocalizedStringResource("common.time.minutes", defaultValue: "\(count) min ago")
+    }
+
+    /// Updated {time}
+    public static func commonUpdated(time: String) -> LocalizedStringResource {
+        LocalizedStringResource("common.updated", defaultValue: "Updated \(time)")
+    }
+
+    /// Create your first project on the dashboard at {address}. It appears here as soon as it is set up.
+    public static func homeEmptyMessage(address: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.empty.message", defaultValue: "Create your first project on the dashboard at \(address). It appears here as soon as it is set up.")
+    }
+
+    /// No projects yet
+    public static let homeEmptyTitle = LocalizedStringResource("home.empty.title", defaultValue: "No projects yet")
+
+    /// Could not load your projects
+    public static let homeLoadFailed = LocalizedStringResource("home.loadFailed", defaultValue: "Could not load your projects")
+
+    /// Loading your projects…
+    public static let homeLoading = LocalizedStringResource("home.loading", defaultValue: "Loading your projects…")
+
+    /// {count} project / {count} projects
+    public static func homeProjectsCount(count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("home.projects.count", defaultValue: "\(count) projects")
+    }
+
+    /// {count} deactivated project is not listed. / {count} deactivated projects are not listed.
+    public static func homeProjectsDeactivated(count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("home.projects.deactivated", defaultValue: "\(count) deactivated projects are not listed.")
+    }
+
+    /// Projects
+    public static let homeProjectsTitle = LocalizedStringResource("home.projects.title", defaultValue: "Projects")
+
     /// 30-day availability
     public static let homeStatusAvailability = LocalizedStringResource("home.status.availability", defaultValue: "30-day availability")
 
@@ -74,11 +139,30 @@ public enum Strings {
         LocalizedStringResource("home.status.componentDescriptionNoData", defaultValue: "\(component): \(state). 30-day availability: no data.")
     }
 
+    /// 30 days ago
+    public static let homeStatusDaysAgo = LocalizedStringResource("home.status.daysAgo", defaultValue: "30 days ago")
+
+    /// Availability by day, last 30 days. Lowest day: {availability}.
+    public static func homeStatusDaysDescription(availability: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.status.daysDescription", defaultValue: "Availability by day, last 30 days. Lowest day: \(availability).")
+    }
+
+    /// Availability by day, last 30 days: no data.
+    public static let homeStatusDaysDescriptionNoData = LocalizedStringResource("home.status.daysDescriptionNoData", defaultValue: "Availability by day, last 30 days: no data.")
+
+    /// Status of each part
+    public static let homeStatusDetails = LocalizedStringResource("home.status.details", defaultValue: "Status of each part")
+
     /// Could not load status
     public static let homeStatusLoadFailed = LocalizedStringResource("home.status.loadFailed", defaultValue: "Could not load status")
 
     /// Loading status…
     public static let homeStatusLoading = LocalizedStringResource("home.status.loading", defaultValue: "Loading status…")
+
+    /// Lowest: {component}, {availability}
+    public static func homeStatusLowest(component: String, availability: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.status.lowest", defaultValue: "Lowest: \(component), \(availability)")
+    }
 
     /// Some systems degraded
     public static let homeStatusOverallDegraded = LocalizedStringResource("home.status.overall.degraded", defaultValue: "Some systems degraded")
@@ -110,13 +194,304 @@ public enum Strings {
     /// Platform status
     public static let homeStatusTitle = LocalizedStringResource("home.status.title", defaultValue: "Platform status")
 
+    /// Today
+    public static let homeStatusToday = LocalizedStringResource("home.status.today", defaultValue: "Today")
+
     /// Updated {time}
     public static func homeStatusUpdated(time: String) -> LocalizedStringResource {
         LocalizedStringResource("home.status.updated", defaultValue: "Updated \(time)")
     }
 
+    /// Switch team
+    public static let homeSwitchTeam = LocalizedStringResource("home.switchTeam", defaultValue: "Switch team")
+
+    /// {count} critical alert / {count} critical alerts
+    public static func homeUnreadCritical(count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("home.unread.critical", defaultValue: "\(count) critical alerts")
+    }
+
+    /// No unread alerts
+    public static let homeUnreadNone = LocalizedStringResource("home.unread.none", defaultValue: "No unread alerts")
+
+    /// Open the inbox
+    public static let homeUnreadOpen = LocalizedStringResource("home.unread.open", defaultValue: "Open the inbox")
+
+    /// {count} warning / {count} warnings
+    public static func homeUnreadWarning(count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("home.unread.warning", defaultValue: "\(count) warnings")
+    }
+
+    /// {metric}: {used} of {limit}, {share}.
+    public static func homeUsageDescription(metric: String, used: String, limit: String, share: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.usage.description", defaultValue: "\(metric): \(used) of \(limit), \(share).")
+    }
+
+    /// {metric}: {used}, no limit.
+    public static func homeUsageDescriptionNoLimit(metric: String, used: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.usage.descriptionNoLimit", defaultValue: "\(metric): \(used), no limit.")
+    }
+
+    /// Monthly active users
+    public static let homeUsageMetricActiveUsers = LocalizedStringResource("home.usage.metric.activeUsers", defaultValue: "Monthly active users")
+
+    /// API requests
+    public static let homeUsageMetricApiRequests = LocalizedStringResource("home.usage.metric.apiRequests", defaultValue: "API requests")
+
+    /// Bandwidth
+    public static let homeUsageMetricBandwidth = LocalizedStringResource("home.usage.metric.bandwidth", defaultValue: "Bandwidth")
+
+    /// Database size
+    public static let homeUsageMetricDatabase = LocalizedStringResource("home.usage.metric.database", defaultValue: "Database size")
+
+    /// Team members
+    public static let homeUsageMetricMembers = LocalizedStringResource("home.usage.metric.members", defaultValue: "Team members")
+
+    /// Projects
+    public static let homeUsageMetricProjects = LocalizedStringResource("home.usage.metric.projects", defaultValue: "Projects")
+
+    /// File storage
+    public static let homeUsageMetricStorage = LocalizedStringResource("home.usage.metric.storage", defaultValue: "File storage")
+
+    /// Close to the limit
+    public static let homeUsageNear = LocalizedStringResource("home.usage.near", defaultValue: "Close to the limit")
+
+    /// {used}, no limit
+    public static func homeUsageNoLimit(used: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.usage.noLimit", defaultValue: "\(used), no limit")
+    }
+
+    /// {used} of {limit}
+    public static func homeUsageOfLimit(used: String, limit: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.usage.ofLimit", defaultValue: "\(used) of \(limit)")
+    }
+
+    /// {plan} plan
+    public static func homeUsagePlan(plan: String) -> LocalizedStringResource {
+        LocalizedStringResource("home.usage.plan", defaultValue: "\(plan) plan")
+    }
+
+    /// Limit reached
+    public static let homeUsageReached = LocalizedStringResource("home.usage.reached", defaultValue: "Limit reached")
+
+    /// Show all
+    public static let homeUsageShowAll = LocalizedStringResource("home.usage.showAll", defaultValue: "Show all")
+
+    /// Show less
+    public static let homeUsageShowLess = LocalizedStringResource("home.usage.showLess", defaultValue: "Show less")
+
+    /// Plan usage
+    public static let homeUsageTitle = LocalizedStringResource("home.usage.title", defaultValue: "Plan usage")
+
+    /// Team and account
+    public static let inboxAccount = LocalizedStringResource("inbox.account", defaultValue: "Team and account")
+
+    /// All
+    public static let inboxAll = LocalizedStringResource("inbox.all", defaultValue: "All")
+
+    /// Activity
+    public static let inboxCategoryActivity = LocalizedStringResource("inbox.category.activity", defaultValue: "Activity")
+
+    /// Backups
+    public static let inboxCategoryBackups = LocalizedStringResource("inbox.category.backups", defaultValue: "Backups")
+
+    /// Billing
+    public static let inboxCategoryBilling = LocalizedStringResource("inbox.category.billing", defaultValue: "Billing")
+
+    /// Feedback
+    public static let inboxCategoryFeedback = LocalizedStringResource("inbox.category.feedback", defaultValue: "Feedback")
+
+    /// Product
+    public static let inboxCategoryProduct = LocalizedStringResource("inbox.category.product", defaultValue: "Product")
+
+    /// Security
+    public static let inboxCategorySecurity = LocalizedStringResource("inbox.category.security", defaultValue: "Security")
+
+    /// Team
+    public static let inboxCategoryTeam = LocalizedStringResource("inbox.category.team", defaultValue: "Team")
+
+    /// Usage
+    public static let inboxCategoryUsage = LocalizedStringResource("inbox.category.usage", defaultValue: "Usage")
+
+    /// Alerts about your projects, your team and your plan appear here.
+    public static let inboxEmptyMessage = LocalizedStringResource("inbox.empty.message", defaultValue: "Alerts about your projects, your team and your plan appear here.")
+
+    /// Nothing here yet
+    public static let inboxEmptyTitle = LocalizedStringResource("inbox.empty.title", defaultValue: "Nothing here yet")
+
+    /// {category} {count}
+    public static func inboxFilter(category: String, count: String) -> LocalizedStringResource {
+        LocalizedStringResource("inbox.filter", defaultValue: "\(category) \(count)")
+    }
+
+    /// Could not load your notifications
+    public static let inboxLoadFailed = LocalizedStringResource("inbox.loadFailed", defaultValue: "Could not load your notifications")
+
+    /// Loading notifications…
+    public static let inboxLoading = LocalizedStringResource("inbox.loading", defaultValue: "Loading notifications…")
+
+    /// Mark as read
+    public static let inboxMarkRead = LocalizedStringResource("inbox.markRead", defaultValue: "Mark as read")
+
     /// Notifications are not available in this version yet.
     public static let inboxPlaceholder = LocalizedStringResource("inbox.placeholder", defaultValue: "Notifications are not available in this version yet.")
+
+    /// Critical
+    public static let inboxSeverityCritical = LocalizedStringResource("inbox.severity.critical", defaultValue: "Critical")
+
+    /// Info
+    public static let inboxSeverityInfo = LocalizedStringResource("inbox.severity.info", defaultValue: "Info")
+
+    /// Warning
+    public static let inboxSeverityWarning = LocalizedStringResource("inbox.severity.warning", defaultValue: "Warning")
+
+    /// Unread
+    public static let inboxUnread = LocalizedStringResource("inbox.unread", defaultValue: "Unread")
+
+    /// {count} unread / {count} unread
+    public static func inboxUnreadCount(count: Int) -> LocalizedStringResource {
+        LocalizedStringResource("inbox.unreadCount", defaultValue: "\(count) unread")
+    }
+
+    /// The API, sign-in, storage and realtime answer requests.
+    public static let projectAboutActive = LocalizedStringResource("project.about.active", defaultValue: "The API, sign-in, storage and realtime answer requests.")
+
+    /// Nothing answers requests. Data and settings are kept, and the project keeps its place in the plan.
+    public static let projectAboutAsleep = LocalizedStringResource("project.about.asleep", defaultValue: "Nothing answers requests. Data and settings are kept, and the project keeps its place in the plan.")
+
+    /// The API, sign-in, storage and realtime do not answer.
+    public static let projectAboutDeactivated = LocalizedStringResource("project.about.deactivated", defaultValue: "The API, sign-in, storage and realtime do not answer.")
+
+    /// Nothing was left behind: everything created for this project was removed. Try again on the dashboard.
+    public static let projectAboutFailed = LocalizedStringResource("project.about.failed", defaultValue: "Nothing was left behind: everything created for this project was removed. Try again on the dashboard.")
+
+    /// This usually takes under a minute. You can leave this screen.
+    public static let projectAboutSettingUp = LocalizedStringResource("project.about.settingUp", defaultValue: "This usually takes under a minute. You can leave this screen.")
+
+    /// That did not work. Try again.
+    public static let projectActionFailed = LocalizedStringResource("project.actionFailed", defaultValue: "That did not work. Try again.")
+
+    /// Branch of {project}
+    public static func projectFactsBranchOf(project: String) -> LocalizedStringResource {
+        LocalizedStringResource("project.facts.branchOf", defaultValue: "Branch of \(project)")
+    }
+
+    /// Branches
+    public static let projectFactsBranches = LocalizedStringResource("project.facts.branches", defaultValue: "Branches")
+
+    /// Created
+    public static let projectFactsCreated = LocalizedStringResource("project.facts.created", defaultValue: "Created")
+
+    /// Database
+    public static let projectFactsDatabase = LocalizedStringResource("project.facts.database", defaultValue: "Database")
+
+    /// Project ID
+    public static let projectFactsId = LocalizedStringResource("project.facts.id", defaultValue: "Project ID")
+
+    /// Last import
+    public static let projectFactsImported = LocalizedStringResource("project.facts.imported", defaultValue: "Last import")
+
+    /// NoSQL
+    public static let projectFactsNosql = LocalizedStringResource("project.facts.nosql", defaultValue: "NoSQL")
+
+    /// Region
+    public static let projectFactsRegion = LocalizedStringResource("project.facts.region", defaultValue: "Region")
+
+    /// EU Central
+    public static let projectFactsRegionEuCentral = LocalizedStringResource("project.facts.regionEuCentral", defaultValue: "EU Central")
+
+    /// PostgreSQL
+    public static let projectFactsRelational = LocalizedStringResource("project.facts.relational", defaultValue: "PostgreSQL")
+
+    /// Slug
+    public static let projectFactsSlug = LocalizedStringResource("project.facts.slug", defaultValue: "Slug")
+
+    /// Details
+    public static let projectFactsTitle = LocalizedStringResource("project.facts.title", defaultValue: "Details")
+
+    /// Last change
+    public static let projectFactsUpdated = LocalizedStringResource("project.facts.updated", defaultValue: "Last change")
+
+    /// Could not load this project
+    public static let projectLoadFailed = LocalizedStringResource("project.loadFailed", defaultValue: "Could not load this project")
+
+    /// Loading the project…
+    public static let projectLoading = LocalizedStringResource("project.loading", defaultValue: "Loading the project…")
+
+    /// Notifications
+    public static let projectNotices = LocalizedStringResource("project.notices", defaultValue: "Notifications")
+
+    /// Putting to sleep…
+    public static let projectPuttingToSleep = LocalizedStringResource("project.puttingToSleep", defaultValue: "Putting to sleep…")
+
+    /// {done} of {total} steps done
+    public static func projectSetupProgress(done: String, total: String) -> LocalizedStringResource {
+        LocalizedStringResource("project.setup.progress", defaultValue: "\(done) of \(total) steps done")
+    }
+
+    /// API
+    public static let projectSetupStepApi = LocalizedStringResource("project.setup.step.api", defaultValue: "API")
+
+    /// Authentication
+    public static let projectSetupStepAuthentication = LocalizedStringResource("project.setup.step.authentication", defaultValue: "Authentication")
+
+    /// Database
+    public static let projectSetupStepDatabase = LocalizedStringResource("project.setup.step.database", defaultValue: "Database")
+
+    /// REST API and connection pooler
+    public static let projectSetupStepAboutApi = LocalizedStringResource("project.setup.stepAbout.api", defaultValue: "REST API and connection pooler")
+
+    /// Sign-in realm and API keys
+    public static let projectSetupStepAboutAuthentication = LocalizedStringResource("project.setup.stepAbout.authentication", defaultValue: "Sign-in realm and API keys")
+
+    /// PostgreSQL database, roles and row-level security
+    public static let projectSetupStepAboutDatabase = LocalizedStringResource("project.setup.stepAbout.database", defaultValue: "PostgreSQL database, roles and row-level security")
+
+    /// Done
+    public static let projectSetupStepStateDone = LocalizedStringResource("project.setup.stepState.done", defaultValue: "Done")
+
+    /// Failed
+    public static let projectSetupStepStateFailed = LocalizedStringResource("project.setup.stepState.failed", defaultValue: "Failed")
+
+    /// Waiting
+    public static let projectSetupStepStatePending = LocalizedStringResource("project.setup.stepState.pending", defaultValue: "Waiting")
+
+    /// In progress
+    public static let projectSetupStepStateRunning = LocalizedStringResource("project.setup.stepState.running", defaultValue: "In progress")
+
+    /// Setup
+    public static let projectSetupTitle = LocalizedStringResource("project.setup.title", defaultValue: "Setup")
+
+    /// Put to sleep
+    public static let projectSleep = LocalizedStringResource("project.sleep", defaultValue: "Put to sleep")
+
+    /// Put {project} to sleep?
+    public static func projectSleepConfirm(project: String) -> LocalizedStringResource {
+        LocalizedStringResource("project.sleepConfirm", defaultValue: "Put \(project) to sleep?")
+    }
+
+    /// Its API stops answering until the project is woken up.
+    public static let projectSleepConfirmMessage = LocalizedStringResource("project.sleepConfirmMessage", defaultValue: "Its API stops answering until the project is woken up.")
+
+    /// Active
+    public static let projectStateActive = LocalizedStringResource("project.state.active", defaultValue: "Active")
+
+    /// Asleep
+    public static let projectStateAsleep = LocalizedStringResource("project.state.asleep", defaultValue: "Asleep")
+
+    /// Deactivated
+    public static let projectStateDeactivated = LocalizedStringResource("project.state.deactivated", defaultValue: "Deactivated")
+
+    /// Setup failed
+    public static let projectStateFailed = LocalizedStringResource("project.state.failed", defaultValue: "Setup failed")
+
+    /// Setting up
+    public static let projectStateSettingUp = LocalizedStringResource("project.state.settingUp", defaultValue: "Setting up")
+
+    /// Wake up
+    public static let projectWake = LocalizedStringResource("project.wake", defaultValue: "Wake up")
+
+    /// Waking up…
+    public static let projectWaking = LocalizedStringResource("project.waking", defaultValue: "Waking up…")
 
     /// Create account
     public static let signInCreateAccount = LocalizedStringResource("signIn.createAccount", defaultValue: "Create account")

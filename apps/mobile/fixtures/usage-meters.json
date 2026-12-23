@@ -1,0 +1,96 @@
+{
+  "items": [
+    {
+      "metric": "projects",
+      "unit": "count",
+      "used": 8,
+      "limit": 10
+    },
+    {
+      "metric": "members",
+      "unit": "count",
+      "used": 5,
+      "limit": null
+    },
+    {
+      "metric": "storage",
+      "unit": "bytes",
+      "used": 32212254720,
+      "limit": 32212254720
+    },
+    {
+      "metric": "database",
+      "unit": "bytes",
+      "used": 25737591520,
+      "limit": 32212254720
+    },
+    {
+      "metric": "future",
+      "unit": "count",
+      "used": 1,
+      "limit": 2
+    },
+    {
+      "metric": "api_requests",
+      "unit": "count",
+      "used": 1250000,
+      "limit": 1000000
+    },
+    {
+      "metric": "mau",
+      "unit": "count",
+      "used": 0,
+      "limit": 0
+    },
+    {
+      "metric": "bandwidth",
+      "unit": "bytes",
+      "used": 1610612736,
+      "limit": null
+    }
+  ],
+  "meters": [
+    {
+      "metric": "api_requests",
+      "percent": 125,
+      "level": "reached",
+      "text": "1,250,000 of 1,000,000"
+    },
+    {
+      "metric": "storage",
+      "percent": 100,
+      "level": "reached",
+      "text": "30 GB of 30 GB"
+    },
+    {
+      "metric": "mau",
+      "percent": 100,
+      "level": "reached",
+      "text": "0 of 0"
+    },
+    {
+      "metric": "projects",
+      "percent": 80,
+      "level": "near",
+      "text": "8 of 10"
+    },
+    {
+      "metric": "database",
+      "percent": 79,
+      "level": "normal",
+      "text": "23.9 GB of 30 GB"
+    },
+    {
+      "metric": "members",
+      "percent": null,
+      "level": "normal",
+      "text": "5, no limit"
+    },
+    {
+      "metric": "bandwidth",
+      "percent": null,
+      "level": "normal",
+      "text": "1.5 GB, no limit"
+    }
+  ]
+}

@@ -21,6 +21,7 @@ import com.basefyio.app.core.session.SessionModel
 import com.basefyio.app.core.session.SessionStore
 import com.basefyio.app.core.session.SignInBrowser
 import com.basefyio.app.core.session.SignInCallback
+import com.basefyio.app.core.workspace.WorkspaceModel
 import com.basefyio.app.feature.home.HomeViewModel
 import java.io.File
 import java.util.Locale
@@ -91,6 +92,9 @@ class SessionFlowTest {
              "user":{"id":"user-1","email":"ada@example.com","name":"Ada Example"},
              "teams":[{"id":"team-1","name":"Acme","role":"OWNER"},{"id":"team-2","name":"Side project","role":"MEMBER"}]}
         """,
+        "home" to """{"projects":{"active":1}}""",
+        "projects" to """{"projects":[{"id":"p-1","name":"One","slug":"one","status":"ACTIVE"}]}""",
+        "p-1" to """{"id":"p-1","name":"One","slug":"one","status":"ACTIVE","canManage":true}""",
         "device-1" to """{"sessionEnded":true}""",
     )
 
@@ -114,7 +118,8 @@ class SessionFlowTest {
         val model = model()
         val browser = SignInBrowser { model.onCallback("https://app.basefyio.com/mobile-callback?$callback") }
         val home = HomeViewModel(model::platformStatus)
-        compose.setContent { BasefyioTheme { BasefyioApp(model, home, browser) } }
+        val workspace = WorkspaceModel(model.workspace, planned = null, scope)
+        compose.setContent { BasefyioTheme { BasefyioApp(model, workspace, home, browser) } }
         compose.runOnUiThread { model.start() }
         return model
     }
@@ -131,7 +136,7 @@ class SessionFlowTest {
     fun signInShowsTheAccountAndSignOutLeavesIt() {
         show()
         compose.awaitTag("signIn.signIn")
-        screenshot("android-sign-in")
+        screenshot("android-signin-default")
         compose.onNodeWithTag("signIn.signIn").performClick()
 
         openAccount()
@@ -141,8 +146,7 @@ class SessionFlowTest {
         compose.onNodeWithTag("account.team.team-1").assertIsSelected()
         compose.onNodeWithTag("account.team.team-2").performClick().assertIsSelected()
         compose.onNodeWithTag("account.team.team-1").assertIsNotSelected()
-        screenshot("android-account")
-
+        
         compose.onNodeWithTag("account.signOut").performScrollTo().performClick()
         compose.onNodeWithTag("account.signOutCancel").performClick()
         compose.onNodeWithTag("account.name").assertIsDisplayed()
@@ -168,7 +172,7 @@ class SessionFlowTest {
         compose.awaitTag("signIn.signIn").performClick()
         compose.awaitTag("signIn.failed")
             .assertTextEquals("basefyio is not available right now. Try again in a few minutes.")
-        screenshot("android-sign-in-failed")
+        screenshot("android-signin-failed")
         compose.onNodeWithTag("signIn.retry").performClick()
         compose.awaitTag("tab.home")
     }
@@ -199,7 +203,7 @@ class SessionFlowTest {
     fun theOtherTabsSayThatTheyAreNotBuiltYet() {
         show(signedIn = true)
         compose.awaitTag("tab.home").assertIsSelected()
-        compose.onNodeWithTag("home.status.card").assertIsDisplayed()
+        compose.awaitTag("home.projects.count").assertTextEquals("1 project")
         mapOf(
             "tab.inbox" to "Notifications are not available in this version yet.",
             "tab.usage" to "Plan and usage are not available in this version yet.",
@@ -207,6 +211,26 @@ class SessionFlowTest {
             compose.onNodeWithTag(tab).performClick()
             compose.onNodeWithText(text).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun aProjectHasNoActionWhileTheServerCannotDoIt() {
+        show(signedIn = true)
+        compose.awaitTag("home.project.one").performClick()
+        compose.awaitTag("project.state").assertTextEquals("Active")
+        compose.awaitTag("project.copySlug")
+        compose.onNodeWithTag("project.sleep").assertDoesNotExist()
+        compose.onNodeWithTag("project.back").performClick()
+        compose.awaitTag("home.projects.count")
+    }
+
+    @Test
+    fun projectsThatCannotBeLoadedOfferRetry() {
+        failures["home"] = failure(503, "unavailable")
+        show(signedIn = true)
+        compose.awaitTag("home.loadFailed").assertTextEquals("Could not load your projects")
+        compose.onNodeWithTag("home.retry").performClick()
+        compose.awaitTag("home.projects.count")
     }
 
     @Test

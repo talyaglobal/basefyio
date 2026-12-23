@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        app.replacements = app.replacements ?: replacements(this, intent)
         val browser = AuthTabBrowser(this, app.signInCallback, sessionModel)
         val homeViewModel = ViewModelProvider(
             this,
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
             BasefyioTheme {
                 BasefyioApp(
                     sessionModel = sessionModel,
+                    workspace = app.workspaceModel,
                     homeViewModel = homeViewModel,
                     browser = browser,
                     modifier = Modifier.semantics { testTagsAsResourceId = true },

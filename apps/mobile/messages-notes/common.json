@@ -1,5 +1,10 @@
 {
   "tabs": "Names of the four main tabs, also the title of each screen. Very little room: one short word.",
   "tabs.usage": "Noun: how much of the plan has been used.",
-  "retry": "Button beside or below an error message: try again."
+  "retry": "Button beside or below an error message: try again.",
+  "updated": "{time} is one of the common.time texts, for example 3 min ago.",
+  "refreshFailed": "Short notice above data that is still on screen but may be old. A Retry button sits beside it.",
+  "time": "Age of something, as short as possible. {count} is a number. Also used inside other texts, so no capital letter.",
+  "copied": "Shown for a moment after something was copied.",
+  "back": "Read aloud by screen readers for the arrow that leaves a screen."
 }

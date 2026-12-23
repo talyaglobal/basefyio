@@ -15,7 +15,7 @@ struct PlaceholderView: View {
             }
             .foregroundStyle(Theme.textPrimary, Theme.textSecondary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Theme.background)
+            .background(Theme.ground)
             .navigationTitle(Text(title))
         }
     }

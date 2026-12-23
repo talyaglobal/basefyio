@@ -1,265 +1,187 @@
 package com.basefyio.app.feature.home
 
-import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.basefyio.app.core.design.BrandScaffold
+import com.basefyio.app.core.design.CardColumn
+import com.basefyio.app.core.design.Header
 import com.basefyio.app.core.design.LocalColorTokens
-import com.basefyio.app.core.network.PlatformStatus
-import com.basefyio.app.core.network.ServiceState
-import com.basefyio.app.core.network.StatusComponent
 import com.basefyio.app.core.design.R as DesignR
+import com.basefyio.app.core.design.stage
+import com.basefyio.app.core.network.Team
 import com.basefyio.app.core.strings.R as StringsR
-import java.util.Locale
+import com.basefyio.app.core.workspace.Content
+import com.basefyio.app.core.workspace.LoadState
+import com.basefyio.app.core.workspace.StaleNotice
+import com.basefyio.app.core.workspace.Workspace
+import com.basefyio.app.core.workspace.WorkspaceModel
+import kotlinx.coroutines.flow.MutableStateFlow
 
-@Composable
-fun HomeRoute(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.loadIfNeeded() }
-    HomeScreen(state = state, onRefresh = viewModel::refresh, modifier = modifier)
-}
+/** The teams of the user as far as Home needs them. [teams] is null until the account is loaded. */
+data class HomeTeams(val teams: List<Team>?, val selected: String?, val loadFailed: Boolean)
 
+/** The rules of this screen are in `apps/mobile/SPEC.md`, sections 1 to 5 and 12 to 14. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(state: HomeUiState, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
-    Scaffold(
+fun HomeRoute(
+    viewModel: HomeViewModel,
+    workspace: WorkspaceModel,
+    teams: HomeTeams,
+    onRetryAccount: () -> Unit,
+    onSelectTeam: (String) -> Unit,
+    onOpenInbox: () -> Unit,
+    onOpenProject: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalColorTokens.current
+    val status by viewModel.uiState.collectAsStateWithLifecycle()
+    val team = teams.selected?.let(workspace::team)
+    val state by remember(team) { team?.state ?: MutableStateFlow(LoadState<Workspace>()) }.collectAsStateWithLifecycle()
+    var showsParts by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(viewModel) { viewModel.loadIfNeeded() }
+    LaunchedEffect(team) { team?.loadIfNeeded() }
+
+    BrandScaffold(
+        title = { TeamMenu(teams, onSelectTeam) },
+        barColor = tokens.stage,
+        onBar = tokens.onStage,
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(StringsR.string.common_tabs_home)) }) },
     ) { padding ->
         PullToRefreshBox(
-            // The first load has its own indicator inside the card.
-            isRefreshing = state.loading && state.status != null,
-            onRefresh = onRefresh,
+            // The first load has its own indicator on the stage and in the card.
+            isRefreshing = (status.loading && status.status != null) || (state.loading && state.value != null),
+            onRefresh = {
+                viewModel.refresh()
+                team?.refresh()
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
             Column(
-                modifier = Modifier
+                Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .wrapContentWidth(Alignment.CenterHorizontally)
-                    .widthIn(max = 640.dp)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .verticalScroll(rememberScrollState()),
             ) {
-                StatusCard(content = state.content, loading = state.loading, onRetry = onRefresh)
-            }
-        }
-    }
-}
-
-/** The rules of this card are in `apps/mobile/SPEC.md`. */
-@Composable
-private fun StatusCard(content: StatusContent, loading: Boolean, onRetry: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        border = CardDefaults.outlinedCardBorder(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home.status.card"),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = stringResource(StringsR.string.home_status_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            when (content) {
-                StatusContent.Loading -> Loading()
-                StatusContent.Failed -> {
-                    Text(
-                        text = stringResource(StringsR.string.home_status_load_failed),
-                        style = MaterialTheme.typography.bodyLarge,
-                        modifier = Modifier.testTag("home.status.loadFailed"),
-                    )
-                    RetryButton(loading, onRetry)
+                val content = state.content
+                Header(Modifier.stage(tokens)) {
+                    when {
+                        teams.loadFailed -> StageMessage(StageMessageKind.FAILED, onRetryAccount)
+                        teams.teams != null && team == null -> StageMessage(StageMessageKind.NO_TEAM)
+                        content is Content.Failed -> StageMessage(StageMessageKind.FAILED) { team?.refresh() }
+                        content is Content.Loaded && content.value.rows.isEmpty() -> StageMessage(StageMessageKind.EMPTY)
+                        content is Content.Loaded -> TeamStage(content.value.summary, onOpenInbox)
+                        else -> StageMessage(StageMessageKind.LOADING)
+                    }
                 }
-                is StatusContent.Loaded -> {
-                    if (content.couldNotRefresh) RefreshNotice(loading, onRetry)
-                    StatusDetails(content.status)
+                CardColumn {
+                    if (content is Content.Loaded) {
+                        if (content.couldNotRefresh) {
+                            StaleNotice(content.at, workspace.now(), state.loading) { team?.refresh() }
+                        }
+                        if (content.value.rows.isNotEmpty()) {
+                            ProjectsList(content.value.rows, content.value.summary.projects.deactivated, onOpenProject)
+                        }
+                        content.value.summary.usage?.takeIf { it.items.isNotEmpty() }?.let { UsageCard(it) }
+                    }
+                    StatusCard(status.content, status.loading, viewModel::refresh) { showsParts = true }
                 }
             }
         }
     }
+    val loaded = status.status
+    if (showsParts && loaded != null) StatusSheet(loaded) { showsParts = false }
 }
 
+/** The mark, the name of the team and, with more than one team, the choice of another. */
 @Composable
-private fun Loading() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        CircularProgressIndicator(Modifier.size(24.dp))
-        Text(
-            text = stringResource(StringsR.string.home_status_loading),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun RetryButton(loading: Boolean, onRetry: () -> Unit) {
-    OutlinedButton(onClick = onRetry, enabled = !loading, modifier = Modifier.testTag("home.status.retry")) {
-        Text(stringResource(StringsR.string.common_retry))
-    }
-}
-
-/** Says that the status below is the last one that arrived. */
-@Composable
-private fun RefreshNotice(loading: Boolean, onRetry: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconLine(
-            text = stringResource(StringsR.string.home_status_refresh_failed),
-            icon = DesignR.drawable.ic_warning,
-            tint = LocalColorTokens.current.warning,
-            style = MaterialTheme.typography.bodyMedium,
+private fun TeamMenu(teams: HomeTeams, onSelect: (String) -> Unit) {
+    val tokens = LocalColorTokens.current
+    val team = teams.teams?.firstOrNull { it.id == teams.selected }
+    val isMenu = teams.teams.orEmpty().size > 1
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .testTag("home.status.refreshFailed"),
-        )
-        RetryButton(loading, onRetry)
-    }
-}
-
-@Composable
-private fun StatusDetails(status: PlatformStatus) {
-    val locale = LocalConfiguration.current.locales[0]
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        StateLine(
-            state = status.overall,
-            text = stringResource(status.overall.overallTitle),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.testTag("home.status.overall"),
-        )
-        status.generatedAt?.let {
-            Text(
-                text = stringResource(StringsR.string.home_status_updated, timeText(it, locale)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("home.status.updated"),
-            )
+                .then(
+                    if (isMenu) {
+                        Modifier.clickable(
+                            onClickLabel = stringResource(StringsR.string.home_switch_team), role = Role.DropdownList,
+                        ) { open = true }
+                    } else {
+                        Modifier
+                    },
+                )
+                .heightIn(min = 48.dp)
+                .testTag("home.team"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(painterResource(DesignR.drawable.ic_mark), null, Modifier.size(26.dp), tint = tokens.onStage)
+            if (team != null) {
+                Text(
+                    text = team.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+            if (isMenu) {
+                Icon(painterResource(DesignR.drawable.ic_unfold), null, Modifier.size(20.dp), tint = tokens.stageMuted)
+            }
         }
-    }
-    if (status.components.isEmpty()) return
-    // Each row repeats this for TalkBack.
-    Text(
-        text = stringResource(StringsR.string.home_status_availability),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.End,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clearAndSetSemantics {},
-    )
-    status.components.forEach { component ->
-        HorizontalDivider()
-        ComponentRow(component, locale)
-    }
-}
-
-@Composable
-private fun ComponentRow(component: StatusComponent, locale: Locale) {
-    val state = stringResource(component.state.title)
-    val availability = availabilityText(component.availability30d, locale)
-    val description = if (component.availability30d == null) {
-        stringResource(StringsR.string.home_status_component_description_no_data, component.label, state)
-    } else {
-        stringResource(StringsR.string.home_status_component_description, component.label, state, availability)
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home.status.component.${component.id}")
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(component.label, style = MaterialTheme.typography.titleMedium)
-            StateLine(component.state, state, MaterialTheme.typography.bodyLarge)
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            teams.teams.orEmpty().forEach { item ->
+                val isSelected = item.id == teams.selected
+                DropdownMenuItem(
+                    text = { Text(item.name) },
+                    onClick = {
+                        open = false
+                        onSelect(item.id)
+                    },
+                    trailingIcon = {
+                        if (isSelected) Icon(painterResource(DesignR.drawable.ic_done), null, tint = tokens.brand)
+                    },
+                    modifier = Modifier
+                        .testTag("home.team.${item.id}")
+                        .semantics { selected = isSelected },
+                )
+            }
         }
-        Text(availability, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-/** Icon plus text, so the state never depends on colour alone. */
-@Composable
-private fun StateLine(state: ServiceState, text: String, style: TextStyle, modifier: Modifier = Modifier) {
-    val colors = LocalColorTokens.current
-    val (icon, color) = when (state) {
-        ServiceState.OPERATIONAL -> DesignR.drawable.ic_check_circle to colors.success
-        ServiceState.DEGRADED -> DesignR.drawable.ic_warning to colors.warning
-        ServiceState.DOWN -> DesignR.drawable.ic_error to colors.danger
-        ServiceState.UNKNOWN -> DesignR.drawable.ic_help to colors.textSecondary
-    }
-    IconLine(text = text, icon = icon, tint = color, style = style, modifier = modifier, color = color)
-}
-
-@Composable
-private fun IconLine(
-    text: String,
-    @DrawableRes icon: Int,
-    tint: Color,
-    style: TextStyle,
-    modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-) {
-    Row(
-        modifier = modifier.semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(20.dp),
-        )
-        Text(text = text, style = style, color = color)
     }
 }

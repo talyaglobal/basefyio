@@ -1,11 +1,13 @@
 package com.basefyio.app.core.design
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,10 +40,13 @@ fun EmptyState(
         Icon(
             painter = icon,
             contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = LocalColorTokens.current.brandText,
+            modifier = Modifier
+                .background(LocalColorTokens.current.brandContainer, RoundedCornerShape(24.dp))
+                .padding(20.dp)
+                .size(32.dp),
         )
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = titleModifier)
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = titleModifier)
         if (description != null) {
             Text(
                 text = description,

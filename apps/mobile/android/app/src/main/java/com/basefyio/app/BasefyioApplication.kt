@@ -10,19 +10,25 @@ import com.basefyio.app.core.session.KeystoreStore
 import com.basefyio.app.core.session.Session
 import com.basefyio.app.core.session.SessionModel
 import com.basefyio.app.core.session.SignInCallback
+import com.basefyio.app.core.workspace.WorkspaceModel
+import java.time.Instant
 import kotlinx.coroutines.MainScope
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class BasefyioApplication : Application() {
     val signInCallback = SignInCallback(BuildConfig.DASHBOARD_URL)
 
+    /** Set by the first activity, before anything below is used. Always null in release builds. */
+    var replacements: Replacements? = null
+
+    private val scope = MainScope()
+
     val sessionModel: SessionModel by lazy {
         val api = BasefyioApi.create(
             clientHeaderValue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
             BuildConfig.API_URL.toHttpUrl(),
-        )
-        val store = KeystoreStore.create(this)
-        val scope = MainScope()
+        ) { replacements?.let { addInterceptor(it.server) } }
+        val store = replacements?.store ?: KeystoreStore.create(this)
         SessionModel(
             session = Session(api, store, scope),
             store = store,
@@ -35,5 +41,9 @@ class BasefyioApplication : Application() {
             appVersion = BuildConfig.VERSION_NAME,
             scope = scope,
         )
+    }
+
+    val workspaceModel: WorkspaceModel by lazy {
+        WorkspaceModel(sessionModel.workspace, replacements?.planned, scope, replacements?.now ?: Instant::now)
     }
 }

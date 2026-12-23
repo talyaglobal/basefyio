@@ -1,0 +1,11 @@
+[
+  {"bytes": 0, "en-US": "0 B", "tr-TR": "0 B"},
+  {"bytes": 1023, "en-US": "1,023 B", "tr-TR": "1.023 B"},
+  {"bytes": 1024, "en-US": "1 KB", "tr-TR": "1 KB"},
+  {"bytes": 1536, "en-US": "1.5 KB", "tr-TR": "1,5 KB"},
+  {"bytes": 1048575, "en-US": "1,023.9 KB", "tr-TR": "1.023,9 KB"},
+  {"bytes": 1073741824, "en-US": "1 GB", "tr-TR": "1 GB"},
+  {"bytes": 26414048870, "en-US": "24.5 GB", "tr-TR": "24,5 GB"},
+  {"bytes": 5497558138880, "en-US": "5 TB", "tr-TR": "5 TB"},
+  {"bytes": 9007199254740992, "en-US": "8,192 TB", "tr-TR": "8.192 TB"}
+]

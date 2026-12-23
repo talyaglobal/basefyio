@@ -19,6 +19,51 @@
       "unknown": "Unknown"
     },
     "componentDescription": "{component}: {state}. 30-day availability: {availability}.",
-    "componentDescriptionNoData": "{component}: {state}. 30-day availability: no data."
+    "componentDescriptionNoData": "{component}: {state}. 30-day availability: no data.",
+    "daysAgo": "30 days ago",
+    "today": "Today",
+    "lowest": "Lowest: {component}, {availability}",
+    "details": "Status of each part",
+    "daysDescription": "Availability by day, last 30 days. Lowest day: {availability}.",
+    "daysDescriptionNoData": "Availability by day, last 30 days: no data."
+  },
+  "switchTeam": "Switch team",
+  "loading": "Loading your projects…",
+  "loadFailed": "Could not load your projects",
+  "projects": {
+    "title": "Projects",
+    "count": "{count, plural, one {# project} other {# projects}}",
+    "deactivated": "{count, plural, one {# deactivated project is not listed.} other {# deactivated projects are not listed.}}"
+  },
+  "unread": {
+    "critical": "{count, plural, one {# critical alert} other {# critical alerts}}",
+    "warning": "{count, plural, one {# warning} other {# warnings}}",
+    "none": "No unread alerts",
+    "open": "Open the inbox"
+  },
+  "empty": {
+    "title": "No projects yet",
+    "message": "Create your first project on the dashboard at {address}. It appears here as soon as it is set up."
+  },
+  "usage": {
+    "title": "Plan usage",
+    "plan": "{plan} plan",
+    "ofLimit": "{used} of {limit}",
+    "noLimit": "{used}, no limit",
+    "near": "Close to the limit",
+    "reached": "Limit reached",
+    "showAll": "Show all",
+    "showLess": "Show less",
+    "description": "{metric}: {used} of {limit}, {share}.",
+    "descriptionNoLimit": "{metric}: {used}, no limit.",
+    "metric": {
+      "projects": "Projects",
+      "members": "Team members",
+      "storage": "File storage",
+      "database": "Database size",
+      "apiRequests": "API requests",
+      "bandwidth": "Bandwidth",
+      "activeUsers": "Monthly active users"
+    }
   }
 }

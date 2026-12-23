@@ -14,6 +14,9 @@ on:
       - 'apps/mobile/fixtures/**'
       - 'packages/ui/tokens.json'
       - 'packages/ui/scripts/*-tokens.mjs'
+      - 'packages/ui/scripts/check-contrast.mjs'
+      - 'packages/ui/logo/**'
+      - 'apps/mobile/licenses/**'
       - 'scripts/i18n/icu.mjs'
       - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-ios.yml'
@@ -26,6 +29,9 @@ on:
       - 'apps/mobile/fixtures/**'
       - 'packages/ui/tokens.json'
       - 'packages/ui/scripts/*-tokens.mjs'
+      - 'packages/ui/scripts/check-contrast.mjs'
+      - 'packages/ui/logo/**'
+      - 'apps/mobile/licenses/**'
       - 'scripts/i18n/icu.mjs'
       - 'scripts/i18n-verify.mjs'
       - '.github/workflows/mobile-ios.yml'
@@ -48,6 +54,10 @@ jobs:
           persist-credentials: false
       - name: Design tokens are generated from packages/ui/tokens.json
         run: node packages/ui/scripts/build-tokens.mjs --check
+      - name: Contrast of the colours
+        run: node packages/ui/scripts/check-contrast.mjs > /dev/null
+      - name: Both apps have the same fonts, with their licences
+        run: node --test apps/mobile/scripts/fonts.test.mjs
       - name: Text generator tests
         run: node --test apps/mobile/scripts/build-strings.test.mjs
       - name: Text is generated from apps/mobile/messages and used in both apps
@@ -59,7 +69,7 @@ jobs:
     needs: generated
     # GitHub's image with the newest Xcode major version (27); `macos-latest` still carries Xcode 26.
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: apps/mobile/ios
@@ -111,7 +121,7 @@ jobs:
               tail -80 build/xcodebuild.log; exit 1; }
           xcrun xcresulttool get test-results summary --path build/Tests.xcresult
 
-      - name: The screens of the sign-in in dark
+      - name: The screens in dark
         run: |
           set -o pipefail
           xcrun simctl ui "$IPHONE" appearance dark
@@ -119,6 +129,7 @@ jobs:
           TEST_RUNNER_SCREENSHOTS=dark xcodebuild test-without-building \
             -project Basefyio.xcodeproj -scheme Basefyio -destination "id=$IPHONE" \
             -derivedDataPath build/DerivedData -resultBundlePath build/Dark.xcresult \
+            -only-testing:BasefyioUITests/ScreenTests \
             -only-testing:BasefyioUITests/AppTests/testSignInShowsTheAccountAndSignOutLeavesIt \
             -only-testing:BasefyioUITests/AppTests/testFailedSignInOffersRetry \
             -only-testing:BasefyioUITests/AppTests/testAnOldVersionIsBlocked \
@@ -131,6 +142,18 @@ jobs:
           xcodebuild build -project Basefyio.xcodeproj -scheme Basefyio -configuration Release \
             -destination "id=$IPHONE" -derivedDataPath build/DerivedData CODE_SIGN_IDENTITY=- \
             | tee build/release.log | grep -E "error:|warning:|\*\* " || { tail -40 build/release.log; exit 1; }
+
+      - name: The release build has no demo mode
+        run: |
+          debug=build/DerivedData/Build/Products/Debug-iphonesimulator/Basefyio.app
+          release=build/DerivedData/Build/Products/Release-iphonesimulator/Basefyio.app
+          # The debug build proves that the check looks for the right thing.
+          test -f "$debug/demo.json"
+          test -z "$(find "$release" -name 'demo*')"
+          for binary in "$debug"/Basefyio*; do nm -a "$binary" 2>/dev/null; done | grep -q DemoServer
+          # An inverted command (! …) does not stop the script, hence the ifs.
+          if nm -a "$release/Basefyio" 2>/dev/null | grep DemoServer; then exit 1; fi
+          if strings "$release/Basefyio" | grep -i DemoServer; then exit 1; fi
 
       - name: Screenshots
         run: |

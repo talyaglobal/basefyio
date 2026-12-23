@@ -5,5 +5,17 @@
   "status.overall": "One line that sums up the whole platform.",
   "status.state": "State of one part of the platform, for example the API. One word where possible.",
   "status.componentDescription": "Read aloud by screen readers for one row. {component} is a name such as API, {state} one of the status.state texts, {availability} a percentage.",
-  "status.componentDescriptionNoData": "Same as componentDescription, when nothing was measured."
+  "status.componentDescriptionNoData": "Same as componentDescription, when nothing was measured.",
+  "status.lowest": "The part of the platform with the lowest availability of the last 30 days, for example Lowest: API, 99.84%.",
+  "status.daysAgo": "Left end of a chart with one bar per day. Little room.",
+  "status.today": "Right end of the same chart. Little room.",
+  "status.details": "Title of the sheet that lists every part of the platform.",
+  "status.daysDescription": "Read aloud by screen readers in place of the chart.",
+  "switchTeam": "Read aloud by screen readers for the button that shows the name of the team.",
+  "projects.count": "The largest text on the screen: how many projects the team has.",
+  "unread": "Number of unread notifications by severity, beside an icon. Little room.",
+  "empty.message": "{address} is app.basefyio.com.",
+  "usage.plan": "{plan} is the name of the plan, for example Pro.",
+  "usage.ofLimit": "For example 24.6 GB of 30 GB.",
+  "usage.description": "Read aloud by screen readers. {share} is a percentage."
 }

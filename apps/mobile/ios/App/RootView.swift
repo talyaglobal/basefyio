@@ -5,6 +5,7 @@ import SwiftUI
 /// Shows the screen that belongs to the state of the session.
 struct RootView: View {
     let model: SessionModel
+    let workspace: WorkspaceModel
     let client: ClientInfo
     let testBrowser: SessionModel.Browser?
     let fetchStatus: @Sendable () async throws -> PlatformStatus
@@ -16,13 +17,14 @@ struct RootView: View {
             switch model.phase {
             case .starting: Theme.background.ignoresSafeArea()
             case .signedOut: SignInView(model: model, testBrowser: testBrowser)
-            case .signedIn: MainTabs(model: model, client: client, fetchStatus: fetchStatus)
+            case .signedIn: MainTabs(model: model, workspace: workspace, client: client, fetchStatus: fetchStatus)
             case .updateRequired: UpdateRequiredView()
             }
         }
         .tint(Theme.brand)
         // Also when the app comes to the front: the Keychain may have been locked at the launch.
         .task(id: scenePhase) { await model.start() }
+        .onChange(of: model.phase) { if model.phase == .signedOut { workspace.clear() } }
     }
 }
 
@@ -35,10 +37,15 @@ private struct MainTabs: View {
     @State private var status: PlatformStatusModel
 
     private let model: SessionModel
+    private let workspace: WorkspaceModel
     private let client: ClientInfo
 
-    init(model: SessionModel, client: ClientInfo, fetchStatus: @escaping @Sendable () async throws -> PlatformStatus) {
+    init(
+        model: SessionModel, workspace: WorkspaceModel, client: ClientInfo,
+        fetchStatus: @escaping @Sendable () async throws -> PlatformStatus
+    ) {
         self.model = model
+        self.workspace = workspace
         self.client = client
         _status = State(initialValue: PlatformStatusModel(fetch: fetchStatus))
     }
@@ -46,17 +53,18 @@ private struct MainTabs: View {
     var body: some View {
         TabView(selection: $selection) {
             Tab(value: Section.home) {
-                HomeView(model: status)
+                HomeView(session: model, workspace: workspace, status: status) { selection = .inbox }
             } label: {
                 Label { Text(Strings.commonTabsHome) } icon: { Image(systemName: "house") }
             }
             .accessibilityIdentifier("tab.home")
 
             Tab(value: Section.inbox) {
-                InboxView()
+                InboxView(workspace: workspace)
             } label: {
                 Label { Text(Strings.commonTabsInbox) } icon: { Image(systemName: "tray") }
             }
+            .badge(workspace.badge)
             .accessibilityIdentifier("tab.inbox")
 
             Tab(value: Section.usage) {
@@ -73,5 +81,7 @@ private struct MainTabs: View {
             }
             .accessibilityIdentifier("tab.account")
         }
+        // For the number on the tab.
+        .task { await workspace.inbox?.loadIfNeeded() }
     }
 }

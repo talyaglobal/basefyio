@@ -22,7 +22,12 @@ const SWIFT = 'ios/Packages/BasefyioKit/Sources/BasefyioKit/Generated/Strings.sw
 const ANDROID_RES = 'android/core/strings/src/main/res';
 
 // Keys that only one app needs, with the reason: { 'home.example': 'why' }.
-const ONLY_IN = { ios: {}, android: {} };
+const ONLY_IN = {
+  ios: {
+    'common.close': 'the button of a sheet; Android sheets close with the back gesture and the system names their handle',
+  },
+  android: { 'common.back': 'the arrow in the app bar; iOS has its own' },
+};
 
 // ---------- messages ----------
 

@@ -60,6 +60,9 @@ android {
         buildConfig = true
     }
 
+    // The data of the demo mode, shared with the iOS app. Only debug builds contain it.
+    sourceSets { getByName("debug") { assets.directories.add(rootDir.resolve("../fixtures/demo").path) } }
+
     lint {
         // `:app:lintDebug` then covers the library modules too.
         checkDependencies = true
@@ -71,7 +74,10 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:session"))
     implementation(project(":core:strings"))
+    implementation(project(":core:workspace"))
     implementation(project(":feature:home"))
+    implementation(project(":feature:inbox"))
+    implementation(project(":feature:project"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
@@ -91,4 +97,5 @@ dependencies {
     // The Compose rule pulls an older Espresso that does not run on new Android releases.
     androidTestImplementation(libs.androidx.test.espresso)
     debugImplementation(libs.compose.ui.test.manifest)
+    debugImplementation(libs.serialization.json)
 }

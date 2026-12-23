@@ -1,0 +1,97 @@
+{
+  "projects": [
+    {
+      "id": "z",
+      "name": "Zebra",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "z2",
+      "name": "Zebra",
+      "status": "FAILED",
+      "parentProjectId": "z",
+      "branchName": "b-two"
+    },
+    {
+      "id": "z1",
+      "name": "Zebra",
+      "status": "ACTIVE",
+      "parentProjectId": "z",
+      "branchName": "a-one"
+    },
+    {
+      "id": "s",
+      "name": "alpaca",
+      "status": "PAUSED"
+    },
+    {
+      "id": "a",
+      "name": "apple",
+      "status": "ACTIVE"
+    },
+    {
+      "id": "n",
+      "name": "New",
+      "status": "PROVISIONING"
+    },
+    {
+      "id": "f",
+      "name": "Fox",
+      "status": "FAILED"
+    },
+    {
+      "id": "u",
+      "name": "Later",
+      "status": "MOVING_HOME"
+    },
+    {
+      "id": "o",
+      "name": "Orphan",
+      "status": "ACTIVE",
+      "parentProjectId": "gone",
+      "branchName": "x"
+    },
+    {
+      "name": "no id",
+      "status": "ACTIVE"
+    }
+  ],
+  "rows": [
+    {
+      "id": "f",
+      "branch": false
+    },
+    {
+      "id": "n",
+      "branch": false
+    },
+    {
+      "id": "a",
+      "branch": false
+    },
+    {
+      "id": "o",
+      "branch": false
+    },
+    {
+      "id": "z",
+      "branch": false
+    },
+    {
+      "id": "z1",
+      "branch": true
+    },
+    {
+      "id": "z2",
+      "branch": true
+    },
+    {
+      "id": "s",
+      "branch": false
+    },
+    {
+      "id": "u",
+      "branch": false
+    }
+  ]
+}

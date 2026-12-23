@@ -31,7 +31,8 @@ class PlatformStatusDecodingTest {
             listOf("api", "dashboard", "auth", "database", "storage", "realtime"),
             status.components.map { it.id },
         )
-        assertEquals(StatusComponent("api", "API", ServiceState.OPERATIONAL, 99.841), status.components.first())
+        assertEquals(StatusComponent("api", "API", ServiceState.OPERATIONAL, 99.841), status.components.first().copy(days = emptyList()))
+        status.components.forEach { assertEquals(it.id, 2, it.days.size) }
     }
 
     @Test

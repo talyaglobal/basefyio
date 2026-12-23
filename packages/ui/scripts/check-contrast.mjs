@@ -29,6 +29,7 @@ const step = (name, theme) => {
 // A composite "ground+layer@alpha" is the ground with a state layer of `layer` at `alpha` on top
 // (M3 state layers: currentColor over the container), blended in 8-bit sRGB like a browser does.
 function color(name, theme) {
+  if (name.startsWith('dark:')) return color(name.slice(5), 'dark'); // as in native-tokens.mjs
   const layered = /^([\w-]+)\+([\w-]+)@([\d.]+)$/.exec(name);
   if (layered) {
     const [, ground, layer, alpha] = layered;
@@ -108,6 +109,10 @@ for (const fg of ['stage-foreground', 'stage-muted']) {
 }
 pairs.push(['stage', 'stage-foreground', 4.5, 'inverse button label on its white fill']);
 pairs.push(['gold', 'stage', 3, 'gold live mark on the stage']);
+// The mobile apps draw the states of the projects on the stage (each also has an icon and a word).
+for (const mark of ['stage-foreground', 'surface-navy-accent', 'dark:danger-text']) pairs.push([mark, 'stage', 3, 'chart part on the stage']);
+for (const t of ['success', 'warning', 'danger']) pairs.push(['foreground', `${t}-subtle`, 4.5, 'text on a tone tint']);
+for (const bg of ['popover', 'hover']) for (const fg of ['foreground', 'muted-foreground', 'success-text', 'warning-text', 'danger-text', 'brand-text']) pairs.push([fg, bg, 4.5, 'mobile text on card and track']);
 
 pairs.push(['input', 'background', 1.4, 'soft field edge (shadow and focus ring carry the field)']);
 pairs.push(['faint', 'background', 3, 'checkbox and radio edge']);

@@ -1,0 +1,1437 @@
+{
+ "now": "2026-12-23T12:45:00.000Z",
+ "bootstrap": {
+  "minimumVersions": {
+   "ios": "0.0.0",
+   "android": "0.0.0"
+  },
+  "features": {},
+  "user": {
+   "id": "user-1",
+   "email": "john.mercer@example.com",
+   "name": "John Mercer"
+  },
+  "teams": [
+   {
+    "id": "team-1",
+    "name": "Mercer Studio",
+    "role": "OWNER"
+   },
+   {
+    "id": "team-2",
+    "name": "Harbor Lane",
+    "role": "ADMIN"
+   }
+  ]
+ },
+ "status": {
+  "generatedAt": "2026-12-23T12:44:30.000Z",
+  "overall": "operational",
+  "components": [
+   {
+    "probe": "api",
+    "label": "API",
+    "state": "operational",
+    "lastCheckedAt": "2026-12-23T12:44:20.000Z",
+    "latencyMs": 135,
+    "last30d": {
+     "availabilityPct": 99.904,
+     "downMinutes": 41
+    },
+    "days": [
+     {
+      "day": "2026-11-24",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-25",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-26",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-27",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-28",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-29",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-30",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-01",
+      "availabilityPct": 99.097,
+      "downMinutes": 13,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-02",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-03",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-04",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-05",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-06",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-07",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-08",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-09",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-10",
+      "availabilityPct": 98.333,
+      "downMinutes": 24,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-11",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-12",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-13",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-14",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-15",
+      "availabilityPct": 99.722,
+      "downMinutes": 4,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-16",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-17",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-18",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-19",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-20",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-21",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-22",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-23",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 765
+     }
+    ]
+   },
+   {
+    "probe": "dashboard",
+    "label": "Dashboard",
+    "state": "operational",
+    "lastCheckedAt": "2026-12-23T12:44:20.000Z",
+    "latencyMs": 182,
+    "last30d": {
+     "availabilityPct": 99.986,
+     "downMinutes": 6
+    },
+    "days": [
+     {
+      "day": "2026-11-24",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-25",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-26",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-27",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-28",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-29",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-30",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-01",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-02",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-03",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-04",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-05",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-06",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-07",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-08",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-09",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-10",
+      "availabilityPct": 99.583,
+      "downMinutes": 6,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-11",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-12",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-13",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-14",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-15",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-16",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-17",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-18",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-19",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-20",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-21",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-22",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-23",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 765
+     }
+    ]
+   },
+   {
+    "probe": "auth",
+    "label": "Auth",
+    "state": "operational",
+    "lastCheckedAt": "2026-12-23T12:44:20.000Z",
+    "latencyMs": 96,
+    "last30d": {
+     "availabilityPct": 99.993,
+     "downMinutes": 3
+    },
+    "days": [
+     {
+      "day": "2026-11-24",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-25",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-26",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-27",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-28",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-29",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-30",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-01",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-02",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-03",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-04",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-05",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-06",
+      "availabilityPct": 99.792,
+      "downMinutes": 3,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-07",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-08",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-09",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-10",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-11",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-12",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-13",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-14",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-15",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-16",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-17",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-18",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-19",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-20",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-21",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-22",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-23",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 765
+     }
+    ]
+   },
+   {
+    "probe": "storage",
+    "label": "Storage",
+    "state": "operational",
+    "lastCheckedAt": "2026-12-23T12:44:20.000Z",
+    "latencyMs": 118,
+    "last30d": {
+     "availabilityPct": 100.0,
+     "downMinutes": 0
+    },
+    "days": [
+     {
+      "day": "2026-11-24",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-25",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-26",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-27",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-28",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-29",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-30",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-01",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-02",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-03",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-04",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-05",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-06",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-07",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-08",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-09",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-10",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-11",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-12",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-13",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-14",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-15",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-16",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-17",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-18",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-19",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-20",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-21",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-22",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-23",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 765
+     }
+    ]
+   },
+   {
+    "probe": "realtime",
+    "label": "Realtime",
+    "state": "operational",
+    "lastCheckedAt": "2026-12-23T12:44:20.000Z",
+    "latencyMs": 74,
+    "last30d": {
+     "availabilityPct": 99.984,
+     "downMinutes": 7
+    },
+    "days": [
+     {
+      "day": "2026-11-24",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-25",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-26",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-27",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-28",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-29",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-11-30",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-01",
+      "availabilityPct": 99.653,
+      "downMinutes": 5,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-02",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-03",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-04",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-05",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-06",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-07",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-08",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-09",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-10",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-11",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-12",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-13",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-14",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-15",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-16",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-17",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-18",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-19",
+      "availabilityPct": 99.861,
+      "downMinutes": 2,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-20",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-21",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-22",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 1440
+     },
+     {
+      "day": "2026-12-23",
+      "availabilityPct": 100.0,
+      "downMinutes": 0,
+      "totalMinutes": 765
+     }
+    ]
+   }
+  ]
+ },
+ "home": {
+  "team-1": {
+   "teamId": "team-1",
+   "projects": {
+    "total": 8,
+    "active": 4,
+    "sleeping": 1,
+    "deactivated": 1,
+    "settingUp": 1,
+    "failed": 1
+   },
+   "unreadNotifications": {
+    "total": 4,
+    "critical": 1,
+    "warning": 2,
+    "info": 1
+   },
+   "usage": {
+    "planName": "Pro",
+    "items": [
+     {
+      "metric": "projects",
+      "unit": "count",
+      "used": 8,
+      "limit": 10
+     },
+     {
+      "metric": "members",
+      "unit": "count",
+      "used": 5,
+      "limit": null
+     },
+     {
+      "metric": "storage",
+      "unit": "bytes",
+      "used": 28346784154,
+      "limit": 32212254720
+     },
+     {
+      "metric": "database",
+      "unit": "bytes",
+      "used": 12025908429,
+      "limit": 32212254720
+     },
+     {
+      "metric": "api_requests",
+      "unit": "count",
+      "used": 412350,
+      "limit": 1000000
+     },
+     {
+      "metric": "bandwidth",
+      "unit": "bytes",
+      "used": 34144990004,
+      "limit": 53687091200
+     },
+     {
+      "metric": "mau",
+      "unit": "count",
+      "used": 18204,
+      "limit": 100000
+     }
+    ]
+   }
+  },
+  "team-2": {
+   "teamId": "team-2",
+   "projects": {
+    "total": 0,
+    "active": 0,
+    "sleeping": 0,
+    "deactivated": 0,
+    "settingUp": 0,
+    "failed": 0
+   },
+   "unreadNotifications": {
+    "total": 0,
+    "critical": 0,
+    "warning": 0,
+    "info": 0
+   },
+   "usage": {
+    "planName": "Free",
+    "items": [
+     {
+      "metric": "projects",
+      "unit": "count",
+      "used": 0,
+      "limit": 2
+     },
+     {
+      "metric": "members",
+      "unit": "count",
+      "used": 1,
+      "limit": null
+     },
+     {
+      "metric": "storage",
+      "unit": "bytes",
+      "used": 0,
+      "limit": 1073741824
+     },
+     {
+      "metric": "database",
+      "unit": "bytes",
+      "used": 0,
+      "limit": 536870912
+     }
+    ]
+   }
+  }
+ },
+ "projects": {
+  "team-1": [
+   {
+    "id": "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4",
+    "name": "Storefront",
+    "slug": "storefront",
+    "teamId": "team-1",
+    "status": "ACTIVE",
+    "databaseType": "RELATIONAL",
+    "createdAt": "2026-03-14T09:20:00.000Z",
+    "updatedAt": "2026-12-23T10:45:00.000Z",
+    "description": "Shop and checkout"
+   },
+   {
+    "id": "7e90d3a1-4c1d-4e7a-9b52-8f03a1d67e90d3a1",
+    "name": "Storefront",
+    "slug": "storefront-gift-cards",
+    "teamId": "team-1",
+    "status": "ACTIVE",
+    "databaseType": "RELATIONAL",
+    "createdAt": "2026-12-17T12:45:00.000Z",
+    "updatedAt": "2026-12-23T12:07:00.000Z",
+    "parentProjectId": "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4",
+    "branchName": "feat/gift-cards"
+   },
+   {
+    "id": "1c44be07-4c1d-4e7a-9b52-8f03a1d61c44be07",
+    "name": "Field notes",
+    "slug": "field-notes",
+    "teamId": "team-1",
+    "status": "ACTIVE",
+    "databaseType": "NOSQL",
+    "createdAt": "2026-05-02T14:05:00.000Z",
+    "updatedAt": "2026-12-22T09:45:00.000Z"
+   },
+   {
+    "id": "93af6d12-4c1d-4e7a-9b52-8f03a1d693af6d12",
+    "name": "Booking API",
+    "slug": "booking-api",
+    "teamId": "team-1",
+    "status": "ACTIVE",
+    "databaseType": "RELATIONAL",
+    "createdAt": "2026-06-19T08:41:00.000Z",
+    "updatedAt": "2026-12-23T07:45:00.000Z"
+   },
+   {
+    "id": "2d8e51f9-4c1d-4e7a-9b52-8f03a1d62d8e51f9",
+    "name": "Analytics lab",
+    "slug": "analytics-lab",
+    "teamId": "team-1",
+    "status": "PAUSED",
+    "databaseType": "RELATIONAL",
+    "createdAt": "2026-02-08T16:30:00.000Z",
+    "updatedAt": "2026-12-14T12:45:00.000Z"
+   },
+   {
+    "id": "c60b7a38-4c1d-4e7a-9b52-8f03a1d6c60b7a38",
+    "name": "Loyalty app",
+    "slug": "loyalty-app",
+    "teamId": "team-1",
+    "status": "PROVISIONING",
+    "databaseType": "RELATIONAL",
+    "createdAt": "2026-12-23T12:44:25.000Z",
+    "updatedAt": "2026-12-23T12:44:25.000Z"
+   },
+   {
+    "id": "4fa2e96d-4c1d-4e7a-9b52-8f03a1d64fa2e96d",
+    "name": "Invoice archive",
+    "slug": "invoice-archive",
+    "teamId": "team-1",
+    "status": "FAILED",
+    "databaseType": "RELATIONAL",
+    "createdAt": "2026-12-23T11:53:00.000Z",
+    "updatedAt": "2026-12-23T11:54:00.000Z"
+   }
+  ],
+  "team-2": []
+ },
+ "project": {
+  "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4": {
+   "id": "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4",
+   "name": "Storefront",
+   "slug": "storefront",
+   "teamId": "team-1",
+   "status": "ACTIVE",
+   "databaseType": "RELATIONAL",
+   "createdAt": "2026-03-14T09:20:00.000Z",
+   "updatedAt": "2026-12-23T10:45:00.000Z",
+   "description": "Shop and checkout",
+   "region": "eu-central",
+   "canManage": true,
+   "lastImportAt": "2026-11-30T10:12:00.000Z"
+  },
+  "7e90d3a1-4c1d-4e7a-9b52-8f03a1d67e90d3a1": {
+   "id": "7e90d3a1-4c1d-4e7a-9b52-8f03a1d67e90d3a1",
+   "name": "Storefront",
+   "slug": "storefront-gift-cards",
+   "teamId": "team-1",
+   "status": "ACTIVE",
+   "databaseType": "RELATIONAL",
+   "createdAt": "2026-12-17T12:45:00.000Z",
+   "updatedAt": "2026-12-23T12:07:00.000Z",
+   "parentProjectId": "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4",
+   "branchName": "feat/gift-cards",
+   "region": "eu-central",
+   "canManage": true
+  },
+  "1c44be07-4c1d-4e7a-9b52-8f03a1d61c44be07": {
+   "id": "1c44be07-4c1d-4e7a-9b52-8f03a1d61c44be07",
+   "name": "Field notes",
+   "slug": "field-notes",
+   "teamId": "team-1",
+   "status": "ACTIVE",
+   "databaseType": "NOSQL",
+   "createdAt": "2026-05-02T14:05:00.000Z",
+   "updatedAt": "2026-12-22T09:45:00.000Z",
+   "region": "eu-central",
+   "canManage": true
+  },
+  "93af6d12-4c1d-4e7a-9b52-8f03a1d693af6d12": {
+   "id": "93af6d12-4c1d-4e7a-9b52-8f03a1d693af6d12",
+   "name": "Booking API",
+   "slug": "booking-api",
+   "teamId": "team-1",
+   "status": "ACTIVE",
+   "databaseType": "RELATIONAL",
+   "createdAt": "2026-06-19T08:41:00.000Z",
+   "updatedAt": "2026-12-23T07:45:00.000Z",
+   "region": "eu-central",
+   "canManage": true
+  },
+  "2d8e51f9-4c1d-4e7a-9b52-8f03a1d62d8e51f9": {
+   "id": "2d8e51f9-4c1d-4e7a-9b52-8f03a1d62d8e51f9",
+   "name": "Analytics lab",
+   "slug": "analytics-lab",
+   "teamId": "team-1",
+   "status": "PAUSED",
+   "databaseType": "RELATIONAL",
+   "createdAt": "2026-02-08T16:30:00.000Z",
+   "updatedAt": "2026-12-14T12:45:00.000Z",
+   "region": "eu-central",
+   "canManage": true,
+   "lastImportAt": "2026-02-08T17:02:00.000Z"
+  },
+  "c60b7a38-4c1d-4e7a-9b52-8f03a1d6c60b7a38": {
+   "id": "c60b7a38-4c1d-4e7a-9b52-8f03a1d6c60b7a38",
+   "name": "Loyalty app",
+   "slug": "loyalty-app",
+   "teamId": "team-1",
+   "status": "PROVISIONING",
+   "databaseType": "RELATIONAL",
+   "createdAt": "2026-12-23T12:44:25.000Z",
+   "updatedAt": "2026-12-23T12:44:25.000Z",
+   "region": "eu-central",
+   "canManage": true,
+   "setup": {
+    "steps": [
+     {
+      "key": "database",
+      "label": "Database",
+      "state": "done"
+     },
+     {
+      "key": "authentication",
+      "label": "Authentication",
+      "state": "running"
+     },
+     {
+      "key": "api",
+      "label": "API",
+      "state": "pending"
+     }
+    ]
+   }
+  },
+  "4fa2e96d-4c1d-4e7a-9b52-8f03a1d64fa2e96d": {
+   "id": "4fa2e96d-4c1d-4e7a-9b52-8f03a1d64fa2e96d",
+   "name": "Invoice archive",
+   "slug": "invoice-archive",
+   "teamId": "team-1",
+   "status": "FAILED",
+   "databaseType": "RELATIONAL",
+   "createdAt": "2026-12-23T11:53:00.000Z",
+   "updatedAt": "2026-12-23T11:54:00.000Z",
+   "region": "eu-central",
+   "canManage": true,
+   "setup": {
+    "error": "The sign-in realm could not be created in time.",
+    "steps": [
+     {
+      "key": "database",
+      "label": "Database",
+      "state": "done"
+     },
+     {
+      "key": "authentication",
+      "label": "Authentication",
+      "state": "failed"
+     },
+     {
+      "key": "api",
+      "label": "API",
+      "state": "pending"
+     }
+    ]
+   }
+  }
+ },
+ "notices": [
+  {
+   "id": "notice-1",
+   "type": "project.setup_failed",
+   "category": "activity",
+   "severity": "critical",
+   "projectId": "4fa2e96d-4c1d-4e7a-9b52-8f03a1d64fa2e96d",
+   "projectName": "Invoice archive",
+   "title": "Setup failed",
+   "message": "The sign-in realm could not be created in time. Nothing was left behind.",
+   "createdAt": "2026-12-23T11:54:00.000Z",
+   "readAt": null,
+   "href": "/project/4fa2e96d-4c1d-4e7a-9b52-8f03a1d64fa2e96d"
+  },
+  {
+   "id": "notice-2",
+   "type": "usage.near_limit",
+   "category": "usage",
+   "severity": "warning",
+   "projectId": null,
+   "projectName": null,
+   "title": "File storage at 88%",
+   "message": "The team has used 26.4 GB of 30 GB. Uploads stop at the limit.",
+   "createdAt": "2026-12-23T09:45:00.000Z",
+   "readAt": null,
+   "href": "/dashboard"
+  },
+  {
+   "id": "notice-3",
+   "type": "backup.late",
+   "category": "backups",
+   "severity": "warning",
+   "projectId": "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4",
+   "projectName": "Storefront",
+   "title": "Backup is running late",
+   "message": "The nightly backup started 40 minutes after its usual time.",
+   "createdAt": "2026-12-23T06:45:00.000Z",
+   "readAt": null,
+   "href": "/project/5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4"
+  },
+  {
+   "id": "notice-4",
+   "type": "backup.verified",
+   "category": "backups",
+   "severity": "info",
+   "projectId": "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4",
+   "projectName": "Storefront",
+   "title": "Backup verified",
+   "message": "The copy of December 22 was restored and checked.",
+   "createdAt": "2026-12-22T06:45:00.000Z",
+   "readAt": "2026-12-22T08:45:00.000Z",
+   "href": "/project/5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4"
+  },
+  {
+   "id": "notice-5",
+   "type": "branch.created",
+   "category": "activity",
+   "severity": "info",
+   "projectId": "5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4",
+   "projectName": "Storefront",
+   "title": "Branch feat/gift-cards is ready",
+   "message": "It has its own database and keys.",
+   "createdAt": "2026-12-17T12:45:00.000Z",
+   "readAt": "2026-12-17T12:45:00.000Z",
+   "href": "/project/5b1f20c4-4c1d-4e7a-9b52-8f03a1d65b1f20c4"
+  },
+  {
+   "id": "notice-6",
+   "type": "project.asleep",
+   "category": "activity",
+   "severity": "info",
+   "projectId": "2d8e51f9-4c1d-4e7a-9b52-8f03a1d62d8e51f9",
+   "projectName": "Analytics lab",
+   "title": "Project went to sleep",
+   "message": "It had no requests for 7 days. Data and settings are kept.",
+   "createdAt": "2026-12-21T12:45:00.000Z",
+   "readAt": null,
+   "href": "/project/2d8e51f9-4c1d-4e7a-9b52-8f03a1d62d8e51f9"
+  },
+  {
+   "id": "notice-7",
+   "type": "security.new_sign_in",
+   "category": "security",
+   "severity": "info",
+   "projectId": null,
+   "projectName": null,
+   "title": "New sign-in",
+   "message": "Safari on a Mac, Lisbon. If this was not you, change your password.",
+   "createdAt": "2026-12-22T10:45:00.000Z",
+   "readAt": "2026-12-22T12:45:00.000Z",
+   "href": "/dashboard"
+  },
+  {
+   "id": "notice-8",
+   "type": "team.joined",
+   "category": "team",
+   "severity": "info",
+   "projectId": null,
+   "projectName": null,
+   "title": "Lena Fischer joined the team",
+   "message": "They can open every project of Mercer Studio.",
+   "createdAt": "2026-12-20T12:45:00.000Z",
+   "readAt": "2026-12-20T12:45:00.000Z",
+   "href": "/dashboard"
+  },
+  {
+   "id": "notice-9",
+   "type": "project.moved",
+   "category": "activity",
+   "severity": "info",
+   "projectId": "93af6d12-4c1d-4e7a-9b52-8f03a1d693af6d12",
+   "projectName": "Booking API",
+   "title": "Imported tables are ready",
+   "message": "14 tables and 3 functions were imported.",
+   "createdAt": "2026-12-11T12:45:00.000Z",
+   "readAt": "2026-12-11T12:45:00.000Z",
+   "href": "/project/93af6d12-4c1d-4e7a-9b52-8f03a1d693af6d12"
+  }
+ ]
+}

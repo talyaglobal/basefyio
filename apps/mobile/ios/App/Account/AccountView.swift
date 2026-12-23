@@ -27,10 +27,10 @@ struct AccountView: View {
                     }
                     signOut
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Theme.card)
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.background)
+            .background(Theme.ground)
             .navigationTitle(Text(Strings.commonTabsAccount))
         }
         .alert(Text(Strings.accountSignOutConfirm), isPresented: $asksToSignOut) {
@@ -45,17 +45,28 @@ struct AccountView: View {
 
     private func user(_ account: Account) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
-                if let name = account.name {
-                    Text(verbatim: name)
-                        .font(.headline)
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityIdentifier("account.name")
+            HStack(spacing: 16) {
+                Text(verbatim: WorkspaceText.initials(name: account.name, email: account.email))
+                    .font(Theme.display(24, relativeTo: .title2))
+                    .foregroundStyle(Theme.onStage)
+                    .frame(minWidth: 64, minHeight: 64)
+                    .background { StageBackground() }
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let name = account.name {
+                        Text(verbatim: name)
+                            .font(Theme.display(22, relativeTo: .title2))
+                            .foregroundStyle(Theme.textPrimary)
+                            .accessibilityIdentifier("account.name")
+                    }
+                    Text(verbatim: account.email)
+                        .foregroundStyle(account.name == nil ? Theme.textPrimary : Theme.textSecondary)
+                        .accessibilityIdentifier("account.email")
                 }
-                Text(verbatim: account.email)
-                    .foregroundStyle(account.name == nil ? Theme.textPrimary : Theme.textSecondary)
-                    .accessibilityIdentifier("account.email")
             }
+            .padding(.vertical, 6)
         }
     }
 
@@ -68,7 +79,7 @@ struct AccountView: View {
                 TeamRow(team: team, isSelected: team.id == model.teamID) { model.selectTeam(team.id) }
             }
         } header: {
-            Text(Strings.accountTeams)
+            SectionTitle(Strings.accountTeams).textCase(nil)
         }
     }
 
@@ -104,7 +115,7 @@ private struct TeamRow: View {
         Button(action: select) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: team.name).foregroundStyle(Theme.textPrimary)
+                    Text(verbatim: team.name).fontWeight(.semibold).foregroundStyle(Theme.textPrimary)
                     Text(team.role.title)
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary)

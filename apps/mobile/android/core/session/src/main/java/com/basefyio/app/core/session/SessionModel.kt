@@ -7,6 +7,7 @@ import com.basefyio.app.core.network.ErrorCode
 import com.basefyio.app.core.network.ExchangeBody
 import com.basefyio.app.core.network.PlatformStatus
 import com.basefyio.app.core.network.StartSignInBody
+import com.basefyio.app.core.network.WorkspaceApi
 import java.security.SecureRandom
 import java.util.Locale
 import java.util.TimeZone
@@ -99,6 +100,13 @@ class SessionModel(
 
     /** The public platform status, for Home. */
     suspend fun platformStatus(): PlatformStatus = session.send { platformStatus() }
+
+    /** The projects of the user, for Home and the project screen. */
+    val workspace: WorkspaceApi = object : WorkspaceApi {
+        override suspend fun home(teamId: String) = session.sendAuthorized { home(it, teamId) }
+        override suspend fun projects(teamId: String) = session.sendAuthorized { projects(it, teamId) }.projects
+        override suspend fun project(id: String) = session.sendAuthorized { project(it, id) }
+    }
 
     // Signing in
 

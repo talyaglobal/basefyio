@@ -1,12 +1,13 @@
 import Foundation
 
 // Paths and shapes of the mobile API, all in this file. Written by hand until the client is generated from the
-// contract. The rules for reading an account are in `apps/mobile/SPEC.md`, section 9.
+// contract. The rules for reading an account are in `apps/mobile/SPEC.md`, section 9; home and projects are in `Workspace.swift`.
 
 /// One route with what it sends.
 struct Endpoint: Sendable {
     let method: String
     let path: String
+    var query: [URLQueryItem] = []
     var body: Data?
 
     static let platformStatus = Endpoint(method: "GET", path: "platform-status/public")
@@ -22,6 +23,18 @@ struct Endpoint: Sendable {
 
     static func refresh(_ refreshToken: String) throws -> Endpoint {
         Endpoint(method: "POST", path: "auth/refresh", body: try JSONEncoder().encode(["refreshToken": refreshToken]))
+    }
+
+    static func home(teamID: String) -> Endpoint {
+        Endpoint(method: "GET", path: "mobile/v1/home", query: [URLQueryItem(name: "teamId", value: teamID)])
+    }
+
+    static func projects(teamID: String) -> Endpoint {
+        Endpoint(method: "GET", path: "mobile/v1/projects", query: [URLQueryItem(name: "teamId", value: teamID)])
+    }
+
+    static func project(id: String) -> Endpoint {
+        Endpoint(method: "GET", path: "mobile/v1/projects/\(id)")
     }
 
     static func signOut(deviceID: String) -> Endpoint {

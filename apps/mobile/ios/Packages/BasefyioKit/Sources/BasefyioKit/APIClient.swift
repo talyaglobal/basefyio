@@ -36,8 +36,10 @@ struct APIClient: Sendable {
     }
 
     func request(for endpoint: Endpoint, accessToken: String?) -> URLRequest {
+        let url = baseURL.appending(path: endpoint.path)
         var request = URLRequest(
-            url: baseURL.appending(path: endpoint.path),
+            // An empty list would leave a question mark behind.
+            url: endpoint.query.isEmpty ? url : url.appending(queryItems: endpoint.query),
             cachePolicy: .reloadIgnoringLocalCacheData,
             timeoutInterval: 20
         )

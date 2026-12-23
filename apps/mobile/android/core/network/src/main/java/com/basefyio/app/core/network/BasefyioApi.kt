@@ -26,9 +26,11 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 // Paths and shapes of the mobile API, all in this file. Written by hand until the client is generated from the
-// contract. The rules for reading an account are in apps/mobile/SPEC.md, section 9.
+// contract. The rules for reading an account are in apps/mobile/SPEC.md, section 9; home and
+// projects are in Workspace.kt.
 
 interface BasefyioApi {
     @GET("platform-status/public")
@@ -45,6 +47,15 @@ interface BasefyioApi {
 
     @GET("mobile/v1/bootstrap")
     suspend fun bootstrap(@Header("Authorization") bearer: String): Account
+
+    @GET("mobile/v1/home")
+    suspend fun home(@Header("Authorization") bearer: String, @Query("teamId") teamId: String): TeamSummary
+
+    @GET("mobile/v1/projects")
+    suspend fun projects(@Header("Authorization") bearer: String, @Query("teamId") teamId: String): ProjectList
+
+    @GET("mobile/v1/projects/{id}")
+    suspend fun project(@Header("Authorization") bearer: String, @Path("id") id: String): ProjectDetail
 
     @DELETE("mobile/v1/devices/{id}")
     suspend fun signOut(@Header("Authorization") bearer: String, @Path("id") deviceId: String)

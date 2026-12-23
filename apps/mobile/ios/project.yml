@@ -29,6 +29,10 @@ targets:
     sources:
       - path: App
         excludes: [Info.plist, Basefyio.entitlements]
+      # The data of the demo mode, shared with the Android app. Only debug builds contain it, see below.
+      - path: ../fixtures/demo/demo.json
+        group: Demo
+        buildPhase: resources
     dependencies:
       - package: BasefyioKit
       - package: BasefyioUI
@@ -40,6 +44,9 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/Basefyio.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: demo.json
     info:
       path: App/Info.plist
       properties:
