@@ -5,6 +5,8 @@
  */
 import about from "../../messages/en/about.json";
 import careers from "../../messages/en/careers.json";
+import content from "../../messages/en/content.json";
+import docs from "../../messages/en/docs.json";
 import enterprise from "../../messages/en/enterprise.json";
 import errors from "../../messages/en/errors.json";
 import home from "../../messages/en/home.json";
@@ -15,4 +17,4 @@ import pricing from "../../messages/en/pricing.json";
 import shell from "../../messages/en/shell.json";
 import ui from "../../messages/en/ui.json";
 
-export const ENGLISH = { about, careers, enterprise, errors, home, language, llms, meta, pricing, shell, ui };
+export const ENGLISH = { about, careers, content, docs, enterprise, errors, home, language, llms, meta, pricing, shell, ui };

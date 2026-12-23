@@ -15,6 +15,26 @@ import { TextButton } from "@/ui/text-button";
 import { trackDocsEvent, safeQuery } from "@/lib/analytics-events";
 import { queryTerms, searchDocs, type Hit, type SearchRecord } from "@/lib/docs-search-engine";
 import { docsPath } from "@/lib/public-hosts";
+import { fillParts, fillText } from "@/lib/fill-text";
+
+/** The words of the search. `noMatch`, `corrected` and the key hints keep their {places}, filled in here. */
+export type DocsSearchText = Record<
+  | "open"
+  | "closeSearch"
+  | "title"
+  | "placeholder"
+  | "close"
+  | "failed"
+  | "loading"
+  | "hint"
+  | "noMatch"
+  | "corrected"
+  | "results"
+  | "toMove"
+  | "toOpen"
+  | "toClose",
+  string
+>;
 
 /** The index is built at build time from the docs content (/api/docs-search) and fetched once, on first open. */
 let indexPromise: Promise<SearchRecord[]> | null = null;
@@ -46,11 +66,22 @@ function Marked({ text, query }: { text: string; query: string }) {
   return <>{parts}</>;
 }
 
+/** One keyboard hint: the keys stand where the message puts them. */
+function KeyHint({ text, keys }: { text: string; keys: ReactNode }) {
+  return (
+    <span>
+      {fillParts<ReactNode>(text, { keys }).map((part, i) => (
+        <Fragment key={i}>{part}</Fragment>
+      ))}
+    </span>
+  );
+}
+
 /**
  * Full-text search over every docs page, opened with the button, Cmd/Ctrl+K or "/". The index
  * is ours (built from the content, served by this app); nothing is sent to another service.
  */
-export function DocsSearch({ className }: { className?: string }) {
+export function DocsSearch({ className, text }: { className?: string; text: DocsSearchText }) {
   const router = useRouter();
   const { locale } = useSiteLocale();
   const [open, setOpen] = useState(false);
@@ -155,7 +186,7 @@ export function DocsSearch({ className }: { className?: string }) {
   return (
     <>
       <Button id={triggerId} variant="secondary" icon={Search} onClick={show} className={cx("justify-start text-muted-foreground", className)} aria-haspopup="dialog">
-        <span className="flex-1 text-left">Search docs</span>
+        <span className="flex-1 text-left">{text.open}</span>
         <span className="hidden items-center gap-0.5 sm:inline-flex [@media(pointer:coarse)]:hidden" aria-hidden="true">
           <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
           <Kbd>K</Kbd>
@@ -165,7 +196,7 @@ export function DocsSearch({ className }: { className?: string }) {
       {/* In a portal: the docs bar is sticky (its own stacking layer), which would keep the dialog under the site header. */}
       {open ? createPortal(
         <div className="fixed inset-0 z-[70] flex items-start justify-center px-4 pt-[10vh]" onKeyDown={onKeyDown}>
-          <TextButton aria-label="Close search" tabIndex={-1} className="absolute inset-0 bg-foreground/40" onClick={close}>
+          <TextButton aria-label={text.closeSearch} tabIndex={-1} className="absolute inset-0 bg-foreground/40" onClick={close}>
             {""}
           </TextButton>
           <div
@@ -175,7 +206,7 @@ export function DocsSearch({ className }: { className?: string }) {
             className="relative flex max-h-[75vh] w-full max-w-[40rem] flex-col overflow-hidden rounded-[8px] border border-border bg-popover shadow-float"
           >
             <h2 id={titleId} className="sr-only">
-              Search the documentation
+              {text.title}
             </h2>
             <div className="flex items-center gap-2 border-b border-border p-3">
               <Search aria-hidden="true" size={16} strokeWidth={1.5} className="shrink-0 text-faint" />
@@ -184,8 +215,8 @@ export function DocsSearch({ className }: { className?: string }) {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search every docs page"
-                aria-label="Search the documentation"
+                placeholder={text.placeholder}
+                aria-label={text.title}
                 role="combobox"
                 aria-expanded={hits.length > 0}
                 aria-controls={listId}
@@ -195,26 +226,26 @@ export function DocsSearch({ className }: { className?: string }) {
                 className="border-0 px-1 focus-visible:outline-none"
               />
               <Button variant="ghost" size="sm" icon={X} onClick={close} tabIndex={-1}>
-                <span className="sr-only">Close</span>
+                <span className="sr-only">{text.close}</span>
               </Button>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {failed ? (
-                <p className="px-2 py-3 text-body text-muted-foreground">The search index did not load. Check the connection and try again.</p>
+                <p className="px-2 py-3 text-body text-muted-foreground">{text.failed}</p>
               ) : !records ? (
-                <p className="px-2 py-3 text-body text-muted-foreground">Loading the index…</p>
+                <p className="px-2 py-3 text-body text-muted-foreground">{text.loading}</p>
               ) : !query.trim() ? (
-                <p className="px-2 py-3 text-body text-muted-foreground">Type a word: a method, a route, an error message.</p>
+                <p className="px-2 py-3 text-body text-muted-foreground">{text.hint}</p>
               ) : hits.length === 0 ? (
-                <p className="px-2 py-3 text-body text-muted-foreground">No page mentions “{query}”.</p>
+                <p className="px-2 py-3 text-body text-muted-foreground">{fillText(text.noMatch, { query })}</p>
               ) : (
                 <>
                 {result.correctedTo ? (
                   <p className="px-3 pb-1 pt-1 text-body-sm text-muted-foreground">
-                    Nothing for “{query.trim()}”. Showing results for “{result.correctedTo}”.
+                    {fillText(text.corrected, { query: query.trim(), corrected: result.correctedTo })}
                   </p>
                 ) : null}
-                <ul id={listId} role="listbox" aria-label="Results" className="flex flex-col">
+                <ul id={listId} role="listbox" aria-label={text.results} className="flex flex-col">
                   {hits.map((hit, i) => (
                     <li
                       key={`${hit.record.href}#${hit.record.anchor ?? ""}`}
@@ -258,15 +289,16 @@ export function DocsSearch({ className }: { className?: string }) {
               )}
             </div>
             <p className="flex items-center gap-3 border-t border-border px-4 py-2 text-caption text-muted-foreground [@media(pointer:coarse)]:hidden">
-              <span>
-                <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move
-              </span>
-              <span>
-                <Kbd>Enter</Kbd> to open
-              </span>
-              <span>
-                <Kbd>Esc</Kbd> to close
-              </span>
+              <KeyHint
+                text={text.toMove}
+                keys={
+                  <>
+                    <Kbd>↑</Kbd> <Kbd>↓</Kbd>
+                  </>
+                }
+              />
+              <KeyHint text={text.toOpen} keys={<Kbd>Enter</Kbd>} />
+              <KeyHint text={text.toClose} keys={<Kbd>Esc</Kbd>} />
             </p>
           </div>
         </div>,

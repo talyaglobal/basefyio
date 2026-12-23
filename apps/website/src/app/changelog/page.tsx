@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { padVersion } from "@/lib/version-format";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { PageHeader } from "@/components/page/parts";
-import { KIND_LABEL, KIND_TONE } from "@/components/changelog/kind";
+import { KIND_TONE, kindLabels } from "@/components/changelog/kind";
 import { getChangelog } from "@/lib/platform-data";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getSiteUrlFromRequest } from "@/lib/site-url";
@@ -11,11 +12,9 @@ import { Badge } from "@/ui/badge";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
 
-const TITLE = "Changelog";
-const DESCRIPTION = "Every basefyio release with its notes: what is new, what is fixed and what to know before you update.";
-
 export async function generateMetadata(): Promise<Metadata> {
-  return buildMetadata({ path: "/changelog", title: TITLE, description: DESCRIPTION });
+  const t = await getTranslations("content.changelog.meta");
+  return buildMetadata({ path: "/changelog", title: t("title"), description: t("description") });
 }
 
 function formatDate(date: string): string {
@@ -27,19 +26,25 @@ export default async function ChangelogPage() {
   const [reading, siteUrl] = await Promise.all([getChangelog(), getSiteUrlFromRequest()]);
   const base = siteUrl.replace(/\/$/, "");
   const entries = reading?.entries ?? [];
+  const [t, crumbs, pages] = await Promise.all([
+    getTranslations("content.changelog"),
+    getTranslations("content.breadcrumbs"),
+    getTranslations("shell.nav.items"),
+  ]);
+  const kinds = kindLabels(await getTranslations("content.changelog.kind"));
 
   return (
     <SiteShell>
       <Container className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Changelog", url: `${base}/changelog` },
+            { name: crumbs("home"), url: `${base}/` },
+            { name: pages("changelog.label"), url: `${base}/changelog` },
           ]}
         />
-        <PageHeader title="Changelog" lead="Every release, newest first. Each one says what changed and whether you need to do anything." />
+        <PageHeader title={t("meta.title")} lead={t("lead")} />
         {entries.length === 0 ? (
-          <p className="text-prose text-muted-foreground">The release list could not be read just now. Try again in a minute.</p>
+          <p className="text-prose text-muted-foreground">{t("unavailable")}</p>
         ) : (
           <ol className="flex max-w-[48rem] flex-col">
             {entries.map((e) => (
@@ -48,7 +53,7 @@ export default async function ChangelogPage() {
                   <time dateTime={e.date}>{formatDate(e.date)}</time>
                   <div className="flex flex-wrap items-center gap-2">
                     {e.version ? <Badge tone="brand">v{padVersion(e.version)}</Badge> : null}
-                    {e.kind ? <Badge tone={KIND_TONE[e.kind]}>{KIND_LABEL[e.kind]}</Badge> : null}
+                    {e.kind ? <Badge tone={KIND_TONE[e.kind]}>{kinds[e.kind]}</Badge> : null}
                   </div>
                 </div>
                 <div className="min-w-0">

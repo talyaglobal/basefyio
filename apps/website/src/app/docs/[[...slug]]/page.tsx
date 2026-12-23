@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { padVersion } from "@/lib/version-format";
 import { LocaleLink } from "@/ui/locale-link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { Breadcrumb } from "@/ui/breadcrumb";
 import { DocLine } from "@/ui/doc-line";
 import { Prose } from "@/ui/prose";
@@ -35,13 +36,14 @@ function pageFor(slug: string[] | undefined) {
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const page = pageFor((await params).slug);
   if (!page) return {};
+  const t = await getTranslations("docs.meta");
   return withAbsoluteSiteUrls(page.href, {
     title: page.title,
     description: page.description,
     // The Markdown twin, for readers that are programs (llmstxt.org).
     alternates: { types: { ...RSS_ALTERNATE, "text/markdown": docsUrl(docsMarkdownHref(page.slug)) } },
     openGraph: {
-      title: `${page.title} | basefyio Docs`,
+      title: t("title", { page: page.title }),
       description: page.description,
     },
   });
@@ -60,6 +62,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
   const page = pageFor((await params).slug);
   if (!page) notFound();
   const body = await bodyLanguage(page.href);
+  const [t, pages] = await Promise.all([getTranslations("docs"), getTranslations("shell.nav.items")]);
 
   const [{ lead, content, toc }, version] = await Promise.all([renderDoc(page.slug), docsVersion()]);
   const { previous, next } = docsNeighbours(page.slug);
@@ -72,7 +75,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
         <Breadcrumb
           className="print:hidden"
           items={[
-            { label: "Docs", href: docsPath("/docs") },
+            { label: pages("docs.label"), href: docsPath("/docs") },
             { label: page.group },
             { label: page.nav },
           ]}
@@ -91,24 +94,35 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
           />
         ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
-          <CopyMarkdownButton href={markdownHref} />
+          <CopyMarkdownButton
+            href={markdownHref}
+            text={{
+              copy: t("copyMarkdown.copy"),
+              copied: t("copyMarkdown.copied"),
+              failed: t("copyMarkdown.failed"),
+              copiedStatus: t("copyMarkdown.copiedStatus"),
+              failedStatus: t("copyMarkdown.failedStatus"),
+            }}
+          />
         </div>
 
-        {toc.length > 1 ? <DocsTocDisclosure entries={toc} /> : null}
+        {toc.length > 1 ? <DocsTocDisclosure entries={toc} title={t("toc.title")} /> : null}
 
         <Prose className="mt-10 !max-w-none border-t border-border pt-8">{content}</Prose>
 
         <footer className="mt-16 border-t border-border pt-6 print:hidden">
           <p className="text-body text-muted-foreground">
-            Was this page helpful? Tell us what was missing or wrong:{" "}
-            <MarketingFeedback appUrl={getAppPortalUrl()} className="text-link underline decoration-1 underline-offset-[3px] hover:decoration-2" />
-            .
+            {t.rich("page.helpful", {
+              feedback: () => (
+                <MarketingFeedback appUrl={getAppPortalUrl()} className="text-link underline decoration-1 underline-offset-[3px] hover:decoration-2" />
+              ),
+            })}
           </p>
           <DocLine className="mt-3" updated={page.updated} version={version} editHref={editHref} />
-          <nav aria-label="Previous and next page" className="mt-8 grid gap-4 sm:grid-cols-2">
+          <nav aria-label={t("page.pager")} className="mt-8 grid gap-4 sm:grid-cols-2">
             {previous ? (
               <LocaleLink href={docsPath(previous.href)} className="group flex flex-col rounded-[8px] border border-border px-4 py-3 transition-colors duration-fast hover:border-border-strong">
-                <span className="text-body-sm text-muted-foreground">Previous · {previous.group}</span>
+                <span className="text-body-sm text-muted-foreground">{t("page.previous", { group: previous.group })}</span>
                 <span className="text-body font-medium text-foreground group-hover:text-link">{previous.nav}</span>
               </LocaleLink>
             ) : (
@@ -116,7 +130,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
             )}
             {next ? (
               <LocaleLink href={docsPath(next.href)} className="group flex flex-col items-end rounded-[8px] border border-border px-4 py-3 text-right transition-colors duration-fast hover:border-border-strong">
-                <span className="text-body-sm text-muted-foreground">Next · {next.group}</span>
+                <span className="text-body-sm text-muted-foreground">{t("page.next", { group: next.group })}</span>
                 <span className="text-body font-medium text-foreground group-hover:text-link">{next.nav}</span>
               </LocaleLink>
             ) : null}
@@ -124,7 +138,7 @@ export default async function DocsPage({ params }: { params: Promise<Params> }) 
         </footer>
       </article>
 
-      {toc.length > 1 ? <DocsTocRail entries={toc} /> : null}
+      {toc.length > 1 ? <DocsTocRail entries={toc} title={t("toc.title")} /> : null}
     </div>
   );
 }

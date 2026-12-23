@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -33,7 +34,10 @@ export function generateStaticParams() {
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
   const g = getGuide(params.slug);
-  if (!g) return { title: "Not found", robots: { index: false } };
+  if (!g) {
+    const meta = await getTranslations("content.meta");
+    return { title: meta("notFound"), robots: { index: false } };
+  }
   return buildMetadata({
     path: `/guides/${g.slug}`,
     title: g.title,
@@ -53,6 +57,12 @@ export default async function GuidePage(props: Params) {
   const url = `${base}/guides/${g.slug}`;
 
   const body = await bodyLanguage(`/guides/${g.slug}`);
+  const [t, shared, crumbs, pages] = await Promise.all([
+    getTranslations("content.guide"),
+    getTranslations("content"),
+    getTranslations("content.breadcrumbs"),
+    getTranslations("shell.nav.items"),
+  ]);
 
   return (
     <SiteShell>
@@ -70,8 +80,8 @@ export default async function GuidePage(props: Params) {
       <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Guides", url: `${base}/guides` },
+            { name: crumbs("home"), url: `${base}/` },
+            { name: pages("guides.label"), url: `${base}/guides` },
             { name: g.title, url },
           ]}
         />
@@ -79,13 +89,10 @@ export default async function GuidePage(props: Params) {
         <PageHeader
           title={g.title}
           lead={g.answer}
-          meta={
-            <>
-              Last updated:{" "}
-              <time dateTime={g.updated}>{formatLongDate(g.updated)}</time>.
-              Written by the basefyio team.
-            </>
-          }
+          meta={t.rich("written", {
+            date: formatLongDate(g.updated),
+            time: (words) => <time dateTime={g.updated}>{words}</time>,
+          })}
         />
 
         {g.sections.map((s, index) => (
@@ -113,9 +120,7 @@ export default async function GuidePage(props: Params) {
                     caption={s.heading}
                     density="prose"
                     source={{
-                      label: g.sources
-                        ? "The pages listed under Sources"
-                        : "basefyio docs",
+                      label: g.sources ? t("sourcePages") : t("sourceDocs"),
                       href: g.sources ? "#sources" : docsUrl(),
                     }}
                     sourceDate={g.updated}
@@ -150,23 +155,22 @@ export default async function GuidePage(props: Params) {
           </Block>
         ))}
 
-        <Block title="Frequently asked questions">
+        <Block title={shared("faq")}>
           <FaqList faqs={g.faqs} />
         </Block>
 
         {g.sources ? (
-          <Block title="Sources" id="sources">
+          <Block title={shared("sources")} id="sources">
             <Measure>
               <SourceList sources={g.sources} />
               <p className="mt-3 text-body-sm text-muted-foreground">
-                Details about other products come from their public
-                documentation and can change.
+                {t("sourcesNote")}
               </p>
             </Measure>
           </Block>
         ) : null}
 
-        <Block title="Related">
+        <Block title={t("related")}>
           <ul className="list-disc space-y-1 pl-6 text-prose text-muted-foreground marker:text-faint">
             {g.related.map(([label, href]) => (
               <li key={href}>
@@ -183,16 +187,16 @@ export default async function GuidePage(props: Params) {
                 </li>
               ))}
             <li>
-              <Link href="/guides">All guides</Link>
+              <Link href="/guides">{t("all")}</Link>
             </li>
           </ul>
         </Block>
 
         <NextStep
-          title="Try basefyio on the free plan"
-          text="Create a project and get a database, auth, storage and a REST API."
+          title={t("nextTitle")}
+          text={t("nextText")}
           href={getAppSignupUrl()}
-          label="Start a project"
+          label={pages("start.label")}
         />
       </Container>
     </SiteShell>

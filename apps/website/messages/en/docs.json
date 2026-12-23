@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "title": "{page} | basefyio Docs",
+    "documentation": "Documentation",
+    "description": "basefyio documentation: its own SQL database per project, NoSQL data engine, authentication, storage, REST API, SDK, CLI, and self-hosting guides."
+  },
+  "bar": {
+    "sections": "Documentation sections"
+  },
+  "tree": {
+    "tabPages": "{tab} pages",
+    "allPages": "Documentation pages"
+  },
+  "drawer": {
+    "open": "Pages",
+    "label": "Documentation menu",
+    "closeMenu": "Close documentation menu",
+    "title": "Documentation",
+    "close": "Close"
+  },
+  "search": {
+    "open": "Search docs",
+    "closeSearch": "Close search",
+    "title": "Search the documentation",
+    "placeholder": "Search every docs page",
+    "close": "Close",
+    "failed": "The search index did not load. Check the connection and try again.",
+    "loading": "Loading the index…",
+    "hint": "Type a word: a method, a route, an error message.",
+    "noMatch": "No page mentions “{query}”.",
+    "corrected": "Nothing for “{query}”. Showing results for “{corrected}”.",
+    "results": "Results",
+    "toMove": "{keys} to move",
+    "toOpen": "{keys} to open",
+    "toClose": "{keys} to close"
+  },
+  "copyMarkdown": {
+    "copy": "Copy as Markdown",
+    "copied": "Copied",
+    "failed": "Copy failed",
+    "copiedStatus": "The page is on the clipboard as Markdown.",
+    "failedStatus": "Could not copy: open the Markdown version and copy it from there."
+  },
+  "toc": {
+    "title": "On this page"
+  },
+  "page": {
+    "helpful": "Was this page helpful? Tell us what was missing or wrong: <feedback></feedback>.",
+    "pager": "Previous and next page",
+    "previous": "Previous · {group}",
+    "next": "Next · {group}"
+  },
+  "heading": {
+    "link": "Link to this section: {title}"
+  },
+  "codeTabs": {
+    "label": "Language"
+  },
+  "template": {
+    "secret": "Secret",
+    "required": "Required",
+    "purpose": "What it is",
+    "yes": "Yes",
+    "no": "No",
+    "noSecrets": "This template needs no secrets.",
+    "authMode": "Auth mode: <code>{mode}</code>. Create it from the template, set the required secrets and deploy:"
+  }
+}

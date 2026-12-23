@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
@@ -26,7 +27,10 @@ export function generateStaticParams() {
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const params = await props.params;
   const i = getIntegration(params.slug);
-  if (!i) return { title: "Not found", robots: { index: false } };
+  if (!i) {
+    const meta = await getTranslations("content.meta");
+    return { title: meta("notFound"), robots: { index: false } };
+  }
 
   return buildMetadata({
     path: `/integrations/${i.slug}`,
@@ -46,6 +50,12 @@ export default async function IntegrationPage(props: Params) {
   const signupUrl = getAppSignupUrl();
 
   const body = await bodyLanguage(`/integrations/${i.slug}`);
+  const [t, shared, crumbs, pages] = await Promise.all([
+    getTranslations("content.integration"),
+    getTranslations("content"),
+    getTranslations("content.breadcrumbs"),
+    getTranslations("shell.nav.items"),
+  ]);
 
   return (
     <SiteShell>
@@ -54,8 +64,8 @@ export default async function IntegrationPage(props: Params) {
       <Container {...body} className="py-10 md:py-14">
         <Breadcrumbs
           items={[
-            { name: "Home", url: `${base}/` },
-            { name: "Integrations", url: `${base}/integrations` },
+            { name: crumbs("home"), url: `${base}/` },
+            { name: pages("integrations.label"), url: `${base}/integrations` },
             { name: i.name, url },
           ]}
         />
@@ -63,7 +73,7 @@ export default async function IntegrationPage(props: Params) {
         <PageHeader title={i.title} lead={i.intro} />
 
         <Measure className="max-w-[48rem]">
-          <Block title="Install" first>
+          <Block title={t("install")} first>
             <CodeBlock code={i.install} lang={guessLang(i.install)} />
           </Block>
 
@@ -81,11 +91,11 @@ export default async function IntegrationPage(props: Params) {
           <PointList items={i.benefits} />
         </div>
 
-        <Block title="Frequently asked questions">
+        <Block title={shared("faq")}>
           <FaqList faqs={i.faqs} />
         </Block>
 
-        <Block title="Other integrations">
+        <Block title={t("others")}>
           <LinkRow
             items={INTEGRATIONS.filter((o) => o.slug !== i.slug).map((o) => ({
               href: `/integrations/${o.slug}`,
@@ -95,10 +105,10 @@ export default async function IntegrationPage(props: Params) {
         </Block>
 
         <NextStep
-          title={`Build your ${i.name} backend on basefyio`}
-          text="Database, auth, storage and a REST API, in one project."
+          title={t("nextTitle", { name: i.name })}
+          text={shared("stack")}
           href={signupUrl}
-          label="Start a project"
+          label={pages("start.label")}
         />
       </Container>
     </SiteShell>

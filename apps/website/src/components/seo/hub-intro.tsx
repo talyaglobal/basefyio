@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Measure } from "@/components/page/parts";
 import { Heading } from "@/ui/heading";
@@ -24,6 +25,7 @@ export function HubIntro({
   paragraphs: string[];
   items: ItemListEntry[];
 }) {
+  const t = useTranslations("content.hubIntro");
   return (
     <>
       <JsonLd
@@ -38,7 +40,7 @@ export function HubIntro({
       />
       <Measure className="mb-10">
         <Heading level={2} size="doc-h2" className="mb-3">
-          What you will find here
+          {t("title")}
         </Heading>
         <Prose className="text-muted-foreground">
           {paragraphs.map((p) => (

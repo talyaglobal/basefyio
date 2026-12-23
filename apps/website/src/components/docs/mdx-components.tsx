@@ -1,6 +1,7 @@
 import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import type { MDXComponents } from "mdx/types";
+import { useTranslations } from "next-intl";
 import { Callout, type CalloutTone } from "@/ui/callout";
 import { CodeBlock } from "@/ui/code-block";
 import type { CodeLanguage } from "@/ui/highlight";
@@ -46,7 +47,6 @@ const LANGUAGE_LABEL: Partial<Record<CodeLanguage, string>> = {
   dart: "Dart",
   swift: "Swift",
   kotlin: "Kotlin",
-  bash: "Terminal",
   http: "HTTP",
   sql: "SQL",
   json: "JSON",
@@ -100,22 +100,25 @@ function Pre({ children }: { children?: ReactNode }) {
  * remembered (by tab label) and every other tab list on the docs follows it.
  */
 function CodeTabs({ children }: { children?: ReactNode }) {
+  const t = useTranslations("docs.codeTabs");
+  const code = useTranslations("ui.code");
   const blocks = Children.toArray(children).filter(isValidElement) as ReactElement<{ children?: ReactNode }>[];
   const items = blocks.map((el, i) => {
     const f = fenceInfo(el.props.children);
-    const label = f.title ?? LANGUAGE_LABEL[f.lang] ?? f.lang;
+    const label = f.title ?? (f.lang === "bash" ? code("terminal") : LANGUAGE_LABEL[f.lang]) ?? f.lang;
     return { id: `t${i}`, label, content: <CodeBlock code={f.code} lang={f.lang} title={label} highlightLines={f.lines} /> };
   });
-  return <Tabs label="Language" items={items} syncKey="docs-code-language" />;
+  return <Tabs label={t("label")} items={items} syncKey="docs-code-language" />;
 }
 
 function heading(Tag: "h2" | "h3") {
   return function DocsHeading({ id, children }: { id?: string; children?: ReactNode }) {
+    const t = useTranslations("docs.heading");
     return (
       <Tag id={id} className={styles.heading}>
         {children}
         {id ? (
-          <a href={`#${id}`} className={styles.anchor} aria-label={`Link to this section: ${textOf(children)}`}>
+          <a href={`#${id}`} className={styles.anchor} aria-label={t("link", { title: textOf(children) })}>
             #
           </a>
         ) : null}

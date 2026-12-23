@@ -81,7 +81,7 @@ function TocList({ entries, current, className }: { entries: TocEntry[]; current
 }
 
 /** "On this page" as a rail beside the article, from 1280px up. The current section is marked and kept in view. */
-export function DocsTocRail({ entries }: { entries: TocEntry[] }) {
+export function DocsTocRail({ entries, title }: { entries: TocEntry[]; title: string }) {
   const current = useCurrentSection(entries);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => revealCurrent(ref.current), [current]);
@@ -93,7 +93,7 @@ export function DocsTocRail({ entries }: { entries: TocEntry[] }) {
       className="sticky top-[8rem] hidden max-h-[calc(100vh-9rem)] w-[200px] shrink-0 self-start overflow-y-auto xl:block print:hidden"
     >
       <p id="on-this-page" className="text-body-sm font-medium text-foreground">
-        On this page
+        {title}
       </p>
       <TocList entries={entries} current={current} className="mt-2" />
     </aside>
@@ -101,7 +101,7 @@ export function DocsTocRail({ entries }: { entries: TocEntry[] }) {
 }
 
 /** Below 1280px the rail has no room: "On this page" is a disclosure above the article, closed until opened. */
-export function DocsTocDisclosure({ entries }: { entries: TocEntry[] }) {
+export function DocsTocDisclosure({ entries, title }: { entries: TocEntry[]; title: string }) {
   const current = useCurrentSection(entries);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => revealCurrent(ref.current), [current]);
@@ -115,7 +115,7 @@ export function DocsTocDisclosure({ entries }: { entries: TocEntry[] }) {
         if (e.target instanceof HTMLElement && e.target.closest("a")) e.currentTarget.querySelector("details")?.removeAttribute("open");
       }}
     >
-      <Details summary={<>On this page{currentTitle ? <span className="font-normal text-muted-foreground"> · {currentTitle}</span> : null}</>} className="border-t">
+      <Details summary={<>{title}{currentTitle ? <span className="font-normal text-muted-foreground"> · {currentTitle}</span> : null}</>} className="border-t">
         <div data-docs-scroll className="max-h-72 overflow-y-auto">
           <TocList entries={entries} current={current} />
         </div>
