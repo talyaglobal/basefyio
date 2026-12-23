@@ -437,7 +437,9 @@ export class UploadSessionService {
    */
   private async assembled(row: StorageUploadSession, minioBucket: string): Promise<CompletedUpload | null> {
     const stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
-    if (!stat || stat.size !== Number(row.totalSize) || stat.lastModified < row.createdAt) return null;
+    // The store keeps whole seconds.
+    const older = !!stat && stat.lastModified.getTime() + 1000 < row.createdAt.getTime();
+    if (!stat || older || stat.size !== Number(row.totalSize)) return null;
     return {
       name: row.objectKey,
       size: stat.size,
