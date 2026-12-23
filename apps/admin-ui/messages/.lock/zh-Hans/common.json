@@ -75,6 +75,10 @@
     "dbb854f7d5b9",
     "acdd7778c958"
   ],
+  "copy.failedByHand": [
+    "f2c23b19e299",
+    "22ccb2f57e51"
+  ],
   "copy.failedClipboard": [
     "4cb23f3c3b90",
     "ed2fe859d41c"
@@ -103,6 +107,106 @@
     "15707db89a95",
     "c8c3073b0eba"
   ],
+  "exportToast.count": [
+    "ce7630d22b1c",
+    "93685ed9f38c"
+  ],
+  "exportToast.current": [
+    "ff9a4580f6a3",
+    "d98d59c70666"
+  ],
+  "exportToast.more": [
+    "fbd52c538224",
+    "60ece094702c"
+  ],
+  "exportToast.open": [
+    "058d7bfacad3",
+    "739c0d6a2d71"
+  ],
+  "exportToast.show": [
+    "6885c82155ac",
+    "bcee8f7dd92f"
+  ],
+  "exportToast.title": [
+    "76ce630bcff9",
+    "5e4f3bb267f4"
+  ],
+  "importToast.autoCancelled": [
+    "65ba88bdc44b",
+    "9d4d5359546b"
+  ],
+  "importToast.autoCancelledDescription": [
+    "9a27a9c81ebe",
+    "8a58ed6180a9"
+  ],
+  "importToast.clickToOpen": [
+    "8bc4db211ed1",
+    "ebfa3e62fea6"
+  ],
+  "importToast.complete": [
+    "ef44526f18d2",
+    "d613fefae300"
+  ],
+  "importToast.differ": [
+    "345007de00ef",
+    "948a1f35d7f0"
+  ],
+  "importToast.dismiss": [
+    "48845bff334a",
+    "6e90ac940752"
+  ],
+  "importToast.failed": [
+    "09876dabd9db",
+    "01aaebc96af1"
+  ],
+  "importToast.files": [
+    "6861e22bf1df",
+    "3410c9785687"
+  ],
+  "importToast.finishedWithIssues": [
+    "80a1ad824c41",
+    "adc2d4af01e8"
+  ],
+  "importToast.minimize": [
+    "d72e311c4dda",
+    "ac29e57a46f4"
+  ],
+  "importToast.open": [
+    "c8fd7dc59f72",
+    "07737f379983"
+  ],
+  "importToast.passwordsKept": [
+    "f8e1d1de4d5d",
+    "7a33d8d596d5"
+  ],
+  "importToast.running": [
+    "b7a3cd401b23",
+    "f6dc1b164160"
+  ],
+  "importToast.tables": [
+    "510b89567ce3",
+    "79819a4a259b"
+  ],
+  "importToast.tablesNotImported": [
+    "48a2712a8459",
+    "a7ff6bb2ab2e"
+  ],
+  "importToast.usersAdded": [
+    "8645e443c1f1",
+    "60984731fd52"
+  ],
+  "importToast.usersSkipped": [
+    "8c11d7630da7",
+    "3034d2001f3a"
+  ],
+  "importToast.warnings": [
+    "804f180c1589",
+    "d4dcbee4157d"
+  ],
+  "importToast.warningsLabel": [
+    "39b2572fa78d",
+    "a46b919ccd8f"
+  ],
   "language.current": [
     "d99eed9b5921",
     "79c09ee37332"
@@ -118,6 +222,18 @@
   "language.settingDescription": [
     "36328129a530",
     "f6d6df0e87dc"
+  ],
+  "leaveGuard.confirm": [
+    "f9bfa3dc7c8f",
+    "ef804eda908b"
+  ],
+  "leaveGuard.text": [
+    "5f9e027dfafd",
+    "8b9886a0a27d"
+  ],
+  "leaveGuard.title": [
+    "470e7ee2a579",
+    "aea9d6b5bdf4"
   ],
   "loading": [
     "dc380888c4e2",
@@ -323,6 +439,14 @@
     "24aa4d7cea9f",
     "6e40c072ca6b"
   ],
+  "toast.cancel": [
+    "19766ed6ccb2",
+    "2cd0f3be8738"
+  ],
+  "toast.undo": [
+    "a8283ade3185",
+    "926a50b98ece"
+  ],
   "ui.breadcrumb": [
     "2bd873d6c734",
     "6c3f7b6a12a9"
@@ -354,6 +478,10 @@
   "ui.selectDate": [
     "3b4e173ea49d",
     "680c78ec60f4"
+  ],
+  "ui.suggestions": [
+    "16c1d601fc66",
+    "abee4974732a"
   ],
   "ui.used": [
     "515626cd8fe0",

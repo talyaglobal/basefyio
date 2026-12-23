@@ -1,0 +1,502 @@
+{
+  "collection.bulkConfirm": [
+    "0671a1cde6dc",
+    "958ec6571136"
+  ],
+  "collection.bulkDeleted": [
+    "d675ad6538f0",
+    "b808811ecddc"
+  ],
+  "collection.bulkFailed": [
+    "7da8023ff75a",
+    "49f2aa173c21"
+  ],
+  "collection.bulkPartly": [
+    "d5a28cafd6b1",
+    "ae538c520448"
+  ],
+  "collection.bulkTitle": [
+    "7e7d03036c53",
+    "8ee6a974c861"
+  ],
+  "collection.deleteDescription": [
+    "6e35ab7f09ea",
+    "ccaf3711cb6e"
+  ],
+  "collection.deleteSelected": [
+    "6ba3259e660b",
+    "92c8a8fef4f9"
+  ],
+  "collection.editing": [
+    "0c890fc2f68a",
+    "b7a53915cb21"
+  ],
+  "collection.empty": [
+    "1ca514feaa0c",
+    "182735e0284e"
+  ],
+  "collection.filterNotJson": [
+    "df882b4c132a",
+    "463fe249f3e9"
+  ],
+  "collection.insertDescription": [
+    "d27dfd1f8578",
+    "e1ed7d8662af"
+  ],
+  "collection.inserted": [
+    "8a3055719d77",
+    "3d78599b96b3"
+  ],
+  "collection.notJson": [
+    "926cd739097c",
+    "fbf27b0a8a65"
+  ],
+  "collection.notObject": [
+    "beb4cf04bb30",
+    "36ac758d49aa"
+  ],
+  "collection.selectAll": [
+    "1fc9a387654d",
+    "a32c5bebafbe"
+  ],
+  "collection.total": [
+    "7c870eab9eb7",
+    "70a521c24057"
+  ],
+  "common.cancel": [
+    "19766ed6ccb2",
+    "5f52f732645a"
+  ],
+  "common.copyId": [
+    "72ac0d580f8c",
+    "dd36b8757349"
+  ],
+  "common.delete": [
+    "e2d0a54968ea",
+    "10725a56892e"
+  ],
+  "common.deleteDocumentTitle": [
+    "1ac56657ad2d",
+    "dc540d4a54ae"
+  ],
+  "common.documentDeleted": [
+    "f775d1d67da9",
+    "95962b4d3ada"
+  ],
+  "common.documentSaved": [
+    "e81ddea95eb4",
+    "c6671d5bd8ab"
+  ],
+  "common.edit": [
+    "464c4ffd019e",
+    "464c4ffd019e"
+  ],
+  "common.editDocument": [
+    "5d591a71e0b0",
+    "5f458126da11"
+  ],
+  "common.filterPlaceholder": [
+    "46eddb7a9587",
+    "ec04b21e0270"
+  ],
+  "common.idCopied": [
+    "8fe6adc5c124",
+    "ba7e5d508370"
+  ],
+  "common.insert": [
+    "8aa318eb7eaa",
+    "3ae15e9c372d"
+  ],
+  "common.insertDocument": [
+    "3bd5c32ced26",
+    "19f2067acd90"
+  ],
+  "common.inserting": [
+    "8941beeeef76",
+    "a38b47a23b83"
+  ],
+  "common.invalidJson": [
+    "f60c824125e6",
+    "4b9e581554dc"
+  ],
+  "common.nextPage": [
+    "c08ac736a5e2",
+    "71627264c4aa"
+  ],
+  "common.noMatch": [
+    "2bd6739594be",
+    "6d01533e9cd4"
+  ],
+  "common.pageOf": [
+    "240ab6d8dc2c",
+    "0a3ea8aaf202"
+  ],
+  "common.previousPage": [
+    "1208ec01f223",
+    "737740cdba30"
+  ],
+  "common.refresh": [
+    "0e9161011702",
+    "a96e9f52cb11"
+  ],
+  "common.save": [
+    "1509f561f241",
+    "051093df9158"
+  ],
+  "common.saving": [
+    "dc85af8f2b1d",
+    "d017907fd3b9"
+  ],
+  "entity.apiPath": [
+    "2debc8b34690",
+    "9b781b1c141c"
+  ],
+  "entity.delete": [
+    "9543df3f2d15",
+    "238a1211e8b0"
+  ],
+  "entity.deleteDescription": [
+    "c1e9f0146a15",
+    "d187eb9dc7ed"
+  ],
+  "entity.deleteDescriptionStored": [
+    "085abfd19483",
+    "20456c45cde2"
+  ],
+  "entity.deleteDocument": [
+    "22d64a6a326c",
+    "0bbb710ae027"
+  ],
+  "entity.deleteHint": [
+    "bbcfe278fdff",
+    "20b7125f89ef"
+  ],
+  "entity.deleteTitle": [
+    "03eea58c595c",
+    "540ad24c8559"
+  ],
+  "entity.deleted": [
+    "51b8e25db4af",
+    "2b779d4750bb"
+  ],
+  "entity.editing": [
+    "f05a0a84abf5",
+    "86e534add6f1"
+  ],
+  "entity.empty": [
+    "4eb78753079d",
+    "67b7dc94c943"
+  ],
+  "entity.filterNotJson": [
+    "99f1f1ccd427",
+    "4aea41322cc3"
+  ],
+  "entity.hasDocuments": [
+    "ab1bbf8f030d",
+    "e72a0e296514"
+  ],
+  "entity.insertDescription": [
+    "ff30ab291648",
+    "54f95f05a6f1"
+  ],
+  "entity.inserted": [
+    "373cc7de86c5",
+    "8d67b582e9c3"
+  ],
+  "entity.liveAgain": [
+    "59a2ddc5adb7",
+    "d440fade99bd"
+  ],
+  "entity.purgeFailed": [
+    "1af20e2500b6",
+    "5c8a092851fc"
+  ],
+  "entity.removeAndDelete": [
+    "4e0e7003f90a",
+    "cc1b408cfc98"
+  ],
+  "entity.total": [
+    "b6e74cf3c001",
+    "f814fe8935db"
+  ],
+  "entity.vectors": [
+    "20bded12116d",
+    "491c0dbd18ee"
+  ],
+  "entity.vectorsHint": [
+    "2b76520b3242",
+    "56f41926debf"
+  ],
+  "transfer.atDocument": [
+    "e9111c0cb0a2",
+    "1c6460147cdb"
+  ],
+  "transfer.confirm": [
+    "9d5c762d44c8",
+    "a55a87f5b069"
+  ],
+  "transfer.confirmTitle": [
+    "0d29f03b9394",
+    "a7696bf3431a"
+  ],
+  "transfer.documentNumber": [
+    "4698aa180ffe",
+    "1a09ced5c76e"
+  ],
+  "transfer.export": [
+    "3664895579f0",
+    "e202e0564866"
+  ],
+  "transfer.exportFailed": [
+    "e94d3ee06ecf",
+    "419e0852193f"
+  ],
+  "transfer.exportTitle": [
+    "7a8b7fa3205f",
+    "ede7b00fa0cb"
+  ],
+  "transfer.exported": [
+    "44bb37ba716f",
+    "fc0a189cd95d"
+  ],
+  "transfer.fileAria": [
+    "0889ca3b507e",
+    "141350e98a7a"
+  ],
+  "transfer.import": [
+    "2cff9baabf56",
+    "89cd2aeed87f"
+  ],
+  "transfer.importFailed": [
+    "0a26f41abd00",
+    "75141a3e376b"
+  ],
+  "transfer.importTitle": [
+    "9adf02b6a728",
+    "af3dd9ac2681"
+  ],
+  "transfer.imported": [
+    "25514e19d9cc",
+    "4e5c63f62b59"
+  ],
+  "transfer.notArray": [
+    "fa0f0b914bc6",
+    "e1de3ac92d7d"
+  ],
+  "transfer.notJson": [
+    "6ce00fa0ea10",
+    "52df9cd5e81a"
+  ],
+  "transfer.notObject": [
+    "b67f1028cd33",
+    "a2c8ad7813e2"
+  ],
+  "transfer.stopped": [
+    "b9ccf642b876",
+    "1b87b3ab5509"
+  ],
+  "transfer.tooMany": [
+    "a2960b5a6cc1",
+    "7b5a406c0552"
+  ],
+  "transfer.tooManyInFile": [
+    "84ade61cb939",
+    "7ddb44d23611"
+  ],
+  "vectors.badDimensions": [
+    "8f67376d6f66",
+    "7f853560636b"
+  ],
+  "vectors.chooseField": [
+    "96212d66ade1",
+    "50bbe76c646a"
+  ],
+  "vectors.client": [
+    "52360b54c6fe",
+    "16c2b56789b0"
+  ],
+  "vectors.clientOn": [
+    "78e875b29d44",
+    "20937520624e"
+  ],
+  "vectors.current": [
+    "e0d1b68224bf",
+    "43497a63b55a"
+  ],
+  "vectors.deleteConfirm": [
+    "212954e3e09c",
+    "ec5a88982121"
+  ],
+  "vectors.deleteDescription": [
+    "e97808a548c8",
+    "d5ffbb8a1028"
+  ],
+  "vectors.deleteTitle": [
+    "a21f0beb4a97",
+    "c31a5d64db54"
+  ],
+  "vectors.description": [
+    "742fa3c2a0c8",
+    "8b213d3680b2"
+  ],
+  "vectors.dimensions": [
+    "914182d5e25f",
+    "f386720294e7"
+  ],
+  "vectors.dimensionsBadge": [
+    "f60a531b16a2",
+    "0e70549cc626"
+  ],
+  "vectors.dimensionsHint": [
+    "09a6cc5b91a8",
+    "790b3f1967c4"
+  ],
+  "vectors.embedded": [
+    "a877d89c2afb",
+    "8759805df48b"
+  ],
+  "vectors.failed": [
+    "031a8f0f659d",
+    "ba86c6156725"
+  ],
+  "vectors.fields": [
+    "616f48c1db19",
+    "b887b18aba78"
+  ],
+  "vectors.howTo": [
+    "5b2fb873c16d",
+    "0c4a3f3d5f6a"
+  ],
+  "vectors.howToText": [
+    "86471908d983",
+    "3d0ca938f30b"
+  ],
+  "vectors.lastRun": [
+    "9383bbd87cdf",
+    "9a7b04fdaabb"
+  ],
+  "vectors.lastRunFailed": [
+    "5fb0656173f2",
+    "87559b9f8765"
+  ],
+  "vectors.loadFailed": [
+    "c69218df9d48",
+    "41ab1744c9ae"
+  ],
+  "vectors.mismatch": [
+    "42ee0a9a1dd6",
+    "e30bee422db3"
+  ],
+  "vectors.noFields": [
+    "f4b3f16a2955",
+    "48e829394078"
+  ],
+  "vectors.noHits": [
+    "70d30aa65425",
+    "e6208d90f952"
+  ],
+  "vectors.off": [
+    "01d14df45bd5",
+    "3f0e095c69a8"
+  ],
+  "vectors.offDescription": [
+    "d9b027e0c60b",
+    "850e4ffa6fe8"
+  ],
+  "vectors.offDescriptionNone": [
+    "222b36e9da1e",
+    "9c84299ebdc6"
+  ],
+  "vectors.offDone": [
+    "90f907c83971",
+    "6c9048603862"
+  ],
+  "vectors.offTitle": [
+    "ee88305d36f5",
+    "9943e90bb77f"
+  ],
+  "vectors.pending": [
+    "331551b0de41",
+    "13f96091400e"
+  ],
+  "vectors.planHint": [
+    "7c8e2b2769b6",
+    "1d49bd05a050"
+  ],
+  "vectors.platform": [
+    "0f18158b4947",
+    "ed34a5b143d8"
+  ],
+  "vectors.platformHelp": [
+    "f692a11cf84a",
+    "8f0d5fbb50f4"
+  ],
+  "vectors.platformOn": [
+    "0c8fd139a2e4",
+    "3c9d07430aae"
+  ],
+  "vectors.reembed": [
+    "671821be2873",
+    "f6e4b3c57669"
+  ],
+  "vectors.reembedStarted": [
+    "b63e9f078432",
+    "7d223e70bca8"
+  ],
+  "vectors.refresh": [
+    "0e9161011702",
+    "a96e9f52cb11"
+  ],
+  "vectors.requestFailed": [
+    "cfce761befa8",
+    "36e48fe92f32"
+  ],
+  "vectors.save": [
+    "d5e4748f776e",
+    "5c16ec2868e2"
+  ],
+  "vectors.saving": [
+    "dc85af8f2b1d",
+    "d017907fd3b9"
+  ],
+  "vectors.search": [
+    "49c266baaaa7",
+    "e5ec52c68d45"
+  ],
+  "vectors.searchPlaceholder": [
+    "161d4ba5f4ca",
+    "b3ecd42f2f79"
+  ],
+  "vectors.searching": [
+    "78c9d9f6ace0",
+    "4194521e2830"
+  ],
+  "vectors.setup": [
+    "7013af4c42fe",
+    "5a6c19b6a9ca"
+  ],
+  "vectors.title": [
+    "20bded12116d",
+    "491c0dbd18ee"
+  ],
+  "vectors.tryAgain": [
+    "d8b8392e2c54",
+    "e87c4533e7a0"
+  ],
+  "vectors.turnOff": [
+    "06f0e210b27d",
+    "0288439fee04"
+  ],
+  "vectors.turnOn": [
+    "5a1f096a0d8d",
+    "7b5269a9e554"
+  ],
+  "vectors.usage": [
+    "b447f8411598",
+    "6d81102d1eee"
+  ],
+  "vectors.usageUtc": [
+    "6b1db453eab2",
+    "2d7952f4e6b9"
+  ]
+}

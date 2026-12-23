@@ -9,11 +9,11 @@
       "description": "Rangkuman proyek Anda — statistik database, aktivitas terbaru, dan aksi cepat.",
       "steps": {
         "1": "Lihat sekilas jumlah tabel dan total baris Anda.",
-        "2": "Tinjau kartu advisor untuk tips keamanan dan performa.",
+        "2": "Tinjau kartu saran untuk tips keamanan dan performa.",
         "3": "Gunakan tombol aksi cepat untuk langsung ke tugas umum."
       },
       "tips": {
-        "1": "Perhatikan peringatan advisor — peringatan itu menandai kebijakan RLS yang belum ada dan indeks yang tidak terpakai."
+        "1": "Perhatikan peringatan di Saran — peringatan itu menandai kebijakan RLS yang belum ada dan indeks yang tidak terpakai."
       }
     },
     "tables": {
@@ -21,7 +21,7 @@
       "description": "Buat, jelajahi, dan ubah tabel serta baris database secara visual — tanpa SQL.",
       "steps": {
         "1": "Pilih tabel dari panel kiri (atau buat yang baru).",
-        "2": "Klik “Edit table” untuk melihat dan mengubah kolom di panel kanan.",
+        "2": "Klik “Edit kolom” untuk melihat dan mengubah kolom di panel kanan.",
         "3": "Tambah, edit, atau hapus baris langsung di grid data.",
         "4": "Gunakan bilah pencarian untuk memfilter baris seketika."
       },
@@ -35,7 +35,7 @@
       "description": "Tulis dan jalankan query SQL langsung ke database Anda. Hasilnya langsung tampil.",
       "steps": {
         "1": "Tulis SQL di editor (pelengkapan otomatis membantu nama tabel/kolom).",
-        "2": "Tekan Ctrl+Enter (atau tombol Run) untuk mengeksekusi.",
+        "2": "Tekan Ctrl+Enter (atau tombol Jalankan) untuk mengeksekusi.",
         "3": "Lihat hasil di tabel di bawah — klik header kolom untuk mengurutkan.",
         "4": "Ekspor hasil sebagai CSV atau JSON dengan tombol unduh."
       },
@@ -63,7 +63,7 @@
       "description": "Kelola pengguna auth proyek Anda, penyedia OAuth, dan pengaturan sesi (didukung Keycloak).",
       "steps": {
         "1": "Lihat dan cari pengguna terdaftar di tabel pengguna.",
-        "2": "Aktifkan penyedia OAuth (Google, GitHub, dll.) di tab Providers.",
+        "2": "Aktifkan penyedia OAuth (Google, GitHub, dll.) di tab Penyedia.",
         "3": "Konfigurasikan URL redirect untuk setiap penyedia.",
         "4": "Gunakan SDK atau REST API untuk menangani login/pendaftaran di aplikasi Anda."
       },
@@ -78,8 +78,8 @@
       "steps": {
         "1": "Pilih tabel dari dropdown untuk melihat endpoint CRUD-nya.",
         "2": "Setiap kartu menampilkan URL lengkap, header, dan contoh body.",
-        "3": "Klik “Copy as curl” untuk mendapatkan perintah siap pakai.",
-        "4": "Lihat Filter Reference di bagian bawah untuk sintaks query."
+        "3": "Klik “Salin sebagai curl” untuk mendapatkan perintah siap pakai.",
+        "4": "Lihat Referensi filter di bagian bawah untuk sintaks query."
       },
       "tips": {
         "1": "Gunakan anon key untuk pembacaan di sisi klien, service key untuk penulisan di sisi server.",
@@ -103,7 +103,7 @@
       "title": "Backup & Ekspor",
       "description": "Buat backup database, pulihkan dari snapshot, dan ekspor data.",
       "steps": {
-        "1": "Klik “Create Backup” untuk membuat snapshot pg_dump.",
+        "1": "Klik “Mulai Ekspor” untuk membuat snapshot pg_dump.",
         "2": "Unduh backup sebagai file SQL untuk disimpan dengan aman.",
         "3": "Pulihkan dari backup sebelumnya untuk membatalkan perubahan."
       },

@@ -38,5 +38,22 @@
   "loadFailedTitle": "Proje günlükleri yüklenemedi.",
   "loadFailed": "Proje günlükleri yüklenemedi",
   "tryAgain": "Tekrar dene",
-  "importDetail": "Supabase içe aktarma ayrıntısı"
+  "importDetail": "Supabase içe aktarma ayrıntısı",
+  "timeline": {
+    "empty": "Henüz kaydedilen etkinlik yok. İçe aktarmalar, düzenlemeler, SQL ve entegrasyonlar burada görünür.",
+    "by": "{name} tarafından",
+    "system": "Sistem",
+    "category": {
+      "supabaseImport": "Supabase içe aktarma",
+      "project": "Proje",
+      "credentials": "Kimlik bilgileri",
+      "sql": "SQL",
+      "auth": "Kimlik doğrulama",
+      "database": "Veritabanı",
+      "storage": "Depolama",
+      "dataImport": "Veri içe aktarma",
+      "export": "Dışa aktarma",
+      "backup": "Yedek"
+    }
+  }
 }

@@ -1,0 +1,88 @@
+{
+  "cancel": "Cancelar",
+  "creating": "Criando...",
+  "title": "Criar novo",
+  "dataType": "Tipo de dados",
+  "kind": {
+    "sql": {
+      "name": "Tabela SQL",
+      "short": "Colunas e tipos estruturados",
+      "description": "Uma tabela SQL com colunas tipadas, restrições e valores padrão."
+    },
+    "nosql": {
+      "name": "Coleção NoSQL",
+      "short": "Documentos JSON de schema flexível",
+      "description": "Uma coleção NoSQL de documentos JSON de schema flexível."
+    },
+    "entity": {
+      "name": "Entidade",
+      "short": "Documentos do Data Engine",
+      "description": "Uma entidade do Data Engine com documentos validados por schema."
+    }
+  },
+  "table": {
+    "name": "Nome da tabela",
+    "nameRequired": "O nome da tabela é obrigatório",
+    "issue": {
+      "characters": "Use apenas letras, dígitos e sublinhados, e não comece com dígito.",
+      "tooLong": "Nomes no Postgres são limitados a {max} caracteres.",
+      "taken": "Já existe uma tabela chamada “{name}”.",
+      "reserved": "“{name}” é uma palavra reservada do SQL; você terá que colocá-la entre aspas em SQL direto."
+    },
+    "unnamedColumn": "Uma coluna tem configurações, mas não tem nome. Dê um nome ou remova-a.",
+    "noColumns": "É necessária pelo menos uma coluna",
+    "columnTwice": "A coluna “{name}” aparece duas vezes",
+    "rlsFailed": "A tabela foi criada, mas não foi possível ativar a segurança em nível de linha: {reason}",
+    "rls": "Ativar segurança em nível de linha (RLS)",
+    "rlsLocked": "Este projeto ativa RLS em toda nova tabela (Configurações → Acesso a dados).",
+    "rlsHint": "Com RLS ativado e sem políticas, requisições com a chave pública ou token de usuário não veem nenhuma linha. Adicione políticas depois em Políticas de segurança.",
+    "columns": "Colunas",
+    "addColumn": "Adicionar coluna",
+    "heading": {
+      "name": "Nome",
+      "type": "Tipo",
+      "primaryKey": "PK",
+      "nullable": "Null",
+      "unique": "Únic.",
+      "default": "Padrão"
+    },
+    "primaryKeyTitle": "Chave primária",
+    "primaryKey": "Chave primária",
+    "nullableTitle": "Aceita nulo: ? significa que a coluna pode ficar vazia, ! que o valor é obrigatório",
+    "nullable": "Aceita nulo",
+    "alreadyUnique": "Uma chave primária já é única",
+    "unique": "Única",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "padrão",
+    "removeColumn": "Remover coluna",
+    "submit": "Criar tabela"
+  },
+  "collection": {
+    "name": "Nome da coleção",
+    "nameRequired": "O nome da coleção é obrigatório",
+    "nameInvalid": "Use apenas letras, dígitos e _, começando com letra ou _ (sem espaços ou hífens).",
+    "nameTooLong": "Nomes de coleção são limitados a {max} caracteres.",
+    "created": "Coleção “{name}” criada",
+    "placeholder": "ex.: posts, products, events",
+    "nameRule": "Apenas letras, dígitos e _, começando com letra ou _; até {max} caracteres.",
+    "hint": "Não há colunas para definir: os documentos podem ter qualquer estrutura JSON. Você pode inserir documentos logo após criar a coleção.",
+    "submit": "Criar coleção"
+  },
+  "entityIntro": "As entidades são gerenciadas pelo Data Engine: os documentos são validados contra um schema versionado e servidos pela API de registros. Continue para definir a entidade.",
+  "continue": "Continuar",
+  "entity": {
+    "title": "Criar entidade",
+    "description": "Defina um novo tipo de entidade para os dados da sua aplicação.",
+    "nameRequired": "O nome da entidade é obrigatório",
+    "displayNameRequired": "O nome de exibição é obrigatório",
+    "created": "Entidade “{name}” criada",
+    "name": "Nome lógico",
+    "namePlaceholder": "ex.: patients, orders, tasks",
+    "displayName": "Nome de exibição",
+    "displayNamePlaceholder": "ex.: Pacientes, Pedidos, Tarefas",
+    "displayNameHint": "Obrigatório: o nome mostrado no painel.",
+    "about": "Descrição (opcional)",
+    "aboutPlaceholder": "O que esta entidade armazena",
+    "submit": "Criar"
+  }
+}

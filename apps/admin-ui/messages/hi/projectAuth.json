@@ -1,0 +1,457 @@
+{
+  "shared": {
+    "refresh": "रीफ़्रेश करें",
+    "saving": "सेव हो रहा है...",
+    "cancel": "रद्द करें",
+    "delete": "यूज़र हटाएँ",
+    "deleteConfirm": "यूज़र \"{email}\" हटाएँ?",
+    "deleted": "यूज़र हटाया गया",
+    "active": "सक्रिय",
+    "disabled": "बंद",
+    "anonymous": "अनाम",
+    "saved": "••••••••  (सेव है)",
+    "noSessions": "कोई सक्रिय सेशन नहीं",
+    "revoke": "रद्द करें",
+    "revokeTitle": "सेशन रद्द करें",
+    "revokeConfirm": "\"{name}\" को इस सेशन से साइन आउट करें? उसका refresh token तुरंत काम करना बंद कर देगा।",
+    "revokeConfirmUnnamed": "इस यूज़र को इस सेशन से साइन आउट करें? उसका refresh token तुरंत काम करना बंद कर देगा।",
+    "revoked": "सेशन रद्द हुआ",
+    "firstName": "पहला नाम",
+    "lastName": "आख़िरी नाम",
+    "emailRequired": "ईमेल *",
+    "showPassword": "पासवर्ड दिखाएँ",
+    "hidePassword": "पासवर्ड छिपाएँ",
+    "passwordTooShort": "पासवर्ड कम से कम 6 अक्षर का होना चाहिए"
+  },
+  "page": {
+    "title": "प्रमाणीकरण",
+    "loadingUsers": "यूज़र लोड हो रहे हैं…",
+    "unavailable": {
+      "title": "प्रमाणीकरण सेवा उपलब्ध नहीं है",
+      "text": "इस प्रोजेक्ट का प्रमाणीकरण लोड नहीं हो सका। यह अक्सर अस्थायी होता है, इसलिए पहले फिर कोशिश करें। ऐसा ही रहे तो इसे ठीक करें: आपके यूज़र बने रहते हैं, और कुछ भी हटाने से पहले आपसे पूछा जाता है।",
+      "retry": "फिर कोशिश करें",
+      "repair": "प्रमाणीकरण ठीक करें",
+      "repairing": "ठीक किया जा रहा है…"
+    },
+    "repair": {
+      "title": "प्रमाणीकरण realm बदलें?",
+      "description": "realm मौजूद है पर काम नहीं करता। इसे बदलने से इस प्रोजेक्ट का हर यूज़र हट जाता है: उन्हें दोबारा साइन अप करना होगा। इसे पहले जैसा नहीं किया जा सकता। आपकी API keys वही रहती हैं।",
+      "confirm": "बदलें और यूज़र हटाएँ",
+      "done": "प्रमाणीकरण ठीक हो गया",
+      "failed": "ठीक करना विफल"
+    },
+    "purge": {
+      "button": "अनाम यूज़र हटाएँ",
+      "busy": "हटाए जा रहे हैं…",
+      "hint": "30 दिन से पहले बने अनाम यूज़र हटाएँ",
+      "none": "30 दिन से पुराना कोई अनाम यूज़र नहीं",
+      "title": "अनाम यूज़र हटाएँ",
+      "confirm": "{count, plural, one {30 दिन से पहले बना # अनाम यूज़र हटाएँ? उसके सेशन पहले ही समाप्त हो चुके हैं। इसे पहले जैसा नहीं किया जा सकता।} other {30 दिन से पहले बने # अनाम यूज़र हटाएँ? उनके सेशन पहले ही समाप्त हो चुके हैं। इसे पहले जैसा नहीं किया जा सकता।}}",
+      "done": "{count, plural, one {# अनाम यूज़र हटाया गया} other {# अनाम यूज़र हटाए गए}}",
+      "failed": "हटाना विफल"
+    },
+    "addUser": "यूज़र जोड़ें",
+    "stats": {
+      "realm": "Realm",
+      "enabled": "चालू",
+      "disabled": "बंद",
+      "users": "यूज़र",
+      "endpoints": "SDK प्रमाणीकरण Endpoint",
+      "signup": "साइन अप: <endpoint>{path}</endpoint>",
+      "signin": "साइन इन: <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "यूज़र",
+      "sessions": "सेशन",
+      "mfa": "MFA",
+      "policies": "नीतियाँ",
+      "settings": "सेटिंग",
+      "providers": "प्रोवाइडर",
+      "email": "ईमेल"
+    }
+  },
+  "users": {
+    "searchFailed": "खोज विफल",
+    "moreFailed": "और यूज़र लोड नहीं हो सके",
+    "emptyTitle": "अभी कोई यूज़र नहीं",
+    "emptyText": "यूज़र SDK से साइन अप कर सकते हैं या ऊपर से खुद जोड़े जा सकते हैं।",
+    "searchPlaceholder": "ईमेल, नाम या यूज़रनेम से खोजें",
+    "searchLabel": "यूज़र खोजें",
+    "anonymousOnly": "सिर्फ़ अनाम",
+    "searching": "खोजा जा रहा है…",
+    "matching": "{count, plural, one {# मिलान} other {# मिलान}}",
+    "matchingMore": "{count, plural, one {#+ मिलान} other {#+ मिलान}}",
+    "showing": "{total} में से {shown} दिखा रहे हैं",
+    "count": "{count, plural, one {# यूज़र} other {# यूज़र}}",
+    "noMatch": "“{term}” से कोई यूज़र मेल नहीं खाता।",
+    "column": {
+      "user": "यूज़र",
+      "uid": "UID",
+      "phone": "फ़ोन",
+      "confirmed": "वेरिफ़ाइड",
+      "created": "बनाया गया",
+      "status": "स्थिति",
+      "actions": "कार्रवाई"
+    },
+    "anonymousHint": "अनाम साइन-इन से बना; कोई असली ईमेल नहीं",
+    "copyId": "यूज़र ID कॉपी करें",
+    "confirmed": "वेरिफ़ाइड",
+    "unconfirmed": "वेरिफ़ाई नहीं हुआ",
+    "view": "जानकारी देखें",
+    "edit": "यूज़र बदलें",
+    "resetPassword": "पासवर्ड रीसेट करें",
+    "loading": "लोड हो रहा है…",
+    "more": "और लोड करें"
+  },
+  "detail": {
+    "loadFailed": "यूज़र लोड नहीं हो सका",
+    "close": "बंद करें",
+    "copied": "कॉपी हो गया",
+    "yes": "हाँ",
+    "no": "नहीं",
+    "uid": "यूज़र UID",
+    "emailConfirmed": "ईमेल वेरिफ़ाइड",
+    "phone": "फ़ोन",
+    "phoneVerified": "फ़ोन वेरिफ़ाइड",
+    "status": "स्थिति",
+    "created": "बनाया गया",
+    "lastSignIn": "आख़िरी साइन-इन",
+    "activeSessions": "सक्रिय सेशन",
+    "providers": "साइन-इन प्रोवाइडर",
+    "passwordProvider": "पासवर्ड",
+    "edit": "बदलें",
+    "anonymousNote": "अनाम यूज़र: कोई असली ईमेल या पासवर्ड नहीं। असली अकाउंट में अपग्रेड होने तक रिकवरी और वेरिफ़िकेशन ईमेल उपलब्ध नहीं हैं।",
+    "setPassword": "पासवर्ड सेट करें",
+    "sendRecovery": "रिकवरी भेजें",
+    "recoverySent": "रिकवरी ईमेल भेजा गया",
+    "sendVerify": "वेरिफ़िकेशन भेजें",
+    "verifySent": "वेरिफ़िकेशन ईमेल भेजा गया",
+    "mfa": {
+      "enrolled": "MFA: सेट है",
+      "required": "MFA: ज़रूरी, अभी सेट नहीं। अगले साइन-इन पर यूज़र से पूछा जाता है।",
+      "off": "MFA: सेट नहीं, ज़रूरी नहीं",
+      "remove": "MFA की ज़रूरत हटाएँ",
+      "removed": "MFA की ज़रूरत हटाई गई",
+      "require": "MFA एनरोलमेंट ज़रूरी करें",
+      "requireDone": "यूज़र को अगले लॉगिन पर MFA सेट करना होगा"
+    },
+    "sessions": "सेशन",
+    "signOutAll": "सब से साइन आउट करें",
+    "signedOut": "सभी सेशन से साइन आउट हुआ",
+    "unknownIp": "अज्ञात IP",
+    "session": "{clients} · आख़िरी {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, one {सभी यूज़र में # सक्रिय सेशन} other {सभी यूज़र में # सक्रिय सेशन}}",
+    "column": {
+      "user": "यूज़र",
+      "ip": "IP",
+      "location": "स्थान",
+      "clients": "क्लाइंट",
+      "started": "शुरू",
+      "lastAccess": "आख़िरी ऐक्सेस",
+      "actions": "कार्रवाई"
+    }
+  },
+  "mfa": {
+    "intro": "एनरोल किए गए MFA फ़ैक्टर वाले यूज़र: SDK (client.auth.enrollMfa) से एनरोल किए गए authenticator ऐप और होस्टेड लॉगिन में सेट किए फ़ैक्टर (authenticator ऐप / security key)। फ़ैक्टर हटाने पर अगले लॉगिन पर दोबारा एनरोलमेंट करना पड़ता है।",
+    "count": "{count, plural, one {MFA वाला # यूज़र} other {MFA वाले # यूज़र}}",
+    "empty": "किसी यूज़र ने MFA एनरोल नहीं किया",
+    "sdk": "SDK",
+    "hosted": "होस्टेड लॉगिन",
+    "enrolled": "· एनरोल {date}",
+    "remove": "हटाएँ",
+    "resetTitle": "MFA रीसेट करें",
+    "resetConfirm": "\"{email}\" का यह MFA फ़ैक्टर हटाएँ? उन्हें दोबारा एनरोल करना होगा।",
+    "removed": "MFA फ़ैक्टर हटाया गया"
+  },
+  "policies": {
+    "saved": "नीतियाँ सेव हुईं",
+    "save": "नीतियाँ सेव करें",
+    "saving": "सेव हो रहा है…",
+    "bruteForce": "Brute-force सुरक्षा",
+    "bruteForceHint": "बार-बार विफल लॉगिन के बाद अकाउंट कुछ देर के लिए लॉक करें।",
+    "maxFailures": "अधिकतम लॉगिन विफलताएँ",
+    "waitIncrement": "इंतज़ार की बढ़त (सेकंड)",
+    "maxWait": "अधिकतम इंतज़ार (सेकंड)",
+    "lockout": "स्थायी लॉक",
+    "singleUse": "एक बार इस्तेमाल वाले refresh token",
+    "singleUseHint": "हर refresh token एक बार काम करता है; इस्तेमाल हो चुका token अस्वीकार होता है, इसलिए चोरी हुआ token अगले refresh के बाद काम करना बंद कर देता है। डिफ़ॉल्ट रूप से बंद। चालू करने से पहले पक्का करें कि आपका ऐप एक बार में एक ही जगह से refresh करता है: दो टैब या रिक्वेस्ट एक साथ उसी token से refresh करें तो एक साइन आउट हो जाएगा।",
+    "password": "पासवर्ड नीति",
+    "passwordHint": "पासवर्ड सेट करते समय लागू होने वाले जटिलता के नियम।",
+    "minLength": "न्यूनतम लंबाई (6-128)",
+    "history": "पासवर्ड इतिहास (याद रखे जाने वाले)",
+    "expiry": "समाप्ति (दिन, 0 = कभी नहीं)",
+    "uppercase": "बड़ा अक्षर ज़रूरी",
+    "lowercase": "छोटा अक्षर ज़रूरी",
+    "digit": "अंक ज़रूरी",
+    "special": "विशेष अक्षर ज़रूरी",
+    "number": "एक पूर्ण संख्या लिखें।",
+    "numberBetween": "{min} और {max} के बीच एक पूर्ण संख्या लिखें।"
+  },
+  "providers": {
+    "intro": "अपने ऐप के साइन-इन प्रोवाइडर सेट करें। यूज़र basefyio प्रमाणीकरण SDK से चालू प्रोवाइडर के साथ साइन इन कर सकते हैं।",
+    "redirect": {
+      "title": "Redirect URL",
+      "hint": "वे पते जहाँ सोशल साइन-इन ब्राउज़र को वापस भेज सकता है। किसी एक को <code>redirect_to</code> के रूप में दें और token उस URL के fragment में पहुँचते हैं।",
+      "empty": "अभी कोई नहीं — इसके बिना साइन-इन सिर्फ़ API होस्ट के किसी पाथ पर लौट सकता है, जो अपने डोमेन वाले ऐप के किसी काम का नहीं।",
+      "remove": "{url} हटाएँ",
+      "add": "जोड़ें",
+      "scope": "एक URL उसके नीचे के पाथ भी कवर करता है, इसलिए <code>https://app.example.com</code> उस origin का कोई भी callback स्वीकार करता है। सूची में न होने वाले सब API होस्ट पर जाते हैं।",
+      "saved": "Redirect URL सेव हुए",
+      "needsHttps": "https इस्तेमाल करें। साधारण http सिर्फ़ localhost के लिए है, क्योंकि token URL में जाते हैं।",
+      "invalid": "पूरा http(s) URL लिखें, जैसे https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "यूज़र को {provider} से साइन इन करने दें",
+      "enable": "{provider} साइन-इन चालू करें",
+      "enabled": "{provider} प्रोवाइडर चालू हुआ",
+      "disabled": "{provider} प्रोवाइडर बंद हुआ",
+      "callback": "Callback URL",
+      "copyCallback": "callback URL कॉपी करें",
+      "callbackHint": "यह URL अपने {provider} OAuth ऐप के authorized redirect URIs में जोड़ें।",
+      "clientId": "Client ID",
+      "clientIdPlaceholder": "{provider} Client ID",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholder": "client secret लिखें",
+      "trust": "{provider} से आए ईमेल पते पर भरोसा करें",
+      "trustHint": "{provider} से साइन इन करने वाले यूज़र को बिना वेरिफ़िकेशन ईमेल के <code>email_verified: true</code> मिलता है। {provider} सिर्फ़ वेरिफ़ाई किए पते साझा करता है। अपना वेरिफ़िकेशन ज़रूरी करने के लिए इसे बंद करें।",
+      "save": "{provider} सेटिंग सेव करें",
+      "disable": "{provider} बंद करें"
+    }
+  },
+  "settings": {
+    "saved": "सेटिंग सेव हुई",
+    "save": "सेटिंग सेव करें",
+    "registration": "रजिस्ट्रेशन",
+    "signup": {
+      "label": "खुद साइन अप करने दें",
+      "description": "यूज़र SDK (client.auth.signUp) से अकाउंट बना सकते हैं"
+    },
+    "anonymous": {
+      "label": "अनाम साइन-इन की अनुमति दें",
+      "description": "client.auth.signInAnonymously() एक अस्थायी यूज़र बनाता है जिसके token में is_anonymous: true होता है (पॉलिसी में auth.jwt() से पढ़ा जा सकता है)। बाद में upgradeAnonymous() से उसी यूज़र id के साथ असली अकाउंट बनाया जा सकता है। डिफ़ॉल्ट रूप से बंद।"
+    },
+    "savedBelow": "इस पेज के नीचे \"सेटिंग सेव करें\" से सेव होता है।",
+    "mfa": {
+      "title": "Multi-factor प्रमाणीकरण",
+      "label": "साइन-इन पर MFA एनरोलमेंट लागू करें",
+      "description": "जिन यूज़र पर आपने \"MFA एनरोलमेंट ज़रूरी करें\" लगाया है, उन्हें SDK से authenticator ऐप एनरोल करने तक सेशन नहीं मिलता (इसकी जगह एनरोलमेंट challenge लौटता है)। बंद होने पर वे साइन इन करते हैं और रिस्पॉन्स में mfaEnrollmentRequired आता है ताकि आपका ऐप पूछ सके।"
+    },
+    "verification": {
+      "title": "ईमेल वेरिफ़िकेशन",
+      "label": "साइन अप पर ईमेल वेरिफ़िकेशन कोड भेजें",
+      "description": "यूज़र के SDK या API से साइन अप करने पर 6 अंकों का कोड मेल करें। यूज़र फिर भी साइन इन कर सकते हैं; कोड डालने तक emailVerified false रहता है। होस्टेड लॉगिन पेज के साइन अप को कोड नहीं मिलता: उन्हें verify-email/resend (SDK में resendVerification) से भेजें।"
+    },
+    "password": {
+      "title": "पासवर्ड नीति",
+      "minLength": "न्यूनतम लंबाई",
+      "minLengthError": "6 और 128 के बीच एक पूर्ण संख्या लिखें।",
+      "expiry": "Token की समाप्ति (सेकंड)",
+      "expiryPlaceholder": "खाली: साइन आउट तक",
+      "expiryError": "साइन आउट तक साइन इन रहने के लिए खाली छोड़ें, या कम से कम 300 सेकंड लिखें।",
+      "expiryEmpty": "यूज़र साइन आउट करने तक साइन इन रहते हैं। access token हर घंटे बैकग्राउंड में नए होते हैं।"
+    },
+    "note": "सेटिंग हर प्रोजेक्ट के लिए सेव होती है। नई auth रिक्वेस्ट पर बदलाव तुरंत लागू होते हैं।",
+    "bot": {
+      "title": "Bot सुरक्षा",
+      "label": "CAPTCHA ज़रूरी करें",
+      "description": "चालू होने पर साइन अप, साइन इन, अनाम साइन-इन, magic link, पासवर्ड रीसेट और वेरिफ़िकेशन दोबारा भेजना तब तक अस्वीकार होता है जब तक रिक्वेस्ट में आपके ऐप को widget से मिला captchaToken न हो (SDK: captchaToken ऑप्शन; supabase-js: options.captchaToken)। प्रोवाइडर तक पहुँच न हो तो भी ये रिक्वेस्ट अस्वीकार होती हैं। डिफ़ॉल्ट रूप से बंद।",
+      "provider": "प्रोवाइडर",
+      "siteKey": "Site key (सार्वजनिक)",
+      "siteKeyPlaceholder": "आपके ऐप का widget इसे इस्तेमाल करता है",
+      "secretKey": "Secret key",
+      "secretKeep": "सेट है। रखने के लिए खाली छोड़ें, या नई पेस्ट करें",
+      "secretPaste": "अपने प्रोवाइडर से मिली secret key पेस्ट करें",
+      "secretStored": "secret key सेव है (एन्क्रिप्टेड)। यह दोबारा नहीं दिखाई जाती।",
+      "secretNote": "एन्क्रिप्ट करके सेव होती है और दोबारा नहीं दिखती।",
+      "secretMissing": "इसे चालू करने के लिए secret key चाहिए।",
+      "saved": "Bot सुरक्षा सेव हुई",
+      "save": "bot सुरक्षा सेव करें",
+      "removed": "secret key हटाई गई; bot सुरक्षा बंद है",
+      "remove": "secret key हटाएँ",
+      "saveNote": "सिर्फ़ ऊपर की bot सुरक्षा सेटिंग सेव करता है।"
+    },
+    "hosted": {
+      "title": "होस्टेड लॉगिन पेज",
+      "intro": "सोशल साइन-इन, passkey और authenticator ऐप (MFA) सेटअप इस प्रोजेक्ट के होस्टेड लॉगिन पेज पर चलते हैं, जिसे basefyio परोसता है।",
+      "introHost": "सोशल साइन-इन, passkey और authenticator ऐप (MFA) सेटअप इस प्रोजेक्ट के होस्टेड लॉगिन पेज पर चलते हैं, जिसे basefyio <code>{host}</code> पर परोसता है।",
+      "usage": "आपका ऐप किसी तय पेज का लिंक नहीं देता: वह SDK (<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) से या <code>{request}</code> और anon key से एक साइन-इन शुरू करता है, जिसका जवाब उस कोशिश के लिए पेज का पता होता है। इसके बाद ब्राउज़र <code>redirect_to</code> पर लौटता है, जो प्रोवाइडर → Redirect URL में सूचीबद्ध होना चाहिए। passkey लॉगिन पेज के होस्ट नाम की होती है, इसलिए वहाँ काम करती है, आपके डोमेन पर नहीं।",
+      "requestUrl": "आपका URL",
+      "failed": "पता लोड नहीं हो सका। फिर कोशिश के लिए पेज रीलोड करें।",
+      "copyFailed": "कॉपी नहीं हो सका। इसकी जगह टेक्स्ट चुनकर कॉपी करें।",
+      "page": {
+        "label": "होस्टेड लॉगिन पेज",
+        "copy": "होस्टेड लॉगिन पेज कॉपी करें",
+        "copied": "होस्टेड लॉगिन पेज कॉपी हो गया"
+      },
+      "passkey": {
+        "label": "passkey साइन-इन शुरू करें",
+        "copy": "passkey साइन-इन शुरू करने वाला कोड कॉपी करें",
+        "copied": "passkey साइन-इन शुरू करने वाला कोड कॉपी हो गया"
+      }
+    },
+    "passkeys": {
+      "title": "Passkey",
+      "label": "passkey से साइन-इन की अनुमति दें",
+      "description": "यूज़र इस प्रोजेक्ट के होस्टेड लॉगिन पेज पर passkey रजिस्टर और इस्तेमाल करते हैं (SDK: signInWithPasskey, registerPasskey), आपकी साइट के साइन-इन फ़ॉर्म में नहीं। passkey उस लॉगिन पेज के hostname, यानी प्लेटफ़ॉर्म के साइन-इन hostname की होती है, इसलिए आपके डोमेन पर इस्तेमाल नहीं हो सकती। पासवर्ड और सोशल साइन-इन काम करते रहते हैं। इसे बंद करने से पहले वाला लॉगिन फ़्लो लौट आता है; रजिस्टर हुई passkey बनी रहती हैं। डिफ़ॉल्ट रूप से बंद।",
+      "on": "Passkey चालू हैं",
+      "off": "Passkey बंद हैं",
+      "save": "passkey सेव करें"
+    },
+    "usersTable": {
+      "title": "auth.users टेबल",
+      "failed": "यह सेटिंग लोड नहीं हो सकी। फिर कोशिश के लिए पेज रीलोड करें।",
+      "loading": "लोड हो रहा है...",
+      "label": "अपने यूज़र की कॉपी डेटाबेस में रखें",
+      "description": "इस प्रोजेक्ट के डेटाबेस में auth.users बनाता है और उसे आपके यूज़र के साथ मेल में रखता है, ताकि उसे रेफ़र करने वाली फ़ॉरेन key और साइन अप ट्रिगर काम करें। इसे सिर्फ़ पढ़ने वाला मानें: यूज़र यहाँ या SDK से मैनेज करें। anon और authenticated रोल इसे पढ़ नहीं सकते। बंद करने पर अपडेट रुक जाते हैं और टेबल व उसकी रो बनी रहती हैं। डिफ़ॉल्ट रूप से बंद।",
+      "rows": "{count, plural, one {# रो} other {# रो}}",
+      "rowsSynced": "{count, plural, one {# रो, आख़िरी पूरी कॉपी {date}} other {# रो, आख़िरी पूरी कॉपी {date}}}",
+      "on": "auth.users टेबल चालू है",
+      "off": "auth.users टेबल बंद है",
+      "save": "users टेबल सेव करें"
+    }
+  },
+  "email": {
+    "title": "ईमेल प्रोवाइडर",
+    "optional": "वैकल्पिक",
+    "intro": "डिफ़ॉल्ट रूप से ईमेल basefyio की अंदरूनी ईमेल सेवा से भेजे जाते हैं। अपने डोमेन से भेजने के लिए कस्टम प्रोवाइडर सेट करें।",
+    "provider": "प्रोवाइडर",
+    "providers": {
+      "default": "प्लेटफ़ॉर्म डिफ़ॉल्ट (basefyio)",
+      "smtp": "कस्टम SMTP",
+      "tsmartsend": "Email API",
+      "resend": "Resend (मौजूदा)",
+      "none": "कोई नहीं — ईमेल मेरा ऐप भेजता है"
+    },
+    "noneNote": "इस प्रोजेक्ट के लिए कोई auth ईमेल नहीं भेजा जाता: वेरिफ़िकेशन, पासवर्ड रीसेट, magic link, निमंत्रण, ईमेल बदलाव और स्वागत ईमेल सब छोड़े जाते हैं। लिंक और कोड अपने सर्वर पर service key से बनाएँ (<code>POST /api/auth/v1/admin/generate_link</code>) और अपने mailer से भेजें।",
+    "smtp": {
+      "host": "SMTP होस्ट",
+      "port": "SMTP पोर्ट",
+      "user": "यूज़रनेम",
+      "pass": "पासवर्ड",
+      "passPlaceholder": "पासवर्ड लिखें"
+    },
+    "error": {
+      "hostRequired": "होस्ट ज़रूरी है",
+      "hostInvalid": "मान्य होस्ट नाम लिखें, जैसे smtp.example.com",
+      "portRequired": "पोर्ट ज़रूरी है",
+      "portInvalid": "पोर्ट 1 से 65535 के बीच की संख्या होनी चाहिए",
+      "userRequired": "यूज़रनेम ज़रूरी है",
+      "passRequired": "पासवर्ड ज़रूरी है",
+      "senderInvalid": "मान्य ईमेल पता लिखें, जैसे noreply@yourapp.com"
+    },
+    "emailApiKey": "Email API Key",
+    "emailApiHelp": "अभी मेल सेवा प्रोजेक्ट नहीं? <link>एक बनाएँ</link>, उसकी API key यहाँ कॉपी करें और वहाँ अपने भेजने वाले पते का डोमेन वेरिफ़ाई करें: बिना वेरिफ़ाई डोमेन का मेल अस्वीकार होता है।",
+    "resendKey": "Resend API Key",
+    "sendgridKey": "SendGrid API Key",
+    "keyFrom": "अपनी API key <link>{place}</link> से पाएँ",
+    "sendgridHelp": "अपनी API key <link>SendGrid सेटिंग</link> से पाएँ",
+    "accessKey": "Access Key",
+    "secretKey": "Secret Key",
+    "secretKeyPlaceholder": "secret key लिखें",
+    "region": "क्षेत्र",
+    "regions": {
+      "us-east-1": "US East (N. Virginia)",
+      "us-east-2": "US East (Ohio)",
+      "us-west-2": "US West (Oregon)",
+      "eu-west-1": "EU (Ireland)",
+      "eu-central-1": "EU (Frankfurt)",
+      "ap-south-1": "Asia Pacific (Mumbai)",
+      "ap-southeast-1": "Asia Pacific (Singapore)",
+      "ap-southeast-2": "Asia Pacific (Sydney)",
+      "ap-northeast-1": "Asia Pacific (Tokyo)"
+    },
+    "senderEmail": "भेजने वाले का ईमेल",
+    "senderName": "भेजने वाले का नाम",
+    "senderNamePlaceholder": "मेरा ऐप",
+    "saved": "ईमेल प्रोवाइडर सेटिंग सेव हुई",
+    "save": "ईमेल सेटिंग सेव करें",
+    "fixFields": "ईमेल सेटिंग सेव करने के लिए * वाले फ़ील्ड भरें और हाइलाइट किए फ़ील्ड ठीक करें।",
+    "builtIn": "ईमेल basefyio की अंदरूनी सेवा से भेजे जाते हैं। अपनी सेवा इस्तेमाल करने के लिए ऊपर प्रोवाइडर चुनें।",
+    "sdkUsage": "SDK इस्तेमाल",
+    "codeCopied": "कॉपी हो गया",
+    "copyCode": "कोड कॉपी करें"
+  },
+  "templates": {
+    "title": "ईमेल टेम्पलेट",
+    "intro": "अपने प्रोजेक्ट के यूज़र को भेजे जाने वाले ईमेल बदलें। वेरिएबल इस्तेमाल करें: <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "बदला हुआ",
+    "customize": "बदलें",
+    "item": {
+      "verify": {
+        "name": "साइन अप की पुष्टि",
+        "description": "यूज़र के साइन अप करने पर उसका ईमेल पता पक्का करने के लिए भेजा जाता है।"
+      },
+      "invite": {
+        "name": "यूज़र को निमंत्रण",
+        "description": "जिनका अभी अकाउंट नहीं है, उन्हें साइन अप के लिए बुलाएँ।"
+      },
+      "magic_link": {
+        "name": "Magic Link",
+        "description": "यूज़र को ईमेल पर भेजे गए एक बार के लिंक से साइन इन करने दें।"
+      },
+      "change_email": {
+        "name": "ईमेल पता बदलें",
+        "description": "ईमेल पता बदलने के बाद यूज़र से नया पता वेरिफ़ाई करवाएँ।"
+      },
+      "reset": {
+        "name": "पासवर्ड रीसेट करें",
+        "description": "पासवर्ड भूलने पर यूज़र को रीसेट करने दें।"
+      },
+      "reauth": {
+        "name": "दोबारा प्रमाणीकरण",
+        "description": "संवेदनशील कार्रवाई से पहले यूज़र से दोबारा प्रमाणीकरण करवाएँ।"
+      },
+      "welcome": {
+        "name": "स्वागत ईमेल",
+        "description": "ईमेल वेरिफ़िकेशन पूरा होने के बाद भेजा जाता है।"
+      }
+    },
+    "editor": {
+      "title": "{template} टेम्पलेट बदलें",
+      "saved": "{template} टेम्पलेट सेव हुआ",
+      "variables": "उपलब्ध वेरिएबल:",
+      "subject": "विषय",
+      "body": "मुख्य भाग (HTML)",
+      "edit": "बदलें",
+      "preview": "प्रीव्यू",
+      "previewSubject": "विषय: {subject}",
+      "previewTitle": "ईमेल प्रीव्यू",
+      "bodyPlaceholder": "आपका HTML टेम्पलेट यहाँ...",
+      "reset": "डिफ़ॉल्ट पर रीसेट करें",
+      "save": "टेम्पलेट सेव करें"
+    }
+  },
+  "editUser": {
+    "title": "यूज़र बदलें",
+    "description": "<strong>{email}</strong> की जानकारी अपडेट करें",
+    "updated": "यूज़र अपडेट हुआ",
+    "phone": "फ़ोन",
+    "phoneVerified": "फ़ोन वेरिफ़ाइड",
+    "status": "अकाउंट स्थिति",
+    "statusHint": "इस यूज़र अकाउंट को चालू या बंद करें",
+    "enabled": "अकाउंट चालू",
+    "save": "बदलाव सेव करें"
+  },
+  "resetPassword": {
+    "title": "पासवर्ड रीसेट करें",
+    "description": "<strong>{email}</strong> के लिए नया पासवर्ड सेट करें",
+    "done": "पासवर्ड रीसेट हो गया",
+    "new": "नया पासवर्ड *",
+    "placeholder": "कम से कम 6 अक्षर",
+    "submit": "पासवर्ड रीसेट करें",
+    "busy": "रीसेट हो रहा है..."
+  },
+  "createUser": {
+    "title": "यूज़र बनाएँ",
+    "description": "इस प्रोजेक्ट के auth realm में नया यूज़र जोड़ें। यूज़र का emailVerified: true होगा (एडमिन द्वारा बनाया)।",
+    "emailMissing": "ईमेल ज़रूरी है",
+    "emailInvalid": "मान्य ईमेल पता लिखें",
+    "password": "पासवर्ड *",
+    "passwordMissing": "पासवर्ड ज़रूरी है",
+    "created": "यूज़र बन गया",
+    "submit": "यूज़र बनाएँ",
+    "busy": "बन रहा है..."
+  }
+}

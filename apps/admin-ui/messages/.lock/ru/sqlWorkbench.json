@@ -1,0 +1,522 @@
+{
+  "common.cancel": [
+    "19766ed6ccb2",
+    "8fbe9b75cbdf"
+  ],
+  "common.clear": [
+    "83b12c2216ef",
+    "8965271d3c97"
+  ],
+  "common.closeTab": [
+    "6301612e18a5",
+    "382796d888bb"
+  ],
+  "common.closeTabConfirm": [
+    "50a3f9523122",
+    "adeace01fc3b"
+  ],
+  "common.closeTabDescription": [
+    "6eeca5c91b05",
+    "6cccf631d062"
+  ],
+  "common.closeTabTitle": [
+    "50a3f9523122",
+    "adeace01fc3b"
+  ],
+  "common.copyError": [
+    "19dc540f8358",
+    "37fd2869b3ed"
+  ],
+  "common.copyJson": [
+    "fd4aee4cb3fa",
+    "a8ba48e10c69"
+  ],
+  "common.copyMarkdown": [
+    "5ef3059cb392",
+    "0574b8f2c3c8"
+  ],
+  "common.csvDownloaded": [
+    "9fdc03f2d186",
+    "e4f36611a6f6"
+  ],
+  "common.deleteSavedTitle": [
+    "6e2a75e0265d",
+    "1d421bc1ec8a"
+  ],
+  "common.downloadCsv": [
+    "a4023b89022f",
+    "10fa11905c8a"
+  ],
+  "common.downloadExcel": [
+    "789baca2508c",
+    "19d494eca2ed"
+  ],
+  "common.excelDownloaded": [
+    "580e70b38c6d",
+    "65effd9531f8"
+  ],
+  "common.executed": [
+    "72f4a2e5325c",
+    "6f70f94c05d0"
+  ],
+  "common.name": [
+    "dcd1d5223f73",
+    "0918b4ba9268"
+  ],
+  "common.next": [
+    "1ff57a29d7c9",
+    "dc9450d2c273"
+  ],
+  "common.nothingToExport": [
+    "276fc495f73f",
+    "686512d9f877"
+  ],
+  "common.prev": [
+    "73912999faf4",
+    "1a9fb1f3cf8e"
+  ],
+  "common.querySaved": [
+    "05dd3bb52024",
+    "6835c1f0baf4"
+  ],
+  "common.renameHint": [
+    "2836c1fad776",
+    "d4f2dd68f208"
+  ],
+  "common.resultCopiedJson": [
+    "cda08fd8d5af",
+    "ad15831aa640"
+  ],
+  "common.resultCopiedMarkdown": [
+    "736b740fd8e4",
+    "a6e2620fd032"
+  ],
+  "common.run": [
+    "90788caa8385",
+    "a8cacc2ae302"
+  ],
+  "common.save": [
+    "1509f561f241",
+    "b4d30cae5289"
+  ],
+  "common.saveQuery": [
+    "17eb47e47ec3",
+    "048ace44561a"
+  ],
+  "common.savedDeleted": [
+    "3bfbb2b5153a",
+    "f2b85e278ff1"
+  ],
+  "common.savedQueries": [
+    "38f5131ea85d",
+    "3569077b9be5"
+  ],
+  "common.totalPage": [
+    "2858b68058b0",
+    "8699919dd92d"
+  ],
+  "page.jsQuery": [
+    "55976f517260",
+    "af556287ecfa"
+  ],
+  "page.queryMode": [
+    "f93202944f8f",
+    "157c5b327095"
+  ],
+  "page.queryTitle": [
+    "b80a37564fbb",
+    "e08bc1c8b18c"
+  ],
+  "page.title": [
+    "69b6be7cc63b",
+    "12c68cf2f2c6"
+  ],
+  "query.accumulators": [
+    "0b8fe5b0a1dc",
+    "2734ab2cd6ca"
+  ],
+  "query.aggregation": [
+    "749cfaf9af6c",
+    "65f6e3ca65ca"
+  ],
+  "query.collections": [
+    "9f9feade761d",
+    "e90fee7e400f"
+  ],
+  "query.deleteSavedDescription": [
+    "aef058072100",
+    "3e2f73521b92"
+  ],
+  "query.deleteSelected": [
+    "f98b8c8c86af",
+    "a3106c9229aa"
+  ],
+  "query.dotted": [
+    "9f435bbdfd56",
+    "7058b2426043"
+  ],
+  "query.either": [
+    "f12f7e34bd1b",
+    "3b2d544b2a2c"
+  ],
+  "query.entities": [
+    "7fdb3ccec0e0",
+    "d22dd9e7aba9"
+  ],
+  "query.insertName": [
+    "e7d94f8c5c2b",
+    "15e1e4629ac7"
+  ],
+  "query.invalidJson": [
+    "87eaeefe96f0",
+    "7d35736fde91"
+  ],
+  "query.mode": [
+    "f93202944f8f",
+    "157c5b327095"
+  ],
+  "query.namePlaceholder": [
+    "2e82731051ad",
+    "8697d1a94eff"
+  ],
+  "query.newTab": [
+    "676ac1869ab2",
+    "6ab28fa04ab6"
+  ],
+  "query.noEntities": [
+    "09139b117314",
+    "d17ef19a2690"
+  ],
+  "query.noSaved": [
+    "f40af10a9dd0",
+    "dcb102536e6c"
+  ],
+  "query.notArray": [
+    "cb600001ec40",
+    "e458892abb5c"
+  ],
+  "query.operators": [
+    "c00ae137a740",
+    "0caf533511d1"
+  ],
+  "query.pipelineIntro": [
+    "ecd7fdc685c2",
+    "b8d4f6fea8c7"
+  ],
+  "query.pipelineReference": [
+    "1de8590b502a",
+    "c40b9c63f7df"
+  ],
+  "query.reference": [
+    "b92c270f1079",
+    "8b73129904ec"
+  ],
+  "query.resultView": [
+    "b2f96cd9f07c",
+    "092e790e2670"
+  ],
+  "query.root": [
+    "6f72993d72c7",
+    "acfd4166f9b1"
+  ],
+  "query.rows": [
+    "13b67d9a2937",
+    "a93488e277c0"
+  ],
+  "query.rowsPage": [
+    "af27c9157e17",
+    "e517c3213fd4"
+  ],
+  "query.saveDescription": [
+    "bfc28eab0599",
+    "fc4b6c989621"
+  ],
+  "query.selectEntity": [
+    "746db98bd20d",
+    "e161f70ac440"
+  ],
+  "query.stages": [
+    "5db7c0ddaf4c",
+    "7a7e47542583"
+  ],
+  "query.tab": [
+    "e6e1c1aa1d4d",
+    "989dc2e8942e"
+  ],
+  "query.table": [
+    "16d1c9050a0b",
+    "b7f18dd0a994"
+  ],
+  "query.targetEntity": [
+    "38f845a5fef0",
+    "92743c2319ac"
+  ],
+  "sql.alreadyFinished": [
+    "b6531c1a267b",
+    "8ea135247191"
+  ],
+  "sql.askAi": [
+    "ea9e45ac7083",
+    "c883c43b751b"
+  ],
+  "sql.askErrorTitle": [
+    "7afdff613e1b",
+    "245bf95327b7"
+  ],
+  "sql.askTitle": [
+    "1972323e0b51",
+    "045ca012221f"
+  ],
+  "sql.cancelFailed": [
+    "c367dbb40def",
+    "fcd80cbe06ce"
+  ],
+  "sql.cancelled": [
+    "d9d0432617a8",
+    "1bedf949f25a"
+  ],
+  "sql.cancelledError": [
+    "bab6b08e38b2",
+    "96668b267bb1"
+  ],
+  "sql.cancelling": [
+    "91b104db05da",
+    "ccf5e8c11886"
+  ],
+  "sql.delete": [
+    "e2d0a54968ea",
+    "be99b1361201"
+  ],
+  "sql.deleteFailed": [
+    "ac42272ebe43",
+    "b0318e68ac1d"
+  ],
+  "sql.deleteRow": [
+    "3cf8146e529f",
+    "f24962f60834"
+  ],
+  "sql.deleteSavedDescription": [
+    "8ad09ad54410",
+    "9207c0d63cb3"
+  ],
+  "sql.duration": [
+    "cc9302c07a67",
+    "3d34e3b869c0"
+  ],
+  "sql.editorLabel": [
+    "7dc3753a06b4",
+    "4a211629d471"
+  ],
+  "sql.errorAt": [
+    "ab335eac09d0",
+    "5c0f8268bf2d"
+  ],
+  "sql.errorHint": [
+    "18ed0c531343",
+    "8760e0eb4130"
+  ],
+  "sql.executed": [
+    "73f80633a127",
+    "5dd74fb765ea"
+  ],
+  "sql.failed": [
+    "5d28a90f4498",
+    "44d4090ae9e4"
+  ],
+  "sql.file.notSql": [
+    "10741ef3ede2",
+    "c5e0a206606d"
+  ],
+  "sql.file.tooBig": [
+    "760e5206d5db",
+    "b24324a33a7d"
+  ],
+  "sql.fixWithAi": [
+    "c4c09704090e",
+    "4bf419a55b90"
+  ],
+  "sql.format": [
+    "2f343666aaa8",
+    "c71a892540d5"
+  ],
+  "sql.formatTitle": [
+    "29ffe3622b77",
+    "725f4a4f8129"
+  ],
+  "sql.history": [
+    "0e7696009337",
+    "1417b7792d57"
+  ],
+  "sql.historyFailed": [
+    "ea8d9aca5367",
+    "ba3aef863acf"
+  ],
+  "sql.messages": [
+    "04d7b4833927",
+    "b28d2cd212f1"
+  ],
+  "sql.nameRequired": [
+    "25b963a170b0",
+    "fa5424000a57"
+  ],
+  "sql.newTab": [
+    "1e08fda9c966",
+    "7a5e03e8754c"
+  ],
+  "sql.nextTitle": [
+    "626e142551e8",
+    "937092cfdb16"
+  ],
+  "sql.noHistory": [
+    "a687da566c2f",
+    "e145de748741"
+  ],
+  "sql.noSaved": [
+    "e73185bc714c",
+    "34bff8bca413"
+  ],
+  "sql.noticeHint": [
+    "cbed64dfb6a3",
+    "be897bb824b2"
+  ],
+  "sql.ok": [
+    "2689367b205c",
+    "5185496a2606"
+  ],
+  "sql.openFile": [
+    "71404b12f970",
+    "9b4ab659f31c"
+  ],
+  "sql.openFileTitle": [
+    "e80c04c969fb",
+    "3f16f375db70"
+  ],
+  "sql.openInNewTab": [
+    "306ef19c8ac3",
+    "fefc14f415b3"
+  ],
+  "sql.opened": [
+    "24a25116b891",
+    "3c5024565ea7"
+  ],
+  "sql.outcome.failed": [
+    "5d28a90f4498",
+    "44d4090ae9e4"
+  ],
+  "sql.outcome.skipped": [
+    "389595a44dc9",
+    "ff0b3e454d46"
+  ],
+  "sql.previousTitle": [
+    "738dfbb03a04",
+    "c193ce3907cd"
+  ],
+  "sql.readFailed": [
+    "a43fe3289cf3",
+    "eb53e9083f1b"
+  ],
+  "sql.resultRows": [
+    "f89e726f0a54",
+    "dbeddb5eb44d"
+  ],
+  "sql.rows": [
+    "c1a8854d520b",
+    "598a3987f081"
+  ],
+  "sql.rowsAffected": [
+    "4bb9ffaa49fc",
+    "9b897587a53e"
+  ],
+  "sql.rowsPage": [
+    "06a4b07dc06d",
+    "339a0e791610"
+  ],
+  "sql.saveAsNew": [
+    "84b113d12d0c",
+    "276482be87a2"
+  ],
+  "sql.saveFailed": [
+    "702f88a68366",
+    "c30412632cbc"
+  ],
+  "sql.saveTitle": [
+    "d07713633289",
+    "94d961f7dda6"
+  ],
+  "sql.savedFailed": [
+    "86db5b93dc2a",
+    "7ef427c578f0"
+  ],
+  "sql.savedUpdated": [
+    "965ba75850f6",
+    "996d42b020de"
+  ],
+  "sql.separate.both": [
+    "1c9cca5ea2a5",
+    "b696ce06c35c"
+  ],
+  "sql.separate.failed": [
+    "d83c83d8cd9f",
+    "5b62c2dedf0c"
+  ],
+  "sql.separate.skipped": [
+    "12305e4843aa",
+    "6d329a0fc20e"
+  ],
+  "sql.separate.summary": [
+    "1e308a944c49",
+    "7414e164d430"
+  ],
+  "sql.separateHint": [
+    "d0205cf39354",
+    "ca4b73bd7363"
+  ],
+  "sql.separately": [
+    "e17dc6b259cf",
+    "a8fd9d463f19"
+  ],
+  "sql.sharedNote": [
+    "1da5d0ec6b09",
+    "e7bfd55ddcac"
+  ],
+  "sql.skipped": [
+    "54d7088b6558",
+    "c4473e6dc8f8"
+  ],
+  "sql.statement": [
+    "24e6dd7840c7",
+    "d42d2efdefd6"
+  ],
+  "sql.statementCount": [
+    "cb13bcd48296",
+    "fc9972499ae4"
+  ],
+  "sql.statementLine": [
+    "061335355288",
+    "1d4a5f7b7e81"
+  ],
+  "sql.stopTitle": [
+    "866adfe71734",
+    "7a4a2ed3df89"
+  ],
+  "sql.succeeded": [
+    "5dceaeceb6d8",
+    "669f9ff7c7b7"
+  ],
+  "sql.transactionHint": [
+    "c763126023f9",
+    "b530c5c14271"
+  ],
+  "sql.tryAgain": [
+    "d8b8392e2c54",
+    "5189135a6110"
+  ],
+  "sql.update": [
+    "c1c1009d3f37",
+    "603e460bf59c"
+  ],
+  "sql.updateSaved": [
+    "ecc2f73a4bc2",
+    "dbc848e5e643"
+  ]
+}

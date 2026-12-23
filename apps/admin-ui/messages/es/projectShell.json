@@ -61,5 +61,10 @@
     "activate": "Activar",
     "activating": "Activando…"
   },
-  "crashed": "Algo salió mal al cargar este proyecto."
+  "crashed": "Algo salió mal al cargar este proyecto.",
+  "dbTlsNotice": {
+    "title": "Activa TLS en tu conexión a la base de datos.",
+    "text": "Las conexiones a db.basefyio.com ahora requieren TLS. Las apps que se conectan sin cifrado se rechazan. Añade <code>sslmode=require</code> a tu cadena de conexión; el host, el puerto, el usuario y la contraseña no cambian.",
+    "guide": "Guía de conexión"
+  }
 }

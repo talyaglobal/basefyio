@@ -21,7 +21,7 @@
       "description": "Veritabanı tablolarınızı ve satırlarınızı görsel olarak oluşturun, gezin ve değiştirin; SQL gerekmez.",
       "steps": {
         "1": "Sol panelden bir tablo seçin (veya yeni bir tane oluşturun).",
-        "2": "Sağ panelde sütunları görmek ve değiştirmek için “Edit table” seçeneğine tıklayın.",
+        "2": "Sağ panelde sütunları görmek ve değiştirmek için “Sütunları düzenle” seçeneğine tıklayın.",
         "3": "Satırları doğrudan veri ızgarasında ekleyin, düzenleyin veya silin.",
         "4": "Satırları anında filtrelemek için arama çubuğunu kullanın."
       },
@@ -63,7 +63,7 @@
       "description": "Projenizin auth kullanıcılarını, OAuth sağlayıcılarını ve oturum ayarlarını yönetin (Keycloak altyapısıyla).",
       "steps": {
         "1": "Kayıtlı kullanıcıları kullanıcı tablosunda görün ve arayın.",
-        "2": "OAuth sağlayıcılarını (Google, GitHub vb.) “Providers” sekmesinden etkinleştirin.",
+        "2": "OAuth sağlayıcılarını (Google, GitHub vb.) “Sağlayıcılar” sekmesinden etkinleştirin.",
         "3": "Her sağlayıcı için yönlendirme URL’lerini yapılandırın.",
         "4": "Uygulamanızda giriş/kayıt işlemleri için SDK’yı veya REST API’yi kullanın."
       },
@@ -103,7 +103,7 @@
       "title": "Yedekleme ve dışa aktarma",
       "description": "Veritabanı yedekleri oluşturun, anlık görüntülerden geri yükleyin ve veri dışa aktarın.",
       "steps": {
-        "1": "pg_dump anlık görüntüsü oluşturmak için “Create Backup” seçeneğine tıklayın.",
+        "1": "pg_dump anlık görüntüsü oluşturmak için “Dışa aktarmayı başlat” seçeneğine tıklayın.",
         "2": "Saklamak için yedekleri SQL dosyası olarak indirin.",
         "3": "Değişiklikleri geri almak için önceki bir yedekten geri yükleyin."
       },

@@ -30,5 +30,15 @@
   "captcha_required": "请完成人机验证后重试。",
   "captcha_failed": "{form, select, signup {人机验证未通过。请重新完成验证，然后点击“注册”。} other {人机验证未通过。请重新完成验证，然后点击“登录”。}}",
   "captcha_expired": "{form, select, signup {人机验证已过期，现已刷新；请再次点击“注册”。} other {人机验证已过期，现已刷新；请再次点击“登录”。}}",
-  "captcha_unavailable": "{form, select, signup {由于我们这边的原因，邮箱注册暂时不可用。请几分钟后重试，或使用 Google 或 GitHub 注册。} other {由于我们这边的原因，人机验证暂时不可用。请几分钟后重试、重置密码，或使用 Google 或 GitHub 登录。}}"
+  "captcha_unavailable": "{form, select, signup {由于我们这边的原因，邮箱注册暂时不可用。请几分钟后重试，或使用 Google 或 GitHub 注册。} other {由于我们这边的原因，人机验证暂时不可用。请几分钟后重试、重置密码，或使用 Google 或 GitHub 登录。}}",
+  "PROXY_INVALID_PATH": "路径无效",
+  "PROXY_FORBIDDEN": "禁止访问",
+  "PROXY_NO_SESSION": "没有会话",
+  "BACKEND_UNREACHABLE": "无法连接后端",
+  "DATA_IMPORT_STREAM_FAILED": "无法连接数据导入任务流",
+  "EXPORT_STREAM_FAILED": "无法连接导出任务流",
+  "REALTIME_INSPECTOR_FAILED": "无法连接实时检查器",
+  "IMPORT_STREAM_FAILED": "无法连接导入任务流",
+  "REALTIME_STREAM_FAILED": "无法连接实时数据流",
+  "PROXY_FAILURE": "转发到 platform-api 时代理失败：{detail}"
 }

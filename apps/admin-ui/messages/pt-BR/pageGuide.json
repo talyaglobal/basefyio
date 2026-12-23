@@ -148,7 +148,7 @@
       "details": {
         "1": "A visão geral é a página inicial de um projeto. Use-a para confirmar que o projeto está ativo, ver quanto do plano ele usa e copiar os valores de que um app precisa para se conectar.",
         "2": "A mudança de status vale na hora. Projetos desativados respondem 423 para API, login, armazenamento e tempo real até que alguém os ative; nada é excluído. “Excluir” move o projeto para a lixeira depois que você digita o nome dele.",
-        "3": "A barra lateral à esquerda leva a todas as ferramentas do projeto: dados, SQL, armazenamento, autenticação, functions e configurações."
+        "3": "A barra lateral à esquerda leva a todas as ferramentas do projeto: dados, SQL, armazenamento, autenticação, funções e configurações."
       }
     },
     "projectTables": {
@@ -156,9 +156,9 @@
       "summary": "Navegue e edite as tabelas, coleções e entidades deste projeto sem escrever SQL.",
       "items": {
         "1": "Uma barra lateral com tabelas SQL, coleções JSON e entidades, com busca e filtros",
-        "2": "“Create New”: uma tabela SQL, uma coleção NoSQL ou uma entidade",
+        "2": "“Criar novo”: uma tabela SQL, uma coleção NoSQL ou uma entidade",
         "3": "Uma grade de dados para adicionar, editar e excluir linhas",
-        "4": "“Import Data” de CSV, XLSX ou JSON e “Exportar” para CSV ou JSON",
+        "4": "“Importar dados” de CSV, XLSX ou JSON e “Exportar” para CSV ou JSON",
         "5": "Edição de colunas, chaves estrangeiras e um link para as políticas de segurança em nível de linha da tabela"
       },
       "tips": {
@@ -256,16 +256,16 @@
       "summary": "Os usuários do seu app e como eles entram: provedores, políticas, sessões e e-mails.",
       "items": {
         "1": "“Usuários”: adicionar, editar, redefinir senhas e excluir",
-        "2": "“Sessions and MFA”: revogar sessões e redefinir segundos fatores",
+        "2": "“Sessões” e “MFA”: revogar sessões e redefinir segundos fatores",
         "3": "“Políticas”: proteção contra força bruta, tokens de atualização e regras de senha",
         "4": "“Configurações”: autocadastro, login anônimo, verificação de e-mail, passkeys e proteção contra bots",
-        "5": "“Providers”: Google, Microsoft, Apple, GitHub e outros, com URLs de redirecionamento",
+        "5": "“Provedores”: Google, Microsoft, Apple, GitHub e outros, com URLs de redirecionamento",
         "6": "“E-mail”: o provedor de envio e os modelos de e-mail"
       },
       "tips": {
-        "1": "Adicione em “Redirect URLs” todo endereço para o qual seu app volta após o login.",
+        "1": "Adicione em “URLs de redirecionamento” todo endereço para o qual seu app volta após o login.",
         "2": "Copie a URL de callback mostrada para um provedor no console desse provedor.",
-        "3": "Clique em “Save Settings” depois de alterar algo na aba “Configurações”."
+        "3": "Clique em “Salvar configurações” depois de alterar algo na aba “Configurações”."
       },
       "details": {
         "1": "Esta página gerencia as pessoas que entram no app que você constrói sobre este projeto, não os membros da sua equipe no basefyio.",
@@ -318,7 +318,7 @@
         "1": "Variáveis de ambiente em ENV ou JSON, com trechos por framework",
         "2": "Um prompt de IA para conexão rápida, com os segredos como espaços reservados",
         "3": "Dados de conexão pooler e direta para ferramentas de banco de dados",
-        "4": "“Reset database password”",
+        "4": "“Redefinir senha do banco de dados”",
         "5": "Uma role somente leitura para ferramentas de BI e roles extras de banco de dados"
       },
       "tips": {
@@ -429,17 +429,17 @@
       "items": {
         "1": "“Visão geral”: endereço, quem pode chamá-la, deploy e uso",
         "2": "“Código”: edite arquivos e faça deploy de uma nova versão",
-        "3": "“Test”: envie uma requisição real para o endereço em produção",
-        "4": "“Invocations”, “Logs” e “Metrics”",
-        "5": "“Versions”, “Schedules”, “Triggers” e “Secrets”"
+        "3": "“Teste”: envie uma requisição real para o endereço em produção",
+        "4": "“Invocações”, “Logs” e “Métricas”",
+        "5": "“Versões”, “Agendamentos”, “Gatilhos” e “Secrets”"
       },
       "tips": {
         "1": "Uma requisição de teste é uma chamada real e conta como invocação.",
-        "2": "Volte a uma versão anterior em “Versions” se um deploy der problema.",
+        "2": "Volte a uma versão anterior em “Versões” se um deploy der problema.",
         "3": "Guarde as chaves de API em “Secrets”, nunca no código."
       },
       "details": {
-        "1": "Esta página cobre todo o ciclo de vida de uma função. “Deploy” compila o código e, se você deixar a opção marcada, o torna a versão ativa quando o build termina com sucesso.",
+        "1": "Esta página cobre todo o ciclo de vida de uma função. “Fazer deploy” compila o código e, se você deixar a opção marcada, o torna a versão ativa quando o build termina com sucesso.",
         "2": "O acesso define quem pode chamá-la: requisições com uma chave do projeto, usuários conectados ou qualquer pessoa. Enquanto a função está desativada, toda chamada é recusada.",
         "3": "Excluir uma função pede o nome dela e remove todas as versões e o histórico."
       }
@@ -487,8 +487,8 @@
         "2": "“Acesso a dados”: a Data API e os padrões para novas tabelas",
         "3": "Acesso de rede, TLS do banco de dados e domínios personalizados",
         "4": "Funções ligadas ou desligadas e o provedor do assistente de IA",
-        "5": "“Inactivity”: pausar o projeto quando ocioso",
-        "6": "“Danger zone”: desativar ou excluir o projeto"
+        "5": "“Inatividade”: pausar o projeto quando ocioso",
+        "6": "“Zona de perigo”: desativar ou excluir o projeto"
       },
       "tips": {
         "1": "Desligar a Data API faz os apps receberem 403 até ela ser ligada de novo.",
@@ -653,7 +653,7 @@
       "summary": "Tokens com escopo que permitem a seus agentes e scripts operar sua conta e projetos pela API.",
       "items": {
         "1": "Seus tokens com permissões, último uso e validade",
-        "2": "“Create Token”",
+        "2": "“Criar token”",
         "3": "Edite, rotacione o segredo ou revogue um token",
         "4": "Filtros de tokens ativos e revogados ou expirados"
       },

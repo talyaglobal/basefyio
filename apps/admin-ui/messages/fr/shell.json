@@ -16,7 +16,7 @@
     "noCard": "Offre <plan>{planName}</plan> : ajoutez un moyen de paiement pour garder votre abonnement actif.",
     "action": {
       "suspended": "Relancer le paiement",
-      "pastDue": "Changer de carte",
+      "pastDue": "Mettre à jour la carte",
       "noCard": "Ajouter un moyen de paiement"
     },
     "dismiss": "Ignorer"
@@ -182,5 +182,12 @@
   },
   "sidePanel": {
     "close": "Fermer le panneau latéral"
+  },
+  "tour": {
+    "page": "Visite de cette page",
+    "navigation": "Visite de la navigation",
+    "loadFailed": "Impossible de charger la visite. Réessayez.",
+    "stillLoading": "Cette page est encore en cours de chargement. Réessayez dans un instant.",
+    "nothing": "Il n’y a encore rien à montrer sur cette page."
   }
 }

@@ -1,0 +1,871 @@
+{
+  "ui": {
+    "optOut": "Não mostrar novamente",
+    "optOutHint": "Desativa os tours automáticos em todas as páginas. Você pode reativá-los nas configurações da conta.",
+    "progress": "{index} de {total}",
+    "next": "Próximo",
+    "back": "Voltar",
+    "done": "Concluído",
+    "close": "Fechar tour"
+  },
+  "steps": {
+    "shell": {
+      "shell-team-switcher": {
+        "title": "Equipe ou organização",
+        "text": "Troque a equipe ou organização em que você está trabalhando."
+      },
+      "shell-projects-switcher": {
+        "title": "Seletor de projetos",
+        "text": "Vá direto a qualquer projeto ativo, buscando pelo nome."
+      },
+      "shell-sidebar": {
+        "title": "Navegação",
+        "text": "Navegue entre visão geral, projetos, membros, cobrança, conta, tokens de API e feedback."
+      },
+      "shell-ai": {
+        "title": "basefyio AI",
+        "text": "Pergunte ao assistente integrado sobre seus projetos e dados."
+      },
+      "shell-notifications": {
+        "title": "Notificações",
+        "text": "Importações concluídas, respostas da IA e respostas ao seu feedback aparecem aqui."
+      },
+      "shell-user-menu": {
+        "title": "Sua conta",
+        "text": "Abra as configurações da conta ou saia."
+      },
+      "shell-tour-button": {
+        "title": "Tour",
+        "text": "Repita o tour guiado da página em que você está quando quiser."
+      },
+      "shell-feedback": {
+        "title": "Feedback",
+        "text": "Relate um problema ou compartilhe uma ideia com a equipe do basefyio."
+      },
+      "shell-menu": {
+        "title": "Menu",
+        "text": "Em telas menores, acesse todas as páginas, a documentação e o feedback por este menu."
+      }
+    },
+    "project-shell": {
+      "project-shell-nav": {
+        "title": "Menu do projeto",
+        "text": "Todas as ferramentas deste projeto, dos dados às configurações, abrem por este menu."
+      },
+      "project-shell-nav-tables": {
+        "title": "Dados",
+        "text": "Navegue e edite suas tabelas, coleções e entidades em um só lugar."
+      },
+      "project-shell-nav-sql": {
+        "title": "Consultas",
+        "text": "Escreva e execute consultas no banco de dados deste projeto."
+      },
+      "project-shell-nav-storage": {
+        "title": "Armazenamento",
+        "text": "Envie arquivos e organize-os em buckets."
+      },
+      "project-shell-nav-auth": {
+        "title": "Autenticação",
+        "text": "Gerencie as pessoas que entram no seu app e como elas entram."
+      },
+      "project-shell-nav-connect": {
+        "title": "Conexão",
+        "text": "Obtenha os endereços e chaves que seu app precisa para se conectar a este projeto."
+      },
+      "project-shell-api-keys": {
+        "title": "Chaves de API",
+        "text": "Mostra sua chave anon pública; o botão de copiar a coloca na área de transferência."
+      },
+      "project-shell-nav-logs": {
+        "title": "Logs do projeto",
+        "text": "Veja uma linha do tempo de tudo o que aconteceu neste projeto."
+      }
+    },
+    "projects": {
+      "projects-folders-toggle": {
+        "title": "Pastas",
+        "text": "Abra o painel com pastas, tags, Lixeira e a lista de desativados."
+      },
+      "projects-search": {
+        "title": "Buscar projetos",
+        "text": "Digite para reduzir a lista aos projetos correspondentes."
+      },
+      "projects-view-toggle": {
+        "title": "Grade ou lista",
+        "text": "Alterne entre cartões de projeto e uma lista compacta."
+      },
+      "projects-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Transforme um arquivo Excel ou CSV em tabelas de banco de dados de um projeto."
+      },
+      "projects-new": {
+        "title": "Novo projeto",
+        "text": "Crie um projeto com o próprio banco de dados."
+      },
+      "projects-sidebar": {
+        "title": "Pastas e tags",
+        "text": "Organize projetos em pastas e tags, ou abra a Lixeira para restaurar excluídos."
+      },
+      "projects-card": {
+        "title": "Projeto",
+        "text": "Abra um projeto para trabalhar com os dados, a API e as configurações dele."
+      },
+      "projects-card-actions": {
+        "title": "Mais ações",
+        "text": "Renomeie, mova, marque, desative ou exclua este projeto."
+      },
+      "projects-empty": {
+        "title": "Ainda não há projetos",
+        "text": "Seus projetos aparecerão aqui quando você criar o primeiro."
+      }
+    },
+    "overview": {
+      "overview-create-first": {
+        "title": "Crie seu primeiro projeto",
+        "text": "Comece aqui: um projeto dá banco de dados, autenticação, armazenamento e chaves de API."
+      },
+      "overview-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Transforme um arquivo Excel ou CSV em tabelas de banco de dados de um projeto."
+      },
+      "overview-new-project": {
+        "title": "Novo projeto",
+        "text": "Crie um projeto com o próprio banco de dados."
+      },
+      "overview-scope": {
+        "title": "Escopo de projetos",
+        "text": "Escolha de quem são os projetos e números desta página, ou veja tudo junto."
+      },
+      "overview-search": {
+        "title": "Buscar projetos",
+        "text": "Encontre um projeto pelo nome em tudo o que você participa."
+      },
+      "overview-stats": {
+        "title": "Números principais",
+        "text": "Cada cartão mostra uma contagem; selecione um para abrir a página relacionada."
+      },
+      "overview-recent": {
+        "title": "Projetos recentes",
+        "text": "Seus projetos atualizados mais recentemente ficam aqui para acesso rápido."
+      }
+    },
+    "blueprints": {
+      "blueprints-template": {
+        "title": "Modelo inicial",
+        "text": "Baixe um arquivo Excel de exemplo que mostra como organizar seus dados."
+      },
+      "blueprints-new": {
+        "title": "Novo a partir do Excel",
+        "text": "Escolha um arquivo Excel ou CSV e clique em Analisar para esboçar as tabelas."
+      },
+      "blueprints-list": {
+        "title": "Seus blueprints",
+        "text": "Cada arquivo analisado é salvo aqui como blueprint, um rascunho das tabelas."
+      }
+    },
+    "blueprint-detail": {
+      "blueprint-detail-sync": {
+        "title": "Sincronizar do Excel",
+        "text": "Envie uma versão mais nova do arquivo para atualizar este modelo de dados."
+      },
+      "blueprint-detail-edit": {
+        "title": "Editar",
+        "text": "Renomeie, adicione ou remova colunas, mude tipos e escolha a chave primária e os vínculos."
+      },
+      "blueprint-detail-table": {
+        "title": "Modelo de dados",
+        "text": "As tabelas e colunas que o basefyio deduziu do seu arquivo."
+      },
+      "blueprint-detail-approve": {
+        "title": "Aprovar",
+        "text": "Confirme o modelo de dados para que as tabelas possam ser criadas."
+      },
+      "blueprint-detail-target": {
+        "title": "Projeto de destino",
+        "text": "Escolha o projeto cujo banco de dados receberá as tabelas."
+      },
+      "blueprint-detail-generate": {
+        "title": "Gerar tabelas",
+        "text": "Crie estas tabelas no banco de dados do projeto escolhido."
+      },
+      "blueprint-detail-plan": {
+        "title": "Planejar mudanças",
+        "text": "Liste as diferenças entre este modelo e as tabelas já criadas."
+      }
+    },
+    "account": {
+      "account-photo": {
+        "title": "Foto do perfil",
+        "text": "Escolha uma foto para representar sua conta."
+      },
+      "account-name": {
+        "title": "Nome",
+        "text": "Defina o nome exibido para você em todo o painel."
+      },
+      "account-save": {
+        "title": "Salvar alterações",
+        "text": "Salva sua foto, seu nome e, onde for possível mudar, seu e-mail."
+      },
+      "account-signin-emails": {
+        "title": "E-mails de login",
+        "text": "Escolha quando o basefyio envia e-mail sobre um login na sua conta."
+      },
+      "account-browser-alerts": {
+        "title": "Notificações do navegador",
+        "text": "Ative alertas de segurança neste navegador e envie um teste para você."
+      },
+      "account-save-notifications": {
+        "title": "Salvar preferências de notificação",
+        "text": "Salva as escolhas de e-mail e do navegador acima."
+      },
+      "account-tours": {
+        "title": "Tours guiados",
+        "text": "Ative ou desative os tours automáticos, ou mostre todos de novo."
+      },
+      "account-password": {
+        "title": "Alterar senha",
+        "text": "Defina uma nova senha para entrar no basefyio."
+      }
+    },
+    "api-tokens": {
+      "api-tokens-create": {
+        "title": "Criar token",
+        "text": "Crie um token e escolha exatamente quais permissões ele terá."
+      },
+      "api-tokens-status-filter": {
+        "title": "Filtro de status",
+        "text": "Mostre todos os tokens, ou só os ativos ou revogados."
+      },
+      "api-tokens-table": {
+        "title": "Seus tokens",
+        "text": "Cada token com permissões, último uso, validade e status."
+      },
+      "api-tokens-row-actions": {
+        "title": "Ações do token",
+        "text": "Edite um token, troque o segredo por um novo ou revogue-o."
+      }
+    },
+    "mcp": {
+      "mcp-create": {
+        "title": "Criar um token de agente",
+        "text": "Escolha somente leitura ou leitura e escrita e crie o token que seu agente de IA usará."
+      },
+      "mcp-copy-prompt": {
+        "title": "Copiar prompt",
+        "text": "Cole isto no seu agente de IA e ele se conecta sozinho aos seus projetos."
+      }
+    },
+    "api-token-form": {
+      "api-token-form-name": {
+        "title": "Nome do token",
+        "text": "Dê ao token um nome que indique onde ele é usado."
+      },
+      "api-token-form-preset": {
+        "title": "MCP (somente leitura)",
+        "text": "Preencha em um passo as permissões de somente leitura que um agente de IA precisa."
+      },
+      "api-token-form-all": {
+        "title": "Todas as permissões",
+        "text": "Ative ou desative todas as permissões de uma vez."
+      },
+      "api-token-form-group": {
+        "title": "Grupos de permissões",
+        "text": "Ative só as permissões que este token precisa, uma a uma ou por grupo."
+      },
+      "api-token-form-expiry": {
+        "title": "Expiração (opcional)",
+        "text": "Escolha a data em que o token deixa de funcionar, ou deixe em branco."
+      },
+      "api-token-form-save": {
+        "title": "Salvar token",
+        "text": "Salva o token com o nome, as permissões e a validade acima."
+      }
+    },
+    "team": {
+      "team-my-invites": {
+        "title": "Convites pendentes",
+        "text": "Aceite ou recuse convites que outras pessoas enviaram para você."
+      },
+      "team-invite": {
+        "title": "Convidar",
+        "text": "Convide alguém por e-mail para trabalhar com você aqui."
+      },
+      "team-name": {
+        "title": "Nome",
+        "text": "Renomeie; todos os membros veem o novo nome."
+      },
+      "team-members": {
+        "title": "Membros",
+        "text": "Lista quem tem acesso, a role de cada um e os convites ainda pendentes."
+      },
+      "team-member-role": {
+        "title": "Role",
+        "text": "Alterne esta pessoa entre Admin e Membro."
+      },
+      "team-permissions": {
+        "title": "Permissões por função",
+        "text": "Decida o que Admins e Membros podem fazer e salve as alterações."
+      },
+      "team-integrations": {
+        "title": "Integrações",
+        "text": "Conecte o GitHub e a Vercel uma vez para todos os projetos daqui usarem."
+      }
+    },
+    "org-overview": {
+      "org-overview-header": {
+        "title": "Organização",
+        "text": "A organização que você está vendo, com tipo, plano e endereço compartilhável."
+      },
+      "org-overview-tabs": {
+        "title": "Seções",
+        "text": "Navegue entre projetos, membros, cobrança e configurações desta organização."
+      },
+      "org-overview-stats": {
+        "title": "Visão rápida",
+        "text": "Cada cartão mostra uma contagem e abre a seção correspondente."
+      },
+      "org-overview-open-projects": {
+        "title": "Abrir projetos",
+        "text": "Vá à lista de projetos para abrir ou criar projetos."
+      },
+      "org-overview-invite": {
+        "title": "Convidar um membro",
+        "text": "Abre a seção Membros, onde você pode enviar um convite."
+      }
+    },
+    "org-projects": {
+      "org-projects-list": {
+        "title": "Projetos",
+        "text": "Todos os projetos desta organização aparecem aqui com o status."
+      },
+      "org-projects-open": {
+        "title": "Abrir um projeto",
+        "text": "Selecione o nome de um projeto para abri-lo."
+      },
+      "org-projects-create": {
+        "title": "Crie o primeiro",
+        "text": "Vá à lista de projetos para criar o primeiro projeto desta organização."
+      }
+    },
+    "org-settings": {
+      "org-settings-profile": {
+        "title": "Perfil",
+        "text": "Nome, tipo e descrição que membros e convidados veem."
+      },
+      "org-settings-save": {
+        "title": "Salvar alterações",
+        "text": "Salva as alterações do perfil acima."
+      },
+      "org-settings-address": {
+        "title": "Endereço",
+        "text": "Copie o link permanente desta organização para compartilhar com os membros."
+      }
+    },
+    "org-new": {
+      "org-new-steps": {
+        "title": "Etapas",
+        "text": "Criar uma organização leva três etapas curtas: nome, tipo e plano."
+      },
+      "org-new-name": {
+        "title": "Nome",
+        "text": "Dê um nome à organização; você pode mudá-lo depois."
+      },
+      "org-new-next": {
+        "title": "Avançar",
+        "text": "Continue para escolher tipo e plano antes que algo seja criado."
+      }
+    },
+    "feedbacks": {
+      "feedbacks-status-filter": {
+        "title": "Filtro de status",
+        "text": "Mostre só o feedback com o status escolhido, ou tudo."
+      },
+      "feedbacks-search": {
+        "title": "Buscar",
+        "text": "Digite para reduzir a lista ao feedback correspondente."
+      },
+      "feedbacks-list": {
+        "title": "Seu feedback",
+        "text": "Problemas e ideias enviados pelo botão Feedback são acompanhados aqui."
+      },
+      "feedbacks-dev-action": {
+        "title": "Ação do desenvolvedor",
+        "text": "Mostra o que a equipe do basefyio está fazendo e abre o histórico completo."
+      },
+      "feedbacks-comment": {
+        "title": "Comentar",
+        "text": "Adicione um comentário com imagens ou vídeo opcionais para a equipe do basefyio."
+      },
+      "feedbacks-mark-done": {
+        "title": "Marcar como concluído",
+        "text": "Marque o item como concluído quando estiver resolvido para você."
+      }
+    },
+    "billing": {
+      "billing-plan": {
+        "title": "Plano atual",
+        "text": "Mostra o plano ativo no momento."
+      },
+      "billing-add-card": {
+        "title": "Adicionar cartão",
+        "text": "Salve um cartão de pagamento para planos pagos e faturas."
+      },
+      "billing-details": {
+        "title": "Dados de faturamento",
+        "text": "Mantenha aqui os dados de empresa, fiscais e de endereço das faturas."
+      },
+      "billing-usage": {
+        "title": "Uso",
+        "text": "Veja quanto do seu plano você já usou."
+      },
+      "billing-project-costs": {
+        "title": "Custos dos projetos",
+        "text": "Uma estimativa em andamento de quanto cada projeto soma neste período de cobrança."
+      },
+      "billing-plans": {
+        "title": "Planos",
+        "text": "Compare os planos disponíveis e mude para outro."
+      },
+      "billing-invoices": {
+        "title": "Faturas",
+        "text": "Cada cobrança aparece aqui como uma fatura, marcada como paga ou não paga."
+      }
+    },
+    "project-overview": {
+      "project-overview-name": {
+        "title": "Nome do projeto",
+        "text": "Selecione o nome para renomear este projeto."
+      },
+      "project-overview-status": {
+        "title": "Status",
+        "text": "Mostra o status do projeto; selecione para alterá-lo."
+      },
+      "project-overview-summary": {
+        "title": "Resumo",
+        "text": "Uma olhada no status, na última importação, nos serviços vinculados e nos dados."
+      },
+      "project-overview-advisor": {
+        "title": "Recomendação",
+        "text": "Sugere os próximos passos e aponta o que vale corrigir neste projeto."
+      },
+      "project-overview-database": {
+        "title": "Banco de dados",
+        "text": "Nome e endereço do seu banco de dados, cada um com o botão de copiar."
+      },
+      "project-overview-anon-key": {
+        "title": "Chave anon",
+        "text": "A chave pública que seu app envia nas requisições; copie daqui."
+      }
+    },
+    "project-tables": {
+      "project-tables-empty": {
+        "title": "Ainda não há objetos de dados",
+        "text": "Suas tabelas, coleções e entidades aparecerão aqui quando você criar uma."
+      },
+      "project-tables-create-first": {
+        "title": "Criar novo",
+        "text": "Cria sua primeira tabela, coleção ou entidade."
+      },
+      "project-tables-find": {
+        "title": "Buscar e filtrar",
+        "text": "Busque pelo nome ou mostre só tabelas SQL, coleções JSON ou entidades."
+      },
+      "project-tables-list": {
+        "title": "Seus dados",
+        "text": "Selecione um item para abri-lo e ver as linhas ou documentos."
+      },
+      "project-tables-open-tabs": {
+        "title": "Abas abertas",
+        "text": "Tudo o que você abriu fica aqui para voltar rapidamente."
+      },
+      "project-tables-import": {
+        "title": "Importar dados",
+        "text": "Carrega linhas de um arquivo CSV, Excel ou JSON em uma tabela."
+      },
+      "project-tables-new": {
+        "title": "Novo",
+        "text": "Cria outra tabela, coleção ou entidade."
+      },
+      "project-tables-grid-toolbar": {
+        "title": "Ferramentas da tabela",
+        "text": "Filtre linhas, adicione uma coluna ou linha, ou exporte a tabela."
+      },
+      "project-tables-docs-toolbar": {
+        "title": "Ferramentas de documentos",
+        "text": "Filtre documentos com uma consulta JSON ou insira um novo."
+      },
+      "project-tables-entity-toolbar": {
+        "title": "Ferramentas de documentos",
+        "text": "Filtre documentos com uma consulta JSON ou insira um novo."
+      }
+    },
+    "project-sql": {
+      "project-sql-mode": {
+        "title": "Modo de consulta",
+        "text": "Alterne entre consultas JS nas coleções e SQL puro."
+      },
+      "project-sql-tabs": {
+        "title": "Abas de consulta",
+        "text": "Cada aba guarda a própria consulta; clique duas vezes no nome para renomear."
+      },
+      "project-sql-new-tab": {
+        "title": "Nova aba",
+        "text": "Abre outra aba de consulta vazia."
+      },
+      "project-sql-editor": {
+        "title": "Editor",
+        "text": "Digite seu SQL aqui; pressione Ctrl+Enter para executar."
+      },
+      "project-sql-run": {
+        "title": "Executar",
+        "text": "Executa a consulta; os resultados aparecem abaixo, prontos para copiar ou baixar."
+      },
+      "project-sql-js-tabs": {
+        "title": "Abas de consulta",
+        "text": "Cada aba guarda a própria consulta; clique duas vezes no nome para renomear."
+      },
+      "project-sql-js-insert-name": {
+        "title": "Inserir nome",
+        "text": "Adiciona uma consulta pronta para a entidade ou coleção escolhida."
+      },
+      "project-sql-js-reference": {
+        "title": "Referência de consultas",
+        "text": "Mostra um resumo rápido da sintaxe de consulta."
+      },
+      "project-sql-js-saved": {
+        "title": "Consultas salvas",
+        "text": "Abre uma consulta que você salvou antes."
+      },
+      "project-sql-js-save": {
+        "title": "Salvar",
+        "text": "Salva a consulta atual com um nome para reutilizar."
+      },
+      "project-sql-js-editor": {
+        "title": "Editor",
+        "text": "Digite sua consulta aqui; pressione Ctrl+Enter para executar."
+      },
+      "project-sql-js-run": {
+        "title": "Executar",
+        "text": "Executa a consulta e mostra o resultado abaixo como tabela ou JSON."
+      }
+    },
+    "project-database": {
+      "project-database-tab-indexes": {
+        "title": "Índices",
+        "text": "Índices deixam as buscas em tabelas grandes mais rápidas."
+      },
+      "project-database-tab-triggers": {
+        "title": "Triggers",
+        "text": "Triggers executam uma função automaticamente quando linhas são criadas, alteradas ou excluídas."
+      },
+      "project-database-tab-functions": {
+        "title": "Funções do banco de dados",
+        "text": "Funções do banco de dados guardam lógica que seu app pode chamar como uma API."
+      },
+      "project-database-tab-extensions": {
+        "title": "Extensões",
+        "text": "Extensões adicionam recursos opcionais que você pode ligar ou desligar."
+      },
+      "project-database-tab-policies": {
+        "title": "Políticas",
+        "text": "Políticas definem quais linhas cada usuário pode ler ou alterar."
+      },
+      "project-database-new": {
+        "title": "Criar",
+        "text": "Cria um índice, trigger ou função, conforme a aba em que você está."
+      }
+    },
+    "project-api-explorer": {
+      "project-api-explorer-table": {
+        "title": "Tabela",
+        "text": "Escolha a tabela cujos endpoints você quer ver."
+      },
+      "project-api-explorer-base-url": {
+        "title": "URL base",
+        "text": "Toda requisição REST deste projeto começa com este endereço."
+      },
+      "project-api-explorer-security": {
+        "title": "Nota de segurança",
+        "text": "Use a chave anon nos apps e mantenha a chave service no seu servidor."
+      },
+      "project-api-explorer-endpoints": {
+        "title": "Endpoints",
+        "text": "Abra um cartão para ver a requisição e copiá-la como curl ou fetch."
+      },
+      "project-api-explorer-filters": {
+        "title": "Referência de filtros",
+        "text": "Mostra como filtrar, ordenar e paginar resultados com parâmetros de consulta."
+      }
+    },
+    "project-logs": {
+      "project-logs-filter": {
+        "title": "Filtros",
+        "text": "Busque eventos ou restrinja por tipo e intervalo de datas."
+      },
+      "project-logs-export": {
+        "title": "Exportar CSV",
+        "text": "Baixa em CSV os eventos que correspondem aos filtros."
+      },
+      "project-logs-timeline": {
+        "title": "Atividade",
+        "text": "Uma linha do tempo do que aconteceu neste projeto, do mais novo ao mais antigo."
+      },
+      "project-logs-pager": {
+        "title": "Páginas",
+        "text": "Vá para eventos mais antigos ou mais novos."
+      },
+      "project-logs-import-detail": {
+        "title": "Detalhe da importação",
+        "text": "Mostra o que foi copiado na importação deste projeto, com os avisos."
+      }
+    },
+    "project-realtime": {
+      "project-realtime-what-is-sent": {
+        "title": "O que é enviado",
+        "text": "Alterações via REST, SDK e editor de tabelas são enviadas; SQL puro só numa escrita com RETURNING."
+      },
+      "project-realtime-bulk": {
+        "title": "Selecionar tudo / Limpar",
+        "text": "Ativa ou desativa de uma vez as atualizações ao vivo de toda a lista."
+      },
+      "project-realtime-list": {
+        "title": "Chaves liga/desliga",
+        "text": "Cada tabela ou coleção tem uma chave para ligar ou desligar as atualizações ao vivo."
+      }
+    },
+    "project-embeddings": {
+      "project-embeddings-toggle": {
+        "title": "Busca vetorial",
+        "text": "Ativa a busca vetorial para seu app encontrar conteúdo pelo significado."
+      },
+      "project-embeddings-provider": {
+        "title": "Provedor de embeddings",
+        "text": "Escolha qual serviço e modelo transformam seu texto em vetores."
+      },
+      "project-embeddings-api-key": {
+        "title": "Chave de API",
+        "text": "Opcionalmente define a chave de provedor deste projeto; sem ela, usa-se a da plataforma."
+      },
+      "project-embeddings-data-flow": {
+        "title": "Para onde vão seus dados",
+        "text": "Mostra qual provedor recebe seu texto; os vetores ficam no seu banco de dados."
+      },
+      "project-embeddings-api-reference": {
+        "title": "Referência da API",
+        "text": "Lista os endpoints e um exemplo para armazenar e buscar embeddings."
+      }
+    },
+    "project-auth": {
+      "project-auth-add-user": {
+        "title": "Adicionar usuário",
+        "text": "Crie um usuário manualmente com nome, e-mail e senha."
+      },
+      "project-auth-stats": {
+        "title": "Visão geral",
+        "text": "Mostra o total de usuários e os endereços de cadastro e login do seu app."
+      },
+      "project-auth-tabs": {
+        "title": "Seções",
+        "text": "Alterne entre usuários, sessões, regras de segurança, login, provedores e e-mail."
+      },
+      "project-auth-tab-settings": {
+        "title": "Configurações",
+        "text": "Decida quem pode se cadastrar e se o e-mail precisa ser verificado antes."
+      },
+      "project-auth-tab-providers": {
+        "title": "Provedores",
+        "text": "Ative o login social, como Google ou GitHub."
+      },
+      "project-auth-tab-email": {
+        "title": "E-mail",
+        "text": "Escolha como os e-mails de conta são enviados e edite o assunto e o texto."
+      },
+      "project-auth-search": {
+        "title": "Buscar usuários",
+        "text": "Encontre usuários por e-mail, nome ou nome de usuário."
+      },
+      "project-auth-user-list": {
+        "title": "Usuários",
+        "text": "Selecione um usuário para ver detalhes, ou use os botões da linha para editar, redefinir ou excluir."
+      }
+    },
+    "project-storage": {
+      "project-storage-new-bucket": {
+        "title": "Novo bucket",
+        "text": "Crie um bucket, um espaço separado para arquivos, público ou privado."
+      },
+      "project-storage-bucket-list": {
+        "title": "Buckets",
+        "text": "Lista seus buckets com acesso, número de arquivos e tamanho; selecione um para abrir."
+      },
+      "project-storage-back": {
+        "title": "Voltar aos buckets",
+        "text": "Volte à lista de todos os buckets."
+      },
+      "project-storage-tabs": {
+        "title": "Arquivos e configurações",
+        "text": "Arquivos mostra o conteúdo do bucket; Configurações controla quem pode lê-lo."
+      },
+      "project-storage-new-folder": {
+        "title": "Nova pasta",
+        "text": "Crie uma pasta dentro da que você está vendo."
+      },
+      "project-storage-upload": {
+        "title": "Enviar",
+        "text": "Envie um ou mais arquivos para a pasta que você está vendo."
+      },
+      "project-storage-path": {
+        "title": "Caminho",
+        "text": "Mostra onde você está no bucket; selecione um nível para voltar."
+      },
+      "project-storage-files": {
+        "title": "Arquivos",
+        "text": "Lista pastas e arquivos; marque vários para mover ou excluir juntos."
+      }
+    },
+    "project-connect": {
+      "project-connect-tabs": {
+        "title": "Visualizações",
+        "text": "O editor bruto traz variáveis prontas; os detalhes do basefyio listam endereços e chaves."
+      },
+      "project-connect-framework": {
+        "title": "Framework e formato",
+        "text": "Escolha seu framework e ENV ou JSON para os nomes das variáveis servirem ao app."
+      },
+      "project-connect-copy": {
+        "title": "Copiar variáveis",
+        "text": "Copia todas as variáveis; os segredos só são preenchidos se você puder vê-los."
+      },
+      "project-connect-ai-prompt": {
+        "title": "Prompt de IA para conectar rápido",
+        "text": "Um prompt pronto que diz ao seu assistente de IA como se conectar a este projeto."
+      },
+      "project-connect-database": {
+        "title": "Acesso externo ao banco de dados",
+        "text": "Dados de conexão para abrir o banco em qualquer cliente de banco de dados."
+      },
+      "project-connect-rest": {
+        "title": "API REST",
+        "text": "O endereço web que seu app chama para ler e gravar dados."
+      },
+      "project-connect-api-keys": {
+        "title": "Chaves de API",
+        "text": "Copie suas chaves aqui; gestores também podem trocá-las ou adicionar chaves secretas."
+      }
+    },
+    "project-integrations": {
+      "project-integrations-status": {
+        "title": "Conexões",
+        "text": "Mostra quais contas do GitHub e da Vercel sua equipe conectou."
+      },
+      "project-integrations-manage": {
+        "title": "Gerenciar",
+        "text": "Abre a página da equipe, onde essas contas são conectadas ou removidas."
+      },
+      "project-integrations-github": {
+        "title": "GitHub",
+        "text": "Vincule um repositório a este projeto e veja os últimos commits."
+      },
+      "project-integrations-vercel": {
+        "title": "Vercel",
+        "text": "Vincule um projeto da Vercel e envie a ele as variáveis de ambiente deste projeto."
+      }
+    },
+    "project-flows": {
+      "project-flows-new": {
+        "title": "Novo fluxo",
+        "text": "Crie uma automação: um gatilho e as ações que ele executa em ordem."
+      },
+      "project-flows-list": {
+        "title": "Seus fluxos",
+        "text": "Todos os fluxos que você cria aparecem aqui."
+      },
+      "project-flows-runs": {
+        "title": "Detalhes",
+        "text": "Mostra os detalhes do fluxo e as últimas execuções."
+      },
+      "project-flows-enabled": {
+        "title": "Ativado",
+        "text": "Ativa ou desativa o fluxo sem excluí-lo."
+      },
+      "project-flows-run": {
+        "title": "Executar",
+        "text": "Inicia o fluxo agora mesmo."
+      }
+    },
+    "project-branches": {
+      "project-branches-intro": {
+        "title": "Branches de preview",
+        "text": "Uma branch é uma cópia separada deste projeto para testar mudanças com segurança."
+      },
+      "project-branches-new": {
+        "title": "Nova branch",
+        "text": "Crie uma branch a partir da estrutura deste projeto, com ou sem os dados."
+      },
+      "project-branches-unavailable": {
+        "title": "Indisponível aqui",
+        "text": "Explica por que não dá para criar branches a partir deste projeto."
+      },
+      "project-branches-list": {
+        "title": "Suas branches",
+        "text": "Mostra cada branch e se a cópia está pronta; abra uma para trabalhar nela."
+      }
+    },
+    "project-backup": {
+      "project-backup-pitr": {
+        "title": "Recuperação point-in-time",
+        "text": "Volte o banco de dados a um momento escolhido dentro da janela de recuperação."
+      },
+      "project-backup-health": {
+        "title": "Saúde dos backups",
+        "text": "Mostra onde os backups ficam e se o mais novo foi testado."
+      },
+      "project-backup-verify": {
+        "title": "Verificar agora",
+        "text": "Testa o backup noturno mais novo restaurando-o em um banco temporário."
+      },
+      "project-backup-export-options": {
+        "title": "Opções de exportação",
+        "text": "Escolha quais partes do projeto entram no download."
+      },
+      "project-backup-start-export": {
+        "title": "Iniciar exportação",
+        "text": "Gera um ZIP das partes escolhidas para você baixar."
+      },
+      "project-backup-cloud": {
+        "title": "Backups na nuvem",
+        "text": "Lista os backups armazenados; restaure um como projeto novo ou sobre este."
+      }
+    },
+    "project-settings": {
+      "project-settings-general": {
+        "title": "Geral",
+        "text": "Altere o nome e a descrição do projeto."
+      },
+      "project-settings-organization": {
+        "title": "Organização",
+        "text": "Coloque o projeto em uma pasta e adicione tags para achá-lo mais rápido."
+      },
+      "project-settings-save": {
+        "title": "Salvar alterações",
+        "text": "Salva o nome, a descrição, a pasta e as tags acima."
+      },
+      "project-settings-data-access": {
+        "title": "Acesso a dados",
+        "text": "Define como as chaves de API acessam tabelas novas; cada mudança é salva na hora."
+      },
+      "project-settings-rows": {
+        "title": "Tamanho da página do editor de dados",
+        "text": "Define quantas linhas o editor de dados carrega por página."
+      },
+      "project-settings-team": {
+        "title": "Equipe",
+        "text": "Move este projeto, com dados, autenticação e armazenamento, para outra equipe sua."
+      },
+      "project-settings-danger": {
+        "title": "Zona de perigo",
+        "text": "Desative o projeto para congelá-lo, ou exclua-o movendo-o para a lixeira."
+      }
+    }
+  }
+}

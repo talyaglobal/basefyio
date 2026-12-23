@@ -21,7 +21,7 @@
       "description": "Create, browse, and modify your database tables and rows visually — no SQL needed.",
       "steps": {
         "1": "Select a table from the left panel (or create a new one).",
-        "2": "Click \"Edit table\" to see and modify columns in the right panel.",
+        "2": "Click \"Edit columns\" to see and modify columns in the right panel.",
         "3": "Add, edit, or delete rows directly in the data grid.",
         "4": "Use the search bar to filter rows instantly."
       },
@@ -103,7 +103,7 @@
       "title": "Backup & Export",
       "description": "Create database backups, restore from snapshots, and export data.",
       "steps": {
-        "1": "Click \"Create Backup\" to generate a pg_dump snapshot.",
+        "1": "Click \"Start Export\" to generate a pg_dump snapshot.",
         "2": "Download backups as SQL files for safekeeping.",
         "3": "Restore from a previous backup to roll back changes."
       },

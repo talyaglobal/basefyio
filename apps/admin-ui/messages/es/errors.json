@@ -30,5 +30,15 @@
   "captcha_required": "Completa la verificación humana e inténtalo de nuevo.",
   "captcha_failed": "{form, select, signup {La verificación humana ha fallado. Complétala de nuevo y pulsa «Registrarse».} other {La verificación humana ha fallado. Complétala de nuevo y pulsa «Iniciar sesión».}}",
   "captcha_expired": "{form, select, signup {La verificación humana ha caducado. Se ha actualizado; vuelve a pulsar «Registrarse».} other {La verificación humana ha caducado. Se ha actualizado; vuelve a pulsar «Iniciar sesión».}}",
-  "captcha_unavailable": "{form, select, signup {El registro con correo no está disponible por un momento por un problema nuestro. Inténtalo de nuevo en unos minutos o regístrate con Google o GitHub.} other {La verificación humana no está disponible por un momento por un problema nuestro. Inténtalo de nuevo en unos minutos, restablece tu contraseña o inicia sesión con Google o GitHub.}}"
+  "captcha_unavailable": "{form, select, signup {El registro con correo no está disponible por un momento por un problema nuestro. Inténtalo de nuevo en unos minutos o regístrate con Google o GitHub.} other {La verificación humana no está disponible por un momento por un problema nuestro. Inténtalo de nuevo en unos minutos, restablece tu contraseña o inicia sesión con Google o GitHub.}}",
+  "PROXY_INVALID_PATH": "Ruta no válida",
+  "PROXY_FORBIDDEN": "Prohibido",
+  "PROXY_NO_SESSION": "Sin sesión",
+  "BACKEND_UNREACHABLE": "No se puede acceder al backend",
+  "DATA_IMPORT_STREAM_FAILED": "No se pudo conectar al flujo del trabajo de importación de datos",
+  "EXPORT_STREAM_FAILED": "No se pudo conectar al flujo del trabajo de exportación",
+  "REALTIME_INSPECTOR_FAILED": "No se pudo conectar al inspector de tiempo real",
+  "IMPORT_STREAM_FAILED": "No se pudo conectar al flujo del trabajo de importación",
+  "REALTIME_STREAM_FAILED": "No se pudo conectar al flujo de tiempo real",
+  "PROXY_FAILURE": "Fallo del proxy al reenviar a platform-api: {detail}"
 }

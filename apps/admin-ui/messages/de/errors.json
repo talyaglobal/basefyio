@@ -30,5 +30,15 @@
   "captcha_required": "Bitte lösen Sie die Sicherheitsabfrage und versuchen Sie es erneut.",
   "captcha_failed": "{form, select, signup {Die Sicherheitsabfrage ist fehlgeschlagen. Bitte lösen Sie sie erneut und klicken Sie auf „Registrieren“.} other {Die Sicherheitsabfrage ist fehlgeschlagen. Bitte lösen Sie sie erneut und klicken Sie auf „Anmelden“.}}",
   "captcha_expired": "{form, select, signup {Die Sicherheitsabfrage ist abgelaufen. Sie wurde erneuert; bitte klicken Sie erneut auf „Registrieren“.} other {Die Sicherheitsabfrage ist abgelaufen. Sie wurde erneuert; bitte klicken Sie erneut auf „Anmelden“.}}",
-  "captcha_unavailable": "{form, select, signup {Die Registrierung per E-Mail ist auf unserer Seite kurzzeitig nicht verfügbar. Bitte versuchen Sie es in einigen Minuten erneut oder registrieren Sie sich mit Google oder GitHub.} other {Die Sicherheitsabfrage ist auf unserer Seite kurzzeitig nicht verfügbar. Bitte versuchen Sie es in einigen Minuten erneut, setzen Sie Ihr Passwort zurück oder melden Sie sich mit Google oder GitHub an.}}"
+  "captcha_unavailable": "{form, select, signup {Die Registrierung per E-Mail ist auf unserer Seite kurzzeitig nicht verfügbar. Bitte versuchen Sie es in einigen Minuten erneut oder registrieren Sie sich mit Google oder GitHub.} other {Die Sicherheitsabfrage ist auf unserer Seite kurzzeitig nicht verfügbar. Bitte versuchen Sie es in einigen Minuten erneut, setzen Sie Ihr Passwort zurück oder melden Sie sich mit Google oder GitHub an.}}",
+  "PROXY_INVALID_PATH": "Ungültiger Pfad",
+  "PROXY_FORBIDDEN": "Verboten",
+  "PROXY_NO_SESSION": "Keine Sitzung",
+  "BACKEND_UNREACHABLE": "Backend nicht erreichbar",
+  "DATA_IMPORT_STREAM_FAILED": "Verbindung zum Stream des Datenimport-Auftrags fehlgeschlagen",
+  "EXPORT_STREAM_FAILED": "Verbindung zum Stream des Export-Auftrags fehlgeschlagen",
+  "REALTIME_INSPECTOR_FAILED": "Verbindung zum Echtzeit-Inspektor fehlgeschlagen",
+  "IMPORT_STREAM_FAILED": "Verbindung zum Stream des Import-Auftrags fehlgeschlagen",
+  "REALTIME_STREAM_FAILED": "Verbindung zum Echtzeit-Stream fehlgeschlagen",
+  "PROXY_FAILURE": "Proxy-Fehler beim Weiterleiten an platform-api: {detail}"
 }

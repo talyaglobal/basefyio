@@ -61,5 +61,10 @@
     "activate": "Etkinleştir",
     "activating": "Etkinleştiriliyor…"
   },
-  "crashed": "Bu proje yüklenirken bir şeyler ters gitti."
+  "crashed": "Bu proje yüklenirken bir şeyler ters gitti.",
+  "dbTlsNotice": {
+    "title": "Veritabanı bağlantınız için TLS’i açın.",
+    "text": "db.basefyio.com’a veritabanı bağlantıları artık TLS gerektiriyor. Şifrelemesiz bağlanan uygulamalar reddedilir. Bağlantı dizenize <code>sslmode=require</code> ekleyin; ana makine, port, kullanıcı ve parola aynı kalır.",
+    "guide": "Bağlantı rehberi"
+  }
 }

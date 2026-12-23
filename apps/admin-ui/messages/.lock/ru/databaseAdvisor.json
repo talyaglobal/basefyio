@@ -1,0 +1,302 @@
+{
+  "questions.building.options.ai": [
+    "bed14fb68316",
+    "e720199d2971"
+  ],
+  "questions.building.options.analytics": [
+    "f1335aed7564",
+    "0d2b7e1fbb33"
+  ],
+  "questions.building.options.cms": [
+    "d27cd076bc98",
+    "f44d8e82ec72"
+  ],
+  "questions.building.options.crm": [
+    "2c2fc29f5e22",
+    "cd1d56b807f7"
+  ],
+  "questions.building.options.erp": [
+    "f332612a56dc",
+    "03d9b90c7231"
+  ],
+  "questions.building.options.files": [
+    "448870f9c309",
+    "363e6891746b"
+  ],
+  "questions.building.options.inventory": [
+    "097c3a0294b4",
+    "0265ea894026"
+  ],
+  "questions.building.options.marketplace": [
+    "9636ace252df",
+    "6f55bcea38e4"
+  ],
+  "questions.building.options.other": [
+    "cc7284314484",
+    "88f81cd160d9"
+  ],
+  "questions.building.options.saas": [
+    "885e9ddfdea3",
+    "430cb7c820d0"
+  ],
+  "questions.building.prompt": [
+    "2dbce05c7358",
+    "fe6019edf431"
+  ],
+  "questions.priority.options.collaboration": [
+    "11a2b0f91452",
+    "b1ffbb56e887"
+  ],
+  "questions.priority.options.files": [
+    "c87f25dead5e",
+    "2dcfebb72543"
+  ],
+  "questions.priority.options.iteration": [
+    "488f2eaf0259",
+    "eec3cab1451d"
+  ],
+  "questions.priority.options.reliable": [
+    "747a3fbbdabc",
+    "372babe5a77b"
+  ],
+  "questions.priority.options.reporting": [
+    "04c12ce67821",
+    "bc16adbecdd6"
+  ],
+  "questions.priority.options.search": [
+    "e9cba1a696f0",
+    "42a7c332a13b"
+  ],
+  "questions.priority.prompt": [
+    "fb5dcfe9c32d",
+    "afd7b19209b1"
+  ],
+  "questions.scale.options.over100m": [
+    "bf9acbe8c6e7",
+    "d9ba8366ff4d"
+  ],
+  "questions.scale.options.under10k": [
+    "f942315f22f5",
+    "88b82266d13b"
+  ],
+  "questions.scale.options.upTo100m": [
+    "b8b90e77126c",
+    "d3f78055e3e9"
+  ],
+  "questions.scale.options.upTo1m": [
+    "49a4add1beb8",
+    "67e7ca74b460"
+  ],
+  "questions.scale.prompt": [
+    "0c5eae8a922d",
+    "89d706040df5"
+  ],
+  "questions.structure.options.connected": [
+    "e47e5844af9c",
+    "674e0953d680"
+  ],
+  "questions.structure.options.files": [
+    "fc4320371b06",
+    "7fef21c84ccd"
+  ],
+  "questions.structure.options.flexible": [
+    "ac7f5132eca2",
+    "107c5fa6eed0"
+  ],
+  "questions.structure.options.mix": [
+    "c22d41666f3a",
+    "eb605b830556"
+  ],
+  "questions.structure.options.tables": [
+    "7eb697c355ff",
+    "fdf70434b9a0"
+  ],
+  "questions.structure.options.timeSeries": [
+    "b8c02317efd8",
+    "afa8d78f9d68"
+  ],
+  "questions.structure.prompt": [
+    "38f0360b9fa2",
+    "1263865f7b46"
+  ],
+  "questions.users.options.company": [
+    "d7cd32c4e675",
+    "b0c599f45061"
+  ],
+  "questions.users.options.customers": [
+    "d49ebce36d3c",
+    "a2c7991b5cd6"
+  ],
+  "questions.users.options.department": [
+    "073d398f25b3",
+    "dde9234cf0c9"
+  ],
+  "questions.users.options.me": [
+    "3a4b4df869c7",
+    "b51998bddd36"
+  ],
+  "questions.users.options.smallTeam": [
+    "11e6ff2f99d8",
+    "b59a255c725b"
+  ],
+  "questions.users.prompt": [
+    "5731b500c637",
+    "70b2b6e66109"
+  ],
+  "recommendation.connected": [
+    "165b982716b0",
+    "f598d0f03304"
+  ],
+  "recommendation.describedChanging": [
+    "25f55520eb6e",
+    "0b70012496d8"
+  ],
+  "recommendation.describedTables": [
+    "387fcc0eb7fb",
+    "06b0491d4af0"
+  ],
+  "recommendation.documentAlternative": [
+    "82fe267a7011",
+    "3bf238d716b1"
+  ],
+  "recommendation.documentTitle": [
+    "2385fc5cd729",
+    "136b297e86a1"
+  ],
+  "recommendation.filesNote": [
+    "50cfa9c3816a",
+    "8b90fff84641"
+  ],
+  "recommendation.flexible": [
+    "297b8745595b",
+    "7a5fa5be0a98"
+  ],
+  "recommendation.relationalAlternative": [
+    "bc93a6adc0c8",
+    "f625ca2b742a"
+  ],
+  "recommendation.relationalTitle": [
+    "c906e9d07666",
+    "a89bd3023a75"
+  ],
+  "recommendation.reporting": [
+    "716c0b071b8e",
+    "f4a81bdd9751"
+  ],
+  "recommendation.scaleLarge": [
+    "c39bcc818db4",
+    "1fece8b005ca"
+  ],
+  "recommendation.scaleMedium": [
+    "02b1cc300c15",
+    "24c4e1f2fdfa"
+  ],
+  "recommendation.scaleSmall": [
+    "a488c43450d2",
+    "9bd0ca5d6fb7"
+  ],
+  "recommendation.search": [
+    "1cfb9578a0b5",
+    "a79b41e36f2b"
+  ],
+  "recommendation.stableShape": [
+    "a644aa1b0e93",
+    "caee63aa0f25"
+  ],
+  "recommendation.transactions": [
+    "30b5720d8936",
+    "5db6fbde771b"
+  ],
+  "recommendation.variableShape": [
+    "8f541d78171f",
+    "c722d553b368"
+  ],
+  "templates.AI": [
+    "0175a27bc27b",
+    "10879dee0465"
+  ],
+  "templates.Analytics": [
+    "1f9522f04a99",
+    "73fa940f67ef"
+  ],
+  "templates.CMS": [
+    "c3714b68a55c",
+    "bbce1e1f14ef"
+  ],
+  "templates.CRM": [
+    "7bd5c1d070df",
+    "2c285b485046"
+  ],
+  "templates.ERP": [
+    "00a85b92de2f",
+    "d26571123c31"
+  ],
+  "templates.Files": [
+    "8ee830343027",
+    "ed0d49a62359"
+  ],
+  "templates.General": [
+    "211b600b100f",
+    "5ce9fce8281a"
+  ],
+  "templates.Inventory": [
+    "e09ff7cf4010",
+    "eefb6ea2d949"
+  ],
+  "templates.Marketplace": [
+    "a36c919ec13e",
+    "b2e89d1a73ae"
+  ],
+  "templates.SaaS": [
+    "57677c4c1eb7",
+    "634c453b016e"
+  ],
+  "view.advisor": [
+    "9f29256c3a0b",
+    "e8bffe7c8227"
+  ],
+  "view.alternative": [
+    "a2412db0b458",
+    "a605a38490a5"
+  ],
+  "view.back": [
+    "76900f1bfd16",
+    "1a9fb1f3cf8e"
+  ],
+  "view.footer": [
+    "14bb23b7a25a",
+    "dd9d42d5f299"
+  ],
+  "view.progress": [
+    "face99b9a7fa",
+    "face99b9a7fa"
+  ],
+  "view.recommends": [
+    "a81ff7aaca4c",
+    "55850d5688d7"
+  ],
+  "view.scale": [
+    "8704a25ae025",
+    "c0bc4a2e8d94"
+  ],
+  "view.startOver": [
+    "5eed7e9fc8f3",
+    "9a885083e026"
+  ],
+  "view.starterCollections": [
+    "88179383846e",
+    "22c41ebe407b"
+  ],
+  "view.starterTables": [
+    "319293fab20e",
+    "8e53857434a6"
+  ],
+  "view.suggestedTemplate": [
+    "8f4de4c6375f",
+    "1641bfacab75"
+  ],
+  "view.use": [
+    "f77a11877e8d",
+    "a463ab37c7ec"
+  ]
+}

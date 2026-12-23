@@ -71,7 +71,7 @@
     "ownerOnly": "Las tarjetas guardadas solo las ve el propietario del equipo.",
     "noneOnPaidPlan": "No hay ninguna tarjeta registrada. Tu plan necesita una; añádela para mantenerlo activo.",
     "none": "No hay ninguna tarjeta registrada. Añade una antes de elegir un plan de pago.",
-    "default": "Valor por defecto",
+    "default": "Predeterminada",
     "expires": "Caduca {date}",
     "makeDefault": "Predeterminar",
     "defaultChanged": "Tarjeta predeterminada actualizada",

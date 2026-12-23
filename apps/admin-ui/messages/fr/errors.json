@@ -30,5 +30,15 @@
   "captcha_required": "Veuillez effectuer la vérification anti-robot, puis réessayer.",
   "captcha_failed": "{form, select, signup {La vérification anti-robot a échoué. Veuillez la refaire, puis appuyer sur S’inscrire.} other {La vérification anti-robot a échoué. Veuillez la refaire, puis appuyer sur Se connecter.}}",
   "captcha_expired": "{form, select, signup {La vérification anti-robot a expiré. Elle a été actualisée ; veuillez appuyer de nouveau sur S’inscrire.} other {La vérification anti-robot a expiré. Elle a été actualisée ; veuillez appuyer de nouveau sur Se connecter.}}",
-  "captcha_unavailable": "{form, select, signup {L’inscription par e-mail est momentanément indisponible de notre côté. Veuillez réessayer dans quelques minutes, ou inscrivez-vous avec Google ou GitHub.} other {La vérification anti-robot est momentanément indisponible de notre côté. Veuillez réessayer dans quelques minutes, réinitialiser votre mot de passe ou vous connecter avec Google ou GitHub.}}"
+  "captcha_unavailable": "{form, select, signup {L’inscription par e-mail est momentanément indisponible de notre côté. Veuillez réessayer dans quelques minutes, ou inscrivez-vous avec Google ou GitHub.} other {La vérification anti-robot est momentanément indisponible de notre côté. Veuillez réessayer dans quelques minutes, réinitialiser votre mot de passe ou vous connecter avec Google ou GitHub.}}",
+  "PROXY_INVALID_PATH": "Chemin non valide",
+  "PROXY_FORBIDDEN": "Interdit",
+  "PROXY_NO_SESSION": "Aucune session",
+  "BACKEND_UNREACHABLE": "Backend injoignable",
+  "DATA_IMPORT_STREAM_FAILED": "Impossible de se connecter au flux de la tâche d’import de données",
+  "EXPORT_STREAM_FAILED": "Impossible de se connecter au flux de la tâche d’export",
+  "REALTIME_INSPECTOR_FAILED": "Impossible de se connecter à l’inspecteur temps réel",
+  "IMPORT_STREAM_FAILED": "Impossible de se connecter au flux de la tâche d’import",
+  "REALTIME_STREAM_FAILED": "Impossible de se connecter au flux temps réel",
+  "PROXY_FAILURE": "Échec du proxy vers platform-api : {detail}"
 }

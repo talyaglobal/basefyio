@@ -21,7 +21,7 @@
       "description": "Erstellen, durchsuchen und ändern Sie Tabellen und Zeilen Ihrer Datenbank visuell – ganz ohne SQL.",
       "steps": {
         "1": "Wählen Sie links eine Tabelle aus (oder erstellen Sie eine neue).",
-        "2": "Klicken Sie auf „Edit table“, um die Spalten rechts anzusehen und zu ändern.",
+        "2": "Klicken Sie auf „Spalten bearbeiten“, um die Spalten rechts anzusehen und zu ändern.",
         "3": "Zeilen können Sie direkt im Datenraster hinzufügen, bearbeiten oder löschen.",
         "4": "Filtern Sie Zeilen sofort über die Suchleiste."
       },
@@ -63,7 +63,7 @@
       "description": "Verwalten Sie Nutzer, OAuth-Anbieter und Sitzungseinstellungen Ihres Projekts (auf Basis von Keycloak).",
       "steps": {
         "1": "In der Nutzertabelle sehen und durchsuchen Sie die registrierten Nutzer.",
-        "2": "Aktivieren Sie OAuth-Anbieter (Google, GitHub usw.) im Tab „Providers“.",
+        "2": "Aktivieren Sie OAuth-Anbieter (Google, GitHub usw.) im Tab „Anbieter“.",
         "3": "Konfigurieren Sie die Weiterleitungs-URLs je Anbieter.",
         "4": "Behandeln Sie Anmeldung und Registrierung in Ihrer App mit dem SDK oder der REST-API."
       },
@@ -103,7 +103,7 @@
       "title": "Backup & Export",
       "description": "Erstellen Sie Datenbank-Backups, stellen Sie Snapshots wieder her und exportieren Sie Daten.",
       "steps": {
-        "1": "Klicken Sie auf „Create Backup“, um einen pg_dump-Snapshot zu erzeugen.",
+        "1": "Klicken Sie auf „Export starten“, um einen pg_dump-Snapshot zu erzeugen.",
         "2": "Laden Sie Backups zur sicheren Aufbewahrung als SQL-Dateien herunter.",
         "3": "Stellen Sie ein früheres Backup wieder her, um Änderungen rückgängig zu machen."
       },

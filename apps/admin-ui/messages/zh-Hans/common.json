@@ -80,6 +80,7 @@
     "copyValue": "复制 {label} {value}",
     "clickToCopy": "{value}（点击复制）",
     "failedClipboard": "无法复制到剪贴板",
+    "failedByHand": "无法复制。请选中文本后手动复制。",
     "reveal": "显示 {label}",
     "hide": "隐藏 {label}"
   },
@@ -92,7 +93,8 @@
     "selectDate": "选择日期",
     "select": "请选择…",
     "search": "搜索…",
-    "noResults": "未找到结果。"
+    "noResults": "未找到结果。",
+    "suggestions": "建议"
   },
   "saveBar": {
     "label": "未保存的更改",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, other {认证：已跳过 {count} 个用户。}}",
     "autoCancelled": "之前卡住的导入已自动取消",
     "autoCancelledDescription": "导入进程清理了旧的队列项目。请重新尝试此次导入。"
+  },
+  "leaveGuard": {
+    "title": "放弃未保存的更改？",
+    "text": "你有未保存的更改。离开此页面将丢失它们。",
+    "confirm": "放弃更改"
+  },
+  "exportToast": {
+    "title": "导出队列运行中",
+    "count": "{count, plural, other {# 个进行中的导出}}",
+    "open": "打开导出状态",
+    "more": "队列中还有 {count} 个",
+    "show": "显示导出状态",
+    "current": "当前：{name}"
+  },
+  "toast": {
+    "cancel": "取消",
+    "undo": "撤销"
   }
 }

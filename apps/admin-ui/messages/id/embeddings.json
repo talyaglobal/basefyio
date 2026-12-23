@@ -35,7 +35,7 @@
   },
   "toggle": {
     "title": "Pencarian vektor",
-    "help": "Mengaktifkan penyimpanan embedding terkelola: tabel <code>kb_embeddings</code> dan API <code>/rest/v1/embeddings</code>. Juga mengaktifkan extension <code>vector</code> jika belum aktif. Mengaktifkan <code>vector</code> dari Database → Extensions (atau baris <code>CREATE EXTENSION</code>) sudah cukup untuk kolom vektor Anda sendiri dan tidak memerlukan tombol ini.",
+    "help": "Mengaktifkan penyimpanan embedding terkelola: tabel <code>kb_embeddings</code> dan API <code>/rest/v1/embeddings</code>. Juga mengaktifkan extension <code>vector</code> jika belum aktif. Mengaktifkan <code>vector</code> dari Database → Extension (atau baris <code>CREATE EXTENSION</code>) sudah cukup untuk kolom vektor Anda sendiri dan tidak memerlukan tombol ini.",
     "aria": "Aktifkan pencarian vektor",
     "enabled": "Aktif",
     "since": "sejak {date}",
@@ -124,7 +124,7 @@
     "anonKey": "anon key",
     "serviceKey": "service key",
     "copyAnon": "Salin anon key",
-    "serviceNote": "Gunakan secret key dari <strong>Connect → API Keys</strong>; key server tidak ditampilkan di sini.",
+    "serviceNote": "Gunakan secret key dari <strong>Hubungkan → API Key</strong>; key server tidak ditampilkan di sini.",
     "quickStart": "Mulai Cepat",
     "copyCode": "Salin kode",
     "how": "Cara kerjanya",

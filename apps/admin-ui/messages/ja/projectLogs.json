@@ -38,5 +38,22 @@
   "loadFailedTitle": "プロジェクトログを読み込めませんでした。",
   "loadFailed": "プロジェクトログを読み込めませんでした",
   "tryAgain": "もう一度試す",
-  "importDetail": "Supabaseインポートの詳細"
+  "importDetail": "Supabaseインポートの詳細",
+  "timeline": {
+    "empty": "アクティビティはまだ記録されていません。インポート、編集、SQL、連携の操作がここに表示されます。",
+    "by": "{name}による",
+    "system": "システム",
+    "category": {
+      "supabaseImport": "Supabaseインポート",
+      "project": "プロジェクト",
+      "credentials": "認証情報",
+      "sql": "SQL",
+      "auth": "認証",
+      "database": "データベース",
+      "storage": "ストレージ",
+      "dataImport": "データインポート",
+      "export": "エクスポート",
+      "backup": "バックアップ"
+    }
+  }
 }

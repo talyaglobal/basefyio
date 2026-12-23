@@ -1,0 +1,346 @@
+{
+  "cancel": "Annuler",
+  "adding": "Ajout...",
+  "columnNameRule": "Nom de colonne : lettres, chiffres et tirets bas uniquement, sans commencer par un chiffre",
+  "column": {
+    "name": "Nom",
+    "type": "Type",
+    "defaultValue": "Valeur par défaut",
+    "nullable": "Nullable",
+    "unique": "Unique"
+  },
+  "addColumn": {
+    "title": "Ajouter une colonne",
+    "description": "Ajouter une colonne à <table>{name}</table>",
+    "nameRequired": "Le nom de la colonne est obligatoire",
+    "optional": "facultatif",
+    "submit": "Ajouter la colonne",
+    "added": "Colonne \"{name}\" ajoutée"
+  },
+  "columns": {
+    "title": "Colonnes",
+    "add": "Ajouter une colonne",
+    "close": "Fermer",
+    "editing": "Modification de la colonne",
+    "back": "Retour",
+    "noDefault": "aucune",
+    "primaryKey": "Clé primaire",
+    "saving": "Enregistrement...",
+    "save": "Enregistrer les modifications",
+    "confirmDelete": "Confirmer la suppression",
+    "delete": "Supprimer la colonne",
+    "updated": "Colonne \"{name}\" mise à jour",
+    "deleted": "Colonne \"{name}\" supprimée",
+    "flags": {
+      "generated": "générée",
+      "nullable": "nullable",
+      "unique": "unique"
+    }
+  },
+  "relations": {
+    "title": "Relations",
+    "add": "Ajouter une clé étrangère",
+    "none": "Aucune clé étrangère",
+    "remove": "Retirer la clé étrangère",
+    "removed": "Clé étrangère retirée"
+  },
+  "addForeignKey": {
+    "title": "Ajouter une clé étrangère",
+    "description": "Ajoutez une relation de <table>{name}</table> vers une autre table, ou vers elle-même (une ligne parente, par exemple).",
+    "columnsFailed": "Impossible de charger les colonnes de \"{name}\"",
+    "required": "La colonne, la table étrangère et la colonne étrangère sont obligatoires",
+    "added": "Clé étrangère ajoutée",
+    "column": "Colonne",
+    "selectColumn": "Choisir une colonne",
+    "table": "Table référencée",
+    "selectTable": "Choisir une table",
+    "thisTable": "{name} (cette table)",
+    "foreignColumn": "Colonne référencée",
+    "submit": "Ajouter la clé étrangère"
+  },
+  "list": {
+    "loadFailed": "Impossible de charger les tables.",
+    "loadFailedHint": "Vos tables sont toujours là ; seule la liste n’a pas pu être chargée.",
+    "retry": "Réessayer",
+    "gone": "\"{name}\" n’existe plus ; elle a été supprimée ou renommée.",
+    "searchPlaceholder": "Rechercher des tables et collections…",
+    "search": "Rechercher des tables et collections par nom",
+    "clearSearch": "Effacer la recherche",
+    "filter": "Filtrer par type de données",
+    "all": "Tout",
+    "entities": "Entités",
+    "noMatch": "Aucun élément ne correspond à \"{search}\".",
+    "noneOfType": "Aucun élément de ce type pour l’instant.",
+    "resize": "Faites glisser pour redimensionner",
+    "sqlTable": "Table SQL",
+    "collection": "Collection NoSQL",
+    "entity": "Entité Data Engine",
+    "entityBadge": "ENTITÉ",
+    "select": "Sélectionnez un élément dans la barre latérale"
+  },
+  "menu": {
+    "table": "Options de la table",
+    "collection": "Options de la collection",
+    "entity": "Options de l’entité",
+    "optionsFor": "Options de {name}",
+    "vectors": "Vecteurs",
+    "renameEntity": "Renommer l’entité",
+    "deleteEntity": "Supprimer l’entité",
+    "useSqlEditor": "Modifiez cette table dans l’éditeur SQL",
+    "editColumns": "Modifier les colonnes",
+    "renameTable": "Renommer la table",
+    "policies": "Politiques de sécurité",
+    "deleteTable": "Supprimer la table",
+    "deleteCollection": "Supprimer la collection"
+  },
+  "start": {
+    "title": "Aucun objet de données pour l’instant",
+    "description": "Créez une table SQL, une collection NoSQL ou une entité Data Engine pour commencer.",
+    "create": "Créer"
+  },
+  "tabs": {
+    "close": "Fermer {name}",
+    "refresh": "Actualiser",
+    "import": "Importer des données",
+    "dedupe": "Nettoyer les doublons",
+    "dedupeNoTable": "Sélectionnez d’abord une table dans la barre latérale",
+    "dedupeHint": "Supprimer les lignes identiques sur les colonnes choisies",
+    "new": "Nouveau",
+    "help": "Afficher l’aide"
+  },
+  "toolbar": {
+    "rows": "{count, plural, one {# ligne} many {# de lignes} other {# lignes}}",
+    "rowsMany": "{count, plural, one {#+ ligne} many {#+ de lignes} other {#+ lignes}}",
+    "rowsMatch": "{count, plural, one {# ligne correspond} many {# de lignes correspondent} other {# lignes correspondent}}",
+    "rowsMatchMany": "{count, plural, one {#+ ligne correspond} many {#+ de lignes correspondent} other {#+ lignes correspondent}}",
+    "openPolicies": "Ouvrir les politiques de sécurité au niveau des lignes",
+    "rlsOn": "activée · {count, plural, one {{count} politique} many {{count} de politiques} other {{count} politiques}}",
+    "rlsOff": "désactivée",
+    "filterPlaceholder": "Filtrer les lignes...",
+    "filter": "Filtrer les lignes",
+    "column": "Colonne",
+    "export": "Exporter",
+    "exportCsv": "Exporter en CSV",
+    "exportJson": "Exporter en JSON",
+    "row": "Ligne",
+    "reload": "Recharger les données de la table"
+  },
+  "rls": {
+    "enable": "Activer la RLS",
+    "enabling": "Activation…",
+    "confirmTitle": "Activer la sécurité au niveau des lignes sur \"{name}\""
+  },
+  "grid": {
+    "label": "Lignes de {name}",
+    "selected": "{count, plural, one {# ligne sélectionnée} many {# de lignes sélectionnées} other {# lignes sélectionnées}}",
+    "deleteSelected": "Supprimer la sélection",
+    "clear": "Effacer",
+    "selectAll": "Sélectionner toutes les lignes",
+    "selectRow": "Sélectionner la ligne {number}",
+    "sortNone": "Cliquez pour trier A→Z",
+    "sortAsc": "Trié A→Z. Cliquez pour inverser.",
+    "sortDesc": "Trié Z→A. Cliquez pour effacer.",
+    "editColumns": "Modifier les colonnes",
+    "actions": "Actions",
+    "newRow": "NOUV.",
+    "auto": "auto",
+    "generated": "Généré par la base de données",
+    "saveRow": "Enregistrer la nouvelle ligne",
+    "cancelRow": "Annuler la nouvelle ligne",
+    "editCell": "Modifier {name}",
+    "readOnlyKey": "Clé primaire (lecture seule)",
+    "readOnlyGenerated": "Généré par la base de données (lecture seule)",
+    "editHint": "Double-cliquez ou appuyez sur Entrée pour modifier",
+    "deleteRow": "Supprimer la ligne",
+    "noMatch": "Aucune ligne ne correspond à votre filtre",
+    "empty": "Cette table est vide",
+    "emptyHint": "Importez des données d’un fichier CSV ou ajoutez des lignes à la main",
+    "addRow": "Ajouter une ligne",
+    "importCsv": "Importer des données d’un CSV",
+    "template": "Télécharger un modèle",
+    "drop": "ou glissez-déposez un fichier CSV ici"
+  },
+  "pages": {
+    "position": "{count, plural, one {# ligne} many {# de lignes} other {# lignes}} — page {page, number}/{pages, number}",
+    "positionMany": "{count, plural, one {#+ ligne} many {#+ de lignes} other {#+ lignes}} — page {page, number}/{pages, number}+",
+    "matching": "{count, plural, one {# ligne} many {# de lignes} other {# lignes}} correspondant à \"{filter}\" — page {page, number}/{pages, number}",
+    "matchingMany": "{count, plural, one {#+ ligne} many {#+ de lignes} other {#+ lignes}} correspondant à \"{filter}\" — page {page, number}/{pages, number}+",
+    "size": "Lignes par page",
+    "perPage": "{count, number} / page",
+    "previous": "Page précédente",
+    "next": "Page suivante"
+  },
+  "cell": {
+    "generated": "La colonne \"{name}\" est générée par la base et ne peut pas être modifiée.",
+    "noPrimaryKey": "Modification impossible : la table n’a pas de clé primaire",
+    "wholeNumber": "La colonne \"{name}\" ({type}) doit être un nombre entier",
+    "number": "La colonne \"{name}\" ({type}) doit être un nombre",
+    "notNull": "La colonne \"{name}\" ne peut pas être vide (NOT NULL)",
+    "updated": "Cellule mise à jour"
+  },
+  "insert": {
+    "missing": "Obligatoire (NOT NULL, sans valeur par défaut) : {columns}",
+    "empty": "Saisissez une valeur pour au moins une colonne",
+    "done": "Ligne insérée"
+  },
+  "deleteRow": {
+    "unidentified": "Suppression impossible : la ligne n’a pas de colonnes identifiables",
+    "title": "Supprimer la ligne",
+    "description": "Supprimer cette ligne de \"{table}\" ?",
+    "descriptionWhere": "Supprimer la ligne où {row} de \"{table}\" ?",
+    "descriptionNamed": "Supprimer la ligne où {row} (\"{name}\") de \"{table}\" ?",
+    "confirm": "Supprimer",
+    "done": "Ligne supprimée"
+  },
+  "deleteRows": {
+    "title": "Supprimer des lignes",
+    "description": "{count, plural, one {Supprimer # ligne ?} many {Supprimer # de lignes ?} other {Supprimer # lignes ?}}",
+    "failed": "{failed, plural, one {# ligne n’a pas pu être supprimée. {reason}} many {# de lignes n’ont pas pu être supprimées. {reason}} other {# lignes n’ont pas pu être supprimées. {reason}}}",
+    "failedSome": "{failed, plural, one {# ligne n’a pas pu être supprimée, {deleted} supprimées. {reason}} many {# de lignes n’ont pas pu être supprimées, {deleted} supprimées. {reason}} other {# lignes n’ont pas pu être supprimées, {deleted} supprimées. {reason}}}",
+    "done": "{count, plural, one {# ligne supprimée} many {# de lignes supprimées} other {# lignes supprimées}}"
+  },
+  "dropTable": {
+    "title": "Supprimer la table",
+    "description": "Supprimer la table \"{name}\" ? Toutes les données seront supprimées définitivement. Action irréversible.",
+    "descriptionRows": "Supprimer la table \"{name}\" ? Toutes les données seront supprimées définitivement. {count, plural, one {Elle contient # ligne.} many {Elle contient # de lignes.} other {Elle contient # lignes.}} Action irréversible.",
+    "done": "Table \"{name}\" supprimée"
+  },
+  "dropCollection": {
+    "title": "Supprimer la collection",
+    "description": "Supprimer la collection \"{name}\" ? Tous les documents seront supprimés définitivement.",
+    "done": "Collection \"{name}\" supprimée"
+  },
+  "export": {
+    "running": "Export de {name}...",
+    "done": "{count, plural, one {# ligne exportée de {name}} many {# de lignes exportées de {name}} other {# lignes exportées de {name}}}",
+    "truncated": "{count, plural, one {# ligne de {name} a été exportée (le début) ; la table en contient davantage} many {# de lignes de {name} ont été exportées (le début) ; elle en contient davantage} other {Les # premières lignes de {name} ont été exportées ; elle en contient davantage}}"
+  },
+  "rename": {
+    "newName": "Nouveau nom",
+    "submit": "Renommer",
+    "renaming": "Renommage..."
+  },
+  "renameTable": {
+    "title": "Renommer la table",
+    "description": "Renommer <table>{name}</table>. Politiques, index et clés étrangères suivent la table ; les requêtes et appels API utilisant l’ancien nom doivent être mis à jour.",
+    "nameRule": "Nom de table : lettres, chiffres et tirets bas uniquement, sans commencer par un chiffre",
+    "tooLong": "Le nom de table doit comporter au plus {max} caractères",
+    "taken": "Une table nommée \"{name}\" existe déjà",
+    "done": "Table \"{from}\" renommée en \"{to}\""
+  },
+  "renameEntity": {
+    "title": "Renommer l’entité",
+    "description": "Renommer <entity>{name}</entity>. Ses documents, vecteurs et champs suivent ; le chemin d’API prend le nouveau nom, les appels utilisant l’ancien nom doivent donc être mis à jour.",
+    "required": "Le nom de l’entité est obligatoire",
+    "tooLong": "Le nom d’entité doit comporter au plus {max} caractères",
+    "taken": "Une entité nommée \"{name}\" existe déjà",
+    "done": "Entité \"{from}\" renommée en \"{to}\""
+  },
+  "dbError": {
+    "syntax": "{place, select, column {\"{value}\" n’est pas valide pour \"{column}\".} other {\"{value}\" n’est pas valide.}} {expected, select, timestamp {Saisissez une date et une heure, par exemple 2026-12-31 14:30.} date {Saisissez une date, par exemple 2026-12-31.} time {Saisissez une heure, par exemple 14:30.} wholeNumber {Saisissez un nombre entier.} number {Saisissez un nombre.} boolean {Saisissez true ou false.} uuid {Saisissez un UUID, par exemple 123e4567-e89b-12d3-a456-426614174000.} json {Saisissez un JSON valide, par exemple {json}.} other {Saisissez un {type} valide.}}",
+    "syntaxNoValue": "{place, select, column {Cette valeur n’est pas valide pour \"{column}\".} other {Cette valeur n’est pas valide.}} {expected, select, timestamp {Saisissez une date et une heure, par exemple 2026-12-31 14:30.} date {Saisissez une date, par exemple 2026-12-31.} time {Saisissez une heure, par exemple 14:30.} wholeNumber {Saisissez un nombre entier.} number {Saisissez un nombre.} boolean {Saisissez true ou false.} uuid {Saisissez un UUID, par exemple 123e4567-e89b-12d3-a456-426614174000.} json {Saisissez un JSON valide, par exemple {json}.} other {Saisissez un {type} valide.}}",
+    "enum": "{place, select, column {\"{value}\" ne fait pas partie des valeurs autorisées pour \"{column}\" (type {type}).} other {\"{value}\" ne fait pas partie des valeurs autorisées (type {type}).}}",
+    "notADate": "{place, select, column {\"{value}\" n’est pas une date ou heure réelle pour \"{column}\". Utilisez année-mois-jour, par exemple 2026-12-31.} other {\"{value}\" n’est pas une date ou heure réelle. Utilisez année-mois-jour, par exemple 2026-12-31.}}",
+    "outOfRange": "{place, select, column {\"{value}\" est trop grand ou trop petit pour \"{column}\" ({type}).} other {\"{value}\" est trop grand ou trop petit ({type}).}}",
+    "tooManyDigits": "{place, select, column {Ce nombre a trop de chiffres pour \"{column}\".} other {Ce nombre a trop de chiffres.}}",
+    "tooLong": "{place, select, column {Le texte est trop long pour \"{column}\" : {max} caractères au plus.} other {Le texte est trop long : {max} caractères au plus.}}",
+    "duplicate": "Une autre ligne a déjà cette valeur, qui doit être unique (contrainte {constraint}).",
+    "empty": "La colonne \"{name}\" ne peut pas être vide.",
+    "noReferencedRow": "La ligne référencée n’existe pas. Saisissez une valeur présente dans la table liée (contrainte {constraint}).",
+    "stillReferenced": "Des lignes de \"{table}\" pointent encore vers cette ligne. Modifiez-les ou supprimez-les d’abord.",
+    "check": "Cette valeur enfreint la règle de table \"{constraint}\"."
+  },
+  "fieldTypes": {
+    "select": "Choisir un type...",
+    "search": "Rechercher des types...",
+    "none": "Aucun type trouvé.",
+    "list": "Suggestions",
+    "category": {
+      "id": "ID et clés",
+      "numbers": "Nombres",
+      "text": "Texte",
+      "dateTime": "Date et heure",
+      "boolean": "Booléen",
+      "json": "JSON",
+      "binary": "Binaire"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "ID unique généré automatiquement"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "Entier auto-incrémenté (1, 2, 3...)"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "Grand entier auto-incrémenté"
+      },
+      "integer": {
+        "label": "Entier",
+        "description": "Nombre entier (de -2 Md à 2 Md)"
+      },
+      "bigint": {
+        "label": "Grand entier",
+        "description": "Grand nombre entier"
+      },
+      "smallint": {
+        "label": "Petit entier",
+        "description": "Petit nombre entier (de -32 K à 32 K)"
+      },
+      "numeric": {
+        "label": "Numérique",
+        "description": "Décimal exact (argent, calculs précis)"
+      },
+      "real": {
+        "label": "Flottant",
+        "description": "Décimal approximatif (6 chiffres)"
+      },
+      "double": {
+        "label": "Double",
+        "description": "Décimal haute précision (15 chiffres)"
+      },
+      "text": {
+        "label": "Texte",
+        "description": "Texte de longueur illimitée"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "Texte jusqu’à 255 caractères"
+      },
+      "timestamptz": {
+        "label": "Horodatage (TZ)",
+        "description": "Date et heure avec fuseau horaire"
+      },
+      "timestamp": {
+        "label": "Horodatage",
+        "description": "Date et heure sans fuseau horaire"
+      },
+      "date": {
+        "label": "Date",
+        "description": "Date seule (année-mois-jour)"
+      },
+      "time": {
+        "label": "Heure",
+        "description": "Heure seule (heure:min:s)"
+      },
+      "boolean": {
+        "label": "Booléen",
+        "description": "Vrai ou faux"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "JSON binaire (interrogeable, indexé)"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Texte JSON brut"
+      },
+      "bytea": {
+        "label": "Binaire",
+        "description": "Données binaires brutes"
+      }
+    }
+  }
+}

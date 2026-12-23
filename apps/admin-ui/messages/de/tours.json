@@ -1,0 +1,871 @@
+{
+  "ui": {
+    "optOut": "Nicht mehr anzeigen",
+    "optOutHint": "Schaltet automatische Touren auf allen Seiten aus. Sie können sie in den Kontoeinstellungen wieder einschalten.",
+    "progress": "{index} von {total}",
+    "next": "Weiter",
+    "back": "Zurück",
+    "done": "Fertig",
+    "close": "Tour schließen"
+  },
+  "steps": {
+    "shell": {
+      "shell-team-switcher": {
+        "title": "Team oder Organisation",
+        "text": "Wechseln Sie das Team oder die Organisation, in der Sie arbeiten."
+      },
+      "shell-projects-switcher": {
+        "title": "Projektwechsler",
+        "text": "Springen Sie direkt zu einem aktiven Projekt, mit Suche nach Namen."
+      },
+      "shell-sidebar": {
+        "title": "Navigation",
+        "text": "Zwischen Übersicht, Projekten, Mitgliedern, Abrechnung, Konto, API-Tokens und Feedback wechseln."
+      },
+      "shell-ai": {
+        "title": "basefyio AI",
+        "text": "Fragen Sie den integrierten Assistenten zu Ihren Projekten und Daten."
+      },
+      "shell-notifications": {
+        "title": "Benachrichtigungen",
+        "text": "Fertige Importe, KI-Antworten und Antworten auf Ihr Feedback erscheinen hier."
+      },
+      "shell-user-menu": {
+        "title": "Ihr Konto",
+        "text": "Kontoeinstellungen öffnen oder abmelden."
+      },
+      "shell-tour-button": {
+        "title": "Tour",
+        "text": "Starten Sie die geführte Tour der aktuellen Seite jederzeit erneut."
+      },
+      "shell-feedback": {
+        "title": "Feedback",
+        "text": "Melden Sie ein Problem oder teilen Sie eine Idee mit dem basefyio-Team."
+      },
+      "shell-menu": {
+        "title": "Menü",
+        "text": "Auf kleinen Bildschirmen erreichen Sie hier alle Seiten, die Doku und Feedback."
+      }
+    },
+    "project-shell": {
+      "project-shell-nav": {
+        "title": "Projektmenü",
+        "text": "Alle Werkzeuge dieses Projekts, von Daten bis Einstellungen, öffnen sich hier."
+      },
+      "project-shell-nav-tables": {
+        "title": "Daten",
+        "text": "Tabellen, Collections und Entitäten an einem Ort ansehen und bearbeiten."
+      },
+      "project-shell-nav-sql": {
+        "title": "Abfragen",
+        "text": "Abfragen auf der Datenbank dieses Projekts schreiben und ausführen."
+      },
+      "project-shell-nav-storage": {
+        "title": "Speicher",
+        "text": "Dateien hochladen und in Buckets ordnen."
+      },
+      "project-shell-nav-auth": {
+        "title": "Anmeldung",
+        "text": "Verwalten Sie, wer sich in Ihrer App anmeldet und wie."
+      },
+      "project-shell-nav-connect": {
+        "title": "Verbindung",
+        "text": "Adressen und Schlüssel, die Ihre App zum Verbinden mit diesem Projekt braucht."
+      },
+      "project-shell-api-keys": {
+        "title": "API-Schlüssel",
+        "text": "Zeigt Ihren öffentlichen Anon-Schlüssel; der Kopierknopf legt ihn in die Zwischenablage."
+      },
+      "project-shell-nav-logs": {
+        "title": "Projektprotokolle",
+        "text": "Eine Zeitleiste von allem, was in diesem Projekt geschehen ist."
+      }
+    },
+    "projects": {
+      "projects-folders-toggle": {
+        "title": "Ordner",
+        "text": "Öffnet das Feld mit Ordnern, Tags, Papierkorb und deaktivierten Projekten."
+      },
+      "projects-search": {
+        "title": "Projekte suchen",
+        "text": "Tippen Sie, um die Liste auf passende Projekte einzugrenzen."
+      },
+      "projects-view-toggle": {
+        "title": "Raster oder Liste",
+        "text": "Zwischen Projektkarten und kompakter Liste wechseln."
+      },
+      "projects-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Aus einer Excel- oder CSV-Datei Datenbanktabellen für ein Projekt machen."
+      },
+      "projects-new": {
+        "title": "Neues Projekt",
+        "text": "Neues Projekt mit eigener Datenbank anlegen."
+      },
+      "projects-sidebar": {
+        "title": "Ordner und Tags",
+        "text": "Projekte in Ordner und Tags ordnen oder im Papierkorb gelöschte wiederherstellen."
+      },
+      "projects-card": {
+        "title": "Projekt",
+        "text": "Öffnen Sie ein Projekt für Daten, API und Einstellungen."
+      },
+      "projects-card-actions": {
+        "title": "Weitere Aktionen",
+        "text": "Projekt umbenennen, verschieben, taggen, deaktivieren oder löschen."
+      },
+      "projects-empty": {
+        "title": "Noch keine Projekte",
+        "text": "Ihre Projekte erscheinen hier, sobald Sie das erste angelegt haben."
+      }
+    },
+    "overview": {
+      "overview-create-first": {
+        "title": "Erstes Projekt anlegen",
+        "text": "Hier starten: Ein Projekt bietet Datenbank, Anmeldung, Speicher und API-Schlüssel."
+      },
+      "overview-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Aus einer Excel- oder CSV-Datei Datenbanktabellen für ein Projekt machen."
+      },
+      "overview-new-project": {
+        "title": "Neues Projekt",
+        "text": "Neues Projekt mit eigener Datenbank anlegen."
+      },
+      "overview-scope": {
+        "title": "Projektumfang",
+        "text": "Wählen Sie, wessen Projekte und Zahlen die Seite zeigt, oder alles zusammen."
+      },
+      "overview-search": {
+        "title": "Projekte suchen",
+        "text": "Finden Sie ein Projekt per Name in allem, wozu Sie gehören."
+      },
+      "overview-stats": {
+        "title": "Kennzahlen",
+        "text": "Jede Karte zeigt eine Anzahl; wählen Sie eine für die zugehörige Seite."
+      },
+      "overview-recent": {
+        "title": "Neueste Projekte",
+        "text": "Zuletzt aktualisierte Projekte für schnellen Zugriff."
+      }
+    },
+    "blueprints": {
+      "blueprints-template": {
+        "title": "Startvorlage",
+        "text": "Laden Sie eine Beispiel-Excel-Datei herunter, die den Aufbau Ihrer Daten zeigt."
+      },
+      "blueprints-new": {
+        "title": "Neu aus Excel",
+        "text": "Excel- oder CSV-Datei wählen, dann Analysieren für einen Tabellenentwurf."
+      },
+      "blueprints-list": {
+        "title": "Ihre Blueprints",
+        "text": "Jede analysierte Datei wird hier als Blueprint gespeichert, ein Entwurf ihrer Tabellen."
+      }
+    },
+    "blueprint-detail": {
+      "blueprint-detail-sync": {
+        "title": "Aus Excel synchronisieren",
+        "text": "Laden Sie eine neuere Version der Datei hoch, um das Datenmodell zu aktualisieren."
+      },
+      "blueprint-detail-edit": {
+        "title": "Bearbeiten",
+        "text": "Spalten umbenennen, hinzufügen, entfernen, Typen, Primärschlüssel und Links wählen."
+      },
+      "blueprint-detail-table": {
+        "title": "Datenmodell",
+        "text": "Die Tabellen und Spalten, die basefyio aus Ihrer Datei abgeleitet hat."
+      },
+      "blueprint-detail-approve": {
+        "title": "Freigeben",
+        "text": "Bestätigen Sie das Datenmodell, damit die Tabellen angelegt werden können."
+      },
+      "blueprint-detail-target": {
+        "title": "Zielprojekt",
+        "text": "Wählen Sie das Projekt, dessen Datenbank die Tabellen erhält."
+      },
+      "blueprint-detail-generate": {
+        "title": "Tabellen erzeugen",
+        "text": "Diese Tabellen in der Datenbank des gewählten Projekts anlegen."
+      },
+      "blueprint-detail-plan": {
+        "title": "Änderungen planen",
+        "text": "Unterschiede zwischen diesem Modell und den angelegten Tabellen auflisten."
+      }
+    },
+    "account": {
+      "account-photo": {
+        "title": "Profilfoto",
+        "text": "Wählen Sie ein Foto für Ihr Konto."
+      },
+      "account-name": {
+        "title": "Name",
+        "text": "Der Name, der im Dashboard für Sie angezeigt wird."
+      },
+      "account-save": {
+        "title": "Änderungen speichern",
+        "text": "Speichert Foto, Name und, wo änderbar, Ihre E-Mail."
+      },
+      "account-signin-emails": {
+        "title": "E-Mails zur Anmeldung",
+        "text": "Wann basefyio Ihnen zu einer Anmeldung an Ihrem Konto mailt."
+      },
+      "account-browser-alerts": {
+        "title": "Browser-Benachrichtigungen",
+        "text": "Sicherheitswarnungen in diesem Browser aktivieren und testen."
+      },
+      "account-save-notifications": {
+        "title": "Benachrichtigungseinstellungen speichern",
+        "text": "Speichert die Auswahl zu E-Mail- und Browser-Benachrichtigungen oben."
+      },
+      "account-tours": {
+        "title": "Geführte Touren",
+        "text": "Automatische Touren ein- oder ausschalten oder alle erneut zeigen."
+      },
+      "account-password": {
+        "title": "Passwort ändern",
+        "text": "Legen Sie ein neues Passwort für die Anmeldung bei basefyio fest."
+      }
+    },
+    "api-tokens": {
+      "api-tokens-create": {
+        "title": "Token erstellen",
+        "text": "Token erstellen und genau wählen, welche Berechtigungen es hat."
+      },
+      "api-tokens-status-filter": {
+        "title": "Statusfilter",
+        "text": "Alle Tokens zeigen oder nur aktive bzw. widerrufene."
+      },
+      "api-tokens-table": {
+        "title": "Ihre Tokens",
+        "text": "Jedes Token mit Berechtigungen, letzter Nutzung, Ablauf und Status."
+      },
+      "api-tokens-row-actions": {
+        "title": "Token-Aktionen",
+        "text": "Token bearbeiten, sein Secret ersetzen oder es widerrufen."
+      }
+    },
+    "mcp": {
+      "mcp-create": {
+        "title": "Agent-Token erstellen",
+        "text": "Nur lesen oder lesen und schreiben wählen, dann das Token für Ihren KI-Agenten erstellen."
+      },
+      "mcp-copy-prompt": {
+        "title": "Prompt kopieren",
+        "text": "In Ihren KI-Agenten einfügen; er verbindet sich selbst mit Ihren Projekten."
+      }
+    },
+    "api-token-form": {
+      "api-token-form-name": {
+        "title": "Name des Tokens",
+        "text": "Geben Sie einen Namen, der zeigt, wo das Token verwendet wird."
+      },
+      "api-token-form-preset": {
+        "title": "MCP (nur lesen)",
+        "text": "Die Nur-Lese-Berechtigungen eines KI-Agenten in einem Schritt ausfüllen."
+      },
+      "api-token-form-all": {
+        "title": "Alle Berechtigungen",
+        "text": "Alle Berechtigungen auf einmal ein- oder ausschalten."
+      },
+      "api-token-form-group": {
+        "title": "Berechtigungsgruppen",
+        "text": "Nur nötige Berechtigungen aktivieren, einzeln oder je Gruppe."
+      },
+      "api-token-form-expiry": {
+        "title": "Ablauf (optional)",
+        "text": "Datum, ab dem das Token nicht mehr funktioniert, oder leer lassen."
+      },
+      "api-token-form-save": {
+        "title": "Token speichern",
+        "text": "Speichert das Token mit Name, Berechtigungen und Ablauf oben."
+      }
+    },
+    "team": {
+      "team-my-invites": {
+        "title": "Offene Einladungen",
+        "text": "Einladungen anderer annehmen oder ablehnen."
+      },
+      "team-invite": {
+        "title": "Einladen",
+        "text": "Jemanden per E-Mail einladen, hier mitzuarbeiten."
+      },
+      "team-name": {
+        "title": "Name",
+        "text": "Umbenennen; alle Mitglieder sehen den neuen Namen."
+      },
+      "team-members": {
+        "title": "Mitglieder",
+        "text": "Alle mit Zugriff, ihre Rolle und offene Einladungen."
+      },
+      "team-member-role": {
+        "title": "Rolle",
+        "text": "Diese Person zwischen Admin und Mitglied umschalten."
+      },
+      "team-permissions": {
+        "title": "Rollenberechtigungen",
+        "text": "Festlegen, was Admins und Mitglieder dürfen, dann speichern."
+      },
+      "team-integrations": {
+        "title": "Integrationen",
+        "text": "GitHub und Vercel einmal verbinden, damit alle Projekte sie nutzen können."
+      }
+    },
+    "org-overview": {
+      "org-overview-header": {
+        "title": "Organisation",
+        "text": "Die angezeigte Organisation mit Typ, Plan und teilbarer Adresse."
+      },
+      "org-overview-tabs": {
+        "title": "Bereiche",
+        "text": "Zwischen Projekten, Mitgliedern, Abrechnung und Einstellungen wechseln."
+      },
+      "org-overview-stats": {
+        "title": "Auf einen Blick",
+        "text": "Jede Karte zeigt eine Anzahl und öffnet den passenden Bereich."
+      },
+      "org-overview-open-projects": {
+        "title": "Projekte öffnen",
+        "text": "Zur Projektliste, um Projekte zu öffnen oder anzulegen."
+      },
+      "org-overview-invite": {
+        "title": "Mitglied einladen",
+        "text": "Öffnet den Bereich Mitglieder, wo Sie einladen können."
+      }
+    },
+    "org-projects": {
+      "org-projects-list": {
+        "title": "Projekte",
+        "text": "Alle Projekte dieser Organisation mit ihrem Status."
+      },
+      "org-projects-open": {
+        "title": "Projekt öffnen",
+        "text": "Wählen Sie einen Projektnamen, um das Projekt zu öffnen."
+      },
+      "org-projects-create": {
+        "title": "Das erste erstellen",
+        "text": "Zur Projektliste, um das erste Projekt dieser Organisation anzulegen."
+      }
+    },
+    "org-settings": {
+      "org-settings-profile": {
+        "title": "Profil",
+        "text": "Name, Typ und Beschreibung, die Mitglieder und Eingeladene sehen."
+      },
+      "org-settings-save": {
+        "title": "Änderungen speichern",
+        "text": "Speichert Ihre Änderungen am Profil oben."
+      },
+      "org-settings-address": {
+        "title": "Adresse",
+        "text": "Den dauerhaften Link der Organisation zum Teilen mit Mitgliedern kopieren."
+      }
+    },
+    "org-new": {
+      "org-new-steps": {
+        "title": "Schritte",
+        "text": "Eine Organisation anlegen: drei kurze Schritte mit Name, Typ und Plan."
+      },
+      "org-new-name": {
+        "title": "Name",
+        "text": "Geben Sie der Organisation einen Namen; später änderbar."
+      },
+      "org-new-next": {
+        "title": "Weiter",
+        "text": "Weiter zur Wahl von Typ und Plan, bevor etwas angelegt wird."
+      }
+    },
+    "feedbacks": {
+      "feedbacks-status-filter": {
+        "title": "Statusfilter",
+        "text": "Nur Feedback mit dem gewählten Status zeigen oder alles."
+      },
+      "feedbacks-search": {
+        "title": "Suchen",
+        "text": "Tippen, um die Liste auf passendes Feedback einzugrenzen."
+      },
+      "feedbacks-list": {
+        "title": "Ihr Feedback",
+        "text": "Probleme und Ideen aus dem Feedback-Knopf werden hier verfolgt."
+      },
+      "feedbacks-dev-action": {
+        "title": "Entwickleraktion",
+        "text": "Zeigt, was das basefyio-Team tut, und öffnet den ganzen Verlauf."
+      },
+      "feedbacks-comment": {
+        "title": "Kommentar",
+        "text": "Kommentar mit optionalen Bildern oder Video für das basefyio-Team."
+      },
+      "feedbacks-mark-done": {
+        "title": "Erledigen",
+        "text": "Eintrag als erledigt markieren, sobald er für Sie gelöst ist."
+      }
+    },
+    "billing": {
+      "billing-plan": {
+        "title": "Aktueller Tarif",
+        "text": "Zeigt den jetzt aktiven Plan."
+      },
+      "billing-add-card": {
+        "title": "Karte hinzufügen",
+        "text": "Zahlungskarte für kostenpflichtige Pläne und Rechnungen speichern."
+      },
+      "billing-details": {
+        "title": "Rechnungsdaten",
+        "text": "Firma, Steuerdaten und Adresse für Rechnungen hier pflegen."
+      },
+      "billing-usage": {
+        "title": "Nutzung",
+        "text": "Wie viel Ihres Plans Sie bisher genutzt haben."
+      },
+      "billing-project-costs": {
+        "title": "Projektkosten",
+        "text": "Laufende Schätzung der Kosten je Projekt im Abrechnungszeitraum."
+      },
+      "billing-plans": {
+        "title": "Pläne",
+        "text": "Verfügbare Pläne vergleichen und wechseln."
+      },
+      "billing-invoices": {
+        "title": "Rechnungen",
+        "text": "Jede Belastung erscheint hier als Rechnung, bezahlt oder offen."
+      }
+    },
+    "project-overview": {
+      "project-overview-name": {
+        "title": "Projektname",
+        "text": "Wählen Sie den Namen, um das Projekt umzubenennen."
+      },
+      "project-overview-status": {
+        "title": "Status",
+        "text": "Zeigt den Projektstatus; wählen Sie ihn zum Ändern."
+      },
+      "project-overview-summary": {
+        "title": "Zusammenfassung",
+        "text": "Status, letzter Import, verknüpfte Dienste und Datenüberblick."
+      },
+      "project-overview-advisor": {
+        "title": "Empfehlungen",
+        "text": "Schlägt nächste Schritte vor und zeigt, was sich zu beheben lohnt."
+      },
+      "project-overview-database": {
+        "title": "Datenbank",
+        "text": "Name und Adresse Ihrer Datenbank, je mit Kopierknopf."
+      },
+      "project-overview-anon-key": {
+        "title": "anon-Schlüssel",
+        "text": "Der öffentliche Schlüssel, den Ihre App mitsendet; hier kopieren."
+      }
+    },
+    "project-tables": {
+      "project-tables-empty": {
+        "title": "Noch keine Datenobjekte",
+        "text": "Tabellen, Collections und Entitäten erscheinen hier, sobald Sie eine anlegen."
+      },
+      "project-tables-create-first": {
+        "title": "Neu erstellen",
+        "text": "Legt Ihre erste Tabelle, Collection oder Entität an."
+      },
+      "project-tables-find": {
+        "title": "Suchen und filtern",
+        "text": "Nach Name suchen oder nur SQL-Tabellen, JSON-Collections oder Entitäten zeigen."
+      },
+      "project-tables-list": {
+        "title": "Ihre Daten",
+        "text": "Wählen Sie einen Eintrag, um Zeilen oder Dokumente zu sehen."
+      },
+      "project-tables-open-tabs": {
+        "title": "Offene Tabs",
+        "text": "Alles Geöffnete bleibt hier für schnellen Wechsel."
+      },
+      "project-tables-import": {
+        "title": "Daten importieren",
+        "text": "Lädt Zeilen aus CSV-, Excel- oder JSON-Dateien in eine Tabelle."
+      },
+      "project-tables-new": {
+        "title": "Neu",
+        "text": "Legt eine weitere Tabelle, Collection oder Entität an."
+      },
+      "project-tables-grid-toolbar": {
+        "title": "Tabellenwerkzeuge",
+        "text": "Zeilen filtern, Spalte oder Zeile hinzufügen oder Tabelle exportieren."
+      },
+      "project-tables-docs-toolbar": {
+        "title": "Dokumentwerkzeuge",
+        "text": "Dokumente mit JSON-Abfrage filtern oder ein neues einfügen."
+      },
+      "project-tables-entity-toolbar": {
+        "title": "Dokumentwerkzeuge",
+        "text": "Dokumente mit JSON-Abfrage filtern oder ein neues einfügen."
+      }
+    },
+    "project-sql": {
+      "project-sql-mode": {
+        "title": "Abfragemodus",
+        "text": "Zwischen JS-Abfragen auf Collections und reinem SQL wechseln."
+      },
+      "project-sql-tabs": {
+        "title": "Abfrage-Tabs",
+        "text": "Jeder Tab behält seine Abfrage; Doppelklick auf den Namen benennt um."
+      },
+      "project-sql-new-tab": {
+        "title": "Neuer Tab",
+        "text": "Öffnet einen weiteren leeren Abfrage-Tab."
+      },
+      "project-sql-editor": {
+        "title": "Editor",
+        "text": "SQL hier eingeben; mit Ctrl+Enter ausführen."
+      },
+      "project-sql-run": {
+        "title": "Ausführen",
+        "text": "Führt die Abfrage aus; Ergebnisse darunter, zum Kopieren oder Herunterladen."
+      },
+      "project-sql-js-tabs": {
+        "title": "Abfrage-Tabs",
+        "text": "Jeder Tab behält seine Abfrage; Doppelklick auf den Namen benennt um."
+      },
+      "project-sql-js-insert-name": {
+        "title": "Name einfügen",
+        "text": "Fügt eine fertige Abfrage für die gewählte Entität oder Collection ein."
+      },
+      "project-sql-js-reference": {
+        "title": "Abfragereferenz",
+        "text": "Zeigt einen kurzen Spickzettel zur Abfragesyntax."
+      },
+      "project-sql-js-saved": {
+        "title": "Gespeicherte Abfragen",
+        "text": "Öffnet eine früher gespeicherte Abfrage."
+      },
+      "project-sql-js-save": {
+        "title": "Speichern",
+        "text": "Speichert die Abfrage unter einem Namen zur Wiederverwendung."
+      },
+      "project-sql-js-editor": {
+        "title": "Editor",
+        "text": "Abfrage hier eingeben; mit Ctrl+Enter ausführen."
+      },
+      "project-sql-js-run": {
+        "title": "Ausführen",
+        "text": "Führt die Abfrage aus und zeigt das Ergebnis als Tabelle oder JSON."
+      }
+    },
+    "project-database": {
+      "project-database-tab-indexes": {
+        "title": "Indizes",
+        "text": "Indizes beschleunigen Suchen in großen Tabellen."
+      },
+      "project-database-tab-triggers": {
+        "title": "Trigger",
+        "text": "Trigger führen beim Einfügen, Ändern oder Löschen von Zeilen eine Funktion aus."
+      },
+      "project-database-tab-functions": {
+        "title": "Datenbankfunktionen",
+        "text": "Datenbanklogik, die Ihre App wie eine API aufrufen kann."
+      },
+      "project-database-tab-extensions": {
+        "title": "Erweiterungen",
+        "text": "Erweiterungen ergänzen optionale Datenbankfunktionen, ein- oder ausschaltbar."
+      },
+      "project-database-tab-policies": {
+        "title": "Richtlinien",
+        "text": "Richtlinien bestimmen, welche Zeilen jeder lesen oder ändern darf."
+      },
+      "project-database-new": {
+        "title": "Erstellen",
+        "text": "Legt je nach Tab einen Index, Trigger oder eine Funktion an."
+      }
+    },
+    "project-api-explorer": {
+      "project-api-explorer-table": {
+        "title": "Tabelle",
+        "text": "Wählen Sie die Tabelle, deren Endpunkte Sie sehen möchten."
+      },
+      "project-api-explorer-base-url": {
+        "title": "Basis-URL",
+        "text": "Jede REST-Anfrage dieses Projekts beginnt mit dieser Adresse."
+      },
+      "project-api-explorer-security": {
+        "title": "Sicherheitshinweis",
+        "text": "Anon-Schlüssel in Apps nutzen, Service-Schlüssel auf dem Server behalten."
+      },
+      "project-api-explorer-endpoints": {
+        "title": "Endpunkte",
+        "text": "Karte öffnen, um die Anfrage zu sehen und als curl oder fetch zu kopieren."
+      },
+      "project-api-explorer-filters": {
+        "title": "Filterreferenz",
+        "text": "Filtern, Sortieren und Blättern mit Abfrageparametern."
+      }
+    },
+    "project-logs": {
+      "project-logs-filter": {
+        "title": "Filter",
+        "text": "Ereignisse suchen oder nach Typ und Zeitraum eingrenzen."
+      },
+      "project-logs-export": {
+        "title": "CSV exportieren",
+        "text": "Lädt die zu den Filtern passenden Ereignisse als CSV herunter."
+      },
+      "project-logs-timeline": {
+        "title": "Aktivität",
+        "text": "Zeitleiste dieses Projekts, Neuestes zuerst."
+      },
+      "project-logs-pager": {
+        "title": "Seiten",
+        "text": "Zu älteren oder neueren Ereignissen wechseln."
+      },
+      "project-logs-import-detail": {
+        "title": "Importdetails",
+        "text": "Was beim Import dieses Projekts kopiert wurde, mit Warnungen."
+      }
+    },
+    "project-realtime": {
+      "project-realtime-what-is-sent": {
+        "title": "Was gesendet wird",
+        "text": "Änderungen via REST, SDK und Tabelleneditor; rohes SQL nur für einen Schreibvorgang mit RETURNING."
+      },
+      "project-realtime-bulk": {
+        "title": "Alle wählen / Alle aufheben",
+        "text": "Live-Updates für alle Einträge der Liste ein- oder ausschalten."
+      },
+      "project-realtime-list": {
+        "title": "Schalter",
+        "text": "Jede Tabelle oder Collection hat einen Schalter für Live-Updates."
+      }
+    },
+    "project-embeddings": {
+      "project-embeddings-toggle": {
+        "title": "Vektorsuche",
+        "text": "Aktiviert Vektorsuche, damit Ihre App Inhalte nach Bedeutung findet."
+      },
+      "project-embeddings-provider": {
+        "title": "Embedding-Anbieter",
+        "text": "Welcher Dienst und welches Modell Ihren Text in Vektoren umwandeln."
+      },
+      "project-embeddings-api-key": {
+        "title": "API-Schlüssel",
+        "text": "Optional eigener Anbieterschlüssel des Projekts; sonst gilt der Plattformschlüssel."
+      },
+      "project-embeddings-data-flow": {
+        "title": "Wohin Ihre Daten gehen",
+        "text": "Welcher Anbieter Ihren Text erhält; die Vektoren bleiben in Ihrer Datenbank."
+      },
+      "project-embeddings-api-reference": {
+        "title": "API-Referenz",
+        "text": "Die Endpunkte und ein Beispiel zum Speichern und Suchen von Embeddings."
+      }
+    },
+    "project-auth": {
+      "project-auth-add-user": {
+        "title": "Nutzer hinzufügen",
+        "text": "Nutzer manuell mit Name, E-Mail und Passwort anlegen."
+      },
+      "project-auth-stats": {
+        "title": "Übersicht",
+        "text": "Nutzerzahl sowie Registrierungs- und Anmeldeadressen Ihrer App."
+      },
+      "project-auth-tabs": {
+        "title": "Bereiche",
+        "text": "Zwischen Nutzern, Sitzungen, Sicherheitsregeln, Anmeldung, Anbietern und E-Mail wechseln."
+      },
+      "project-auth-tab-settings": {
+        "title": "Einstellungen",
+        "text": "Wer sich registrieren darf und ob die E-Mail zuerst bestätigt werden muss."
+      },
+      "project-auth-tab-providers": {
+        "title": "Anbieter",
+        "text": "Social Login wie Google oder GitHub aktivieren."
+      },
+      "project-auth-tab-email": {
+        "title": "E-Mail",
+        "text": "Versand der Konto-E-Mails wählen und Betreff und Text bearbeiten."
+      },
+      "project-auth-search": {
+        "title": "Nutzer suchen",
+        "text": "Nutzer nach E-Mail, Name oder Benutzername finden."
+      },
+      "project-auth-user-list": {
+        "title": "Nutzer",
+        "text": "Nutzer für Details wählen oder per Zeilenknopf bearbeiten, zurücksetzen, löschen."
+      }
+    },
+    "project-storage": {
+      "project-storage-new-bucket": {
+        "title": "Neuer Bucket",
+        "text": "Bucket als eigenen Dateibereich anlegen, öffentlich oder privat."
+      },
+      "project-storage-bucket-list": {
+        "title": "Buckets",
+        "text": "Buckets mit Zugriff, Dateizahl und Größe; wählen Sie einen zum Öffnen."
+      },
+      "project-storage-back": {
+        "title": "Zurück zu den Buckets",
+        "text": "Zur Liste aller Buckets zurückkehren."
+      },
+      "project-storage-tabs": {
+        "title": "Dateien und Einstellungen",
+        "text": "Dateien zeigt den Inhalt; Einstellungen regelt, wer lesen darf."
+      },
+      "project-storage-new-folder": {
+        "title": "Neuer Ordner",
+        "text": "Einen Ordner im aktuellen anlegen."
+      },
+      "project-storage-upload": {
+        "title": "Hochladen",
+        "text": "Eine oder mehrere Dateien in den aktuellen Ordner hochladen."
+      },
+      "project-storage-path": {
+        "title": "Pfad",
+        "text": "Zeigt Ihre Position im Bucket; wählen Sie eine Ebene zum Zurückspringen."
+      },
+      "project-storage-files": {
+        "title": "Dateien",
+        "text": "Ordner und Dateien; mehrere ankreuzen zum Verschieben oder Löschen."
+      }
+    },
+    "project-connect": {
+      "project-connect-tabs": {
+        "title": "Views",
+        "text": "Der Rohtext-Editor liefert fertige Variablen; basefyio-Details listet Adressen und Schlüssel."
+      },
+      "project-connect-framework": {
+        "title": "Framework und Format",
+        "text": "Framework und ENV oder JSON wählen, damit die Variablennamen passen."
+      },
+      "project-connect-copy": {
+        "title": "Variablen kopieren",
+        "text": "Kopiert alle Variablen; Secrets nur, wenn Sie sie sehen dürfen."
+      },
+      "project-connect-ai-prompt": {
+        "title": "KI-Prompt für schnelles Verbinden",
+        "text": "Fertiger Prompt, der Ihrem KI-Assistenten die Verbindung zum Projekt erklärt."
+      },
+      "project-connect-database": {
+        "title": "Externer Datenbankzugriff",
+        "text": "Verbindungsdaten, um die Datenbank in jedem Datenbankclient zu öffnen."
+      },
+      "project-connect-rest": {
+        "title": "REST API",
+        "text": "Die Webadresse, die Ihre App zum Lesen und Schreiben aufruft."
+      },
+      "project-connect-api-keys": {
+        "title": "API-Schlüssel",
+        "text": "Schlüssel hier kopieren; Verwalter können sie ersetzen oder geheime hinzufügen."
+      }
+    },
+    "project-integrations": {
+      "project-integrations-status": {
+        "title": "Verbindungen",
+        "text": "Welche GitHub- und Vercel-Konten Ihr Team verbunden hat."
+      },
+      "project-integrations-manage": {
+        "title": "Verwalten",
+        "text": "Öffnet die Teamseite, wo diese Konten verbunden oder entfernt werden."
+      },
+      "project-integrations-github": {
+        "title": "GitHub",
+        "text": "Repository mit dem Projekt verknüpfen und neueste Commits sehen."
+      },
+      "project-integrations-vercel": {
+        "title": "Vercel",
+        "text": "Vercel-Projekt verknüpfen und ihm die Umgebungsvariablen senden."
+      }
+    },
+    "project-flows": {
+      "project-flows-new": {
+        "title": "Neuer Ablauf",
+        "text": "Automatisierung erstellen: ein Trigger und die Aktionen in Reihenfolge."
+      },
+      "project-flows-list": {
+        "title": "Ihre Abläufe",
+        "text": "Alle von Ihnen erstellten Abläufe."
+      },
+      "project-flows-runs": {
+        "title": "Details",
+        "text": "Zeigt Details des Ablaufs und seine letzten Ausführungen."
+      },
+      "project-flows-enabled": {
+        "title": "Aktiviert",
+        "text": "Schaltet den Ablauf ein oder aus, ohne ihn zu löschen."
+      },
+      "project-flows-run": {
+        "title": "Ausführen",
+        "text": "Startet den Ablauf sofort."
+      }
+    },
+    "project-branches": {
+      "project-branches-intro": {
+        "title": "Preview-Branches",
+        "text": "Ein Branch ist eine getrennte Kopie des Projekts zum sicheren Testen."
+      },
+      "project-branches-new": {
+        "title": "Neuer Branch",
+        "text": "Branch aus der Projektstruktur erstellen, mit oder ohne Daten."
+      },
+      "project-branches-unavailable": {
+        "title": "Hier nicht verfügbar",
+        "text": "Erklärt, warum aus diesem Projekt keine neuen Branches möglich sind."
+      },
+      "project-branches-list": {
+        "title": "Ihre Branches",
+        "text": "Jeder Branch und ob seine Kopie bereit ist; zum Arbeiten öffnen."
+      }
+    },
+    "project-backup": {
+      "project-backup-pitr": {
+        "title": "Point-in-Time-Wiederherstellung",
+        "text": "Die Datenbank auf einen Zeitpunkt im Wiederherstellungsfenster zurücksetzen."
+      },
+      "project-backup-health": {
+        "title": "Zustand der Backups",
+        "text": "Wo Backups liegen und ob das neueste getestet wurde."
+      },
+      "project-backup-verify": {
+        "title": "Jetzt prüfen",
+        "text": "Testet das neueste Nacht-Backup durch Wiederherstellung in eine temporäre Datenbank."
+      },
+      "project-backup-export-options": {
+        "title": "Exportoptionen",
+        "text": "Welche Teile des Projekts in den Download kommen."
+      },
+      "project-backup-start-export": {
+        "title": "Export starten",
+        "text": "Erstellt ein ZIP der gewählten Teile zum Herunterladen."
+      },
+      "project-backup-cloud": {
+        "title": "Cloud-Backups",
+        "text": "Gespeicherte Backups; als neues Projekt oder über dieses wiederherstellen."
+      }
+    },
+    "project-settings": {
+      "project-settings-general": {
+        "title": "Allgemein",
+        "text": "Name und Beschreibung des Projekts ändern."
+      },
+      "project-settings-organization": {
+        "title": "Organisation",
+        "text": "Projekt in einen Ordner legen und Tags vergeben, um es schneller zu finden."
+      },
+      "project-settings-save": {
+        "title": "Änderungen speichern",
+        "text": "Speichert Name, Beschreibung, Ordner und Tags oben."
+      },
+      "project-settings-data-access": {
+        "title": "Datenzugriff",
+        "text": "Wie API-Schlüssel neue Tabellen erreichen; jede Änderung wird sofort gespeichert."
+      },
+      "project-settings-rows": {
+        "title": "Seitengröße des Dateneditors",
+        "text": "Wie viele Zeilen der Dateneditor pro Seite lädt."
+      },
+      "project-settings-team": {
+        "title": "Team",
+        "text": "Verschiebt das Projekt samt Daten, Anmeldung und Speicher in ein anderes Ihrer Teams."
+      },
+      "project-settings-danger": {
+        "title": "Gefahrenbereich",
+        "text": "Projekt deaktivieren, um es einzufrieren, oder in den Papierkorb verschieben."
+      }
+    }
+  }
+}

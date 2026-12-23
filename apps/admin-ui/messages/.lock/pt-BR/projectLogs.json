@@ -1,0 +1,206 @@
+{
+  "activity": [
+    "38da1505ca83",
+    "a5121730503f"
+  ],
+  "clearFilters": [
+    "7179ea0035fc",
+    "fade927f9c61"
+  ],
+  "description": [
+    "593a3d631f40",
+    "b189d1f09a66"
+  ],
+  "emptyFiltered": [
+    "0a982116250f",
+    "d77809b07f6f"
+  ],
+  "export": [
+    "91f71c14c8d6",
+    "2f7cd80aedf2"
+  ],
+  "exportFailed": [
+    "e94d3ee06ecf",
+    "5447a5e9bb97"
+  ],
+  "exported": [
+    "a3fae42c827c",
+    "1b11956b12ea"
+  ],
+  "exporting": [
+    "a2dd9cbb7013",
+    "f5d4157024b1"
+  ],
+  "from": [
+    "218197693424",
+    "e2eca64bd73c"
+  ],
+  "fromLabel": [
+    "3813fd079009",
+    "824c4ca66651"
+  ],
+  "importDetail": [
+    "9e71f29edcdf",
+    "206c9d7afbab"
+  ],
+  "kind.all": [
+    "f10988e79e8d",
+    "88bfb93eb03e"
+  ],
+  "kind.auth": [
+    "8eb3ea9bbde6",
+    "b2fa578a7e69"
+  ],
+  "kind.collection": [
+    "9f9feade761d",
+    "278812ef6c5a"
+  ],
+  "kind.embeddings": [
+    "f3bcb899f008",
+    "f3bcb899f008"
+  ],
+  "kind.flow": [
+    "53544e3114f2",
+    "dbac9746f011"
+  ],
+  "kind.functions": [
+    "75e942e5b366",
+    "af4d66742601"
+  ],
+  "kind.project": [
+    "23d70452928c",
+    "3cbe657b153b"
+  ],
+  "kind.sql": [
+    "a7056a455639",
+    "a7056a455639"
+  ],
+  "kind.storage": [
+    "a69c4dece144",
+    "74c872c96ca1"
+  ],
+  "kind.table": [
+    "e3fe2a3fe52c",
+    "1c983bed9e70"
+  ],
+  "loadFailed": [
+    "bb0d6d178991",
+    "0a63af294d4d"
+  ],
+  "loadFailedTitle": [
+    "d1d222bb6bd5",
+    "e61b2b752f14"
+  ],
+  "matching": [
+    "8b633b4bec5e",
+    "c59151e9ccf0"
+  ],
+  "next": [
+    "1ff57a29d7c9",
+    "2fe966afd7f9"
+  ],
+  "noTitle": [
+    "281da0b52a27",
+    "997b6c4dd021"
+  ],
+  "page": [
+    "3b9b6125060b",
+    "99d28cee3f54"
+  ],
+  "previous": [
+    "a57b08a480b8",
+    "e4ce7c09d51e"
+  ],
+  "refresh": [
+    "0e9161011702",
+    "dafb59613e12"
+  ],
+  "searchLabel": [
+    "62a3ed9e48ba",
+    "af9843955569"
+  ],
+  "searchPlaceholder": [
+    "523de9322ad1",
+    "ed9063863915"
+  ],
+  "summary": [
+    "003553eb9aad",
+    "7ad6aa0a35f3"
+  ],
+  "timeline.by": [
+    "77567cd0f1b1",
+    "e9c219b44f84"
+  ],
+  "timeline.category.auth": [
+    "8eb3ea9bbde6",
+    "b2fa578a7e69"
+  ],
+  "timeline.category.backup": [
+    "838557924a5c",
+    "838557924a5c"
+  ],
+  "timeline.category.credentials": [
+    "d48a617c7da5",
+    "adf9e60f4d90"
+  ],
+  "timeline.category.dataImport": [
+    "f96a21b675b7",
+    "9055b78f479c"
+  ],
+  "timeline.category.database": [
+    "fa7fe67124e9",
+    "a640e78f99b2"
+  ],
+  "timeline.category.export": [
+    "3664895579f0",
+    "4b1fa1d54070"
+  ],
+  "timeline.category.project": [
+    "985959785319",
+    "4c7877d7558f"
+  ],
+  "timeline.category.sql": [
+    "a7056a455639",
+    "a7056a455639"
+  ],
+  "timeline.category.storage": [
+    "a69c4dece144",
+    "74c872c96ca1"
+  ],
+  "timeline.category.supabaseImport": [
+    "1e2276b65f54",
+    "09ceb6cafdc2"
+  ],
+  "timeline.empty": [
+    "95f9cfec091d",
+    "a784e199ff24"
+  ],
+  "timeline.system": [
+    "6725e7bbcd28",
+    "f150afd3c599"
+  ],
+  "title": [
+    "fec92658bf3e",
+    "3c5a569a9d38"
+  ],
+  "to": [
+    "f4b06ef6d3c8",
+    "3325b04628db"
+  ],
+  "toLabel": [
+    "485348889fed",
+    "53522bf41ec6"
+  ],
+  "total": [
+    "2dba47bf3b52",
+    "f14ea4f592c8"
+  ],
+  "tryAgain": [
+    "d8b8392e2c54",
+    "6bb3150b9757"
+  ],
+  "typeLabel": [
+    "70d817035981",
+    "e75c60f0729e"
+  ]
+}

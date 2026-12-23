@@ -32,7 +32,7 @@
     "status": "Status",
     "key": "Schlüssel",
     "allMatch": "Jede gezählte Tabelle stimmt mit der Quelle überein.",
-    "unverified": "{count, plural, one {Keine Abweichungen gefunden, aber {count} Tabelle ist laut Zählung über die API der Quelle leer, wo Row Level Security jede Zeile verbergen kann. Führen Sie „Änderungen synchronisieren“ mit dem Passwort der Quelldatenbank aus, um direkt zu zählen.} other {Keine Abweichungen gefunden, aber {count} Tabellen sind laut Zählung über die API der Quelle leer, wo Row Level Security jede Zeile verbergen kann. Führen Sie „Änderungen synchronisieren“ mit dem Passwort der Quelldatenbank aus, um direkt zu zählen.}}",
+    "unverified": "{count, plural, one {Keine Abweichungen gefunden, aber {count} Tabelle ist laut Zählung über die API der Quelle leer, wo Row Level Security jede Zeile verbergen kann. Führen Sie „Synchronisieren“ mit dem Passwort der Quelldatenbank aus, um direkt zu zählen.} other {Keine Abweichungen gefunden, aber {count} Tabellen sind laut Zählung über die API der Quelle leer, wo Row Level Security jede Zeile verbergen kann. Führen Sie „Synchronisieren“ mit dem Passwort der Quelldatenbank aus, um direkt zu zählen.}}",
     "missing": "{count, plural, one {# fehlt} other {# fehlen}}",
     "extra": "{count, plural, one {# zu viel} other {# zu viel}}",
     "differs": "weicht ab",

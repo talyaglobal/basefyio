@@ -80,6 +80,7 @@
     "copyValue": "Copiar {label} {value}",
     "clickToCopy": "{value} (clic para copiar)",
     "failedClipboard": "No se pudo copiar al portapapeles",
+    "failedByHand": "No se pudo copiar. Selecciona el texto y cópialo a mano.",
     "reveal": "Mostrar {label}",
     "hide": "Ocultar {label}"
   },
@@ -92,7 +93,8 @@
     "selectDate": "Seleccionar fecha",
     "select": "Seleccionar...",
     "search": "Buscar...",
-    "noResults": "No se encontraron resultados."
+    "noResults": "No se encontraron resultados.",
+    "suggestions": "Sugerencias"
   },
   "saveBar": {
     "label": "Cambios sin guardar",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, one {Autenticación: {count} usuario omitido.} many {Autenticación: {count} de usuarios omitidos.} other {Autenticación: {count} usuarios omitidos.}}",
     "autoCancelled": "Se canceló automáticamente la importación anterior atascada",
     "autoCancelledDescription": "Tu proceso de importación recuperó elementos antiguos de la cola. Vuelve a intentar esta importación."
+  },
+  "leaveGuard": {
+    "title": "¿Descartar los cambios sin guardar?",
+    "text": "Tienes cambios sin guardar. Se perderán si sales de esta página.",
+    "confirm": "Descartar cambios"
+  },
+  "exportToast": {
+    "title": "Cola de exportación en curso",
+    "count": "{count, plural, one {# exportación activa} many {# de exportaciones activas} other {# exportaciones activas}}",
+    "open": "Abrir estado de la exportación",
+    "more": "+{count} más en cola",
+    "show": "Mostrar estado de la exportación",
+    "current": "Actual: {name}"
+  },
+  "toast": {
+    "cancel": "Cancelar",
+    "undo": "Deshacer"
   }
 }

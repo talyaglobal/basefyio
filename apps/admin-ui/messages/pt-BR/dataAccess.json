@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Ativar a Data API",
+    "help": "Serve as tabelas do schema public por REST com as chaves de API do projeto. Quando está desativada, os endpoints REST respondem 403; o painel, o editor SQL, a autenticação e o armazenamento continuam funcionando."
+  },
+  "autoGrantNewTables": {
+    "label": "Conceder acesso de API a novas tabelas automaticamente",
+    "help": "Novas tabelas no schema public são concedidas ao role anon (somente leitura) e ao role authenticated (leitura e escrita), para que as chaves de API as alcancem (a segurança em nível de linha continua valendo). As tabelas existentes mantêm as permissões.",
+    "recommendation": "Recomendamos desativar para controlar o acesso manualmente."
+  },
+  "rlsOnNewTables": {
+    "label": "Ativar segurança em nível de linha em novas tabelas",
+    "help": "Toda nova tabela no schema public começa com a segurança em nível de linha ativada, então nenhuma linha pode ser lida pelas chaves de API até você adicionar uma política."
+  }
+}

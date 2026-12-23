@@ -247,7 +247,7 @@
       },
       "details": {
         "1": "Der Speicher enthält Dateien wie Bilder, Dokumente und Exporte. Apps laden sie über die API hoch und lesen sie; hier verwalten Sie sie von Hand.",
-        "2": "Einen Bucket öffentlich zu machen und ihn zu löschen muss bestätigt werden. Beim Löschen werden alle Dateien im Bucket entfernt; das lässt sich nicht rückgängig machen.",
+        "2": "Das Veröffentlichen und das Löschen eines Buckets müssen bestätigt werden. Beim Löschen werden alle Dateien im Bucket entfernt; das lässt sich nicht rückgängig machen.",
         "3": "Uploads über dem Bucket-Limit werden abgelehnt. Existiert ein Dateiname bereits, wählen Sie Umbenennen, Überspringen oder Ersetzen."
       }
     },
@@ -255,17 +255,17 @@
       "title": "Authentifizierung",
       "summary": "Die Nutzer Ihrer App und wie sie sich anmelden: Anbieter, Richtlinien, Sitzungen und E-Mails.",
       "items": {
-        "1": "„Users“: hinzufügen, bearbeiten, Passwörter zurücksetzen und löschen",
-        "2": "„Sessions and MFA“: Sitzungen widerrufen und zweite Faktoren zurücksetzen",
-        "3": "„Policies“: Brute-Force-Schutz, Refresh-Token und Passwortregeln",
-        "4": "„Settings“: Selbstregistrierung, anonyme Anmeldung, E-Mail-Bestätigung, Passkeys und Bot-Schutz",
-        "5": "„Providers“: Google, Microsoft, Apple, GitHub und weitere, mit Weiterleitungs-URLs",
-        "6": "„Email“: der Versandanbieter und die E-Mail-Vorlagen"
+        "1": "„Nutzer“: hinzufügen, bearbeiten, Passwörter zurücksetzen und löschen",
+        "2": "„Sitzungen/MFA“: Sitzungen widerrufen und zweite Faktoren zurücksetzen",
+        "3": "„Richtlinien“: Brute-Force-Schutz, Refresh-Token und Passwortregeln",
+        "4": "„Einstellungen“: Selbstregistrierung, anonyme Anmeldung, E-Mail-Bestätigung, Passkeys und Bot-Schutz",
+        "5": "„Anbieter“: Google, Microsoft, Apple, GitHub und weitere, mit Weiterleitungs-URLs",
+        "6": "„E-Mail“: der Versandanbieter und die E-Mail-Vorlagen"
       },
       "tips": {
-        "1": "Tragen Sie unter „Redirect URLs“ jede Adresse ein, zu der Ihre App nach der Anmeldung zurückkehrt.",
+        "1": "Tragen Sie unter „Weiterleitungs-URLs“ jede Adresse ein, zu der Ihre App nach der Anmeldung zurückkehrt.",
         "2": "Kopieren Sie die angezeigte Callback-URL eines Anbieters in dessen Konsole.",
-        "3": "Klicken Sie nach Änderungen im Tab „Settings“ auf „Save Settings“."
+        "3": "Klicken Sie nach Änderungen im Tab „Einstellungen“ auf „Einstellungen speichern“."
       },
       "details": {
         "1": "Diese Seite verwaltet die Personen, die sich in der App anmelden, die Sie auf diesem Projekt bauen – nicht die Mitglieder Ihres basefyio-Teams.",
@@ -427,19 +427,19 @@
       "title": "Funktion",
       "summary": "Eine Funktion bearbeiten, deployen, testen und beobachten.",
       "items": {
-        "1": "„Overview“: Adresse, wer sie aufrufen darf, Deployment und Nutzung",
+        "1": "„Übersicht“: Adresse, wer sie aufrufen darf, Deployment und Nutzung",
         "2": "„Code“: Dateien bearbeiten und eine neue Version deployen",
         "3": "„Test“: eine echte Anfrage an die Live-Adresse senden",
-        "4": "„Invocations“, „Logs“ und „Metrics“",
-        "5": "„Versions“, „Schedules“, „Triggers“ und „Secrets“"
+        "4": "„Ausführungen“, „Protokolle“ und „Metriken“",
+        "5": "„Versionen“, „Zeitpläne“, „Trigger“ und „Secrets“"
       },
       "tips": {
         "1": "Eine Testanfrage ist ein echter Aufruf und zählt als Invocation.",
-        "2": "Verhält sich ein Deployment fehlerhaft, kehren Sie unter „Versions“ zu einer früheren Version zurück.",
+        "2": "Verhält sich ein Deployment fehlerhaft, kehren Sie unter „Versionen“ zu einer früheren Version zurück.",
         "3": "Bewahren Sie API-Schlüssel in „Secrets“ auf, nie im Code."
       },
       "details": {
-        "1": "Diese Seite deckt das ganze Leben einer Funktion ab. „Deploy“ baut den Code und macht ihn, falls die Option angehakt bleibt, nach erfolgreichem Build zur aktiven Version.",
+        "1": "Diese Seite deckt das ganze Leben einer Funktion ab. „Bereitstellen“ baut den Code und macht ihn, falls die Option angehakt bleibt, nach erfolgreichem Build zur aktiven Version.",
         "2": "Der Zugriff bestimmt, wer sie aufrufen darf: Anfragen mit Projektschlüssel, angemeldete Nutzer oder alle. Solange die Funktion deaktiviert ist, wird jeder Aufruf abgelehnt.",
         "3": "Zum Löschen einer Funktion wird ihr Name abgefragt; alle Versionen und der Verlauf werden entfernt."
       }

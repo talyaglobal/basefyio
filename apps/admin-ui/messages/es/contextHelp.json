@@ -21,7 +21,7 @@
       "description": "Crea, explora y modifica las tablas y filas de tu base de datos de forma visual, sin SQL.",
       "steps": {
         "1": "Selecciona una tabla en el panel izquierdo (o crea una nueva).",
-        "2": "Haz clic en «Edit table» para ver y modificar las columnas en el panel derecho.",
+        "2": "Haz clic en «Editar columnas» para ver y modificar las columnas en el panel derecho.",
         "3": "Añade, edita o elimina filas directamente en la cuadrícula de datos.",
         "4": "Usa la barra de búsqueda para filtrar filas al instante."
       },
@@ -63,7 +63,7 @@
       "description": "Gestiona los usuarios auth de tu proyecto, los proveedores OAuth y los ajustes de sesión (con la tecnología de Keycloak).",
       "steps": {
         "1": "Consulta y busca usuarios registrados en la tabla de usuarios.",
-        "2": "Activa proveedores OAuth (Google, GitHub, etc.) en la pestaña «Providers».",
+        "2": "Activa proveedores OAuth (Google, GitHub, etc.) en la pestaña «Proveedores».",
         "3": "Configura las URL de redirección de cada proveedor.",
         "4": "Usa el SDK o la API REST para gestionar el inicio de sesión y el registro en tu app."
       },
@@ -103,7 +103,7 @@
       "title": "Copias y exportación",
       "description": "Crea copias de seguridad de la base de datos, restaura desde instantáneas y exporta datos.",
       "steps": {
-        "1": "Haz clic en «Create Backup» para generar una instantánea con pg_dump.",
+        "1": "Haz clic en «Iniciar exportación» para generar una instantánea con pg_dump.",
         "2": "Descarga las copias como archivos SQL para guardarlas.",
         "3": "Restaura desde una copia anterior para deshacer cambios."
       },

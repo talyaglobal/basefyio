@@ -34,7 +34,7 @@
     "diff": "Farklar",
     "resetTitle": "Bu branch’i bu projenin güncel şemasından yeniden oluştur",
     "resetLabel": "{name} branch’ini bu projeden sıfırla",
-    "deleteLabel": "{name} sorgusunu sil",
+    "deleteLabel": "{name} branch’ini sil",
     "deleteWhenSetUp": "Kurulumu bitince veya başarısız olunca silinebilir",
     "removeFailed": "Bu başarısız branch’i kaldır",
     "moveToTrash": "Bu branch’i çöp kutusuna taşı",

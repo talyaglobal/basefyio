@@ -182,5 +182,12 @@
   },
   "sidePanel": {
     "close": "Yan paneli kapat"
+  },
+  "tour": {
+    "page": "Bu sayfanın turu",
+    "navigation": "Gezinme turu",
+    "loadFailed": "Tur yüklenemedi. Tekrar deneyin.",
+    "stillLoading": "Bu sayfa hâlâ yükleniyor. Birazdan tekrar deneyin.",
+    "nothing": "Bu sayfada henüz gösterilecek bir şey yok."
   }
 }

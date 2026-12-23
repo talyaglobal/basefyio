@@ -38,5 +38,22 @@
   "loadFailedTitle": "प्रोजेक्ट लॉग लोड नहीं हो सके।",
   "loadFailed": "प्रोजेक्ट लॉग लोड नहीं हो सके",
   "tryAgain": "फिर कोशिश करें",
-  "importDetail": "Supabase इम्पोर्ट का ब्योरा"
+  "importDetail": "Supabase इम्पोर्ट का ब्योरा",
+  "timeline": {
+    "empty": "अभी कोई गतिविधि दर्ज नहीं है। इम्पोर्ट, बदलाव, SQL और इंटीग्रेशन यहाँ दिखेंगे।",
+    "by": "{name} द्वारा",
+    "system": "सिस्टम",
+    "category": {
+      "supabaseImport": "Supabase इम्पोर्ट",
+      "project": "प्रोजेक्ट",
+      "credentials": "क्रेडेंशियल",
+      "sql": "SQL",
+      "auth": "प्रमाणीकरण",
+      "database": "डेटाबेस",
+      "storage": "स्टोरेज",
+      "dataImport": "डेटा इम्पोर्ट",
+      "export": "एक्सपोर्ट",
+      "backup": "बैकअप"
+    }
+  }
 }

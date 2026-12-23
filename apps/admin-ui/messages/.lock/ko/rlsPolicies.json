@@ -1,0 +1,426 @@
+{
+  "badge.forced": [
+    "4e29d52e89f2",
+    "3b60102bb9f7"
+  ],
+  "badge.off": [
+    "6e348b8ef3df",
+    "ffe63fb72621"
+  ],
+  "badge.on": [
+    "2915a7c793cb",
+    "29138b0d3421"
+  ],
+  "banner.confirmNoPolicies": [
+    "ea12f6d9af30",
+    "7700733af46e"
+  ],
+  "banner.confirmPolicies": [
+    "670ee1b08ec3",
+    "ac0bc0319d5b"
+  ],
+  "banner.title": [
+    "62748fc69ac1",
+    "eed88ba102c5"
+  ],
+  "bypasses": [
+    "7383a5c3c970",
+    "fa6d94e167ec"
+  ],
+  "columns.actions": [
+    "ff8059dc6752",
+    "01dfd369cfa7"
+  ],
+  "columns.command": [
+    "713166971d73",
+    "1f12b8e23dfd"
+  ],
+  "columns.kind": [
+    "f5387f9bb6ed",
+    "2e6adf4ec98d"
+  ],
+  "columns.name": [
+    "dcd1d5223f73",
+    "253d1510caf5"
+  ],
+  "columns.roles": [
+    "c25337055464",
+    "7258c1713292"
+  ],
+  "dialog.byHand": [
+    "c98e67ec4ead",
+    "c13d9ae40fab"
+  ],
+  "dialog.cancel": [
+    "19766ed6ccb2",
+    "be876433993a"
+  ],
+  "dialog.check": [
+    "8e0b51100646",
+    "4a38c550bc04"
+  ],
+  "dialog.checkTitle": [
+    "c280dd597b4b",
+    "01fe677cd59d"
+  ],
+  "dialog.chooseColumn": [
+    "5e48ac80db04",
+    "6a2287ddb1c9"
+  ],
+  "dialog.columnAria": [
+    "a15043d7a6f7",
+    "3c864e8cdbce"
+  ],
+  "dialog.command": [
+    "713166971d73",
+    "1f12b8e23dfd"
+  ],
+  "dialog.commandAria": [
+    "109e27508db1",
+    "28c2a71832a6"
+  ],
+  "dialog.create": [
+    "5f90e1e3c6ce",
+    "d0f3ac152b55"
+  ],
+  "dialog.editDescription": [
+    "1cb842400edb",
+    "7faf84a22f0f"
+  ],
+  "dialog.editTitle": [
+    "7cf812622276",
+    "9232c32bc0fc"
+  ],
+  "dialog.emailColumn": [
+    "0e7e4d288538",
+    "eabaed35863e"
+  ],
+  "dialog.kind": [
+    "f5387f9bb6ed",
+    "2e6adf4ec98d"
+  ],
+  "dialog.name": [
+    "dcd1d5223f73",
+    "253d1510caf5"
+  ],
+  "dialog.newDescription": [
+    "184a0cc6c8ee",
+    "3f8425dc7029"
+  ],
+  "dialog.newTitle": [
+    "09a180addec1",
+    "97c86a263b0e"
+  ],
+  "dialog.noColumns": [
+    "2b979ccd3759",
+    "f1afd2ef684e"
+  ],
+  "dialog.ownerColumn": [
+    "7659ef568cf0",
+    "86f695f8042b"
+  ],
+  "dialog.permissiveHint": [
+    "b9420115018c",
+    "c527380e6ea1"
+  ],
+  "dialog.previewHint": [
+    "c8978aa35ca7",
+    "0f6322d2c451"
+  ],
+  "dialog.restrictiveHint": [
+    "a26e68b78688",
+    "bc733f61793c"
+  ],
+  "dialog.roles": [
+    "8c032689e94b",
+    "762451d94488"
+  ],
+  "dialog.save": [
+    "dd0ae7a5cbcf",
+    "7f1fb44dda9b"
+  ],
+  "dialog.sql": [
+    "acc3670e7431",
+    "58907f6f162e"
+  ],
+  "dialog.template": [
+    "2c37cf898067",
+    "20d98847bbe3"
+  ],
+  "dialog.templateAria": [
+    "a2fdc3b2d878",
+    "c24cd5fffc72"
+  ],
+  "dialog.using": [
+    "4aff63fcdaee",
+    "2831215f196f"
+  ],
+  "dialog.usingUnused": [
+    "0b18794aae95",
+    "268241b28c7a"
+  ],
+  "dialog.withCheck": [
+    "098dfe5b02dd",
+    "95e3084ebaf2"
+  ],
+  "dialog.withCheckOptional": [
+    "39daaa420770",
+    "56d5b96ad7c2"
+  ],
+  "dialog.withCheckUnused": [
+    "f4c5b115fd60",
+    "bcd3a1d3a65e"
+  ],
+  "disable.confirm": [
+    "b7e3e4aa4257",
+    "8fc04a4c888a"
+  ],
+  "disable.description": [
+    "e806e0c0156b",
+    "62655ef38638"
+  ],
+  "disable.title": [
+    "651f497af456",
+    "bb8705903ae6"
+  ],
+  "drop.confirm": [
+    "c8af9ae37a48",
+    "6139b6c3ed73"
+  ],
+  "drop.description": [
+    "9c5e75deca84",
+    "363a2192ca83"
+  ],
+  "drop.title": [
+    "1868429bdcfb",
+    "a3e921eda9ce"
+  ],
+  "dropPolicy": [
+    "1868429bdcfb",
+    "a3e921eda9ce"
+  ],
+  "editPolicy": [
+    "18f41a84465f",
+    "19d6f201e588"
+  ],
+  "enable.confirm": [
+    "5342e09f2729",
+    "93c558d72f27"
+  ],
+  "enable.title": [
+    "8b8e69cbea9d",
+    "70f93922d517"
+  ],
+  "exposed.heading": [
+    "855ffeda204f",
+    "ebf94638310c"
+  ],
+  "exposed.help": [
+    "75377c3a13d5",
+    "ae9b1f12f87a"
+  ],
+  "exposure.anon": [
+    "9774e97379ee",
+    "538001c8e8c8"
+  ],
+  "exposure.both": [
+    "f20a1d975975",
+    "bfc32269bb5f"
+  ],
+  "exposure.user": [
+    "6cfdce1f633b",
+    "c9d7cc67fa0f"
+  ],
+  "force.confirm": [
+    "cfda1755ffb1",
+    "002d5648cbe2"
+  ],
+  "force.description": [
+    "216819bade0b",
+    "a0a691031204"
+  ],
+  "force.title": [
+    "bd9db9649eee",
+    "b49623d6e733"
+  ],
+  "forceForOwner": [
+    "e1d5ce2cbf58",
+    "ce7f14a523f2"
+  ],
+  "grant.one": [
+    "e6b92705068a",
+    "ea3e884cd05c"
+  ],
+  "grant.two": [
+    "6ec46afe963d",
+    "d4a375085916"
+  ],
+  "intro": [
+    "c5ee00fe7164",
+    "596cb773c4df"
+  ],
+  "loadFailed": [
+    "a6a64d3f133d",
+    "9fa1336b2d5d"
+  ],
+  "missingGrant": [
+    "fc299e9da0d9",
+    "ca7516f227a8"
+  ],
+  "newPolicy": [
+    "362e564076ee",
+    "0a0ec0fe6e08"
+  ],
+  "noPoliciesOff": [
+    "799d3137742f",
+    "a952142b7f29"
+  ],
+  "noPoliciesOn": [
+    "6ed5330d1918",
+    "6064987522af"
+  ],
+  "noTables": [
+    "c24bfe4bfc4e",
+    "585db98f2f55"
+  ],
+  "noUidHelper": [
+    "b049e759b90c",
+    "ed710c0e3620"
+  ],
+  "ownerColumnType": [
+    "b20d0c5d095f",
+    "678eb428df83"
+  ],
+  "permissive": [
+    "3bd466076163",
+    "f5e1c9345029"
+  ],
+  "policyCount": [
+    "2c4de1bf23a4",
+    "c9c9c398f7b2"
+  ],
+  "reload": [
+    "bdc090ec61e3",
+    "9cee01b43309"
+  ],
+  "restrictive": [
+    "6873e37cd168",
+    "6d55fe159859"
+  ],
+  "roleHints.anon": [
+    "892accc5fb91",
+    "101721f3f55d"
+  ],
+  "roleHints.authenticated": [
+    "a16fa76423ff",
+    "b640e0fa9a60"
+  ],
+  "roleHints.public": [
+    "7e06defc6093",
+    "d129fcb83578"
+  ],
+  "roleHints.service_role": [
+    "3db4b49a6129",
+    "1502384aac78"
+  ],
+  "security": [
+    "043e1f6e0ae1",
+    "24a458c94ddc"
+  ],
+  "securityOn": [
+    "14e30604d1e8",
+    "9b9697b3fa85"
+  ],
+  "stopForcing": [
+    "1149287a7c74",
+    "2bf12435b698"
+  ],
+  "templates.authenticated_read.description": [
+    "b9d20ee7c44a",
+    "58da8d746966"
+  ],
+  "templates.authenticated_read.label": [
+    "4b9cdf5d1228",
+    "7b0a924b3949"
+  ],
+  "templates.email_match.description": [
+    "bcc6060697cb",
+    "182bfe14dce0"
+  ],
+  "templates.email_match.label": [
+    "82d5704e8808",
+    "3d7a83ac928e"
+  ],
+  "templates.own_all.description": [
+    "31740fbc029a",
+    "6d9514f41e27"
+  ],
+  "templates.own_all.label": [
+    "997fcc7e8461",
+    "424f5d1c6d08"
+  ],
+  "templates.own_delete.description": [
+    "c35cb467746f",
+    "c4d77cc50021"
+  ],
+  "templates.own_delete.label": [
+    "b90033d5c664",
+    "2362466cbca8"
+  ],
+  "templates.own_insert.description": [
+    "f9f2d1c6afc6",
+    "f067d46a086b"
+  ],
+  "templates.own_insert.label": [
+    "3f624a439d3d",
+    "e9aca24cc0e6"
+  ],
+  "templates.own_select.description": [
+    "04640eaec382",
+    "1b7941825c54"
+  ],
+  "templates.own_select.label": [
+    "a4da7d48423a",
+    "1f4007a43f29"
+  ],
+  "templates.own_update.description": [
+    "c1db1e88488f",
+    "4606e3da0dbe"
+  ],
+  "templates.own_update.label": [
+    "1cd2b679be8b",
+    "508840cd0654"
+  ],
+  "templates.public_read.description": [
+    "bc0e7fcfaa6d",
+    "280b62f3acdc"
+  ],
+  "templates.public_read.label": [
+    "aabe6412e824",
+    "0b9a21bf4ca9"
+  ],
+  "tryAgain": [
+    "d8b8392e2c54",
+    "196856a662bd"
+  ],
+  "uidToUuid.blocked": [
+    "28d814391298",
+    "c65b1f891ee6"
+  ],
+  "uidToUuid.confirm": [
+    "33fc0e22e5ee",
+    "137e0faabed8"
+  ],
+  "uidToUuid.note": [
+    "9b195697af92",
+    "5c835e1e93c9"
+  ],
+  "uidToUuid.switch": [
+    "2a92d8d64333",
+    "3fe8c86bd2b3"
+  ],
+  "uidToUuid.title": [
+    "5960f90a7f8b",
+    "5806817c436b"
+  ]
+}

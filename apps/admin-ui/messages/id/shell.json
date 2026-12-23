@@ -182,5 +182,12 @@
   },
   "sidePanel": {
     "close": "Tutup panel samping"
+  },
+  "tour": {
+    "page": "Tur halaman ini",
+    "navigation": "Tur navigasi",
+    "loadFailed": "Tidak dapat memuat tur. Coba lagi.",
+    "stillLoading": "Halaman ini masih dimuat. Coba lagi sebentar.",
+    "nothing": "Belum ada yang bisa ditampilkan di halaman ini."
   }
 }

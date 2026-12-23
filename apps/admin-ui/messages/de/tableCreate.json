@@ -1,0 +1,88 @@
+{
+  "cancel": "Abbrechen",
+  "creating": "Wird erstellt...",
+  "title": "Neu erstellen",
+  "dataType": "Datentyp",
+  "kind": {
+    "sql": {
+      "name": "SQL-Tabelle",
+      "short": "Strukturierte Spalten und Typen",
+      "description": "Eine SQL-Tabelle mit typisierten Spalten, Constraints und Standardwerten."
+    },
+    "nosql": {
+      "name": "NoSQL-Collection",
+      "short": "JSON-Dokumente mit freiem Schema",
+      "description": "Eine NoSQL-Collection aus JSON-Dokumenten mit freiem Schema."
+    },
+    "entity": {
+      "name": "Entität",
+      "short": "Data-Engine-Dokumente",
+      "description": "Eine Data-Engine-Entität mit schemageprüften Dokumenten."
+    }
+  },
+  "table": {
+    "name": "Tabellenname",
+    "nameRequired": "Tabellenname ist erforderlich",
+    "issue": {
+      "characters": "Nur Buchstaben, Ziffern und Unterstriche verwenden, nicht mit einer Ziffer beginnen.",
+      "tooLong": "Postgres-Namen sind auf {max} Zeichen begrenzt.",
+      "taken": "Eine Tabelle namens \"{name}\" gibt es bereits.",
+      "reserved": "\"{name}\" ist ein reserviertes SQL-Wort; in rohem SQL müssen Sie es in Anführungszeichen setzen."
+    },
+    "unnamedColumn": "Eine Spalte hat Einstellungen, aber keinen Namen. Benennen oder entfernen Sie sie.",
+    "noColumns": "Mindestens eine Spalte ist erforderlich",
+    "columnTwice": "Spalte \"{name}\" kommt zweimal vor",
+    "rlsFailed": "Die Tabelle wurde erstellt, aber Row-Level Security konnte nicht aktiviert werden: {reason}",
+    "rls": "Row-Level Security (RLS) aktivieren",
+    "rlsLocked": "Dieses Projekt schaltet RLS für jede neue Tabelle ein (Einstellungen → Datenzugriff).",
+    "rlsHint": "Mit aktivem RLS und ohne Richtlinien sehen Anfragen mit dem öffentlichen Schlüssel oder einem Nutzer-Token keine Zeilen. Fügen Sie danach Richtlinien unter „Sicherheitsrichtlinien“ hinzu.",
+    "columns": "Spalten",
+    "addColumn": "Spalte hinzufügen",
+    "heading": {
+      "name": "Name",
+      "type": "Typ",
+      "primaryKey": "PK",
+      "nullable": "Null",
+      "unique": "Uniq",
+      "default": "Standard"
+    },
+    "primaryKeyTitle": "Primärschlüssel",
+    "primaryKey": "Primärschlüssel",
+    "nullableTitle": "Nullable: ? heißt, die Spalte darf leer sein, ! heißt, ein Wert ist erforderlich",
+    "nullable": "Nullable",
+    "alreadyUnique": "Ein Primärschlüssel ist bereits eindeutig",
+    "unique": "Eindeutig",
+    "uniqueLetter": "E",
+    "defaultPlaceholder": "Standard",
+    "removeColumn": "Spalte entfernen",
+    "submit": "Tabelle erstellen"
+  },
+  "collection": {
+    "name": "Name der Collection",
+    "nameRequired": "Name der Collection ist erforderlich",
+    "nameInvalid": "Nur Buchstaben, Ziffern und _, beginnend mit Buchstabe oder _ (keine Leerzeichen oder Bindestriche).",
+    "nameTooLong": "Collection-Namen sind auf {max} Zeichen begrenzt.",
+    "created": "Collection \"{name}\" erstellt",
+    "placeholder": "z. B. posts, products, events",
+    "nameRule": "Nur Buchstaben, Ziffern und _, beginnend mit Buchstabe oder _; höchstens {max} Zeichen.",
+    "hint": "Keine Spalten zu definieren: Dokumente können jede JSON-Struktur haben. Direkt nach dem Erstellen der Collection können Sie Dokumente einfügen.",
+    "submit": "Collection erstellen"
+  },
+  "entityIntro": "Entitäten verwaltet die Data Engine: Dokumente werden gegen ein versioniertes Schema geprüft und über die Records-API bereitgestellt. Fahren Sie fort, um die Entität zu definieren.",
+  "continue": "Weiter",
+  "entity": {
+    "title": "Entität erstellen",
+    "description": "Definieren Sie einen neuen Entitätstyp für die Daten Ihrer Anwendung.",
+    "nameRequired": "Name der Entität ist erforderlich",
+    "displayNameRequired": "Anzeigename ist erforderlich",
+    "created": "Entität \"{name}\" erstellt",
+    "name": "Logischer Name",
+    "namePlaceholder": "z. B. patients, orders, tasks",
+    "displayName": "Anzeigename",
+    "displayNamePlaceholder": "z. B. Patienten, Bestellungen, Aufgaben",
+    "displayNameHint": "Erforderlich: der im Dashboard angezeigte Name.",
+    "about": "Beschreibung (optional)",
+    "aboutPlaceholder": "Was diese Entität speichert",
+    "submit": "Erstellen"
+  }
+}

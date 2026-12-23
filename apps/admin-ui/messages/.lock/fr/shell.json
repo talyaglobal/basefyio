@@ -17,7 +17,7 @@
   ],
   "billingBanner.action.pastDue": [
     "bfbd8bcbd39e",
-    "c0ab35bfc5f0"
+    "8ff16491122f"
   ],
   "billingBanner.action.suspended": [
     "1d82b1db3b4a",
@@ -441,7 +441,7 @@
   ],
   "tab.page.advisors": [
     "10b24db652db",
-    "10b24db652db"
+    "2584a86e30e4"
   ],
   "tab.page.apiExplorer": [
     "ba3adee16621",
@@ -449,7 +449,7 @@
   ],
   "tab.page.auth": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "e69f85a59a9e"
   ],
   "tab.page.backup": [
     "838557924a5c",
@@ -497,11 +497,11 @@
   ],
   "tab.page.flows": [
     "53544e3114f2",
-    "53544e3114f2"
+    "f5edfb1fdf44"
   ],
   "tab.page.functions": [
     "75e942e5b366",
-    "75e942e5b366"
+    "5c6fbed36b90"
   ],
   "tab.page.integrations": [
     "090512d93fcc",
@@ -541,7 +541,7 @@
   ],
   "tab.page.realtime": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "ac6c3bcc1174"
   ],
   "tab.page.settings": [
     "74a883a037bc",
@@ -553,7 +553,7 @@
   ],
   "tab.page.storage": [
     "a69c4dece144",
-    "a69c4dece144"
+    "81aa8a07b217"
   ],
   "tab.page.tables": [
     "e3fe2a3fe52c",
@@ -578,6 +578,26 @@
   "tab.unnamedProject": [
     "037259c3875e",
     "bd18ec7dcfd1"
+  ],
+  "tour.loadFailed": [
+    "309b672a2157",
+    "d8b437fa968f"
+  ],
+  "tour.navigation": [
+    "25ee0fb8b29b",
+    "55be472aece7"
+  ],
+  "tour.nothing": [
+    "7514d97280d3",
+    "cf59b91baf54"
+  ],
+  "tour.page": [
+    "667a03fc080b",
+    "fb9c6495e408"
+  ],
+  "tour.stillLoading": [
+    "bdbea61becf7",
+    "89a578925cea"
   ],
   "unreachable.description": [
     "6ddb42058d8c",

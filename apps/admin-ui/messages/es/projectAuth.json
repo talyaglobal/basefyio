@@ -1,0 +1,457 @@
+{
+  "shared": {
+    "refresh": "Actualizar",
+    "saving": "Guardando...",
+    "cancel": "Cancelar",
+    "delete": "Eliminar usuario",
+    "deleteConfirm": "¿Eliminar al usuario «{email}»?",
+    "deleted": "Usuario eliminado",
+    "active": "Activo",
+    "disabled": "Desactivada",
+    "anonymous": "Anónimo",
+    "saved": "••••••••  (guardado)",
+    "noSessions": "No hay sesiones activas",
+    "revoke": "Revocar",
+    "revokeTitle": "Revocar sesión",
+    "revokeConfirm": "¿Cerrar esta sesión de «{name}»? Su token de actualización deja de funcionar de inmediato.",
+    "revokeConfirmUnnamed": "¿Cerrar esta sesión de este usuario? Su token de actualización deja de funcionar de inmediato.",
+    "revoked": "Sesión revocada",
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "emailRequired": "Correo *",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "passwordTooShort": "La contraseña debe tener al menos 6 caracteres"
+  },
+  "page": {
+    "title": "Autenticación",
+    "loadingUsers": "Cargando usuarios…",
+    "unavailable": {
+      "title": "Servicio de autenticación no disponible",
+      "text": "No se pudo cargar la autenticación de este proyecto. Suele ser temporal, así que primero vuelve a intentarlo. Si sigue así, repárala: tus usuarios se conservan y se te pregunta antes de quitar nada.",
+      "retry": "Reintentar",
+      "repair": "Reparar autenticación",
+      "repairing": "Reparando…"
+    },
+    "repair": {
+      "title": "¿Reemplazar el realm de autenticación?",
+      "description": "El realm existe pero no funciona. Reemplazarlo elimina a todos los usuarios de este proyecto: tendrán que registrarse de nuevo. Esto no se puede deshacer. Tus claves de API no cambian.",
+      "confirm": "Reemplazar y eliminar usuarios",
+      "done": "Autenticación reparada",
+      "failed": "La reparación falló"
+    },
+    "purge": {
+      "button": "Purgar anónimos",
+      "busy": "Purgando…",
+      "hint": "Eliminar usuarios anónimos creados hace más de 30 días",
+      "none": "No hay usuarios anónimos de más de 30 días",
+      "title": "Purgar usuarios anónimos",
+      "confirm": "{count, plural, one {¿Eliminar # usuario anónimo creado hace más de 30 días? Sus sesiones ya caducaron. Esto no se puede deshacer.} many {¿Eliminar # de usuarios anónimos creados hace más de 30 días? Sus sesiones ya caducaron. Esto no se puede deshacer.} other {¿Eliminar # usuarios anónimos creados hace más de 30 días? Sus sesiones ya caducaron. Esto no se puede deshacer.}}",
+      "done": "{count, plural, one {# usuario anónimo eliminado} many {# de usuarios anónimos eliminados} other {# usuarios anónimos eliminados}}",
+      "failed": "La purga falló"
+    },
+    "addUser": "Añadir usuario",
+    "stats": {
+      "realm": "Realm",
+      "enabled": "Activada",
+      "disabled": "Desactivada",
+      "users": "Usuarios",
+      "endpoints": "Endpoints de autenticación del SDK",
+      "signup": "Registro: <endpoint>{path}</endpoint>",
+      "signin": "Inicio de sesión: <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "Usuarios",
+      "sessions": "Sesiones",
+      "mfa": "MFA",
+      "policies": "Políticas",
+      "settings": "Ajustes",
+      "providers": "Proveedores",
+      "email": "Correo"
+    }
+  },
+  "users": {
+    "searchFailed": "La búsqueda falló",
+    "moreFailed": "No se pudieron cargar más usuarios",
+    "emptyTitle": "Aún no hay usuarios",
+    "emptyText": "Los usuarios pueden registrarse mediante el SDK o añadirse a mano arriba.",
+    "searchPlaceholder": "Busca por correo, nombre o nombre de usuario",
+    "searchLabel": "Buscar usuarios",
+    "anonymousOnly": "Solo anónimos",
+    "searching": "Buscando…",
+    "matching": "{count, plural, one {# coincidencia} many {# de coincidencias} other {# coincidencias}}",
+    "matchingMore": "{count, plural, one {#+ coincidencia} many {#+ de coincidencias} other {#+ coincidencias}}",
+    "showing": "Mostrando {shown} de {total}",
+    "count": "{count, plural, one {# usuario} many {# de usuarios} other {# usuarios}}",
+    "noMatch": "Ningún usuario coincide con «{term}».",
+    "column": {
+      "user": "Usuario",
+      "uid": "UID",
+      "phone": "Teléfono",
+      "confirmed": "Confirmado",
+      "created": "Creado",
+      "status": "Estado",
+      "actions": "Acciones"
+    },
+    "anonymousHint": "Creado con inicio de sesión anónimo; sin correo real",
+    "copyId": "Copiar ID de usuario",
+    "confirmed": "Confirmado",
+    "unconfirmed": "Sin confirmar",
+    "view": "Ver detalles",
+    "edit": "Editar usuario",
+    "resetPassword": "Restablecer contraseña",
+    "loading": "Cargando…",
+    "more": "Cargar más"
+  },
+  "detail": {
+    "loadFailed": "No se pudo cargar el usuario",
+    "close": "Cerrar",
+    "copied": "Copiada",
+    "yes": "Sí",
+    "no": "No",
+    "uid": "UID del usuario",
+    "emailConfirmed": "Correo confirmado",
+    "phone": "Teléfono",
+    "phoneVerified": "Teléfono verificado",
+    "status": "Estado",
+    "created": "Creado",
+    "lastSignIn": "Último inicio de sesión",
+    "activeSessions": "Sesiones activas",
+    "providers": "Proveedores de inicio de sesión",
+    "passwordProvider": "contraseña",
+    "edit": "Editar",
+    "anonymousNote": "Usuario anónimo: sin correo ni contraseña reales. Los correos de recuperación y verificación no están disponibles hasta que pase a ser una cuenta real.",
+    "setPassword": "Establecer contraseña",
+    "sendRecovery": "Enviar recuperación",
+    "recoverySent": "Correo de recuperación enviado",
+    "sendVerify": "Enviar verificación",
+    "verifySent": "Correo de verificación enviado",
+    "mfa": {
+      "enrolled": "MFA: configurada",
+      "required": "MFA: obligatoria, aún sin configurar. Se le pide al usuario en el próximo inicio de sesión.",
+      "off": "MFA: sin configurar, no obligatoria",
+      "remove": "Quitar la obligación de MFA",
+      "removed": "Obligación de MFA quitada",
+      "require": "Exigir registro de MFA",
+      "requireDone": "El usuario debe configurar MFA en el próximo inicio de sesión"
+    },
+    "sessions": "Sesiones",
+    "signOutAll": "Cerrar todas las sesiones",
+    "signedOut": "Se cerraron todas las sesiones",
+    "unknownIp": "IP desconocida",
+    "session": "{clients} · último: {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, one {# sesión activa entre todos los usuarios} many {# de sesiones activas entre todos los usuarios} other {# sesiones activas entre todos los usuarios}}",
+    "column": {
+      "user": "Usuario",
+      "ip": "IP",
+      "location": "Ubicación",
+      "clients": "Clientes",
+      "started": "Iniciada",
+      "lastAccess": "Último acceso",
+      "actions": "Acciones"
+    }
+  },
+  "mfa": {
+    "intro": "Usuarios con un factor MFA registrado: apps de autenticación registradas mediante el SDK (client.auth.enrollMfa) y factores configurados en el inicio de sesión alojado (app de autenticación / llave de seguridad). Quitar un factor obliga a registrarse de nuevo en el próximo inicio de sesión.",
+    "count": "{count, plural, one {# usuario con MFA} many {# de usuarios con MFA} other {# usuarios con MFA}}",
+    "empty": "Ningún usuario tiene MFA registrada",
+    "sdk": "SDK",
+    "hosted": "Inicio de sesión alojado",
+    "enrolled": "· registrado el {date}",
+    "remove": "Quitar",
+    "resetTitle": "Restablecer MFA",
+    "resetConfirm": "¿Quitar este factor MFA de «{email}»? Tendrá que registrarse de nuevo.",
+    "removed": "Factor MFA quitado"
+  },
+  "policies": {
+    "saved": "Políticas guardadas",
+    "save": "Guardar políticas",
+    "saving": "Guardando…",
+    "bruteForce": "Protección contra fuerza bruta",
+    "bruteForceHint": "Bloquea temporalmente las cuentas tras varios inicios de sesión fallidos.",
+    "maxFailures": "Máximo de fallos de inicio de sesión",
+    "waitIncrement": "Incremento de espera (segundos)",
+    "maxWait": "Espera máxima (segundos)",
+    "lockout": "Bloqueo permanente",
+    "singleUse": "Tokens de actualización de un solo uso",
+    "singleUseHint": "Cada token de actualización funciona una vez; un token ya usado se rechaza, así que un token robado deja de funcionar tras la siguiente actualización. Desactivado por defecto. Antes de activarlo, asegúrate de que tu app actualiza desde un único lugar: dos pestañas o solicitudes que actualicen a la vez con el mismo token cerrarán la sesión de una de ellas.",
+    "password": "Política de contraseñas",
+    "passwordHint": "Reglas de complejidad que se aplican cuando los usuarios establecen una contraseña.",
+    "minLength": "Longitud mínima (6-128)",
+    "history": "Historial de contraseñas (recordadas)",
+    "expiry": "Caducidad (días, 0 = nunca)",
+    "uppercase": "Exigir una mayúscula",
+    "lowercase": "Exigir una minúscula",
+    "digit": "Exigir un dígito",
+    "special": "Exigir un signo de puntuación",
+    "number": "Introduce un número entero.",
+    "numberBetween": "Introduce un número entero entre {min} y {max}."
+  },
+  "providers": {
+    "intro": "Configura los proveedores de inicio de sesión de tu app. Los usuarios pueden iniciar sesión con los proveedores activados mediante basefyio Auth SDK.",
+    "redirect": {
+      "title": "URL de redirección",
+      "hint": "Adónde puede devolver el navegador un inicio de sesión social. Pasa una como <code>redirect_to</code> y los tokens llegan en el fragmento de esa URL.",
+      "empty": "Aún ninguna; sin una, el inicio de sesión solo puede volver a una ruta del host de la API, que no sirve a una app en su propio dominio.",
+      "remove": "Quitar {url}",
+      "add": "Añadir",
+      "scope": "Una URL cubre también las rutas que hay debajo, así que <code>https://app.example.com</code> permite cualquier callback de ese origen. Lo que no esté en la lista vuelve al host de la API.",
+      "saved": "URL de redirección guardadas",
+      "needsHttps": "Usa https. El http simple solo se permite en localhost, porque los tokens viajan en la URL.",
+      "invalid": "Introduce una URL http(s) completa, p. ej. https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "Permite que los usuarios inicien sesión con {provider}",
+      "enable": "Activar el inicio de sesión con {provider}",
+      "enabled": "Proveedor {provider} activado",
+      "disabled": "Proveedor {provider} desactivado",
+      "callback": "URL de callback",
+      "copyCallback": "Copiar URL de callback",
+      "callbackHint": "Añade esta URL a los URI de redirección autorizados de tu app OAuth de {provider}.",
+      "clientId": "ID de cliente",
+      "clientIdPlaceholder": "ID de cliente de {provider}",
+      "clientSecret": "Secreto de cliente",
+      "clientSecretPlaceholder": "Introduce el secreto de cliente",
+      "trust": "Confiar en el correo de {provider}",
+      "trustHint": "Los usuarios que inician sesión con {provider} obtienen <code>email_verified: true</code> sin correo de verificación. {provider} solo comparte direcciones que ha verificado. Desactívalo para exigir tu propia verificación.",
+      "save": "Guardar ajustes de {provider}",
+      "disable": "Desactivar {provider}"
+    }
+  },
+  "settings": {
+    "saved": "Ajustes guardados",
+    "save": "Guardar ajustes",
+    "registration": "Registro",
+    "signup": {
+      "label": "Permitir el autorregistro",
+      "description": "Los usuarios pueden crear cuentas mediante el SDK (client.auth.signUp)"
+    },
+    "anonymous": {
+      "label": "Permitir el inicio de sesión anónimo",
+      "description": "client.auth.signInAnonymously() crea un usuario temporal cuyos tokens llevan is_anonymous: true (legible en las políticas mediante auth.jwt()). Más tarde puede convertirse en una cuenta real con upgradeAnonymous(), con el mismo ID de usuario. Desactivado por defecto."
+    },
+    "savedBelow": "Se guarda con «Guardar ajustes», al final de esta página.",
+    "mfa": {
+      "title": "Autenticación multifactor",
+      "label": "Exigir registro de MFA al iniciar sesión",
+      "description": "Los usuarios que marcaste con «Exigir registro de MFA» no obtienen sesión hasta que registren una app de autenticación mediante el SDK (se devuelve un reto de registro). Desactivado: inician sesión y la respuesta lleva mfaEnrollmentRequired para que tu app lo pida."
+    },
+    "verification": {
+      "title": "Verificación de correo",
+      "label": "Enviar un código de verificación por correo al registrarse",
+      "description": "Envía un código de 6 dígitos cuando los usuarios se registran mediante el SDK o la API. Pueden iniciar sesión igualmente; emailVerified sigue en false hasta que introducen el código. Los registros de la página de inicio de sesión alojada no reciben el código: envíaselo con verify-email/resend (resendVerification en el SDK)."
+    },
+    "password": {
+      "title": "Política de contraseñas",
+      "minLength": "Longitud mínima",
+      "minLengthError": "Introduce un número entero entre 6 y 128.",
+      "expiry": "Caducidad del token (segundos)",
+      "expiryPlaceholder": "Vacío: hasta cerrar sesión",
+      "expiryError": "Déjalo vacío para mantener la sesión hasta cerrarla, o introduce al menos 300 segundos.",
+      "expiryEmpty": "Los usuarios permanecen conectados hasta cerrar sesión. Los tokens de acceso se renuevan en segundo plano cada hora."
+    },
+    "note": "Los ajustes se guardan por proyecto. Los cambios se aplican de inmediato a las nuevas solicitudes de autenticación.",
+    "bot": {
+      "title": "Protección contra bots",
+      "label": "Exigir un CAPTCHA",
+      "description": "Cuando está activado, el registro, el inicio de sesión, el inicio anónimo, el enlace mágico, el restablecimiento de contraseña y el reenvío de verificación se rechazan salvo que la solicitud lleve un captchaToken que tu app obtuvo del widget (SDK: opción captchaToken; supabase-js: options.captchaToken). Si no se puede contactar con el proveedor, estas solicitudes también se rechazan. Desactivado por defecto.",
+      "provider": "Proveedor",
+      "siteKey": "Clave del sitio (pública)",
+      "siteKeyPlaceholder": "La usa el widget de tu app",
+      "secretKey": "Clave secreta",
+      "secretKeep": "Definida. Déjala vacía para conservarla o pega una nueva",
+      "secretPaste": "Pega la clave secreta de tu proveedor",
+      "secretStored": "Hay una clave secreta guardada (cifrada). No se vuelve a mostrar.",
+      "secretNote": "Se guarda cifrada y no se vuelve a mostrar.",
+      "secretMissing": "Se necesita una clave secreta para activarlo.",
+      "saved": "Protección contra bots guardada",
+      "save": "Guardar protección contra bots",
+      "removed": "Clave secreta quitada; la protección contra bots está desactivada",
+      "remove": "Quitar clave secreta",
+      "saveNote": "Guarda solo los ajustes de protección contra bots de arriba."
+    },
+    "hosted": {
+      "title": "Página de inicio de sesión alojada",
+      "intro": "El inicio de sesión social, las passkeys y la configuración de la app de autenticación (MFA) se hacen en la página de inicio de sesión alojada de este proyecto, servida por basefyio.",
+      "introHost": "El inicio de sesión social, las passkeys y la configuración de la app de autenticación (MFA) se hacen en la página de inicio de sesión alojada de este proyecto, servida por basefyio en <code>{host}</code>.",
+      "usage": "Tu app no enlaza a una página fija: inicia un acceso con el SDK (<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) o con <code>{request}</code> y la clave anon, que responde con la dirección de la página para ese intento. Después el navegador vuelve a <code>redirect_to</code>, que debe figurar en Proveedores → URL de redirección. Una passkey pertenece al nombre de host de la página de inicio de sesión, así que funciona allí y no en tu dominio.",
+      "requestUrl": "tu URL",
+      "failed": "No se pudo cargar la dirección. Recarga la página para volver a intentarlo.",
+      "copyFailed": "No se pudo copiar. Selecciona el texto y cópialo.",
+      "page": {
+        "label": "Página de inicio de sesión alojada",
+        "copy": "Copiar página de inicio de sesión alojada",
+        "copied": "Página de inicio de sesión alojada copiada"
+      },
+      "passkey": {
+        "label": "Iniciar un acceso con passkey",
+        "copy": "Copiar el inicio de acceso con passkey",
+        "copied": "Inicio de acceso con passkey copiado"
+      }
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "label": "Permitir iniciar sesión con passkey",
+      "description": "Los usuarios registran y usan passkeys en la página de inicio de sesión alojada de este proyecto (SDK: signInWithPasskey, registerPasskey), no en un formulario de tu sitio. Una passkey pertenece al nombre de host de esa página, el de inicio de sesión de la plataforma, así que no se puede usar en tu dominio. La contraseña y el inicio social siguen funcionando. Al desactivarlo se recupera el flujo anterior; las passkeys registradas se conservan. Desactivado por defecto.",
+      "on": "Las passkeys están activadas",
+      "off": "Las passkeys están desactivadas",
+      "save": "Guardar passkeys"
+    },
+    "usersTable": {
+      "title": "Tabla auth.users",
+      "failed": "No se pudo cargar este ajuste. Recarga la página para volver a intentarlo.",
+      "loading": "Cargando...",
+      "label": "Mantener una copia de tus usuarios en la base de datos",
+      "description": "Crea auth.users en la base de datos de este proyecto y la mantiene al día con tus usuarios, de modo que funcionen las claves foráneas y los disparadores de registro que la referencian. Trátala como de solo lectura: gestiona los usuarios aquí o con el SDK. Los roles anon y authenticated no pueden leerla. Al desactivarlo se detienen las actualizaciones y se conservan la tabla y sus filas. Desactivado por defecto.",
+      "rows": "{count, plural, one {# fila} many {# de filas} other {# filas}}",
+      "rowsSynced": "{count, plural, one {# fila, última copia completa {date}} many {# de filas, última copia completa {date}} other {# filas, última copia completa {date}}}",
+      "on": "La tabla auth.users está activada",
+      "off": "La tabla auth.users está desactivada",
+      "save": "Guardar tabla de usuarios"
+    }
+  },
+  "email": {
+    "title": "Proveedor de correo",
+    "optional": "Opcional",
+    "intro": "De forma predeterminada, los correos se envían con el servicio de correo integrado de basefyio. Configura un proveedor propio para enviarlos desde tu dominio.",
+    "provider": "Proveedor",
+    "providers": {
+      "default": "Predeterminado de la plataforma (basefyio)",
+      "smtp": "SMTP propio",
+      "tsmartsend": "API de correo",
+      "resend": "Resend (actual)",
+      "none": "Ninguno: mi app envía los correos"
+    },
+    "noneNote": "No se envía ningún correo de autenticación en este proyecto: se omiten los de verificación, restablecimiento de contraseña, enlace mágico, invitación, cambio de correo y bienvenida. Crea los enlaces y códigos en tu servidor con la clave de servicio (<code>POST /api/auth/v1/admin/generate_link</code>) y envíalos con tu propio sistema de correo.",
+    "smtp": {
+      "host": "Host SMTP",
+      "port": "Puerto SMTP",
+      "user": "Nombre de usuario",
+      "pass": "Contraseña",
+      "passPlaceholder": "Introduce la contraseña"
+    },
+    "error": {
+      "hostRequired": "El host es obligatorio",
+      "hostInvalid": "Introduce un nombre de host válido, por ejemplo smtp.example.com",
+      "portRequired": "El puerto es obligatorio",
+      "portInvalid": "El puerto debe ser un número del 1 al 65535",
+      "userRequired": "El nombre de usuario es obligatorio",
+      "passRequired": "La contraseña es obligatoria",
+      "senderInvalid": "Introduce un correo válido, por ejemplo noreply@yourapp.com"
+    },
+    "emailApiKey": "Clave de API de correo",
+    "emailApiHelp": "¿Aún no tienes un proyecto de servicio de correo? <link>Crea uno</link>, copia aquí su clave de API y verifica allí el dominio de tu dirección de remitente: el correo de un dominio sin verificar se rechaza.",
+    "resendKey": "Clave de API de Resend",
+    "sendgridKey": "Clave de API de SendGrid",
+    "keyFrom": "Obtén tu clave de API en <link>{place}</link>",
+    "sendgridHelp": "Obtén tu clave de API en los <link>ajustes de SendGrid</link>",
+    "accessKey": "Clave de acceso",
+    "secretKey": "Clave secreta",
+    "secretKeyPlaceholder": "Introduce la clave secreta",
+    "region": "Región",
+    "regions": {
+      "us-east-1": "Este de EE. UU. (N. de Virginia)",
+      "us-east-2": "Este de EE. UU. (Ohio)",
+      "us-west-2": "Oeste de EE. UU. (Oregón)",
+      "eu-west-1": "UE (Irlanda)",
+      "eu-central-1": "UE (Fráncfort)",
+      "ap-south-1": "Asia Pacífico (Bombay)",
+      "ap-southeast-1": "Asia Pacífico (Singapur)",
+      "ap-southeast-2": "Asia Pacífico (Sídney)",
+      "ap-northeast-1": "Asia Pacífico (Tokio)"
+    },
+    "senderEmail": "Correo del remitente",
+    "senderName": "Nombre del remitente",
+    "senderNamePlaceholder": "Mi app",
+    "saved": "Ajustes del proveedor de correo guardados",
+    "save": "Guardar ajustes de correo",
+    "fixFields": "Rellena los campos marcados con * y corrige los resaltados para guardar los ajustes de correo.",
+    "builtIn": "Los correos se envían con el servicio integrado de basefyio. Selecciona arriba un proveedor para usar el tuyo.",
+    "sdkUsage": "Uso del SDK",
+    "codeCopied": "Copiada",
+    "copyCode": "Copiar código"
+  },
+  "templates": {
+    "title": "Plantillas de correo",
+    "intro": "Personaliza los correos que se envían a los usuarios de tu proyecto. Usa las variables: <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "Personalizada",
+    "customize": "Personalizar",
+    "item": {
+      "verify": {
+        "name": "Confirmar registro",
+        "description": "Se envía cuando un usuario se registra, para confirmar su correo."
+      },
+      "invite": {
+        "name": "Invitar usuario",
+        "description": "Invita a registrarse a usuarios que aún no tienen cuenta."
+      },
+      "magic_link": {
+        "name": "Enlace mágico",
+        "description": "Permite a los usuarios iniciar sesión con un enlace de un solo uso enviado a su correo."
+      },
+      "change_email": {
+        "name": "Cambiar correo",
+        "description": "Pide a los usuarios que verifiquen su correo nuevo después de cambiarlo."
+      },
+      "reset": {
+        "name": "Restablecer contraseña",
+        "description": "Permite a los usuarios restablecer su contraseña si la olvidan."
+      },
+      "reauth": {
+        "name": "Reautenticación",
+        "description": "Pide a los usuarios que vuelvan a autenticarse antes de una acción sensible."
+      },
+      "welcome": {
+        "name": "Correo de bienvenida",
+        "description": "Se envía una vez completada la verificación del correo."
+      }
+    },
+    "editor": {
+      "title": "Personalizar la plantilla {template}",
+      "saved": "Plantilla {template} guardada",
+      "variables": "Variables disponibles:",
+      "subject": "Asunto",
+      "body": "Cuerpo (HTML)",
+      "edit": "Editar",
+      "preview": "Vista previa",
+      "previewSubject": "Asunto: {subject}",
+      "previewTitle": "Vista previa del correo",
+      "bodyPlaceholder": "Tu plantilla HTML aquí...",
+      "reset": "Restablecer valores predeterminados",
+      "save": "Guardar plantilla"
+    }
+  },
+  "editUser": {
+    "title": "Editar usuario",
+    "description": "Actualiza los datos de usuario de <strong>{email}</strong>",
+    "updated": "Usuario actualizado",
+    "phone": "Teléfono",
+    "phoneVerified": "Teléfono verificado",
+    "status": "Estado de la cuenta",
+    "statusHint": "Activa o desactiva esta cuenta de usuario",
+    "enabled": "Cuenta activada",
+    "save": "Guardar cambios"
+  },
+  "resetPassword": {
+    "title": "Restablecer contraseña",
+    "description": "Establece una contraseña nueva para <strong>{email}</strong>",
+    "done": "Contraseña restablecida correctamente",
+    "new": "Contraseña nueva *",
+    "placeholder": "Mín. 6 caracteres",
+    "submit": "Restablecer contraseña",
+    "busy": "Restableciendo..."
+  },
+  "createUser": {
+    "title": "Crear usuario",
+    "description": "Añade un usuario nuevo al realm de autenticación de este proyecto. El usuario tendrá emailVerified: true (creado por un admin).",
+    "emailMissing": "El correo es obligatorio",
+    "emailInvalid": "Introduce un correo válido",
+    "password": "Contraseña *",
+    "passwordMissing": "La contraseña es obligatoria",
+    "created": "Usuario creado",
+    "submit": "Crear usuario",
+    "busy": "Creando..."
+  }
+}

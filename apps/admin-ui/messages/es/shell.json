@@ -182,5 +182,12 @@
   },
   "sidePanel": {
     "close": "Cerrar el panel lateral"
+  },
+  "tour": {
+    "page": "Recorrido de esta página",
+    "navigation": "Recorrido de la navegación",
+    "loadFailed": "No se pudo cargar el recorrido. Inténtalo de nuevo.",
+    "stillLoading": "Esta página todavía se está cargando. Inténtalo de nuevo en un momento.",
+    "nothing": "Aún no hay nada que mostrar en esta página."
   }
 }

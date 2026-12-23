@@ -1,0 +1,88 @@
+{
+  "cancel": "Annuler",
+  "creating": "Création...",
+  "title": "Nouvelle table",
+  "dataType": "Type de données",
+  "kind": {
+    "sql": {
+      "name": "Table SQL",
+      "short": "Colonnes et types structurés",
+      "description": "Une table SQL avec des colonnes typées, des contraintes et des valeurs par défaut."
+    },
+    "nosql": {
+      "name": "Collection NoSQL",
+      "short": "Documents JSON au schéma libre",
+      "description": "Une collection NoSQL de documents JSON au schéma libre."
+    },
+    "entity": {
+      "name": "Entité",
+      "short": "Documents Data Engine",
+      "description": "Une entité Data Engine avec des documents validés par un schéma."
+    }
+  },
+  "table": {
+    "name": "Nom de la table",
+    "nameRequired": "Le nom de la table est obligatoire",
+    "issue": {
+      "characters": "Utilisez uniquement des lettres, chiffres et tirets bas, sans commencer par un chiffre.",
+      "tooLong": "Les noms Postgres sont limités à {max} caractères.",
+      "taken": "Une table nommée \"{name}\" existe déjà.",
+      "reserved": "\"{name}\" est un mot réservé SQL ; il faudra l’entourer de guillemets en SQL brut."
+    },
+    "unnamedColumn": "Une colonne a des réglages mais pas de nom. Nommez-la ou retirez-la.",
+    "noColumns": "Au moins une colonne est requise",
+    "columnTwice": "La colonne \"{name}\" apparaît deux fois",
+    "rlsFailed": "La table a été créée, mais la sécurité au niveau des lignes n’a pas pu être activée : {reason}",
+    "rls": "Activer la sécurité au niveau des lignes (RLS)",
+    "rlsLocked": "Ce projet active la RLS pour chaque nouvelle table (Paramètres → Accès aux données).",
+    "rlsHint": "Avec la RLS activée et aucune politique, les requêtes avec la clé publique ou un token utilisateur ne voient aucune ligne. Ajoutez ensuite des politiques sous « Politiques de sécurité ».",
+    "columns": "Colonnes",
+    "addColumn": "Ajouter une colonne",
+    "heading": {
+      "name": "Nom",
+      "type": "Type",
+      "primaryKey": "Clé",
+      "nullable": "Null",
+      "unique": "Uniq",
+      "default": "Défaut"
+    },
+    "primaryKeyTitle": "Clé primaire",
+    "primaryKey": "Clé primaire",
+    "nullableTitle": "Nullable : ? signifie que la colonne peut être vide, ! qu’une valeur est requise",
+    "nullable": "Nullable",
+    "alreadyUnique": "Une clé primaire est déjà unique",
+    "unique": "Unique",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "défaut",
+    "removeColumn": "Retirer la colonne",
+    "submit": "Créer la table"
+  },
+  "collection": {
+    "name": "Nom de la collection",
+    "nameRequired": "Le nom de la collection est obligatoire",
+    "nameInvalid": "Utilisez uniquement des lettres, chiffres et _, en commençant par une lettre ou _ (ni espaces ni tirets).",
+    "nameTooLong": "Les noms de collection sont limités à {max} caractères.",
+    "created": "Collection \"{name}\" créée",
+    "placeholder": "ex. posts, products, events",
+    "nameRule": "Lettres, chiffres et _ uniquement, en commençant par une lettre ou _ ; {max} caractères au plus.",
+    "hint": "Aucune colonne à définir : les documents peuvent avoir n’importe quelle structure JSON. Vous pouvez insérer des documents dès la collection créée.",
+    "submit": "Créer la collection"
+  },
+  "entityIntro": "Les entités sont gérées par le Data Engine : les documents sont validés par un schéma versionné et servis par l’API d’enregistrements. Continuez pour définir l’entité.",
+  "continue": "Continuer",
+  "entity": {
+    "title": "Créer une entité",
+    "description": "Définissez un nouveau type d’entité pour les données de votre application.",
+    "nameRequired": "Le nom de l’entité est obligatoire",
+    "displayNameRequired": "Le nom d’affichage est obligatoire",
+    "created": "Entité \"{name}\" créée",
+    "name": "Nom logique",
+    "namePlaceholder": "ex. patients, orders, tasks",
+    "displayName": "Nom d’affichage",
+    "displayNamePlaceholder": "ex. Patients, Commandes, Tâches",
+    "displayNameHint": "Obligatoire : le nom affiché dans le tableau de bord.",
+    "about": "Description (facultatif)",
+    "aboutPlaceholder": "Ce que stocke cette entité",
+    "submit": "Créer"
+  }
+}

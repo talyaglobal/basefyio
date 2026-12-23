@@ -80,6 +80,7 @@
     "copyValue": "Salin {label} {value}",
     "clickToCopy": "{value} (klik untuk menyalin)",
     "failedClipboard": "Tidak dapat menyalin ke clipboard",
+    "failedByHand": "Tidak dapat menyalin. Pilih teksnya dan salin secara manual.",
     "reveal": "Tampilkan {label}",
     "hide": "Sembunyikan {label}"
   },
@@ -92,7 +93,8 @@
     "selectDate": "Pilih tanggal",
     "select": "Pilih...",
     "search": "Cari...",
-    "noResults": "Tidak ada hasil."
+    "noResults": "Tidak ada hasil.",
+    "suggestions": "Saran"
   },
   "saveBar": {
     "label": "Perubahan belum disimpan",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, other {Autentikasi: {count} pengguna dilewati.}}",
     "autoCancelled": "Impor sebelumnya yang macet dibatalkan otomatis",
     "autoCancelledDescription": "Worker impor Anda memulihkan item antrean lama. Coba lagi impor ini."
+  },
+  "leaveGuard": {
+    "title": "Buang perubahan yang belum disimpan?",
+    "text": "Ada perubahan yang belum disimpan. Perubahan akan hilang jika Anda meninggalkan halaman ini.",
+    "confirm": "Buang perubahan"
+  },
+  "exportToast": {
+    "title": "Antrean ekspor berjalan",
+    "count": "{count, plural, other {# ekspor aktif}}",
+    "open": "Buka status ekspor",
+    "more": "+{count} lagi dalam antrean",
+    "show": "Tampilkan status ekspor",
+    "current": "Saat ini: {name}"
+  },
+  "toast": {
+    "cancel": "Batal",
+    "undo": "Urungkan"
   }
 }

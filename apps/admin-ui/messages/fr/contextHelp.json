@@ -21,7 +21,7 @@
       "description": "Créez, parcourez et modifiez visuellement les tables et les lignes de votre base de données, sans SQL.",
       "steps": {
         "1": "Sélectionnez une table dans le panneau de gauche (ou créez-en une).",
-        "2": "Cliquez sur « Edit table » pour voir et modifier les colonnes dans le panneau de droite.",
+        "2": "Cliquez sur « Modifier les colonnes » pour voir et modifier les colonnes dans le panneau de droite.",
         "3": "Ajoutez, modifiez ou supprimez des lignes directement dans la grille de données.",
         "4": "Utilisez la barre de recherche pour filtrer les lignes instantanément."
       },
@@ -46,7 +46,7 @@
     },
     "storage": {
       "title": "Stockage",
-      "description": "Importez, organisez et servez des fichiers avec un stockage objet compatible S3 (propulsé par MinIO).",
+      "description": "Envoyez, organisez et servez des fichiers avec un stockage objet compatible S3 (propulsé par MinIO).",
       "steps": {
         "1": "Créez un bucket pour organiser vos fichiers (par ex. « avatars », « documents »).",
         "2": "Importez des fichiers en les faisant glisser dans la vue du bucket.",
@@ -63,7 +63,7 @@
       "description": "Gérez les utilisateurs, les fournisseurs OAuth et les réglages de session de votre projet (propulsé par Keycloak).",
       "steps": {
         "1": "Consultez et recherchez les utilisateurs inscrits dans le tableau des utilisateurs.",
-        "2": "Activez des fournisseurs OAuth (Google, GitHub, etc.) dans l’onglet « Providers ».",
+        "2": "Activez des fournisseurs OAuth (Google, GitHub, etc.) dans l’onglet « Fournisseurs ».",
         "3": "Configurez les URL de redirection de chaque fournisseur.",
         "4": "Utilisez le SDK ou l’API REST pour gérer la connexion et l’inscription dans votre application."
       },
@@ -103,7 +103,7 @@
       "title": "Sauvegarde et export",
       "description": "Créez des sauvegardes de la base de données, restaurez des instantanés et exportez des données.",
       "steps": {
-        "1": "Cliquez sur « Create Backup » pour générer un instantané pg_dump.",
+        "1": "Cliquez sur « Démarrer l’export » pour générer un instantané pg_dump.",
         "2": "Téléchargez les sauvegardes en fichiers SQL pour les conserver.",
         "3": "Restaurez une sauvegarde antérieure pour annuler des changements."
       },

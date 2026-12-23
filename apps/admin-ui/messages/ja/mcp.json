@@ -10,7 +10,7 @@
     "copyToken": "トークンをコピー",
     "createToken": "トークンを作成",
     "createFailed": "トークンを作成できませんでした",
-    "manage": "<tokens>APIトークン</tokens>でいつでも管理や取り消しができます。",
+    "manage": "<tokens>APIトークン</tokens>でいつでも管理や失効ができます。",
     "pasteHeading": "2. エージェントに貼り付け",
     "copied": "コピーしました",
     "copyPrompt": "プロンプトをコピー",

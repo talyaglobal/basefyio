@@ -148,7 +148,7 @@
       "details": {
         "1": "El resumen es la página de inicio de un proyecto. Úsalo para confirmar que está activo, ver cuánto de su plan usa y copiar los valores que una app necesita para conectarse.",
         "2": "El cambio de estado se aplica al instante. Los proyectos desactivados responden 423 para la API, el inicio de sesión, el almacenamiento y el tiempo real hasta que alguien los active; no se elimina nada. «Eliminar» mueve el proyecto a la papelera después de que escribas su nombre.",
-        "3": "La barra lateral izquierda lleva a todas las herramientas del proyecto: datos, SQL, almacenamiento, autenticación, functions y ajustes."
+        "3": "La barra lateral izquierda lleva a todas las herramientas del proyecto: datos, SQL, almacenamiento, autenticación, funciones y ajustes."
       }
     },
     "projectTables": {
@@ -156,9 +156,9 @@
       "summary": "Explora y edita las tablas, colecciones y entidades de este proyecto sin escribir SQL.",
       "items": {
         "1": "Una barra lateral con tablas SQL, colecciones JSON y entidades, con búsqueda y filtros",
-        "2": "«Create New»: una tabla SQL, una colección NoSQL o una entidad",
+        "2": "«Crear nuevo»: una tabla SQL, una colección NoSQL o una entidad",
         "3": "Una cuadrícula de datos para añadir, editar y eliminar filas",
-        "4": "«Import Data» desde CSV, XLSX o JSON, y «Exportar» a CSV o JSON",
+        "4": "«Importar datos» desde CSV, XLSX o JSON, y «Exportar» a CSV o JSON",
         "5": "Edición de columnas, claves foráneas y un enlace a las políticas de seguridad a nivel de fila de la tabla"
       },
       "tips": {
@@ -256,16 +256,16 @@
       "summary": "Los usuarios de tu app y cómo inician sesión: proveedores, políticas, sesiones y correos.",
       "items": {
         "1": "«Usuarios»: añadir, editar, restablecer contraseñas y eliminar",
-        "2": "«Sessions and MFA»: revocar sesiones y restablecer segundos factores",
+        "2": "«Sesiones» y «MFA»: revocar sesiones y restablecer segundos factores",
         "3": "«Políticas»: protección contra fuerza bruta, tokens de actualización y reglas de contraseña",
         "4": "«Ajustes»: autorregistro, inicio de sesión anónimo, verificación de correo, passkeys y protección contra bots",
-        "5": "«Providers»: Google, Microsoft, Apple, GitHub y más, con URL de redirección",
+        "5": "«Proveedores»: Google, Microsoft, Apple, GitHub y más, con URL de redirección",
         "6": "«Correo»: el proveedor de envío y las plantillas de correo"
       },
       "tips": {
-        "1": "Añade en «Redirect URLs» todas las direcciones a las que vuelve tu app tras iniciar sesión.",
+        "1": "Añade en «URL de redirección» todas las direcciones a las que vuelve tu app tras iniciar sesión.",
         "2": "Copia la URL de callback que se muestra para un proveedor en la consola de ese proveedor.",
-        "3": "Pulsa «Save Settings» después de cambiar algo en la pestaña «Ajustes»."
+        "3": "Pulsa «Guardar ajustes» después de cambiar algo en la pestaña «Ajustes»."
       },
       "details": {
         "1": "Esta página gestiona a las personas que inician sesión en la app que construyes sobre este proyecto, no a los miembros de tu equipo de basefyio.",
@@ -318,7 +318,7 @@
         "1": "Variables de entorno en formato ENV o JSON, con fragmentos por framework",
         "2": "Un prompt de IA para una conexión rápida, con los secretos como marcadores de posición",
         "3": "Datos de conexión pooler y directa para herramientas de base de datos",
-        "4": "«Reset database password»",
+        "4": "«Restablecer contraseña de la base de datos»",
         "5": "Un rol de solo lectura para herramientas de BI y roles de base de datos adicionales"
       },
       "tips": {
@@ -429,17 +429,17 @@
       "items": {
         "1": "«Resumen»: dirección, quién puede llamarla, despliegue y uso",
         "2": "«Código»: edita archivos y despliega una versión nueva",
-        "3": "«Test»: envía una solicitud real a la dirección en producción",
-        "4": "«Invocations», «Logs» y «Metrics»",
-        "5": "«Versions», «Schedules», «Disparadores» y «Secrets»"
+        "3": "«Prueba»: envía una solicitud real a la dirección en producción",
+        "4": "«Invocaciones», «Logs» y «Métricas»",
+        "5": "«Versiones», «Programaciones», «Disparadores» y «Secretos»"
       },
       "tips": {
         "1": "Una solicitud de prueba es una llamada real y cuenta como invocación.",
-        "2": "Vuelve a una versión anterior desde «Versions» si un despliegue falla.",
-        "3": "Guarda las claves de API en «Secrets», nunca en el código."
+        "2": "Vuelve a una versión anterior desde «Versiones» si un despliegue falla.",
+        "3": "Guarda las claves de API en «Secretos», nunca en el código."
       },
       "details": {
-        "1": "Esta página cubre todo el ciclo de vida de una función. «Deploy» compila el código y, si dejas la opción marcada, lo convierte en la versión activa cuando la compilación termina bien.",
+        "1": "Esta página cubre todo el ciclo de vida de una función. «Desplegar» compila el código y, si dejas la opción marcada, lo convierte en la versión activa cuando la compilación termina bien.",
         "2": "El acceso decide quién puede llamarla: solicitudes con una clave del proyecto, usuarios con sesión iniciada o cualquiera. Mientras la función está desactivada, se rechaza toda llamada.",
         "3": "Eliminar una función pide su nombre y quita todas las versiones y el historial."
       }
@@ -487,8 +487,8 @@
         "2": "«Acceso a datos»: la Data API y los valores predeterminados para tablas nuevas",
         "3": "Acceso de red, TLS de la base de datos y dominios personalizados",
         "4": "Funciones activado o no, y el proveedor del asistente de IA",
-        "5": "«Inactivity»: pausar el proyecto cuando está inactivo",
-        "6": "«Danger zone»: desactivar o eliminar el proyecto"
+        "5": "«Inactividad»: pausar el proyecto cuando está inactivo",
+        "6": "«Zona de peligro»: desactivar o eliminar el proyecto"
       },
       "tips": {
         "1": "Desactivar la Data API hace que las apps reciban 403 hasta que vuelva a activarse.",
@@ -653,7 +653,7 @@
       "summary": "Tokens con alcance limitado que permiten a tus agentes y scripts manejar tu cuenta y proyectos por la API.",
       "items": {
         "1": "Tus tokens con sus permisos, último uso y caducidad",
-        "2": "«Create Token»",
+        "2": "«Crear token»",
         "3": "Edita, rota el secreto o revoca un token",
         "4": "Filtros de tokens activos y revocados o caducados"
       },

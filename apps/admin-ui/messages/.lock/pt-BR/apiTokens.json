@@ -1,0 +1,382 @@
+{
+  "created.copy": [
+    "d35b4ef7c618",
+    "e424e6f00225"
+  ],
+  "created.copyFailed": [
+    "8a19322266e3",
+    "31781ef84f4e"
+  ],
+  "created.done": [
+    "11a6767d5674",
+    "2801cb53f1fa"
+  ],
+  "created.title": [
+    "96993ffc5037",
+    "b3e040057425"
+  ],
+  "created.token": [
+    "33ea529e4f38",
+    "33ea529e4f38"
+  ],
+  "created.warning": [
+    "1dc4a09374ed",
+    "887315af8529"
+  ],
+  "form.all": [
+    "dd208017852e",
+    "3a115682ebf7"
+  ],
+  "form.allOrganizations": [
+    "253403e4a798",
+    "e7e3826e6356"
+  ],
+  "form.breadcrumb": [
+    "674d6510aabb",
+    "fc205e3e22fa"
+  ],
+  "form.cancel": [
+    "19766ed6ccb2",
+    "bb9dbb406dcb"
+  ],
+  "form.create": [
+    "5d8e8e30bc4f",
+    "0f71cf7dd37e"
+  ],
+  "form.createDescription": [
+    "1330e44384ad",
+    "57b4dfadc86e"
+  ],
+  "form.createFailed": [
+    "3e05ffcf023b",
+    "d749ef69b855"
+  ],
+  "form.createTitle": [
+    "0079cecd8d36",
+    "5656da04543f"
+  ],
+  "form.disableAll": [
+    "6cb2279dbfe7",
+    "630894674db8"
+  ],
+  "form.editDescription": [
+    "0d89e8626c2c",
+    "daf599fe37d4"
+  ],
+  "form.editTitle": [
+    "3c47a50425f1",
+    "d2c9395ed691"
+  ],
+  "form.enableAll": [
+    "06f08e7c2f8a",
+    "276d66d1fcda"
+  ],
+  "form.enableRest": [
+    "ab7e53d3d669",
+    "8652c00ffe94"
+  ],
+  "form.enabled": [
+    "189d4569a122",
+    "35cf8b8bbf12"
+  ],
+  "form.expiry": [
+    "227f2748bf7b",
+    "1539f1972052"
+  ],
+  "form.expiryHint": [
+    "f5d84d50ecdd",
+    "42b188496af6"
+  ],
+  "form.expiryPast": [
+    "54c1a0bf3db6",
+    "77b10cdfb74c"
+  ],
+  "form.groupAll": [
+    "a52ace420f21",
+    "aff4d19d6ee4"
+  ],
+  "form.groupAllLabel": [
+    "9d10ee6d40cb",
+    "1836074afb3b"
+  ],
+  "form.loadFailed": [
+    "195c87a666ee",
+    "442b529dd5ba"
+  ],
+  "form.loading": [
+    "946f1570503e",
+    "85e9ff816651"
+  ],
+  "form.mcpOnly": [
+    "e4f153512b28",
+    "fc28ab861ee2"
+  ],
+  "form.mcpOnlyHint": [
+    "d60242a6ac88",
+    "294c956b5dde"
+  ],
+  "form.name": [
+    "2e4186244bbd",
+    "08492a5f5035"
+  ],
+  "form.nameRequired": [
+    "604fd1b2e29c",
+    "6cb25c44d70f"
+  ],
+  "form.notFound": [
+    "4441b4b45947",
+    "f124e4e9483c"
+  ],
+  "form.organization": [
+    "d764d42592fc",
+    "d481d734900c"
+  ],
+  "form.preset.applied": [
+    "f43725716fc1",
+    "5a4bf3379bdb"
+  ],
+  "form.preset.clear": [
+    "83b12c2216ef",
+    "5585ca453806"
+  ],
+  "form.preset.text": [
+    "54d8202052bc",
+    "a6f3ef5503fc"
+  ],
+  "form.preset.title": [
+    "80c662888084",
+    "b5a0b56759b9"
+  ],
+  "form.preset.use": [
+    "c824c0fe2946",
+    "aacaa7f420e6"
+  ],
+  "form.reachAll": [
+    "17df039784a2",
+    "443d3f63849a"
+  ],
+  "form.reachOne": [
+    "5a50c6adad49",
+    "83cbec74487f"
+  ],
+  "form.save": [
+    "dd0ae7a5cbcf",
+    "7368658c96c4"
+  ],
+  "form.scopeRequired": [
+    "15ba6eba889c",
+    "c7cee687d3d8"
+  ],
+  "form.selected": [
+    "cc2baf56eaed",
+    "ba409928f638"
+  ],
+  "form.updateFailed": [
+    "e58282fd73fb",
+    "3530ea331b77"
+  ],
+  "form.updated": [
+    "deebd9d761e0",
+    "bb6e6321f5e0"
+  ],
+  "list.ago.days": [
+    "a41234397f3c",
+    "5fe69ff52041"
+  ],
+  "list.ago.hours": [
+    "520c737ea624",
+    "e9bb74845573"
+  ],
+  "list.ago.justNow": [
+    "7ddb44d8a533",
+    "2272b2c61336"
+  ],
+  "list.ago.minutes": [
+    "0a03167c208c",
+    "b648583562dd"
+  ],
+  "list.ago.months": [
+    "e3ca9685ef26",
+    "e29ed8ff9e59"
+  ],
+  "list.ago.years": [
+    "e0d32e9a4c19",
+    "ab52af6d6f8b"
+  ],
+  "list.column.actions": [
+    "ff8059dc6752",
+    "7d3e4d6dc900"
+  ],
+  "list.column.created": [
+    "d70b9e24bca2",
+    "90f238fea1a3"
+  ],
+  "list.column.expires": [
+    "f6725f3af08a",
+    "d60818a97949"
+  ],
+  "list.column.lastUsed": [
+    "830ec7f812f9",
+    "0d1faa403cdd"
+  ],
+  "list.column.permissions": [
+    "abccc78cc93c",
+    "e998327fd0a8"
+  ],
+  "list.column.status": [
+    "920e413c7d41",
+    "920e413c7d41"
+  ],
+  "list.column.token": [
+    "d2089be67295",
+    "d2089be67295"
+  ],
+  "list.create": [
+    "eda3d6ef8881",
+    "0f71cf7dd37e"
+  ],
+  "list.description": [
+    "7dce07465549",
+    "5a18f179e693"
+  ],
+  "list.edit": [
+    "464c4ffd019e",
+    "2eba946b2e1e"
+  ],
+  "list.empty": [
+    "144cc2b9b427",
+    "bbb006ef6794"
+  ],
+  "list.expired": [
+    "424a2551d356",
+    "5f282d5ca7a9"
+  ],
+  "list.filter.active": [
+    "92340695899b",
+    "46e6638c8237"
+  ],
+  "list.filter.all": [
+    "a52ace420f21",
+    "bd02b9a7d71d"
+  ],
+  "list.filter.revoked": [
+    "25eb8a6beb38",
+    "2785fe23cebd"
+  ],
+  "list.loadFailed": [
+    "0445fb59cd29",
+    "da8e2920fff7"
+  ],
+  "list.never": [
+    "6300ef800bb8",
+    "12fcd0c7b77c"
+  ],
+  "list.noMatch": [
+    "e80446b46180",
+    "6ff296490c5b"
+  ],
+  "list.remove": [
+    "c3812fc4acb8",
+    "a3037dc71a43"
+  ],
+  "list.removeFromList": [
+    "82963c765306",
+    "965aaaed9892"
+  ],
+  "list.removeText": [
+    "685e0e8c8369",
+    "ef6048d0cec3"
+  ],
+  "list.removeTitle": [
+    "dc852fb88e4d",
+    "23c86cb63a4b"
+  ],
+  "list.removed": [
+    "c63630ba0ca4",
+    "0939a7647c6f"
+  ],
+  "list.revoke": [
+    "87e6d00bbf53",
+    "f3404a4d6d1f"
+  ],
+  "list.revokeFailed": [
+    "f339773d2946",
+    "64a194b2624c"
+  ],
+  "list.revokeText": [
+    "96e15635a044",
+    "855ef922fe2f"
+  ],
+  "list.revokeTitle": [
+    "14683b379324",
+    "e520398b60d1"
+  ],
+  "list.revoked": [
+    "cd7e9dbe5eec",
+    "0b2b2b940b06"
+  ],
+  "list.roll": [
+    "4464105f259b",
+    "a5575a1a9fa7"
+  ],
+  "list.rollFailed": [
+    "ca67d358373d",
+    "72639d06edf1"
+  ],
+  "list.rollSecret": [
+    "8613b2a13f49",
+    "216886f52ed5"
+  ],
+  "list.rollText": [
+    "6d2fcd4dd1d1",
+    "224349007f42"
+  ],
+  "list.rollTitle": [
+    "58d097f7eeb6",
+    "140dcfec8ac2"
+  ],
+  "list.search": [
+    "6323cd5be8f8",
+    "8a51f5685d2c"
+  ],
+  "list.state.active": [
+    "92340695899b",
+    "499ee302f688"
+  ],
+  "list.state.expired": [
+    "424a2551d356",
+    "5f282d5ca7a9"
+  ],
+  "list.state.revoked": [
+    "f6f738d04392",
+    "edf6c8b14b08"
+  ],
+  "list.title": [
+    "674d6510aabb",
+    "fc205e3e22fa"
+  ],
+  "secret.copy": [
+    "d35b4ef7c618",
+    "e424e6f00225"
+  ],
+  "secret.copyFailed": [
+    "8a19322266e3",
+    "31781ef84f4e"
+  ],
+  "secret.done": [
+    "11a6767d5674",
+    "2801cb53f1fa"
+  ],
+  "secret.mcp": [
+    "85288948caf6",
+    "55f0b1609d75"
+  ],
+  "secret.title": [
+    "77bf20caa910",
+    "882d4cabc312"
+  ],
+  "secret.warning": [
+    "33209143cbc8",
+    "c846f5b5201c"
+  ]
+}

@@ -122,7 +122,7 @@
         "3": "Des liens vers les entrées plus anciennes et plus récentes"
       },
       "tips": {
-        "1": "Utilisez « Toutes les mises à jour » pour revenir à la liste complète.",
+        "1": "Utilisez « Tout le changelog » pour revenir à la liste complète.",
         "2": "Les liens Plus ancienne et Plus récente parcourent les versions une à une."
       },
       "details": {
@@ -255,17 +255,17 @@
       "title": "Authentification",
       "summary": "Les utilisateurs de votre application et leur mode de connexion : fournisseurs, règles, sessions et e-mails.",
       "items": {
-        "1": "« Users » : ajouter, modifier, réinitialiser les mots de passe et supprimer",
-        "2": "« Sessions and MFA » : révoquer des sessions et réinitialiser les seconds facteurs",
-        "3": "« Policies » : protection contre la force brute, refresh tokens et règles de mot de passe",
-        "4": "« Settings » : inscription libre, connexion anonyme, vérification des e-mails, passkeys et protection anti-robot",
-        "5": "« Providers » : Google, Microsoft, Apple, GitHub et d’autres, avec les URL de redirection",
-        "6": "« Email » : le fournisseur d’envoi et les modèles d’e-mail"
+        "1": "« Utilisateurs » : ajouter, modifier, réinitialiser les mots de passe et supprimer",
+        "2": "« Sessions/MFA » : révoquer des sessions et réinitialiser les seconds facteurs",
+        "3": "« Politiques » : protection contre la force brute, refresh tokens et règles de mot de passe",
+        "4": "« Paramètres » : inscription libre, connexion anonyme, vérification des e-mails, passkeys et protection anti-robot",
+        "5": "« Fournisseurs » : Google, Microsoft, Apple, GitHub et d’autres, avec les URL de redirection",
+        "6": "« E-mail » : le fournisseur d’envoi et les modèles d’e-mail"
       },
       "tips": {
-        "1": "Ajoutez sous « Redirect URLs » chaque adresse vers laquelle votre application revient après la connexion.",
+        "1": "Ajoutez sous « URL de redirection » chaque adresse vers laquelle votre application revient après la connexion.",
         "2": "Copiez l’URL de callback affichée pour un fournisseur dans la console de ce fournisseur.",
-        "3": "Cliquez sur « Save Settings » après toute modification dans l’onglet « Settings »."
+        "3": "Cliquez sur « Enregistrer les paramètres » après toute modification dans l’onglet « Paramètres »."
       },
       "details": {
         "1": "Cette page gère les personnes qui se connectent à l’application que vous construisez sur ce projet, et non les membres de votre équipe basefyio.",
@@ -427,11 +427,11 @@
       "title": "Fonction",
       "summary": "Modifiez, déployez, testez et observez une fonction.",
       "items": {
-        "1": "« Overview » : adresse, qui peut l’appeler, déploiement et utilisation",
+        "1": "« Vue d’ensemble » : adresse, qui peut l’appeler, déploiement et utilisation",
         "2": "« Code » : modifier les fichiers et déployer une nouvelle version",
         "3": "« Test » : envoyer une vraie requête à l’adresse en production",
-        "4": "« Invocations », « Logs » et « Metrics »",
-        "5": "« Versions », « Schedules », « Triggers » et « Secrets »"
+        "4": "« Invocations », « Journaux » et « Métriques »",
+        "5": "« Versions », « Planifications », « Déclencheurs » et « Secrets »"
       },
       "tips": {
         "1": "Une requête de test est un véritable appel et compte comme une invocation.",
@@ -439,7 +439,7 @@
         "3": "Gardez les clés d’API dans « Secrets », jamais dans le code."
       },
       "details": {
-        "1": "Cette page couvre toute la vie d’une fonction. « Deploy » construit le code et, si vous laissez l’option cochée, en fait la version active dès que la construction réussit.",
+        "1": "Cette page couvre toute la vie d’une fonction. « Déployer » construit le code et, si vous laissez l’option cochée, en fait la version active dès que la construction réussit.",
         "2": "L’accès détermine qui peut l’appeler : les requêtes munies d’une clé du projet, les utilisateurs connectés ou tout le monde. Tant que la fonction est désactivée, chaque appel est refusé.",
         "3": "La suppression d’une fonction exige la saisie de son nom et efface toutes ses versions et son historique."
       }

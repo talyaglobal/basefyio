@@ -80,6 +80,7 @@
     "copyValue": "Copier {label} {value}",
     "clickToCopy": "{value} (cliquer pour copier)",
     "failedClipboard": "Impossible de copier dans le presse-papiers",
+    "failedByHand": "Copie impossible. Sélectionnez le texte et copiez-le à la main.",
     "reveal": "Afficher {label}",
     "hide": "Masquer {label}"
   },
@@ -92,7 +93,8 @@
     "selectDate": "Choisir une date",
     "select": "Choisir...",
     "search": "Rechercher...",
-    "noResults": "Aucun résultat."
+    "noResults": "Aucun résultat.",
+    "suggestions": "Suggestions"
   },
   "saveBar": {
     "label": "Modifications non enregistrées",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, one {Authentification : {count} utilisateur ignoré.} many {Authentification : {count} d’utilisateurs ignorés.} other {Authentification : {count} utilisateurs ignorés.}}",
     "autoCancelled": "L’import bloqué précédent a été annulé automatiquement",
     "autoCancelledDescription": "Votre worker d’import a récupéré d’anciens éléments de la file. Veuillez relancer cet import."
+  },
+  "leaveGuard": {
+    "title": "Abandonner les modifications non enregistrées ?",
+    "text": "Vous avez des modifications non enregistrées. Elles seront perdues si vous quittez cette page.",
+    "confirm": "Abandonner les modifications"
+  },
+  "exportToast": {
+    "title": "File d’export en cours",
+    "count": "{count, plural, one {# export actif} many {# d’exports actifs} other {# exports actifs}}",
+    "open": "Ouvrir l’état de l’export",
+    "more": "+{count} de plus dans la file",
+    "show": "Afficher l’état de l’export",
+    "current": "En cours : {name}"
+  },
+  "toast": {
+    "cancel": "Annuler",
+    "undo": "Annuler"
   }
 }

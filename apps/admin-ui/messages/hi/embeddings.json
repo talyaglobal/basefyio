@@ -35,7 +35,7 @@
   },
   "toggle": {
     "title": "वेक्टर सर्च",
-    "help": "मैनेज्ड एम्बेडिंग स्टोर चालू करता है: <code>kb_embeddings</code> टेबल और <code>/rest/v1/embeddings</code> API। अगर <code>vector</code> एक्सटेंशन अभी चालू नहीं है तो वह भी चालू होता है। अपने वेक्टर कॉलम के लिए Database → Extensions से (या <code>CREATE EXTENSION</code> लाइन से) <code>vector</code> चालू करना काफ़ी है; इस स्विच की ज़रूरत नहीं।",
+    "help": "मैनेज्ड एम्बेडिंग स्टोर चालू करता है: <code>kb_embeddings</code> टेबल और <code>/rest/v1/embeddings</code> API। अगर <code>vector</code> एक्सटेंशन अभी चालू नहीं है तो वह भी चालू होता है। अपने वेक्टर कॉलम के लिए डेटाबेस → एक्सटेंशन से (या <code>CREATE EXTENSION</code> लाइन से) <code>vector</code> चालू करना काफ़ी है; इस स्विच की ज़रूरत नहीं।",
     "aria": "वेक्टर सर्च चालू करें",
     "enabled": "चालू",
     "since": "{date} से",
@@ -124,7 +124,7 @@
     "anonKey": "anon key",
     "serviceKey": "service key",
     "copyAnon": "anon key कॉपी करें",
-    "serviceNote": "<strong>Connect → API Keys</strong> से सीक्रेट key इस्तेमाल करें; सर्वर key यहाँ नहीं दिखाई जातीं।",
+    "serviceNote": "<strong>कनेक्ट → API Keys</strong> से सीक्रेट key इस्तेमाल करें; सर्वर key यहाँ नहीं दिखाई जातीं।",
     "quickStart": "झटपट शुरुआत",
     "copyCode": "कोड कॉपी करें",
     "how": "यह कैसे काम करता है",

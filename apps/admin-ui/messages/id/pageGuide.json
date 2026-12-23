@@ -63,8 +63,8 @@
       "title": "Sheet to App",
       "summary": "Ubah file Excel atau CSV menjadi tabel database sungguhan untuk proyek.",
       "items": {
-        "1": "New from Excel: unggah file .xlsx, .xls, atau .csv",
-        "2": "Starter template: contoh workbook untuk diisi",
+        "1": "Baru dari Excel: unggah file .xlsx, .xls, atau .csv",
+        "2": "Templat awal: contoh workbook untuk diisi",
         "3": "Daftar blueprint Anda beserta statusnya"
       },
       "tips": {
@@ -72,8 +72,8 @@
         "2": "Buka blueprint untuk meninjau model data sebelum tabel apa pun dibuat."
       },
       "details": {
-        "1": "Blueprint adalah model data yang dibaca dari spreadsheet: tabel dan kolom yang diambil dari sheet dan baris headernya. Mengunggah file lalu menekan Analyze akan membuat draf; belum ada yang ditulis ke database.",
-        "2": "Tabel baru dibuat saat Anda membuka blueprint, menyetujuinya, dan menekan Generate tables untuk proyek pilihan Anda."
+        "1": "Blueprint adalah model data yang dibaca dari spreadsheet: tabel dan kolom yang diambil dari sheet dan baris headernya. Mengunggah file lalu menekan Analisis akan membuat draf; belum ada yang ditulis ke database.",
+        "2": "Tabel baru dibuat saat Anda membuka blueprint, menyetujuinya, dan menekan Buat tabel untuk proyek pilihan Anda."
       }
     },
     "blueprint": {
@@ -82,18 +82,18 @@
       "items": {
         "1": "Model data: tabel dan kolom beserta tipenya",
         "2": "Edit untuk mengubah model draf",
-        "3": "Approve, lalu pilih proyek tujuan dan Generate tables",
-        "4": "Sync from Excel untuk membaca file yang sudah diperbarui",
+        "3": "Setujui, lalu pilih proyek tujuan dan Buat tabel",
+        "4": "Sinkronkan dari Excel untuk membaca file yang sudah diperbarui",
         "5": "Migrasi skema: rencanakan dan terapkan perubahan pada tabel yang sudah dibuat"
       },
       "tips": {
-        "1": "Centang “Import the rows too” untuk memuat data spreadsheet bersama tabelnya.",
+        "1": "Centang “Impor barisnya juga” untuk memuat data spreadsheet bersama tabelnya.",
         "2": "Tabel yang sudah ada dengan nama sama dibiarkan apa adanya.",
         "3": "Menghapus blueprint tidak menghapus tabel yang sudah dibuatnya."
       },
       "details": {
-        "1": "Halaman ini mengubah model spreadsheet yang sudah ditinjau menjadi tabel di database proyek yang dipilih. Generate tables hanya membuat yang belum ada; tidak pernah menimpa tabel yang sudah ada.",
-        "2": "Saat spreadsheet berubah, Sync from Excel membacanya lagi dan Plan changes menampilkan perbedaannya. Rencana yang akan membuang data meminta konfirmasi tambahan sebelum diterapkan."
+        "1": "Halaman ini mengubah model spreadsheet yang sudah ditinjau menjadi tabel di database proyek yang dipilih. Buat tabel hanya membuat yang belum ada; tidak pernah menimpa tabel yang sudah ada.",
+        "2": "Saat spreadsheet berubah, Sinkronkan dari Excel membacanya lagi dan Rencanakan perubahan menampilkan perbedaannya. Rencana yang akan membuang data meminta konfirmasi tambahan sebelum diterapkan."
       }
     },
     "changelog": {
@@ -156,9 +156,9 @@
       "summary": "Jelajahi dan edit tabel, koleksi, serta entitas proyek ini tanpa menulis SQL.",
       "items": {
         "1": "Sidebar berisi tabel SQL, koleksi JSON, dan entitas, dengan pencarian dan filter",
-        "2": "Create New: tabel SQL, koleksi NoSQL, atau entitas",
+        "2": "Buat Baru: tabel SQL, koleksi NoSQL, atau entitas",
         "3": "Grid data untuk menambah, mengedit, dan menghapus baris",
-        "4": "Import Data dari CSV, XLSX, atau JSON, dan Export ke CSV atau JSON",
+        "4": "Impor Data dari CSV, XLSX, atau JSON, dan Ekspor ke CSV atau JSON",
         "5": "Pengeditan kolom, foreign key, dan tautan ke kebijakan row level security tabel"
       },
       "tips": {
@@ -177,7 +177,7 @@
       "summary": "Tulis dan jalankan SQL ke database proyek ini dan olah hasilnya.",
       "items": {
         "1": "Editor dengan beberapa tab, pemformatan, dan opsi membuka file .sql",
-        "2": "Run, dengan opsi menjalankan statement satu per satu dan terus berjalan meski ada error",
+        "2": "Jalankan, dengan opsi menjalankan statement satu per satu dan terus berjalan meski ada error",
         "3": "Query tersimpan yang dibagikan ke semua orang di proyek, serta riwayat",
         "4": "Hasil berhalaman, salin sebagai Markdown atau JSON, serta unduhan CSV atau Excel",
         "5": "Error yang menunjuk ke baris dan kolomnya"
@@ -189,7 +189,7 @@
       },
       "details": {
         "1": "Editor SQL berkomunikasi langsung dengan database proyek. Di sinilah tempat untuk perubahan skema, laporan, dan perbaikan sekali jalan.",
-        "2": "Statement dijalankan begitu Anda menekan Run. Penulisan data dan perubahan skema berlaku seketika, jadi periksa statement sebelum menjalankannya pada data produksi.",
+        "2": "Statement dijalankan begitu Anda menekan Jalankan. Penulisan data dan perubahan skema berlaku seketika, jadi periksa statement sebelum menjalankannya pada data produksi.",
         "3": "Query yang Anda simpan terlihat oleh semua orang di proyek, sehingga menjadi cara mudah untuk berbagi laporan dengan tim."
       }
     },
@@ -197,11 +197,11 @@
       "title": "Database",
       "summary": "Periksa dan kelola struktur database proyek: indeks, trigger, fungsi, ekstensi, kebijakan, dan role.",
       "items": {
-        "1": "Schemas, Columns, dan Enums, hanya-baca",
-        "2": "Indexes, Triggers, dan Database functions, masing-masing dengan tindakan buat baru",
-        "3": "Extensions yang bisa diaktifkan atau dinonaktifkan, dan satu set rekomendasi sekali klik",
-        "4": "Policies: row level security per tabel, dengan templat dan pratinjau SQL",
-        "5": "Roles: role database dan role API"
+        "1": "Skema, Kolom, dan Enum, hanya-baca",
+        "2": "Indeks, Trigger, dan Fungsi database, masing-masing dengan tindakan buat baru",
+        "3": "Extension yang bisa diaktifkan atau dinonaktifkan, dan satu set rekomendasi sekali klik",
+        "4": "Kebijakan: row level security per tabel, dengan templat dan pratinjau SQL",
+        "5": "Role: role database dan role API"
       },
       "tips": {
         "1": "Fungsi database dapat dipanggil lewat API di /rpc/'<name>'.",
@@ -217,18 +217,18 @@
       "title": "Saran",
       "summary": "Pemeriksaan keamanan dan performa skema database Anda, masing-masing dengan perbaikan yang bisa Anda tinjau.",
       "items": {
-        "1": "Temuan dikelompokkan di bawah Security dan Performance, menurut tingkat keparahan",
+        "1": "Temuan dikelompokkan di bawah Keamanan dan Performa, menurut tingkat keparahan",
         "2": "Saran perbaikan dalam SQL untuk tiap temuan, untuk disalin atau diterapkan",
         "3": "Query lambat: waktu rata-rata, maksimum, dan total per statement"
       },
       "tips": {
-        "1": "Baca SQL yang disarankan sebelum menekan Apply fix; SQL itu dijalankan di database proyek.",
+        "1": "Baca SQL yang disarankan sebelum menekan Terapkan perbaikan; SQL itu dijalankan di database proyek.",
         "2": "Segarkan setelah perubahan skema untuk melihat temuan diperbarui.",
         "3": "Saran memeriksa database relasional; proyek dokumen tidak menampilkan temuan."
       },
       "details": {
         "1": "Saran membaca katalog database dan menunjukkan masalah seperti tabel tanpa row level security atau indeks yang belum ada. Pemindaian hanya membaca; tidak pernah mengubah apa pun.",
-        "2": "Apply fix meminta konfirmasi lalu menjalankan statement perbaikan pada database proyek. Daftar query lambat membantu menemukan statement yang layak diberi indeks atau ditulis ulang."
+        "2": "Terapkan perbaikan meminta konfirmasi lalu menjalankan statement perbaikan pada database proyek. Daftar query lambat membantu menemukan statement yang layak diberi indeks atau ditulis ulang."
       }
     },
     "projectStorage": {
@@ -236,12 +236,12 @@
       "summary": "Simpan dan sajikan file proyek ini dalam bucket, dengan aturan akses dan batas unggah.",
       "items": {
         "1": "Bucket beserta akses, batas unggah, jumlah objek, dan ukurannya",
-        "2": "New bucket: publik atau privat, dengan aturan akses untuk bucket privat",
+        "2": "Bucket baru: publik atau privat, dengan aturan akses untuk bucket privat",
         "3": "Penjelajah file untuk mengunggah file dan folder, melihat pratinjau, menyalin tautan, dan mengunduh",
         "4": "Pengaturan bucket: kontrol akses, batas unggah, dan penghapusan"
       },
       "tips": {
-        "1": "Bucket privat dengan “Owner only” adalah pilihan bawaan paling aman untuk file pengguna.",
+        "1": "Bucket privat dengan “Hanya pemilik” adalah pilihan bawaan paling aman untuk file pengguna.",
         "2": "Atur ukuran file maksimum dan jenis file yang diizinkan untuk menolak unggahan yang tidak diinginkan.",
         "3": "Bucket publik memungkinkan siapa pun yang punya URL file membaca setiap file di dalamnya."
       },
@@ -255,17 +255,17 @@
       "title": "Autentikasi",
       "summary": "Pengguna aplikasi Anda dan cara mereka login: penyedia, kebijakan, sesi, dan email.",
       "items": {
-        "1": "Users: tambah, edit, reset kata sandi, dan hapus",
-        "2": "Sessions dan MFA: cabut sesi dan reset faktor kedua",
-        "3": "Policies: perlindungan brute force, refresh token, dan aturan kata sandi",
-        "4": "Settings: pendaftaran mandiri, login anonim, verifikasi email, passkey, dan perlindungan bot",
-        "5": "Providers: Google, Microsoft, Apple, GitHub, dan lainnya, dengan URL redirect",
+        "1": "Pengguna: tambah, edit, reset kata sandi, dan hapus",
+        "2": "Sesi dan MFA: cabut sesi dan reset faktor kedua",
+        "3": "Kebijakan: perlindungan brute force, refresh token, dan aturan kata sandi",
+        "4": "Pengaturan: pendaftaran mandiri, login anonim, verifikasi email, passkey, dan perlindungan bot",
+        "5": "Penyedia: Google, Microsoft, Apple, GitHub, dan lainnya, dengan URL redirect",
         "6": "Email: penyedia pengiriman dan templat email"
       },
       "tips": {
-        "1": "Tambahkan setiap alamat tujuan kembali aplikasi Anda setelah login di Redirect URLs.",
+        "1": "Tambahkan setiap alamat tujuan kembali aplikasi Anda setelah login di URL Redirect.",
         "2": "Salin callback URL yang ditampilkan untuk suatu penyedia ke konsol penyedia tersebut.",
-        "3": "Tekan Save Settings setelah mengubah apa pun di tab Settings."
+        "3": "Tekan Simpan Pengaturan setelah mengubah apa pun di tab Pengaturan."
       },
       "details": {
         "1": "Halaman ini mengelola orang yang login ke aplikasi yang Anda bangun di proyek ini, bukan anggota tim basefyio Anda.",
@@ -295,7 +295,7 @@
       "title": "Waktu nyata",
       "summary": "Siarkan insert, update, dan delete ke klien yang berlangganan, dan pantau peristiwanya secara langsung.",
       "items": {
-        "1": "Sakelar per tabel, ditambah Turn on all dan Turn off all",
+        "1": "Sakelar per tabel, ditambah Aktifkan semua dan Matikan semua",
         "2": "Aturan akses channel untuk channel broadcast",
         "3": "Sumber peristiwa: API atau log database",
         "4": "Pemeriksa peristiwa langsung dengan jeda dan lanjutkan",
@@ -337,17 +337,17 @@
       "items": {
         "1": "Point-in-time recovery ke waktu mana pun dalam masa retensi",
         "2": "Kondisi backup, dengan uji pemulihan yang bisa Anda jalankan sekarang",
-        "3": "Export: database, pengguna auth, file penyimpanan, dan konfigurasi proyek dalam satu arsip",
+        "3": "Ekspor: database, pengguna auth, file penyimpanan, dan konfigurasi proyek dalam satu arsip",
         "4": "Backup cloud untuk diunduh, dihapus, atau dipulihkan"
       },
       "tips": {
         "1": "Salinan database saat ini disimpan sebelum recovery atau pemulihan yang menimpa.",
         "2": "Pulihkan sebagai proyek baru untuk memeriksa data lama tanpa menyentuh proyek yang berjalan.",
-        "3": "Jalankan Verify now setelah perubahan besar untuk memastikan backup terbaru bisa dipulihkan."
+        "3": "Jalankan Verifikasi sekarang setelah perubahan besar untuk memastikan backup terbaru bisa dipulihkan."
       },
       "details": {
         "1": "Halaman ini melindungi proyek dari kesalahan dan kehilangan data. Point-in-time recovery memutar database kembali ke saat yang Anda pilih setelah Anda mengetik RESTORE untuk mengonfirmasi.",
-        "2": "Verify now memulihkan backup terbaru ke database sementara, membandingkan tabelnya, lalu membuang salinan itu; proyek Anda tidak disentuh.",
+        "2": "Verifikasi sekarang memulihkan backup terbaru ke database sementara, membandingkan tabelnya, lalu membuang salinan itu; proyek Anda tidak disentuh.",
         "3": "Memulihkan di atas proyek saat ini meminta nama proyek. Memulihkan sebagai proyek baru dihitung dalam batas proyek paket Anda."
       }
     },
@@ -355,7 +355,7 @@
       "title": "Branch",
       "summary": "Branch pratinjau: salinan terpisah proyek ini untuk mencoba perubahan dengan aman.",
       "items": {
-        "1": "New branch: salin skema saja, atau skema beserta datanya",
+        "1": "Branch baru: salin skema saja, atau skema beserta datanya",
         "2": "Daftar branch beserta statusnya",
         "3": "Bandingkan, reset, atau hapus branch"
       },
@@ -376,14 +376,14 @@
         "1": "GitHub: hubungkan repositori dan branch",
         "2": "Vercel: hubungkan proyek dan lihat deployment-nya",
         "3": "Buildfyio: pilih workspace dan proyek",
-        "4": "Sync Variables: kirim URL proyek, key, dan URL database ke layanan yang tertaut"
+        "4": "Sinkronkan Variabel: kirim URL proyek, key, dan URL database ke layanan yang tertaut"
       },
       "tips": {
         "1": "Koneksi tim dibuat sekali di Tim > Integrasi; proyek memakainya ulang.",
         "2": "Nilai sensitif disimpan sebagai variabel terenkripsi di layanan yang tertaut."
       },
       "details": {
-        "1": "Integrasi membuat Anda tidak perlu menyalin key secara manual. Setelah layanan tertaut, Sync Variables menulis nilai yang dibutuhkan aplikasi ke lingkungannya.",
+        "1": "Integrasi membuat Anda tidak perlu menyalin key secara manual. Setelah layanan tertaut, Sinkronkan Variabel menulis nilai yang dibutuhkan aplikasi ke lingkungannya.",
         "2": "Jika koneksi tim tidak ada atau kedaluwarsa, kartunya mengarah ke pengaturan tim tempat koneksi itu dibuat."
       }
     },
@@ -391,10 +391,10 @@
       "title": "Alur",
       "summary": "Otomatiskan pekerjaan dengan sebuah trigger dan daftar tindakan yang dijalankan berurutan.",
       "items": {
-        "1": "New flow: nama, trigger, dan satu atau beberapa tindakan",
+        "1": "Alur baru: nama, trigger, dan satu atau beberapa tindakan",
         "2": "Trigger: manual, webhook bertanda tangan, atau jadwal dalam UTC",
         "3": "Tindakan: menulis baris log, mengirim request HTTP, atau menjalankan query SQL hanya-baca",
-        "4": "Run, Run with input, aktifkan atau nonaktifkan, dan riwayat run terbaru dengan detail langkah"
+        "4": "Jalankan, Jalankan dengan input, aktifkan atau nonaktifkan, dan riwayat run terbaru dengan detail langkah"
       },
       "tips": {
         "1": "Simpan secret webhook saat ditampilkan; secret hanya ditampilkan sekali.",
@@ -427,20 +427,20 @@
       "title": "Fungsi",
       "summary": "Edit, deploy, uji, dan amati satu fungsi.",
       "items": {
-        "1": "Overview: alamat, siapa yang boleh memanggilnya, deployment, dan pemakaian",
-        "2": "Code: edit file dan deploy versi baru",
-        "3": "Test: kirim request sungguhan ke alamat yang aktif",
-        "4": "Invocations, Logs, dan Metrics",
-        "5": "Versions, Schedules, Triggers, dan Secrets"
+        "1": "Ringkasan: alamat, siapa yang boleh memanggilnya, deployment, dan pemakaian",
+        "2": "Kode: edit file dan deploy versi baru",
+        "3": "Uji: kirim request sungguhan ke alamat yang aktif",
+        "4": "Pemanggilan, Log, dan Metrik",
+        "5": "Versi, Jadwal, Trigger, dan Secret"
       },
       "tips": {
         "1": "Request uji adalah panggilan sungguhan dan dihitung sebagai invocation.",
-        "2": "Lakukan rollback ke versi sebelumnya dari Versions jika sebuah deploy bermasalah.",
-        "3": "Simpan API key di Secrets, jangan pernah di kode."
+        "2": "Lakukan rollback ke versi sebelumnya dari Versi jika sebuah deploy bermasalah.",
+        "3": "Simpan API key di Secret, jangan pernah di kode."
       },
       "details": {
         "1": "Halaman ini mencakup seluruh siklus hidup fungsi. Deploy mem-build kode dan, jika opsinya tetap dicentang, menjadikannya versi aktif setelah build berhasil.",
-        "2": "Access menentukan siapa yang boleh memanggilnya: request dengan key proyek, pengguna yang sudah login, atau siapa saja. Selama fungsi dinonaktifkan, setiap panggilan ditolak.",
+        "2": "Akses menentukan siapa yang boleh memanggilnya: request dengan key proyek, pengguna yang sudah login, atau siapa saja. Selama fungsi dinonaktifkan, setiap panggilan ditolak.",
         "3": "Menghapus fungsi meminta namanya dan membuang semua versi serta riwayat."
       }
     },
@@ -468,7 +468,7 @@
       "items": {
         "1": "Daftar aktivitas yang diperbarui secara langsung",
         "2": "Pencarian, filter jenis peristiwa, dan rentang tanggal",
-        "3": "Export CSV"
+        "3": "Ekspor CSV"
       },
       "tips": {
         "1": "Filter menurut jenis untuk cepat menjawab “siapa yang mengubah tabel ini?”.",
@@ -483,12 +483,12 @@
       "title": "Pengaturan proyek",
       "summary": "Nama, akses data, aturan jaringan, domain, dan siklus hidup proyek ini.",
       "items": {
-        "1": "General: nama, deskripsi, folder, dan tag",
-        "2": "Data access: Data API dan nilai bawaan untuk tabel baru",
+        "1": "Umum: nama, deskripsi, folder, dan tag",
+        "2": "Akses data: Data API dan nilai bawaan untuk tabel baru",
         "3": "Akses jaringan, TLS database, dan domain kustom",
         "4": "Fungsi aktif atau nonaktif, dan penyedia asisten AI",
-        "5": "Inactivity: jeda proyek saat menganggur",
-        "6": "Danger zone: nonaktifkan atau hapus proyek"
+        "5": "Ketidakaktifan: jeda proyek saat menganggur",
+        "6": "Zona berbahaya: nonaktifkan atau hapus proyek"
       },
       "tips": {
         "1": "Menonaktifkan Data API membuat aplikasi mendapat 403 sampai diaktifkan lagi.",
@@ -557,7 +557,7 @@
       "details": {
         "1": "Penagihan adalah tempat pemilik tim mengelola apa yang dibayar tim. Anggota lain bisa melihatnya tetapi tidak bisa mengubahnya.",
         "2": "Sebelum upgrade Anda melihat jumlah yang harus dibayar hari ini. Pindah ke paket Free memandu Anda melewati langkah-langkahnya terlebih dahulu dan tidak menghapus apa pun untuk Anda.",
-        "3": "Jika pembayaran gagal, sebuah banner menampilkan status percobaan ulang dan tombol Pay now."
+        "3": "Jika pembayaran gagal, sebuah banner menampilkan status percobaan ulang dan tombol Bayar sekarang."
       }
     },
     "orgNew": {
@@ -653,7 +653,7 @@
       "summary": "Token dengan scope terbatas yang memungkinkan agen dan skrip Anda menjalankan akun dan proyek Anda lewat API.",
       "items": {
         "1": "Token Anda beserta izin, pemakaian terakhir, dan masa berlakunya",
-        "2": "Create Token",
+        "2": "Buat Token",
         "3": "Edit, rotasi secret, atau cabut token",
         "4": "Filter untuk token aktif serta yang dicabut atau kedaluwarsa"
       },

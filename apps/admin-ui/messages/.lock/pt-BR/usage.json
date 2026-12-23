@@ -1,0 +1,86 @@
+{
+  "counted.api_requests": [
+    "ac211f5d76ea",
+    "cf234f0064e1"
+  ],
+  "counted.db_size": [
+    "4ad3c1163149",
+    "a924820bdd18"
+  ],
+  "counted.egress": [
+    "56802aa03e44",
+    "ac446a2ebea6"
+  ],
+  "counted.mau": [
+    "fc398f6a432e",
+    "99c1692ae29f"
+  ],
+  "description": [
+    "29c2fe4ea93c",
+    "83a25a95fd0c"
+  ],
+  "enforced.api_requests": [
+    "a18fb3c92465",
+    "3bd93a2fd8b9"
+  ],
+  "enforced.db_size": [
+    "5a0e5bfda3fb",
+    "6130f3ece337"
+  ],
+  "enforced.egress": [
+    "9eee5715bb55",
+    "2fc4d1685679"
+  ],
+  "enforced.mau": [
+    "7b16d465c9cb",
+    "5d3d78f119c3"
+  ],
+  "lastMeasured": [
+    "30b26ad5adb2",
+    "8c42e38c5c5f"
+  ],
+  "measuring": [
+    "bbd2ef892b97",
+    "8612231d6ab2"
+  ],
+  "metric.activeUsers": [
+    "0f29d6a6fa91",
+    "40b36a29c7f3"
+  ],
+  "metric.apiRequests": [
+    "d546a23ab8fc",
+    "4deabad10443"
+  ],
+  "metric.bandwidth": [
+    "688d735481d2",
+    "9a421a7f673c"
+  ],
+  "metric.database": [
+    "234248879046",
+    "515afa3d2b4e"
+  ],
+  "metric.members": [
+    "e2204b3eaff6",
+    "805a4cf23e8e"
+  ],
+  "metric.projects": [
+    "04e2a9728af7",
+    "05009c102f26"
+  ],
+  "metric.storage": [
+    "a69c4dece144",
+    "74c872c96ca1"
+  ],
+  "notAvailable": [
+    "84526eec585e",
+    "fe2387bf3e41"
+  ],
+  "title": [
+    "8d59829c1e15",
+    "da8920821e23"
+  ],
+  "upgrade": [
+    "7ec0261b8e8a",
+    "7f773841fde6"
+  ]
+}

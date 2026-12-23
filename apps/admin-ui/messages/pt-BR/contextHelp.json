@@ -21,7 +21,7 @@
       "description": "Crie, navegue e altere as tabelas e linhas do seu banco de dados visualmente, sem SQL.",
       "steps": {
         "1": "Selecione uma tabela no painel esquerdo (ou crie uma nova).",
-        "2": "Clique em “Edit table” para ver e alterar as colunas no painel direito.",
+        "2": "Clique em “Editar colunas” para ver e alterar as colunas no painel direito.",
         "3": "Adicione, edite ou exclua linhas direto na grade de dados.",
         "4": "Use a barra de busca para filtrar linhas na hora."
       },
@@ -63,7 +63,7 @@
       "description": "Gerencie os usuários auth do seu projeto, os provedores OAuth e as configurações de sessão (com tecnologia Keycloak).",
       "steps": {
         "1": "Veja e pesquise os usuários cadastrados na tabela de usuários.",
-        "2": "Ative provedores OAuth (Google, GitHub etc.) na aba “Providers”.",
+        "2": "Ative provedores OAuth (Google, GitHub etc.) na aba “Provedores”.",
         "3": "Configure as URLs de redirecionamento de cada provedor.",
         "4": "Use o SDK ou a API REST para tratar login e cadastro no seu app."
       },
@@ -103,7 +103,7 @@
       "title": "Backup e exportação",
       "description": "Crie backups do banco de dados, restaure a partir de snapshots e exporte dados.",
       "steps": {
-        "1": "Clique em “Create Backup” para gerar um snapshot com pg_dump.",
+        "1": "Clique em “Iniciar exportação” para gerar um snapshot com pg_dump.",
         "2": "Baixe os backups como arquivos SQL para guardá-los.",
         "3": "Restaure um backup anterior para desfazer mudanças."
       },

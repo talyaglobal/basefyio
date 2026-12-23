@@ -1,0 +1,871 @@
+{
+  "ui": {
+    "optOut": "今後表示しない",
+    "optOutHint": "すべてのページの自動ツアーをオフにします。アカウント設定で再びオンにできます。",
+    "progress": "{index}／{total}",
+    "next": "次へ",
+    "back": "戻る",
+    "done": "完了",
+    "close": "ツアーを閉じる"
+  },
+  "steps": {
+    "shell": {
+      "shell-team-switcher": {
+        "title": "チームまたは組織",
+        "text": "作業するチームや組織を切り替えます。"
+      },
+      "shell-projects-switcher": {
+        "title": "プロジェクトの切り替え",
+        "text": "名前で検索して、任意の有効なプロジェクトへすぐ移動します。"
+      },
+      "shell-sidebar": {
+        "title": "ナビゲーション",
+        "text": "概要、プロジェクト、メンバー、請求、アカウント、APIトークン、フィードバックの各ページを移動します。"
+      },
+      "shell-ai": {
+        "title": "basefyio AI",
+        "text": "内蔵アシスタントにプロジェクトやデータについて質問できます。"
+      },
+      "shell-notifications": {
+        "title": "通知",
+        "text": "完了したインポート、AIの回答、フィードバックへの返信がここに表示されます。"
+      },
+      "shell-user-menu": {
+        "title": "アカウント",
+        "text": "アカウント設定を開くか、ログアウトします。"
+      },
+      "shell-tour-button": {
+        "title": "ツアー",
+        "text": "表示中のページのガイドツアーをいつでも再生できます。"
+      },
+      "shell-feedback": {
+        "title": "フィードバック",
+        "text": "問題の報告やアイデアをbasefyioチームに送れます。"
+      },
+      "shell-menu": {
+        "title": "メニュー",
+        "text": "小さい画面では、このメニューからすべてのページ、ドキュメント、フィードバックにアクセスします。"
+      }
+    },
+    "project-shell": {
+      "project-shell-nav": {
+        "title": "プロジェクトメニュー",
+        "text": "データから設定まで、このプロジェクトのすべてのツールはこのメニューから開きます。"
+      },
+      "project-shell-nav-tables": {
+        "title": "データ",
+        "text": "テーブル、コレクション、エンティティを1か所で閲覧・編集します。"
+      },
+      "project-shell-nav-sql": {
+        "title": "クエリ",
+        "text": "このプロジェクトのデータベースに対してクエリを書いて実行します。"
+      },
+      "project-shell-nav-storage": {
+        "title": "ストレージ",
+        "text": "ファイルをアップロードし、バケットで整理します。"
+      },
+      "project-shell-nav-auth": {
+        "title": "認証",
+        "text": "アプリにログインする人とログイン方法を管理します。"
+      },
+      "project-shell-nav-connect": {
+        "title": "接続",
+        "text": "アプリがこのプロジェクトに接続するためのアドレスとキーを取得します。"
+      },
+      "project-shell-api-keys": {
+        "title": "APIキー",
+        "text": "公開anonキーを表示します。コピーボタンでクリップボードにコピーできます。"
+      },
+      "project-shell-nav-logs": {
+        "title": "プロジェクトログ",
+        "text": "このプロジェクトで起きたことを時系列で確認できます。"
+      }
+    },
+    "projects": {
+      "projects-folders-toggle": {
+        "title": "フォルダー",
+        "text": "フォルダー、タグ、ごみ箱、無効化済みの一覧があるパネルを開きます。"
+      },
+      "projects-search": {
+        "title": "プロジェクトを検索",
+        "text": "入力すると一致するプロジェクトに絞り込みます。"
+      },
+      "projects-view-toggle": {
+        "title": "グリッドまたは一覧",
+        "text": "プロジェクトカードとコンパクトな一覧を切り替えます。"
+      },
+      "projects-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "ExcelやCSVファイルをプロジェクトのデータベーステーブルにします。"
+      },
+      "projects-new": {
+        "title": "新規プロジェクト",
+        "text": "専用データベースを持つ新しいプロジェクトを作成します。"
+      },
+      "projects-sidebar": {
+        "title": "フォルダーとタグ",
+        "text": "プロジェクトをフォルダーとタグで整理するか、ごみ箱を開いて削除したものを復元します。"
+      },
+      "projects-card": {
+        "title": "プロジェクト",
+        "text": "プロジェクトを開いて、データ、API、設定を操作します。"
+      },
+      "projects-card-actions": {
+        "title": "その他の操作",
+        "text": "このプロジェクトの名前変更、移動、タグ付け、無効化、削除ができます。"
+      },
+      "projects-empty": {
+        "title": "プロジェクトはまだありません",
+        "text": "最初のプロジェクトを作成するとここに表示されます。"
+      }
+    },
+    "overview": {
+      "overview-create-first": {
+        "title": "最初のプロジェクトを作成",
+        "text": "ここから始めます。プロジェクトにはデータベース、認証、ストレージ、APIキーが含まれます。"
+      },
+      "overview-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "ExcelやCSVファイルをプロジェクトのデータベーステーブルにします。"
+      },
+      "overview-new-project": {
+        "title": "新規プロジェクト",
+        "text": "専用データベースを持つ新しいプロジェクトを作成します。"
+      },
+      "overview-scope": {
+        "title": "プロジェクトの範囲",
+        "text": "このページに表示するプロジェクトと数値の対象を選ぶか、まとめて表示します。"
+      },
+      "overview-search": {
+        "title": "プロジェクトを検索",
+        "text": "所属するすべての範囲から名前でプロジェクトを探します。"
+      },
+      "overview-stats": {
+        "title": "主な数値",
+        "text": "各カードは件数を示します。選ぶと関連ページが開きます。"
+      },
+      "overview-recent": {
+        "title": "最近のプロジェクト",
+        "text": "最近更新したプロジェクトがここに表示され、すぐ開けます。"
+      }
+    },
+    "blueprints": {
+      "blueprints-template": {
+        "title": "スターターテンプレート",
+        "text": "データの並べ方を示すサンプルExcelファイルをダウンロードします。"
+      },
+      "blueprints-new": {
+        "title": "Excelから新規作成",
+        "text": "ExcelまたはCSVファイルを選び、「分析」でテーブルの下書きを作ります。"
+      },
+      "blueprints-list": {
+        "title": "ブループリント一覧",
+        "text": "分析した各ファイルは、テーブルの下書きであるブループリントとしてここに保存されます。"
+      }
+    },
+    "blueprint-detail": {
+      "blueprint-detail-sync": {
+        "title": "Excelから同期",
+        "text": "新しい版のファイルをアップロードしてデータモデルを更新します。"
+      },
+      "blueprint-detail-edit": {
+        "title": "編集",
+        "text": "カラムの名前変更・追加・削除、型の変更、主キーとリンクの指定ができます。"
+      },
+      "blueprint-detail-table": {
+        "title": "データモデル",
+        "text": "basefyioがファイルから割り出したテーブルとカラムです。"
+      },
+      "blueprint-detail-approve": {
+        "title": "承認",
+        "text": "テーブルを作成できるようにデータモデルを確定します。"
+      },
+      "blueprint-detail-target": {
+        "title": "対象プロジェクト",
+        "text": "テーブルを受け取るプロジェクトのデータベースを選びます。"
+      },
+      "blueprint-detail-generate": {
+        "title": "テーブルを生成",
+        "text": "選んだプロジェクトのデータベースにこれらのテーブルを作成します。"
+      },
+      "blueprint-detail-plan": {
+        "title": "変更の計画",
+        "text": "このモデルと作成済みテーブルの違いを一覧表示します。"
+      }
+    },
+    "account": {
+      "account-photo": {
+        "title": "プロフィール写真",
+        "text": "アカウントを表す写真を選びます。"
+      },
+      "account-name": {
+        "title": "名前",
+        "text": "ダッシュボードで表示される名前を設定します。"
+      },
+      "account-save": {
+        "title": "変更を保存",
+        "text": "写真、名前、（変更できる場合は）メールアドレスを保存します。"
+      },
+      "account-signin-emails": {
+        "title": "ログイン通知メール",
+        "text": "アカウントへのログインについて、basefyioがメールを送るタイミングを選びます。"
+      },
+      "account-browser-alerts": {
+        "title": "ブラウザー通知",
+        "text": "このブラウザーでセキュリティ通知をオンにし、テストを送ります。"
+      },
+      "account-save-notifications": {
+        "title": "通知設定を保存",
+        "text": "上のメールとブラウザー通知の設定を保存します。"
+      },
+      "account-tours": {
+        "title": "ガイドツアー",
+        "text": "自動ツアーのオン・オフを切り替えるか、すべて再表示します。"
+      },
+      "account-password": {
+        "title": "パスワードを変更",
+        "text": "basefyioのログイン用の新しいパスワードを設定します。"
+      }
+    },
+    "api-tokens": {
+      "api-tokens-create": {
+        "title": "トークンを作成",
+        "text": "トークンを作成し、持たせる権限を正確に選びます。"
+      },
+      "api-tokens-status-filter": {
+        "title": "状態で絞り込み",
+        "text": "すべてのトークン、または有効・失効済みのみを表示します。"
+      },
+      "api-tokens-table": {
+        "title": "トークン一覧",
+        "text": "各トークンの権限、最終使用、有効期限、状態です。"
+      },
+      "api-tokens-row-actions": {
+        "title": "トークンの操作",
+        "text": "トークンを編集、シークレットを差し替え、または失効できます。"
+      }
+    },
+    "mcp": {
+      "mcp-create": {
+        "title": "エージェント用トークンを作成",
+        "text": "読み取り専用か読み書きを選び、AIエージェントが使うトークンを作成します。"
+      },
+      "mcp-copy-prompt": {
+        "title": "プロンプトをコピー",
+        "text": "これをAIエージェントに貼り付けると、自分でプロジェクトに接続します。"
+      }
+    },
+    "api-token-form": {
+      "api-token-form-name": {
+        "title": "トークン名",
+        "text": "使う場所がわかるトークン名を付けてください。"
+      },
+      "api-token-form-preset": {
+        "title": "MCP（読み取り専用）",
+        "text": "AIエージェントに必要な読み取り権限をまとめて入力します。"
+      },
+      "api-token-form-all": {
+        "title": "すべての権限",
+        "text": "すべての権限を一度にオン・オフします。"
+      },
+      "api-token-form-group": {
+        "title": "権限グループ",
+        "text": "このトークンに必要な権限だけを、個別またはグループ単位でオンにします。"
+      },
+      "api-token-form-expiry": {
+        "title": "有効期限（任意）",
+        "text": "トークンが使えなくなる日を選ぶか、空欄にします。"
+      },
+      "api-token-form-save": {
+        "title": "トークンを保存",
+        "text": "上の名前、権限、有効期限でトークンを保存します。"
+      }
+    },
+    "team": {
+      "team-my-invites": {
+        "title": "保留中の招待",
+        "text": "他の人から届いた招待を承認または辞退します。"
+      },
+      "team-invite": {
+        "title": "招待",
+        "text": "メールで招待して、一緒に作業できるようにします。"
+      },
+      "team-name": {
+        "title": "名前",
+        "text": "名前を変更すると、所属する全員に新しい名前が表示されます。"
+      },
+      "team-members": {
+        "title": "メンバー",
+        "text": "アクセス権を持つ全員、そのロール、保留中の招待を一覧表示します。"
+      },
+      "team-member-role": {
+        "title": "ロール",
+        "text": "この人をAdminとMemberの間で切り替えます。"
+      },
+      "team-permissions": {
+        "title": "ロールの権限",
+        "text": "AdminとMemberができることを決めて、変更を保存します。"
+      },
+      "team-integrations": {
+        "title": "連携",
+        "text": "GitHubとVercelを一度接続すれば、ここのすべてのプロジェクトで使えます。"
+      }
+    },
+    "org-overview": {
+      "org-overview-header": {
+        "title": "組織",
+        "text": "表示中の組織と、その種類、プラン、共有できるアドレスです。"
+      },
+      "org-overview-tabs": {
+        "title": "セクション",
+        "text": "この組織のプロジェクト、メンバー、請求、設定を移動します。"
+      },
+      "org-overview-stats": {
+        "title": "概要",
+        "text": "各カードは件数を示し、該当セクションを開きます。"
+      },
+      "org-overview-open-projects": {
+        "title": "プロジェクトを開く",
+        "text": "プロジェクト一覧へ移動して、開くか作成します。"
+      },
+      "org-overview-invite": {
+        "title": "メンバーを招待",
+        "text": "「メンバー」セクションを開き、招待を送ります。"
+      }
+    },
+    "org-projects": {
+      "org-projects-list": {
+        "title": "プロジェクト",
+        "text": "この組織のすべてのプロジェクトと状態が表示されます。"
+      },
+      "org-projects-open": {
+        "title": "プロジェクトを開く",
+        "text": "プロジェクト名を選んで開きます。"
+      },
+      "org-projects-create": {
+        "title": "最初の1件を作成",
+        "text": "プロジェクト一覧へ移動して、この組織の最初のプロジェクトを作成します。"
+      }
+    },
+    "org-settings": {
+      "org-settings-profile": {
+        "title": "プロフィール",
+        "text": "メンバーや招待された人に表示される名前、種類、説明です。"
+      },
+      "org-settings-save": {
+        "title": "変更を保存",
+        "text": "上のプロフィールの編集を保存します。"
+      },
+      "org-settings-address": {
+        "title": "アドレス",
+        "text": "この組織の固定リンクをコピーしてメンバーに共有します。"
+      }
+    },
+    "org-new": {
+      "org-new-steps": {
+        "title": "手順",
+        "text": "組織の作成は、名前、種類、プランの3ステップです。"
+      },
+      "org-new-name": {
+        "title": "名前",
+        "text": "組織に名前を付けます。後で変更できます。"
+      },
+      "org-new-next": {
+        "title": "次へ",
+        "text": "何かが作成される前に、次へ進んで種類とプランを選びます。"
+      }
+    },
+    "feedbacks": {
+      "feedbacks-status-filter": {
+        "title": "状態で絞り込み",
+        "text": "選んだ状態のフィードバックのみ、またはすべてを表示します。"
+      },
+      "feedbacks-search": {
+        "title": "検索",
+        "text": "入力すると一致するフィードバックに絞り込みます。"
+      },
+      "feedbacks-list": {
+        "title": "あなたのフィードバック",
+        "text": "「フィードバック」ボタンから送った問題やアイデアはここで追跡します。"
+      },
+      "feedbacks-dev-action": {
+        "title": "開発者の対応",
+        "text": "basefyioチームの対応状況を表示し、全履歴を開きます。"
+      },
+      "feedbacks-comment": {
+        "title": "コメント",
+        "text": "画像や動画を添えて、basefyioチームにコメントできます。"
+      },
+      "feedbacks-mark-done": {
+        "title": "完了にする",
+        "text": "解決したら項目を完了にします。"
+      }
+    },
+    "billing": {
+      "billing-plan": {
+        "title": "現在のプラン",
+        "text": "現在有効なプランを表示します。"
+      },
+      "billing-add-card": {
+        "title": "カードを追加",
+        "text": "有料プランと請求書に使う支払いカードを保存します。"
+      },
+      "billing-details": {
+        "title": "請求情報",
+        "text": "請求書に使う会社、税、住所の情報をここで管理します。"
+      },
+      "billing-usage": {
+        "title": "使用量",
+        "text": "プランをどれだけ使ったかを確認します。"
+      },
+      "billing-project-costs": {
+        "title": "プロジェクトの費用",
+        "text": "この請求期間における各プロジェクトの費用の見積もりです。"
+      },
+      "billing-plans": {
+        "title": "プラン",
+        "text": "利用できるプランを比較して切り替えます。"
+      },
+      "billing-invoices": {
+        "title": "請求書",
+        "text": "各請求は請求書として表示され、支払済みか未払いかがわかります。"
+      }
+    },
+    "project-overview": {
+      "project-overview-name": {
+        "title": "プロジェクト名",
+        "text": "名前を選ぶとプロジェクト名を変更できます。"
+      },
+      "project-overview-status": {
+        "title": "状態",
+        "text": "プロジェクトの状態を表示します。選ぶと変更できます。"
+      },
+      "project-overview-summary": {
+        "title": "まとめ",
+        "text": "状態、直近のインポート、連携サービス、データの概況をひと目で確認します。"
+      },
+      "project-overview-advisor": {
+        "title": "アドバイザー",
+        "text": "次の手順を提案し、このプロジェクトで直すとよい点を指摘します。"
+      },
+      "project-overview-database": {
+        "title": "データベース",
+        "text": "データベース名とアドレスです。それぞれコピーボタンがあります。"
+      },
+      "project-overview-anon-key": {
+        "title": "Anonキー",
+        "text": "アプリがリクエストに付ける公開キーです。ここからコピーします。"
+      }
+    },
+    "project-tables": {
+      "project-tables-empty": {
+        "title": "データオブジェクトはまだありません",
+        "text": "テーブル、コレクション、エンティティを作成するとここに表示されます。"
+      },
+      "project-tables-create-first": {
+        "title": "新規作成",
+        "text": "最初のテーブル、コレクション、エンティティを作成します。"
+      },
+      "project-tables-find": {
+        "title": "検索と絞り込み",
+        "text": "名前で検索するか、SQLテーブル、JSONコレクション、エンティティのみを表示します。"
+      },
+      "project-tables-list": {
+        "title": "あなたのデータ",
+        "text": "項目を選んで開き、行やドキュメントを確認します。"
+      },
+      "project-tables-open-tabs": {
+        "title": "開いているタブ",
+        "text": "開いたものはすべてここに残り、すぐ切り替えられます。"
+      },
+      "project-tables-import": {
+        "title": "データをインポート",
+        "text": "CSV、Excel、JSONファイルの行をテーブルに読み込みます。"
+      },
+      "project-tables-new": {
+        "title": "新規",
+        "text": "別のテーブル、コレクション、エンティティを作成します。"
+      },
+      "project-tables-grid-toolbar": {
+        "title": "テーブルのツール",
+        "text": "行の絞り込み、カラムや行の追加、テーブルのエクスポートができます。"
+      },
+      "project-tables-docs-toolbar": {
+        "title": "ドキュメントのツール",
+        "text": "JSONクエリでドキュメントを絞り込むか、新しいドキュメントを挿入します。"
+      },
+      "project-tables-entity-toolbar": {
+        "title": "ドキュメントのツール",
+        "text": "JSONクエリでドキュメントを絞り込むか、新しいドキュメントを挿入します。"
+      }
+    },
+    "project-sql": {
+      "project-sql-mode": {
+        "title": "クエリモード",
+        "text": "コレクションへのJSクエリと通常のSQLを切り替えます。"
+      },
+      "project-sql-tabs": {
+        "title": "クエリタブ",
+        "text": "タブごとにクエリを保持します。タブ名をダブルクリックすると名前を変更できます。"
+      },
+      "project-sql-new-tab": {
+        "title": "新しいタブ",
+        "text": "空のクエリタブを開きます。"
+      },
+      "project-sql-editor": {
+        "title": "エディター",
+        "text": "ここにSQLを入力し、Ctrl+Enterで実行します。"
+      },
+      "project-sql-run": {
+        "title": "実行",
+        "text": "クエリを実行し、結果を下に表示します。コピーやダウンロードができます。"
+      },
+      "project-sql-js-tabs": {
+        "title": "クエリタブ",
+        "text": "タブごとにクエリを保持します。タブ名をダブルクリックすると名前を変更できます。"
+      },
+      "project-sql-js-insert-name": {
+        "title": "名前を挿入",
+        "text": "選んだエンティティやコレクション向けのクエリを追加します。"
+      },
+      "project-sql-js-reference": {
+        "title": "クエリのリファレンス",
+        "text": "クエリ構文の早見表を表示します。"
+      },
+      "project-sql-js-saved": {
+        "title": "保存したクエリ",
+        "text": "以前保存したクエリを開きます。"
+      },
+      "project-sql-js-save": {
+        "title": "保存",
+        "text": "現在のクエリに名前を付けて保存し、再利用します。"
+      },
+      "project-sql-js-editor": {
+        "title": "エディター",
+        "text": "ここにクエリを入力し、Ctrl+Enterで実行します。"
+      },
+      "project-sql-js-run": {
+        "title": "実行",
+        "text": "クエリを実行し、結果を表かJSONで下に表示します。"
+      }
+    },
+    "project-database": {
+      "project-database-tab-indexes": {
+        "title": "インデックス",
+        "text": "インデックスは大きなテーブルの検索を速くします。"
+      },
+      "project-database-tab-triggers": {
+        "title": "トリガー",
+        "text": "トリガーは、行の追加・変更・削除時に関数を自動実行します。"
+      },
+      "project-database-tab-functions": {
+        "title": "データベース関数",
+        "text": "データベース関数はデータベースのロジックを持ち、アプリからAPIのように呼び出せます。"
+      },
+      "project-database-tab-extensions": {
+        "title": "拡張機能",
+        "text": "拡張機能は、オン・オフできる追加のデータベース機能です。"
+      },
+      "project-database-tab-policies": {
+        "title": "ポリシー",
+        "text": "ポリシーは、各ユーザーが読み書きできる行を決めます。"
+      },
+      "project-database-new": {
+        "title": "作成",
+        "text": "表示中のタブに応じて、インデックス、トリガー、関数を作成します。"
+      }
+    },
+    "project-api-explorer": {
+      "project-api-explorer-table": {
+        "title": "テーブル",
+        "text": "エンドポイントを確認するテーブルを選びます。"
+      },
+      "project-api-explorer-base-url": {
+        "title": "ベースURL",
+        "text": "このプロジェクトのRESTリクエストはすべてこのアドレスから始まります。"
+      },
+      "project-api-explorer-security": {
+        "title": "セキュリティの注意",
+        "text": "アプリではanonキーを使い、serviceキーはサーバーに置いてください。"
+      },
+      "project-api-explorer-endpoints": {
+        "title": "エンドポイント",
+        "text": "カードを開いてリクエストを確認し、curlやfetchとしてコピーします。"
+      },
+      "project-api-explorer-filters": {
+        "title": "フィルターのリファレンス",
+        "text": "クエリパラメーターで絞り込み、並べ替え、ページ分割する方法を示します。"
+      }
+    },
+    "project-logs": {
+      "project-logs-filter": {
+        "title": "フィルター",
+        "text": "イベントを検索するか、種類と期間で絞り込みます。"
+      },
+      "project-logs-export": {
+        "title": "CSVをエクスポート",
+        "text": "条件に一致するイベントをCSVファイルでダウンロードします。"
+      },
+      "project-logs-timeline": {
+        "title": "アクティビティ",
+        "text": "このプロジェクトで起きたことを新しい順に表示します。"
+      },
+      "project-logs-pager": {
+        "title": "ページ",
+        "text": "古いイベントや新しいイベントに移動します。"
+      },
+      "project-logs-import-detail": {
+        "title": "インポートの詳細",
+        "text": "インポート時にコピーされた内容と警告を表示します。"
+      }
+    },
+    "project-realtime": {
+      "project-realtime-what-is-sent": {
+        "title": "送信される内容",
+        "text": "REST、SDK、テーブルエディターの変更が送られます。生のSQLはRETURNING付きの単一の書き込みのみです。"
+      },
+      "project-realtime-bulk": {
+        "title": "すべて選択／すべて解除",
+        "text": "一覧のすべてのライブ更新を一度にオン・オフします。"
+      },
+      "project-realtime-list": {
+        "title": "スイッチ",
+        "text": "各テーブルやコレクションのスイッチでライブ更新をオン・オフします。"
+      }
+    },
+    "project-embeddings": {
+      "project-embeddings-toggle": {
+        "title": "ベクトル検索",
+        "text": "ベクトル検索をオンにして、アプリが意味でコンテンツを探せるようにします。"
+      },
+      "project-embeddings-provider": {
+        "title": "埋め込みプロバイダー",
+        "text": "テキストをベクトルに変換するサービスとモデルを選びます。"
+      },
+      "project-embeddings-api-key": {
+        "title": "APIキー",
+        "text": "このプロジェクト独自のプロバイダーキーを任意で設定します。なければプラットフォームのキーを使います。"
+      },
+      "project-embeddings-data-flow": {
+        "title": "データの送り先",
+        "text": "テキストを受け取るプロバイダーを表示します。ベクトルはデータベースに残ります。"
+      },
+      "project-embeddings-api-reference": {
+        "title": "APIリファレンス",
+        "text": "埋め込みの保存と検索のエンドポイントと例を一覧表示します。"
+      }
+    },
+    "project-auth": {
+      "project-auth-add-user": {
+        "title": "ユーザーを追加",
+        "text": "名前、メール、パスワードを指定してユーザーを手動で作成します。"
+      },
+      "project-auth-stats": {
+        "title": "概要",
+        "text": "ユーザー数と、アプリの登録・ログインのアドレスを表示します。"
+      },
+      "project-auth-tabs": {
+        "title": "セクション",
+        "text": "ユーザー、セッション、セキュリティルール、ログイン設定、プロバイダー、メールを切り替えます。"
+      },
+      "project-auth-tab-settings": {
+        "title": "設定",
+        "text": "登録できる人と、先にメール確認が必要かを決めます。"
+      },
+      "project-auth-tab-providers": {
+        "title": "プロバイダー",
+        "text": "GoogleやGitHubなどのソーシャルログインをオンにします。"
+      },
+      "project-auth-tab-email": {
+        "title": "メール",
+        "text": "アカウントメールの送信方法を選び、件名と本文を編集します。"
+      },
+      "project-auth-search": {
+        "title": "ユーザーを検索",
+        "text": "メール、名前、ユーザー名でユーザーを探します。"
+      },
+      "project-auth-user-list": {
+        "title": "ユーザー",
+        "text": "ユーザーを選んで詳細を確認するか、行のボタンで編集、再設定、削除します。"
+      }
+    },
+    "project-storage": {
+      "project-storage-new-bucket": {
+        "title": "新しいバケット",
+        "text": "公開または非公開の、ファイル用の独立した領域であるバケットを作成します。"
+      },
+      "project-storage-bucket-list": {
+        "title": "バケット",
+        "text": "バケットとそのアクセス、ファイル数、サイズを表示します。選ぶと開きます。"
+      },
+      "project-storage-back": {
+        "title": "バケット一覧に戻る",
+        "text": "すべてのバケットの一覧に戻ります。"
+      },
+      "project-storage-tabs": {
+        "title": "ファイルと設定",
+        "text": "「ファイル」はバケットの中身を表示し、「設定」は読み取れる人を管理します。"
+      },
+      "project-storage-new-folder": {
+        "title": "新しいフォルダー",
+        "text": "表示中のフォルダー内にフォルダーを作成します。"
+      },
+      "project-storage-upload": {
+        "title": "アップロード",
+        "text": "表示中のフォルダーに1つ以上のファイルをアップロードします。"
+      },
+      "project-storage-path": {
+        "title": "パス",
+        "text": "バケット内の現在地を表示します。階層を選ぶと戻れます。"
+      },
+      "project-storage-files": {
+        "title": "ファイル",
+        "text": "フォルダーとファイルを一覧表示します。複数にチェックを入れてまとめて移動・削除できます。"
+      }
+    },
+    "project-connect": {
+      "project-connect-tabs": {
+        "title": "表示",
+        "text": "「Rawエディター」はそのまま使える変数を、「basefyioの詳細」はすべてのアドレスとキーを表示します。"
+      },
+      "project-connect-framework": {
+        "title": "フレームワークと形式",
+        "text": "フレームワークとENVまたはJSONを選び、アプリに合う変数名にします。"
+      },
+      "project-connect-copy": {
+        "title": "変数をコピー",
+        "text": "すべての変数をコピーします。シークレットは閲覧権限がある場合のみ入力されます。"
+      },
+      "project-connect-ai-prompt": {
+        "title": "クイック接続用AIプロンプト",
+        "text": "このプロジェクトへの接続方法をAIアシスタントに伝えるプロンプトです。"
+      },
+      "project-connect-database": {
+        "title": "外部からのデータベースアクセス",
+        "text": "任意のデータベースクライアントでデータベースを開くための接続情報です。"
+      },
+      "project-connect-rest": {
+        "title": "REST API",
+        "text": "アプリがデータの読み書きに呼び出すアドレスです。"
+      },
+      "project-connect-api-keys": {
+        "title": "APIキー",
+        "text": "ここでキーをコピーします。管理者はキーの差し替えやsecretキーの追加もできます。"
+      }
+    },
+    "project-integrations": {
+      "project-integrations-status": {
+        "title": "接続状況",
+        "text": "チームが接続したGitHubとVercelのアカウントを表示します。"
+      },
+      "project-integrations-manage": {
+        "title": "管理",
+        "text": "チームページを開き、アカウントの接続や解除を行います。"
+      },
+      "project-integrations-github": {
+        "title": "GitHub",
+        "text": "このプロジェクトにリポジトリをリンクし、最新のコミットを確認します。"
+      },
+      "project-integrations-vercel": {
+        "title": "Vercel",
+        "text": "Vercelプロジェクトをリンクし、このプロジェクトの環境変数を送ります。"
+      }
+    },
+    "project-flows": {
+      "project-flows-new": {
+        "title": "新規フロー",
+        "text": "自動化を作成します：トリガーと、順に実行するアクションです。"
+      },
+      "project-flows-list": {
+        "title": "フロー一覧",
+        "text": "作成したフローがすべてここに表示されます。"
+      },
+      "project-flows-runs": {
+        "title": "詳細",
+        "text": "フローの詳細と最近の実行を表示します。"
+      },
+      "project-flows-enabled": {
+        "title": "有効",
+        "text": "フローを削除せずにオン・オフします。"
+      },
+      "project-flows-run": {
+        "title": "実行",
+        "text": "フローを今すぐ開始します。"
+      }
+    },
+    "project-branches": {
+      "project-branches-intro": {
+        "title": "プレビューブランチ",
+        "text": "ブランチは、変更を安全に試すためのこのプロジェクトの別コピーです。"
+      },
+      "project-branches-new": {
+        "title": "新しいブランチ",
+        "text": "このプロジェクトの構造から、データあり・なしでブランチを作成します。"
+      },
+      "project-branches-unavailable": {
+        "title": "ここでは利用できません",
+        "text": "このプロジェクトから新しいブランチを作れない理由を説明します。"
+      },
+      "project-branches-list": {
+        "title": "ブランチ一覧",
+        "text": "各ブランチとコピーの準備状況を表示します。開くと作業できます。"
+      }
+    },
+    "project-backup": {
+      "project-backup-pitr": {
+        "title": "ポイントインタイムリカバリ",
+        "text": "復旧可能な期間内の任意の時点にデータベースを戻します。"
+      },
+      "project-backup-health": {
+        "title": "バックアップの状態",
+        "text": "バックアップの保存先と、最新のバックアップがテスト済みかを表示します。"
+      },
+      "project-backup-verify": {
+        "title": "今すぐ検証",
+        "text": "最新の夜間バックアップを一時データベースに復元してテストします。"
+      },
+      "project-backup-export-options": {
+        "title": "エクスポートのオプション",
+        "text": "ダウンロードに含めるプロジェクトの部分を選びます。"
+      },
+      "project-backup-start-export": {
+        "title": "エクスポートを開始",
+        "text": "選んだ部分をZIPにまとめてダウンロードできるようにします。"
+      },
+      "project-backup-cloud": {
+        "title": "クラウドバックアップ",
+        "text": "保存済みバックアップを一覧表示します。新しいプロジェクトとして、または上書きで復元します。"
+      }
+    },
+    "project-settings": {
+      "project-settings-general": {
+        "title": "全般",
+        "text": "プロジェクトの名前と説明を変更します。"
+      },
+      "project-settings-organization": {
+        "title": "組織",
+        "text": "プロジェクトをフォルダーに入れ、タグを付けて探しやすくします。"
+      },
+      "project-settings-save": {
+        "title": "変更を保存",
+        "text": "上の名前、説明、フォルダー、タグを保存します。"
+      },
+      "project-settings-data-access": {
+        "title": "データアクセス",
+        "text": "これ以降に作成するテーブルにAPIキーが到達する方法を設定します。各変更は即時保存されます。"
+      },
+      "project-settings-rows": {
+        "title": "データエディターのページサイズ",
+        "text": "データエディターが1ページに読み込む行数を設定します。"
+      },
+      "project-settings-team": {
+        "title": "チーム",
+        "text": "このプロジェクトを、データ、認証、ストレージと一緒に所属する別のチームへ移します。"
+      },
+      "project-settings-danger": {
+        "title": "危険な操作",
+        "text": "プロジェクトを無効化して凍結するか、ごみ箱に移して削除します。"
+      }
+    }
+  }
+}

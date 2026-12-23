@@ -54,7 +54,7 @@
     "runNameWithInput": "{name} akışını girdiyle çalıştır",
     "runWithInput": "Girdiyle çalıştır",
     "edit": "{name} akışını düzenle",
-    "delete": "{name} sorgusunu sil",
+    "delete": "{name} akışını sil",
     "webhook": "Webhook",
     "rotate": "Secret’ı yenile",
     "recentRuns": "Son çalıştırmalar",

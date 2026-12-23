@@ -80,6 +80,7 @@
     "copyValue": "{label} {value} 복사",
     "clickToCopy": "{value}(클릭하여 복사)",
     "failedClipboard": "클립보드에 복사하지 못했습니다",
+    "failedByHand": "복사하지 못했습니다. 텍스트를 선택해 직접 복사하세요.",
     "reveal": "{label} 표시",
     "hide": "{label} 숨기기"
   },
@@ -92,7 +93,8 @@
     "selectDate": "날짜 선택",
     "select": "선택…",
     "search": "검색…",
-    "noResults": "결과가 없습니다."
+    "noResults": "결과가 없습니다.",
+    "suggestions": "추천"
   },
   "saveBar": {
     "label": "저장하지 않은 변경 사항",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, other {인증: 사용자 {count}명을 건너뛰었습니다.}}",
     "autoCancelled": "멈춰 있던 이전 가져오기가 자동으로 취소되었습니다",
     "autoCancelledDescription": "가져오기 작업자가 오래된 대기열 항목을 복구했습니다. 이 가져오기를 다시 시도하세요."
+  },
+  "leaveGuard": {
+    "title": "저장하지 않은 변경 사항을 버리시겠습니까?",
+    "text": "저장하지 않은 변경 사항이 있습니다. 이 페이지를 벗어나면 사라집니다.",
+    "confirm": "변경 사항 버리기"
+  },
+  "exportToast": {
+    "title": "내보내기 대기열 실행 중",
+    "count": "{count, plural, other {진행 중인 내보내기 #건}}",
+    "open": "내보내기 상태 열기",
+    "more": "대기열에 {count}건 더",
+    "show": "내보내기 상태 표시",
+    "current": "현재: {name}"
+  },
+  "toast": {
+    "cancel": "취소",
+    "undo": "실행 취소"
   }
 }

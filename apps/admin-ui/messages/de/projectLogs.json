@@ -16,7 +16,7 @@
     "functions": "Funktionen",
     "embeddings": "Embeddings",
     "project": "Projekt und Backups",
-    "collection": "Sammlungen"
+    "collection": "Collections"
   },
   "from": "Von",
   "fromLabel": "Von Datum",
@@ -38,5 +38,22 @@
   "loadFailedTitle": "Die Projektprotokolle konnten nicht geladen werden.",
   "loadFailed": "Projektprotokolle konnten nicht geladen werden",
   "tryAgain": "Erneut versuchen",
-  "importDetail": "Details zum Supabase-Import"
+  "importDetail": "Details zum Supabase-Import",
+  "timeline": {
+    "empty": "Noch keine Aktivität erfasst. Importe, Änderungen, SQL und Integrationen erscheinen hier.",
+    "by": "von {name}",
+    "system": "System",
+    "category": {
+      "supabaseImport": "Supabase-Import",
+      "project": "Projekt",
+      "credentials": "Zugangsdaten",
+      "sql": "SQL",
+      "auth": "Anmeldung",
+      "database": "Datenbank",
+      "storage": "Speicher",
+      "dataImport": "Datenimport",
+      "export": "Export",
+      "backup": "Backup"
+    }
+  }
 }

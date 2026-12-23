@@ -61,5 +61,10 @@
     "activate": "Activer",
     "activating": "Activation…"
   },
-  "crashed": "Un problème est survenu pendant le chargement de ce projet."
+  "crashed": "Un problème est survenu pendant le chargement de ce projet.",
+  "dbTlsNotice": {
+    "title": "Activez TLS pour la connexion à votre base.",
+    "text": "Les connexions à la base sur db.basefyio.com exigent désormais TLS. Les applications qui se connectent sans chiffrement sont refusées. Ajoutez <code>sslmode=require</code> à votre chaîne de connexion ; l’hôte, le port, l’utilisateur et le mot de passe ne changent pas.",
+    "guide": "Guide de connexion"
+  }
 }

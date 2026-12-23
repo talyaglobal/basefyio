@@ -1,0 +1,1614 @@
+{
+  "steps.account.account-browser-alerts.text": [
+    "7e02115c5f17",
+    "018f6ff462d7"
+  ],
+  "steps.account.account-browser-alerts.title": [
+    "7761b572aba8",
+    "58bf6121fbaa"
+  ],
+  "steps.account.account-name.text": [
+    "a2b8504722e0",
+    "1caf99cae3c9"
+  ],
+  "steps.account.account-name.title": [
+    "dcd1d5223f73",
+    "1da7e9372e2f"
+  ],
+  "steps.account.account-password.text": [
+    "73af9fd0564b",
+    "d5d52af900b9"
+  ],
+  "steps.account.account-password.title": [
+    "3f9c991f63a9",
+    "94bad4beac05"
+  ],
+  "steps.account.account-photo.text": [
+    "2eab64d97237",
+    "a548ad920aab"
+  ],
+  "steps.account.account-photo.title": [
+    "ac8a73189fe3",
+    "ac2bc7996b5d"
+  ],
+  "steps.account.account-save-notifications.text": [
+    "ce2602adb323",
+    "5ac94a668c2b"
+  ],
+  "steps.account.account-save-notifications.title": [
+    "c2c2b63fd71c",
+    "9903e4d5c6d6"
+  ],
+  "steps.account.account-save.text": [
+    "01526d729a55",
+    "4635cfb2e6b8"
+  ],
+  "steps.account.account-save.title": [
+    "dd0ae7a5cbcf",
+    "744cf2b21999"
+  ],
+  "steps.account.account-signin-emails.text": [
+    "b9829adcec05",
+    "dd643c8e6c95"
+  ],
+  "steps.account.account-signin-emails.title": [
+    "4ae442cc2b02",
+    "889b9f56ddf3"
+  ],
+  "steps.account.account-tours.text": [
+    "388630585249",
+    "f09efc08a41b"
+  ],
+  "steps.account.account-tours.title": [
+    "5bb385763e4b",
+    "c5f63d980c37"
+  ],
+  "steps.api-token-form.api-token-form-all.text": [
+    "9c7f0ef91743",
+    "972ef6b70fa6"
+  ],
+  "steps.api-token-form.api-token-form-all.title": [
+    "dd208017852e",
+    "60b6084691f9"
+  ],
+  "steps.api-token-form.api-token-form-expiry.text": [
+    "3c98f3579f8f",
+    "8bd59e8c82b5"
+  ],
+  "steps.api-token-form.api-token-form-expiry.title": [
+    "227f2748bf7b",
+    "6d96df866bbc"
+  ],
+  "steps.api-token-form.api-token-form-group.text": [
+    "7fe63df00716",
+    "a8a274bbbeb5"
+  ],
+  "steps.api-token-form.api-token-form-group.title": [
+    "1eb124a6a083",
+    "f0c2aa5e01f4"
+  ],
+  "steps.api-token-form.api-token-form-name.text": [
+    "7f45a3564dcb",
+    "de67dbb1f0f4"
+  ],
+  "steps.api-token-form.api-token-form-name.title": [
+    "2e4186244bbd",
+    "e0f34621db70"
+  ],
+  "steps.api-token-form.api-token-form-preset.text": [
+    "fa6f319aac27",
+    "218dde4d4e5e"
+  ],
+  "steps.api-token-form.api-token-form-preset.title": [
+    "80c662888084",
+    "20f4e11074fd"
+  ],
+  "steps.api-token-form.api-token-form-save.text": [
+    "5c7aa87fd4e9",
+    "91675ad00e1e"
+  ],
+  "steps.api-token-form.api-token-form-save.title": [
+    "2991503a0ae4",
+    "cfda3cf57a4c"
+  ],
+  "steps.api-tokens.api-tokens-create.text": [
+    "70b620f7b8ff",
+    "f859dd9c0e93"
+  ],
+  "steps.api-tokens.api-tokens-create.title": [
+    "eda3d6ef8881",
+    "28b05b44b8d4"
+  ],
+  "steps.api-tokens.api-tokens-row-actions.text": [
+    "b02578c44c7b",
+    "c080a8938432"
+  ],
+  "steps.api-tokens.api-tokens-row-actions.title": [
+    "70ffb2afdb82",
+    "672773f280cd"
+  ],
+  "steps.api-tokens.api-tokens-status-filter.text": [
+    "02d6ceb2e17e",
+    "fb6bf7c7216a"
+  ],
+  "steps.api-tokens.api-tokens-status-filter.title": [
+    "9bfe8b184f0c",
+    "7eead24037f5"
+  ],
+  "steps.api-tokens.api-tokens-table.text": [
+    "b12d05551263",
+    "6b010b33d501"
+  ],
+  "steps.api-tokens.api-tokens-table.title": [
+    "bd84f5d4f863",
+    "cddab5def233"
+  ],
+  "steps.billing.billing-add-card.text": [
+    "5ded02d1bfcf",
+    "65aae4caf445"
+  ],
+  "steps.billing.billing-add-card.title": [
+    "769c53b24ede",
+    "5e048b17b977"
+  ],
+  "steps.billing.billing-details.text": [
+    "6b045c269ea3",
+    "99df1772a83f"
+  ],
+  "steps.billing.billing-details.title": [
+    "b25636afcfc4",
+    "ec2b90d83d7b"
+  ],
+  "steps.billing.billing-invoices.text": [
+    "bc3082156a0b",
+    "e5fa503204dc"
+  ],
+  "steps.billing.billing-invoices.title": [
+    "b80355750958",
+    "f17c3e4bc6c7"
+  ],
+  "steps.billing.billing-plan.text": [
+    "0de2eab044fe",
+    "90356329b452"
+  ],
+  "steps.billing.billing-plan.title": [
+    "5d85632008c5",
+    "82768537f365"
+  ],
+  "steps.billing.billing-plans.text": [
+    "32af076f0513",
+    "79ac6898b587"
+  ],
+  "steps.billing.billing-plans.title": [
+    "dfe8b2f0de26",
+    "b2fbb44bb3e3"
+  ],
+  "steps.billing.billing-project-costs.text": [
+    "9784e134a926",
+    "e6ee451543aa"
+  ],
+  "steps.billing.billing-project-costs.title": [
+    "70c5914ba581",
+    "20c2f1db5e55"
+  ],
+  "steps.billing.billing-usage.text": [
+    "3ac5883fcf04",
+    "6f4d8c2432ad"
+  ],
+  "steps.billing.billing-usage.title": [
+    "8d59829c1e15",
+    "0441e0299d05"
+  ],
+  "steps.blueprint-detail.blueprint-detail-approve.text": [
+    "23d763d2651b",
+    "be97ee18466b"
+  ],
+  "steps.blueprint-detail.blueprint-detail-approve.title": [
+    "6007acbe30b2",
+    "0568fec76bd4"
+  ],
+  "steps.blueprint-detail.blueprint-detail-edit.text": [
+    "6ff07d31e567",
+    "1b6489ec5ec7"
+  ],
+  "steps.blueprint-detail.blueprint-detail-edit.title": [
+    "464c4ffd019e",
+    "b8b151d41743"
+  ],
+  "steps.blueprint-detail.blueprint-detail-generate.text": [
+    "4d5a90b3cb01",
+    "8296d24d15be"
+  ],
+  "steps.blueprint-detail.blueprint-detail-generate.title": [
+    "2a2effbfdb95",
+    "4613453cdeb9"
+  ],
+  "steps.blueprint-detail.blueprint-detail-plan.text": [
+    "7c9c8210eab2",
+    "2981a49f1e9d"
+  ],
+  "steps.blueprint-detail.blueprint-detail-plan.title": [
+    "c01e4f9faca0",
+    "c27bdcd0576a"
+  ],
+  "steps.blueprint-detail.blueprint-detail-sync.text": [
+    "8172914a1c13",
+    "ecdce7bf03e0"
+  ],
+  "steps.blueprint-detail.blueprint-detail-sync.title": [
+    "0b83066c4578",
+    "ebf12c386725"
+  ],
+  "steps.blueprint-detail.blueprint-detail-table.text": [
+    "84a9ebc5b00a",
+    "a7b7cd0f3f3b"
+  ],
+  "steps.blueprint-detail.blueprint-detail-table.title": [
+    "59f183a7dd89",
+    "a9caf6a67153"
+  ],
+  "steps.blueprint-detail.blueprint-detail-target.text": [
+    "52a9efd5df91",
+    "918e098b2c57"
+  ],
+  "steps.blueprint-detail.blueprint-detail-target.title": [
+    "01f0f44442a7",
+    "2d566dbfd579"
+  ],
+  "steps.blueprints.blueprints-list.text": [
+    "3878ef3e5037",
+    "f729ecf0f66e"
+  ],
+  "steps.blueprints.blueprints-list.title": [
+    "947b9c252dde",
+    "c95f9343be49"
+  ],
+  "steps.blueprints.blueprints-new.text": [
+    "0dd4af836863",
+    "6a3023d2f579"
+  ],
+  "steps.blueprints.blueprints-new.title": [
+    "7b28ae5a8b64",
+    "bf535e6b85fb"
+  ],
+  "steps.blueprints.blueprints-template.text": [
+    "ba8b1289bcf6",
+    "4dfc3557b831"
+  ],
+  "steps.blueprints.blueprints-template.title": [
+    "8eccefd51d73",
+    "1691822d436e"
+  ],
+  "steps.feedbacks.feedbacks-comment.text": [
+    "be62489de016",
+    "01ff6e457537"
+  ],
+  "steps.feedbacks.feedbacks-comment.title": [
+    "44f5e3fbec57",
+    "d89b31028652"
+  ],
+  "steps.feedbacks.feedbacks-dev-action.text": [
+    "48a17ea72baa",
+    "2a8002220164"
+  ],
+  "steps.feedbacks.feedbacks-dev-action.title": [
+    "7ccd8cfb050c",
+    "97a48da0d28a"
+  ],
+  "steps.feedbacks.feedbacks-list.text": [
+    "ffe9fde27466",
+    "01f855144030"
+  ],
+  "steps.feedbacks.feedbacks-list.title": [
+    "cdb1c0a5f34f",
+    "36fe9d4e7560"
+  ],
+  "steps.feedbacks.feedbacks-mark-done.text": [
+    "34be4110c395",
+    "1b30ca48a390"
+  ],
+  "steps.feedbacks.feedbacks-mark-done.title": [
+    "95acc4a22bde",
+    "c045c25ac488"
+  ],
+  "steps.feedbacks.feedbacks-search.text": [
+    "e2facd535b1b",
+    "2a0dda4d53c8"
+  ],
+  "steps.feedbacks.feedbacks-search.title": [
+    "49c266baaaa7",
+    "180f58ab9753"
+  ],
+  "steps.feedbacks.feedbacks-status-filter.text": [
+    "fd48153fb74e",
+    "6b3f79576d0c"
+  ],
+  "steps.feedbacks.feedbacks-status-filter.title": [
+    "9bfe8b184f0c",
+    "7eead24037f5"
+  ],
+  "steps.mcp.mcp-copy-prompt.text": [
+    "25fd594d8394",
+    "a7ec1e47cf3e"
+  ],
+  "steps.mcp.mcp-copy-prompt.title": [
+    "ffc64b8bb8c4",
+    "17d55dbbac6c"
+  ],
+  "steps.mcp.mcp-create.text": [
+    "c0bffc006730",
+    "0bb066ce5bda"
+  ],
+  "steps.mcp.mcp-create.title": [
+    "5006e83b4fad",
+    "f43f67cd7a0f"
+  ],
+  "steps.org-new.org-new-name.text": [
+    "fba70aa14d12",
+    "b8340d455b5a"
+  ],
+  "steps.org-new.org-new-name.title": [
+    "dcd1d5223f73",
+    "0918b4ba9268"
+  ],
+  "steps.org-new.org-new-next.text": [
+    "7a652a862a53",
+    "10e78af40429"
+  ],
+  "steps.org-new.org-new-next.title": [
+    "1ff57a29d7c9",
+    "dc9450d2c273"
+  ],
+  "steps.org-new.org-new-steps.text": [
+    "7f2fa31eca55",
+    "cd7fc7ddc24e"
+  ],
+  "steps.org-new.org-new-steps.title": [
+    "1de3df70ddf4",
+    "c10e1abf211e"
+  ],
+  "steps.org-overview.org-overview-header.text": [
+    "1c4226ce5998",
+    "dff09a11a9f8"
+  ],
+  "steps.org-overview.org-overview-header.title": [
+    "d764d42592fc",
+    "3ca614ad8576"
+  ],
+  "steps.org-overview.org-overview-invite.text": [
+    "0c9086e5047a",
+    "7e1c32969b95"
+  ],
+  "steps.org-overview.org-overview-invite.title": [
+    "f7042c2c2a05",
+    "54170b8a9692"
+  ],
+  "steps.org-overview.org-overview-open-projects.text": [
+    "bbbf0ec569a6",
+    "88f8fa1b9a63"
+  ],
+  "steps.org-overview.org-overview-open-projects.title": [
+    "5ae2742732e0",
+    "a8e07dcbb78e"
+  ],
+  "steps.org-overview.org-overview-stats.text": [
+    "8ab8f5df9c61",
+    "01a9d4f419f1"
+  ],
+  "steps.org-overview.org-overview-stats.title": [
+    "46b396c85919",
+    "34feaf7ec1f9"
+  ],
+  "steps.org-overview.org-overview-tabs.text": [
+    "ecc455967404",
+    "ddb84f2d6464"
+  ],
+  "steps.org-overview.org-overview-tabs.title": [
+    "9bae918add9a",
+    "682554aad26a"
+  ],
+  "steps.org-projects.org-projects-create.text": [
+    "0ebd1b3044a4",
+    "37047447c4f3"
+  ],
+  "steps.org-projects.org-projects-create.title": [
+    "6bd8198e875f",
+    "99122026ca77"
+  ],
+  "steps.org-projects.org-projects-list.text": [
+    "6f96fb641117",
+    "cefdd422fe2d"
+  ],
+  "steps.org-projects.org-projects-list.title": [
+    "04e2a9728af7",
+    "5029f02d0a94"
+  ],
+  "steps.org-projects.org-projects-open.text": [
+    "6e88641e17df",
+    "c8db61329152"
+  ],
+  "steps.org-projects.org-projects-open.title": [
+    "c4c61e4f9081",
+    "e4e6c1fa1cfc"
+  ],
+  "steps.org-settings.org-settings-address.text": [
+    "279a52fa83b5",
+    "ab7d02b78e8a"
+  ],
+  "steps.org-settings.org-settings-address.title": [
+    "56ef8f20955f",
+    "da82e80563d7"
+  ],
+  "steps.org-settings.org-settings-profile.text": [
+    "7253e02fb554",
+    "4589d2d7ee83"
+  ],
+  "steps.org-settings.org-settings-profile.title": [
+    "d696a35bdd18",
+    "359497aff53e"
+  ],
+  "steps.org-settings.org-settings-save.text": [
+    "f725a8d80880",
+    "1bcddc3e3fa8"
+  ],
+  "steps.org-settings.org-settings-save.title": [
+    "dd0ae7a5cbcf",
+    "744cf2b21999"
+  ],
+  "steps.overview.overview-create-first.text": [
+    "daee9bd55ebd",
+    "539741dade49"
+  ],
+  "steps.overview.overview-create-first.title": [
+    "f0d3645a3474",
+    "d55f5e239e8b"
+  ],
+  "steps.overview.overview-new-project.text": [
+    "7cab8501f21a",
+    "3efafbb3bf48"
+  ],
+  "steps.overview.overview-new-project.title": [
+    "6f8d17646237",
+    "15d568b010da"
+  ],
+  "steps.overview.overview-recent.text": [
+    "a50e2310b209",
+    "c43715a425d1"
+  ],
+  "steps.overview.overview-recent.title": [
+    "0fb712ece2d7",
+    "692a0976af2d"
+  ],
+  "steps.overview.overview-scope.text": [
+    "7808641d373d",
+    "c38a6077015d"
+  ],
+  "steps.overview.overview-scope.title": [
+    "64a01bdd27ee",
+    "cc2c1a1e0aac"
+  ],
+  "steps.overview.overview-search.text": [
+    "c33fcde5210e",
+    "aeeca4f7e07e"
+  ],
+  "steps.overview.overview-search.title": [
+    "9e079c7df9f1",
+    "6d6aeb9ea22e"
+  ],
+  "steps.overview.overview-sheet-to-app.text": [
+    "9bf894c641c0",
+    "0b24f4287a12"
+  ],
+  "steps.overview.overview-sheet-to-app.title": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "steps.overview.overview-stats.text": [
+    "1196f68ec08b",
+    "67c6c46575ea"
+  ],
+  "steps.overview.overview-stats.title": [
+    "b6fead36007e",
+    "3a70734b6de5"
+  ],
+  "steps.project-api-explorer.project-api-explorer-base-url.text": [
+    "2ce81d3562e7",
+    "d54f6c1a6e6f"
+  ],
+  "steps.project-api-explorer.project-api-explorer-base-url.title": [
+    "70589413a3c9",
+    "b2ab03201ab8"
+  ],
+  "steps.project-api-explorer.project-api-explorer-endpoints.text": [
+    "dcc633d4cbba",
+    "3b985be78fd7"
+  ],
+  "steps.project-api-explorer.project-api-explorer-endpoints.title": [
+    "fce7fec2a58c",
+    "7aea9d669fae"
+  ],
+  "steps.project-api-explorer.project-api-explorer-filters.text": [
+    "cc88dcc1ac45",
+    "5a6fdbbb34dc"
+  ],
+  "steps.project-api-explorer.project-api-explorer-filters.title": [
+    "adfcac9d049a",
+    "cf238817ceef"
+  ],
+  "steps.project-api-explorer.project-api-explorer-security.text": [
+    "c7fb96aee6f0",
+    "933900b63dc8"
+  ],
+  "steps.project-api-explorer.project-api-explorer-security.title": [
+    "a2f3e65705eb",
+    "fe284eba6524"
+  ],
+  "steps.project-api-explorer.project-api-explorer-table.text": [
+    "554c0dcec580",
+    "715f42c92753"
+  ],
+  "steps.project-api-explorer.project-api-explorer-table.title": [
+    "16d1c9050a0b",
+    "b7f18dd0a994"
+  ],
+  "steps.project-auth.project-auth-add-user.text": [
+    "36d0987223d7",
+    "0e52cb380fd9"
+  ],
+  "steps.project-auth.project-auth-add-user.title": [
+    "115a26b51cc7",
+    "bc389ed72d21"
+  ],
+  "steps.project-auth.project-auth-search.text": [
+    "af0818e6158c",
+    "4738dc097627"
+  ],
+  "steps.project-auth.project-auth-search.title": [
+    "e4bb77af4bc5",
+    "944b1b34acf5"
+  ],
+  "steps.project-auth.project-auth-stats.text": [
+    "16db16aff872",
+    "927c48700224"
+  ],
+  "steps.project-auth.project-auth-stats.title": [
+    "d4b1ea5708dd",
+    "bd3a5be11e2a"
+  ],
+  "steps.project-auth.project-auth-tab-email.text": [
+    "43e11f4bb5f5",
+    "17b4de6c4014"
+  ],
+  "steps.project-auth.project-auth-tab-email.title": [
+    "969ccbd3cf63",
+    "969ccbd3cf63"
+  ],
+  "steps.project-auth.project-auth-tab-providers.text": [
+    "b8f48985922a",
+    "3d45b4ff120d"
+  ],
+  "steps.project-auth.project-auth-tab-providers.title": [
+    "996c32b35f21",
+    "b8c9ac5404d3"
+  ],
+  "steps.project-auth.project-auth-tab-settings.text": [
+    "630621232e05",
+    "3df6c2e8a4bd"
+  ],
+  "steps.project-auth.project-auth-tab-settings.title": [
+    "74a883a037bc",
+    "985b5e0f2ccf"
+  ],
+  "steps.project-auth.project-auth-tabs.text": [
+    "faa0d2cd3afc",
+    "a1b0e45337dc"
+  ],
+  "steps.project-auth.project-auth-tabs.title": [
+    "9bae918add9a",
+    "682554aad26a"
+  ],
+  "steps.project-auth.project-auth-user-list.text": [
+    "b526ab307e50",
+    "2119e6d0e851"
+  ],
+  "steps.project-auth.project-auth-user-list.title": [
+    "6b0cc904d081",
+    "845595d6e899"
+  ],
+  "steps.project-backup.project-backup-cloud.text": [
+    "6b669d831900",
+    "b06334775334"
+  ],
+  "steps.project-backup.project-backup-cloud.title": [
+    "2c23adf75165",
+    "82f0056db2fb"
+  ],
+  "steps.project-backup.project-backup-export-options.text": [
+    "78b7f8745b50",
+    "920362df9713"
+  ],
+  "steps.project-backup.project-backup-export-options.title": [
+    "81dd4c062b3d",
+    "2f1781a5fd19"
+  ],
+  "steps.project-backup.project-backup-health.text": [
+    "67036780d5b7",
+    "34fdd439e3f5"
+  ],
+  "steps.project-backup.project-backup-health.title": [
+    "6a2bb48e88fb",
+    "2621497682b5"
+  ],
+  "steps.project-backup.project-backup-pitr.text": [
+    "d8fb3ad5bb02",
+    "2d56d1404390"
+  ],
+  "steps.project-backup.project-backup-pitr.title": [
+    "e7e5ba46b9f2",
+    "9cca80c6cfda"
+  ],
+  "steps.project-backup.project-backup-start-export.text": [
+    "0ed30d399ede",
+    "a5737957f568"
+  ],
+  "steps.project-backup.project-backup-start-export.title": [
+    "36f9247cf323",
+    "00ed8fbb2fab"
+  ],
+  "steps.project-backup.project-backup-verify.text": [
+    "acd6bfc7d134",
+    "e71ae7188b76"
+  ],
+  "steps.project-backup.project-backup-verify.title": [
+    "db383efba6ae",
+    "b6164240cec9"
+  ],
+  "steps.project-branches.project-branches-intro.text": [
+    "7c7b74002105",
+    "e146e465732e"
+  ],
+  "steps.project-branches.project-branches-intro.title": [
+    "90898c6b3213",
+    "1b8f3855521c"
+  ],
+  "steps.project-branches.project-branches-list.text": [
+    "a0d19988a725",
+    "43cdd1edbf5a"
+  ],
+  "steps.project-branches.project-branches-list.title": [
+    "69a1748571c7",
+    "a7c4e2291529"
+  ],
+  "steps.project-branches.project-branches-new.text": [
+    "87cd0aec5965",
+    "2f03032efbbc"
+  ],
+  "steps.project-branches.project-branches-new.title": [
+    "7f445154d634",
+    "9b037660bb95"
+  ],
+  "steps.project-branches.project-branches-unavailable.text": [
+    "318340269022",
+    "3e4f61160d40"
+  ],
+  "steps.project-branches.project-branches-unavailable.title": [
+    "3a63b49daae8",
+    "3efb6d85349e"
+  ],
+  "steps.project-connect.project-connect-ai-prompt.text": [
+    "bb7ea092b7a9",
+    "bd39a43f3e6f"
+  ],
+  "steps.project-connect.project-connect-ai-prompt.title": [
+    "ace4babef2b6",
+    "403b7a993a27"
+  ],
+  "steps.project-connect.project-connect-api-keys.text": [
+    "1cc79e7ba825",
+    "40fc331636fa"
+  ],
+  "steps.project-connect.project-connect-api-keys.title": [
+    "c08f17eb9e11",
+    "1c42930cc79c"
+  ],
+  "steps.project-connect.project-connect-copy.text": [
+    "a0c932c777e7",
+    "2b47e72e5efb"
+  ],
+  "steps.project-connect.project-connect-copy.title": [
+    "6d264beebd69",
+    "bbc004c9ebc5"
+  ],
+  "steps.project-connect.project-connect-database.text": [
+    "49760a62f204",
+    "a9cfbc94a9cb"
+  ],
+  "steps.project-connect.project-connect-database.title": [
+    "d1db2215b520",
+    "457833285648"
+  ],
+  "steps.project-connect.project-connect-framework.text": [
+    "93ee464f8895",
+    "04433ea34a61"
+  ],
+  "steps.project-connect.project-connect-framework.title": [
+    "c5e9141f3332",
+    "a28d02f6aa36"
+  ],
+  "steps.project-connect.project-connect-rest.text": [
+    "1809907f094d",
+    "a4e5d703b2ac"
+  ],
+  "steps.project-connect.project-connect-rest.title": [
+    "41a52587276c",
+    "41a52587276c"
+  ],
+  "steps.project-connect.project-connect-tabs.text": [
+    "4b63cbc985f0",
+    "135ae55ed0a5"
+  ],
+  "steps.project-connect.project-connect-tabs.title": [
+    "69c404591e99",
+    "574cc50273c9"
+  ],
+  "steps.project-database.project-database-new.text": [
+    "06a363964132",
+    "51f63daebc8d"
+  ],
+  "steps.project-database.project-database-new.title": [
+    "4759498ac2a7",
+    "e2be34974ae4"
+  ],
+  "steps.project-database.project-database-tab-extensions.text": [
+    "5521deb11008",
+    "d160f7f9d67b"
+  ],
+  "steps.project-database.project-database-tab-extensions.title": [
+    "fe3436af86b4",
+    "ba1b8e9001a2"
+  ],
+  "steps.project-database.project-database-tab-functions.text": [
+    "86c7acf59350",
+    "1944f35a85a5"
+  ],
+  "steps.project-database.project-database-tab-functions.title": [
+    "f0dd11f1276c",
+    "7f547221af42"
+  ],
+  "steps.project-database.project-database-tab-indexes.text": [
+    "089810574a7a",
+    "4e579f825a87"
+  ],
+  "steps.project-database.project-database-tab-indexes.title": [
+    "90b901a30c3f",
+    "950fae248d0a"
+  ],
+  "steps.project-database.project-database-tab-policies.text": [
+    "d292b978ebcf",
+    "c8288f23c703"
+  ],
+  "steps.project-database.project-database-tab-policies.title": [
+    "d3ad1f1f8c9c",
+    "fdac00bd6e9f"
+  ],
+  "steps.project-database.project-database-tab-triggers.text": [
+    "59dc4a84b214",
+    "5b5258301965"
+  ],
+  "steps.project-database.project-database-tab-triggers.title": [
+    "e62f2148a64d",
+    "eef792190238"
+  ],
+  "steps.project-embeddings.project-embeddings-api-key.text": [
+    "c561089a6c22",
+    "89339516e7fd"
+  ],
+  "steps.project-embeddings.project-embeddings-api-key.title": [
+    "16f0ee47f993",
+    "5ced5bd906cd"
+  ],
+  "steps.project-embeddings.project-embeddings-api-reference.text": [
+    "ce40dcc97909",
+    "dfb12f3c8bba"
+  ],
+  "steps.project-embeddings.project-embeddings-api-reference.title": [
+    "0b40234a6136",
+    "67117dd698f5"
+  ],
+  "steps.project-embeddings.project-embeddings-data-flow.text": [
+    "24bd30bd0b62",
+    "b0cf6b65fffc"
+  ],
+  "steps.project-embeddings.project-embeddings-data-flow.title": [
+    "bc7a63c47187",
+    "861b63dafe56"
+  ],
+  "steps.project-embeddings.project-embeddings-provider.text": [
+    "716ff2de632e",
+    "14314c0c896a"
+  ],
+  "steps.project-embeddings.project-embeddings-provider.title": [
+    "aa2eb576af0b",
+    "90021512b1bb"
+  ],
+  "steps.project-embeddings.project-embeddings-toggle.text": [
+    "9bda04b82aef",
+    "4efb4bdd8b57"
+  ],
+  "steps.project-embeddings.project-embeddings-toggle.title": [
+    "a75bc8008bb0",
+    "6f694ab95311"
+  ],
+  "steps.project-flows.project-flows-enabled.text": [
+    "fb328e30b19f",
+    "b4298407c1b6"
+  ],
+  "steps.project-flows.project-flows-enabled.title": [
+    "92c1cdfdf4cb",
+    "0b8162990567"
+  ],
+  "steps.project-flows.project-flows-list.text": [
+    "e79bc75ecb56",
+    "fea26560f09b"
+  ],
+  "steps.project-flows.project-flows-list.title": [
+    "7aa31cac26ad",
+    "41cc9515430d"
+  ],
+  "steps.project-flows.project-flows-new.text": [
+    "a13c5aa247d1",
+    "1192acd129d0"
+  ],
+  "steps.project-flows.project-flows-new.title": [
+    "b9e646d4dabe",
+    "43da784b6973"
+  ],
+  "steps.project-flows.project-flows-run.text": [
+    "0c72aae80dd4",
+    "4e156716286a"
+  ],
+  "steps.project-flows.project-flows-run.title": [
+    "00d60e31a4e6",
+    "c9d2fdd1623c"
+  ],
+  "steps.project-flows.project-flows-runs.text": [
+    "a5a48a03b5b9",
+    "754d9c053e5d"
+  ],
+  "steps.project-flows.project-flows-runs.title": [
+    "45989de49fb7",
+    "0fefbd67d833"
+  ],
+  "steps.project-integrations.project-integrations-github.text": [
+    "a688c56123ea",
+    "395916db9789"
+  ],
+  "steps.project-integrations.project-integrations-github.title": [
+    "f911e414cf6b",
+    "f911e414cf6b"
+  ],
+  "steps.project-integrations.project-integrations-manage.text": [
+    "5ffcf514d914",
+    "114905deb8ed"
+  ],
+  "steps.project-integrations.project-integrations-manage.title": [
+    "5a23444828db",
+    "104138c612d3"
+  ],
+  "steps.project-integrations.project-integrations-status.text": [
+    "da00fe933ee4",
+    "17981b9827ea"
+  ],
+  "steps.project-integrations.project-integrations-status.title": [
+    "dc273117482b",
+    "fe230e6f5b7d"
+  ],
+  "steps.project-integrations.project-integrations-vercel.text": [
+    "733d94d3608f",
+    "cf33fed639a5"
+  ],
+  "steps.project-integrations.project-integrations-vercel.title": [
+    "68edc75c015e",
+    "68edc75c015e"
+  ],
+  "steps.project-logs.project-logs-export.text": [
+    "e02f6703dd77",
+    "852a3ddcc30b"
+  ],
+  "steps.project-logs.project-logs-export.title": [
+    "91f71c14c8d6",
+    "28cc2c6c24fc"
+  ],
+  "steps.project-logs.project-logs-filter.text": [
+    "b0278c7a8d43",
+    "fb473ea9f2f2"
+  ],
+  "steps.project-logs.project-logs-filter.title": [
+    "546ebb8eb993",
+    "a69757b1dbe1"
+  ],
+  "steps.project-logs.project-logs-import-detail.text": [
+    "eb1d9972f299",
+    "a23279457edb"
+  ],
+  "steps.project-logs.project-logs-import-detail.title": [
+    "a6bcd04acf9c",
+    "d88c1455ff39"
+  ],
+  "steps.project-logs.project-logs-pager.text": [
+    "f6c78fc886d4",
+    "551e865e0db1"
+  ],
+  "steps.project-logs.project-logs-pager.title": [
+    "9046da16aea9",
+    "9d8a501639d6"
+  ],
+  "steps.project-logs.project-logs-timeline.text": [
+    "bc09fa039f8f",
+    "46cb2f2d58e3"
+  ],
+  "steps.project-logs.project-logs-timeline.title": [
+    "38da1505ca83",
+    "85f08e3bc2dd"
+  ],
+  "steps.project-overview.project-overview-advisor.text": [
+    "58778aa9daf4",
+    "7733f031fff9"
+  ],
+  "steps.project-overview.project-overview-advisor.title": [
+    "28da8c1f9ede",
+    "fb7d156c5bfe"
+  ],
+  "steps.project-overview.project-overview-anon-key.text": [
+    "0060b28ec29e",
+    "e9bd2b6c6182"
+  ],
+  "steps.project-overview.project-overview-anon-key.title": [
+    "e3622d96d351",
+    "ec9eeeea4fec"
+  ],
+  "steps.project-overview.project-overview-database.text": [
+    "22aee52f7997",
+    "d813bab6840b"
+  ],
+  "steps.project-overview.project-overview-database.title": [
+    "fa7fe67124e9",
+    "b3296bf68f6e"
+  ],
+  "steps.project-overview.project-overview-name.text": [
+    "44803db0e20d",
+    "df068e8fecd3"
+  ],
+  "steps.project-overview.project-overview-name.title": [
+    "25498193b898",
+    "720a7014d17b"
+  ],
+  "steps.project-overview.project-overview-status.text": [
+    "bc279dc9d4d9",
+    "044d1c0138f4"
+  ],
+  "steps.project-overview.project-overview-status.title": [
+    "920e413c7d41",
+    "225077c6d479"
+  ],
+  "steps.project-overview.project-overview-summary.text": [
+    "d571caad3d1d",
+    "64b0f369b9ea"
+  ],
+  "steps.project-overview.project-overview-summary.title": [
+    "8e76a94ac832",
+    "afadc000842f"
+  ],
+  "steps.project-realtime.project-realtime-bulk.text": [
+    "fd546dde38c6",
+    "94fa6c719dac"
+  ],
+  "steps.project-realtime.project-realtime-bulk.title": [
+    "06874ed90bcc",
+    "e2589fccf5ad"
+  ],
+  "steps.project-realtime.project-realtime-list.text": [
+    "7484f976c054",
+    "a01f8f03c40f"
+  ],
+  "steps.project-realtime.project-realtime-list.title": [
+    "3b1e802e312d",
+    "3789dc375ec4"
+  ],
+  "steps.project-realtime.project-realtime-what-is-sent.text": [
+    "a68ffc907299",
+    "07daaef8c865"
+  ],
+  "steps.project-realtime.project-realtime-what-is-sent.title": [
+    "eb503a75b04a",
+    "6345dcb3474f"
+  ],
+  "steps.project-settings.project-settings-danger.text": [
+    "cc308e908ba3",
+    "1e4c52d6e1b2"
+  ],
+  "steps.project-settings.project-settings-danger.title": [
+    "fd8b8dae4421",
+    "fd2567287180"
+  ],
+  "steps.project-settings.project-settings-data-access.text": [
+    "956844ca9219",
+    "9e52d3b02705"
+  ],
+  "steps.project-settings.project-settings-data-access.title": [
+    "0ea0a94581f6",
+    "a8e40e104f3b"
+  ],
+  "steps.project-settings.project-settings-general.text": [
+    "5ebdbce24e7b",
+    "c91b225b8331"
+  ],
+  "steps.project-settings.project-settings-general.title": [
+    "c910d474dcd7",
+    "72e67fb326d9"
+  ],
+  "steps.project-settings.project-settings-organization.text": [
+    "d638da49cd42",
+    "f8df9490a11a"
+  ],
+  "steps.project-settings.project-settings-organization.title": [
+    "d764d42592fc",
+    "3ca614ad8576"
+  ],
+  "steps.project-settings.project-settings-rows.text": [
+    "143f8fc72cee",
+    "6b7c70ca138c"
+  ],
+  "steps.project-settings.project-settings-rows.title": [
+    "caca36ce4bb1",
+    "1c4c908cc846"
+  ],
+  "steps.project-settings.project-settings-save.text": [
+    "8289579e8c1f",
+    "7346503e389c"
+  ],
+  "steps.project-settings.project-settings-save.title": [
+    "dd0ae7a5cbcf",
+    "744cf2b21999"
+  ],
+  "steps.project-settings.project-settings-team.text": [
+    "21e14b5a1d5d",
+    "1f8f3a1e4d42"
+  ],
+  "steps.project-settings.project-settings-team.title": [
+    "5985039f106d",
+    "8b372c12c268"
+  ],
+  "steps.project-shell.project-shell-api-keys.text": [
+    "487e422554a6",
+    "9e8def60716d"
+  ],
+  "steps.project-shell.project-shell-api-keys.title": [
+    "c08f17eb9e11",
+    "1c42930cc79c"
+  ],
+  "steps.project-shell.project-shell-nav-auth.text": [
+    "c2d0dddeaa67",
+    "c804e485b07a"
+  ],
+  "steps.project-shell.project-shell-nav-auth.title": [
+    "8eb3ea9bbde6",
+    "672a6738943f"
+  ],
+  "steps.project-shell.project-shell-nav-connect.text": [
+    "9e30d36d6fe5",
+    "9192ebb3a076"
+  ],
+  "steps.project-shell.project-shell-nav-connect.title": [
+    "639a40e82b9a",
+    "ab71afb97f2e"
+  ],
+  "steps.project-shell.project-shell-nav-logs.text": [
+    "3a60a0d39831",
+    "4f5e192dddf6"
+  ],
+  "steps.project-shell.project-shell-nav-logs.title": [
+    "fec92658bf3e",
+    "02d548f1521a"
+  ],
+  "steps.project-shell.project-shell-nav-sql.text": [
+    "e5fc32d34f1e",
+    "f67830dc1db2"
+  ],
+  "steps.project-shell.project-shell-nav-sql.title": [
+    "80d2e18c7da9",
+    "2462f124918a"
+  ],
+  "steps.project-shell.project-shell-nav-storage.text": [
+    "d4098a2412cf",
+    "7a50dcd76a8e"
+  ],
+  "steps.project-shell.project-shell-nav-storage.title": [
+    "a69c4dece144",
+    "f8f37144a47b"
+  ],
+  "steps.project-shell.project-shell-nav-tables.text": [
+    "7db0c6c1785a",
+    "669d4c2699a4"
+  ],
+  "steps.project-shell.project-shell-nav-tables.title": [
+    "cec3a9b89b2e",
+    "d28130b83c8c"
+  ],
+  "steps.project-shell.project-shell-nav.text": [
+    "f7176f75f9b2",
+    "fc57b2b05c5f"
+  ],
+  "steps.project-shell.project-shell-nav.title": [
+    "165048e76118",
+    "28288b792250"
+  ],
+  "steps.project-sql.project-sql-editor.text": [
+    "9a63bcda3929",
+    "6b2c1afba43e"
+  ],
+  "steps.project-sql.project-sql-editor.title": [
+    "936a161c3931",
+    "119d528f623e"
+  ],
+  "steps.project-sql.project-sql-js-editor.text": [
+    "c992ba4e7127",
+    "4e7a4e6e784b"
+  ],
+  "steps.project-sql.project-sql-js-editor.title": [
+    "936a161c3931",
+    "119d528f623e"
+  ],
+  "steps.project-sql.project-sql-js-insert-name.text": [
+    "7c4cc7f25aef",
+    "79e2340912e3"
+  ],
+  "steps.project-sql.project-sql-js-insert-name.title": [
+    "e7d94f8c5c2b",
+    "15e1e4629ac7"
+  ],
+  "steps.project-sql.project-sql-js-reference.text": [
+    "e34396b5670d",
+    "d2958d8e9b1b"
+  ],
+  "steps.project-sql.project-sql-js-reference.title": [
+    "fa673ac7eba0",
+    "c5744ed3351c"
+  ],
+  "steps.project-sql.project-sql-js-run.text": [
+    "491761f568b6",
+    "2448f7bee987"
+  ],
+  "steps.project-sql.project-sql-js-run.title": [
+    "00d60e31a4e6",
+    "50799cfd526a"
+  ],
+  "steps.project-sql.project-sql-js-save.text": [
+    "b0be2183984c",
+    "72a1e966f928"
+  ],
+  "steps.project-sql.project-sql-js-save.title": [
+    "1509f561f241",
+    "b4d30cae5289"
+  ],
+  "steps.project-sql.project-sql-js-saved.text": [
+    "d31cadbc43ba",
+    "1686473491b6"
+  ],
+  "steps.project-sql.project-sql-js-saved.title": [
+    "38f5131ea85d",
+    "3569077b9be5"
+  ],
+  "steps.project-sql.project-sql-js-tabs.text": [
+    "bd9df62bc757",
+    "4d693f876f1f"
+  ],
+  "steps.project-sql.project-sql-js-tabs.title": [
+    "9248ad2ede8d",
+    "15d6d2128a83"
+  ],
+  "steps.project-sql.project-sql-mode.text": [
+    "3188b991f3af",
+    "67a1d040c065"
+  ],
+  "steps.project-sql.project-sql-mode.title": [
+    "f93202944f8f",
+    "157c5b327095"
+  ],
+  "steps.project-sql.project-sql-new-tab.text": [
+    "44b4dc8df0bf",
+    "b0cb62a1b9b6"
+  ],
+  "steps.project-sql.project-sql-new-tab.title": [
+    "1e08fda9c966",
+    "7a5e03e8754c"
+  ],
+  "steps.project-sql.project-sql-run.text": [
+    "9420240b0de6",
+    "b4f224e1f190"
+  ],
+  "steps.project-sql.project-sql-run.title": [
+    "00d60e31a4e6",
+    "50799cfd526a"
+  ],
+  "steps.project-sql.project-sql-tabs.text": [
+    "bd9df62bc757",
+    "4d693f876f1f"
+  ],
+  "steps.project-sql.project-sql-tabs.title": [
+    "9248ad2ede8d",
+    "15d6d2128a83"
+  ],
+  "steps.project-storage.project-storage-back.text": [
+    "35b64c4553bf",
+    "3e9ffe7e60ed"
+  ],
+  "steps.project-storage.project-storage-back.title": [
+    "fb22f557c5c3",
+    "fdd7ac526d55"
+  ],
+  "steps.project-storage.project-storage-bucket-list.text": [
+    "1a13411b064f",
+    "0b7d2672d9cc"
+  ],
+  "steps.project-storage.project-storage-bucket-list.title": [
+    "9b5cc8b75975",
+    "231c4ab8e10c"
+  ],
+  "steps.project-storage.project-storage-files.text": [
+    "b01c242e47c7",
+    "4b32d0d1c694"
+  ],
+  "steps.project-storage.project-storage-files.title": [
+    "abc7e9892806",
+    "9088ca9c0de9"
+  ],
+  "steps.project-storage.project-storage-new-bucket.text": [
+    "4e11d3750c4b",
+    "f7ebf576b31d"
+  ],
+  "steps.project-storage.project-storage-new-bucket.title": [
+    "7301134cafd2",
+    "d21e07798acb"
+  ],
+  "steps.project-storage.project-storage-new-folder.text": [
+    "b06eb471cd71",
+    "8f3f0f998d0d"
+  ],
+  "steps.project-storage.project-storage-new-folder.title": [
+    "cf28f49ec597",
+    "4a2311725e68"
+  ],
+  "steps.project-storage.project-storage-path.text": [
+    "16221c5d3b2f",
+    "371fe284624b"
+  ],
+  "steps.project-storage.project-storage-path.title": [
+    "62fa5a5b0d3c",
+    "472631f53a00"
+  ],
+  "steps.project-storage.project-storage-tabs.text": [
+    "c24b61ee9ca8",
+    "d691e50934c3"
+  ],
+  "steps.project-storage.project-storage-tabs.title": [
+    "f6cc3355e25e",
+    "a07d1edf1e42"
+  ],
+  "steps.project-storage.project-storage-upload.text": [
+    "4a4595c25318",
+    "22b78fc4319a"
+  ],
+  "steps.project-storage.project-storage-upload.title": [
+    "865e89de78d9",
+    "9053d64435f1"
+  ],
+  "steps.project-tables.project-tables-create-first.text": [
+    "dfafb95a5e86",
+    "15424c178a9b"
+  ],
+  "steps.project-tables.project-tables-create-first.title": [
+    "e7b9e9c24d91",
+    "e2be34974ae4"
+  ],
+  "steps.project-tables.project-tables-docs-toolbar.text": [
+    "eb68a63b5b58",
+    "100f35772e37"
+  ],
+  "steps.project-tables.project-tables-docs-toolbar.title": [
+    "439e127b6327",
+    "8848cf80bfe2"
+  ],
+  "steps.project-tables.project-tables-empty.text": [
+    "881c70742aba",
+    "6855bcf63587"
+  ],
+  "steps.project-tables.project-tables-empty.title": [
+    "6129b1d5a722",
+    "8d56f5f8b4b0"
+  ],
+  "steps.project-tables.project-tables-entity-toolbar.text": [
+    "eb68a63b5b58",
+    "100f35772e37"
+  ],
+  "steps.project-tables.project-tables-entity-toolbar.title": [
+    "439e127b6327",
+    "8848cf80bfe2"
+  ],
+  "steps.project-tables.project-tables-find.text": [
+    "cbdd2bc6ad9e",
+    "6c91dfa14799"
+  ],
+  "steps.project-tables.project-tables-find.title": [
+    "0e37b7db99cc",
+    "323424efa7ff"
+  ],
+  "steps.project-tables.project-tables-grid-toolbar.text": [
+    "1e2af2d70505",
+    "67d30a9c5918"
+  ],
+  "steps.project-tables.project-tables-grid-toolbar.title": [
+    "7d6dbe5c0c54",
+    "9d1211e4a1b1"
+  ],
+  "steps.project-tables.project-tables-import.text": [
+    "8a79a74f7611",
+    "f29618cf017b"
+  ],
+  "steps.project-tables.project-tables-import.title": [
+    "f297587645cd",
+    "c39c1b4d5d52"
+  ],
+  "steps.project-tables.project-tables-list.text": [
+    "e828934e99fd",
+    "91a390a8cbcb"
+  ],
+  "steps.project-tables.project-tables-list.title": [
+    "ee5ef73aae18",
+    "68f0dc9bed99"
+  ],
+  "steps.project-tables.project-tables-new.text": [
+    "b6a3117e840d",
+    "58e2f31e4334"
+  ],
+  "steps.project-tables.project-tables-new.title": [
+    "18fdd549b2ed",
+    "e2be34974ae4"
+  ],
+  "steps.project-tables.project-tables-open-tabs.text": [
+    "ec342cbf0cdb",
+    "6d8bcc4bde80"
+  ],
+  "steps.project-tables.project-tables-open-tabs.title": [
+    "33c2eb40cc43",
+    "dfe89c3f015a"
+  ],
+  "steps.projects.projects-card-actions.text": [
+    "1fd79146e834",
+    "f51bbd1882d2"
+  ],
+  "steps.projects.projects-card-actions.title": [
+    "f8d46c2570e7",
+    "c4f678b17288"
+  ],
+  "steps.projects.projects-card.text": [
+    "abbedd673351",
+    "dc756911c8bb"
+  ],
+  "steps.projects.projects-card.title": [
+    "985959785319",
+    "f45edf006851"
+  ],
+  "steps.projects.projects-empty.text": [
+    "762ec17b814f",
+    "a8cf6307e070"
+  ],
+  "steps.projects.projects-empty.title": [
+    "f83c80652286",
+    "3a82717b96cc"
+  ],
+  "steps.projects.projects-folders-toggle.text": [
+    "d7e429bd083e",
+    "f695efa96f1b"
+  ],
+  "steps.projects.projects-folders-toggle.title": [
+    "c4d6bb200f4c",
+    "3005c1bc505f"
+  ],
+  "steps.projects.projects-new.text": [
+    "7cab8501f21a",
+    "3efafbb3bf48"
+  ],
+  "steps.projects.projects-new.title": [
+    "6f8d17646237",
+    "15d568b010da"
+  ],
+  "steps.projects.projects-search.text": [
+    "4008bda080c2",
+    "e0908a395f4c"
+  ],
+  "steps.projects.projects-search.title": [
+    "9e079c7df9f1",
+    "6d6aeb9ea22e"
+  ],
+  "steps.projects.projects-sheet-to-app.text": [
+    "9bf894c641c0",
+    "0b24f4287a12"
+  ],
+  "steps.projects.projects-sheet-to-app.title": [
+    "130a64997406",
+    "130a64997406"
+  ],
+  "steps.projects.projects-sidebar.text": [
+    "69d49844966e",
+    "3b8e175181ae"
+  ],
+  "steps.projects.projects-sidebar.title": [
+    "e5c535428e65",
+    "e787d02fc6e2"
+  ],
+  "steps.projects.projects-view-toggle.text": [
+    "e4d5d1867812",
+    "3b73dd62da53"
+  ],
+  "steps.projects.projects-view-toggle.title": [
+    "b95e16f4f6e3",
+    "d818277ae883"
+  ],
+  "steps.shell.shell-ai.text": [
+    "f1801fa1386d",
+    "bd27865edc0b"
+  ],
+  "steps.shell.shell-ai.title": [
+    "a00b6e966c15",
+    "a00b6e966c15"
+  ],
+  "steps.shell.shell-feedback.text": [
+    "74ea3c6fb43d",
+    "25007b671b79"
+  ],
+  "steps.shell.shell-feedback.title": [
+    "aac77df34720",
+    "a2aea6d0f6da"
+  ],
+  "steps.shell.shell-menu.text": [
+    "a82eb2295cf6",
+    "6931e51afff1"
+  ],
+  "steps.shell.shell-menu.title": [
+    "99af6606ff9d",
+    "122f71765026"
+  ],
+  "steps.shell.shell-notifications.text": [
+    "38eea5ca3642",
+    "cab7bab36b49"
+  ],
+  "steps.shell.shell-notifications.title": [
+    "788011833a5a",
+    "d4baf8f6b173"
+  ],
+  "steps.shell.shell-projects-switcher.text": [
+    "a30151cd49e3",
+    "6409c3b5de2b"
+  ],
+  "steps.shell.shell-projects-switcher.title": [
+    "4976d0a951f9",
+    "429f1ff00fa5"
+  ],
+  "steps.shell.shell-sidebar.text": [
+    "8021fee33211",
+    "4e4bbb2e3e3d"
+  ],
+  "steps.shell.shell-sidebar.title": [
+    "3db65f8c2a7d",
+    "e638fc3afbee"
+  ],
+  "steps.shell.shell-team-switcher.text": [
+    "e65c76d685b7",
+    "4062fa7b6fcf"
+  ],
+  "steps.shell.shell-team-switcher.title": [
+    "6aefee413be6",
+    "10f6c09fef94"
+  ],
+  "steps.shell.shell-tour-button.text": [
+    "5652453bc061",
+    "20e83ea402bd"
+  ],
+  "steps.shell.shell-tour-button.title": [
+    "c0323ea228dc",
+    "bcff98f01f79"
+  ],
+  "steps.shell.shell-user-menu.text": [
+    "f2a6095984f7",
+    "a9aaf0d87640"
+  ],
+  "steps.shell.shell-user-menu.title": [
+    "dbb5f6371b6a",
+    "1ce9cb8f10e0"
+  ],
+  "steps.team.team-integrations.text": [
+    "2b4bd940c03a",
+    "81a0bc36be7f"
+  ],
+  "steps.team.team-integrations.title": [
+    "090512d93fcc",
+    "74fc14c76699"
+  ],
+  "steps.team.team-invite.text": [
+    "e9da95589eb6",
+    "673f0b0a5d6b"
+  ],
+  "steps.team.team-invite.title": [
+    "1fd9ae1607aa",
+    "4e313d1664c2"
+  ],
+  "steps.team.team-member-role.text": [
+    "b8a0ffa53617",
+    "c00d5076a5f9"
+  ],
+  "steps.team.team-member-role.title": [
+    "14736a2eb9f4",
+    "ebd4563f5ac7"
+  ],
+  "steps.team.team-members.text": [
+    "cec6e336ffa1",
+    "967867526b44"
+  ],
+  "steps.team.team-members.title": [
+    "1044a4c056d0",
+    "912d8704f7c2"
+  ],
+  "steps.team.team-my-invites.text": [
+    "8c8aa598d389",
+    "15d9dac0878a"
+  ],
+  "steps.team.team-my-invites.title": [
+    "74d26f0e2e44",
+    "25c701d411ad"
+  ],
+  "steps.team.team-name.text": [
+    "32f9eaa8ad9d",
+    "a7cd5a762aed"
+  ],
+  "steps.team.team-name.title": [
+    "dcd1d5223f73",
+    "0918b4ba9268"
+  ],
+  "steps.team.team-permissions.text": [
+    "518160b24bdf",
+    "ffc4b3def7d4"
+  ],
+  "steps.team.team-permissions.title": [
+    "5e5bec566284",
+    "7ac89ff0cba0"
+  ],
+  "ui.back": [
+    "76900f1bfd16",
+    "1a9fb1f3cf8e"
+  ],
+  "ui.close": [
+    "2cf3aea7bdf6",
+    "ff0508a622d1"
+  ],
+  "ui.done": [
+    "11a6767d5674",
+    "ef05d57959cf"
+  ],
+  "ui.next": [
+    "1ff57a29d7c9",
+    "dc9450d2c273"
+  ],
+  "ui.optOut": [
+    "d16d035f6344",
+    "3371b5d868df"
+  ],
+  "ui.optOutHint": [
+    "fb464b1346d5",
+    "9a99b6c20c29"
+  ],
+  "ui.progress": [
+    "790f5dfff0ce",
+    "d1cb2eb350a1"
+  ]
+}

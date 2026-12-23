@@ -441,7 +441,7 @@
   ],
   "tab.page.advisors": [
     "10b24db652db",
-    "10b24db652db"
+    "7cc7f6b5ff62"
   ],
   "tab.page.apiExplorer": [
     "ba3adee16621",
@@ -449,7 +449,7 @@
   ],
   "tab.page.auth": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "ec4bc93a2731"
   ],
   "tab.page.backup": [
     "838557924a5c",
@@ -497,11 +497,11 @@
   ],
   "tab.page.flows": [
     "53544e3114f2",
-    "53544e3114f2"
+    "f8f6447d9a06"
   ],
   "tab.page.functions": [
     "75e942e5b366",
-    "75e942e5b366"
+    "ce8e3b625638"
   ],
   "tab.page.integrations": [
     "090512d93fcc",
@@ -541,7 +541,7 @@
   ],
   "tab.page.realtime": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "0d7114b22802"
   ],
   "tab.page.settings": [
     "74a883a037bc",
@@ -553,7 +553,7 @@
   ],
   "tab.page.storage": [
     "a69c4dece144",
-    "a69c4dece144"
+    "43e23bd36cc6"
   ],
   "tab.page.tables": [
     "e3fe2a3fe52c",
@@ -578,6 +578,26 @@
   "tab.unnamedProject": [
     "037259c3875e",
     "60d857032788"
+  ],
+  "tour.loadFailed": [
+    "309b672a2157",
+    "cdd83ba296d0"
+  ],
+  "tour.navigation": [
+    "25ee0fb8b29b",
+    "aabc8da4452a"
+  ],
+  "tour.nothing": [
+    "7514d97280d3",
+    "c4d6cefdb953"
+  ],
+  "tour.page": [
+    "667a03fc080b",
+    "f618117c750d"
+  ],
+  "tour.stillLoading": [
+    "bdbea61becf7",
+    "e8af005bd301"
   ],
   "unreachable.description": [
     "6ddb42058d8c",

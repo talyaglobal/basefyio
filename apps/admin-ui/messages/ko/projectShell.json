@@ -61,5 +61,10 @@
     "activate": "활성화",
     "activating": "활성화 중…"
   },
-  "crashed": "이 프로젝트를 불러오는 중 문제가 발생했습니다."
+  "crashed": "이 프로젝트를 불러오는 중 문제가 발생했습니다.",
+  "dbTlsNotice": {
+    "title": "데이터베이스 연결에 TLS를 켜세요.",
+    "text": "이제 db.basefyio.com 데이터베이스 연결에는 TLS가 필요합니다. 암호화 없이 연결하는 앱은 거부됩니다. 연결 문자열에 <code>sslmode=require</code>를 추가하세요. 호스트, 포트, 사용자, 비밀번호는 그대로입니다.",
+    "guide": "연결 안내"
+  }
 }

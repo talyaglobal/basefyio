@@ -30,5 +30,15 @@
   "captcha_required": "Conclua a verificação humana e tente novamente.",
   "captcha_failed": "{form, select, signup {A verificação humana falhou. Conclua-a novamente e pressione Criar conta.} other {A verificação humana falhou. Conclua-a novamente e pressione Entrar.}}",
   "captcha_expired": "{form, select, signup {A verificação humana expirou. Ela foi atualizada; pressione Criar conta novamente.} other {A verificação humana expirou. Ela foi atualizada; pressione Entrar novamente.}}",
-  "captcha_unavailable": "{form, select, signup {O cadastro por e-mail está brevemente indisponível do nosso lado. Tente novamente em alguns minutos ou crie sua conta com o Google ou o GitHub.} other {A verificação humana está brevemente indisponível do nosso lado. Tente novamente em alguns minutos, redefina sua senha ou entre com o Google ou o GitHub.}}"
+  "captcha_unavailable": "{form, select, signup {O cadastro por e-mail está brevemente indisponível do nosso lado. Tente novamente em alguns minutos ou crie sua conta com o Google ou o GitHub.} other {A verificação humana está brevemente indisponível do nosso lado. Tente novamente em alguns minutos, redefina sua senha ou entre com o Google ou o GitHub.}}",
+  "PROXY_INVALID_PATH": "Caminho inválido",
+  "PROXY_FORBIDDEN": "Proibido",
+  "PROXY_NO_SESSION": "Sem sessão",
+  "BACKEND_UNREACHABLE": "Backend inacessível",
+  "DATA_IMPORT_STREAM_FAILED": "Falha ao conectar ao stream do job de importação de dados",
+  "EXPORT_STREAM_FAILED": "Falha ao conectar ao stream do job de exportação",
+  "REALTIME_INSPECTOR_FAILED": "Falha ao conectar ao inspetor de tempo real",
+  "IMPORT_STREAM_FAILED": "Falha ao conectar ao stream do job de importação",
+  "REALTIME_STREAM_FAILED": "Falha ao conectar ao stream de tempo real",
+  "PROXY_FAILURE": "Falha do proxy ao encaminhar para a platform-api: {detail}"
 }

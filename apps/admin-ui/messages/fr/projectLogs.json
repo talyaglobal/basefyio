@@ -38,5 +38,22 @@
   "loadFailedTitle": "Impossible de charger les journaux du projet.",
   "loadFailed": "Impossible de charger les journaux du projet",
   "tryAgain": "Réessayer",
-  "importDetail": "Détail de l’import Supabase"
+  "importDetail": "Détail de l’import Supabase",
+  "timeline": {
+    "empty": "Aucune activité enregistrée pour l’instant. Imports, modifications, SQL et intégrations apparaîtront ici.",
+    "by": "par {name}",
+    "system": "Système",
+    "category": {
+      "supabaseImport": "Import Supabase",
+      "project": "Projet",
+      "credentials": "Identifiants",
+      "sql": "SQL",
+      "auth": "Authentification",
+      "database": "Base de données",
+      "storage": "Stockage",
+      "dataImport": "Import de données",
+      "export": "Export",
+      "backup": "Sauvegarde"
+    }
+  }
 }

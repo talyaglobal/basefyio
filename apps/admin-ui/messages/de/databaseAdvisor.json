@@ -92,7 +92,7 @@
     "recommends": "basefyio empfiehlt",
     "suggestedTemplate": "Vorgeschlagene Vorlage",
     "starterTables": "Starttabellen:",
-    "starterCollections": "Startsammlungen:",
+    "starterCollections": "Start-Collections:",
     "scale": "<label>Größenordnung:</label> {text}",
     "alternative": "<label>Alternative:</label> {text}",
     "startOver": "Von vorn beginnen",

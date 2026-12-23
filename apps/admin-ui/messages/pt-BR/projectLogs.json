@@ -38,5 +38,22 @@
   "loadFailedTitle": "Não foi possível carregar os logs do projeto.",
   "loadFailed": "Não foi possível carregar os logs do projeto",
   "tryAgain": "Tentar de novo",
-  "importDetail": "Detalhe da importação do Supabase"
+  "importDetail": "Detalhe da importação do Supabase",
+  "timeline": {
+    "empty": "Nenhuma atividade registrada ainda. Importações, edições, SQL e integrações aparecerão aqui.",
+    "by": "por {name}",
+    "system": "Sistema",
+    "category": {
+      "supabaseImport": "Importação do Supabase",
+      "project": "Projeto",
+      "credentials": "Credenciais",
+      "sql": "SQL",
+      "auth": "Autenticação",
+      "database": "Banco de dados",
+      "storage": "Armazenamento",
+      "dataImport": "Importação de dados",
+      "export": "Exportação",
+      "backup": "Backup"
+    }
+  }
 }

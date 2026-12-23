@@ -38,5 +38,22 @@
   "loadFailedTitle": "无法加载项目日志。",
   "loadFailed": "无法加载项目日志",
   "tryAgain": "重试",
-  "importDetail": "Supabase 导入详情"
+  "importDetail": "Supabase 导入详情",
+  "timeline": {
+    "empty": "尚无活动记录。导入、编辑、SQL 和集成操作会显示在这里。",
+    "by": "操作人：{name}",
+    "system": "系统",
+    "category": {
+      "supabaseImport": "Supabase 导入",
+      "project": "项目",
+      "credentials": "凭据",
+      "sql": "SQL",
+      "auth": "认证",
+      "database": "数据库",
+      "storage": "存储",
+      "dataImport": "数据导入",
+      "export": "导出",
+      "backup": "备份"
+    }
+  }
 }

@@ -21,7 +21,7 @@
   ],
   "pages.apiExplorer.steps.3": [
     "75eb126db656",
-    "c93a788d7e82"
+    "32128b339941"
   ],
   "pages.apiExplorer.steps.4": [
     "729c49ab5d75",
@@ -49,7 +49,7 @@
   ],
   "pages.auth.steps.2": [
     "77f57d2f2d90",
-    "59c94351d5a3"
+    "c5185abb359f"
   ],
   "pages.auth.steps.3": [
     "305b085935c9",
@@ -76,8 +76,8 @@
     "e4410095daa1"
   ],
   "pages.backup.steps.1": [
-    "8cf45c286ee7",
-    "7e95167756f3"
+    "8aad3098254a",
+    "604d8732c2c8"
   ],
   "pages.backup.steps.2": [
     "21109d8b73e3",
@@ -185,7 +185,7 @@
   ],
   "pages.overview.steps.2": [
     "eb39ff83bdf2",
-    "0fc1fbc7f256"
+    "416d7ea6e114"
   ],
   "pages.overview.steps.3": [
     "0224ac3e3abb",
@@ -193,7 +193,7 @@
   ],
   "pages.overview.tips.1": [
     "2466bceb2c5b",
-    "74d1cc53bd9b"
+    "6279cb8e6fad"
   ],
   "pages.overview.title": [
     "bf5618b751d2",
@@ -233,7 +233,7 @@
   ],
   "pages.sql.steps.2": [
     "afd732bf6c7c",
-    "48235d234ff1"
+    "a4fecbde7ad8"
   ],
   "pages.sql.steps.3": [
     "192e1b7b2d8a",
@@ -269,7 +269,7 @@
   ],
   "pages.storage.steps.3": [
     "56ee42703491",
-    "cb5722ea2eb5"
+    "c84632959ad4"
   ],
   "pages.storage.steps.4": [
     "323d71792f2b",
@@ -285,7 +285,7 @@
   ],
   "pages.storage.title": [
     "a69c4dece144",
-    "a69c4dece144"
+    "74c872c96ca1"
   ],
   "pages.tables.description": [
     "331dc36542c5",
@@ -296,8 +296,8 @@
     "d43e82eeb258"
   ],
   "pages.tables.steps.2": [
-    "9645a6754ef1",
-    "aac4183b87cc"
+    "64bb3ad2e6c1",
+    "a8badb21e9ea"
   ],
   "pages.tables.steps.3": [
     "f87d57a5aee5",

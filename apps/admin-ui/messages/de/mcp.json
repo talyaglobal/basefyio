@@ -10,7 +10,7 @@
     "copyToken": "Token kopieren",
     "createToken": "Token erstellen",
     "createFailed": "Das Token konnte nicht erstellt werden",
-    "manage": "Verwalten oder widerrufen Sie es jederzeit unter <tokens>API-Tokens</tokens>.",
+    "manage": "Verwalten oder widerrufen Sie es jederzeit unter <tokens>API-Token</tokens>.",
     "pasteHeading": "2. In Ihren Agenten einfügen",
     "copied": "Kopiert",
     "copyPrompt": "Prompt kopieren",

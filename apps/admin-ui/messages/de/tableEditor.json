@@ -1,0 +1,346 @@
+{
+  "cancel": "Abbrechen",
+  "adding": "Wird hinzugefügt...",
+  "columnNameRule": "Spaltenname: nur Buchstaben, Ziffern und Unterstriche, nicht mit einer Ziffer beginnend",
+  "column": {
+    "name": "Name",
+    "type": "Typ",
+    "defaultValue": "Standardwert",
+    "nullable": "Nullable",
+    "unique": "Eindeutig"
+  },
+  "addColumn": {
+    "title": "Spalte hinzufügen",
+    "description": "Neue Spalte zu <table>{name}</table> hinzufügen",
+    "nameRequired": "Spaltenname ist erforderlich",
+    "optional": "optional",
+    "submit": "Spalte hinzufügen",
+    "added": "Spalte \"{name}\" hinzugefügt"
+  },
+  "columns": {
+    "title": "Spalten",
+    "add": "Spalte hinzufügen",
+    "close": "Schließen",
+    "editing": "Spalte bearbeiten",
+    "back": "Zurück",
+    "noDefault": "keiner",
+    "primaryKey": "Primärschlüssel",
+    "saving": "Wird gespeichert...",
+    "save": "Änderungen speichern",
+    "confirmDelete": "Löschen bestätigen",
+    "delete": "Spalte löschen",
+    "updated": "Spalte \"{name}\" aktualisiert",
+    "deleted": "Spalte \"{name}\" gelöscht",
+    "flags": {
+      "generated": "generiert",
+      "nullable": "nullable",
+      "unique": "eindeutig"
+    }
+  },
+  "relations": {
+    "title": "Beziehungen",
+    "add": "Fremdschlüssel hinzufügen",
+    "none": "Keine Fremdschlüssel",
+    "remove": "Fremdschlüssel entfernen",
+    "removed": "Fremdschlüssel entfernt"
+  },
+  "addForeignKey": {
+    "title": "Fremdschlüssel hinzufügen",
+    "description": "Fügen Sie eine Beziehung von <table>{name}</table> zu einer anderen Tabelle oder zu sich selbst hinzu (z. B. eine übergeordnete Zeile).",
+    "columnsFailed": "Die Spalten von \"{name}\" konnten nicht geladen werden",
+    "required": "Spalte, Fremdtabelle und Fremdspalte sind erforderlich",
+    "added": "Fremdschlüssel hinzugefügt",
+    "column": "Spalte",
+    "selectColumn": "Spalte wählen",
+    "table": "Referenzierte Tabelle",
+    "selectTable": "Tabelle wählen",
+    "thisTable": "{name} (diese Tabelle)",
+    "foreignColumn": "Referenzierte Spalte",
+    "submit": "Fremdschlüssel hinzufügen"
+  },
+  "list": {
+    "loadFailed": "Die Tabellen konnten nicht geladen werden.",
+    "loadFailedHint": "Ihre Tabellen sind noch da; nur die Liste wurde nicht geladen.",
+    "retry": "Erneut versuchen",
+    "gone": "\"{name}\" gibt es nicht mehr; sie wurde gelöscht oder umbenannt.",
+    "searchPlaceholder": "Tabellen und Collections suchen…",
+    "search": "Tabellen und Collections nach Name suchen",
+    "clearSearch": "Suche leeren",
+    "filter": "Nach Datentyp filtern",
+    "all": "Alle",
+    "entities": "Entitäten",
+    "noMatch": "Keine Einträge passen zu \"{search}\".",
+    "noneOfType": "Noch keine Einträge dieses Typs.",
+    "resize": "Zum Ändern der Größe ziehen",
+    "sqlTable": "SQL-Tabelle",
+    "collection": "NoSQL-Collection",
+    "entity": "Data-Engine-Entität",
+    "entityBadge": "ENTITÄT",
+    "select": "Wählen Sie einen Eintrag in der Seitenleiste"
+  },
+  "menu": {
+    "table": "Tabellenoptionen",
+    "collection": "Collection-Optionen",
+    "entity": "Entitätsoptionen",
+    "optionsFor": "Optionen für {name}",
+    "vectors": "Vektoren",
+    "renameEntity": "Entität umbenennen",
+    "deleteEntity": "Entität löschen",
+    "useSqlEditor": "Diese Tabelle im SQL-Editor ändern",
+    "editColumns": "Spalten bearbeiten",
+    "renameTable": "Tabelle umbenennen",
+    "policies": "Sicherheitsrichtlinien",
+    "deleteTable": "Tabelle löschen",
+    "deleteCollection": "Collection löschen"
+  },
+  "start": {
+    "title": "Noch keine Datenobjekte",
+    "description": "Erstellen Sie eine SQL-Tabelle, eine NoSQL-Collection oder eine Data-Engine-Entität.",
+    "create": "Neu erstellen"
+  },
+  "tabs": {
+    "close": "{name} schließen",
+    "refresh": "Aktualisieren",
+    "import": "Daten importieren",
+    "dedupe": "Duplikate bereinigen",
+    "dedupeNoTable": "Wählen Sie zuerst eine Tabelle in der Seitenleiste",
+    "dedupeHint": "Zeilen entfernen, die in gewählten Spalten übereinstimmen",
+    "new": "Neu",
+    "help": "Hilfe anzeigen"
+  },
+  "toolbar": {
+    "rows": "{count, plural, one {# Zeile} other {# Zeilen}}",
+    "rowsMany": "{count, plural, one {#+ Zeile} other {#+ Zeilen}}",
+    "rowsMatch": "{count, plural, one {# Zeile passt} other {# Zeilen passen}}",
+    "rowsMatchMany": "{count, plural, one {#+ Zeile passt} other {#+ Zeilen passen}}",
+    "openPolicies": "Richtlinien für Row-Level Security öffnen",
+    "rlsOn": "an · {count, plural, one {{count} Richtlinie} other {{count} Richtlinien}}",
+    "rlsOff": "aus",
+    "filterPlaceholder": "Zeilen filtern...",
+    "filter": "Zeilen filtern",
+    "column": "Spalte",
+    "export": "Exportieren",
+    "exportCsv": "Als CSV exportieren",
+    "exportJson": "Als JSON exportieren",
+    "row": "Zeile",
+    "reload": "Tabellendaten neu laden"
+  },
+  "rls": {
+    "enable": "RLS aktivieren",
+    "enabling": "Wird aktiviert…",
+    "confirmTitle": "Row-Level Security für \"{name}\" aktivieren"
+  },
+  "grid": {
+    "label": "Zeilen von {name}",
+    "selected": "{count, plural, one {# Zeile ausgewählt} other {# Zeilen ausgewählt}}",
+    "deleteSelected": "Auswahl löschen",
+    "clear": "Leeren",
+    "selectAll": "Alle Zeilen auswählen",
+    "selectRow": "Zeile {number} auswählen",
+    "sortNone": "Zum Sortieren A→Z klicken",
+    "sortAsc": "Sortiert A→Z. Zum Umkehren klicken.",
+    "sortDesc": "Sortiert Z→A. Zum Aufheben klicken.",
+    "editColumns": "Spalten bearbeiten",
+    "actions": "Aktionen",
+    "newRow": "NEU",
+    "auto": "auto",
+    "generated": "Von der Datenbank erzeugt",
+    "saveRow": "Neue Zeile speichern",
+    "cancelRow": "Neue Zeile verwerfen",
+    "editCell": "{name} bearbeiten",
+    "readOnlyKey": "Primärschlüssel (schreibgeschützt)",
+    "readOnlyGenerated": "Von der Datenbank erzeugt (schreibgeschützt)",
+    "editHint": "Doppelklick oder Enter zum Bearbeiten",
+    "deleteRow": "Zeile löschen",
+    "noMatch": "Keine Zeile passt zu Ihrem Filter",
+    "empty": "Diese Tabelle ist leer",
+    "emptyHint": "Daten aus einer CSV-Datei importieren oder Zeilen manuell hinzufügen",
+    "addRow": "Zeile hinzufügen",
+    "importCsv": "Daten aus CSV importieren",
+    "template": "Vorlage herunterladen",
+    "drop": "oder ziehen Sie eine CSV-Datei hierher"
+  },
+  "pages": {
+    "position": "{count, plural, one {# Zeile} other {# Zeilen}} — Seite {page, number}/{pages, number}",
+    "positionMany": "{count, plural, one {#+ Zeile} other {#+ Zeilen}} — Seite {page, number}/{pages, number}+",
+    "matching": "{count, plural, one {# Zeile} other {# Zeilen}} zu \"{filter}\" — Seite {page, number}/{pages, number}",
+    "matchingMany": "{count, plural, one {#+ Zeile} other {#+ Zeilen}} zu \"{filter}\" — Seite {page, number}/{pages, number}+",
+    "size": "Zeilen pro Seite",
+    "perPage": "{count, number} / Seite",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite"
+  },
+  "cell": {
+    "generated": "Spalte \"{name}\" wird von der Datenbank erzeugt und kann nicht bearbeitet werden.",
+    "noPrimaryKey": "Bearbeiten nicht möglich: Die Tabelle hat keinen Primärschlüssel",
+    "wholeNumber": "Spalte \"{name}\" ({type}) muss eine ganze Zahl sein",
+    "number": "Spalte \"{name}\" ({type}) muss eine Zahl sein",
+    "notNull": "Spalte \"{name}\" darf nicht leer sein (NOT NULL)",
+    "updated": "Zelle aktualisiert"
+  },
+  "insert": {
+    "missing": "Erforderlich (NOT NULL, kein Standardwert): {columns}",
+    "empty": "Geben Sie für mindestens eine Spalte einen Wert ein",
+    "done": "Zeile eingefügt"
+  },
+  "deleteRow": {
+    "unidentified": "Löschen nicht möglich: Die Zeile hat keine identifizierenden Spalten",
+    "title": "Zeile löschen",
+    "description": "Diese Zeile aus \"{table}\" löschen?",
+    "descriptionWhere": "Die Zeile mit {row} aus \"{table}\" löschen?",
+    "descriptionNamed": "Die Zeile mit {row} (\"{name}\") aus \"{table}\" löschen?",
+    "confirm": "Löschen",
+    "done": "Zeile gelöscht"
+  },
+  "deleteRows": {
+    "title": "Zeilen löschen",
+    "description": "{count, plural, one {# Zeile löschen?} other {# Zeilen löschen?}}",
+    "failed": "{failed, plural, one {# Zeile konnte nicht gelöscht werden. {reason}} other {# Zeilen konnten nicht gelöscht werden. {reason}}}",
+    "failedSome": "{failed, plural, one {# Zeile konnte nicht gelöscht werden, {deleted} gelöscht. {reason}} other {# Zeilen konnten nicht gelöscht werden, {deleted} gelöscht. {reason}}}",
+    "done": "{count, plural, one {# Zeile gelöscht} other {# Zeilen gelöscht}}"
+  },
+  "dropTable": {
+    "title": "Tabelle löschen",
+    "description": "Tabelle \"{name}\" löschen? Alle Daten werden dauerhaft gelöscht. Das lässt sich nicht rückgängig machen.",
+    "descriptionRows": "Tabelle \"{name}\" löschen? Alle Daten werden dauerhaft gelöscht. {count, plural, one {Sie enthält # Zeile.} other {Sie enthält # Zeilen.}} Das lässt sich nicht rückgängig machen.",
+    "done": "Tabelle \"{name}\" gelöscht"
+  },
+  "dropCollection": {
+    "title": "Collection löschen",
+    "description": "Collection \"{name}\" löschen? Alle Dokumente werden dauerhaft gelöscht.",
+    "done": "Collection \"{name}\" gelöscht"
+  },
+  "export": {
+    "running": "{name} wird exportiert...",
+    "done": "{count, plural, one {# Zeile aus {name} exportiert} other {# Zeilen aus {name} exportiert}}",
+    "truncated": "{count, plural, one {# Zeile aus {name} wurde exportiert (der Anfang); sie enthält mehr} other {Die ersten # Zeilen von {name} wurden exportiert; sie enthält mehr}}"
+  },
+  "rename": {
+    "newName": "Neuer Name",
+    "submit": "Umbenennen",
+    "renaming": "Wird umbenannt..."
+  },
+  "renameTable": {
+    "title": "Tabelle umbenennen",
+    "description": "<table>{name}</table> umbenennen. Richtlinien, Indizes und Fremdschlüssel folgen der Tabelle; Abfragen und API-Aufrufe mit dem alten Namen müssen angepasst werden.",
+    "nameRule": "Tabellenname: nur Buchstaben, Ziffern und Unterstriche, nicht mit einer Ziffer beginnend",
+    "tooLong": "Der Tabellenname darf höchstens {max} Zeichen haben",
+    "taken": "Eine Tabelle namens \"{name}\" gibt es bereits",
+    "done": "Tabelle \"{from}\" in \"{to}\" umbenannt"
+  },
+  "renameEntity": {
+    "title": "Entität umbenennen",
+    "description": "<entity>{name}</entity> umbenennen. Dokumente, Vektoren und Felder ziehen mit um; der API-Pfad ändert sich auf den neuen Namen, daher müssen Aufrufe mit dem alten Namen angepasst werden.",
+    "required": "Name der Entität ist erforderlich",
+    "tooLong": "Der Name der Entität darf höchstens {max} Zeichen haben",
+    "taken": "Eine Entität namens \"{name}\" gibt es bereits",
+    "done": "Entität \"{from}\" in \"{to}\" umbenannt"
+  },
+  "dbError": {
+    "syntax": "{place, select, column {\"{value}\" ist für \"{column}\" nicht gültig.} other {\"{value}\" ist nicht gültig.}} {expected, select, timestamp {Geben Sie Datum und Uhrzeit ein, z. B. 2026-12-31 14:30.} date {Geben Sie ein Datum ein, z. B. 2026-12-31.} time {Geben Sie eine Uhrzeit ein, z. B. 14:30.} wholeNumber {Geben Sie eine ganze Zahl ein.} number {Geben Sie eine Zahl ein.} boolean {Geben Sie true oder false ein.} uuid {Geben Sie eine UUID ein, z. B. 123e4567-e89b-12d3-a456-426614174000.} json {Geben Sie gültiges JSON ein, z. B. {json}.} other {Geben Sie einen gültigen Wert vom Typ {type} ein.}}",
+    "syntaxNoValue": "{place, select, column {Dieser Wert ist für \"{column}\" nicht gültig.} other {Dieser Wert ist nicht gültig.}} {expected, select, timestamp {Geben Sie Datum und Uhrzeit ein, z. B. 2026-12-31 14:30.} date {Geben Sie ein Datum ein, z. B. 2026-12-31.} time {Geben Sie eine Uhrzeit ein, z. B. 14:30.} wholeNumber {Geben Sie eine ganze Zahl ein.} number {Geben Sie eine Zahl ein.} boolean {Geben Sie true oder false ein.} uuid {Geben Sie eine UUID ein, z. B. 123e4567-e89b-12d3-a456-426614174000.} json {Geben Sie gültiges JSON ein, z. B. {json}.} other {Geben Sie einen gültigen Wert vom Typ {type} ein.}}",
+    "enum": "{place, select, column {\"{value}\" ist kein zulässiger Wert für \"{column}\" (Typ {type}).} other {\"{value}\" ist kein zulässiger Wert (Typ {type}).}}",
+    "notADate": "{place, select, column {\"{value}\" ist für \"{column}\" kein echtes Datum oder keine echte Uhrzeit. Verwenden Sie Jahr-Monat-Tag, z. B. 2026-12-31.} other {\"{value}\" ist kein echtes Datum oder keine echte Uhrzeit. Verwenden Sie Jahr-Monat-Tag, z. B. 2026-12-31.}}",
+    "outOfRange": "{place, select, column {\"{value}\" ist für \"{column}\" zu groß oder zu klein ({type}).} other {\"{value}\" ist zu groß oder zu klein ({type}).}}",
+    "tooManyDigits": "{place, select, column {Diese Zahl hat für \"{column}\" zu viele Stellen.} other {Diese Zahl hat zu viele Stellen.}}",
+    "tooLong": "{place, select, column {Der Text ist für \"{column}\" zu lang: höchstens {max} Zeichen.} other {Der Text ist zu lang: höchstens {max} Zeichen.}}",
+    "duplicate": "Eine andere Zeile hat diesen Wert bereits, er muss aber eindeutig sein (Constraint {constraint}).",
+    "empty": "Spalte \"{name}\" darf nicht leer sein.",
+    "noReferencedRow": "Die referenzierte Zeile gibt es nicht. Geben Sie einen Wert ein, der in der verknüpften Tabelle vorkommt (Constraint {constraint}).",
+    "stillReferenced": "Zeilen in \"{table}\" verweisen noch auf diese Zeile. Ändern oder löschen Sie diese zuerst.",
+    "check": "Dieser Wert verletzt die Tabellenregel \"{constraint}\"."
+  },
+  "fieldTypes": {
+    "select": "Typ wählen...",
+    "search": "Typen suchen...",
+    "none": "Kein Typ gefunden.",
+    "list": "Vorschläge",
+    "category": {
+      "id": "ID und Schlüssel",
+      "numbers": "Zahlen",
+      "text": "Text",
+      "dateTime": "Datum und Uhrzeit",
+      "boolean": "Boolean",
+      "json": "JSON",
+      "binary": "Binär"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "Automatisch erzeugte eindeutige ID"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "Automatisch hochzählende Ganzzahl (1, 2, 3...)"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "Automatisch hochzählende große Ganzzahl"
+      },
+      "integer": {
+        "label": "Ganzzahl",
+        "description": "Ganze Zahl (-2 Mrd. bis 2 Mrd.)"
+      },
+      "bigint": {
+        "label": "Große Ganzzahl",
+        "description": "Große ganze Zahl"
+      },
+      "smallint": {
+        "label": "Kleine Ganzzahl",
+        "description": "Kleine ganze Zahl (-32.000 bis 32.000)"
+      },
+      "numeric": {
+        "label": "Numeric",
+        "description": "Exakte Dezimalzahl (Geld, genaue Berechnungen)"
+      },
+      "real": {
+        "label": "Float",
+        "description": "Näherungsweise Dezimalzahl (6 Stellen)"
+      },
+      "double": {
+        "label": "Double",
+        "description": "Hochpräzise Dezimalzahl (15 Stellen)"
+      },
+      "text": {
+        "label": "Text",
+        "description": "Text beliebiger Länge"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "Text mit bis zu 255 Zeichen"
+      },
+      "timestamptz": {
+        "label": "Zeitstempel (TZ)",
+        "description": "Datum und Uhrzeit mit Zeitzone"
+      },
+      "timestamp": {
+        "label": "Zeitstempel",
+        "description": "Datum und Uhrzeit ohne Zeitzone"
+      },
+      "date": {
+        "label": "Datum",
+        "description": "Nur Datum (Jahr-Monat-Tag)"
+      },
+      "time": {
+        "label": "Uhrzeit",
+        "description": "Nur Uhrzeit (Std:Min:Sek)"
+      },
+      "boolean": {
+        "label": "Boolean",
+        "description": "Wahr oder falsch"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "Binäres JSON (durchsuchbar, indiziert)"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "JSON als Rohtext"
+      },
+      "bytea": {
+        "label": "Binär",
+        "description": "Rohe Binärdaten"
+      }
+    }
+  }
+}

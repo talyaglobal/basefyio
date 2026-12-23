@@ -61,5 +61,10 @@
     "activate": "Aktivieren",
     "activating": "Wird aktiviert …"
   },
-  "crashed": "Beim Laden dieses Projekts ist ein Fehler aufgetreten."
+  "crashed": "Beim Laden dieses Projekts ist ein Fehler aufgetreten.",
+  "dbTlsNotice": {
+    "title": "Aktivieren Sie TLS für Ihre Datenbankverbindung.",
+    "text": "Datenbankverbindungen zu db.basefyio.com erfordern jetzt TLS. Apps, die unverschlüsselt verbinden, werden abgelehnt. Fügen Sie <code>sslmode=require</code> zu Ihrer Verbindungszeichenfolge hinzu; Host, Port, Benutzer und Passwort bleiben gleich.",
+    "guide": "Anleitung zur Verbindung"
+  }
 }

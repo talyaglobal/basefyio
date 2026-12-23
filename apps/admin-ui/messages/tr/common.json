@@ -80,6 +80,7 @@
     "copyValue": "Kopyala: {label} {value}",
     "clickToCopy": "{value} (kopyalamak için tıklayın)",
     "failedClipboard": "Panoya kopyalanamadı",
+    "failedByHand": "Kopyalanamadı. Metni seçip elle kopyalayın.",
     "reveal": "Göster: {label}",
     "hide": "Gizle: {label}"
   },
@@ -92,7 +93,8 @@
     "selectDate": "Tarih seçin",
     "select": "Seçin...",
     "search": "Ara...",
-    "noResults": "Sonuç bulunamadı."
+    "noResults": "Sonuç bulunamadı.",
+    "suggestions": "Öneriler"
   },
   "saveBar": {
     "label": "Kaydedilmemiş değişiklikler",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, one {Kimlik doğrulama: {count} kullanıcı atlandı.} other {Kimlik doğrulama: {count} kullanıcı atlandı.}}",
     "autoCancelled": "Takılan önceki içe aktarma otomatik olarak iptal edildi",
     "autoCancelledDescription": "İçe aktarma işçiniz eski kuyruk öğelerini kurtardı. Lütfen bu içe aktarmayı tekrar deneyin."
+  },
+  "leaveGuard": {
+    "title": "Kaydedilmemiş değişiklikler atılsın mı?",
+    "text": "Kaydedilmemiş değişiklikleriniz var. Bu sayfadan ayrılırsanız kaybolurlar.",
+    "confirm": "Değişiklikleri at"
+  },
+  "exportToast": {
+    "title": "Dışa aktarma kuyruğu çalışıyor",
+    "count": "{count, plural, one {# etkin dışa aktarma} other {# etkin dışa aktarma}}",
+    "open": "Dışa aktarma durumunu aç",
+    "more": "Kuyrukta {count} tane daha",
+    "show": "Dışa aktarma durumunu göster",
+    "current": "Şu anki: {name}"
+  },
+  "toast": {
+    "cancel": "İptal",
+    "undo": "Geri al"
   }
 }

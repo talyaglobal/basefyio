@@ -1,0 +1,142 @@
+{
+  "added": [
+    "0b52549a974c",
+    "e3df7d4fb1fa"
+  ],
+  "allKeyed": [
+    "c46337ab9752",
+    "8b3c4ef2b22b"
+  ],
+  "apply": [
+    "31e392d1c037",
+    "63c73c4730f4"
+  ],
+  "applyCount": [
+    "e51eff9f7931",
+    "ce7e9973bc86"
+  ],
+  "applying": [
+    "c6de6f45c827",
+    "f470193bcdb6"
+  ],
+  "checking": [
+    "ec963ffc911b",
+    "fb11aa6f2982"
+  ],
+  "close": [
+    "7d9eb7acb13e",
+    "3fd47edce45b"
+  ],
+  "description": [
+    "2b0b983670b9",
+    "d74d301c2a4e"
+  ],
+  "failed": [
+    "c83a8a0bc09a",
+    "041d470a21aa"
+  ],
+  "noneKeyable": [
+    "d889b14d39b7",
+    "eebe8baff09e"
+  ],
+  "notKeyed": [
+    "9f8dde0349d0",
+    "19f0b67e0108"
+  ],
+  "nothing": [
+    "8f071f29d39b",
+    "b91b46cc92ec"
+  ],
+  "password": [
+    "956b465352d2",
+    "036f134d20ae"
+  ],
+  "preview": [
+    "324b134f57c7",
+    "13d61fea9f17"
+  ],
+  "result.added": [
+    "b46ff4546177",
+    "a109e925b5d3"
+  ],
+  "result.columnMissing": [
+    "b440478aca1e",
+    "44f2357dacda"
+  ],
+  "result.failed": [
+    "18067d1221e4",
+    "3cc3cd8391aa"
+  ],
+  "result.noSourceKey": [
+    "87bf07daf77c",
+    "bcf8147f6b65"
+  ],
+  "result.notUnique": [
+    "67da0266a340",
+    "692d6216c789"
+  ],
+  "result.notUniqueBoth": [
+    "9402e574b22f",
+    "2d2d1e58a3ad"
+  ],
+  "result.notUniqueGroups": [
+    "afbd069e235d",
+    "dc672dde62e1"
+  ],
+  "result.notUniqueNulls": [
+    "aa2c6761c400",
+    "b5a563543f7c"
+  ],
+  "result.pending": [
+    "ded23f4d9051",
+    "4ffe313ce471"
+  ],
+  "result.present": [
+    "d6934f97d80b",
+    "f940da945d02"
+  ],
+  "result.wouldAdd": [
+    "91b67e27568d",
+    "adace4d27af8"
+  ],
+  "results": [
+    "c458f5d19636",
+    "c28c4041b6d4"
+  ],
+  "serviceKey": [
+    "8db5971dc587",
+    "e3924ce348bb"
+  ],
+  "serviceKeyHint": [
+    "0197351f37b0",
+    "f8345b5608f1"
+  ],
+  "summary.applied": [
+    "a9417b1b4efb",
+    "7e22007c8d6c"
+  ],
+  "summary.appliedPending": [
+    "031b594b3a38",
+    "3271090c829c"
+  ],
+  "summary.preview": [
+    "9e540728768f",
+    "d245e9e3b145"
+  ],
+  "title": [
+    "0e855444b2cf",
+    "5f41c5436f03"
+  ],
+  "url": [
+    "69adfd51438c",
+    "33aea588c5b2"
+  ],
+  "waiting": [
+    "10676cb67acd",
+    "22068d2ae345"
+  ],
+  "waitingHint": [
+    "dcc3688e4076",
+    "e344f0952e98"
+  ]
+}

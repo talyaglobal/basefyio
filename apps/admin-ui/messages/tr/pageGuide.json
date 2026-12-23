@@ -148,7 +148,7 @@
       "details": {
         "1": "Genel bakış bir projenin ana sayfasıdır. Projenin etkin olduğunu doğrulamak, planının ne kadarını kullandığını görmek ve bir uygulamanın bağlanmak için ihtiyaç duyduğu değerleri kopyalamak için kullanın.",
         "2": "Durum değişikliği hemen uygulanır. Devre dışı projeler, biri etkinleştirene kadar API, giriş, depolama ve gerçek zamanlı hizmetler için 423 döndürür; hiçbir şey silinmez. “Sil”, adını yazdıktan sonra projeyi çöp kutusuna taşır.",
-        "3": "Soldaki kenar çubuğu projenin tüm araçlarına götürür: veri, SQL, depolama, kimlik doğrulama, functions ve ayarlar."
+        "3": "Soldaki kenar çubuğu projenin tüm araçlarına götürür: veri, SQL, depolama, kimlik doğrulama, fonksiyonlar ve ayarlar."
       }
     },
     "projectTables": {
@@ -156,9 +156,9 @@
       "summary": "SQL yazmadan bu projenin tablolarını, koleksiyonlarını ve varlıklarını gezin ve düzenleyin.",
       "items": {
         "1": "SQL tabloları, JSON koleksiyonları ve varlıklar için arama ve filtreli bir kenar çubuğu",
-        "2": "“Create New”: bir SQL tablosu, bir NoSQL koleksiyonu veya bir varlık",
+        "2": "“Yeni oluştur”: bir SQL tablosu, bir NoSQL koleksiyonu veya bir varlık",
         "3": "Satır eklemek, düzenlemek ve silmek için bir veri ızgarası",
-        "4": "CSV, XLSX veya JSON’dan “Import Data”, CSV veya JSON’a “Dışa aktar”",
+        "4": "CSV, XLSX veya JSON’dan “Veri içe aktar”, CSV veya JSON’a “Dışa aktar”",
         "5": "Sütun düzenleme, yabancı anahtarlar ve tablonun satır düzeyinde güvenlik politikalarına bağlantı"
       },
       "tips": {
@@ -256,16 +256,16 @@
       "summary": "Uygulamanızın kullanıcıları ve nasıl giriş yaptıkları: sağlayıcılar, politikalar, oturumlar ve e-postalar.",
       "items": {
         "1": "“Kullanıcılar”: ekleme, düzenleme, parola sıfırlama ve silme",
-        "2": "“Sessions and MFA”: oturumları iptal etme ve ikinci faktörleri sıfırlama",
+        "2": "“Oturumlar” ve “MFA”: oturumları iptal etme ve ikinci faktörleri sıfırlama",
         "3": "“Politikalar”: kaba kuvvet koruması, yenileme token’ları ve parola kuralları",
         "4": "“Ayarlar”: kendi kendine kayıt, anonim giriş, e-posta doğrulama, geçiş anahtarları ve bot koruması",
-        "5": "“Providers”: yönlendirme URL’leriyle Google, Microsoft, Apple, GitHub ve diğerleri",
+        "5": "“Sağlayıcılar”: yönlendirme URL’leriyle Google, Microsoft, Apple, GitHub ve diğerleri",
         "6": "“E-posta”: gönderim sağlayıcısı ve e-posta şablonları"
       },
       "tips": {
-        "1": "Uygulamanızın giriş sonrası döndüğü her adresi “Redirect URLs” altına ekleyin.",
+        "1": "Uygulamanızın giriş sonrası döndüğü her adresi “Yönlendirme URL’leri” altına ekleyin.",
         "2": "Bir sağlayıcı için gösterilen geri çağırma URL’sini o sağlayıcının konsoluna kopyalayın.",
-        "3": "“Ayarlar” sekmesinde bir şey değiştirdikten sonra “Save Settings” düğmesine basın."
+        "3": "“Ayarlar” sekmesinde bir şey değiştirdikten sonra “Ayarları kaydet” düğmesine basın."
       },
       "details": {
         "1": "Bu sayfa, basefyio ekibinizin üyelerini değil, bu proje üzerinde geliştirdiğiniz uygulamaya giriş yapan kişileri yönetir.",
@@ -318,7 +318,7 @@
         "1": "Framework örnekleriyle ENV veya JSON biçiminde ortam değişkenleri",
         "2": "Gizli bilgileri yer tutucu olarak bırakan, hızlı bağlantı için bir yapay zekâ istemi",
         "3": "Veritabanı araçları için pooler ve doğrudan bağlantı bilgileri",
-        "4": "“Reset database password”",
+        "4": "“Veritabanı parolasını sıfırla”",
         "5": "BI araçları için salt okunur bir rol ve ek veritabanı rolleri"
       },
       "tips": {
@@ -430,16 +430,16 @@
         "1": "“Genel bakış”: adres, kimin çağırabileceği, deploy ve kullanım",
         "2": "“Kod”: dosyaları düzenleyin ve yeni bir sürüm deploy edin",
         "3": "“Test”: canlı adrese gerçek bir istek gönderin",
-        "4": "“Invocations”, “Günlükler” ve “Metrics”",
-        "5": "“Versions”, “Schedules”, “Tetikleyiciler” ve “Secrets”"
+        "4": "“Çağrılar”, “Günlükler” ve “Ölçümler”",
+        "5": "“Sürümler”, “Zamanlamalar”, “Tetikleyiciler” ve “Secret’lar”"
       },
       "tips": {
         "1": "Test isteği gerçek bir çağrıdır ve çağrı sayısına eklenir.",
-        "2": "Bir deploy sorun çıkarırsa “Versions” sekmesinden önceki bir sürüme geri dönün.",
-        "3": "API anahtarlarını asla kodda değil, “Secrets” içinde tutun."
+        "2": "Bir deploy sorun çıkarırsa “Sürümler” sekmesinden önceki bir sürüme geri dönün.",
+        "3": "API anahtarlarını asla kodda değil, “Secret’lar” içinde tutun."
       },
       "details": {
-        "1": "Bu sayfa bir fonksiyonun tüm yaşam döngüsünü kapsar. “Deploy” kodu derler ve seçeneği işaretli bırakırsanız derleme başarılı olunca onu etkin sürüm yapar.",
+        "1": "Bu sayfa bir fonksiyonun tüm yaşam döngüsünü kapsar. “Deploy et” kodu derler ve seçeneği işaretli bırakırsanız derleme başarılı olunca onu etkin sürüm yapar.",
         "2": "Kimin çağırabileceğini erişim ayarı belirler: proje anahtarıyla gelen istekler, giriş yapmış kullanıcılar veya herkes. Fonksiyon devre dışıyken her çağrı reddedilir.",
         "3": "Fonksiyon silerken adı sorulur; tüm sürümler ve geçmiş kaldırılır."
       }
@@ -487,8 +487,8 @@
         "2": "“Veri erişimi”: Data API ve yeni tablolar için varsayılanlar",
         "3": "Ağ erişimi, veritabanı TLS’i ve özel alan adları",
         "4": "Fonksiyonlar açık veya kapalı ve yapay zekâ asistanı sağlayıcısı",
-        "5": "“Inactivity”: boştayken projeyi duraklatın",
-        "6": "“Danger zone”: projeyi devre dışı bırakın veya silin"
+        "5": "“Hareketsizlik”: boştayken projeyi duraklatın",
+        "6": "“Tehlikeli bölge”: projeyi devre dışı bırakın veya silin"
       },
       "tips": {
         "1": "Data API’yi kapatmak, yeniden açılana kadar uygulamaların 403 almasına neden olur.",
@@ -653,7 +653,7 @@
       "summary": "Ajanlarınızın ve betiklerinizin hesabınızı ve projelerinizi API üzerinden yönetmesini sağlayan, kapsamları sınırlı token’lar.",
       "items": {
         "1": "İzinleri, son kullanımı ve sona erme tarihiyle token’larınız",
-        "2": "“Create Token”",
+        "2": "“Token oluştur”",
         "3": "Token’ı düzenleyin, gizli değerini yenileyin veya iptal edin",
         "4": "Etkin ve iptal edilmiş ya da süresi dolmuş token filtreleri"
       },

@@ -80,6 +80,7 @@
     "copyValue": "{label} {value}をコピー",
     "clickToCopy": "{value}（クリックでコピー）",
     "failedClipboard": "クリップボードにコピーできませんでした",
+    "failedByHand": "コピーできませんでした。テキストを選択して手動でコピーしてください。",
     "reveal": "{label}を表示",
     "hide": "{label}を非表示"
   },
@@ -92,7 +93,8 @@
     "selectDate": "日付を選択",
     "select": "選択…",
     "search": "検索…",
-    "noResults": "該当する結果はありません。"
+    "noResults": "該当する結果はありません。",
+    "suggestions": "候補"
   },
   "saveBar": {
     "label": "未保存の変更",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, other {認証：{count}件のユーザーをスキップしました。}}",
     "autoCancelled": "停止していた以前のインポートを自動的にキャンセルしました",
     "autoCancelledDescription": "インポートワーカーが古いキュー項目を回復しました。このインポートをもう一度実行してください。"
+  },
+  "leaveGuard": {
+    "title": "未保存の変更を破棄しますか？",
+    "text": "保存していない変更があります。このページを離れると失われます。",
+    "confirm": "変更を破棄"
+  },
+  "exportToast": {
+    "title": "エクスポートキューを実行中",
+    "count": "{count, plural, other {実行中のエクスポート#件}}",
+    "open": "エクスポートの状態を開く",
+    "more": "キューにあと{count}件",
+    "show": "エクスポートの状態を表示",
+    "current": "現在：{name}"
+  },
+  "toast": {
+    "cancel": "キャンセル",
+    "undo": "元に戻す"
   }
 }

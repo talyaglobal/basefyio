@@ -3,13 +3,29 @@
     "35a385f1d90f",
     "7380d2780dbb"
   ],
+  "BACKEND_UNREACHABLE": [
+    "e952e2e61d8c",
+    "354dca62058c"
+  ],
   "CAPTCHA_REQUIRED": [
     "7cca35818b2c",
     "00db110563df"
   ],
+  "DATA_IMPORT_STREAM_FAILED": [
+    "5101a4cee55b",
+    "cbdae59f9645"
+  ],
   "EMAIL_INVALID": [
     "8a966af884a0",
     "558cb9d9b2bb"
+  ],
+  "EXPORT_STREAM_FAILED": [
+    "42bff5f07e6d",
+    "7413c6ba3b4d"
+  ],
+  "IMPORT_STREAM_FAILED": [
+    "4b1432d5b79e",
+    "614209d8a0a3"
   ],
   "NETWORK_ERROR": [
     "9de78b4b5b2b",
@@ -23,9 +39,33 @@
     "3ddd989a2dd8",
     "0f83266f8ae1"
   ],
+  "PROXY_FAILURE": [
+    "42f213fd2abd",
+    "1ce15dfd2e68"
+  ],
+  "PROXY_FORBIDDEN": [
+    "78342a0905a7",
+    "4c35dd6e8a28"
+  ],
+  "PROXY_INVALID_PATH": [
+    "610cf07590e1",
+    "1f83ecf93757"
+  ],
+  "PROXY_NO_SESSION": [
+    "64f06c9698cd",
+    "6641072e7990"
+  ],
   "RATE_LIMITED": [
     "65e299e97186",
     "1c903669a3c7"
+  ],
+  "REALTIME_INSPECTOR_FAILED": [
+    "7d15fd173a9a",
+    "0c0eb7d83766"
+  ],
+  "REALTIME_STREAM_FAILED": [
+    "a19fbaebdcfc",
+    "f491ee49b53d"
   ],
   "REQUEST_FAILED": [
     "f61d75a58822",

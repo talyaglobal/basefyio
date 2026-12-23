@@ -80,6 +80,7 @@
     "copyValue": "{label} {value} kopieren",
     "clickToCopy": "{value} (zum Kopieren klicken)",
     "failedClipboard": "Kopieren in die Zwischenablage nicht möglich",
+    "failedByHand": "Kopieren nicht möglich. Markieren Sie den Text und kopieren Sie ihn von Hand.",
     "reveal": "{label} anzeigen",
     "hide": "{label} verbergen"
   },
@@ -92,7 +93,8 @@
     "selectDate": "Datum wählen",
     "select": "Auswählen...",
     "search": "Suchen...",
-    "noResults": "Keine Ergebnisse."
+    "noResults": "Keine Ergebnisse.",
+    "suggestions": "Vorschläge"
   },
   "saveBar": {
     "label": "Ungespeicherte Änderungen",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, one {Anmeldung: {count} Nutzer übersprungen.} other {Anmeldung: {count} Nutzer übersprungen.}}",
     "autoCancelled": "Der vorherige hängende Import wurde automatisch abgebrochen",
     "autoCancelledDescription": "Ihr Import-Worker hat alte Warteschlangeneinträge wiederhergestellt. Bitte starten Sie diesen Import erneut."
+  },
+  "leaveGuard": {
+    "title": "Nicht gespeicherte Änderungen verwerfen?",
+    "text": "Sie haben nicht gespeicherte Änderungen. Sie gehen verloren, wenn Sie diese Seite verlassen.",
+    "confirm": "Änderungen verwerfen"
+  },
+  "exportToast": {
+    "title": "Export-Warteschlange läuft",
+    "count": "{count, plural, one {# aktiver Export} other {# aktive Exporte}}",
+    "open": "Exportstatus öffnen",
+    "more": "+{count} weitere in der Warteschlange",
+    "show": "Exportstatus anzeigen",
+    "current": "Aktuell: {name}"
+  },
+  "toast": {
+    "cancel": "Abbrechen",
+    "undo": "Rückgängig"
   }
 }

@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Activer l’API de données",
+    "help": "Exposer les tables du schéma public via REST avec les clés API du projet. Désactivé, les points de terminaison REST répondent 403 ; le tableau de bord, l’éditeur SQL, l’authentification et le stockage continuent de fonctionner."
+  },
+  "autoGrantNewTables": {
+    "label": "Accorder automatiquement l’accès API aux nouvelles tables",
+    "help": "Les nouvelles tables du schéma public sont accordées au rôle anon (lecture seule) et au rôle authenticated (lecture et écriture), pour que les clés API puissent les atteindre (la sécurité au niveau des lignes s’applique toujours). Les tables existantes gardent leurs grants.",
+    "recommendation": "Nous recommandons de désactiver cette option pour contrôler l’accès manuellement."
+  },
+  "rlsOnNewTables": {
+    "label": "Activer la sécurité au niveau des lignes sur les nouvelles tables",
+    "help": "Chaque nouvelle table du schéma public démarre avec la sécurité au niveau des lignes activée : aucune ligne n’est lisible via les clés API tant que vous n’ajoutez pas de politique."
+  }
+}

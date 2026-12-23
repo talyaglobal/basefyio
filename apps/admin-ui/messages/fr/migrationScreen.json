@@ -243,7 +243,7 @@
     "foreignKeys": "{count, plural, one {{count} clé étrangère} many {{count} de clés étrangères} other {{count} clés étrangères}}",
     "foreignKeysSkipped": "clés étrangères ignorées",
     "rows": "{known, select, yes {<b>{summary}</b> : sera créé, environ {rows, plural, one {# ligne} many {# de lignes} other {# lignes}}.} other {<b>{summary}</b> : sera créé.}}",
-    "documents": "{known, select, yes {<b>{summary}</b> : sera créé, environ {rows, plural, one {# document} many {# de documents} other {# documents}}.} other {<b>{summary}</b> : sera créé.}}",
+    "documents": "{known, select, yes {À créer : <b>{summary}</b>, environ {rows, plural, one {# document} many {# de documents} other {# documents}}.} other {À créer : <b>{summary}</b>.}}",
     "records": "{known, select, yes {<b>{summary}</b> : sera créé, environ {rows, plural, one {# enregistrement} many {# d’enregistrements} other {# enregistrements}}.} other {<b>{summary}</b> : sera créé.}}",
     "rowsAgain": "{known, select, yes {<b>{summary}</b> : sera copié à nouveau, environ {rows, plural, one {# ligne} many {# de lignes} other {# lignes}}.} other {<b>{summary}</b> : sera copié à nouveau.}}",
     "syncRows": "{count, plural, one {Les lignes gagnées par la source sont ajoutées à {count} table sélectionnée ; rien ici n’est supprimé ni reconstruit.} many {Les lignes gagnées par la source sont ajoutées à {count} de tables sélectionnées ; rien ici n’est supprimé ni reconstruit.} other {Les lignes gagnées par la source sont ajoutées à {count} tables sélectionnées ; rien ici n’est supprimé ni reconstruit.}}",

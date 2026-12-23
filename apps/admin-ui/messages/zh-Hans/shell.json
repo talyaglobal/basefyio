@@ -182,5 +182,12 @@
   },
   "sidePanel": {
     "close": "关闭侧边面板"
+  },
+  "tour": {
+    "page": "本页导览",
+    "navigation": "导航导览",
+    "loadFailed": "无法加载导览。请重试。",
+    "stillLoading": "页面仍在加载。请稍后重试。",
+    "nothing": "此页面暂时没有可展示的内容。"
   }
 }

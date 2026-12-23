@@ -182,5 +182,12 @@
   },
   "sidePanel": {
     "close": "Fechar o painel lateral"
+  },
+  "tour": {
+    "page": "Tour desta página",
+    "navigation": "Tour da navegação",
+    "loadFailed": "Não foi possível carregar o tour. Tente novamente.",
+    "stillLoading": "Esta página ainda está carregando. Tente novamente em instantes.",
+    "nothing": "Ainda não há nada para mostrar nesta página."
   }
 }

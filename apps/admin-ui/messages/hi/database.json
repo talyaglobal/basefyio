@@ -147,7 +147,7 @@
     "owner": "ओनर",
     "extra": "अतिरिक्त",
     "apiTitle": "API रोल",
-    "apiIntro": "<code>anon</code>, <code>authenticated</code> और <code>service_role</code> वे रोल हैं जिनसे आपकी API key चलती हैं। वे क्या पढ़ या लिख सकते हैं, यह <link>Settings → Data access</link> और रो-लेवल सिक्योरिटी पॉलिसी (पॉलिसी टैब) से तय होता है।",
+    "apiIntro": "<code>anon</code>, <code>authenticated</code> और <code>service_role</code> वे रोल हैं जिनसे आपकी API key चलती हैं। वे क्या पढ़ या लिख सकते हैं, यह <link>सेटिंग → डेटा ऐक्सेस</link> और रो-लेवल सिक्योरिटी पॉलिसी (पॉलिसी टैब) से तय होता है।",
     "requestFailed": "कुछ गड़बड़ हो गई"
   },
   "listing": {

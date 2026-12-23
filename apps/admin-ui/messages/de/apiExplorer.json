@@ -7,7 +7,7 @@
   "baseUrl": "Basis-URL:",
   "copyRestUrl": "REST-URL kopieren",
   "securityNote": "<strong>Sicherheitshinweis:</strong> Die Beispiele für POST, PATCH und DELETE verwenden den <strong>Service-Schlüssel</strong> (umgeht RLS). Verwenden Sie den <strong>anon-Schlüssel</strong> für Code auf dem Client und den Service-Schlüssel nur auf dem Server.",
-  "collections": "Dokumentsammlungen sind keine Tabellen: Sie liegen unter <code>{path}</code> (siehe die Referenz der Collections-API).",
+  "collections": "Dokument-Collections sind keine Tabellen: Sie liegen unter <code>{path}</code> (siehe die Referenz der Collections-API).",
   "endpoint": {
     "read": "Zeilen lesen",
     "insert": "Zeilen einfügen",

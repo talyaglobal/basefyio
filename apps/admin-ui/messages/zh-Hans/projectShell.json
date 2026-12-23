@@ -61,5 +61,10 @@
     "activate": "启用",
     "activating": "启用中…"
   },
-  "crashed": "加载此项目时出错。"
+  "crashed": "加载此项目时出错。",
+  "dbTlsNotice": {
+    "title": "为你的数据库连接开启 TLS。",
+    "text": "到 db.basefyio.com 的数据库连接现在要求 TLS。未加密连接的应用会被拒绝。请在连接字符串中添加 <code>sslmode=require</code>；主机、端口、用户和密码不变。",
+    "guide": "连接指南"
+  }
 }

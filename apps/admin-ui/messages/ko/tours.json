@@ -1,0 +1,871 @@
+{
+  "ui": {
+    "optOut": "다시 표시하지 않기",
+    "optOutHint": "모든 페이지의 자동 둘러보기를 끕니다. 계정 설정에서 다시 켤 수 있습니다.",
+    "progress": "{total} 중 {index}",
+    "next": "다음",
+    "back": "뒤로",
+    "done": "완료",
+    "close": "둘러보기 닫기"
+  },
+  "steps": {
+    "shell": {
+      "shell-team-switcher": {
+        "title": "팀 또는 조직",
+        "text": "작업 중인 팀이나 조직을 바꿉니다."
+      },
+      "shell-projects-switcher": {
+        "title": "프로젝트 전환기",
+        "text": "이름으로 검색해 활성 프로젝트로 바로 이동합니다."
+      },
+      "shell-sidebar": {
+        "title": "탐색",
+        "text": "개요, 프로젝트, 멤버, 결제, 계정, API 토큰, 피드백 페이지를 이동합니다."
+      },
+      "shell-ai": {
+        "title": "basefyio AI",
+        "text": "내장 어시스턴트에게 프로젝트와 데이터에 대해 물어보세요."
+      },
+      "shell-notifications": {
+        "title": "알림",
+        "text": "완료된 가져오기, AI 답변, 피드백 답글이 여기에 표시됩니다."
+      },
+      "shell-user-menu": {
+        "title": "내 계정",
+        "text": "계정 설정을 열거나 로그아웃합니다."
+      },
+      "shell-tour-button": {
+        "title": "둘러보기",
+        "text": "현재 페이지의 안내 둘러보기를 언제든 다시 볼 수 있습니다."
+      },
+      "shell-feedback": {
+        "title": "피드백",
+        "text": "basefyio 팀에 문제를 알리거나 아이디어를 공유하세요."
+      },
+      "shell-menu": {
+        "title": "메뉴",
+        "text": "작은 화면에서는 이 메뉴로 모든 페이지, 문서, 피드백에 접근합니다."
+      }
+    },
+    "project-shell": {
+      "project-shell-nav": {
+        "title": "프로젝트 메뉴",
+        "text": "데이터부터 설정까지 이 프로젝트의 모든 도구는 이 메뉴에서 엽니다."
+      },
+      "project-shell-nav-tables": {
+        "title": "데이터",
+        "text": "테이블, 컬렉션, 엔터티를 한곳에서 보고 편집합니다."
+      },
+      "project-shell-nav-sql": {
+        "title": "쿼리",
+        "text": "이 프로젝트의 데이터베이스에 쿼리를 작성해 실행합니다."
+      },
+      "project-shell-nav-storage": {
+        "title": "스토리지",
+        "text": "파일을 업로드하고 버킷으로 정리합니다."
+      },
+      "project-shell-nav-auth": {
+        "title": "인증",
+        "text": "앱에 로그인하는 사람과 로그인 방식을 관리합니다."
+      },
+      "project-shell-nav-connect": {
+        "title": "연결",
+        "text": "앱이 이 프로젝트에 연결하는 데 필요한 주소와 키를 가져옵니다."
+      },
+      "project-shell-api-keys": {
+        "title": "API 키",
+        "text": "공개 anon 키를 표시합니다. 복사 버튼으로 클립보드에 복사합니다."
+      },
+      "project-shell-nav-logs": {
+        "title": "프로젝트 로그",
+        "text": "이 프로젝트에서 일어난 모든 일의 타임라인을 봅니다."
+      }
+    },
+    "projects": {
+      "projects-folders-toggle": {
+        "title": "폴더",
+        "text": "폴더, 태그, 휴지통, 비활성 목록이 있는 패널을 엽니다."
+      },
+      "projects-search": {
+        "title": "프로젝트 검색",
+        "text": "입력하면 일치하는 프로젝트로 목록이 좁혀집니다."
+      },
+      "projects-view-toggle": {
+        "title": "그리드 또는 목록",
+        "text": "프로젝트 카드와 간단한 목록을 전환합니다."
+      },
+      "projects-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Excel이나 CSV 파일을 프로젝트의 데이터베이스 테이블로 만듭니다."
+      },
+      "projects-new": {
+        "title": "새 프로젝트",
+        "text": "자체 데이터베이스를 가진 새 프로젝트를 만듭니다."
+      },
+      "projects-sidebar": {
+        "title": "폴더와 태그",
+        "text": "프로젝트를 폴더와 태그로 정리하거나 휴지통을 열어 삭제한 항목을 복원합니다."
+      },
+      "projects-card": {
+        "title": "프로젝트",
+        "text": "프로젝트를 열어 데이터, API, 설정을 다룹니다."
+      },
+      "projects-card-actions": {
+        "title": "추가 작업",
+        "text": "이 프로젝트의 이름 변경, 이동, 태그 지정, 비활성화, 삭제를 합니다."
+      },
+      "projects-empty": {
+        "title": "아직 프로젝트가 없습니다",
+        "text": "첫 프로젝트를 만들면 여기에 표시됩니다."
+      }
+    },
+    "overview": {
+      "overview-create-first": {
+        "title": "첫 프로젝트 만들기",
+        "text": "여기에서 시작하세요. 프로젝트에는 데이터베이스, 인증, 스토리지, API 키가 제공됩니다."
+      },
+      "overview-sheet-to-app": {
+        "title": "Sheet to App",
+        "text": "Excel이나 CSV 파일을 프로젝트의 데이터베이스 테이블로 만듭니다."
+      },
+      "overview-new-project": {
+        "title": "새 프로젝트",
+        "text": "자체 데이터베이스를 가진 새 프로젝트를 만듭니다."
+      },
+      "overview-scope": {
+        "title": "프로젝트 범위",
+        "text": "이 페이지에 표시할 프로젝트와 수치의 대상을 고르거나 모두 함께 봅니다."
+      },
+      "overview-search": {
+        "title": "프로젝트 검색",
+        "text": "소속된 모든 곳에서 이름으로 프로젝트를 찾습니다."
+      },
+      "overview-stats": {
+        "title": "주요 수치",
+        "text": "각 카드는 개수를 보여 줍니다. 선택하면 관련 페이지가 열립니다."
+      },
+      "overview-recent": {
+        "title": "최근 프로젝트",
+        "text": "최근에 업데이트한 프로젝트가 여기에 있어 빠르게 접근할 수 있습니다."
+      }
+    },
+    "blueprints": {
+      "blueprints-template": {
+        "title": "시작 템플릿",
+        "text": "데이터 배치 방법을 보여 주는 샘플 Excel 파일을 내려받습니다."
+      },
+      "blueprints-new": {
+        "title": "Excel에서 새로 만들기",
+        "text": "Excel이나 CSV 파일을 고른 뒤 ‘분석’을 눌러 테이블 초안을 만듭니다."
+      },
+      "blueprints-list": {
+        "title": "내 블루프린트",
+        "text": "분석한 파일은 테이블 초안인 블루프린트로 여기에 저장됩니다."
+      }
+    },
+    "blueprint-detail": {
+      "blueprint-detail-sync": {
+        "title": "Excel에서 동기화",
+        "text": "파일의 새 버전을 업로드해 데이터 모델을 업데이트합니다."
+      },
+      "blueprint-detail-edit": {
+        "title": "편집",
+        "text": "열 이름 변경·추가·삭제, 타입 변경, 기본 키와 연결을 선택합니다."
+      },
+      "blueprint-detail-table": {
+        "title": "데이터 모델",
+        "text": "basefyio가 파일에서 파악한 테이블과 열입니다."
+      },
+      "blueprint-detail-approve": {
+        "title": "승인",
+        "text": "테이블을 만들 수 있도록 데이터 모델을 확정합니다."
+      },
+      "blueprint-detail-target": {
+        "title": "대상 프로젝트",
+        "text": "테이블을 받을 데이터베이스의 프로젝트를 고릅니다."
+      },
+      "blueprint-detail-generate": {
+        "title": "테이블 생성",
+        "text": "선택한 프로젝트의 데이터베이스에 테이블을 만듭니다."
+      },
+      "blueprint-detail-plan": {
+        "title": "변경 계획",
+        "text": "이 모델과 이미 만든 테이블의 차이를 나열합니다."
+      }
+    },
+    "account": {
+      "account-photo": {
+        "title": "프로필 사진",
+        "text": "계정을 나타낼 사진을 고릅니다."
+      },
+      "account-name": {
+        "title": "이름",
+        "text": "대시보드 전체에 표시되는 이름을 설정합니다."
+      },
+      "account-save": {
+        "title": "변경 사항 저장",
+        "text": "사진, 이름, (변경 가능한 경우) 이메일을 저장합니다."
+      },
+      "account-signin-emails": {
+        "title": "로그인 알림 메일",
+        "text": "계정 로그인에 대해 basefyio가 메일을 보내는 시점을 고릅니다."
+      },
+      "account-browser-alerts": {
+        "title": "브라우저 알림",
+        "text": "이 브라우저에서 보안 알림을 켜고 테스트를 보냅니다."
+      },
+      "account-save-notifications": {
+        "title": "알림 환경설정 저장",
+        "text": "위의 이메일 및 브라우저 알림 선택을 저장합니다."
+      },
+      "account-tours": {
+        "title": "안내 둘러보기",
+        "text": "자동 둘러보기를 켜거나 끄고, 모든 둘러보기를 다시 봅니다."
+      },
+      "account-password": {
+        "title": "비밀번호 변경",
+        "text": "basefyio 로그인용 새 비밀번호를 설정합니다."
+      }
+    },
+    "api-tokens": {
+      "api-tokens-create": {
+        "title": "토큰 만들기",
+        "text": "토큰을 만들고 가질 권한을 정확히 선택합니다."
+      },
+      "api-tokens-status-filter": {
+        "title": "상태 필터",
+        "text": "모든 토큰 또는 활성·폐기된 토큰만 표시합니다."
+      },
+      "api-tokens-table": {
+        "title": "내 토큰",
+        "text": "각 토큰의 권한, 마지막 사용, 만료, 상태입니다."
+      },
+      "api-tokens-row-actions": {
+        "title": "토큰 작업",
+        "text": "토큰 편집, 시크릿 교체 또는 폐기를 합니다."
+      }
+    },
+    "mcp": {
+      "mcp-create": {
+        "title": "에이전트 토큰 만들기",
+        "text": "읽기 전용 또는 읽기/쓰기를 고른 뒤 AI 에이전트가 쓸 토큰을 만듭니다."
+      },
+      "mcp-copy-prompt": {
+        "title": "프롬프트 복사",
+        "text": "AI 에이전트에 붙여 넣으면 스스로 프로젝트에 연결합니다."
+      }
+    },
+    "api-token-form": {
+      "api-token-form-name": {
+        "title": "토큰 이름",
+        "text": "사용처를 알 수 있는 토큰 이름을 지으세요."
+      },
+      "api-token-form-preset": {
+        "title": "MCP(읽기 전용)",
+        "text": "AI 에이전트에 필요한 읽기 전용 권한을 한 번에 채웁니다."
+      },
+      "api-token-form-all": {
+        "title": "모든 권한",
+        "text": "모든 권한을 한 번에 켜거나 끕니다."
+      },
+      "api-token-form-group": {
+        "title": "권한 그룹",
+        "text": "이 토큰에 필요한 권한만 하나씩 또는 그룹별로 켭니다."
+      },
+      "api-token-form-expiry": {
+        "title": "만료(선택)",
+        "text": "토큰이 만료될 날짜를 고르거나 비워 둡니다."
+      },
+      "api-token-form-save": {
+        "title": "토큰 저장",
+        "text": "위의 이름, 권한, 만료일로 토큰을 저장합니다."
+      }
+    },
+    "team": {
+      "team-my-invites": {
+        "title": "대기 중인 초대",
+        "text": "다른 사람이 보낸 초대를 수락하거나 거절합니다."
+      },
+      "team-invite": {
+        "title": "초대",
+        "text": "이메일로 초대해 함께 작업합니다."
+      },
+      "team-name": {
+        "title": "이름",
+        "text": "이름을 바꾸면 소속된 모든 사람에게 새 이름이 보입니다."
+      },
+      "team-members": {
+        "title": "멤버",
+        "text": "접근 권한이 있는 모든 사람과 역할, 대기 중인 초대를 나열합니다."
+      },
+      "team-member-role": {
+        "title": "역할",
+        "text": "이 사람을 Admin과 Member 사이에서 전환합니다."
+      },
+      "team-permissions": {
+        "title": "역할 권한",
+        "text": "Admin과 Member가 할 수 있는 일을 정한 뒤 변경 사항을 저장합니다."
+      },
+      "team-integrations": {
+        "title": "연동",
+        "text": "GitHub와 Vercel을 한 번 연결하면 여기의 모든 프로젝트에서 쓸 수 있습니다."
+      }
+    },
+    "org-overview": {
+      "org-overview-header": {
+        "title": "조직",
+        "text": "보고 있는 조직과 유형, 플랜, 공유 가능한 주소입니다."
+      },
+      "org-overview-tabs": {
+        "title": "섹션",
+        "text": "이 조직의 프로젝트, 멤버, 결제, 설정을 이동합니다."
+      },
+      "org-overview-stats": {
+        "title": "한눈에 보기",
+        "text": "각 카드는 개수를 보여 주고 해당 섹션을 엽니다."
+      },
+      "org-overview-open-projects": {
+        "title": "프로젝트 열기",
+        "text": "프로젝트 목록으로 가서 프로젝트를 열거나 만듭니다."
+      },
+      "org-overview-invite": {
+        "title": "멤버 초대",
+        "text": "초대를 보낼 수 있는 ‘멤버’ 섹션을 엽니다."
+      }
+    },
+    "org-projects": {
+      "org-projects-list": {
+        "title": "프로젝트",
+        "text": "이 조직의 모든 프로젝트와 상태가 나열됩니다."
+      },
+      "org-projects-open": {
+        "title": "프로젝트 열기",
+        "text": "프로젝트 이름을 선택해 엽니다."
+      },
+      "org-projects-create": {
+        "title": "첫 프로젝트 만들기",
+        "text": "프로젝트 목록으로 가서 이 조직의 첫 프로젝트를 만듭니다."
+      }
+    },
+    "org-settings": {
+      "org-settings-profile": {
+        "title": "프로필",
+        "text": "멤버와 초대받은 사람에게 보이는 이름, 유형, 설명입니다."
+      },
+      "org-settings-save": {
+        "title": "변경 사항 저장",
+        "text": "위 프로필의 수정 사항을 저장합니다."
+      },
+      "org-settings-address": {
+        "title": "주소",
+        "text": "이 조직의 고정 링크를 복사해 멤버와 공유합니다."
+      }
+    },
+    "org-new": {
+      "org-new-steps": {
+        "title": "단계",
+        "text": "조직 생성은 이름, 유형, 플랜의 짧은 3단계입니다."
+      },
+      "org-new-name": {
+        "title": "이름",
+        "text": "조직 이름을 정하세요. 나중에 바꿀 수 있습니다."
+      },
+      "org-new-next": {
+        "title": "다음",
+        "text": "무엇이 생성되기 전에 계속해서 유형과 플랜을 고릅니다."
+      }
+    },
+    "feedbacks": {
+      "feedbacks-status-filter": {
+        "title": "상태 필터",
+        "text": "선택한 상태의 피드백만 또는 전부를 표시합니다."
+      },
+      "feedbacks-search": {
+        "title": "검색",
+        "text": "입력하면 일치하는 피드백으로 좁혀집니다."
+      },
+      "feedbacks-list": {
+        "title": "내 피드백",
+        "text": "‘피드백’ 버튼으로 보낸 문제와 아이디어를 여기에서 추적합니다."
+      },
+      "feedbacks-dev-action": {
+        "title": "개발자 조치",
+        "text": "basefyio 팀이 하는 일을 보여 주고 전체 기록을 엽니다."
+      },
+      "feedbacks-comment": {
+        "title": "댓글",
+        "text": "이미지나 동영상을 첨부해 basefyio 팀에 댓글을 남깁니다."
+      },
+      "feedbacks-mark-done": {
+        "title": "완료 표시",
+        "text": "해결되면 항목을 완료로 표시합니다."
+      }
+    },
+    "billing": {
+      "billing-plan": {
+        "title": "현재 플랜",
+        "text": "지금 적용 중인 플랜을 보여 줍니다."
+      },
+      "billing-add-card": {
+        "title": "카드 추가",
+        "text": "유료 플랜과 청구서에 쓸 결제 카드를 저장합니다."
+      },
+      "billing-details": {
+        "title": "청구 정보",
+        "text": "청구서에 필요한 회사, 세금, 주소 정보를 여기에 보관합니다."
+      },
+      "billing-usage": {
+        "title": "사용량",
+        "text": "지금까지 플랜을 얼마나 썼는지 확인합니다."
+      },
+      "billing-project-costs": {
+        "title": "프로젝트 비용",
+        "text": "이번 청구 기간에 각 프로젝트가 발생시키는 비용의 누적 추정입니다."
+      },
+      "billing-plans": {
+        "title": "플랜",
+        "text": "제공되는 플랜을 비교하고 다른 플랜으로 바꿉니다."
+      },
+      "billing-invoices": {
+        "title": "청구서",
+        "text": "각 청구는 결제 완료 또는 미결제 표시가 있는 청구서로 여기에 나타납니다."
+      }
+    },
+    "project-overview": {
+      "project-overview-name": {
+        "title": "프로젝트 이름",
+        "text": "이름을 선택하면 프로젝트 이름을 바꿉니다."
+      },
+      "project-overview-status": {
+        "title": "상태",
+        "text": "프로젝트 상태를 보여 주며 선택해 바꿉니다."
+      },
+      "project-overview-summary": {
+        "title": "요약",
+        "text": "상태, 마지막 가져오기, 연결된 서비스, 데이터 현황을 한눈에 봅니다."
+      },
+      "project-overview-advisor": {
+        "title": "어드바이저",
+        "text": "다음 단계를 제안하고 이 프로젝트에서 고칠 만한 점을 짚어 줍니다."
+      },
+      "project-overview-database": {
+        "title": "데이터베이스",
+        "text": "데이터베이스 이름과 주소이며 각각 복사 버튼이 있습니다."
+      },
+      "project-overview-anon-key": {
+        "title": "Anon 키",
+        "text": "앱이 요청에 담아 보내는 공개 키입니다. 여기에서 복사하세요."
+      }
+    },
+    "project-tables": {
+      "project-tables-empty": {
+        "title": "아직 데이터 객체가 없습니다",
+        "text": "테이블, 컬렉션, 엔터티를 만들면 여기에 표시됩니다."
+      },
+      "project-tables-create-first": {
+        "title": "새로 만들기",
+        "text": "첫 테이블, 컬렉션, 엔터티를 만듭니다."
+      },
+      "project-tables-find": {
+        "title": "검색 및 필터",
+        "text": "이름으로 검색하거나 SQL 테이블, JSON 컬렉션, 엔터티만 표시합니다."
+      },
+      "project-tables-list": {
+        "title": "내 데이터",
+        "text": "항목을 선택해 행이나 문서를 봅니다."
+      },
+      "project-tables-open-tabs": {
+        "title": "열린 탭",
+        "text": "연 항목은 모두 여기에 남아 빠르게 다시 전환할 수 있습니다."
+      },
+      "project-tables-import": {
+        "title": "데이터 가져오기",
+        "text": "CSV, Excel, JSON 파일의 행을 테이블로 불러옵니다."
+      },
+      "project-tables-new": {
+        "title": "새로 만들기",
+        "text": "다른 테이블, 컬렉션, 엔터티를 만듭니다."
+      },
+      "project-tables-grid-toolbar": {
+        "title": "테이블 도구",
+        "text": "행을 필터링하고 열이나 행을 추가하거나 테이블을 내보냅니다."
+      },
+      "project-tables-docs-toolbar": {
+        "title": "문서 도구",
+        "text": "JSON 쿼리로 문서를 필터링하거나 새 문서를 삽입합니다."
+      },
+      "project-tables-entity-toolbar": {
+        "title": "문서 도구",
+        "text": "JSON 쿼리로 문서를 필터링하거나 새 문서를 삽입합니다."
+      }
+    },
+    "project-sql": {
+      "project-sql-mode": {
+        "title": "쿼리 모드",
+        "text": "컬렉션 대상 JS 쿼리와 일반 SQL을 전환합니다."
+      },
+      "project-sql-tabs": {
+        "title": "쿼리 탭",
+        "text": "탭마다 쿼리가 따로 유지됩니다. 탭 이름을 두 번 클릭해 바꿉니다."
+      },
+      "project-sql-new-tab": {
+        "title": "새 탭",
+        "text": "빈 쿼리 탭을 하나 더 엽니다."
+      },
+      "project-sql-editor": {
+        "title": "편집기",
+        "text": "여기에 SQL을 입력하고 Ctrl+Enter로 실행합니다."
+      },
+      "project-sql-run": {
+        "title": "실행",
+        "text": "쿼리를 실행하며 결과는 아래에 표시되어 복사하거나 내려받을 수 있습니다."
+      },
+      "project-sql-js-tabs": {
+        "title": "쿼리 탭",
+        "text": "탭마다 쿼리가 따로 유지됩니다. 탭 이름을 두 번 클릭해 바꿉니다."
+      },
+      "project-sql-js-insert-name": {
+        "title": "이름 삽입",
+        "text": "고른 엔터티나 컬렉션의 기본 쿼리를 추가합니다."
+      },
+      "project-sql-js-reference": {
+        "title": "쿼리 참조",
+        "text": "쿼리 문법 요약표를 보여 줍니다."
+      },
+      "project-sql-js-saved": {
+        "title": "저장한 쿼리",
+        "text": "이전에 저장한 쿼리를 엽니다."
+      },
+      "project-sql-js-save": {
+        "title": "저장",
+        "text": "현재 쿼리를 이름을 붙여 저장해 다시 씁니다."
+      },
+      "project-sql-js-editor": {
+        "title": "편집기",
+        "text": "여기에 쿼리를 입력하고 Ctrl+Enter로 실행합니다."
+      },
+      "project-sql-js-run": {
+        "title": "실행",
+        "text": "쿼리를 실행해 결과를 아래에 표나 JSON으로 보여 줍니다."
+      }
+    },
+    "project-database": {
+      "project-database-tab-indexes": {
+        "title": "인덱스",
+        "text": "인덱스는 큰 테이블의 검색을 빠르게 합니다."
+      },
+      "project-database-tab-triggers": {
+        "title": "트리거",
+        "text": "트리거는 행이 추가, 변경, 삭제될 때 함수를 자동 실행합니다."
+      },
+      "project-database-tab-functions": {
+        "title": "데이터베이스 함수",
+        "text": "데이터베이스 함수는 앱이 API처럼 호출할 수 있는 데이터베이스 로직을 담습니다."
+      },
+      "project-database-tab-extensions": {
+        "title": "확장",
+        "text": "확장은 켜고 끌 수 있는 선택 데이터베이스 기능입니다."
+      },
+      "project-database-tab-policies": {
+        "title": "정책",
+        "text": "정책은 각 사용자가 읽거나 바꿀 수 있는 행을 정합니다."
+      },
+      "project-database-new": {
+        "title": "만들기",
+        "text": "현재 탭에 따라 인덱스, 트리거, 함수를 만듭니다."
+      }
+    },
+    "project-api-explorer": {
+      "project-api-explorer-table": {
+        "title": "테이블",
+        "text": "엔드포인트를 볼 테이블을 고릅니다."
+      },
+      "project-api-explorer-base-url": {
+        "title": "기본 URL",
+        "text": "이 프로젝트의 모든 REST 요청은 이 주소로 시작합니다."
+      },
+      "project-api-explorer-security": {
+        "title": "보안 안내",
+        "text": "앱에서는 anon 키를 쓰고 service 키는 서버에 두세요."
+      },
+      "project-api-explorer-endpoints": {
+        "title": "엔드포인트",
+        "text": "카드를 열어 요청을 보고 curl이나 fetch로 복사합니다."
+      },
+      "project-api-explorer-filters": {
+        "title": "필터 참조",
+        "text": "쿼리 매개변수로 결과를 필터링, 정렬, 페이지 나누는 방법을 보여 줍니다."
+      }
+    },
+    "project-logs": {
+      "project-logs-filter": {
+        "title": "필터",
+        "text": "이벤트를 검색하거나 유형과 기간으로 좁힙니다."
+      },
+      "project-logs-export": {
+        "title": "CSV 내보내기",
+        "text": "필터에 일치하는 이벤트를 CSV 파일로 내려받습니다."
+      },
+      "project-logs-timeline": {
+        "title": "활동",
+        "text": "이 프로젝트에서 일어난 일을 최신순으로 보여 줍니다."
+      },
+      "project-logs-pager": {
+        "title": "페이지",
+        "text": "이전 또는 최신 이벤트로 이동합니다."
+      },
+      "project-logs-import-detail": {
+        "title": "가져오기 상세",
+        "text": "가져올 때 복사된 내용과 경고를 보여 줍니다."
+      }
+    },
+    "project-realtime": {
+      "project-realtime-what-is-sent": {
+        "title": "전송되는 내용",
+        "text": "REST, SDK, 테이블 편집기의 변경이 전송되며 원시 SQL은 RETURNING이 있는 단일 쓰기만 해당합니다."
+      },
+      "project-realtime-bulk": {
+        "title": "모두 선택 / 모두 해제",
+        "text": "목록의 모든 항목의 실시간 업데이트를 한 번에 켜거나 끕니다."
+      },
+      "project-realtime-list": {
+        "title": "스위치",
+        "text": "각 테이블이나 컬렉션에는 실시간 업데이트를 켜고 끄는 스위치가 있습니다."
+      }
+    },
+    "project-embeddings": {
+      "project-embeddings-toggle": {
+        "title": "벡터 검색",
+        "text": "벡터 검색을 켜면 앱이 의미로 콘텐츠를 찾을 수 있습니다."
+      },
+      "project-embeddings-provider": {
+        "title": "임베딩 제공업체",
+        "text": "텍스트를 벡터로 바꿀 서비스와 모델을 고릅니다."
+      },
+      "project-embeddings-api-key": {
+        "title": "API 키",
+        "text": "이 프로젝트 전용 제공업체 키를 선택적으로 설정합니다. 없으면 플랫폼 키를 사용합니다."
+      },
+      "project-embeddings-data-flow": {
+        "title": "데이터 전송 위치",
+        "text": "텍스트를 받는 제공업체를 보여 줍니다. 벡터는 데이터베이스에 남습니다."
+      },
+      "project-embeddings-api-reference": {
+        "title": "API 참조",
+        "text": "임베딩 저장과 검색의 엔드포인트와 예시를 나열합니다."
+      }
+    },
+    "project-auth": {
+      "project-auth-add-user": {
+        "title": "사용자 추가",
+        "text": "이름, 이메일, 비밀번호로 사용자를 직접 만듭니다."
+      },
+      "project-auth-stats": {
+        "title": "개요",
+        "text": "사용자 수와 앱의 가입·로그인 주소를 보여 줍니다."
+      },
+      "project-auth-tabs": {
+        "title": "섹션",
+        "text": "사용자, 세션, 보안 규칙, 로그인 설정, 제공업체, 이메일을 전환합니다."
+      },
+      "project-auth-tab-settings": {
+        "title": "설정",
+        "text": "누가 가입할 수 있는지와 이메일 확인이 먼저 필요한지를 정합니다."
+      },
+      "project-auth-tab-providers": {
+        "title": "로그인 제공업체",
+        "text": "Google이나 GitHub 같은 소셜 로그인을 켭니다."
+      },
+      "project-auth-tab-email": {
+        "title": "이메일",
+        "text": "계정 메일 발송 방식을 고르고 제목과 본문을 편집합니다."
+      },
+      "project-auth-search": {
+        "title": "사용자 검색",
+        "text": "이메일, 이름, 사용자 이름으로 사용자를 찾습니다."
+      },
+      "project-auth-user-list": {
+        "title": "사용자",
+        "text": "사용자를 선택해 상세를 보거나 행의 버튼으로 편집, 재설정, 삭제합니다."
+      }
+    },
+    "project-storage": {
+      "project-storage-new-bucket": {
+        "title": "새 버킷",
+        "text": "공개 또는 비공개의 별도 파일 공간인 버킷을 만듭니다."
+      },
+      "project-storage-bucket-list": {
+        "title": "버킷",
+        "text": "버킷의 접근 권한, 파일 수, 크기를 보여 줍니다. 선택해 엽니다."
+      },
+      "project-storage-back": {
+        "title": "버킷으로 돌아가기",
+        "text": "전체 버킷 목록으로 돌아갑니다."
+      },
+      "project-storage-tabs": {
+        "title": "파일 및 설정",
+        "text": "‘파일’은 버킷 내용을, ‘설정’은 누가 읽을 수 있는지를 관리합니다."
+      },
+      "project-storage-new-folder": {
+        "title": "새 폴더",
+        "text": "보고 있는 폴더 안에 폴더를 만듭니다."
+      },
+      "project-storage-upload": {
+        "title": "업로드",
+        "text": "보고 있는 폴더에 파일을 하나 이상 업로드합니다."
+      },
+      "project-storage-path": {
+        "title": "경로",
+        "text": "버킷 안의 현재 위치를 보여 주며 단계를 선택해 돌아갑니다."
+      },
+      "project-storage-files": {
+        "title": "파일",
+        "text": "폴더와 파일을 나열합니다. 여러 개를 선택해 함께 이동하거나 삭제합니다."
+      }
+    },
+    "project-connect": {
+      "project-connect-tabs": {
+        "title": "보기",
+        "text": "‘Raw 편집기’는 바로 쓸 변수를, ‘basefyio 상세’는 모든 주소와 키를 보여 줍니다."
+      },
+      "project-connect-framework": {
+        "title": "프레임워크와 형식",
+        "text": "프레임워크와 ENV 또는 JSON을 골라 앱에 맞는 변수 이름을 씁니다."
+      },
+      "project-connect-copy": {
+        "title": "변수 복사",
+        "text": "모든 변수를 복사합니다. 시크릿은 볼 권한이 있을 때만 채워집니다."
+      },
+      "project-connect-ai-prompt": {
+        "title": "빠른 연결용 AI 프롬프트",
+        "text": "AI 어시스턴트에게 이 프로젝트 연결 방법을 알려 주는 프롬프트입니다."
+      },
+      "project-connect-database": {
+        "title": "외부 데이터베이스 접속",
+        "text": "어떤 데이터베이스 클라이언트에서든 데이터베이스를 여는 연결 정보입니다."
+      },
+      "project-connect-rest": {
+        "title": "REST API",
+        "text": "앱이 데이터를 읽고 쓰기 위해 호출하는 웹 주소입니다."
+      },
+      "project-connect-api-keys": {
+        "title": "API 키",
+        "text": "여기에서 키를 복사합니다. 관리자는 키를 교체하거나 secret 키를 추가할 수도 있습니다."
+      }
+    },
+    "project-integrations": {
+      "project-integrations-status": {
+        "title": "연결",
+        "text": "팀이 연결한 GitHub와 Vercel 계정을 보여 줍니다."
+      },
+      "project-integrations-manage": {
+        "title": "관리",
+        "text": "계정을 연결하거나 제거하는 팀 페이지를 엽니다."
+      },
+      "project-integrations-github": {
+        "title": "GitHub",
+        "text": "저장소를 이 프로젝트에 연결하고 최신 커밋을 봅니다."
+      },
+      "project-integrations-vercel": {
+        "title": "Vercel",
+        "text": "Vercel 프로젝트를 연결해 이 프로젝트의 환경 변수를 보냅니다."
+      }
+    },
+    "project-flows": {
+      "project-flows-new": {
+        "title": "새 플로우",
+        "text": "자동화를 만듭니다. 트리거와 순서대로 실행되는 동작입니다."
+      },
+      "project-flows-list": {
+        "title": "내 플로우",
+        "text": "만든 모든 플로우가 여기에 나열됩니다."
+      },
+      "project-flows-runs": {
+        "title": "상세",
+        "text": "플로우 상세와 최근 실행을 보여 줍니다."
+      },
+      "project-flows-enabled": {
+        "title": "사용 중",
+        "text": "삭제하지 않고 플로우를 켜거나 끕니다."
+      },
+      "project-flows-run": {
+        "title": "실행",
+        "text": "지금 플로우를 시작합니다."
+      }
+    },
+    "project-branches": {
+      "project-branches-intro": {
+        "title": "미리보기 브랜치",
+        "text": "브랜치는 변경을 안전하게 시험하는 이 프로젝트의 별도 사본입니다."
+      },
+      "project-branches-new": {
+        "title": "새 브랜치",
+        "text": "데이터 포함 여부를 골라 이 프로젝트 구조로 브랜치를 만듭니다."
+      },
+      "project-branches-unavailable": {
+        "title": "여기에서는 사용할 수 없음",
+        "text": "이 프로젝트에서 새 브랜치를 만들 수 없는 이유를 설명합니다."
+      },
+      "project-branches-list": {
+        "title": "내 브랜치",
+        "text": "각 브랜치와 사본 준비 여부를 보여 줍니다. 열어서 작업하세요."
+      }
+    },
+    "project-backup": {
+      "project-backup-pitr": {
+        "title": "특정 시점 복구",
+        "text": "복구 가능 기간 안의 원하는 시점으로 데이터베이스를 되돌립니다."
+      },
+      "project-backup-health": {
+        "title": "백업 상태",
+        "text": "백업 보관 위치와 최신 백업의 테스트 여부를 보여 줍니다."
+      },
+      "project-backup-verify": {
+        "title": "지금 검증",
+        "text": "최신 야간 백업을 임시 데이터베이스에 복원해 테스트합니다."
+      },
+      "project-backup-export-options": {
+        "title": "내보내기 옵션",
+        "text": "다운로드에 포함할 프로젝트 부분을 고릅니다."
+      },
+      "project-backup-start-export": {
+        "title": "내보내기 시작",
+        "text": "선택한 부분을 내려받을 ZIP으로 만듭니다."
+      },
+      "project-backup-cloud": {
+        "title": "클라우드 백업",
+        "text": "저장된 백업을 나열합니다. 새 프로젝트로 또는 현재 프로젝트에 덮어써 복원합니다."
+      }
+    },
+    "project-settings": {
+      "project-settings-general": {
+        "title": "일반",
+        "text": "프로젝트 이름과 설명을 바꿉니다."
+      },
+      "project-settings-organization": {
+        "title": "조직",
+        "text": "프로젝트를 폴더에 넣고 태그를 붙여 더 빨리 찾습니다."
+      },
+      "project-settings-save": {
+        "title": "변경 사항 저장",
+        "text": "위의 이름, 설명, 폴더, 태그를 저장합니다."
+      },
+      "project-settings-data-access": {
+        "title": "데이터 접근",
+        "text": "이후 만드는 테이블에 API 키가 접근하는 방식을 정합니다. 변경은 즉시 저장됩니다."
+      },
+      "project-settings-rows": {
+        "title": "데이터 편집기 페이지 크기",
+        "text": "데이터 편집기가 한 페이지에 불러오는 행 수를 정합니다."
+      },
+      "project-settings-team": {
+        "title": "팀",
+        "text": "데이터, 인증, 스토리지와 함께 이 프로젝트를 소속된 다른 팀으로 옮깁니다."
+      },
+      "project-settings-danger": {
+        "title": "위험 구역",
+        "text": "프로젝트를 비활성화해 동결하거나 휴지통으로 옮겨 삭제합니다."
+      }
+    }
+  }
+}

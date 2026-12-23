@@ -38,5 +38,22 @@
   "loadFailedTitle": "Log proyek tidak dapat dimuat.",
   "loadFailed": "Tidak dapat memuat log proyek",
   "tryAgain": "Coba lagi",
-  "importDetail": "Detail impor Supabase"
+  "importDetail": "Detail impor Supabase",
+  "timeline": {
+    "empty": "Belum ada aktivitas tercatat. Impor, perubahan, SQL, dan integrasi akan muncul di sini.",
+    "by": "oleh {name}",
+    "system": "Sistem",
+    "category": {
+      "supabaseImport": "Impor Supabase",
+      "project": "Proyek",
+      "credentials": "Kredensial",
+      "sql": "SQL",
+      "auth": "Autentikasi",
+      "database": "Database",
+      "storage": "Penyimpanan",
+      "dataImport": "Impor data",
+      "export": "Ekspor",
+      "backup": "Backup"
+    }
+  }
 }

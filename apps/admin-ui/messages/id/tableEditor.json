@@ -1,0 +1,346 @@
+{
+  "cancel": "Batal",
+  "adding": "Menambahkan...",
+  "columnNameRule": "Nama kolom: hanya huruf, angka, dan garis bawah, tidak diawali angka",
+  "column": {
+    "name": "Nama",
+    "type": "Tipe",
+    "defaultValue": "Nilai Default",
+    "nullable": "Nullable",
+    "unique": "Unik"
+  },
+  "addColumn": {
+    "title": "Tambah Kolom",
+    "description": "Tambahkan kolom baru ke <table>{name}</table>",
+    "nameRequired": "Nama kolom wajib diisi",
+    "optional": "opsional",
+    "submit": "Tambah Kolom",
+    "added": "Kolom \"{name}\" ditambahkan"
+  },
+  "columns": {
+    "title": "Kolom",
+    "add": "Tambah kolom",
+    "close": "Tutup",
+    "editing": "Mengedit kolom",
+    "back": "Kembali",
+    "noDefault": "tidak ada",
+    "primaryKey": "Primary Key",
+    "saving": "Menyimpan...",
+    "save": "Simpan Perubahan",
+    "confirmDelete": "Konfirmasi Hapus",
+    "delete": "Hapus Kolom",
+    "updated": "Kolom \"{name}\" diperbarui",
+    "deleted": "Kolom \"{name}\" dihapus",
+    "flags": {
+      "generated": "generated",
+      "nullable": "nullable",
+      "unique": "unik"
+    }
+  },
+  "relations": {
+    "title": "Relasi",
+    "add": "Tambah foreign key",
+    "none": "Tidak ada foreign key",
+    "remove": "Hapus foreign key",
+    "removed": "Foreign key dihapus"
+  },
+  "addForeignKey": {
+    "title": "Tambah Foreign Key",
+    "description": "Tambahkan relasi dari <table>{name}</table> ke tabel lain, atau ke dirinya sendiri (baris induk, misalnya).",
+    "columnsFailed": "Tidak dapat memuat kolom \"{name}\"",
+    "required": "Kolom, tabel tujuan, dan kolom tujuan wajib diisi",
+    "added": "Foreign key ditambahkan",
+    "column": "Kolom",
+    "selectColumn": "Pilih kolom",
+    "table": "Tabel rujukan",
+    "selectTable": "Pilih tabel",
+    "thisTable": "{name} (tabel ini)",
+    "foreignColumn": "Kolom rujukan",
+    "submit": "Tambah Foreign Key"
+  },
+  "list": {
+    "loadFailed": "Tabel tidak dapat dimuat.",
+    "loadFailedHint": "Tabel Anda masih ada; hanya daftarnya yang gagal dimuat.",
+    "retry": "Coba lagi",
+    "gone": "\"{name}\" sudah tidak ada; dihapus atau diganti nama.",
+    "searchPlaceholder": "Cari tabel & koleksi…",
+    "search": "Cari tabel dan koleksi berdasarkan nama",
+    "clearSearch": "Hapus pencarian tabel",
+    "filter": "Filter berdasarkan tipe data",
+    "all": "Semua",
+    "entities": "Entity",
+    "noMatch": "Tidak ada item yang cocok dengan \"{search}\".",
+    "noneOfType": "Belum ada item bertipe ini.",
+    "resize": "Seret untuk mengubah ukuran",
+    "sqlTable": "Tabel SQL",
+    "collection": "Koleksi NoSQL",
+    "entity": "Entity Data Engine",
+    "entityBadge": "ENTITY",
+    "select": "Pilih item dari sidebar"
+  },
+  "menu": {
+    "table": "Opsi tabel",
+    "collection": "Opsi koleksi",
+    "entity": "Opsi entity",
+    "optionsFor": "Opsi untuk {name}",
+    "vectors": "Vectors",
+    "renameEntity": "Ganti nama entity",
+    "deleteEntity": "Hapus entity",
+    "useSqlEditor": "Ubah tabel ini di editor SQL",
+    "editColumns": "Edit kolom",
+    "renameTable": "Ganti nama tabel",
+    "policies": "Kebijakan keamanan",
+    "deleteTable": "Hapus tabel",
+    "deleteCollection": "Hapus koleksi"
+  },
+  "start": {
+    "title": "Belum ada objek data",
+    "description": "Buat tabel SQL, koleksi NoSQL, atau entity Data Engine untuk memulai.",
+    "create": "Buat Baru"
+  },
+  "tabs": {
+    "close": "Tutup {name}",
+    "refresh": "Segarkan",
+    "import": "Impor Data",
+    "dedupe": "Bersihkan duplikat",
+    "dedupeNoTable": "Pilih tabel di sidebar dulu",
+    "dedupeHint": "Hapus baris yang cocok pada kolom terpilih",
+    "new": "Baru",
+    "help": "Tampilkan bantuan"
+  },
+  "toolbar": {
+    "rows": "{count, plural, other {# baris}}",
+    "rowsMany": "{count, plural, other {#+ baris}}",
+    "rowsMatch": "{count, plural, other {# baris cocok}}",
+    "rowsMatchMany": "{count, plural, other {#+ baris cocok}}",
+    "openPolicies": "Buka kebijakan row-level security",
+    "rlsOn": "aktif · {count, plural, other {{count} kebijakan}}",
+    "rlsOff": "nonaktif",
+    "filterPlaceholder": "Filter baris...",
+    "filter": "Filter baris",
+    "column": "Kolom",
+    "export": "Ekspor",
+    "exportCsv": "Ekspor sebagai CSV",
+    "exportJson": "Ekspor sebagai JSON",
+    "row": "Baris",
+    "reload": "Muat ulang data tabel"
+  },
+  "rls": {
+    "enable": "Aktifkan RLS",
+    "enabling": "Mengaktifkan…",
+    "confirmTitle": "Aktifkan row-level security pada \"{name}\""
+  },
+  "grid": {
+    "label": "Baris {name}",
+    "selected": "{count, plural, other {# baris dipilih}}",
+    "deleteSelected": "Hapus terpilih",
+    "clear": "Bersihkan",
+    "selectAll": "Pilih semua baris",
+    "selectRow": "Pilih baris {number}",
+    "sortNone": "Klik untuk urutkan A→Z",
+    "sortAsc": "Diurutkan A→Z. Klik untuk membalik.",
+    "sortDesc": "Diurutkan Z→A. Klik untuk menghapus.",
+    "editColumns": "Edit kolom",
+    "actions": "Aksi",
+    "newRow": "BARU",
+    "auto": "auto",
+    "generated": "Dibuat oleh database",
+    "saveRow": "Simpan baris baru",
+    "cancelRow": "Batalkan baris baru",
+    "editCell": "Edit {name}",
+    "readOnlyKey": "Primary key (hanya-baca)",
+    "readOnlyGenerated": "Dibuat oleh database (hanya-baca)",
+    "editHint": "Klik ganda atau tekan Enter untuk mengedit",
+    "deleteRow": "Hapus baris",
+    "noMatch": "Tidak ada baris yang cocok dengan filter Anda",
+    "empty": "Tabel ini kosong",
+    "emptyHint": "Impor data dari file CSV atau tambahkan baris manual",
+    "addRow": "Tambah baris",
+    "importCsv": "Impor data dari CSV",
+    "template": "Unduh template",
+    "drop": "atau seret dan lepas file CSV di sini"
+  },
+  "pages": {
+    "position": "{count, plural, other {# baris}} — halaman {page, number}/{pages, number}",
+    "positionMany": "{count, plural, other {#+ baris}} — halaman {page, number}/{pages, number}+",
+    "matching": "{count, plural, other {# baris}} cocok dengan \"{filter}\" — halaman {page, number}/{pages, number}",
+    "matchingMany": "{count, plural, other {#+ baris}} cocok dengan \"{filter}\" — halaman {page, number}/{pages, number}+",
+    "size": "Baris per halaman",
+    "perPage": "{count, number} / halaman",
+    "previous": "Halaman sebelumnya",
+    "next": "Halaman berikutnya"
+  },
+  "cell": {
+    "generated": "Kolom \"{name}\" dibuat oleh database dan tidak bisa diedit.",
+    "noPrimaryKey": "Tidak bisa diedit: tabel tidak punya primary key",
+    "wholeNumber": "Kolom \"{name}\" ({type}) harus berupa bilangan bulat",
+    "number": "Kolom \"{name}\" ({type}) harus berupa angka",
+    "notNull": "Kolom \"{name}\" tidak boleh kosong (NOT NULL)",
+    "updated": "Sel diperbarui"
+  },
+  "insert": {
+    "missing": "Wajib (NOT NULL, tanpa default): {columns}",
+    "empty": "Masukkan nilai untuk setidaknya satu kolom",
+    "done": "Baris disisipkan"
+  },
+  "deleteRow": {
+    "unidentified": "Tidak bisa dihapus: baris tidak punya kolom yang bisa mengidentifikasi",
+    "title": "Hapus baris",
+    "description": "Hapus baris ini dari \"{table}\"?",
+    "descriptionWhere": "Hapus baris dengan {row} dari \"{table}\"?",
+    "descriptionNamed": "Hapus baris dengan {row} (\"{name}\") dari \"{table}\"?",
+    "confirm": "Hapus",
+    "done": "Baris dihapus"
+  },
+  "deleteRows": {
+    "title": "Hapus baris",
+    "description": "{count, plural, other {Hapus # baris?}}",
+    "failed": "{failed, plural, other {# baris tidak bisa dihapus. {reason}}}",
+    "failedSome": "{failed, plural, other {# baris tidak bisa dihapus, {deleted} dihapus. {reason}}}",
+    "done": "{count, plural, other {# baris dihapus}}"
+  },
+  "dropTable": {
+    "title": "Hapus tabel",
+    "description": "Hapus tabel \"{name}\"? Semua data akan dihapus permanen. Tidak bisa dibatalkan.",
+    "descriptionRows": "Hapus tabel \"{name}\"? Semua data akan dihapus permanen. {count, plural, other {Tabel ini berisi # baris.}} Tidak bisa dibatalkan.",
+    "done": "Tabel \"{name}\" dihapus"
+  },
+  "dropCollection": {
+    "title": "Drop koleksi",
+    "description": "Drop koleksi \"{name}\"? Semua dokumen akan dihapus permanen.",
+    "done": "Koleksi \"{name}\" di-drop"
+  },
+  "export": {
+    "running": "Mengekspor {name}...",
+    "done": "{count, plural, other {# baris diekspor dari {name}}}",
+    "truncated": "{count, plural, other {# baris pertama {name} diekspor; masih ada lagi}}"
+  },
+  "rename": {
+    "newName": "Nama baru",
+    "submit": "Ganti nama",
+    "renaming": "Mengganti nama..."
+  },
+  "renameTable": {
+    "title": "Ganti nama tabel",
+    "description": "Ganti nama <table>{name}</table>. Kebijakan, indeks, dan foreign key mengikuti tabel; query dan panggilan API yang memakai nama lama perlu diperbarui.",
+    "nameRule": "Nama tabel: hanya huruf, angka, dan garis bawah, tidak diawali angka",
+    "tooLong": "Nama tabel maksimal {max} karakter",
+    "taken": "Tabel bernama \"{name}\" sudah ada",
+    "done": "Tabel \"{from}\" diganti nama menjadi \"{to}\""
+  },
+  "renameEntity": {
+    "title": "Ganti nama entity",
+    "description": "Ganti nama <entity>{name}</entity>. Dokumen, vectors, dan field ikut pindah; path API berubah ke nama baru, jadi panggilan yang memakai nama lama perlu diperbarui.",
+    "required": "Nama entity wajib diisi",
+    "tooLong": "Nama entity maksimal {max} karakter",
+    "taken": "Entity bernama \"{name}\" sudah ada",
+    "done": "Entity \"{from}\" diganti nama menjadi \"{to}\""
+  },
+  "dbError": {
+    "syntax": "{place, select, column {\"{value}\" tidak valid untuk \"{column}\".} other {\"{value}\" tidak valid.}} {expected, select, timestamp {Masukkan tanggal dan waktu, misalnya 2026-12-31 14:30.} date {Masukkan tanggal, misalnya 2026-12-31.} time {Masukkan waktu, misalnya 14:30.} wholeNumber {Masukkan bilangan bulat.} number {Masukkan angka.} boolean {Masukkan true atau false.} uuid {Masukkan UUID, misalnya 123e4567-e89b-12d3-a456-426614174000.} json {Masukkan JSON yang valid, misalnya {json}.} other {Masukkan {type} yang valid.}}",
+    "syntaxNoValue": "{place, select, column {Nilai itu tidak valid untuk \"{column}\".} other {Nilai itu tidak valid.}} {expected, select, timestamp {Masukkan tanggal dan waktu, misalnya 2026-12-31 14:30.} date {Masukkan tanggal, misalnya 2026-12-31.} time {Masukkan waktu, misalnya 14:30.} wholeNumber {Masukkan bilangan bulat.} number {Masukkan angka.} boolean {Masukkan true atau false.} uuid {Masukkan UUID, misalnya 123e4567-e89b-12d3-a456-426614174000.} json {Masukkan JSON yang valid, misalnya {json}.} other {Masukkan {type} yang valid.}}",
+    "enum": "{place, select, column {\"{value}\" bukan salah satu nilai yang diizinkan untuk \"{column}\" (tipe {type}).} other {\"{value}\" bukan salah satu nilai yang diizinkan (tipe {type}).}}",
+    "notADate": "{place, select, column {\"{value}\" bukan tanggal atau waktu sungguhan untuk \"{column}\". Gunakan tahun-bulan-hari, misalnya 2026-12-31.} other {\"{value}\" bukan tanggal atau waktu sungguhan. Gunakan tahun-bulan-hari, misalnya 2026-12-31.}}",
+    "outOfRange": "{place, select, column {\"{value}\" terlalu besar atau terlalu kecil untuk \"{column}\" ({type}).} other {\"{value}\" terlalu besar atau terlalu kecil ({type}).}}",
+    "tooManyDigits": "{place, select, column {Angka itu terlalu banyak digitnya untuk \"{column}\".} other {Angka itu terlalu banyak digitnya.}}",
+    "tooLong": "{place, select, column {Teks terlalu panjang untuk \"{column}\": maksimal {max} karakter.} other {Teks terlalu panjang: maksimal {max} karakter.}}",
+    "duplicate": "Baris lain sudah punya nilai ini, padahal harus unik (constraint {constraint}).",
+    "empty": "Kolom \"{name}\" tidak boleh kosong.",
+    "noReferencedRow": "Baris yang dirujuk tidak ada. Masukkan nilai yang ada di tabel terkait (constraint {constraint}).",
+    "stillReferenced": "Baris di \"{table}\" masih merujuk baris ini. Ubah atau hapus dulu.",
+    "check": "Nilai ini melanggar aturan tabel \"{constraint}\"."
+  },
+  "fieldTypes": {
+    "select": "Pilih tipe...",
+    "search": "Cari tipe...",
+    "none": "Tipe tidak ditemukan.",
+    "list": "Saran",
+    "category": {
+      "id": "ID & Key",
+      "numbers": "Angka",
+      "text": "Teks",
+      "dateTime": "Tanggal & Waktu",
+      "boolean": "Boolean",
+      "json": "JSON",
+      "binary": "Biner"
+    },
+    "type": {
+      "uuid": {
+        "label": "UUID",
+        "description": "ID unik yang dibuat otomatis"
+      },
+      "serial": {
+        "label": "Serial",
+        "description": "Integer bertambah otomatis (1, 2, 3...)"
+      },
+      "bigserial": {
+        "label": "Big Serial",
+        "description": "Integer besar bertambah otomatis"
+      },
+      "integer": {
+        "label": "Integer",
+        "description": "Bilangan bulat (-2B sampai 2B)"
+      },
+      "bigint": {
+        "label": "Big Integer",
+        "description": "Bilangan bulat besar"
+      },
+      "smallint": {
+        "label": "Small Integer",
+        "description": "Bilangan bulat kecil (-32K sampai 32K)"
+      },
+      "numeric": {
+        "label": "Numeric",
+        "description": "Desimal eksak (uang, hitungan presisi)"
+      },
+      "real": {
+        "label": "Float",
+        "description": "Desimal perkiraan (6 digit)"
+      },
+      "double": {
+        "label": "Double",
+        "description": "Desimal presisi tinggi (15 digit)"
+      },
+      "text": {
+        "label": "Text",
+        "description": "Teks tanpa batas panjang"
+      },
+      "varchar": {
+        "label": "Varchar(255)",
+        "description": "Teks hingga 255 karakter"
+      },
+      "timestamptz": {
+        "label": "Timestamp (TZ)",
+        "description": "Tanggal + waktu dengan zona waktu"
+      },
+      "timestamp": {
+        "label": "Timestamp",
+        "description": "Tanggal + waktu tanpa zona waktu"
+      },
+      "date": {
+        "label": "Date",
+        "description": "Hanya tanggal (tahun-bulan-hari)"
+      },
+      "time": {
+        "label": "Time",
+        "description": "Hanya waktu (jam:menit:detik)"
+      },
+      "boolean": {
+        "label": "Boolean",
+        "description": "True atau false"
+      },
+      "jsonb": {
+        "label": "JSONB",
+        "description": "JSON biner (bisa dicari, berindeks)"
+      },
+      "json": {
+        "label": "JSON",
+        "description": "Teks JSON mentah"
+      },
+      "bytea": {
+        "label": "Binary",
+        "description": "Data biner mentah"
+      }
+    }
+  }
+}

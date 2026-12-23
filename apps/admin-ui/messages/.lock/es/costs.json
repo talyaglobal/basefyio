@@ -1,0 +1,158 @@
+{
+  "apiRequests": [
+    "746fd95d29f2",
+    "a6b3d54dbd4c"
+  ],
+  "columns.project": [
+    "985959785319",
+    "f3b525782609"
+  ],
+  "columns.projected": [
+    "e394afaf0504",
+    "9e0a0b5209ab"
+  ],
+  "columns.soFar": [
+    "9f3ed608e14b",
+    "81f720fdf2de"
+  ],
+  "compute": [
+    "cedc516df056",
+    "cdae7d1343f3"
+  ],
+  "currentPlan": [
+    "97b0560280ed",
+    "e5c6fde86910"
+  ],
+  "daysLeft": [
+    "3713705258ed",
+    "d0ca7ac128f6"
+  ],
+  "egress": [
+    "66a3afae1562",
+    "2184bb203148"
+  ],
+  "footnote": [
+    "2cf033c497b4",
+    "89652654e168"
+  ],
+  "hideRates": [
+    "fad9a2fdf6a6",
+    "fd1fdb87c8b2"
+  ],
+  "inactive": [
+    "15dfc39d8f26",
+    "2bbef3b2bf44"
+  ],
+  "intro": [
+    "bbd64f81939b",
+    "01c1c4faef75"
+  ],
+  "noProjects": [
+    "051d362b2151",
+    "5922423b6a30"
+  ],
+  "otherUsage": [
+    "7c79c1c1107e",
+    "4fc2c8929a62"
+  ],
+  "planNote": [
+    "370128f70cf7",
+    "c6b3942dc570"
+  ],
+  "rate.gb": [
+    "9165d72f39ef",
+    "9165d72f39ef"
+  ],
+  "rate.gbMonth": [
+    "e301aea7db89",
+    "0b68702de2e0"
+  ],
+  "rate.hour": [
+    "57d8709da81c",
+    "57d8709da81c"
+  ],
+  "rate.included": [
+    "ba829a98b799",
+    "384f88d56ff5"
+  ],
+  "rate.million": [
+    "bf0e1388063d",
+    "bf0e1388063d"
+  ],
+  "requests": [
+    "8a0d3fde53eb",
+    "130594a48fba"
+  ],
+  "row.compute": [
+    "138c9bebab3b",
+    "60e014c72b4c"
+  ],
+  "row.hide": [
+    "a3b622c90ef3",
+    "ca9bf7d676be"
+  ],
+  "row.show": [
+    "afb43cfe6367",
+    "c2c48e9c1531"
+  ],
+  "sharedNote": [
+    "2cafdedab1c3",
+    "0a86ffd16c5b"
+  ],
+  "showRates": [
+    "475b1b292dd6",
+    "0bbf2294e50b"
+  ],
+  "sort.cost": [
+    "4b9e99c507da",
+    "10bdb5f43654"
+  ],
+  "sort.name": [
+    "dcd1d5223f73",
+    "562bb15757a8"
+  ],
+  "sort.projected": [
+    "6da3b3a8d519",
+    "834e85d24ecc"
+  ],
+  "sortBy": [
+    "c9129025bd3f",
+    "1b8d52ae1c04"
+  ],
+  "storage": [
+    "0a84b9c19293",
+    "88e97c36d99c"
+  ],
+  "storageNote": [
+    "b730ae530f5b",
+    "7abe06590b51"
+  ],
+  "storagePending": [
+    "d6c0039ab55a",
+    "3a3770a1d107"
+  ],
+  "tierSize": [
+    "5b9f7cc774d1",
+    "5b9f7cc774d1"
+  ],
+  "title": [
+    "70c5914ba581",
+    "6fe26f2f27ef"
+  ],
+  "totalProjected": [
+    "1ad9df85ebd7",
+    "f4c9357af2c4"
+  ],
+  "totalSoFar": [
+    "6dd8a074cee5",
+    "013fa8359fbc"
+  ],
+  "traffic": [
+    "aacbc576cb41",
+    "ded19503566d"
+  ],
+  "updating": [
+    "680647f45d51",
+    "f42b6c7341f0"
+  ]
+}

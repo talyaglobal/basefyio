@@ -1,0 +1,88 @@
+{
+  "cancel": "取消",
+  "creating": "创建中…",
+  "title": "新建",
+  "dataType": "数据类型",
+  "kind": {
+    "sql": {
+      "name": "SQL 表",
+      "short": "结构化的列和类型",
+      "description": "带类型化列、约束和默认值的 SQL 表。"
+    },
+    "nosql": {
+      "name": "NoSQL 集合",
+      "short": "模式灵活的 JSON 文档",
+      "description": "由模式灵活的 JSON 文档组成的 NoSQL 集合。"
+    },
+    "entity": {
+      "name": "实体",
+      "short": "Data Engine 文档",
+      "description": "带经模式校验文档的 Data Engine 实体。"
+    }
+  },
+  "table": {
+    "name": "表名",
+    "nameRequired": "请输入表名",
+    "issue": {
+      "characters": "仅使用字母、数字和下划线，且不以数字开头。",
+      "tooLong": "Postgres 名称最长 {max} 个字符。",
+      "taken": "名为“{name}”的表已存在。",
+      "reserved": "“{name}”是 SQL 保留字；在原始 SQL 中需要加引号。"
+    },
+    "unnamedColumn": "某个列有设置但没有名称。请命名或移除它。",
+    "noColumns": "至少需要一个列",
+    "columnTwice": "列“{name}”出现了两次",
+    "rlsFailed": "表已创建，但无法启用行级安全：{reason}",
+    "rls": "启用行级安全（RLS）",
+    "rlsLocked": "此项目为每个新表开启 RLS（设置 → 数据访问）。",
+    "rlsHint": "开启 RLS 且没有策略时，使用公开密钥或用户令牌的请求看不到任何行。之后请在“安全策略”中添加策略。",
+    "columns": "列",
+    "addColumn": "添加列",
+    "heading": {
+      "name": "名称",
+      "type": "类型",
+      "primaryKey": "PK",
+      "nullable": "空值",
+      "unique": "唯一",
+      "default": "默认值"
+    },
+    "primaryKeyTitle": "主键",
+    "primaryKey": "主键",
+    "nullableTitle": "可空性：? 表示该列可以为空，! 表示必须有值",
+    "nullable": "可为空",
+    "alreadyUnique": "主键本身已唯一",
+    "unique": "唯一",
+    "uniqueLetter": "U",
+    "defaultPlaceholder": "默认值",
+    "removeColumn": "移除列",
+    "submit": "创建表"
+  },
+  "collection": {
+    "name": "集合名称",
+    "nameRequired": "请输入集合名称",
+    "nameInvalid": "仅使用字母、数字和 _，以字母或 _ 开头（不含空格或短横线）。",
+    "nameTooLong": "集合名称最长 {max} 个字符。",
+    "created": "集合“{name}”已创建",
+    "placeholder": "例如 posts、products、events",
+    "nameRule": "仅限字母、数字和 _，以字母或 _ 开头；最多 {max} 个字符。",
+    "hint": "无需定义列：文档可以是任意 JSON 结构。创建集合后即可插入文档。",
+    "submit": "创建集合"
+  },
+  "entityIntro": "实体由 Data Engine 管理：文档按带版本的模式校验，并通过记录 API 提供。继续定义实体。",
+  "continue": "继续",
+  "entity": {
+    "title": "创建实体",
+    "description": "为应用数据定义新的实体类型。",
+    "nameRequired": "请输入实体名称",
+    "displayNameRequired": "请输入显示名称",
+    "created": "实体“{name}”已创建",
+    "name": "逻辑名称",
+    "namePlaceholder": "例如 patients、orders、tasks",
+    "displayName": "显示名称",
+    "displayNamePlaceholder": "例如 Patients、Orders、Tasks",
+    "displayNameHint": "必填：控制台中显示的名称。",
+    "about": "描述（可选）",
+    "aboutPlaceholder": "此实体存储的内容",
+    "submit": "创建"
+  }
+}

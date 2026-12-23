@@ -231,7 +231,7 @@
     "unpaid": "Belum dibayar",
     "open": "Terbuka",
     "draft": "Draf",
-    "void": "Batal",
+    "void": "Dibatalkan",
     "unknown": "Tidak diketahui"
   },
   "invoice": {

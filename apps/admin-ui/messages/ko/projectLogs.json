@@ -38,5 +38,22 @@
   "loadFailedTitle": "프로젝트 로그를 불러올 수 없습니다.",
   "loadFailed": "프로젝트 로그를 불러올 수 없습니다",
   "tryAgain": "다시 시도",
-  "importDetail": "Supabase 가져오기 상세"
+  "importDetail": "Supabase 가져오기 상세",
+  "timeline": {
+    "empty": "아직 기록된 활동이 없습니다. 가져오기, 편집, SQL, 연동 작업이 여기에 표시됩니다.",
+    "by": "{name} 작업",
+    "system": "시스템",
+    "category": {
+      "supabaseImport": "Supabase 가져오기",
+      "project": "프로젝트",
+      "credentials": "자격 증명",
+      "sql": "SQL",
+      "auth": "인증",
+      "database": "데이터베이스",
+      "storage": "스토리지",
+      "dataImport": "데이터 가져오기",
+      "export": "내보내기",
+      "backup": "백업"
+    }
+  }
 }

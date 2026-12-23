@@ -59,7 +59,7 @@
     "bulkDeleted": "{count, plural, one {{shown} Dokument gelöscht} other {{shown} Dokumente gelöscht}}",
     "deleteSelected": "Löschen ({count})",
     "total": "{count, plural, one {# Dokument} other {# Dokumente}}",
-    "empty": "Diese Sammlung ist leer.",
+    "empty": "Diese Collection ist leer.",
     "selectAll": "Alle auswählen"
   },
   "transfer": {

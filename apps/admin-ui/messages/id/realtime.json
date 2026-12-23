@@ -109,7 +109,7 @@
   },
   "limits": {
     "title": "Batas",
-    "loadFailed": "Tidak dapat memuat batas waktu nyata.",
+    "loadFailed": "Tidak dapat memuat batas Waktu nyata.",
     "silent": "Tidak ada event yang dihasilkan oleh: {sources}.",
     "openStreams": "Stream terbuka (server ini)",
     "openStreamsHint": "Stream proyek ini di server API yang menjawab, termasuk halaman ini. Setiap server menghitung miliknya sendiri.",

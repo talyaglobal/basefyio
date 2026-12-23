@@ -1,0 +1,354 @@
+{
+  "backups.auto": [
+    "0286249762f7",
+    "0286249762f7"
+  ],
+  "backups.daily": [
+    "7636cf788954",
+    "fee6eea3ebaa"
+  ],
+  "backups.delete": [
+    "3cf8146e529f",
+    "807c8d51756d"
+  ],
+  "backups.download": [
+    "c807156b8e24",
+    "f9fd0cbb92f3"
+  ],
+  "backups.downloadFailed": [
+    "8de377f81912",
+    "0fa00ee1307b"
+  ],
+  "backups.encrypted": [
+    "f45aef6e0f7e",
+    "6774f0f3819f"
+  ],
+  "backups.encryptedHint": [
+    "ff0349b3d2d5",
+    "b3f44fca6627"
+  ],
+  "backups.loadFailed": [
+    "4586ce8dfbe0",
+    "e04bc30c65b6"
+  ],
+  "backups.manual": [
+    "5b76890bb775",
+    "18cde5d6d07e"
+  ],
+  "backups.none": [
+    "a6d1c2d6c331",
+    "4f4dda07df43"
+  ],
+  "backups.notVerified": [
+    "f0f2383f8af8",
+    "6979b2a35611"
+  ],
+  "backups.notVerifiedHint": [
+    "73191f659ae9",
+    "321a0848f6c6"
+  ],
+  "backups.offsite": [
+    "aed67a2b1c6c",
+    "711725e7ea6d"
+  ],
+  "backups.offsiteEncryptedHint": [
+    "7630d5caea60",
+    "092a6eceade9"
+  ],
+  "backups.offsiteHint": [
+    "7f0e033f24f7",
+    "22a296e83074"
+  ],
+  "backups.refresh": [
+    "0e9161011702",
+    "d7d646faaecb"
+  ],
+  "backups.restore": [
+    "a76e13b98392",
+    "dc8219c4ff0f"
+  ],
+  "backups.restoring": [
+    "fa31c224c001",
+    "db407449f027"
+  ],
+  "backups.retention": [
+    "1ada4ff9299a",
+    "4da189f2e9d3"
+  ],
+  "backups.stored": [
+    "a8f664c1b2ab",
+    "5a69038e1fc2"
+  ],
+  "backups.title": [
+    "b9ca06b51ea8",
+    "5ac07cd881fe"
+  ],
+  "backups.verified": [
+    "4f7838402f37",
+    "d2b662fdde97"
+  ],
+  "backups.verifiedHint": [
+    "f8a84dff7201",
+    "6f4fdc1ac3cc"
+  ],
+  "cancel": [
+    "19766ed6ccb2",
+    "46ad3916f6a0"
+  ],
+  "delete.confirm": [
+    "98ace36e776e",
+    "322b53e088b0"
+  ],
+  "delete.description": [
+    "0c8a69610c32",
+    "7d1fe98a1310"
+  ],
+  "delete.done": [
+    "f7a8c99d35d4",
+    "9f6ebc22f192"
+  ],
+  "delete.failed": [
+    "622041843c86",
+    "0ac7e1c6bfee"
+  ],
+  "delete.title": [
+    "15ae51af2abe",
+    "fe53024b8296"
+  ],
+  "description": [
+    "ffc5652d01c0",
+    "e00913a01130"
+  ],
+  "export.hint": [
+    "ed71dab22a62",
+    "4a1ee080795f"
+  ],
+  "export.projectFallback": [
+    "5b76d01a001c",
+    "7759c0373c10"
+  ],
+  "export.sections.auth": [
+    "333a8d1c64bd",
+    "7e04219a9c52"
+  ],
+  "export.sections.config": [
+    "8bd7e854a135",
+    "c779bd15835c"
+  ],
+  "export.sections.database": [
+    "7044ca5c7928",
+    "7dffe778cc0f"
+  ],
+  "export.sections.storage": [
+    "a8f669a3ca1a",
+    "433c1907a35f"
+  ],
+  "export.selectSection": [
+    "5816007a2063",
+    "3bc3c5798bfa"
+  ],
+  "export.start": [
+    "36f9247cf323",
+    "a29ce7c4428b"
+  ],
+  "export.startFailed": [
+    "3f36501b00db",
+    "e92201e0edfe"
+  ],
+  "export.started": [
+    "4a7ce7a5a1cd",
+    "e844c2f49a6a"
+  ],
+  "export.starting": [
+    "82b93630a921",
+    "59278a84142e"
+  ],
+  "export.title": [
+    "81dd4c062b3d",
+    "55c41eb9f68e"
+  ],
+  "queue.open": [
+    "8e11c40a0770",
+    "afc97e919092"
+  ],
+  "queue.title": [
+    "6c7ca5ac9bb0",
+    "b5519bdd0bbd"
+  ],
+  "restore.asNew": [
+    "b3e9dc02c2f1",
+    "7773cae874d2"
+  ],
+  "restore.asNewHint": [
+    "3854cdacd63d",
+    "dd319382e232"
+  ],
+  "restore.description": [
+    "0fddc1e0dba3",
+    "417b8b62aad4"
+  ],
+  "restore.done": [
+    "3d80d809c4b8",
+    "ebabd0f035e1"
+  ],
+  "restore.doneHere": [
+    "685d5f0f42db",
+    "e78f0211b222"
+  ],
+  "restore.failed": [
+    "3f6e5a607558",
+    "2924bf139c96"
+  ],
+  "restore.lostExisting": [
+    "588e25350f6d",
+    "952172c1a52a"
+  ],
+  "restore.lostNew": [
+    "e35d3ab31227",
+    "6ca52bf24be6"
+  ],
+  "restore.nameRequired": [
+    "62b21309abd4",
+    "afd1345708e4"
+  ],
+  "restore.newName": [
+    "4a82ef7ea3be",
+    "2d0e2eb07570"
+  ],
+  "restore.notFinished": [
+    "a86b24a4f12b",
+    "f540a3cc910a"
+  ],
+  "restore.overwrite": [
+    "0e081f573cc9",
+    "cbfa18e6afd7"
+  ],
+  "restore.overwriteHint": [
+    "e996d241856f",
+    "e6b80ed08496"
+  ],
+  "restore.replaces": [
+    "2206e1e2d48a",
+    "d659ebc64827"
+  ],
+  "restore.rollbackCopy": [
+    "89a77ad73ae6",
+    "65ecab3b4f81"
+  ],
+  "restore.runningExisting": [
+    "a87285323f76",
+    "73db6383e311"
+  ],
+  "restore.runningNew": [
+    "561b6f552d05",
+    "247deb21b645"
+  ],
+  "restore.seeActivity": [
+    "ddc0179d7184",
+    "b44f73e86efe"
+  ],
+  "restore.selectTeam": [
+    "f7f8b89b06a8",
+    "72d8fab83dc0"
+  ],
+  "restore.stillRestoring": [
+    "8f56ff5bca1f",
+    "97b979cfcb48"
+  ],
+  "restore.team": [
+    "5985039f106d",
+    "4af42e8cb4ec"
+  ],
+  "restore.teamHint": [
+    "8b69e139efef",
+    "bd43da2934dc"
+  ],
+  "restore.title": [
+    "3f593999a67c",
+    "2f26427f1f12"
+  ],
+  "restore.typeName": [
+    "969a53dae46a",
+    "8662559a45e7"
+  ],
+  "restore.typeNameFirst": [
+    "83674524b54f",
+    "770bf5e1b286"
+  ],
+  "status.description": [
+    "e1a9079085ab",
+    "654f6e2f8440"
+  ],
+  "status.dismiss": [
+    "48845bff334a",
+    "2dfb040a4d6d"
+  ],
+  "status.download": [
+    "cd839ccf8c73",
+    "db58ff82aea3"
+  ],
+  "status.downloadFailed": [
+    "0dbdb6148694",
+    "1d05891a2c18"
+  ],
+  "status.downloadStarted": [
+    "efece5dd1933",
+    "5a5714253caf"
+  ],
+  "status.failed": [
+    "4e4a69f08586",
+    "cf7ee237244c"
+  ],
+  "status.failedFallback": [
+    "e94d3ee06ecf",
+    "32cd96ae6dc8"
+  ],
+  "status.minimize": [
+    "d72e311c4dda",
+    "2896a21cf475"
+  ],
+  "status.missing": [
+    "565911b60929",
+    "ca331c9b58c5"
+  ],
+  "status.preparing": [
+    "74a6b5348c06",
+    "d48c35e20f49"
+  ],
+  "status.projects": [
+    "bcc06960fba0",
+    "3554f41779a2"
+  ],
+  "status.ready": [
+    "8f206562be35",
+    "b5a23db0209e"
+  ],
+  "status.state": [
+    "beeeafe5f397",
+    "1793d5ea448d"
+  ],
+  "status.stillWaiting": [
+    "7cd7b0e21711",
+    "dbca598031ae"
+  ],
+  "status.storage": [
+    "aa61b505c9e6",
+    "66c44085f1e1"
+  ],
+  "status.storageSkipped": [
+    "3aa957b54bbe",
+    "4c6ce2aa2a68"
+  ],
+  "status.title": [
+    "1d8a4737f553",
+    "3d2bdbe6a5df"
+  ],
+  "status.waiting": [
+    "8a5aef4e3a0b",
+    "ffc121b86ae9"
+  ],
+  "title": [
+    "27fbc04773ba",
+    "d751ea869198"
+  ]
+}

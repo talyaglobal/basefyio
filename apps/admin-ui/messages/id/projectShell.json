@@ -61,5 +61,10 @@
     "activate": "Aktifkan",
     "activating": "Mengaktifkan…"
   },
-  "crashed": "Terjadi kesalahan saat memuat proyek ini."
+  "crashed": "Terjadi kesalahan saat memuat proyek ini.",
+  "dbTlsNotice": {
+    "title": "Aktifkan TLS untuk koneksi database Anda.",
+    "text": "Koneksi database ke db.basefyio.com kini mewajibkan TLS. Aplikasi yang terhubung tanpa enkripsi ditolak. Tambahkan <code>sslmode=require</code> ke connection string Anda; host, port, pengguna, dan kata sandi tetap sama.",
+    "guide": "Panduan koneksi"
+  }
 }

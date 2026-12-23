@@ -147,7 +147,7 @@
     "owner": "pemilik",
     "extra": "tambahan",
     "apiTitle": "Role API",
-    "apiIntro": "<code>anon</code>, <code>authenticated</code>, dan <code>service_role</code> adalah role yang dipakai API key Anda. Apa yang boleh mereka baca atau tulis diatur di <link>Settings → Data access</link> dan oleh kebijakan row level security (tab Kebijakan).",
+    "apiIntro": "<code>anon</code>, <code>authenticated</code>, dan <code>service_role</code> adalah role yang dipakai API key Anda. Apa yang boleh mereka baca atau tulis diatur di <link>Pengaturan → Akses data</link> dan oleh kebijakan row level security (tab Kebijakan).",
     "requestFailed": "Terjadi kesalahan"
   },
   "listing": {

@@ -1,0 +1,41 @@
+{
+  "title": "添加缺失的主键",
+  "description": "导入到 <project>{name}</project> 时没有主键的表，若此处的行在来源主键上唯一，会获得来源的键。请先预览；点击应用之前不会有任何更改。每个修复的表在建立索引时会短暂锁定。",
+  "url": "Supabase 项目 URL",
+  "serviceKey": "Service Role 密钥",
+  "serviceKeyHint": "该密钥可给出每个已发布表的主键名称。也可改为填写数据库密码，直接从来源目录读取键。",
+  "password": "数据库密码（可选）",
+  "allKeyed": "所有表都已有主键。",
+  "nothing": "没有可添加的内容",
+  "noneKeyable": "按现状没有表可以添加键；原因见列表。",
+  "added": "{count, plural, other {已为 {count} 张表添加主键}}",
+  "waiting": "{count, plural, other {仍有 {count} 张表等待处理}}",
+  "waitingHint": "运行在时间限制处停止。再次应用以继续。",
+  "notKeyed": "{count, plural, other {{count} 张表无法添加键}}",
+  "failed": "修复无法运行",
+  "summary": {
+    "applied": "已应用：添加 {added}，跳过 {skipped}，失败 {failed}",
+    "appliedPending": "已应用：添加 {added}，跳过 {skipped}，失败 {failed}，待处理 {pending}",
+    "preview": "预览：待添加 {toAdd}，跳过 {skipped}，共检查 {examined}"
+  },
+  "results": "主键修复结果",
+  "result": {
+    "present": "已有主键",
+    "wouldAdd": "将在（{columns}）上添加键",
+    "added": "已在（{columns}）上添加键",
+    "noSourceKey": "来源中此表没有主键",
+    "columnMissing": "此处缺少某个键列",
+    "notUnique": "行在（{columns}）上不唯一",
+    "notUniqueGroups": "行在（{columns}）上不唯一：{groups, plural, other {{groups} 个重复值组}}",
+    "notUniqueNulls": "行在（{columns}）上不唯一：{rows, plural, other {{rows} 行的键列为空}}",
+    "notUniqueBoth": "行在（{columns}）上不唯一：{groups, plural, other {{groups} 个重复值组}}，{rows, plural, other {{rows} 行的键列为空}}",
+    "failed": "语句被拒绝",
+    "pending": "时间用尽；再次运行以继续"
+  },
+  "close": "关闭",
+  "preview": "预览",
+  "checking": "检查中…",
+  "apply": "应用",
+  "applyCount": "应用（{count}）",
+  "applying": "添加中…"
+}

@@ -80,6 +80,7 @@
     "copyValue": "Copiar {label} {value}",
     "clickToCopy": "{value} (clique para copiar)",
     "failedClipboard": "Não foi possível copiar para a área de transferência",
+    "failedByHand": "Não foi possível copiar. Selecione o texto e copie manualmente.",
     "reveal": "Mostrar {label}",
     "hide": "Ocultar {label}"
   },
@@ -92,7 +93,8 @@
     "selectDate": "Selecionar data",
     "select": "Selecionar...",
     "search": "Buscar...",
-    "noResults": "Nenhum resultado encontrado."
+    "noResults": "Nenhum resultado encontrado.",
+    "suggestions": "Sugestões"
   },
   "saveBar": {
     "label": "Alterações não salvas",
@@ -145,5 +147,22 @@
     "usersSkipped": "{count, plural, one {Autenticação: {count} usuário ignorado.} many {Autenticação: {count} de usuários ignorados.} other {Autenticação: {count} usuários ignorados.}}",
     "autoCancelled": "A importação anterior travada foi cancelada automaticamente",
     "autoCancelledDescription": "Seu processo de importação recuperou itens antigos da fila. Tente esta importação novamente."
+  },
+  "leaveGuard": {
+    "title": "Descartar as alterações não salvas?",
+    "text": "Você tem alterações não salvas. Elas se perdem se você sair desta página.",
+    "confirm": "Descartar alterações"
+  },
+  "exportToast": {
+    "title": "Fila de exportação em andamento",
+    "count": "{count, plural, one {# exportação ativa} many {# de exportações ativas} other {# exportações ativas}}",
+    "open": "Abrir status da exportação",
+    "more": "+{count} na fila",
+    "show": "Mostrar status da exportação",
+    "current": "Atual: {name}"
+  },
+  "toast": {
+    "cancel": "Cancelar",
+    "undo": "Desfazer"
   }
 }

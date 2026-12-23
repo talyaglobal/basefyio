@@ -38,5 +38,22 @@
   "loadFailedTitle": "Не удалось загрузить журналы проекта.",
   "loadFailed": "Не удалось загрузить журналы проекта",
   "tryAgain": "Повторить",
-  "importDetail": "Подробности импорта из Supabase"
+  "importDetail": "Подробности импорта из Supabase",
+  "timeline": {
+    "empty": "Активности пока нет. Здесь появятся импорты, правки, SQL и интеграции.",
+    "by": "автор: {name}",
+    "system": "Система",
+    "category": {
+      "supabaseImport": "Импорт из Supabase",
+      "project": "Проект",
+      "credentials": "Учётные данные",
+      "sql": "SQL",
+      "auth": "Аутентификация",
+      "database": "База данных",
+      "storage": "Хранилище",
+      "dataImport": "Импорт данных",
+      "export": "Экспорт",
+      "backup": "Резервная копия"
+    }
+  }
 }
