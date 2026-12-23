@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { planTableRows, type PlansReading } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
 import { TableFrame } from "@/components/pricing/table-frame";
@@ -17,17 +18,18 @@ export function plansSourceHref(): string {
  */
 export function PlanTable({
   reading,
-  caption = "Plans and their limits",
+  caption,
 }: {
   reading: PlansReading;
   caption?: string;
 }) {
+  const t = useTranslations("pricing.table");
   const { plans, readAt } = reading;
   const rows = planTableRows(plans);
   const pro = (name: string) => name === "pro";
   return (
     <TableFrame
-      caption={caption}
+      caption={caption ?? t("title")}
       minWidth="min-w-[34rem]"
       source={{ label: "GET /api/billing/plans", href: plansSourceHref() }}
       sourceDate={readAt}
@@ -35,7 +37,7 @@ export function PlanTable({
       <THead>
         <Tr>
           <Th className="sticky left-0 z-10 !bg-subtle">
-            <span className="sr-only">Limit</span>
+            <span className="sr-only">{t("limitColumn")}</span>
           </Th>
           {plans.map((p) => (
             <Th
@@ -73,7 +75,7 @@ export function PlanTable({
                     <span aria-hidden="true" className="text-faint">
                       {"\u2014"}
                     </span>
-                    <span className="sr-only">Not included</span>
+                    <span className="sr-only">{t("notIncluded")}</span>
                   </>
                 ) : (
                   cell

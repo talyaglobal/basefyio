@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import {
   formatPlanBytes,
   formatPlanCount,
@@ -14,17 +16,19 @@ import { getPublicApiUrl, signupUrl } from "@/lib/site-url";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 
-type LimitRow = readonly [label: string, value: string];
+/** A key of `pricing.limitNames` and the value as today's formatters print it. */
+type LimitRow = readonly [name: LimitName, value: string];
+type LimitName = "projects" | "databaseSize" | "fileStorage" | "bandwidth" | "apiRequests" | "activeUsers";
 
 /** The six limits a card shows; the full list is in the limits table. */
 function keyLimits(p: Pick<PublicPlan, "maxProjects" | "maxDbSizeBytes" | "maxStorageBytes" | "maxBandwidthBytes" | "maxApiRequests" | "maxMau">): LimitRow[] {
   return [
-    ["Projects", formatPlanCount(p.maxProjects)],
-    ["Database size", formatPlanBytes(p.maxDbSizeBytes)],
-    ["File storage", formatPlanBytes(p.maxStorageBytes)],
-    ["Bandwidth per month", formatPlanBytes(p.maxBandwidthBytes)],
-    ["API requests per month", formatPlanCount(p.maxApiRequests)],
-    ["Monthly active users", formatPlanCount(p.maxMau)],
+    ["projects", formatPlanCount(p.maxProjects)],
+    ["databaseSize", formatPlanBytes(p.maxDbSizeBytes)],
+    ["fileStorage", formatPlanBytes(p.maxStorageBytes)],
+    ["bandwidth", formatPlanBytes(p.maxBandwidthBytes)],
+    ["apiRequests", formatPlanCount(p.maxApiRequests)],
+    ["activeUsers", formatPlanCount(p.maxMau)],
   ];
 }
 
@@ -40,33 +44,14 @@ export const ENTERPRISE_STARTING_LIMITS: readonly LimitRow[] = keyLimits({
   maxMau: ENTERPRISE.limits.monthlyActiveUsers,
 });
 
-/** What Enterprise adds beside its limits (entitlement.service.ts, default-plans.ts features). */
-export const ENTERPRISE_EXTRAS: readonly string[] = [
-  "Everything on the Pro plan, including the AI assistant and embeddings on the platform's key",
-  "Priority support",
-];
-
-/** What a plan has beside its limits, one sentence per card (AI_PLAN_NAMES and EMBEDDING_PLAN_NAMES in platform-api). */
-const INCLUDES: Record<string, string> = {
-  free: "The whole backend: SQL database, REST API, auth, file storage and realtime.",
-  pro: "Everything on the Free plan, plus the AI assistant and embeddings on the platform's key.",
-  enterprise: "Everything on the Pro plan, plus priority support.",
-};
-
-/** Where to go when a plan's limits are not enough. Usage past a limit is never billed (docs/pricing-and-limits). */
-const NEED_MORE: Record<string, string> = {
-  free: "Need more than these limits? Move up to Pro whenever you are ready. Usage beyond a limit is never added to the bill.",
-  pro: "Need more than these limits? Choose Enterprise, or request an assessment and we quote what you need. Usage beyond a limit is never added to the bill.",
-  enterprise:
-    "Need more than these limits? Request an assessment and we quote the difference. Higher usage can mean a higher price, never automatically.",
-};
-
-/** Who a plan is for, one line per card. */
-const AUDIENCE: Record<string, string> = {
-  free: "For trying things out and small projects.",
-  pro: "For apps in production.",
-  enterprise: "For workloads that need higher limits.",
-};
+/**
+ * The plans with sentences of their own under `pricing.cards`: `audience` (who the plan is for),
+ * `includes` (what it has beside its limits; AI_PLAN_NAMES and EMBEDDING_PLAN_NAMES in
+ * platform-api) and `needMore` (where to go when the limits are not enough; usage past a limit is
+ * never billed, docs/pricing-and-limits).
+ */
+const CARD_PLANS = ["free", "pro", "enterprise"] as const;
+const cardPlan = (name: string) => CARD_PLANS.find((plan) => plan === name);
 
 /**
  * One card per plan: name, who it is for, price with its unit, six limits, one button. The Pro card
@@ -74,11 +59,13 @@ const AUDIENCE: Record<string, string> = {
  * closes the list with its own starting price and limits. Used on /pricing and on the home page.
  */
 export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: LaunchView }) {
+  const t = useTranslations("pricing.cards");
   return (
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:gap-5">
       {plans.map((p) => {
         const pro = p.name === "pro";
         const free = p.priceMonthly === 0;
+        const known = cardPlan(p.name);
         return (
           <li
             key={p.id}
@@ -87,21 +74,27 @@ export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: Laun
               pro ? "border-primary" : "border-border",
             )}
           >
-            <CardHead name={p.displayName} audience={AUDIENCE[p.name]} launch={pro && launch.active} />
+            <CardHead name={p.displayName} audience={known ? t(`audience.${known}`) : undefined} launch={pro && launch.active} />
             <p className="mt-5 flex flex-wrap items-baseline gap-x-1.5">
-              <Price>{formatPlanPrice(p.priceMonthly)}</Price>
-              {pro && launch.active ? <RegularPrice label="Regular price" usdPerMonth={launch.proRegularUsd} /> : null}
-              <span className="text-body text-muted-foreground">per month</span>
+              {t.rich("price", {
+                price: formatPlanPrice(p.priceMonthly),
+                amount: (words) => <Price>{words}</Price>,
+                regular: () =>
+                  pro && launch.active ? (
+                    <RegularPrice label={t("regularPrice")} title={t("regularPriceTitle")} usdPerMonth={launch.proRegularUsd} />
+                  ) : null,
+                unit: (words) => <span className="text-body text-muted-foreground">{words}</span>,
+              })}
             </p>
             <p className="mt-1 text-body text-muted-foreground">
-              {free ? "No credit card needed" : pro && launch.active ? "With the starting limits below" : "Flat monthly price"}
+              {free ? t("noCard") : pro && launch.active ? t("startingLimits") : t("flatPrice")}
             </p>
             <Limits rows={keyLimits(p)} />
-            {INCLUDES[p.name] ? <p className="mt-4 text-body text-foreground">{INCLUDES[p.name]}</p> : null}
-            {NEED_MORE[p.name] ? <p className="mt-2 text-body text-muted-foreground">{NEED_MORE[p.name]}</p> : null}
+            {known ? <p className="mt-4 text-body text-foreground">{t(`includes.${known}`)}</p> : null}
+            {known ? <p className="mt-2 text-body text-muted-foreground">{t(`needMore.${known}`)}</p> : null}
             <div className="mt-auto pt-6">
               <Button href={signupUrl(p.name)} variant={pro ? "primary" : "secondary"} size="lg" className="w-full">
-                {free ? "Start a project" : `Choose ${p.displayName}`}
+                {free ? t("start") : t("choose", { plan: p.displayName })}
               </Button>
             </div>
           </li>
@@ -113,11 +106,12 @@ export function PlanCards({ plans, launch }: { plans: PublicPlan[]; launch: Laun
 }
 
 function CardHead({ name, audience, launch }: { name: string; audience?: string; launch: boolean }) {
+  const t = useTranslations("pricing.cards");
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h3 className="text-title-sm text-foreground">{name}</h3>
-        {launch ? <p className="text-body font-medium text-brand-text">Launch special price</p> : null}
+        {launch ? <p className="text-body font-medium text-brand-text">{t("launchBadge")}</p> : null}
       </div>
       {audience ? <p className="mt-2 text-body text-muted-foreground">{audience}</p> : null}
     </>
@@ -129,9 +123,9 @@ function Price({ children }: { children: ReactNode }) {
 }
 
 /** The price after the launch, struck through beside the launch price. */
-function RegularPrice({ label, usdPerMonth }: { label: string; usdPerMonth: number }) {
+function RegularPrice({ label, title, usdPerMonth }: { label: string; title: string; usdPerMonth: number }) {
   return (
-    <s className="text-prose font-normal tabular-nums text-faint" title={`${label} after the launch`}>
+    <s className="text-prose font-normal tabular-nums text-faint" title={title}>
       <span className="sr-only">{label} </span>
       {usd(usdPerMonth)}
     </s>
@@ -139,11 +133,12 @@ function RegularPrice({ label, usdPerMonth }: { label: string; usdPerMonth: numb
 }
 
 function Limits({ rows }: { rows: readonly LimitRow[] }) {
+  const t = useTranslations("pricing.limitNames");
   return (
     <dl className="mt-6 border-t border-border">
-      {rows.map(([label, value]) => (
-        <div key={label} className="flex items-baseline justify-between gap-4 border-b border-border py-2.5">
-          <dt className="text-body text-muted-foreground">{label}</dt>
+      {rows.map(([name, value]) => (
+        <div key={name} className="flex items-baseline justify-between gap-4 border-b border-border py-2.5">
+          <dt className="text-body text-muted-foreground">{t(name)}</dt>
           <dd className="text-body font-medium tabular-nums text-foreground">{value}</dd>
         </div>
       ))}
@@ -157,31 +152,41 @@ function Limits({ rows }: { rows: readonly LimitRow[] }) {
  * starting price stands struck through beside the launch price.
  */
 export async function EnterpriseCard({ launch }: { launch: LaunchView }) {
+  const [t, modal] = await Promise.all([getTranslations("pricing.cards"), getTranslations("enterprise.modal")]);
   return (
     <li className="flex min-w-0 flex-col rounded-lg border border-border bg-background p-6 shadow-soft-sm lg:max-xl:p-4 md:max-lg:col-span-2">
-      <CardHead name="Enterprise" audience={AUDIENCE.enterprise} launch={launch.active} />
+      <CardHead name={ENTERPRISE.name} audience={t("audience.enterprise")} launch={launch.active} />
       <p className="mt-5 flex flex-wrap items-baseline gap-x-1 xl:gap-x-1.5">
-        <span className="text-body text-muted-foreground">Starting at</span>
-        <Price>{usd(launch.enterpriseFromUsd)}</Price>
-        {launch.active ? (
-          <RegularPrice label="Regular starting price" usdPerMonth={launch.enterpriseRegularFromUsd} />
-        ) : null}
-        <span className="text-body text-muted-foreground">/ month</span>
+        {t.rich("enterprisePrice", {
+          price: usd(launch.enterpriseFromUsd),
+          from: (words) => <span className="text-body text-muted-foreground">{words}</span>,
+          amount: (words) => <Price>{words}</Price>,
+          regular: () =>
+            launch.active ? (
+              <RegularPrice
+                label={t("regularStartingPrice")}
+                title={t("regularStartingPriceTitle")}
+                usdPerMonth={launch.enterpriseRegularFromUsd}
+              />
+            ) : null,
+          unit: (words) => <span className="text-body text-muted-foreground">{words}</span>,
+        })}
       </p>
-      <p className="mt-1 text-body text-muted-foreground">With the starting limits below</p>
+      <p className="mt-1 text-body text-muted-foreground">{t("startingLimits")}</p>
       <Limits rows={ENTERPRISE_STARTING_LIMITS} />
-      <p className="mt-4 text-body text-foreground">{INCLUDES.enterprise}</p>
+      <p className="mt-4 text-body text-foreground">{t("includes.enterprise")}</p>
       <p className="mt-2 text-body text-muted-foreground">
-        {NEED_MORE.enterprise}
+        {t("needMore.enterprise")}
       </p>
       <div className="mt-auto flex flex-col gap-3 pt-6">
         <Button href={signupUrl("enterprise")} variant="primary" size="lg" className="w-full">
-          Choose Enterprise
+          {t("choose", { plan: ENTERPRISE.name })}
         </Button>
         <AssessmentModal
           apiUrl={getPublicApiUrl()}
           contactEmail={CONTACT_EMAIL}
-          messages={await clientMessages(["ui.field", "ui.errorSummary", "ui.countedTextarea"])}
+          messages={await clientMessages(["ui.field", "ui.errorSummary", "ui.countedTextarea", "enterprise.form"])}
+          text={{ button: modal("button"), title: modal("title"), intro: modal("intro"), close: modal("close"), loading: modal("loading") }}
         />
       </div>
     </li>
