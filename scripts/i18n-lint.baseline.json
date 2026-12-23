@@ -64,7 +64,6 @@
     "apps/admin-ui/components/launch-pricing-card.tsx": 21,
     "apps/admin-ui/components/management-doc-page.tsx": 4,
     "apps/admin-ui/components/project-activity-timeline.tsx": 3,
-    "apps/admin-ui/components/project-auth.tsx": 392,
     "apps/admin-ui/components/project-settings-view.tsx": 176,
     "apps/admin-ui/components/quickbooks-tab.tsx": 78,
     "apps/admin-ui/components/repair-primary-keys-dialog.tsx": 24,
