@@ -90,6 +90,8 @@ export function installTinyDom() {
     dispatchEvent: () => true,
   });
   win.window = win;
+  // react-dom reads it; Node has it from version 21 on (read-only there), CI runs the dashboard tests on 20.
+  if (!('navigator' in globalThis)) win.navigator = { userAgent: 'node' };
   tinyDocument.defaultView = win;
 }
 

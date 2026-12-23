@@ -5,9 +5,14 @@
  */
 
 import type { ColumnInfo } from './types';
-import type { Translator } from '@/lib/i18n/translator';
 
-type Texts = Translator<'rlsPolicies'>;
+// Written out instead of Translator<...>: platform-api's specs import this file, and they have neither the
+// '@/' alias of the dashboard nor next-intl. The dashboard's own `t` of the namespace fits this shape.
+type TextKey =
+  | 'exposure.both' | 'exposure.anon' | 'exposure.user'
+  | 'banner.title' | 'banner.confirmNoPolicies' | 'banner.confirmPolicies'
+  | 'grant.one' | 'grant.two' | 'ownerColumnType';
+type Texts = (key: TextKey, values?: Record<string, string | number>) => string;
 
 export type RlsPolicyCommand = 'ALL' | 'SELECT' | 'INSERT' | 'UPDATE' | 'DELETE';
 export type RlsPolicyRole = 'anon' | 'authenticated' | 'service_role' | 'public';

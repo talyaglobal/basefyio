@@ -7,7 +7,13 @@
  * the user's approval.
  */
 
-import type { Translator } from '@/lib/i18n/translator';
+// Written out instead of Translator<...>: platform-api's specs import this file, and they have neither the
+// '@/' alias of the dashboard nor next-intl. The dashboard's own `t` of the namespace fits this shape.
+type OutcomeTexts = (key: 'sentence' | 'none' | AgentStepStatus, values?: Record<string, string | number>) => string;
+type ConfirmTexts = (
+  key: 'destructiveTitle' | 'changeTitle' | 'destructive' | 'change' | 'run' | 'readThatWrites',
+  values?: Record<string, string | number>,
+) => string;
 
 export type AgentStepStatus = 'ran' | 'failed' | 'pending' | 'skipped' | 'cancelled';
 
@@ -81,7 +87,7 @@ export function outcomeSentence(steps: AgentStepLike[]): string {
 }
 
 /** The same facts for the person, in the language of the interface. */
-export function outcomeText(steps: AgentStepLike[], t: Translator<'assistant.outcome'>): string {
+export function outcomeText(steps: AgentStepLike[], t: OutcomeTexts): string {
   const counts = stepCounts(steps);
   const order = ['ran', 'failed', 'skipped', 'cancelled', 'pending'] as const;
   const parts = order.filter((status) => counts[status]).map((status) => t(status, { count: String(counts[status]) }));
@@ -103,7 +109,7 @@ export interface RunConfirmation {
  * changes, several statements) is confirmed first. DROP DATABASE and DROP ROLE
  * stay refused by the server whatever is confirmed here.
  */
-export function sqlRunConfirmation(sql: string, t: Translator<'assistant.confirmRun'>): RunConfirmation | null {
+export function sqlRunConfirmation(sql: string, t: ConfirmTexts): RunConfirmation | null {
   if (isReadStatement(sql)) return null;
   const destructive = DESTRUCTIVE_WORD.test(stripCommentsAndLiterals(sql));
   const publicWrite = grantsPublicWrite(sql);
@@ -122,7 +128,7 @@ export function isReadOnlyRefusal(message: string): boolean {
 }
 
 /** Asked when a statement that read as a query changed something on the read-only path (a function call, `setval`, ...). */
-export function readThatWritesConfirmation(t: Translator<'assistant.confirmRun'>): RunConfirmation {
+export function readThatWritesConfirmation(t: ConfirmTexts): RunConfirmation {
   return { title: t('changeTitle'), description: t('readThatWrites'), confirmText: t('run'), destructive: true };
 }
 
@@ -132,7 +138,7 @@ export interface PanelSqlRunner<R> {
   /** Shows the confirmation; resolves true to run. */
   confirm: (c: RunConfirmation) => Promise<boolean>;
   /** The words of the confirmation. */
-  t: Translator<'assistant.confirmRun'>;
+  t: ConfirmTexts;
 }
 
 /**
