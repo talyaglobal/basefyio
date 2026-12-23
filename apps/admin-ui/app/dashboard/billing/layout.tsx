@@ -2,5 +2,5 @@ import type { ReactNode } from 'react';
 import { SegmentMessages } from '@/components/segment-messages';
 
 export default function BillingLayout({ children }: { children: ReactNode }) {
-  return <SegmentMessages namespaces={['organizations']}>{children}</SegmentMessages>;
+  return <SegmentMessages namespaces={['organizations', 'functionsUsage']}>{children}</SegmentMessages>;
 }

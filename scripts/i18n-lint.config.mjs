@@ -132,6 +132,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/org/**',
   // The changelog pages, in the dashboard and public.
   'apps/admin-ui/app/dashboard/changelog/**', 'apps/admin-ui/app/changelog/**',
+  // Functions.
+  'apps/admin-ui/components/functions/functions-usage-card.tsx',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

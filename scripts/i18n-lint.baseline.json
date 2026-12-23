@@ -90,7 +90,6 @@
     "apps/admin-ui/components/functions/functions-page.tsx": 27,
     "apps/admin-ui/components/functions/functions-settings-card.tsx": 22,
     "apps/admin-ui/components/functions/functions-unavailable.tsx": 7,
-    "apps/admin-ui/components/functions/functions-usage-card.tsx": 4,
     "apps/admin-ui/components/functions/invocations-tab.tsx": 32,
     "apps/admin-ui/components/functions/log-lines.tsx": 2,
     "apps/admin-ui/components/functions/logs-tab.tsx": 14,

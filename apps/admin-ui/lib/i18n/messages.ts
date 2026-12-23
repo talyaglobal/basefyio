@@ -10,6 +10,7 @@ import contextHelp from '../../messages/en/contextHelp.json';
 import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
+import functionsUsage from '../../messages/en/functionsUsage.json';
 import globalError from '../../messages/en/globalError.json';
 import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
@@ -34,6 +35,7 @@ const ENGLISH = {
   errors,
   feedbackComposer,
   feedbacks,
+  functionsUsage,
   globalError,
   org,
   organizations,
