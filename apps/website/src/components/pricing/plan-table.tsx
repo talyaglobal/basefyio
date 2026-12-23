@@ -13,8 +13,8 @@ export function plansSourceHref(): string {
 /**
  * The plans as the live endpoint serves them: a row per limit, a column per plan. The source
  * line names the endpoint and the time it was read. The Pro column is picked out with the brand
- * tint (no claim attached). The first column stays in view while the table scrolls sideways on a
- * narrow screen. Callers render their own one-sentence fallback when there is no reading.
+ * tint (no claim attached). From sm the first column stays in view while the table scrolls
+ * sideways; on a phone it scrolls with the rest, or it would cover the values. Callers render their own one-sentence fallback when there is no reading.
  */
 export function PlanTable({
   reading,
@@ -37,7 +37,7 @@ export function PlanTable({
     >
       <THead>
         <Tr>
-          <Th className="sticky left-0 z-10 !bg-subtle">
+          <Th className="sticky left-0 z-10 !bg-subtle max-sm:-left-full">
             <span className="sr-only">{t("limitColumn")}</span>
           </Th>
           {plans.map((p) => (
@@ -61,9 +61,10 @@ export function PlanTable({
           <Tr key={row.label}>
             <Th
               scope="row"
-              className="sticky left-0 z-10 whitespace-nowrap bg-background"
+              className="sticky left-0 z-10 whitespace-nowrap bg-background max-sm:-left-full"
             >
-              {row.label}
+              {/* On a phone a label longer than 15rem wraps, so this column cannot fill the frame. */}
+              <span className="max-sm:block max-sm:w-max max-sm:max-w-[15rem] max-sm:whitespace-normal">{row.label}</span>
             </Th>
             {row.cells.map((cell, i) => (
               <Td
