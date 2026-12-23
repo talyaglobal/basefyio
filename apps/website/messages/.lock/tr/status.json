@@ -1,0 +1,390 @@
+{
+  "component.areas": [
+    "9668dfb02f8a",
+    "9dfa87f8ae66"
+  ],
+  "component.checks": [
+    "619550f3bbef",
+    "29e22686bc89"
+  ],
+  "component.last90": [
+    "ac933c3b38e1",
+    "afbe460b5c04"
+  ],
+  "component.met": [
+    "f0a28030c857",
+    "201a36f025de"
+  ],
+  "component.missed": [
+    "b921eaf92b7e",
+    "e85334daa2ee"
+  ],
+  "component.target": [
+    "8350479b52a8",
+    "80ea6f1280a4"
+  ],
+  "days.chart": [
+    "5e01fe9f5c1b",
+    "327b2b75758b"
+  ],
+  "days.future": [
+    "0a958a6476ef",
+    "41b929049a79"
+  ],
+  "days.measured": [
+    "246d562506b2",
+    "c22b54f7ce49"
+  ],
+  "days.none": [
+    "d7232a656f50",
+    "0c7464bc2c4d"
+  ],
+  "duration.hours": [
+    "3348a9c82a65",
+    "9ea35e4f9e0e"
+  ],
+  "duration.hoursMinutes": [
+    "cf8484035b7f",
+    "936e1401e46c"
+  ],
+  "duration.minutes": [
+    "e1bded87ee24",
+    "58e93984fd0b"
+  ],
+  "footer.method": [
+    "ed67ee8b314a",
+    "9ea0aa1aafa7"
+  ],
+  "footer.wrong": [
+    "775bf4204ac8",
+    "f30106f2dd6d"
+  ],
+  "header.eyebrow": [
+    "32122f18cf39",
+    "aa529e97e597"
+  ],
+  "header.lastKnown": [
+    "7cca6fd6af6d",
+    "213e30e71bcc"
+  ],
+  "header.measured": [
+    "1dad7f7e7842",
+    "0b867ba3eaa5"
+  ],
+  "header.report": [
+    "53de38dec81e",
+    "a965ef20c96e"
+  ],
+  "header.updated": [
+    "0e59791917b5",
+    "7c538531483f"
+  ],
+  "history.noneIn": [
+    "9d0a5399e018",
+    "16305d917996"
+  ],
+  "history.noneThisMonth": [
+    "6e704d950cbf",
+    "73dfdda2fbe2"
+  ],
+  "incident.auto": [
+    "1d834e9ac894",
+    "ef3e9b571e35"
+  ],
+  "incident.impact.CRITICAL": [
+    "f127c481deb4",
+    "a84275b9bd6d"
+  ],
+  "incident.impact.MAJOR": [
+    "8196744a761d",
+    "b7be9a7e5fe9"
+  ],
+  "incident.impact.MINOR": [
+    "17851afca6ec",
+    "191cdb1ef99f"
+  ],
+  "incident.impactOther": [
+    "512db2b06740",
+    "a1acde830ea4"
+  ],
+  "incident.maintenance": [
+    "17ccfa5b681e",
+    "7d8abd0da909"
+  ],
+  "incident.ongoing": [
+    "e1c8d92c2544",
+    "16f90ffd7411"
+  ],
+  "incident.postmortem": [
+    "c0c0574f22e3",
+    "a778d8afd790"
+  ],
+  "incident.status.IDENTIFIED": [
+    "2143ba394772",
+    "81a7d4768528"
+  ],
+  "incident.status.INVESTIGATING": [
+    "13e3869dfd81",
+    "7b0eb1d169c0"
+  ],
+  "incident.status.MONITORING": [
+    "1dc83f605edf",
+    "8695bf3c235a"
+  ],
+  "incident.status.RESOLVED": [
+    "5be3c2c8354e",
+    "40e971065cec"
+  ],
+  "incident.updateStatus.IDENTIFIED": [
+    "a486fbc90cd5",
+    "dd3311417147"
+  ],
+  "incident.updateStatus.INVESTIGATING": [
+    "cc1b1210f1ce",
+    "b2426ebd17c6"
+  ],
+  "incident.updateStatus.MONITORING": [
+    "14a2326b6bb5",
+    "beab3feebc5c"
+  ],
+  "incident.updateStatus.RESOLVED": [
+    "dc676b428599",
+    "58719eefe8de"
+  ],
+  "legend.bad": [
+    "cd607784789a",
+    "317a7813609d"
+  ],
+  "legend.good": [
+    "8ef97afd6712",
+    "d1bc4c296691"
+  ],
+  "legend.none": [
+    "f6d96242f74c",
+    "e5a63987a711"
+  ],
+  "meta.description": [
+    "32522f4bf771",
+    "8da82ed588e5"
+  ],
+  "meta.title": [
+    "32122f18cf39",
+    "aa529e97e597"
+  ],
+  "month.current": [
+    "fd787ef3d46c",
+    "ebe54b5490a3"
+  ],
+  "month.next": [
+    "1ff57a29d7c9",
+    "ffe6922f5329"
+  ],
+  "month.nextLabel": [
+    "74e53211fef4",
+    "bc1d7478bad2"
+  ],
+  "month.previous": [
+    "a57b08a480b8",
+    "f1d48e85474e"
+  ],
+  "month.previousLabel": [
+    "6a2769502a5d",
+    "140b6a85ed4f"
+  ],
+  "notice.confirmInvalid": [
+    "cdfd55b439b5",
+    "fe8363acacb3"
+  ],
+  "notice.confirmed": [
+    "53a5bf02e6b2",
+    "e30669018a26"
+  ],
+  "notice.done": [
+    "11a6767d5674",
+    "79c4b04b6ee8"
+  ],
+  "notice.invalid": [
+    "46a1b1765b17",
+    "cff275b74696"
+  ],
+  "notice.unsubscribeInvalid": [
+    "0cea6a2be839",
+    "8c0990810dbc"
+  ],
+  "notice.unsubscribed": [
+    "232f6a9de4b1",
+    "d851098eb4f4"
+  ],
+  "numbers.availability": [
+    "12f67f8539c4",
+    "163df4025aa1"
+  ],
+  "numbers.caption": [
+    "62f119ccca41",
+    "0a88f42049ff"
+  ],
+  "numbers.component": [
+    "ce54f0e22dbb",
+    "ea2cdfd7d2e5"
+  ],
+  "numbers.down": [
+    "b86d11af7918",
+    "9a459f56805c"
+  ],
+  "numbers.downMinutes": [
+    "e1bded87ee24",
+    "58e93984fd0b"
+  ],
+  "numbers.final": [
+    "2443630b4620",
+    "3eb4431cb150"
+  ],
+  "numbers.inProgress": [
+    "4596389c82be",
+    "738dd8b1bbeb"
+  ],
+  "numbers.incidents": [
+    "bfe868931580",
+    "68fa618aeb83"
+  ],
+  "numbers.observedHours": [
+    "542617be73a6",
+    "7a9f52d6145d"
+  ],
+  "numbers.p95": [
+    "a7af12e50a96",
+    "233df300c9a5"
+  ],
+  "numbers.target": [
+    "978354db0c00",
+    "a3973f7cd7c0"
+  ],
+  "numbers.title": [
+    "e2464e022f78",
+    "8089736a7ca8"
+  ],
+  "overall.degraded.text": [
+    "f961e21c574e",
+    "63b7f3f5f7c3"
+  ],
+  "overall.degraded.title": [
+    "e83d9d4d0663",
+    "35bdd52b892e"
+  ],
+  "overall.down.text": [
+    "e0f6fc24f913",
+    "a6a983b5b44c"
+  ],
+  "overall.down.title": [
+    "653599e07324",
+    "aa7e604f9977"
+  ],
+  "overall.operational.text": [
+    "32a891538538",
+    "44174f44a4ca"
+  ],
+  "overall.operational.title": [
+    "39bd8d494d8d",
+    "888a893e465b"
+  ],
+  "overall.unknown.text": [
+    "e18ddd0fe8b1",
+    "b2a1845153c6"
+  ],
+  "overall.unknown.title": [
+    "3906d172e5eb",
+    "20b1d0d30a14"
+  ],
+  "sections.history": [
+    "f076c5763404",
+    "ad3c208430e2"
+  ],
+  "sections.maintenance": [
+    "f688c9625a69",
+    "6144bcc371ec"
+  ],
+  "sections.open": [
+    "0021b3e95793",
+    "76f43b559028"
+  ],
+  "sections.system": [
+    "25b128ae6598",
+    "b84dcfe807b1"
+  ],
+  "state.degraded": [
+    "a8494c12f224",
+    "8eb1bf1d2929"
+  ],
+  "state.down": [
+    "b86d11af7918",
+    "9a459f56805c"
+  ],
+  "state.operational": [
+    "996bf57d15be",
+    "af7da0bb4dfc"
+  ],
+  "state.unknown": [
+    "3b41ba9c7cb8",
+    "ae5552c282ff"
+  ],
+  "subscribe.already": [
+    "0615661588e4",
+    "d9049712348d"
+  ],
+  "subscribe.button": [
+    "1d589f341807",
+    "a913129fec54"
+  ],
+  "subscribe.check": [
+    "269f6712fb52",
+    "1531c13e76e8"
+  ],
+  "subscribe.close": [
+    "7d9eb7acb13e",
+    "7b31a9fc4816"
+  ],
+  "subscribe.email": [
+    "70772a3487ed",
+    "0662db7faa24"
+  ],
+  "subscribe.failed": [
+    "21f1315abf23",
+    "b746910038df"
+  ],
+  "subscribe.formLabel": [
+    "8930f41f0127",
+    "67098dcf43f1"
+  ],
+  "subscribe.intro": [
+    "a63ec48e1fe4",
+    "000623bf55ee"
+  ],
+  "subscribe.send": [
+    "3233612befed",
+    "c0ba9733eeb4"
+  ],
+  "subscribe.sending": [
+    "b8ed5279e897",
+    "175531e71f84"
+  ],
+  "subscribe.title": [
+    "07f9bac6f661",
+    "74fc6de0d7bb"
+  ],
+  "subscribe.unreachable": [
+    "2654b91591c6",
+    "a488dbcbcda7"
+  ],
+  "system.last90": [
+    "be8bd1c88657",
+    "d8a71422902c"
+  ],
+  "system.tracked": [
+    "ca36b28a7923",
+    "a235e4ad168b"
+  ],
+  "unavailable": [
+    "38d09421df2b",
+    "82d7900f4934"
+  ]
+}

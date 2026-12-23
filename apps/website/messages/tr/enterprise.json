@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise: hemen seçebileceğiniz başlangıç fiyatıyla daha yüksek limitler ve öncelikli destek. Fazlası mı gerekli? Değerlendirme isteyin.",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "Ana sayfa",
+    "lead": "Pro planın ötesinde limitlere ihtiyaç duyan organizasyonlar için. Başlangıç fiyatı aylık {price}."
+  },
+  "includes": {
+    "title": "Enterprise neleri içerir",
+    "limit": "{name}: {value}",
+    "everythingPro": "Platformun anahtarıyla yapay zekâ asistanı ve embedding dahil, Pro plandaki her şey",
+    "support": "Öncelikli destek",
+    "note": "Bunlar tüm organizasyon için geçerli başlangıç limitleridir. Diğer planlarda olduğu gibi her proje platformun paylaşımlı veritabanı sunucusunda çalışır."
+  },
+  "price": {
+    "title": "Fiyat nasıl belirlenir",
+    "starts": "Enterprise'ın başlangıç fiyatı aylık {price}.",
+    "startsLaunch": "Enterprise'ın başlangıç fiyatı aylık {price}. Bu, lansmana özel bir fiyattır; lansman bittiğinde aylık {regular} olan normal başlangıç fiyatı uygulanır.",
+    "higher": "Kullanımınız başlangıç limitlerini aşarsa plan daha yüksek fiyatlandırılabilir. Ne çalıştırdığınızı ve ne beklediğinizi bize anlatırsınız; değerlendirip aradaki fark için teklif veririz. Faturaya hiçbir şey otomatik olarak eklenmez.",
+    "currency": "Fiyatlar ABD doları cinsindendir ve geçerli vergiler dahil değildir. Diğer planlarla karşılaştırmak için <link>fiyatlar</link> sayfasına bakın."
+  },
+  "assessment": {
+    "title": "Değerlendirme isteyin"
+  },
+  "modal": {
+    "button": "Değerlendirme iste",
+    "title": "Enterprise değerlendirmesi isteyin",
+    "intro": "Enterprise; Pro'daki her şeyi, daha yüksek limitleri ve öncelikli desteği içerir. Ne çalıştırdığınızı anlatın, başlangıç limitlerinin ötesinde ihtiyacınız olan için teklif verelim.",
+    "close": "Kapat",
+    "loading": "Form yükleniyor…"
+  },
+  "form": {
+    "intro": "Zorunlu olarak işaretli alanlar gereklidir; diğerleri teklifi boyutlandırmamıza yardımcı olur.",
+    "humanCheck": "İnsan doğrulaması",
+    "about": "Sizin hakkınızda",
+    "name": "Ad",
+    "email": "İş e-postası",
+    "company": "Şirket veya kuruluş",
+    "system": "Sisteminiz",
+    "building": "Ne geliştiriyorsunuz?",
+    "buildingHint": "Ürün, kimlerin kullandığı ve backend'den ne beklediğiniz.",
+    "stack": "Mevcut teknolojiler",
+    "stackHint": "Bugün kullandığınız veritabanı, barındırma ve framework'ler.",
+    "scale": "Beklenen ölçek",
+    "projects": "Projeler",
+    "databaseSize": "Veritabanı boyutu",
+    "apiRequests": "Aylık API isteği",
+    "monthlyActiveUsers": "Aylık aktif kullanıcı",
+    "startWhen": "Ne zaman başlamak istiyorsunuz?",
+    "compliance": "Uyumluluk veya bölge gereksinimleri",
+    "complianceHint": "Örneğin verinin bulunacağı ülke veya müşterilerinizin istediği bir sertifika.",
+    "chooseOne": "Birini seçin",
+    "choices": {
+      "projects": {
+        "1-5": "1–5",
+        "6-20": "6–20",
+        "21-100": "21–100",
+        "100+": "100'den fazla",
+        "unsure": "Henüz emin değilim"
+      },
+      "databaseSize": {
+        "under-10gb": "10 GB'tan az",
+        "10-100gb": "10–100 GB",
+        "100gb-1tb": "100 GB – 1 TB",
+        "over-1tb": "1 TB'tan fazla",
+        "unsure": "Henüz emin değilim"
+      },
+      "apiRequests": {
+        "under-1m": "1 milyondan az",
+        "1m-10m": "1–10 milyon",
+        "10m-100m": "10–100 milyon",
+        "over-100m": "100 milyondan fazla",
+        "unsure": "Henüz emin değilim"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "10.000'den az",
+        "10k-100k": "10.000 – 100.000",
+        "100k-1m": "100.000 – 1 milyon",
+        "over-1m": "1 milyondan fazla",
+        "unsure": "Henüz emin değilim"
+      },
+      "startWhen": {
+        "now": "Mümkün olan en kısa sürede",
+        "1-3-months": "1–3 ay içinde",
+        "3-6-months": "3–6 ay içinde",
+        "later": "Daha sonra",
+        "exploring": "Şimdilik yalnızca araştırıyorum"
+      }
+    },
+    "errors": {
+      "name": "Adınızı girin.",
+      "tooLong": "En fazla {max, plural, one {# karakter} other {# karakter}} kullanın.",
+      "email": "İş e-posta adresinizi girin.",
+      "emailFormat": "name@company.com biçiminde bir e-posta adresi girin.",
+      "company": "Şirketinizi veya kuruluşunuzu girin.",
+      "tooShort": "Biraz daha anlatın: en az {min, plural, one {# karakter} other {# karakter}}."
+    },
+    "banner": {
+      "captchaNeededTitle": "İnsan doğrulamasını tamamlayın",
+      "captchaNeeded": "Düğmenin üstündeki doğrulamayı işaretleyin, sonra yeniden gönderin.",
+      "unreachableTitle": "Sunucuya ulaşamadık",
+      "unreachable": "Bağlantınızı kontrol edip yeniden gönderin. Yanıtlarınız bu sayfada duruyor.",
+      "rateTitle": "Çok fazla istek",
+      "rate": "Lütfen daha sonra tekrar deneyin.",
+      "captchaFailedTitle": "İnsan doğrulaması geçilemedi",
+      "captchaFailed": "Doğrulamayı yeniden tamamlayıp gönderin.",
+      "failedTitle": "İsteğiniz gönderilemedi",
+      "failed": "Bizim tarafımızda bir sorun oluştu. Yanıtlarınız bu sayfada duruyor; birkaç dakika sonra tekrar deneyin veya {email} adresine yazın."
+    },
+    "captchaBroken": "İnsan doğrulaması yüklenemedi. Sayfayı yenileyin veya {email} adresine yazın.",
+    "privacy": "Yanıtlarınızı yalnızca isteğinizi değerlendirmek ve size dönüş yapmak için kullanırız.",
+    "sending": "Gönderiliyor…",
+    "submit": "Değerlendirme iste",
+    "done": {
+      "title": "Teşekkürler, isteğinizi aldık",
+      "body": "Referans numaranız: <strong>{reference}</strong>. Ekibimizden biri isteğinizi okuyup sisteminizle ilgili sorularla veya bir teklifle e-posta ile yanıt verir. Verdiğiniz adrese kısa bir onay da gönderdik.",
+      "close": "Kapat"
+    }
+  }
+}

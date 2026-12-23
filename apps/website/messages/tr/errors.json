@@ -1,0 +1,17 @@
+{
+  "screen": {
+    "title": "Bir sorun oluştu",
+    "body": "Sayfa gösterilemedi. Lütfen tekrar deneyin.",
+    "retry": "Tekrar dene",
+    "updating": "En son sürüme güncelleniyor…"
+  },
+  "notFound": {
+    "metaTitle": "Sayfa bulunamadı",
+    "eyebrow": "Hata 404",
+    "title": "Bu sayfa mevcut değil",
+    "body": "Adres değişmiş ya da hiç var olmamış olabilir. Bunlardan birini deneyin.",
+    "home": "Ana sayfa",
+    "docs": "Dokümanlar",
+    "pricing": "Fiyatlar"
+  }
+}
