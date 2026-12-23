@@ -175,5 +175,22 @@
       "question": "Is there a discount for education?",
       "answer": "Yes. An organization gets {discount} off the Pro plan's monthly price once its owner verifies an academic e-mail address with a code sent to it."
     }
+  },
+  "planRows": {
+    "price": "Price per month",
+    "members": "Team members",
+    "functionsPerProject": "Functions per project",
+    "functionCalls": "Function calls per month",
+    "functionDuration": "Longest function call",
+    "functionMemory": "Function memory",
+    "functionConcurrency": "Parallel function calls",
+    "cronInterval": "Shortest cron interval",
+    "embeddings": "Embeddings with the platform key",
+    "support": "Support"
+  },
+  "planValues": {
+    "noLimit": "No limit",
+    "included": "Included",
+    "priority": "Priority"
   }
 }

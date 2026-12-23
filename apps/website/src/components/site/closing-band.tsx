@@ -25,9 +25,10 @@ const INSTALL_COMMAND = "npm install basefyio-js";
  */
 export async function ClosingBand({ onApex = true, className }: ClosingBandProps) {
   const nav = siteNav(onApex);
-  const [t, navT, plans, signedIn] = await Promise.all([
+  const [t, navT, pricing, plans, signedIn] = await Promise.all([
     getTranslations("shell.closing"),
     getTranslations("shell.nav"),
+    getTranslations("pricing"),
     getPublicPlans(),
     isSignedIn(),
   ]);
@@ -50,7 +51,7 @@ export async function ClosingBand({ onApex = true, className }: ClosingBandProps
                 ? t("freePlan", {
                     price: formatPlanPrice(freePlan.priceMonthly),
                     projects: freePlan.maxProjects,
-                    database: formatPlanBytes(freePlan.maxDbSizeBytes),
+                    database: formatPlanBytes(freePlan.maxDbSizeBytes, pricing),
                   })
                 : t("freePlanUnknown")}
             </p>

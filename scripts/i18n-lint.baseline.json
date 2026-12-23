@@ -266,12 +266,8 @@
     "apps/admin-ui/lib/sql-file.ts": 2,
     "apps/admin-ui/lib/use-leave-guard.ts": 3,
     "apps/website/src/app/careers/privacy/page.tsx": 74,
-    "apps/website/src/app/cli-connect/layout.tsx": 2,
-    "apps/website/src/app/cli-connect/page.tsx": 8,
     "apps/website/src/app/guides/best-backend-database-for-startups/page.tsx": 47,
     "apps/website/src/app/privacy/page.tsx": 101,
-    "apps/website/src/app/status/page.tsx": 67,
-    "apps/website/src/app/status/subscribe-form.tsx": 12,
     "apps/website/src/app/subprocessors/page.tsx": 12,
     "apps/website/src/app/terms/page.tsx": 33,
     "apps/website/src/components/regional-privacy-link.tsx": 4,
@@ -282,7 +278,6 @@
     "apps/website/src/lib/content/guides.ts": 155,
     "apps/website/src/lib/content/integrations.ts": 156,
     "apps/website/src/lib/content/use-cases.ts": 112,
-    "apps/website/src/lib/function-templates.generated.ts": 22,
-    "apps/website/src/lib/platform-data.ts": 10
+    "apps/website/src/lib/function-templates.generated.ts": 22
   }
 }

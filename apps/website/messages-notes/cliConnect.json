@@ -1,0 +1,7 @@
+{
+  "meta": "Title and description of the page where a person allows the command line tool to use their account.",
+  "invalid.body": "<command></command> is where the terminal command 'basefyio login' appears; keep it empty.",
+  "consent.listTitle": "Heading that the three permissions below complete: 'The CLI will be able to … read and manage your projects'.",
+  "consent.allow": "Button that grants access.",
+  "consent.cancel": "Button that refuses access."
+}

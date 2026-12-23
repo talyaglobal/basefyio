@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "title": "basefyio status",
+    "description": "Live availability of the basefyio platform: API, dashboard, auth, database endpoint, storage and realtime, measured every 30 seconds, with monthly history and incidents."
+  },
+  "header": {
+    "eyebrow": "basefyio status",
+    "lastKnown": "Last known state",
+    "updated": "updated {time}",
+    "measured": "measured every 30 seconds from {count, plural, one {# vantage point} other {# vantage points}}",
+    "report": "Report a problem"
+  },
+  "notice": {
+    "done": "Done",
+    "invalid": "Not valid",
+    "confirmed": "Subscription confirmed. You will hear about incidents as they open, change and resolve.",
+    "confirmInvalid": "That confirmation link is not valid any more. Subscribe again to get a fresh one.",
+    "unsubscribed": "Unsubscribed. No more incident mail will be sent to that address.",
+    "unsubscribeInvalid": "That unsubscribe link is not valid any more."
+  },
+  "state": {
+    "operational": "Operational",
+    "degraded": "Degraded",
+    "down": "Down",
+    "unknown": "No data"
+  },
+  "overall": {
+    "operational": {
+      "title": "All systems operational",
+      "text": "Every indicator passed its latest check."
+    },
+    "degraded": {
+      "title": "Some systems are degraded",
+      "text": "A check failed in the last few minutes, or an incident is open. Details below."
+    },
+    "down": {
+      "title": "Service disruption",
+      "text": "At least one indicator is down right now. Follow the open incident below."
+    },
+    "unknown": {
+      "title": "No measurements yet",
+      "text": "No probe has reported in the last five minutes; the figures below are the last ones recorded."
+    }
+  },
+  "unavailable": "The status data could not be loaded right now. Try again in a minute.",
+  "sections": {
+    "open": "Open incidents",
+    "maintenance": "Scheduled maintenance",
+    "system": "System status",
+    "history": "Incident history"
+  },
+  "system": {
+    "last90": "last 90 days",
+    "tracked": "Tracked through incidents: no probe runs against these, so their state is what the team reports."
+  },
+  "component": {
+    "checks": "{count, plural, one {# check} other {# checks}}",
+    "areas": "{count, plural, one {# area} other {# areas}}",
+    "target": "target {target} %",
+    "met": "Met {target} %",
+    "missed": "Missed {target} %",
+    "last90": "90 days {availability}"
+  },
+  "days": {
+    "chart": "{component}: one square per day",
+    "future": "{day}: not yet",
+    "none": "{day}: no measurements",
+    "measured": "{day}: {availability} % · {down} min down of {total} observed"
+  },
+  "legend": {
+    "good": "99.9 % or better",
+    "bad": "below 99 %",
+    "none": "no measurements"
+  },
+  "month": {
+    "previous": "Previous",
+    "previousLabel": "Previous month",
+    "next": "Next",
+    "nextLabel": "Next month",
+    "current": "This month"
+  },
+  "numbers": {
+    "title": "{month} in numbers",
+    "final": "final",
+    "inProgress": "month in progress",
+    "caption": "Availability by component, {month}",
+    "component": "Component",
+    "availability": "Availability",
+    "target": "Target",
+    "down": "Down",
+    "incidents": "Incidents",
+    "p95": "Worst daily p95",
+    "downMinutes": "{minutes} min",
+    "observedHours": "/ {hours} h observed"
+  },
+  "history": {
+    "noneIn": "No incidents reported in {month}.",
+    "noneThisMonth": "No incidents reported this month."
+  },
+  "incident": {
+    "maintenance": "Maintenance",
+    "status": {
+      "INVESTIGATING": "Investigating",
+      "IDENTIFIED": "Identified",
+      "MONITORING": "Monitoring",
+      "RESOLVED": "Resolved"
+    },
+    "updateStatus": {
+      "INVESTIGATING": "investigating",
+      "IDENTIFIED": "identified",
+      "MONITORING": "monitoring",
+      "RESOLVED": "resolved"
+    },
+    "impact": {
+      "MINOR": "minor impact",
+      "MAJOR": "major impact",
+      "CRITICAL": "critical impact"
+    },
+    "impactOther": "{impact} impact",
+    "ongoing": "ongoing for {duration}",
+    "auto": "opened by the probes",
+    "postmortem": "Post-mortem"
+  },
+  "duration": {
+    "minutes": "{minutes} min",
+    "hours": "{hours} h",
+    "hoursMinutes": "{hours} h {minutes} min"
+  },
+  "footer": {
+    "method": "Measured every 30 seconds from inside the platform's network, not from the public internet; a minute counts as down when the majority of vantage points fail. Targets per calendar month: 99.97 % for the API, auth and the database endpoint; 99.9 % for the dashboard, storage and realtime. Announced maintenance is excluded; deploys are not. Each month is recorded when it ends and stays here.",
+    "wrong": "Something wrong that this page does not show? <link>Report a problem</link>."
+  },
+  "subscribe": {
+    "button": "Subscribe to updates",
+    "formLabel": "Subscribe to status updates",
+    "title": "Incident mail",
+    "intro": "One mail when an incident opens, changes or resolves. Unsubscribe from any of them.",
+    "email": "E-mail address",
+    "sending": "Sending…",
+    "send": "Send confirmation",
+    "close": "Close",
+    "failed": "Could not subscribe right now. Try again in a minute.",
+    "already": "This address already receives updates.",
+    "check": "Check your inbox: confirm the address and you are in.",
+    "unreachable": "Could not reach the API. Try again in a minute."
+  }
+}

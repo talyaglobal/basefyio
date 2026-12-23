@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ClientMessages } from "@/components/i18n/client-messages";
 import { Block, Measure, PageHeader } from "@/components/page/parts";
-import { ENTERPRISE_STARTING_LIMITS } from "@/components/pricing/plan-cards";
+import { enterpriseStartingLimits } from "@/components/pricing/plan-cards";
 import { InquiryForm } from "@/components/enterprise/inquiry-form";
 import { CONTACT_EMAIL } from "@/components/site/nav";
 import { ENTERPRISE } from "@/lib/content/plan-facts";
@@ -37,7 +37,7 @@ export default async function EnterprisePage() {
     getTranslations("pricing.limitNames"),
   ]);
   const included = [
-    ...ENTERPRISE_STARTING_LIMITS.map(([name, value]) => ({ key: name, line: t("includes.limit", { name: limitNames(name), value }) })),
+    ...enterpriseStartingLimits(pricing).map(([name, value]) => ({ key: name, line: t("includes.limit", { name: limitNames(name), value }) })),
     ...EXTRAS.map((key) => ({ key, line: t(`includes.${key}`) })),
   ];
 

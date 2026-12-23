@@ -24,8 +24,9 @@ export function PlanTable({
   caption?: string;
 }) {
   const t = useTranslations("pricing.table");
+  const pricing = useTranslations("pricing");
   const { plans, readAt } = reading;
-  const rows = planTableRows(plans);
+  const rows = planTableRows(plans, pricing);
   const pro = (name: string) => name === "pro";
   return (
     <TableFrame

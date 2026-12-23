@@ -106,6 +106,8 @@ export const STRICT_PATHS = [
   'apps/website/src/app/blog/**', 'apps/website/src/app/changelog/**', 'apps/website/src/app/use-cases/**',
   'apps/website/src/app/compare/[slug]/**', 'apps/website/src/app/guides/[slug]/**', 'apps/website/src/app/integrations/[slug]/**', 'apps/website/src/app/learn/[slug]/**',
   'apps/website/src/app/compare/page.tsx', 'apps/website/src/app/guides/page.tsx', 'apps/website/src/app/integrations/page.tsx', 'apps/website/src/app/learn/page.tsx',
+  // /status, /cli-connect and the plan helpers.
+  'apps/website/src/app/status/**', 'apps/website/src/app/cli-connect/**', 'apps/website/src/lib/platform-data.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

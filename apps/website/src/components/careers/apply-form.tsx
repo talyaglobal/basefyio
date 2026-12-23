@@ -18,6 +18,7 @@ import { PrefixedInput } from "@/ui/prefixed-input";
 import { Link, linkClass } from "@/ui/link";
 import { Select } from "@/ui/select";
 import { TextButton } from "@/ui/text-button";
+import { inSentence, type ApiText } from "./api-text";
 import { describeFailure, type Failure, type Words } from "./failures";
 import { FormBanner } from "./form-banner";
 import {
@@ -48,17 +49,16 @@ import { postForm } from "./upload";
 export interface ApplyFormProps {
   slug: string;
   title: string;
-  /** Team, location, type: the meta line under the title. */
-  meta: string;
+  /** Team, location, type: the meta line under the title; null when the posting states none. */
+  meta: ReactNode;
   openApplication: boolean;
   /** The platform API origin the browser posts to. */
   apiUrl: string;
   contactEmail: string;
   /** Absolute origin-less path of the posting, for "View the role". */
   roleHref: string;
-  /** Set on a page in another language: this form is in English (lib/i18n/server.ts). */
-  lang?: string;
-  dir?: "ltr";
+  /** Marks the delivered title on a page in another language (components/careers/api-text.ts). */
+  apiText: ApiText;
 }
 
 const SECTIONS: Array<{ id: SectionId; optional?: boolean }> = [{ id: "about" }, { id: "work" }, { id: "practical", optional: true }];
@@ -73,7 +73,7 @@ function timeLabel(d: Date): string {
   return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, lang, dir }: ApplyFormProps) {
+export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactEmail, roleHref, apiText }: ApplyFormProps) {
   const t = useTranslations("careers.apply");
   const say = (words: Words): string => ("text" in words ? words.text : t(words.key, words.values));
   const [values, setValues] = useState<Values>(EMPTY_VALUES);
@@ -360,14 +360,14 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
 
   const crumbs = [
     { label: t("crumbs.careers"), href: "/careers" },
-    { label: title, href: roleHref },
+    { label: title, href: roleHref, language: apiText },
     { label: t("crumbs.apply") },
   ];
 
   // ── Success ──────────────────────────────────────────────────────────────
   if (phase.kind === "done") {
     return (
-      <div lang={lang} dir={dir} className="mx-auto w-full max-w-6xl px-6 py-10 md:py-14">
+      <div className="mx-auto w-full max-w-6xl px-6 py-10 md:py-14">
         <Breadcrumb items={crumbs} className="mb-8" />
         <div className="mx-auto flex max-w-[40rem] flex-col gap-8 rounded-lg border border-border bg-background p-6 shadow-raised sm:p-10">
           <div className="flex flex-col gap-3">
@@ -376,7 +376,11 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
               {t("done.title")}
             </h1>
             <p className="text-prose text-muted-foreground">
-              {t.rich("done.thanks", { title, role: (words) => <span className="font-medium text-foreground">{words}</span> })}
+              {t.rich("done.thanks", { title, role: (words) => (
+                <span className="font-medium text-foreground" {...apiText}>
+                  {words}
+                </span>
+              ) })}
             </p>
           </div>
 
@@ -422,11 +426,11 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
   const draftLine = savedAt ? t("draft.savedAt", { time: timeLabel(savedAt) }) : t("draft.hint");
 
   return (
-    <div lang={lang} dir={dir} className="mx-auto w-full max-w-6xl px-6 pb-10 pt-8 md:pt-12 lg:pb-16">
+    <div className="mx-auto w-full max-w-6xl px-6 pb-10 pt-8 md:pt-12 lg:pb-16">
       <Breadcrumb items={crumbs} className="mb-5" />
       <header className="mb-8 flex flex-col gap-2 lg:mb-10">
         <Heading level={1} size="site-h2">
-          {t("title", { title })}
+          {inSentence((role) => t("title", { title: role }), title, apiText)}
         </Heading>
         {meta ? <p className="text-prose text-muted-foreground">{meta}</p> : null}
       </header>
@@ -540,7 +544,7 @@ export function ApplyForm({ slug, title, meta, openApplication, apiUrl, contactE
           className="min-w-0 rounded-lg border border-border bg-background shadow-raised"
         >
           <fieldset disabled={sending} className="flex min-w-0 flex-col gap-10 border-0 p-5 sm:p-8">
-            <legend className="sr-only">{t("formLabel", { title })}</legend>
+            <legend className="sr-only">{inSentence((role) => t("formLabel", { title: role }), title, apiText)}</legend>
 
             {restored ? (
               <p className="-mb-4 text-body-sm text-muted-foreground" role="status">

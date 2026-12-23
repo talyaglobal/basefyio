@@ -7,7 +7,7 @@ export interface BreadcrumbItem {
   label: string;
   /** Omit on the last item: it is the current page. */
   href?: string;
-  /** The language of the label, when it is a page's own title without a translation. */
+  /** The language of the label, when it is not in the language of the page: a title without a translation, text delivered by an API. */
   language?: TextLanguage;
 }
 
@@ -31,16 +31,18 @@ export function Breadcrumb({ items, className }: BreadcrumbProps) {
           return (
             // The separator sits inside the item, hidden from screen readers, so the list has
             // exactly one item per level.
-            <li key={`${item.label}-${i}`} className="flex items-center gap-x-1.5" {...item.language}>
+            <li key={`${item.label}-${i}`} className="flex items-center gap-x-1.5">
               {i > 0 ? (
                 <span aria-hidden="true" className="text-faint">
                   /
                 </span>
               ) : null}
               {item.href && !last ? (
-                <Link href={item.href}>{item.label}</Link>
+                <Link href={item.href} {...item.language}>
+                  {item.label}
+                </Link>
               ) : (
-                <span aria-current={last ? "page" : undefined} className="text-foreground">
+                <span aria-current={last ? "page" : undefined} className="text-foreground" {...item.language}>
                   {item.label}
                 </span>
               )}

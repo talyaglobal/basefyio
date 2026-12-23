@@ -40,5 +40,12 @@
   "billing.upgrade": "Pro rata: in proportion to the unused time. 'pro' here is not the plan name.",
   "faq.cost.answer": "Free, Pro and Enterprise are plan names. {freePrice}, {proPrice}, {proRegular}, {enterprisePrice}, {enterpriseRegular} are prices; {database}, {storage} sizes such as 1 GB; {projects} the formatted project count.",
   "faq.enterprise.answer": "{price} and {regular} are prices.",
-  "faq.education.answer": "{discount} is a percentage such as 90%."
+  "faq.education.answer": "{discount} is a percentage such as 90%.",
+  "planRows": "Row labels of the table of plans and their limits (the first column). Projects, bandwidth, database size, file storage, API requests and active users reuse limitNames.",
+  "planRows.functionDuration": "Row: the longest time one run of a function may take.",
+  "planRows.cronInterval": "Row: how often a scheduled function may run at most.",
+  "planRows.embeddings": "Row: whether AI embeddings can be computed with the platform's own key.",
+  "planValues.noLimit": "Table cell or card value: this limit is not enforced on the plan.",
+  "planValues.included": "Table cell: the plan has this.",
+  "planValues.priority": "Table cell in the Support row: priority support."
 }

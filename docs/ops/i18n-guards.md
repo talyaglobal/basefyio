@@ -175,6 +175,8 @@ Only page loads are redirected for language. A `fetch` from an open page is not,
 
 **Dates** are written with `formatDate(iso, locale)` from `src/lib/i18n/dates.ts`, never with a fixed `"en-US"`; a test looks for those. **Tabs that remember a choice** (`syncKey`) store `syncId`, an id, not the label, which is translated. **Meta `keywords`** stay English in every language by decision: search engines ignore them.
 
+**Text an API delivers** (incident titles and updates, job postings) stays as delivered. Put `lang="en" dir="ltr"` on the element that holds it, only on another language, and not on a container that also holds translated text (`components/careers/api-text.ts`).
+
 **Never** delete or expire `bf_tz_locale` on the server (it is the reload guard), and show native language names only in an open menu: a visible "Русский" makes every reader download the Cyrillic font.
 
 ## Website: writing text
