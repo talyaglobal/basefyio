@@ -2874,12 +2874,11 @@ export default function ManagementPage() {
               {visibleTeams.map((t) => (
                 <tr key={t.id} className="border-b last:border-0">
                   <td className="px-2 py-2">
-                    <div className="font-medium">
+                    <div className="flex items-center gap-2 font-medium">
                       {t.name}
                       {t.isInternal && (
                         <Badge
                           variant="warning"
-                          className="ml-2"
                           title="Internal organization: left out of the customer KPIs (MRR, paying organizations, customer counts, capacity profile)"
                           data-testid={`internal-badge-${t.id}`}
                         >

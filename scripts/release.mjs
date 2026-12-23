@@ -27,6 +27,10 @@ const APPS = ['apps/admin-ui', 'apps/platform-api', 'apps/website'];
 const CHANGELOG_DIR = 'apps/admin-ui/content/changelog';
 
 const args = process.argv.slice(2);
+if (args.includes('--help') || args.includes('-h')) {
+  console.log('node scripts/release.mjs [--set X.Y.Z] [--title "…"] [--summary "…"] [--kind feature|improvement|bugfix|breaking] [--dry]');
+  process.exit(0);
+}
 const explicit = (() => {
   const i = args.indexOf('--set');
   return i >= 0 ? args[i + 1] : undefined;
