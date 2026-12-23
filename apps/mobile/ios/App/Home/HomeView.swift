@@ -8,8 +8,8 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                PlatformStatusCard(phase: model.phase) {
-                    Task { await model.retry() }
+                PlatformStatusCard(content: model.content, isLoading: model.isLoading) {
+                    Task { await model.refresh() }
                 }
                 .frame(maxWidth: 640)
                 .padding()
@@ -17,7 +17,7 @@ struct HomeView: View {
             }
             .background(Theme.background)
             .refreshable { await model.refresh() }
-            .navigationTitle("Home")
+            .navigationTitle(Text(Strings.commonTabsHome))
         }
         .task { await model.loadIfNeeded() }
     }

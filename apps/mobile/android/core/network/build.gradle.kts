@@ -15,6 +15,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    // Fixtures shared with the iOS tests.
+    sourceSets { getByName("test") { resources.directories.add(rootDir.resolve("../fixtures").path) } }
 }
 
 dependencies {

@@ -1,0 +1,10 @@
+{
+  "tabs": {
+    "home": "Home",
+    "inbox": "Inbox",
+    "usage": "Usage",
+    "account": "Account"
+  },
+  "retry": "Retry",
+  "signInUnavailable": "Sign-in is not available in this version yet."
+}

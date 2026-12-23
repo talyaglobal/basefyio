@@ -16,15 +16,20 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+
+    // Fixtures shared with the iOS tests.
+    sourceSets { getByName("test") { resources.directories.add(rootDir.resolve("../fixtures").path) } }
 }
 
 dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:network"))
+    implementation(project(":core:strings"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.coroutines.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.serialization.json)
 }

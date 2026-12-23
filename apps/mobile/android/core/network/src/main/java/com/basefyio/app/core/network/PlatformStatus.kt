@@ -1,43 +1,90 @@
 package com.basefyio.app.core.network
 
+import java.time.DateTimeException
+import java.time.Instant
+import java.time.OffsetDateTime
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 
 /**
- * `GET /api/platform-status/public`. Only the fields the app shows. Every field has a default and
- * states stay strings, so a newer server cannot break an installed app.
+ * `GET /api/platform-status/public`, limited to what the app shows. Installed apps outlive server
+ * changes, so reading is lenient; the rules are in `apps/mobile/SPEC.md`, section 1.
  */
-@Serializable
+@Serializable(with = PlatformStatusSerializer::class)
 data class PlatformStatus(
-    val generatedAt: String? = null,
-    val overall: String? = null,
+    val overall: ServiceState,
     val components: List<StatusComponent> = emptyList(),
-) {
-    val overallState: ServiceState get() = ServiceState.from(overall)
-}
-
-@Serializable
-data class StatusComponent(
-    val probe: String = "",
-    val label: String = "",
-    val state: String? = null,
-    val last30d: AvailabilityWindow? = null,
-) {
-    val serviceState: ServiceState get() = ServiceState.from(state)
-}
-
-@Serializable
-data class AvailabilityWindow(
-    val availabilityPct: Double? = null,
+    val generatedAt: Instant? = null,
 )
 
-enum class ServiceState {
-    OPERATIONAL,
-    DEGRADED,
-    DOWN,
-    UNKNOWN;
+data class StatusComponent(
+    val id: String,
+    val label: String,
+    val state: ServiceState,
+    /** Percentage from 0 to 100; null when nothing was measured. */
+    val availability30d: Double?,
+)
+
+enum class ServiceState(val serverName: String) {
+    OPERATIONAL("operational"),
+    DEGRADED("degraded"),
+    DOWN("down"),
+    UNKNOWN("unknown");
 
     companion object {
-        fun from(value: String?): ServiceState =
-            entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: UNKNOWN
+        fun from(value: String?): ServiceState = entries.firstOrNull { it.serverName == value } ?: UNKNOWN
     }
+}
+
+internal object PlatformStatusSerializer : KSerializer<PlatformStatus> {
+    override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
+
+    override fun deserialize(decoder: Decoder): PlatformStatus {
+        val body = (decoder as JsonDecoder).decodeJsonElement() as? JsonObject
+        val overall = body?.string("overall")
+        val components = body?.get("components") as? JsonArray
+        if (body == null || (overall == null && components == null)) {
+            throw SerializationException("Not a platform status payload")
+        }
+        return PlatformStatus(
+            overall = ServiceState.from(overall),
+            components = components.orEmpty().mapNotNull(::component),
+            generatedAt = body.string("generatedAt")?.let(::instant),
+        )
+    }
+
+    override fun serialize(encoder: Encoder, value: PlatformStatus) =
+        throw SerializationException("The app never sends a platform status")
+
+    private fun component(element: JsonElement): StatusComponent? {
+        val item = element as? JsonObject ?: return null
+        val id = item.string("probe") ?: return null
+        val percent = (item["last30d"] as? JsonObject)?.get("availabilityPct") as? JsonPrimitive
+        return StatusComponent(
+            id = id,
+            label = item.string("label")?.takeUnless(String::isBlank) ?: id,
+            state = ServiceState.from(item.string("state")),
+            availability30d = percent?.takeUnless { it.isString }?.doubleOrNull,
+        )
+    }
+
+    private fun instant(text: String): Instant? = try {
+        OffsetDateTime.parse(text).toInstant()
+    } catch (_: DateTimeException) {
+        null
+    }
+
+    private fun JsonObject.string(key: String): String? =
+        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
 }

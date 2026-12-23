@@ -10,11 +10,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "BasefyioKit"),
-        .testTarget(
-            name: "BasefyioKitTests",
-            dependencies: ["BasefyioKit"],
-            resources: [.copy("Fixtures")]
-        ),
+        // The fixtures are in apps/mobile/fixtures, shared with the Android app; see Fixture.swift.
+        .testTarget(name: "BasefyioKitTests", dependencies: ["BasefyioKit"]),
     ],
     swiftLanguageModes: [.v6]
 )

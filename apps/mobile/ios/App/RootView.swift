@@ -12,31 +12,38 @@ struct RootView: View {
 
     private let client: ClientInfo
 
-    init(client: ClientInfo) {
+    init(client: ClientInfo, fetchStatus: @escaping @Sendable () async throws -> PlatformStatus) {
         self.client = client
-        let api = APIClient(client: client)
-        _status = State(initialValue: PlatformStatusModel { try await api.platformStatus() })
+        _status = State(initialValue: PlatformStatusModel(fetch: fetchStatus))
     }
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab("Home", systemImage: "house", value: Section.home) {
+            Tab(value: Section.home) {
                 HomeView(model: status)
+            } label: {
+                Label { Text(Strings.commonTabsHome) } icon: { Image(systemName: "house") }
             }
             .accessibilityIdentifier("tab.home")
 
-            Tab("Inbox", systemImage: "tray", value: Section.inbox) {
+            Tab(value: Section.inbox) {
                 InboxView()
+            } label: {
+                Label { Text(Strings.commonTabsInbox) } icon: { Image(systemName: "tray") }
             }
             .accessibilityIdentifier("tab.inbox")
 
-            Tab("Usage", systemImage: "chart.bar", value: Section.usage) {
+            Tab(value: Section.usage) {
                 UsageView()
+            } label: {
+                Label { Text(Strings.commonTabsUsage) } icon: { Image(systemName: "chart.bar") }
             }
             .accessibilityIdentifier("tab.usage")
 
-            Tab("Account", systemImage: "person.crop.circle", value: Section.account) {
+            Tab(value: Section.account) {
                 AccountView(client: client)
+            } label: {
+                Label { Text(Strings.commonTabsAccount) } icon: { Image(systemName: "person.crop.circle") }
             }
             .accessibilityIdentifier("tab.account")
         }

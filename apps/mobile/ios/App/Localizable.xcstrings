@@ -1,45 +1,311 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "%@, 30-day availability %@" : {
-      "comment" : "VoiceOver value of a status row: the state, then the percentage.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, 30-day availability %2$@"
+  "sourceLanguage": "en",
+  "strings": {
+    "account.signedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see your account and team"
           }
         }
       }
     },
-    "30-day availability" : {},
-    "About" : {},
-    "Account" : {},
-    "All systems operational" : {},
-    "Build" : {},
-    "Could not load status" : {},
-    "Degraded" : {},
-    "Down" : {},
-    "Home" : {},
-    "Inbox" : {},
-    "Loading status…" : {},
-    "No data" : {},
-    "Operational" : {},
-    "Platform status" : {},
-    "Retry" : {},
-    "Sign in to see your account" : {},
-    "Sign in to see your notifications" : {},
-    "Sign in to see your usage" : {},
-    "Sign-in is not available in this version yet." : {},
-    "Some systems degraded" : {},
-    "Some systems down" : {},
-    "Status unknown" : {},
-    "Unknown" : {},
-    "Updated %@" : {
-      "comment" : "Time of day the status was measured, for example “Updated 14:05”."
+    "account.version": {
+      "comment": "App version, then the build number: Version 0.1.0 (1).",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %1$@ (%2$@)"
+          }
+        }
+      }
     },
-    "Usage" : {},
-    "Version" : {}
+    "common.retry": {
+      "comment": "Button beside or below an error message: try loading again.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "common.signInUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in is not available in this version yet."
+          }
+        }
+      }
+    },
+    "common.tabs.account": {
+      "comment": "Names of the four main tabs, also the title of each screen. Very little room: one short word.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "common.tabs.home": {
+      "comment": "Names of the four main tabs, also the title of each screen. Very little room: one short word.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "common.tabs.inbox": {
+      "comment": "Names of the four main tabs, also the title of each screen. Very little room: one short word.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inbox"
+          }
+        }
+      }
+    },
+    "common.tabs.usage": {
+      "comment": "Noun: how much of the plan has been used.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage"
+          }
+        }
+      }
+    },
+    "home.status.availability": {
+      "comment": "Column heading above percentages such as 99.97%. Little room.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30-day availability"
+          }
+        }
+      }
+    },
+    "home.status.componentDescription": {
+      "comment": "Read aloud by screen readers for one row. {component} is a name such as API, {state} one of the status.state texts, {availability} a percentage.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@. 30-day availability: %3$@."
+          }
+        }
+      }
+    },
+    "home.status.componentDescriptionNoData": {
+      "comment": "Same as componentDescription, when nothing was measured.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@. 30-day availability: no data."
+          }
+        }
+      }
+    },
+    "home.status.loadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load status"
+          }
+        }
+      }
+    },
+    "home.status.loading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading status…"
+          }
+        }
+      }
+    },
+    "home.status.overall.degraded": {
+      "comment": "One line that sums up the whole platform.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some systems degraded"
+          }
+        }
+      }
+    },
+    "home.status.overall.down": {
+      "comment": "One line that sums up the whole platform.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some systems down"
+          }
+        }
+      }
+    },
+    "home.status.overall.operational": {
+      "comment": "One line that sums up the whole platform.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All systems operational"
+          }
+        }
+      }
+    },
+    "home.status.overall.unknown": {
+      "comment": "One line that sums up the whole platform.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status unknown"
+          }
+        }
+      }
+    },
+    "home.status.refreshFailed": {
+      "comment": "Short notice above data that is still on screen but may be old. A Retry button sits beside it.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not refresh"
+          }
+        }
+      }
+    },
+    "home.status.state.degraded": {
+      "comment": "State of one part of the platform, for example the API. One word where possible.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Degraded"
+          }
+        }
+      }
+    },
+    "home.status.state.down": {
+      "comment": "State of one part of the platform, for example the API. One word where possible.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Down"
+          }
+        }
+      }
+    },
+    "home.status.state.operational": {
+      "comment": "State of one part of the platform, for example the API. One word where possible.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operational"
+          }
+        }
+      }
+    },
+    "home.status.state.unknown": {
+      "comment": "State of one part of the platform, for example the API. One word where possible.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        }
+      }
+    },
+    "home.status.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platform status"
+          }
+        }
+      }
+    },
+    "home.status.updated": {
+      "comment": "{time} is a time of day in the device's format, for example 2:05 PM or 14:05.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %1$@"
+          }
+        }
+      }
+    },
+    "inbox.signedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see your notifications"
+          }
+        }
+      }
+    },
+    "usage.signedOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see your plan and usage"
+          }
+        }
+      }
+    }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

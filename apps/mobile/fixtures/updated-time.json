@@ -1,0 +1,6 @@
+[
+  { "generatedAt": "2026-12-23T12:05:30.000Z", "locale": "en-US", "timeZone": "Europe/Istanbul", "expected": "3:05 PM" },
+  { "generatedAt": "2026-12-23T12:05:30.000Z", "locale": "tr-TR", "timeZone": "Europe/Istanbul", "expected": "15:05" },
+  { "generatedAt": "2026-12-23T12:05:30.000Z", "locale": "en-US", "timeZone": "America/New_York", "expected": "7:05 AM" },
+  { "generatedAt": "2026-12-23T12:05:30.000Z", "locale": "de-DE", "timeZone": "Asia/Kolkata", "expected": "17:35" }
+]

@@ -1,0 +1,24 @@
+{
+  "status": {
+    "title": "Platform status",
+    "loading": "Loading status…",
+    "loadFailed": "Could not load status",
+    "refreshFailed": "Could not refresh",
+    "updated": "Updated {time}",
+    "availability": "30-day availability",
+    "overall": {
+      "operational": "All systems operational",
+      "degraded": "Some systems degraded",
+      "down": "Some systems down",
+      "unknown": "Status unknown"
+    },
+    "state": {
+      "operational": "Operational",
+      "degraded": "Degraded",
+      "down": "Down",
+      "unknown": "Unknown"
+    },
+    "componentDescription": "{component}: {state}. 30-day availability: {availability}.",
+    "componentDescriptionNoData": "{component}: {state}. 30-day availability: no data."
+  }
+}

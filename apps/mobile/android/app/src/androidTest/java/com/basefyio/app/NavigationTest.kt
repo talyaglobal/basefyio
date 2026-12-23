@@ -2,6 +2,7 @@ package com.basefyio.app
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -26,10 +27,15 @@ class NavigationTest {
 
     @Test
     fun signedOutDestinationsSaySo() {
-        compose.onNodeWithTag("tab.inbox").performClick()
-        compose.onNodeWithText("Sign in to see your notifications").assertIsDisplayed()
-
-        compose.onNodeWithTag("tab.account").performClick()
-        compose.onNodeWithText("Version 0.1.0 (build 1)").assertIsDisplayed()
+        mapOf(
+            "tab.inbox" to "Sign in to see your notifications",
+            "tab.usage" to "Sign in to see your plan and usage",
+            "tab.account" to "Sign in to see your account and team",
+        ).forEach { (tab, text) ->
+            compose.onNodeWithTag(tab).performClick()
+            compose.onNodeWithText(text).assertIsDisplayed()
+            compose.onNodeWithText("Sign-in is not available in this version yet.").assertIsDisplayed()
+        }
+        compose.onNodeWithTag("account.version").assertTextEquals("Version 0.1.0 (1)")
     }
 }

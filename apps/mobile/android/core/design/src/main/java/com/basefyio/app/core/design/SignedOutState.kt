@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 fun SignedOutState(
     icon: Painter,
     title: String,
+    description: String,
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
 ) {
@@ -40,6 +41,12 @@ fun SignedOutState(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
         footer()
     }
 }

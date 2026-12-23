@@ -1,0 +1,64 @@
+[
+  {
+    "name": "unknown states and extra fields",
+    "payload": { "overall": "on_fire", "later": { "a": 1 }, "components": [{ "probe": "api", "label": "API", "state": "paused", "x": [] }] },
+    "expected": { "overall": "unknown", "generatedAt": null, "components": [{ "id": "api", "label": "API", "state": "unknown", "availability": null }] }
+  },
+  {
+    "name": "state names are matched exactly",
+    "payload": { "overall": "Operational" },
+    "expected": { "overall": "unknown", "generatedAt": null, "components": [] }
+  },
+  {
+    "name": "missing, null and malformed component fields",
+    "payload": {
+      "overall": "down",
+      "components": [
+        { "probe": "api" },
+        { "probe": "auth", "label": "Auth", "state": 7, "last30d": { "availabilityPct": null } },
+        { "probe": "database", "label": " ", "state": null, "last30d": null },
+        { "probe": "realtime", "label": "Realtime", "state": "degraded", "last30d": { "availabilityPct": "99" } },
+        { "probe": "storage", "label": "Storage", "state": "down", "last30d": { "availabilityPct": 98 } }
+      ]
+    },
+    "expected": {
+      "overall": "down",
+      "generatedAt": null,
+      "components": [
+        { "id": "api", "label": "api", "state": "unknown", "availability": null },
+        { "id": "auth", "label": "Auth", "state": "unknown", "availability": null },
+        { "id": "database", "label": "database", "state": "unknown", "availability": null },
+        { "id": "realtime", "label": "Realtime", "state": "degraded", "availability": null },
+        { "id": "storage", "label": "Storage", "state": "down", "availability": 98 }
+      ]
+    }
+  },
+  {
+    "name": "components without an identifier are skipped",
+    "payload": { "overall": "operational", "components": [{ "label": "No identifier" }, "not an object", null, { "probe": 5 }, { "probe": "api", "label": "API", "state": "operational" }] },
+    "expected": { "overall": "operational", "generatedAt": null, "components": [{ "id": "api", "label": "API", "state": "operational", "availability": null }] }
+  },
+  {
+    "name": "no overall state",
+    "payload": { "components": [] },
+    "expected": { "overall": "unknown", "generatedAt": null, "components": [] }
+  },
+  {
+    "name": "components of the wrong type",
+    "payload": { "overall": "degraded", "components": "none", "generatedAt": "2026-12-23T12:00:00Z" },
+    "expected": { "overall": "degraded", "generatedAt": 1798027200, "components": [] }
+  },
+  {
+    "name": "date with fractions",
+    "payload": { "overall": "operational", "generatedAt": "2026-12-23T12:00:00.000Z" },
+    "expected": { "overall": "operational", "generatedAt": 1798027200, "components": [] }
+  },
+  {
+    "name": "date that cannot be read",
+    "payload": { "overall": "operational", "generatedAt": "yesterday" },
+    "expected": { "overall": "operational", "generatedAt": null, "components": [] }
+  },
+  { "name": "empty object", "payload": {}, "expected": null },
+  { "name": "array", "payload": [], "expected": null },
+  { "name": "error body", "payload": { "error": "nope" }, "expected": null }
+]

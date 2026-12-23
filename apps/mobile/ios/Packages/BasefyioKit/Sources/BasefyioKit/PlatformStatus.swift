@@ -15,8 +15,7 @@ public enum ServiceState: String, Sendable, Decodable, CaseIterable {
 
 /// The public status payload, limited to what the app shows.
 ///
-/// Installed apps outlive server changes, so decoding is lenient: a missing or malformed field becomes `nil` or
-/// `unknown`. Only a payload with neither an overall state nor a component list is rejected.
+/// Installed apps outlive server changes, so decoding is lenient; the rules are in `apps/mobile/SPEC.md`, section 1.
 public struct PlatformStatus: Sendable, Equatable, Decodable {
     public struct Component: Sendable, Equatable, Identifiable, Decodable {
         public let id: String
@@ -36,7 +35,8 @@ public struct PlatformStatus: Sendable, Equatable, Decodable {
         public init(from decoder: any Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
             id = try values.decode(String.self, forKey: .probe)
-            label = (try? values.decode(String.self, forKey: .label)) ?? id
+            let label = (try? values.decode(String.self, forKey: .label)) ?? ""
+            self.label = label.allSatisfy(\.isWhitespace) ? id : label
             state = (try? values.decode(ServiceState.self, forKey: .state)) ?? .unknown
             availability30d = (try? values.decode(Window.self, forKey: .last30d))?.availabilityPct
         }

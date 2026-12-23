@@ -47,6 +47,7 @@ android {
 dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:network"))
+    implementation(project(":core:strings"))
     implementation(project(":feature:home"))
 
     implementation(platform(libs.compose.bom))

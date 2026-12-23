@@ -1,0 +1,9 @@
+{
+  "status.updated": "{time} is a time of day in the device's format, for example 2:05 PM or 14:05.",
+  "status.refreshFailed": "Short notice above data that is still on screen but may be old. A Retry button sits beside it.",
+  "status.availability": "Column heading above percentages such as 99.97%. Little room.",
+  "status.overall": "One line that sums up the whole platform.",
+  "status.state": "State of one part of the platform, for example the API. One word where possible.",
+  "status.componentDescription": "Read aloud by screen readers for one row. {component} is a name such as API, {state} one of the status.state texts, {availability} a percentage.",
+  "status.componentDescriptionNoData": "Same as componentDescription, when nothing was measured."
+}

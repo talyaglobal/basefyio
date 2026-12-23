@@ -23,14 +23,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.basefyio.app.core.design.SignedOutState
+import com.basefyio.app.core.strings.R as StringsR
 import com.basefyio.app.feature.home.HomeRoute
 import com.basefyio.app.feature.home.HomeViewModel
 
 enum class Destination(val tag: String, @StringRes val label: Int, @DrawableRes val icon: Int) {
-    HOME("tab.home", R.string.tab_home, R.drawable.ic_home),
-    INBOX("tab.inbox", R.string.tab_inbox, R.drawable.ic_inbox),
-    USAGE("tab.usage", R.string.tab_usage, R.drawable.ic_usage),
-    ACCOUNT("tab.account", R.string.tab_account, R.drawable.ic_account),
+    HOME("tab.home", StringsR.string.common_tabs_home, R.drawable.ic_home),
+    INBOX("tab.inbox", StringsR.string.common_tabs_inbox, R.drawable.ic_inbox),
+    USAGE("tab.usage", StringsR.string.common_tabs_usage, R.drawable.ic_usage),
+    ACCOUNT("tab.account", StringsR.string.common_tabs_account, R.drawable.ic_account),
 }
 
 /** Bottom bar on phones, navigation rail on tablets and unfolded foldables. */
@@ -60,17 +61,18 @@ fun BasefyioApp(homeViewModel: HomeViewModel, modifier: Modifier = Modifier) {
     ) {
         when (destination) {
             Destination.HOME -> HomeRoute(homeViewModel)
-            Destination.INBOX -> SignedOutScreen(destination, R.string.inbox_signed_out)
-            Destination.USAGE -> SignedOutScreen(destination, R.string.usage_signed_out)
-            Destination.ACCOUNT -> SignedOutScreen(destination, R.string.account_signed_out) {
+            Destination.INBOX -> SignedOutScreen(destination, StringsR.string.inbox_signed_out)
+            Destination.USAGE -> SignedOutScreen(destination, StringsR.string.usage_signed_out)
+            Destination.ACCOUNT -> SignedOutScreen(destination, StringsR.string.account_signed_out) {
                 Text(
                     text = stringResource(
-                        R.string.account_version,
+                        StringsR.string.account_version,
                         BuildConfig.VERSION_NAME,
-                        BuildConfig.VERSION_CODE,
+                        BuildConfig.VERSION_CODE.toString(),
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("account.version"),
                 )
             }
         }
@@ -93,6 +95,7 @@ private fun SignedOutScreen(
         SignedOutState(
             icon = painterResource(destination.icon),
             title = stringResource(message),
+            description = stringResource(StringsR.string.common_sign_in_unavailable),
             modifier = Modifier.padding(padding),
             footer = footer,
         )

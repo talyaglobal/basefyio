@@ -1,0 +1,8 @@
+[
+  { "server": "operational", "state": "operational", "key": "home.status.overall.operational", "text": "All systems operational" },
+  { "server": "degraded", "state": "degraded", "key": "home.status.overall.degraded", "text": "Some systems degraded" },
+  { "server": "down", "state": "down", "key": "home.status.overall.down", "text": "Some systems down" },
+  { "server": "unknown", "state": "unknown", "key": "home.status.overall.unknown", "text": "Status unknown" },
+  { "server": "paused", "state": "unknown", "key": "home.status.overall.unknown", "text": "Status unknown" },
+  { "server": null, "state": "unknown", "key": "home.status.overall.unknown", "text": "Status unknown" }
+]

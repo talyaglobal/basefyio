@@ -7,7 +7,15 @@ struct BasefyioApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(client: client)
+            RootView(client: client, fetchStatus: fetchStatus)
         }
+    }
+
+    private var fetchStatus: @Sendable () async throws -> PlatformStatus {
+        #if DEBUG
+        if let script = StatusScript.fromLaunchArguments() { return { try await script.next() } }
+        #endif
+        let api = APIClient(client: client)
+        return { try await api.platformStatus() }
     }
 }

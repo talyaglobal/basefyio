@@ -2,16 +2,23 @@ import Foundation
 import Testing
 @testable import BasefyioKit
 
+/// SPEC.md, section 1.
 struct PlatformStatusTests {
-    private func decode(_ json: String) throws -> PlatformStatus {
-        try JSONDecoder().decode(PlatformStatus.self, from: Data(json.utf8))
+    private struct Expected: Decodable {
+        struct Component: Decodable, Equatable {
+            let id: String
+            let label: String
+            let state: String
+            let availability: Double?
+        }
+
+        let overall: String
+        let generatedAt: TimeInterval?
+        let components: [Component]
     }
 
     @Test func decodesTheRecordedPayload() throws {
-        let url = try #require(
-            Bundle.module.url(forResource: "platform-status", withExtension: "json", subdirectory: "Fixtures")
-        )
-        let status = try JSONDecoder().decode(PlatformStatus.self, from: Data(contentsOf: url))
+        let status = try Fixture.decode("platform-status", as: PlatformStatus.self)
 
         #expect(status.overall == .operational)
         #expect(status.generatedAt != nil)
@@ -22,41 +29,31 @@ struct PlatformStatusTests {
         #expect(api.availability30d == 99.841)
     }
 
-    @Test func unknownStatesAndMissingFieldsDoNotFail() throws {
-        let status = try decode("""
-        {
-          "overall": "on_fire",
-          "components": [
-            {"probe": "api"},
-            {"probe": "auth", "label": "Auth", "state": 7, "last30d": {"availabilityPct": null}},
-            {"label": "No identifier"},
-            "not an object",
-            {"probe": "storage", "label": "Storage", "state": "down", "last30d": {"availabilityPct": 98}}
-          ]
+    @Test func decodingFollowsTheSharedCases() throws {
+        let cases = try #require(JSONSerialization.jsonObject(with: Fixture.data("status-decoding")) as? [[String: Any]])
+        #expect(!cases.isEmpty)
+        for item in cases {
+            let name = Comment(rawValue: item["name"] as? String ?? "?")
+            let payload = try JSONSerialization.data(withJSONObject: #require(item["payload"]))
+            let status = try? JSONDecoder().decode(PlatformStatus.self, from: payload)
+            guard let expectedObject = item["expected"] as? [String: Any] else {
+                #expect(status == nil, name)
+                continue
+            }
+            let expected = try JSONDecoder().decode(
+                Expected.self, from: JSONSerialization.data(withJSONObject: expectedObject)
+            )
+            #expect(status?.overall.rawValue == expected.overall, name)
+            #expect(status?.generatedAt?.timeIntervalSince1970 == expected.generatedAt, name)
+            #expect(status?.components.map {
+                Expected.Component(id: $0.id, label: $0.label, state: $0.state.rawValue, availability: $0.availability30d)
+            } == expected.components, name)
         }
-        """)
-
-        #expect(status.overall == .unknown)
-        #expect(status.generatedAt == nil)
-        #expect(status.components.map(\.label) == ["api", "Auth", "Storage"])
-        #expect(status.components.map(\.state) == [.unknown, .unknown, .down])
-        #expect(status.components.map(\.availability30d) == [nil, nil, 98])
     }
 
-    @Test(arguments: ["{}", "[]", "<html></html>", #"{"error": "nope"}"#])
-    func rejectsWhatIsNotAStatus(body: String) {
-        #expect(throws: (any Error).self) { try decode(body) }
-    }
-
-    @Test func parsesDatesWithAndWithoutFractions() throws {
-        let plain = try decode(#"{"overall": "operational", "generatedAt": "2026-12-23T12:00:00Z"}"#)
-        let fractional = try decode(#"{"overall": "operational", "generatedAt": "2026-12-23T12:00:00.000Z"}"#)
-        #expect(plain.generatedAt != nil)
-        #expect(plain.generatedAt == fractional.generatedAt)
-    }
-
-    @Test(arguments: [(99.841, "99.84%"), (99.82, "99.82%"), (99.999, "99.99%"), (100, "100%"), (99.5, "99.5%")])
-    func formatsAvailability(value: Double, expected: String) {
-        #expect(AvailabilityFormat.string(value, locale: Locale(identifier: "en_US")) == expected)
+    @Test func rejectsWhatIsNotJSON() {
+        #expect(throws: (any Error).self) {
+            try JSONDecoder().decode(PlatformStatus.self, from: Data("<html></html>".utf8))
+        }
     }
 }

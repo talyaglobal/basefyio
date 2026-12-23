@@ -17,10 +17,7 @@ interface BasefyioApi {
     companion object {
         val PRODUCTION_URL: HttpUrl = "https://api.basefyio.com/api/".toHttpUrl()
 
-        internal val json = Json {
-            ignoreUnknownKeys = true
-            coerceInputValues = true
-        }
+        internal val json = Json { ignoreUnknownKeys = true }
 
         fun create(clientHeader: String, baseUrl: HttpUrl = PRODUCTION_URL): BasefyioApi {
             val client = OkHttpClient.Builder()

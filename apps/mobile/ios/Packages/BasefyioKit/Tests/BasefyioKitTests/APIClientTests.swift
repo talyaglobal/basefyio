@@ -30,24 +30,4 @@ struct APIClientTests {
             try await client(status: 503, body: "{}").platformStatus()
         }
     }
-
-    @MainActor
-    @Test func modelReportsFailureAndSuccess() async {
-        let failing = PlatformStatusModel { [client = client(status: 500, body: "")] in
-            try await client.platformStatus()
-        }
-        #expect(failing.phase == .loading)
-        await failing.loadIfNeeded()
-        #expect(failing.phase == .failed)
-
-        let working = PlatformStatusModel { [client = client(status: 200, body: #"{"overall": "operational"}"#)] in
-            try await client.platformStatus()
-        }
-        await working.retry()
-        guard case .loaded(let status) = working.phase else {
-            Issue.record("Expected a loaded status")
-            return
-        }
-        #expect(status.overall == .operational)
-    }
 }

@@ -1,17 +1,27 @@
 import Foundation
 import Observation
 
-/// Loads the platform status for the Home tab.
+/// Loads the platform status for the Home tab. The rules are in `apps/mobile/SPEC.md`, section 5.
 @MainActor
 @Observable
 public final class PlatformStatusModel {
-    public enum Phase: Equatable {
+    public enum Content: Equatable {
         case loading
-        case loaded(PlatformStatus)
         case failed
+        /// `couldNotRefresh` is true when the status is the last one that arrived and a later load failed.
+        case loaded(PlatformStatus, couldNotRefresh: Bool)
     }
 
-    public private(set) var phase: Phase = .loading
+    public var content: Content {
+        if let status { return .loaded(status, couldNotRefresh: lastLoadFailed) }
+        return lastLoadFailed && !isLoading ? .failed : .loading
+    }
+
+    public var isLoading: Bool { load != nil }
+
+    private var status: PlatformStatus?
+    private var lastLoadFailed = false
+    private var load: Task<Void, Never>?
 
     private let fetch: @Sendable () async throws -> PlatformStatus
 
@@ -19,26 +29,27 @@ public final class PlatformStatusModel {
         self.fetch = fetch
     }
 
-    /// First load, when the screen appears. Does nothing once a status is on screen.
+    /// When the screen appears. Does nothing once a status is on screen.
     public func loadIfNeeded() async {
-        if case .loaded = phase { return }
-        await retry()
+        if status == nil { await refresh() }
     }
 
-    /// Shows the loading state, then loads.
-    public func retry() async {
-        phase = .loading
-        await refresh()
-    }
-
-    /// Reloads and keeps what is on screen until the answer arrives (pull to refresh).
+    /// Loads again, or waits for the load that is already running.
+    ///
+    /// The load has its own task: SwiftUI cancels the task of a view that goes away, and that must not read as a
+    /// failure.
     public func refresh() async {
-        do {
-            phase = .loaded(try await fetch())
-        } catch {
-            // Leaving the screen cancels the request; that is not a failure to report.
-            if Task.isCancelled { return }
-            phase = .failed
+        if let load { return await load.value }
+        let load = Task {
+            do {
+                status = try await fetch()
+                lastLoadFailed = false
+            } catch {
+                lastLoadFailed = true
+            }
+            self.load = nil
         }
+        self.load = load
+        await load.value
     }
 }

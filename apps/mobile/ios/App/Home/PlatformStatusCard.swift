@@ -2,33 +2,69 @@ import BasefyioKit
 import BasefyioUI
 import SwiftUI
 
+/// The rules of this card are in `apps/mobile/SPEC.md`.
 struct PlatformStatusCard: View {
-    let phase: PlatformStatusModel.Phase
+    let content: PlatformStatusModel.Content
+    let isLoading: Bool
     let retry: () -> Void
 
     var body: some View {
         Card {
-            Text("Platform status")
+            Text(Strings.homeStatusTitle)
                 .font(.headline)
                 .foregroundStyle(Theme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
 
-            switch phase {
+            switch content {
             case .loading:
-                ProgressView("Loading status…")
+                ProgressView { Text(Strings.homeStatusLoading) }
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: 120)
-            case .loaded(let status):
-                LoadedStatus(status: status)
             case .failed:
-                Text("Could not load status")
+                Text(Strings.homeStatusLoadFailed)
                     .foregroundStyle(Theme.textPrimary)
-                Button("Retry", action: retry)
-                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("home.status.loadFailed")
+                RetryButton(isLoading: isLoading, retry: retry)
+            case .loaded(let status, let couldNotRefresh):
+                if couldNotRefresh {
+                    RefreshNotice(isLoading: isLoading, retry: retry)
+                }
+                LoadedStatus(status: status)
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.status.card")
+    }
+}
+
+private struct RetryButton: View {
+    let isLoading: Bool
+    let retry: () -> Void
+
+    var body: some View {
+        Button(action: retry) { Text(Strings.commonRetry) }
+            .buttonStyle(.bordered)
+            .disabled(isLoading)
+            .accessibilityIdentifier("home.status.retry")
+    }
+}
+
+/// Says that the status below is the last one that arrived.
+private struct RefreshNotice: View {
+    let isLoading: Bool
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            StatusLabel(Strings.homeStatusRefreshFailed, tone: .warning)
+                .font(.subheadline)
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("home.status.refreshFailed")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RetryButton(isLoading: isLoading, retry: retry)
+                .controlSize(.small)
+        }
     }
 }
 
@@ -43,16 +79,17 @@ private struct LoadedStatus: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("home.status.overall")
             if let generatedAt = status.generatedAt {
-                Text("Updated \(generatedAt.formatted(date: .omitted, time: .shortened))")
+                Text(Strings.homeStatusUpdated(time: StatusText.time(generatedAt)))
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
+                    .accessibilityIdentifier("home.status.updated")
             }
         }
 
         if !status.components.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 // Each row repeats this for VoiceOver.
-                Text("30-day availability")
+                Text(Strings.homeStatusAvailability)
                     .font(.footnote)
                     .foregroundStyle(Theme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -87,40 +124,18 @@ private struct ComponentRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            Text(availability)
+            Text(StatusText.availability(component.availability30d))
                 .monospacedDigit()
                 .foregroundStyle(Theme.textPrimary)
         }
         .padding(.vertical, 10)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(component.label))
-        .accessibilityValue(Text("\(String(localized: component.state.title)), 30-day availability \(availability)"))
-    }
-
-    private var availability: String {
-        component.availability30d.map { AvailabilityFormat.string($0) } ?? String(localized: "No data")
+        .accessibilityLabel(Text(StatusText.description(of: component)))
+        .accessibilityIdentifier("home.status.component.\(component.id)")
     }
 }
 
 private extension ServiceState {
-    var title: LocalizedStringResource {
-        switch self {
-        case .operational: "Operational"
-        case .degraded: "Degraded"
-        case .down: "Down"
-        case .unknown: "Unknown"
-        }
-    }
-
-    var overallTitle: LocalizedStringResource {
-        switch self {
-        case .operational: "All systems operational"
-        case .degraded: "Some systems degraded"
-        case .down: "Some systems down"
-        case .unknown: "Status unknown"
-        }
-    }
-
     var tone: StatusTone {
         switch self {
         case .operational: .success

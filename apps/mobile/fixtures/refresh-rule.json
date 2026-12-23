@@ -1,0 +1,9 @@
+[
+  { "name": "first load succeeds", "loads": ["ok"], "shows": "status", "couldNotRefresh": false },
+  { "name": "first load fails", "loads": ["fail"], "shows": "error", "couldNotRefresh": false },
+  { "name": "retry after a failed first load", "loads": ["fail", "ok"], "shows": "status", "couldNotRefresh": false },
+  { "name": "two failures without data", "loads": ["fail", "fail"], "shows": "error", "couldNotRefresh": false },
+  { "name": "refresh fails with data on screen", "loads": ["ok", "fail"], "shows": "status", "couldNotRefresh": true },
+  { "name": "refresh keeps failing", "loads": ["ok", "fail", "fail"], "shows": "status", "couldNotRefresh": true },
+  { "name": "refresh works again", "loads": ["ok", "fail", "ok"], "shows": "status", "couldNotRefresh": false }
+]
