@@ -1,0 +1,457 @@
+{
+  "shared": {
+    "refresh": "Refresh",
+    "saving": "Saving...",
+    "cancel": "Cancel",
+    "delete": "Delete user",
+    "deleteConfirm": "Delete user \"{email}\"?",
+    "deleted": "User deleted",
+    "active": "Active",
+    "disabled": "Disabled",
+    "anonymous": "Anonymous",
+    "saved": "••••••••  (saved)",
+    "noSessions": "No active sessions",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke session",
+    "revokeConfirm": "Sign \"{name}\" out of this session? Its refresh token stops working at once.",
+    "revokeConfirmUnnamed": "Sign this user out of this session? Its refresh token stops working at once.",
+    "revoked": "Session revoked",
+    "firstName": "First Name",
+    "lastName": "Last Name",
+    "emailRequired": "Email *",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordTooShort": "Password must be at least 6 characters"
+  },
+  "page": {
+    "title": "Authentication",
+    "loadingUsers": "Loading users…",
+    "unavailable": {
+      "title": "Authentication service unavailable",
+      "text": "This project's authentication could not be loaded. This is often temporary, so try again first. If it stays this way, repair it: your users are kept, and you are asked before anything is removed.",
+      "retry": "Retry",
+      "repair": "Repair authentication",
+      "repairing": "Repairing…"
+    },
+    "repair": {
+      "title": "Replace the authentication realm?",
+      "description": "The realm exists but does not work. Replacing it removes every user of this project: they have to sign up again. This cannot be undone. Your API keys stay the same.",
+      "confirm": "Replace and remove users",
+      "done": "Authentication repaired",
+      "failed": "Repair failed"
+    },
+    "purge": {
+      "button": "Purge anonymous",
+      "busy": "Purging…",
+      "hint": "Delete anonymous users created more than 30 days ago",
+      "none": "No anonymous users older than 30 days",
+      "title": "Purge anonymous users",
+      "confirm": "{count, plural, one {Delete # anonymous user created more than 30 days ago? Their sessions have already expired. This cannot be undone.} other {Delete # anonymous users created more than 30 days ago? Their sessions have already expired. This cannot be undone.}}",
+      "done": "{count, plural, one {Deleted # anonymous user} other {Deleted # anonymous users}}",
+      "failed": "Purge failed"
+    },
+    "addUser": "Add User",
+    "stats": {
+      "realm": "Realm",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "users": "Users",
+      "endpoints": "SDK Auth Endpoints",
+      "signup": "Signup: <endpoint>{path}</endpoint>",
+      "signin": "Signin: <endpoint>{path}</endpoint>"
+    },
+    "tabs": {
+      "users": "Users",
+      "sessions": "Sessions",
+      "mfa": "MFA",
+      "policies": "Policies",
+      "settings": "Settings",
+      "providers": "Providers",
+      "email": "Email"
+    }
+  },
+  "users": {
+    "searchFailed": "Search failed",
+    "moreFailed": "Could not load more users",
+    "emptyTitle": "No users yet",
+    "emptyText": "Users can sign up via SDK or be added manually above.",
+    "searchPlaceholder": "Search by e-mail, name or username",
+    "searchLabel": "Search users",
+    "anonymousOnly": "Anonymous only",
+    "searching": "Searching…",
+    "matching": "{count, plural, one {# matching} other {# matching}}",
+    "matchingMore": "{count, plural, one {#+ matching} other {#+ matching}}",
+    "showing": "Showing {shown} of {total}",
+    "count": "{count, plural, one {# users} other {# users}}",
+    "noMatch": "No users match “{term}”.",
+    "column": {
+      "user": "User",
+      "uid": "UID",
+      "phone": "Phone",
+      "confirmed": "Confirmed",
+      "created": "Created",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "anonymousHint": "Created by anonymous sign-in; no real email",
+    "copyId": "Copy user ID",
+    "confirmed": "Confirmed",
+    "unconfirmed": "Unconfirmed",
+    "view": "View details",
+    "edit": "Edit user",
+    "resetPassword": "Reset password",
+    "loading": "Loading…",
+    "more": "Load more"
+  },
+  "detail": {
+    "loadFailed": "Failed to load user",
+    "close": "Close",
+    "copied": "Copied",
+    "yes": "Yes",
+    "no": "No",
+    "uid": "User UID",
+    "emailConfirmed": "Email confirmed",
+    "phone": "Phone",
+    "phoneVerified": "Phone verified",
+    "status": "Status",
+    "created": "Created",
+    "lastSignIn": "Last signed in",
+    "activeSessions": "Active sessions",
+    "providers": "Sign-in providers",
+    "passwordProvider": "password",
+    "edit": "Edit",
+    "anonymousNote": "Anonymous user: no real e-mail or password. Recovery and verification mails are unavailable until it is upgraded to a real account.",
+    "setPassword": "Set password",
+    "sendRecovery": "Send recovery",
+    "recoverySent": "Recovery email sent",
+    "sendVerify": "Send verify",
+    "verifySent": "Verification email sent",
+    "mfa": {
+      "enrolled": "MFA: set up",
+      "required": "MFA: required, not set up yet. The user is asked at the next sign-in.",
+      "off": "MFA: not set up, not required",
+      "remove": "Remove MFA requirement",
+      "removed": "MFA requirement removed",
+      "require": "Require MFA enrollment",
+      "requireDone": "User must set up MFA at next login"
+    },
+    "sessions": "Sessions",
+    "signOutAll": "Sign out all",
+    "signedOut": "Signed out of all sessions",
+    "unknownIp": "unknown IP",
+    "session": "{clients} · last {date}"
+  },
+  "sessions": {
+    "count": "{count, plural, one {# active session across all users} other {# active sessions across all users}}",
+    "column": {
+      "user": "User",
+      "ip": "IP",
+      "location": "Location",
+      "clients": "Clients",
+      "started": "Started",
+      "lastAccess": "Last access",
+      "actions": "Actions"
+    }
+  },
+  "mfa": {
+    "intro": "Users with an enrolled MFA factor: authenticator apps enrolled through the SDK (client.auth.enrollMfa) and factors set up in the hosted login (authenticator app / security key). Removing a factor forces re-enrollment on next login.",
+    "count": "{count, plural, one {# user with MFA} other {# users with MFA}}",
+    "empty": "No users have MFA enrolled",
+    "sdk": "SDK",
+    "hosted": "Hosted login",
+    "enrolled": "· enrolled {date}",
+    "remove": "Remove",
+    "resetTitle": "Reset MFA",
+    "resetConfirm": "Remove this MFA factor for \"{email}\"? They will need to re-enroll.",
+    "removed": "MFA factor removed"
+  },
+  "policies": {
+    "saved": "Policies saved",
+    "save": "Save policies",
+    "saving": "Saving…",
+    "bruteForce": "Brute-force protection",
+    "bruteForceHint": "Temporarily lock accounts after repeated failed logins.",
+    "maxFailures": "Max login failures",
+    "waitIncrement": "Wait increment (seconds)",
+    "maxWait": "Max wait (seconds)",
+    "lockout": "Permanent lockout",
+    "singleUse": "Single-use refresh tokens",
+    "singleUseHint": "Each refresh token works once; a token that was already used is refused, so a stolen token stops working after the next refresh. Off by default. Before you turn it on, make sure your app refreshes from one place at a time: two tabs or requests refreshing with the same token at once will sign one of them out.",
+    "password": "Password policy",
+    "passwordHint": "Complexity rules enforced when users set a password.",
+    "minLength": "Minimum length (6-128)",
+    "history": "Password history (remembered)",
+    "expiry": "Expiry (days, 0 = never)",
+    "uppercase": "Require uppercase letter",
+    "lowercase": "Require lowercase letter",
+    "digit": "Require digit",
+    "special": "Require special character",
+    "number": "Enter a whole number.",
+    "numberBetween": "Enter a whole number between {min} and {max}."
+  },
+  "providers": {
+    "intro": "Configure sign-in providers for your app. Users can sign in with enabled providers via basefyio Auth SDK.",
+    "redirect": {
+      "title": "Redirect URLs",
+      "hint": "Where a social sign-in may send the browser back to. Pass one as <code>redirect_to</code> and the tokens arrive in that URL's fragment.",
+      "empty": "None yet — without one, sign-in can only return to a path on the API host, which is no use to an app on its own domain.",
+      "remove": "Remove {url}",
+      "add": "Add",
+      "scope": "A URL also covers the paths under it, so <code>https://app.example.com</code> allows any callback on that origin. Anything not listed falls back to the API host.",
+      "saved": "Redirect URLs saved",
+      "needsHttps": "Use https. Plain http is only allowed for localhost, because the tokens travel in the URL.",
+      "invalid": "Enter a full http(s) URL, e.g. https://app.example.com/auth/callback"
+    },
+    "card": {
+      "hint": "Allow users to sign in with {provider}",
+      "enable": "Enable {provider} sign-in",
+      "enabled": "{provider} provider enabled",
+      "disabled": "{provider} provider disabled",
+      "callback": "Callback URL",
+      "copyCallback": "Copy callback URL",
+      "callbackHint": "Add this URL to your {provider} OAuth app's authorized redirect URIs.",
+      "clientId": "Client ID",
+      "clientIdPlaceholder": "{provider} Client ID",
+      "clientSecret": "Client Secret",
+      "clientSecretPlaceholder": "Enter client secret",
+      "trust": "Trust the e-mail address from {provider}",
+      "trustHint": "Users who sign in with {provider} get <code>email_verified: true</code> without a verification mail. {provider} only shares addresses it has verified. Turn off to require your own verification.",
+      "save": "Save {provider} Settings",
+      "disable": "Disable {provider}"
+    }
+  },
+  "settings": {
+    "saved": "Settings saved",
+    "save": "Save Settings",
+    "registration": "Registration",
+    "signup": {
+      "label": "Allow self-signup",
+      "description": "Users can create accounts via SDK (client.auth.signUp)"
+    },
+    "anonymous": {
+      "label": "Allow anonymous sign-in",
+      "description": "client.auth.signInAnonymously() creates a temporary user whose tokens carry is_anonymous: true (readable in policies through auth.jwt()). It can be turned into a real account later with upgradeAnonymous(), keeping the same user id. Off by default."
+    },
+    "savedBelow": "Saved with “Save Settings” at the bottom of this page.",
+    "mfa": {
+      "title": "Multi-factor authentication",
+      "label": "Enforce MFA enrollment at sign-in",
+      "description": "Users you marked with “Require MFA enrollment” get no session until they enroll an authenticator app through the SDK (an enrollment challenge is returned instead). Off: they sign in and the response carries mfaEnrollmentRequired for your app to prompt."
+    },
+    "verification": {
+      "title": "Email Verification",
+      "label": "Send an email verification code at sign-up",
+      "description": "Mail a 6-digit code when users sign up through the SDK or the API. Users can still sign in; emailVerified stays false until they enter the code. Sign-ups on the hosted login page do not get the code: send them one with verify-email/resend (resendVerification in the SDK)."
+    },
+    "password": {
+      "title": "Password Policy",
+      "minLength": "Minimum length",
+      "minLengthError": "Enter a whole number between 6 and 128.",
+      "expiry": "Token expiry (seconds)",
+      "expiryPlaceholder": "Empty: until sign-out",
+      "expiryError": "Leave empty to stay signed in until sign-out, or enter at least 300 seconds.",
+      "expiryEmpty": "Users stay signed in until they sign out. Access tokens renew in the background every hour."
+    },
+    "note": "Settings are saved per-project. Changes will take effect immediately for new auth requests.",
+    "bot": {
+      "title": "Bot protection",
+      "label": "Require a CAPTCHA",
+      "description": "When on, sign-up, sign-in, anonymous sign-in, magic link, password reset and verification resend are refused unless the request carries a captchaToken your app got from the widget (SDK: captchaToken option; supabase-js: options.captchaToken). If the provider cannot be reached, these requests are refused too. Off by default.",
+      "provider": "Provider",
+      "siteKey": "Site key (public)",
+      "siteKeyPlaceholder": "Used by your app's widget",
+      "secretKey": "Secret key",
+      "secretKeep": "Set. Leave empty to keep it, or paste a new one",
+      "secretPaste": "Paste the secret key from your provider",
+      "secretStored": "A secret key is stored (encrypted). It is never shown again.",
+      "secretNote": "Stored encrypted and never shown again.",
+      "secretMissing": "A secret key is needed to turn this on.",
+      "saved": "Bot protection saved",
+      "save": "Save bot protection",
+      "removed": "Secret key removed; bot protection is off",
+      "remove": "Remove secret key",
+      "saveNote": "Saves the bot protection settings above only."
+    },
+    "hosted": {
+      "title": "Hosted login page",
+      "intro": "Social sign-in, passkeys and authenticator-app (MFA) setup run on this project's hosted login page, served by basefyio.",
+      "introHost": "Social sign-in, passkeys and authenticator-app (MFA) setup run on this project's hosted login page, served by basefyio on <code>{host}</code>.",
+      "usage": "Your app does not link to a fixed page: it starts one sign-in with the SDK (<code>bf.auth.signInWithPasskey()</code>, <code>registerPasskey()</code>, <code>{providerCall}</code>) or with <code>{request}</code> and the anon key, which answers the page's address for that attempt. Afterwards the browser returns to <code>redirect_to</code>, which must be listed under Providers → Redirect URLs. A passkey belongs to the login page's host name, so it works there and not on your own domain.",
+      "requestUrl": "your URL",
+      "failed": "The address could not be loaded. Reload the page to try again.",
+      "copyFailed": "Could not copy. Select the text and copy it instead.",
+      "page": {
+        "label": "Hosted login page",
+        "copy": "Copy hosted login page",
+        "copied": "Hosted login page copied"
+      },
+      "passkey": {
+        "label": "Start a passkey sign-in",
+        "copy": "Copy start a passkey sign-in",
+        "copied": "Start a passkey sign-in copied"
+      }
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "label": "Allow sign-in with a passkey",
+      "description": "Users register and use passkeys on this project's hosted login page (SDK: signInWithPasskey, registerPasskey), not in a sign-in form on your own site. A passkey belongs to the hostname of that login page, the platform's sign-in hostname, so it cannot be used on your own domain. Password and social sign-in keep working. Turning this off restores the previous login flow; registered passkeys are kept. Off by default.",
+      "on": "Passkeys are on",
+      "off": "Passkeys are off",
+      "save": "Save passkeys"
+    },
+    "usersTable": {
+      "title": "auth.users table",
+      "failed": "This setting could not be loaded. Reload the page to try again.",
+      "loading": "Loading...",
+      "label": "Keep a copy of your users in the database",
+      "description": "Creates auth.users in this project's database and keeps it in step with your users, so foreign keys and sign-up triggers that reference it work. Treat it as read-only: manage users here or through the SDK. The anon and authenticated roles cannot read it. Turning this off stops the updates and keeps the table and its rows. Off by default.",
+      "rows": "{count, plural, one {# row} other {# rows}}",
+      "rowsSynced": "{count, plural, one {# row, last full copy {date}} other {# rows, last full copy {date}}}",
+      "on": "The auth.users table is on",
+      "off": "The auth.users table is off",
+      "save": "Save users table"
+    }
+  },
+  "email": {
+    "title": "Email Provider",
+    "optional": "Optional",
+    "intro": "By default, emails are sent via basefyio's built-in email service. Configure a custom provider to send emails from your own domain.",
+    "provider": "Provider",
+    "providers": {
+      "default": "Platform Default (basefyio)",
+      "smtp": "Custom SMTP",
+      "tsmartsend": "Email API",
+      "resend": "Resend (current)",
+      "none": "None — my app sends the e-mails"
+    },
+    "noneNote": "No auth e-mail is sent for this project: verification, password reset, magic link, invitation, e-mail change and welcome mails are all skipped. Create the links and codes on your server with the service key (<code>POST /api/auth/v1/admin/generate_link</code>) and send them with your own mailer.",
+    "smtp": {
+      "host": "SMTP Host",
+      "port": "SMTP Port",
+      "user": "Username",
+      "pass": "Password",
+      "passPlaceholder": "Enter password"
+    },
+    "error": {
+      "hostRequired": "Host is required",
+      "hostInvalid": "Enter a valid host name, for example smtp.example.com",
+      "portRequired": "Port is required",
+      "portInvalid": "Port must be a number from 1 to 65535",
+      "userRequired": "Username is required",
+      "passRequired": "Password is required",
+      "senderInvalid": "Enter a valid e-mail address, for example noreply@yourapp.com"
+    },
+    "emailApiKey": "Email API Key",
+    "emailApiHelp": "No mail service project yet? <link>Create one</link>, copy its API key here, and verify the domain of your sender address there: mail from an unverified domain is refused.",
+    "resendKey": "Resend API Key",
+    "sendgridKey": "SendGrid API Key",
+    "keyFrom": "Get your API key from <link>{place}</link>",
+    "sendgridHelp": "Get your API key from <link>SendGrid Settings</link>",
+    "accessKey": "Access Key",
+    "secretKey": "Secret Key",
+    "secretKeyPlaceholder": "Enter secret key",
+    "region": "Region",
+    "regions": {
+      "us-east-1": "US East (N. Virginia)",
+      "us-east-2": "US East (Ohio)",
+      "us-west-2": "US West (Oregon)",
+      "eu-west-1": "EU (Ireland)",
+      "eu-central-1": "EU (Frankfurt)",
+      "ap-south-1": "Asia Pacific (Mumbai)",
+      "ap-southeast-1": "Asia Pacific (Singapore)",
+      "ap-southeast-2": "Asia Pacific (Sydney)",
+      "ap-northeast-1": "Asia Pacific (Tokyo)"
+    },
+    "senderEmail": "Sender Email",
+    "senderName": "Sender Name",
+    "senderNamePlaceholder": "My App",
+    "saved": "Email provider settings saved",
+    "save": "Save Email Settings",
+    "fixFields": "Fill in the fields marked * and fix any highlighted field to save the e-mail settings.",
+    "builtIn": "Emails are sent using basefyio's built-in service. Select a provider above to use your own.",
+    "sdkUsage": "SDK Usage",
+    "codeCopied": "Copied",
+    "copyCode": "Copy code"
+  },
+  "templates": {
+    "title": "Email Templates",
+    "intro": "Customize the emails sent to your project's users. Use variables: <code>{otp}</code> <code>{projectName}</code> <code>{verifyUrl}</code> <code>{email}</code>",
+    "customized": "Customized",
+    "customize": "Customize",
+    "item": {
+      "verify": {
+        "name": "Confirm Sign Up",
+        "description": "Sent when a user signs up to confirm their email address."
+      },
+      "invite": {
+        "name": "Invite User",
+        "description": "Invite users who don't yet have an account to sign up."
+      },
+      "magic_link": {
+        "name": "Magic Link",
+        "description": "Allow users to sign in via a one-time link sent to their email."
+      },
+      "change_email": {
+        "name": "Change Email Address",
+        "description": "Ask users to verify their new email address after changing it."
+      },
+      "reset": {
+        "name": "Reset Password",
+        "description": "Allow users to reset their password if they forget it."
+      },
+      "reauth": {
+        "name": "Reauthentication",
+        "description": "Ask users to re-authenticate before performing a sensitive action."
+      },
+      "welcome": {
+        "name": "Welcome Email",
+        "description": "Sent after email verification is completed."
+      }
+    },
+    "editor": {
+      "title": "Customize {template} Template",
+      "saved": "{template} template saved",
+      "variables": "Available variables:",
+      "subject": "Subject",
+      "body": "Body (HTML)",
+      "edit": "Edit",
+      "preview": "Preview",
+      "previewSubject": "Subject: {subject}",
+      "previewTitle": "Email preview",
+      "bodyPlaceholder": "Your HTML template here...",
+      "reset": "Reset to Default",
+      "save": "Save Template"
+    }
+  },
+  "editUser": {
+    "title": "Edit User",
+    "description": "Update user details for <strong>{email}</strong>",
+    "updated": "User updated",
+    "phone": "Phone",
+    "phoneVerified": "Phone verified",
+    "status": "Account Status",
+    "statusHint": "Enable or disable this user account",
+    "enabled": "Account enabled",
+    "save": "Save Changes"
+  },
+  "resetPassword": {
+    "title": "Reset Password",
+    "description": "Set a new password for <strong>{email}</strong>",
+    "done": "Password reset successfully",
+    "new": "New Password *",
+    "placeholder": "Min. 6 characters",
+    "submit": "Reset Password",
+    "busy": "Resetting..."
+  },
+  "createUser": {
+    "title": "Create User",
+    "description": "Add a new user to this project's auth realm. The user will have emailVerified: true (admin-created).",
+    "emailMissing": "Email is required",
+    "emailInvalid": "Enter a valid email address",
+    "password": "Password *",
+    "passwordMissing": "Password is required",
+    "created": "User created",
+    "submit": "Create User",
+    "busy": "Creating..."
+  }
+}

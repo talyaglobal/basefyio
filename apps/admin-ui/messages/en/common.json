@@ -80,6 +80,7 @@
     "copyValue": "Copy {label} {value}",
     "clickToCopy": "{value} (click to copy)",
     "failedClipboard": "Could not copy to the clipboard",
+    "failedByHand": "Could not copy. Select the text and copy it by hand.",
     "reveal": "Reveal {label}",
     "hide": "Hide {label}"
   },
