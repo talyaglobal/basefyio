@@ -308,13 +308,15 @@ async function requestOnce<T>(
     const authBody = await res
       .clone()
       .json()
-      .catch(() => ({} as { message?: string; code?: string }));
+      .catch(() => ({} as { message?: string; code?: string; details?: unknown }));
 
     if (path === '/auth/login') {
       const err = new Error(authBody.message || authBody.code || 'Unauthorized') as Error & {
         code?: string;
         status?: number;
+        details?: unknown;
       };
+      err.details = authBody.details;
       err.code = authBody.code || authBody.message || 'Unauthorized';
       err.status = 401;
       throw err;
@@ -326,7 +328,9 @@ async function requestOnce<T>(
       const err = new Error(authBody.message || 'Unauthorized') as Error & {
         code?: string;
         status?: number;
+        details?: unknown;
       };
+      err.details = authBody.details;
       err.code = authBody.code || authBody.message || 'Unauthorized';
       err.status = 401;
       throw err;

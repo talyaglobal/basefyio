@@ -68,7 +68,7 @@ export function authRefusal(err: unknown): Refusal {
 
   const social = SOCIAL.exec(refusal.code ?? message);
   if (social) {
-    // The request layer drops the details of a refused sign-in, so the text names the provider there.
+    // An API from before the codes names the provider in the text only.
     const provider = refusal.details?.provider ?? SOCIAL.exec(message)?.[2] ?? '';
     return { ...refusal, code: social[1], details: { ...refusal.details, provider } };
   }
