@@ -90,7 +90,7 @@ export interface InferredColumn {
 }
 
 const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // any version: Postgres takes them all
 const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 /** ISO timestamp; the zone may be Z, ±hh, ±hhmm or ±hh:mm (Postgres accepts all of them). */
 const ISO_TIMESTAMP_RE =
@@ -186,6 +186,19 @@ function tryNumeric(v: string, sep: DecimalSeparator): string | null {
   return n !== null && NUMERIC_RE.test(n) ? n : null;
 }
 
+/**
+ * Digits that name something instead of counting it: a postal code (01234), a phone number
+ * (+90532…, 532 123 45 67), a card number. As a number they would lose the zero, the plus or the spaces.
+ */
+function looksLikeCode(v: string): boolean {
+  return /^[+-]?0\d/.test(v) || /^\+[\d\s]{7,}$/.test(v) || (/\d\s+\d/.test(v) && !/^[+-]?\d{1,3}(\s\d{3})+([.,]\d+)?$/.test(v));
+}
+
+/** Postgres `integer` and `bigint` limits. */
+const fits = (n: string | null, max: bigint) => n !== null && BigInt(n) <= max && BigInt(n) >= -max - 1n;
+const INT4_MAX = 2n ** 31n - 1n;
+const INT8_MAX = 2n ** 63n - 1n;
+
 function tryUuid(v: string): boolean {
   return UUID_RE.test(v);
 }
@@ -254,6 +267,16 @@ function tryJsonb(v: string): boolean {
   }
 }
 
+/** JavaScript writes 0.0000001 as "1e-7"; the digits without an exponent. */
+function plainNumber(n: string): string {
+  const m = /^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/.exec(n);
+  if (!m) return n;
+  const digits = m[2] + (m[3] ?? '');
+  const point = 1 + Number(m[4]);
+  if (point <= 0) return `${m[1]}0.${'0'.repeat(-point)}${digits}`;
+  return m[1] + (point >= digits.length ? digits.padEnd(point, '0') : `${digits.slice(0, point)}.${digits.slice(point)}`);
+}
+
 /**
  * Coerce a single raw value to string for inference. We avoid calling
  * String(v) on objects because we want JSON serialization there (e.g. nested
@@ -267,7 +290,7 @@ function coerce(raw: unknown): string | null {
     return raw.toISOString();
   }
   if (typeof raw === 'number' || typeof raw === 'bigint') {
-    return raw.toString();
+    return plainNumber(raw.toString());
   }
   if (typeof raw === 'boolean') return raw ? 'true' : 'false';
   if (typeof raw === 'string') return raw.trim();
@@ -343,17 +366,17 @@ export function sanitizeColumnName(header: string, idx: number): string {
  * occur. Postgres rejects duplicate column names in CREATE TABLE.
  */
 export function dedupeColumnNames(names: string[]): string[] {
-  const seen = new Map<string, number>();
-  const out: string[] = [];
-  for (const raw of names) {
-    const base = raw;
-    const used = seen.get(base) ?? 0;
-    const name = used === 0 ? base : `${base}_${used}`;
-    seen.set(base, used + 1);
-    if (used > 0) seen.set(name, 1);
-    out.push(name);
-  }
-  return out;
+  const taken = new Set(names);
+  const seen = new Set<string>();
+  return names.map((base) => {
+    let name = base;
+    for (let i = 1; seen.has(name) || (i > 1 && taken.has(name)); i++) {
+      const suffix = `_${i}`;
+      name = base.slice(0, 63 - suffix.length) + suffix;
+    }
+    seen.add(name);
+    return name;
+  });
 }
 
 /**
@@ -402,9 +425,9 @@ export function inferColumnType(
     { type: 'uuid', test: (x) => tryUuid(x.v) },
     { type: 'timestamptz', test: (x) => parseTimestampValue(x.v, order) !== null },
     { type: 'date', test: (x) => parseDateValue(x.v, order) !== null },
-    { type: 'integer', test: (x) => tryInteger(x.v, x.sep) !== null },
-    { type: 'bigint', test: (x) => tryBigint(x.v, x.sep) !== null },
-    { type: 'numeric', test: (x) => tryNumeric(x.v, x.sep) !== null },
+    { type: 'integer', test: (x) => !looksLikeCode(x.v) && fits(tryInteger(x.v, x.sep), INT4_MAX) },
+    { type: 'bigint', test: (x) => !looksLikeCode(x.v) && fits(tryBigint(x.v, x.sep), INT8_MAX) },
+    { type: 'numeric', test: (x) => !looksLikeCode(x.v) && tryNumeric(x.v, x.sep) !== null },
     { type: 'jsonb', test: (x) => tryJsonb(x.v) },
   ];
 

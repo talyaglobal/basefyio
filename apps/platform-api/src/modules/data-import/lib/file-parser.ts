@@ -29,6 +29,7 @@
 import * as Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { Readable } from 'node:stream';
+import { changedByParsing, MAY_HOLD_INEXACT_NUMBER } from '../../../common/pg/exact-values';
 import {
   decodeText,
   looksBinary,
@@ -150,6 +151,41 @@ function syntheticHeaders(count: number): string[] {
   return out;
 }
 
+/**
+ * The header row as unique names. Columns are mapped by header, so two called "Name" would both
+ * read the last one; the second becomes "Name (2)". A blank header is named after its position.
+ */
+export function headerNames(row: unknown[]): string[] {
+  const names = row.map((h, i) => (String(h ?? '').trim() ? String(h) : `column_${i + 1}`));
+  const taken = new Set(names);
+  const seen = new Set<string>();
+  return names.map((base) => {
+    let name = base;
+    for (let i = 2; seen.has(name) || (name !== base && taken.has(name)); i++) name = `${base} (${i})`;
+    seen.add(name);
+    return name;
+  });
+}
+
+/** Without a header row, as many columns as the widest row has: the first row may be a short one. */
+const headersFor = (rows: unknown[][]): string[] => syntheticHeaders(rows.reduce((m, r) => Math.max(m, r.length), 0));
+
+/** JSON.parse that keeps the digits of a number JavaScript would round: at the top of a record as text, deeper as written. */
+function parseJson(text: string): unknown {
+  if (!MAY_HOLD_INEXACT_NUMBER.test(text)) return JSON.parse(text);
+  const exact = (_key: string, value: unknown, context?: { source?: string }) =>
+    typeof value === 'number' && context?.source && changedByParsing(context.source)
+      ? RawJson.rawJSON(context.source)
+      : value;
+  return JSON.parse(text, exact as (key: string, value: unknown) => unknown);
+}
+
+/** Node 22 and newer; not in the TypeScript library yet. */
+const RawJson = JSON as unknown as {
+  rawJSON(source: string): { rawJSON: string };
+  isRawJSON(value: unknown): value is { rawJSON: string };
+};
+
 /** Decode a text upload, refusing binaries renamed to a text extension. */
 function decodeUpload(buffer: Buffer, opts: ParseOptions, kind: 'CSV' | 'JSON') {
   if (looksLikeZip(buffer)) {
@@ -249,7 +285,7 @@ function previewCsv(
   }
 
   if (firstRowIsHeader) {
-    const headers = (allRows[0] as string[]).map((h) => String(h ?? ''));
+    const headers = headerNames(allRows[0]);
     const rows = allRows.slice(1, maxRows + 1);
     return { ...base, headers, rows, totalRowsApprox, totalRowsExact: !stoppedEarly };
   }
@@ -356,7 +392,7 @@ function previewXlsx(
   let headers: string[];
   let rows: unknown[][];
   if (firstRowIsHeader) {
-    headers = (aoa[0] as unknown[]).map((h) => String(h ?? ''));
+    headers = headerNames(aoa[0]);
     rows = aoa.slice(1, maxRows + 1);
   } else {
     const widest = aoa.reduce((m, r) => Math.max(m, (r as unknown[]).length), 0);
@@ -403,10 +439,10 @@ export function parseJsonRecords(
 
   let records: unknown[];
   try {
-    const doc = JSON.parse(trimmed);
+    const doc = parseJson(trimmed);
     if (Array.isArray(doc)) {
       records = doc;
-    } else if (doc && typeof doc === 'object') {
+    } else if (doc && typeof doc === 'object' && !RawJson.isRawJSON(doc)) {
       // { "data": [ ... ] } — use the single array-valued property when there is exactly one.
       const arrays = Object.values(doc as Record<string, unknown>).filter(Array.isArray);
       records = arrays.length === 1 ? (arrays[0] as unknown[]) : [doc];
@@ -422,7 +458,7 @@ export function parseJsonRecords(
       const line = lines[i].trim();
       if (!line) continue;
       try {
-        records.push(JSON.parse(line));
+        records.push(parseJson(line));
       } catch (lineErr: any) {
         throw new ImportFileError(
           `The JSON file could not be parsed (line ${i + 1}: ${lineErr?.message ?? 'syntax error'}). ` +
@@ -435,6 +471,7 @@ export function parseJsonRecords(
   const toCell = (v: unknown): unknown => {
     if (v === null || v === undefined) return null;
     if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') return v;
+    if (RawJson.isRawJSON(v)) return v.rawJSON;
     return JSON.stringify(v);
   };
 
@@ -442,7 +479,7 @@ export function parseJsonRecords(
     const arrays = records as unknown[][];
     if (firstRowIsHeader) {
       return {
-        headers: (arrays[0] ?? []).map((h) => String(h ?? '')),
+        headers: headerNames(arrays[0] ?? []),
         rows: arrays.slice(1).map((r) => r.map(toCell)),
       };
     }
@@ -548,8 +585,6 @@ async function streamRowsCsv(
   const decoded = decodeUpload(buffer, { encoding }, 'CSV');
   const stream = Readable.from([decoded.text]);
 
-  // When the file has no header row we synthesize column_1..N from the FIRST
-  // observed row's length. Set after we see row 0 below.
   let headers: string[] | null = firstRowIsHeader ? null : [];
   let batch: unknown[][] = [];
   let totalRows = 0;
@@ -564,20 +599,13 @@ async function streamRowsCsv(
         const row = result.data as unknown[];
         if (!Array.isArray(row)) return;
         if (firstRowIsHeader && headers === null) {
-          headers = row.map((h) => String(h ?? ''));
+          headers = headerNames(row);
           return;
-        }
-        if (!firstRowIsHeader && headers !== null && headers.length === 0) {
-          // Lazy-init synthetic headers from the first observed data row.
-          headers = syntheticHeaders(row.length);
         }
         batch.push(row);
         totalRows++;
         if (batch.length >= chunkSize && headers !== null) {
-          // headers is guaranteed non-null here: either the file had a header
-          // and we set it on row 0, or no-header mode lazy-set it from the
-          // first data row above. The null-check keeps TS happy.
-          const safeHeaders = headers;
+          const safeHeaders = firstRowIsHeader ? headers : headersFor(batch);
           parser.pause();
           try {
             await onChunk(safeHeaders, batch);
@@ -592,7 +620,7 @@ async function streamRowsCsv(
       complete: async () => {
         if (headers !== null && batch.length > 0) {
           try {
-            await onChunk(headers, batch);
+            await onChunk(firstRowIsHeader ? headers : headersFor(batch), batch);
             batch = [];
           } catch (e) {
             return reject(e);
@@ -629,7 +657,7 @@ async function streamRowsXlsx(
   let headers: string[];
   let firstDataRow: number;
   if (firstRowIsHeader) {
-    headers = (aoa[0] as unknown[]).map((h) => String(h ?? ''));
+    headers = headerNames(aoa[0]);
     firstDataRow = 1;
   } else {
     const widest = aoa.reduce((m, r) => Math.max(m, (r as unknown[]).length), 0);

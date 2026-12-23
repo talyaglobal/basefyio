@@ -53,12 +53,19 @@ function canonical(n: string): string {
 /** Strings are matched first, so digits inside them are not taken for numbers. */
 const JSON_TOKENS = /"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
 
+/** Whether a number written like this is another number once JavaScript has read it. */
+export function changedByParsing(source: string): boolean {
+  return canonical(source) !== canonical(String(Number(source)));
+}
+
+/** Fewer digits than a double keeps, and no exponent: nothing in the text can be lost. */
+export const MAY_HOLD_INEXACT_NUMBER = /\d[\d.]{14,}|\d[eE]/;
+
 /** A json value as usual, or its text when parsing it would change a number in it. */
 const json: Parse = (v) => {
-  // Fewer digits than a double keeps, and no exponent: nothing can be lost.
-  if (/\d[\d.]{14,}|\d[eE]/.test(v)) {
+  if (MAY_HOLD_INEXACT_NUMBER.test(v)) {
     for (const [token] of v.matchAll(JSON_TOKENS)) {
-      if (token[0] !== '"' && canonical(token) !== canonical(String(Number(token)))) return v;
+      if (token[0] !== '"' && changedByParsing(token)) return v;
     }
   }
   return JSON.parse(v);
