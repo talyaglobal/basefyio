@@ -1,0 +1,152 @@
+{
+  "exposure": {
+    "anon": "行级安全已关闭：任何持有你公开（anon）密钥的人都可以{anon, select, both {读取和更改} read {读取} other {更改}}每一行。",
+    "user": "行级安全已关闭：任何已登录用户都可以{user, select, both {读取和更改} read {读取} other {更改}}每一行。",
+    "both": "行级安全已关闭：任何持有你公开（anon）密钥的人都可以{anon, select, both {读取和更改} read {读取} other {更改}}每一行，任何已登录用户都可以{user, select, both {读取和更改} read {读取} other {更改}}每一行。"
+  },
+  "banner": {
+    "title": "“{table}”的行级安全已关闭",
+    "confirmNoPolicies": "开启 RLS 且没有任何策略时，使用公开密钥或用户令牌的请求看不到任何行，也无法写入。service 密钥仍能看到全部内容。之后请添加策略以重新开放访问。",
+    "confirmPolicies": "{count, plural, other {现有的 # 条策略立即开始生效。service 密钥不受影响。}}"
+  },
+  "grant": {
+    "one": "在此表上 {role} 没有 {privileges} 权限，因此仅靠策略该角色无法访问。请通过数据库直连授权（项目的“连接”面板）；SQL 编辑器不执行 GRANT。",
+    "two": "在此表上 {role} 没有 {privileges} 权限，{secondRole} 没有 {secondPrivileges} 权限，因此仅靠策略该角色无法访问。请通过数据库直连授权（项目的“连接”面板）；SQL 编辑器不执行 GRANT。"
+  },
+  "ownerColumnType": "“{column}”的类型为 {type}，但已登录用户的 id 是 uuid。请选择存储用户 id 的 uuid 列，否则策略永远不会匹配。",
+  "templates": {
+    "public_read": {
+      "label": "所有人可读",
+      "description": "任何持有公开密钥或已登录会话的人都可以读取每一行。"
+    },
+    "authenticated_read": {
+      "label": "已登录用户可读",
+      "description": "已登录用户读取所有行；公开密钥读不到任何内容。"
+    },
+    "own_select": {
+      "label": "用户读取自己的行",
+      "description": "已登录用户只能看到所有者列与其用户 id 匹配的行。"
+    },
+    "own_insert": {
+      "label": "用户插入属于自己的行",
+      "description": "已登录用户只能插入所有者列为自己用户 id 的行。"
+    },
+    "own_update": {
+      "label": "用户更新自己的行",
+      "description": "已登录用户只能更改自己的行，且不能将其转交他人。"
+    },
+    "own_delete": {
+      "label": "用户删除自己的行",
+      "description": "已登录用户只能删除自己的行。"
+    },
+    "own_all": {
+      "label": "用户完全控制自己的行",
+      "description": "读取、插入、更新和删除，仅限已登录用户拥有的行。"
+    },
+    "email_match": {
+      "label": "匹配登录邮箱的行",
+      "description": "已登录用户可看到邮箱列与其令牌中邮箱相同的行。"
+    }
+  },
+  "roleHints": {
+    "anon": "使用公开密钥且没有用户会话的请求",
+    "authenticated": "携带已登录用户令牌的请求",
+    "service_role": "机密的服务端密钥 — 它绕过行级安全，因此此授权仅供参考",
+    "public": "所有角色"
+  },
+  "uidToUuid": {
+    "title": "让 auth.uid() 返回 uuid",
+    "confirm": "auth.uid() 将以 uuid 返回已登录用户 id，uuid 列即可使用 DEFAULT auth.uid() 并无需类型转换即可比较。目前没有任何对象使用文本版本。此处切换后无法改回。",
+    "switch": "切换为 uuid",
+    "note": "在此项目中 <code>auth.uid()</code> 以 <strong>text</strong> 返回用户 id（它创建于新项目采用 uuid 版本之前），因此 uuid 列需要类型转换（<code>{cast}</code> 或 <code>{defaultCast}</code>）。在尚无对象使用它时，你可以像 Supabase 那样改为返回 uuid。",
+    "blocked": "未切换：以下对象仍将 <code>auth.uid()</code> 作为文本使用。请先更改或删除它们："
+  },
+  "noUidHelper": "此数据库没有 <code>auth.uid()</code> 辅助函数；模板直接使用 <code>{call}</code> 读取已登录用户。",
+  "disable": {
+    "title": "停用“{table}”的行级安全",
+    "description": "“{table}”中的每一行对表授权允许的任何密钥都可读写。service 密钥不受影响。",
+    "confirm": "停用"
+  },
+  "enable": {
+    "title": "启用“{table}”的行级安全",
+    "confirm": "启用"
+  },
+  "force": {
+    "title": "对“{table}”强制行级安全",
+    "description": "策略也将应用于表所有者。控制台的数据网格仍读取每一行，但来自 SQL 编辑器和直连的写入也会被过滤。",
+    "confirm": "强制"
+  },
+  "drop": {
+    "title": "删除策略",
+    "description": "要删除“{table}”上的策略“{policy}”吗？",
+    "confirm": "删除"
+  },
+  "loadFailed": "无法加载策略。",
+  "tryAgain": "重试",
+  "intro": "行级安全决定每个请求可以读取或写入哪些行。按表开启它，然后为 <code>anon</code> 和 <code>authenticated</code> 角色添加策略；没有匹配策略的请求看不到任何内容。策略不能取代表权限：角色还需要对该表的 GRANT。service 密钥始终绕过策略。",
+  "reload": "重新加载",
+  "exposed": {
+    "heading": "{count, plural, other {# 张表对你的公开密钥或所有已登录用户开放：{names}。}}",
+    "help": "行级安全关闭时，表授权适用于每一行。除非数据本应公开，否则请开启行级安全并添加策略，或撤销授权。"
+  },
+  "noTables": "public schema 中还没有表。",
+  "badge": {
+    "forced": "RLS 已强制",
+    "on": "RLS 开启",
+    "off": "RLS 关闭"
+  },
+  "policyCount": "{count, plural, other {# 条策略}}",
+  "security": "行级安全",
+  "securityOn": "{table} 的行级安全",
+  "stopForcing": "停止强制",
+  "forceForOwner": "对所有者强制",
+  "newPolicy": "新建策略",
+  "noPoliciesOn": "没有策略 — 使用公开密钥或用户令牌的请求看不到任何行。",
+  "noPoliciesOff": "没有策略。开启行级安全后它们才会生效。",
+  "columns": {
+    "name": "名称",
+    "command": "命令",
+    "roles": "角色",
+    "kind": "类型",
+    "actions": "操作"
+  },
+  "missingGrant": "缺少授权",
+  "bypasses": "绕过行级安全",
+  "permissive": "宽松",
+  "restrictive": "限制",
+  "editPolicy": "编辑策略",
+  "dropPolicy": "删除策略",
+  "dialog": {
+    "newTitle": "在 {table} 上新建策略",
+    "editTitle": "编辑 {table} 上的策略“{policy}”",
+    "editDescription": "保存时会在一个事务中删除现有策略并创建新定义。",
+    "newDescription": "策略允许所选角色对其表达式接受的行执行操作。",
+    "template": "从模板开始（可选）",
+    "templateAria": "策略模板",
+    "byHand": "手动编写表达式",
+    "ownerColumn": "所有者列（保存用户 id）",
+    "emailColumn": "邮箱列",
+    "columnAria": "策略列",
+    "noColumns": "未找到列",
+    "chooseColumn": "选择列",
+    "name": "名称",
+    "command": "命令",
+    "commandAria": "策略命令",
+    "roles": "适用角色",
+    "kind": "类型",
+    "permissiveHint": "宽松 — 任一宽松策略接受时行即通过",
+    "restrictiveHint": "限制 — 行还必须通过此策略",
+    "using": "USING — 哪些现有行可见或可被更改",
+    "usingUnused": "INSERT 策略不使用",
+    "withCheck": "WITH CHECK — 接受哪些新增或更新的行",
+    "withCheckUnused": "{command} 策略不使用",
+    "withCheckOptional": "可选 — 默认使用 USING 表达式",
+    "sql": "将要运行的 SQL",
+    "previewHint": "输入名称以预览语句。",
+    "cancel": "取消",
+    "checkTitle": "在会回滚的事务中运行语句，让 Postgres 进行验证",
+    "check": "对数据库进行检查",
+    "save": "保存更改",
+    "create": "创建策略"
+  }
+}

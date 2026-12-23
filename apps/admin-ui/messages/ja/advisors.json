@@ -1,0 +1,74 @@
+{
+  "title": "改善提案",
+  "intro": "データベーススキーマのセキュリティとパフォーマンスの問題をチェックします。スキャンはカタログを読み取るだけです。各検出項目にはSQLが付いており、SQLエディターで確認してからご自身で実行できます。",
+  "lastScanned": "最終スキャン：{time}",
+  "refresh": "更新",
+  "findingsLabel": "改善提案の検出項目",
+  "documentDatabase": "改善提案はリレーショナルデータベースをチェックします。このプロジェクトはドキュメントデータベースを使用しています。",
+  "scanning": "データベースをスキャン中…",
+  "scanFailed": "データベースをスキャンできませんでした",
+  "tryAgain": "もう一度試す",
+  "noIssues": "問題は見つかりませんでした",
+  "noIssuesHint": "スキーマはすべてのセキュリティとパフォーマンスのチェックに合格しています。",
+  "filterPlaceholder": "テーブル、インデックス、テキストで検出項目を絞り込む",
+  "filterLabel": "検出項目を絞り込む",
+  "noCategoryIssues": "{category, select, security {セキュリティの問題は見つかりませんでした。} other {パフォーマンスの問題は見つかりませんでした。}}",
+  "skipped": "実行できなかったチェックがあります：{checks}。",
+  "category": {
+    "security": "セキュリティ",
+    "performance": "パフォーマンス"
+  },
+  "severity": {
+    "error": "エラー",
+    "warn": "警告",
+    "info": "情報"
+  },
+  "storageRule": {
+    "owner-only": "所有者のみ",
+    "authenticated-read": "ログインユーザーのみ",
+    "owner-write": "ログインユーザーが読み取り、所有者が書き込み"
+  },
+  "finding": {
+    "applyTitle": "この修正を適用しますか？",
+    "applyDescription": "プロジェクトのデータベースで{sql}を実行します。以後、ビューの閲覧者には、テーブルのポリシーで許可された行だけが表示されます。",
+    "setRuleTitle": "{bucket}に「{rule}」を設定しますか？",
+    "ownerOnlyDescription": "各ファイルは、アップロードしたログインユーザーだけが読み取り、置き換え、削除できるようになります。キーのみでアップロードされたファイルには所有者がなく、serviceキーでのみアクセスできるようになります。",
+    "sharedDescription": "ファイルはログインユーザー間で共有されたままです。公開キーだけでのアクセスは拒否されます。",
+    "sqlCopied": "修正SQLをコピーしました",
+    "setRule": "アクセスルールを設定：",
+    "suggested": "推奨される修正（実行前に確認してください）",
+    "apply": "修正を適用",
+    "copy": "コピー",
+    "ruleSet": "{bucket}にアクセスルールを設定しました",
+    "fixed": "{entity}を修正しました",
+    "notRun": "修正は実行されませんでした"
+  },
+  "group": {
+    "copiedAll": "{count, plural, other {#件の検出項目の修正SQLをコピーしました}}",
+    "shownOf": "{total}件中{shown}件",
+    "capped": "このチェックの最初の{limit}件の検出項目を表示しています。データベースにはさらにある可能性があります。これらを修正して更新すると残りが表示されます。",
+    "copyAll": "すべての修正SQLをコピー（{count}）"
+  },
+  "slow": {
+    "title": "低速クエリ",
+    "intro": "このデータベースで平均実行時間が長いステートメントです（pg_stat_statementsより）。",
+    "read": "読み取り：{time}",
+    "since": " · 統計は{time}から収集",
+    "hidden": " · プラットフォームのステートメント{count}件を非表示",
+    "showPlatform": "プラットフォームのステートメントを表示（セッション設定、ダッシュボードとAPIによるカタログの読み取り）",
+    "refresh": "更新",
+    "loading": "クエリ統計を読み込み中…",
+    "loadFailed": "クエリ統計を読み取れませんでした",
+    "runInEditor": "SQLエディターで実行",
+    "sqlCopied": "SQLをコピーしました",
+    "copy": "コピー",
+    "empty": "記録されたステートメントはまだありません。クエリをいくつか実行してから更新してください。",
+    "avg": "平均 {time}",
+    "max": "最大 {time}",
+    "total": "合計 {time}",
+    "calls": "{count, plural, other {#回の呼び出し}}",
+    "rows": "{count, plural, other {#行}}",
+    "queryCopied": "クエリをコピーしました",
+    "copyQuery": "クエリをコピー"
+  }
+}

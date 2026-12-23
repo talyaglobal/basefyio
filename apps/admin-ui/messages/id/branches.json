@@ -1,0 +1,127 @@
+{
+  "pageTitle": "Branch",
+  "panel": {
+    "title": "Branch pratinjau",
+    "intro": "Branch adalah proyek terpisah dengan database, realm autentikasi, dan API key sendiri, dibuat dari skema proyek ini (dan opsional datanya). Coba migrasi atau fitur di sana; proyek ini tidak pernah disentuh.",
+    "new": "Branch baru",
+    "isBranch": "Proyek ini sendiri adalah branch pratinjau dari <parent>{name}</parent>. Branch hanya satu tingkat; buat branch baru dari proyek induk.",
+    "itsParent": "proyek induknya",
+    "postgresOnly": "Branch pratinjau hanya tersedia untuk proyek PostgreSQL.",
+    "stale": "Daftar di bawah mungkin sudah usang. {error}",
+    "notLoaded": "Branch pratinjau tidak dapat dimuat. {error}",
+    "loadFailed": "Tidak dapat memuat branch pratinjau",
+    "tryAgain": "Coba lagi",
+    "loading": "Memuat branch…",
+    "empty": "Belum ada branch pratinjau.",
+    "columns": {
+      "branch": "Branch",
+      "copied": "Disalin",
+      "status": "Status",
+      "created": "Dibuat",
+      "actions": "Tindakan"
+    },
+    "setupFailed": "{error} “Coba lagi” menyiapkannya ulang; “Hapus” menghapusnya.",
+    "setupFailedNoReason": "Penyiapan gagal.",
+    "copyFailed": "{error} “Reset” menyalinnya lagi dari proyek ini.",
+    "dataMode": {
+      "full": "Skema + data",
+      "schema": "Hanya skema"
+    },
+    "retryTitle": "Siapkan branch ini lagi dengan nama dan mode salin yang sama",
+    "retry": "Coba lagi",
+    "open": "Buka",
+    "diffTitle": "Bandingkan skema branch ini dengan proyek ini",
+    "diff": "Perbedaan",
+    "resetTitle": "Buat ulang branch ini dari skema proyek ini saat ini",
+    "resetLabel": "Reset {name} dari proyek ini",
+    "deleteLabel": "Hapus {name}",
+    "deleteWhenSetUp": "Bisa dihapus setelah penyiapannya selesai atau gagal",
+    "removeFailed": "Hapus branch yang gagal ini",
+    "moveToTrash": "Pindahkan branch ini ke sampah",
+    "limits": "Branch tidak dihitung dalam batas proyek paket; setiap proyek hanya bisa punya beberapa branch aktif sekaligus. Menghapus proyek ini juga memindahkan branch-nya ke sampah; memulihkannya tidak mengembalikan branch."
+  },
+  "chip": {
+    "settingUp": "Menyiapkan",
+    "setupFailed": "Penyiapan gagal",
+    "copying": "Menyalin",
+    "failed": "Gagal",
+    "partial": "Sebagian",
+    "ready": "Siap"
+  },
+  "progress": {
+    "running": "{phase, select, starting {Memulai penyiapan} one {Menyiapkan {first}} other {Menyiapkan {first} dan {second}}}… {seconds} dtk",
+    "slow": "{phase, select, starting {Memulai penyiapan} one {Menyiapkan {first}} other {Menyiapkan {first} dan {second}}}… {seconds} dtk, lebih lambat dari biasanya; ditandai gagal jika tidak selesai dalam {minutes} mnt",
+    "overdue": "{phase, select, starting {Memulai penyiapan} one {Menyiapkan {first}} other {Menyiapkan {first} dan {second}}}… {seconds} dtk, melewati batas; sedang ditandai gagal"
+  },
+  "messages": {
+    "creating": "Membuat branch pratinjau \"{name}\". Progresnya terlihat di daftar; Anda boleh meninggalkan halaman ini.",
+    "createFailed": "Tidak dapat membuat branch pratinjau",
+    "accepted": "Branch pratinjau \"{name}\" diterima; progresnya terlihat di daftar.",
+    "unknown": "Server tidak menjawab saat membuat \"{name}\". Mungkin sudah ada: periksa daftar di sini sebelum mencoba lagi.",
+    "notListed": "Server tidak menjawab saat membuat \"{name}\" ({reason}). Tidak ada di daftar; coba lagi.",
+    "noResponse": "tidak ada response",
+    "retrying": "Menyiapkan \"{name}\" lagi. Progresnya terlihat di daftar.",
+    "retryFailed": "Tidak dapat mencoba ulang branch pratinjau",
+    "movedToTrash": "Branch pratinjau \"{name}\" dipindahkan ke sampah",
+    "deleteFailed": "Tidak dapat menghapus branch pratinjau",
+    "reset": "Branch pratinjau \"{name}\" direset. Yang baru sedang disiapkan; progresnya terlihat di daftar.",
+    "resetFailed": "Tidak dapat mereset branch pratinjau"
+  },
+  "delete": {
+    "title": "Hapus branch pratinjau \"{name}\"?",
+    "setupFailed": "Penyiapannya gagal, jadi tidak ada data di dalamnya; langsung dihapus. Proyek ini tidak terpengaruh.",
+    "description": "Proyek branch, database, dan realm autentikasinya pindah ke sampah dan dibersihkan setelah 24 jam. Proyek ini tidak terpengaruh.",
+    "confirm": "Hapus branch"
+  },
+  "reset": {
+    "title": "Reset \"{name}\" dari proyek ini?",
+    "description": "{mode, select, full {Branch dibuat ulang dari skema dan data {project} saat ini.} other {Branch dibuat ulang dari skema {project} saat ini.}} Semua yang diubah di branch hilang. Branch saat ini pindah ke sampah (bisa dipulihkan selama 24 jam) dan yang baru mendapat URL dan API key sendiri. Proyek ini hanya dibaca.",
+    "thisProject": "proyek ini",
+    "typeToConfirm": "Ketik <name>{name}</name> untuk mengonfirmasi.",
+    "moving": "Memindahkan branch ke sampah dan memulai yang baru…",
+    "cancel": "Batal",
+    "resetting": "Mereset…",
+    "confirm": "Reset branch"
+  },
+  "create": {
+    "title": "Branch pratinjau baru",
+    "description": "{mode, select, full {Membuat proyek terpisah dari {project}. Dialog langsung tertutup dan branch muncul di daftar sebagai \"Menyiapkan\" (database dan autentikasinya, biasanya 20 hingga 60 detik), lalu \"Menyalin\" saat skema dan data disalin. Penyiapan yang tidak selesai dalam 5 menit ditandai gagal, dan Anda bisa mencoba lagi atau menghapusnya.} other {Membuat proyek terpisah dari {project}. Dialog langsung tertutup dan branch muncul di daftar sebagai \"Menyiapkan\" (database dan autentikasinya, biasanya 20 hingga 60 detik), lalu \"Menyalin\" saat skema disalin. Penyiapan yang tidak selesai dalam 5 menit ditandai gagal, dan Anda bisa mencoba lagi atau menghapusnya.}}",
+    "name": "Nama branch",
+    "nameRule": "2-40 karakter: huruf kecil, angka, dan tanda hubung, diawali dan diakhiri huruf atau angka.",
+    "whatToCopy": "Yang disalin",
+    "schemaOnly": "Hanya skema",
+    "schemaOnlyHint": "Tabel, view, fungsi, dan kebijakan, tanpa baris. Cepat pada ukuran apa pun.",
+    "schemaAndData": "Skema dan data",
+    "schemaAndDataHint": "Semua baris hingga saat ini. Database besar ditolak; buat branch hanya skema saja.",
+    "notCopied": "Tidak disalin: pengguna autentikasi, file penyimpanan, alur, dan pengaturan waktu nyata. Branch mulai dengan realm autentikasi dan bucket kosong, serta mendapat API key sendiri.",
+    "cancel": "Batal",
+    "creating": "Membuat…",
+    "confirm": "Buat branch"
+  },
+  "diff": {
+    "title": "Perubahan skema di \"{name}\"",
+    "description": "Dibandingkan dengan skema proyek ini saat ini. Hanya baca: tidak ada yang diterapkan. Untuk membawa perubahan, jalankan definisinya di editor SQL proyek ini.",
+    "failed": "Tidak dapat membandingkan skema",
+    "comparing": "Membandingkan skema…",
+    "identical": "Branch punya skema yang sama dengan proyek ini.",
+    "summary": "{added} hanya di branch · {removed} hanya di proyek ini · {changed} berubah · dibandingkan {time}",
+    "branchOnly": "Hanya di branch",
+    "missing": "Tidak ada di branch",
+    "changed": "Berubah",
+    "thisProject": "Proyek ini",
+    "branch": "Branch",
+    "truncated": "Perbedaan lainnya tidak dicantumkan.",
+    "category": {
+      "tables": "Tabel",
+      "columns": "Kolom",
+      "constraints": "Constraint",
+      "indexes": "Indeks",
+      "views": "View",
+      "functions": "Fungsi database",
+      "triggers": "Trigger",
+      "policies": "Kebijakan",
+      "enums": "Enum",
+      "extensions": "Extension"
+    }
+  }
+}

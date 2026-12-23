@@ -1,0 +1,74 @@
+{
+  "title": "Saran",
+  "intro": "Memeriksa skema database Anda untuk masalah keamanan dan performa. Pemindaian hanya membaca katalog; setiap temuan disertai SQL yang bisa Anda tinjau dan jalankan sendiri di editor SQL.",
+  "lastScanned": "Terakhir dipindai {time}",
+  "refresh": "Segarkan",
+  "findingsLabel": "Temuan Saran",
+  "documentDatabase": "Saran memeriksa database relasional. Proyek ini memakai database dokumen.",
+  "scanning": "Memindai database…",
+  "scanFailed": "Tidak dapat memindai database",
+  "tryAgain": "Coba lagi",
+  "noIssues": "Tidak ada masalah",
+  "noIssuesHint": "Skema Anda lolos semua pemeriksaan keamanan dan performa.",
+  "filterPlaceholder": "Saring temuan menurut tabel, indeks, atau teks",
+  "filterLabel": "Saring temuan",
+  "noCategoryIssues": "{category, select, security {Tidak ada masalah keamanan.} other {Tidak ada masalah performa.}}",
+  "skipped": "Beberapa pemeriksaan tidak bisa dijalankan: {checks}.",
+  "category": {
+    "security": "Keamanan",
+    "performance": "Performa"
+  },
+  "severity": {
+    "error": "Error",
+    "warn": "Peringatan",
+    "info": "Info"
+  },
+  "storageRule": {
+    "owner-only": "Hanya pemilik",
+    "authenticated-read": "Hanya pengguna yang masuk",
+    "owner-write": "Pengguna masuk membaca, pemilik menulis"
+  },
+  "finding": {
+    "applyTitle": "Terapkan perbaikan ini?",
+    "applyDescription": "Menjalankan {sql} di database proyek. Setelah itu pembaca view hanya melihat baris yang diizinkan oleh kebijakan tabel.",
+    "setRuleTitle": "Pasang \"{rule}\" pada {bucket}?",
+    "ownerOnlyDescription": "Setiap file hanya bisa dibaca, diganti, dan dihapus oleh pengguna yang mengunggahnya saat masuk. File yang diunggah hanya dengan key tidak punya pemilik dan hanya bisa dijangkau dengan service key.",
+    "sharedDescription": "File tetap dibagikan antar pengguna yang masuk; public key saja ditolak.",
+    "sqlCopied": "SQL perbaikan disalin",
+    "setRule": "Pasang aturan akses:",
+    "suggested": "Perbaikan yang disarankan (tinjau sebelum dijalankan)",
+    "apply": "Terapkan perbaikan",
+    "copy": "Salin",
+    "ruleSet": "Aturan akses dipasang pada {bucket}",
+    "fixed": "{entity} diperbaiki",
+    "notRun": "Perbaikan tidak dijalankan"
+  },
+  "group": {
+    "copiedAll": "{count, plural, other {SQL perbaikan untuk # temuan disalin}}",
+    "shownOf": "{shown} dari {total}",
+    "capped": "Menampilkan {limit} temuan pertama untuk pemeriksaan ini; database Anda mungkin punya lebih banyak. Perbaiki ini lalu segarkan untuk melihat sisanya.",
+    "copyAll": "Salin semua SQL perbaikan ({count})"
+  },
+  "slow": {
+    "title": "Query lambat",
+    "intro": "Pernyataan dengan rata-rata waktu jalan tertinggi di database ini, dari pg_stat_statements.",
+    "read": "Dibaca {time}",
+    "since": " · statistik dikumpulkan sejak {time}",
+    "hidden": " · {count} pernyataan platform disembunyikan",
+    "showPlatform": "Tampilkan pernyataan platform (penyiapan sesi, pembacaan katalog oleh dashboard dan API)",
+    "refresh": "Segarkan",
+    "loading": "Membaca statistik query…",
+    "loadFailed": "Tidak dapat membaca statistik query",
+    "runInEditor": "Jalankan di editor SQL",
+    "sqlCopied": "SQL disalin",
+    "copy": "Salin",
+    "empty": "Belum ada pernyataan tercatat. Jalankan beberapa query lalu segarkan.",
+    "avg": "rata-rata {time}",
+    "max": "maks {time}",
+    "total": "total {time}",
+    "calls": "{count, plural, other {# panggilan}}",
+    "rows": "{count, plural, other {# baris}}",
+    "queryCopied": "Query disalin",
+    "copyQuery": "Salin query"
+  }
+}

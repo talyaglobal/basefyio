@@ -124,5 +124,26 @@
     "PAUSED": "रुका हुआ",
     "PROVISIONING": "तैयार हो रहा है",
     "ERROR": "त्रुटि"
+  },
+  "importToast": {
+    "running": "इम्पोर्ट हो रहा है...",
+    "finishedWithIssues": "पूरा हुआ, पर समस्याओं के साथ",
+    "complete": "इम्पोर्ट पूरा हुआ",
+    "failed": "इम्पोर्ट विफल रहा",
+    "open": "इम्पोर्ट का ब्योरा खोलें",
+    "minimize": "छोटा करें",
+    "dismiss": "बंद करें",
+    "clickToOpen": "ब्योरा खोलने के लिए क्लिक करें",
+    "tables": "{count, plural, one {{count} टेबल} other {{count} टेबल}}",
+    "usersAdded": "{count, plural, one {{count} यूज़र जोड़ा गया} other {{count} यूज़र जोड़े गए}}",
+    "passwordsKept": " · {count, plural, one {{count} पासवर्ड बरकरार} other {{count} पासवर्ड बरकरार}}",
+    "files": "{count, plural, one {{count} फ़ाइल} other {{count} फ़ाइलें}}",
+    "differ": "{count, plural, one {{count} टेबल सोर्स से अलग है} other {{count} टेबल सोर्स से अलग हैं}}",
+    "warnings": "गड़बड़ियाँ और चेतावनियाँ ({count})",
+    "warningsLabel": "इम्पोर्ट की चेतावनियाँ",
+    "tablesNotImported": "ये टेबल पूरी तरह इम्पोर्ट नहीं हुईं: {tables}",
+    "usersSkipped": "{count, plural, one {प्रमाणीकरण: {count} यूज़र छोड़ा गया।} other {प्रमाणीकरण: {count} यूज़र छोड़े गए।}}",
+    "autoCancelled": "पहले से अटका हुआ इम्पोर्ट अपने-आप रद्द कर दिया गया",
+    "autoCancelledDescription": "आपके इम्पोर्ट वर्कर ने कतार के पुराने आइटम वापस उठा लिए थे। कृपया यह इम्पोर्ट फिर से आज़माएँ।"
   }
 }

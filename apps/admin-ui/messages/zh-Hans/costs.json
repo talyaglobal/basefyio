@@ -1,0 +1,49 @@
+{
+  "title": "项目费用",
+  "intro": "本计费周期内每个项目的计算、存储和流量费用合计。",
+  "daysLeft": "{days, plural, other {剩余 # 天}}",
+  "updating": "金额按标准用量费率计算，并会持续更新，直到周期于 {date} 结束。",
+  "planNote": "你的 <plan>{planName}</plan> 套餐按固定月费计费；此明细仅为供参考的估算，不会计入账单（包括数据库和文件存储）。{free, select, yes { Free 套餐费用为 $0，因此不会向你收取这些金额。} other {}}",
+  "currentPlan": "当前",
+  "storageNote": "文件存储每 6 小时测量一次；新项目最长可能需要 6 小时才会显示。",
+  "storagePending": " 部分项目尚未测量文件存储。",
+  "hideRates": "隐藏用量费率",
+  "showRates": "显示用量费率",
+  "compute": "计算资源",
+  "tierSize": "{vcpu} vCPU · {memory} GB",
+  "sharedNote": "共享基础设施上的项目按其数据库占用确定规格。",
+  "storage": "数据库与文件存储",
+  "egress": "出站流量",
+  "apiRequests": "API 请求",
+  "rate": {
+    "included": "已包含",
+    "hour": "{price}/小时",
+    "gbMonth": "{price}/GB·月",
+    "gb": "{price}/GB",
+    "million": "{price}/百万次"
+  },
+  "noProjects": "本计费周期内没有活跃项目。",
+  "sortBy": "排序方式",
+  "sort": {
+    "cost": "目前费用最高",
+    "projected": "预计费用最高",
+    "name": "名称"
+  },
+  "columns": {
+    "project": "项目",
+    "soFar": "目前",
+    "projected": "预计"
+  },
+  "inactive": "回收站中或已停用的项目（{count}）",
+  "requests": "{count, plural, other {# 个请求}}",
+  "traffic": "{size} 流量",
+  "otherUsage": "其他用量",
+  "totalSoFar": "目前用量金额",
+  "totalProjected": "预计用量金额",
+  "footnote": "{other, select, yes {以上各行合计即组织的用量卡片。回收站中或已停用的项目，以及之后被永久删除或移至其他组织的项目（其他用量）在本周期产生的请求和流量，会计入套餐限额，但不在此表中计价。它们的文件存储和数据库大小不计入：只有列出的项目计入这两项数字。} other {以上各行合计即组织的用量卡片。回收站中或已停用的项目在本周期产生的请求和流量会计入套餐限额，但不在此表中计价。它们的文件存储和数据库大小不计入：只有列出的项目计入这两项数字。}}",
+  "row": {
+    "show": "显示 {name} 的费用详情",
+    "hide": "隐藏 {name} 的费用详情",
+    "compute": "{tier} 计算资源"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "AI 에이전트(Claude Code, Cursor 등)가 basefyio 프로젝트를 다룰 수 있게 합니다. 토큰을 만든 다음 프롬프트를 에이전트에 붙여 넣으세요.",
+    "createHeading": "1. 에이전트 토큰 만들기",
+    "readOnly": "읽기 전용",
+    "readOnlyText": "에이전트가 데이터, 스키마, 설정을 볼 수 있지만 아무것도 변경할 수 없습니다.",
+    "readWrite": "읽기 및 쓰기",
+    "readWriteText": "에이전트가 데이터를 변경하고 쓰기 SQL도 실행할 수 있습니다.",
+    "shownOnce": "한 번만 표시됩니다. 프로젝트 환경 변수에 {variable}(으)로 저장하세요.",
+    "copyToken": "토큰 복사",
+    "createToken": "토큰 만들기",
+    "createFailed": "토큰을 만들 수 없습니다",
+    "manage": "<tokens>API 토큰</tokens>에서 언제든지 관리하거나 폐기할 수 있습니다.",
+    "pasteHeading": "2. 에이전트에 붙여 넣기",
+    "copied": "복사됨",
+    "copyPrompt": "프롬프트 복사",
+    "prompt": "내 basefyio 프로젝트를 작업할 수 있도록 basefyio MCP 서버에 연결해 주세요.\n\n- 서버 URL: {url}\n- 전송 방식: HTTP\n- 인증 헤더: {header}\n- 토큰은 환경 변수 {variable}에 있습니다. 절대 출력하거나 파일에 쓰지 마세요.\n\nClaude Code의 경우 다음을 실행하세요:\n{command}\n\n연결한 후 사용할 수 있는 도구를 나열하고, 볼 수 있는 프로젝트를 알려 주세요."
+  },
+  "setup": {
+    "title": "AI 에이전트 연결(MCP)",
+    "intro": "토큰을 프로젝트 환경 변수에 {variable}(으)로 넣으세요. 에이전트는 이 토큰 권한이 허용하는 basefyio 도구만 사용할 수 있습니다.",
+    "environment": "환경 변수(.env)",
+    "clients": "mcpServers로 설정하는 클라이언트(.mcp.json, url + headers)",
+    "pasteToken": "여기에 토큰 붙여 넣기",
+    "copy": "복사",
+    "copied": "복사됨"
+  }
+}

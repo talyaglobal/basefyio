@@ -6,5 +6,188 @@
     "proFeature": "Asisten AI adalah fitur Pro",
     "upgrade": "Upgrade paket",
     "orOwnKey": "atau tambahkan key penyedia AI Anda sendiri di pengaturan AI proyek."
+  },
+  "panel": {
+    "newChat": "Chat baru",
+    "open": "Buka asisten AI",
+    "resize": "Seret untuk mengubah lebar",
+    "closeTitle": "Tutup panel AI (chat Anda tetap disimpan)",
+    "close": "Tutup panel AI",
+    "conversation": "Percakapan",
+    "deleteChatLabel": "Hapus chat {title}",
+    "deleteChatTitle": "Hapus chat ini beserta riwayatnya",
+    "clearChat": "Bersihkan chat",
+    "stopLabel": "Berhenti membuat jawaban",
+    "stopTitle": "Berhenti (Esc)",
+    "send": "Kirim pesan",
+    "agentHint": "Mode agen menjalankan query hanya-baca sendiri; perubahan pada data atau skema menunggu persetujuan Anda",
+    "jumpToLatest": "Lompat ke terbaru",
+    "loadingData": "Memuat data proyek…",
+    "preparing": "Menyiapkan jawaban…",
+    "mentionHint": "Sebut proyek dengan namanya untuk memuat konteksnya — mis. <example>\"{name}\"</example>",
+    "modeHeading": "{mode, select, ask {Mode tanya} plan {Mode rencana} other {Mode agen}}",
+    "projectDescription": "\"{project}\" · {description}"
+  },
+  "mode": {
+    "ask": {
+      "label": "Tanya",
+      "description": "Tanya jawab cepat",
+      "placeholder": "Tanyakan apa saja…"
+    },
+    "plan": {
+      "label": "Rencana",
+      "description": "Perencanaan langkah demi langkah",
+      "placeholder": "Apa yang ingin Anda rencanakan?"
+    },
+    "agent": {
+      "label": "Agen",
+      "description": "Menjalankan SQL secara otomatis",
+      "placeholder": "Apa yang perlu saya analisis?"
+    }
+  },
+  "badge": {
+    "ask": "tanya",
+    "plan": "rencana",
+    "agent": "agen"
+  },
+  "suggestion": {
+    "tables": "Tabel apa saja yang ada?",
+    "rls": "Bagaimana cara menyiapkan RLS?",
+    "indexes": "Kapan saya perlu indeks?",
+    "whatCanDo": "Apa yang bisa dilakukan basefyio?",
+    "connect": "Bagaimana cara terhubung ke PostgreSQL?",
+    "migrationPlan": "Susun rencana migrasi untuk skema saya",
+    "softDelete": "Rencanakan strategi soft delete",
+    "newSchema": "Rencanakan skema proyek baru",
+    "auth": "Bagaimana sebaiknya merancang autentikasi?",
+    "analyze": "Analisis semua tabel dan rangkum",
+    "missingIndexes": "Temukan indeks yang belum ada",
+    "review": "Tinjau proyek saya dan daftarkan rekomendasi",
+    "healthCheck": "Jalankan pemeriksaan kesehatan database"
+  },
+  "confirm": {
+    "deleteTitle": "Hapus chat ini",
+    "deleteDescription": "Ini menghapus percakapan dan riwayatnya. Untuk menyimpannya, tutup saja panel AI.",
+    "deleteConfirm": "Hapus chat",
+    "publicWriteTitle": "Ini membuat siapa pun bisa menulis",
+    "publicWriteDescription": "Salah satu kebijakan ini memakai USING (true) atau WITH CHECK (true) untuk penulisan, sehingga pengunjung mana pun dengan public key Anda bisa mengubah baris ini. Tetap jalankan?",
+    "publicWriteConfirm": "Tetap jalankan",
+    "runsOn": "{description} Dijalankan pada \"{project}\"."
+  },
+  "confirmRun": {
+    "destructiveTitle": "Jalankan SQL yang merusak?",
+    "changeTitle": "Jalankan SQL yang mengubah database?",
+    "run": "Jalankan",
+    "destructive": "{publicWrite, select, yes {SQL ini menghapus data atau objek skema. Tidak bisa dibatalkan kecuali Anda punya backup. Salah satu kebijakan ini memakai USING (true) atau WITH CHECK (true) untuk penulisan, sehingga siapa pun dengan public key Anda bisa mengubah baris ini. Tinjau sebelum dijalankan.} other {SQL ini menghapus data atau objek skema. Tidak bisa dibatalkan kecuali Anda punya backup. Tinjau sebelum dijalankan.}}",
+    "change": "{publicWrite, select, yes {SQL ini mengubah database Anda (data, skema, atau izin). Salah satu kebijakan ini memakai USING (true) atau WITH CHECK (true) untuk penulisan, sehingga siapa pun dengan public key Anda bisa mengubah baris ini. Tinjau sebelum dijalankan.} other {SQL ini mengubah database Anda (data, skema, atau izin). Tinjau sebelum dijalankan.}}",
+    "readThatWrites": "Query ini tampak seperti pembacaan, tetapi mengubah database (misalnya fungsi yang menulis, atau pembaruan sequence). Tinjau sebelum dijalankan."
+  },
+  "run": {
+    "openProject": "Buka proyek untuk menjalankan SQL",
+    "finished": "Query selesai — {count, plural, other {# baris}}",
+    "ok": "Query berhasil dijalankan.",
+    "result": "**Hasil** ({count, plural, other {# baris}}):",
+    "sqlError": "Error SQL: {message}",
+    "sendToChat": "Kirim ke chat",
+    "aiError": "Error AI: {message}"
+  },
+  "notify": {
+    "title": "AI menjawab",
+    "message": "Jawaban AI baru sudah siap di asisten."
+  },
+  "status": {
+    "generating": "Membuat query…",
+    "analyzing": "Menganalisis hasil…",
+    "readOnly": "Menjalankan query hanya-baca… ({step}/{total})",
+    "approved": "Menjalankan SQL yang disetujui… ({step}/{total})"
+  },
+  "reply": {
+    "openProject": "Buka proyek untuk menjalankan rencana ini.",
+    "handoffAwaiting": "Ini blok SQL dari rencana di atas. Pembacaan berjalan sendiri; perubahan di bawah menunggu persetujuan Anda.",
+    "stopped": "_Dihentikan._",
+    "cutOff": "_Jawaban terpotong. Kirim lagi pesannya untuk mencoba ulang._"
+  },
+  "announce": {
+    "generating": "Membuat jawaban",
+    "waiting": "Agen menunggu persetujuan Anda",
+    "ready": "Jawaban siap",
+    "stopped": "Dihentikan",
+    "cutOff": "Jawaban terpotong",
+    "failed": "Asisten tidak bisa menjawab"
+  },
+  "error": {
+    "planRequired": "Asisten AI tersedia di paket Pro ke atas.",
+    "forbidden": "Anda tidak punya akses ke asisten AI di sini.",
+    "failedWith": "Asisten tidak bisa menjawab: {message}",
+    "failed": "Asisten tidak bisa menjawab. Coba lagi."
+  },
+  "project": {
+    "writtenFor": "Ini ditulis untuk \"{name}\". Buka proyek itu untuk menjalankannya.",
+    "writtenForOther": "Ini ditulis untuk proyek lain. Buka proyek itu untuk menjalankannya."
+  },
+  "handoff": {
+    "notAPlan": "Hanya rencana yang sudah selesai yang bisa diserahkan ke mode Agen.",
+    "tooMany": "Rencana ini berisi {count} blok SQL; mode Agen menerima maksimal {max} sekaligus. Minta rencana yang lebih pendek, atau jalankan bloknya satu per satu.",
+    "runPlan": "Jalankan rencana di atas dalam mode Agen ({count} {count, plural, other {blok}} SQL).",
+    "carryOut": "Laksanakan rencana di atas dalam mode Agen.",
+    "titleSql": "Beralih ke mode Agen dan jalankan SQL rencana ini secara berurutan. Pembacaan langsung dijalankan; perubahan menunggu persetujuan Anda.",
+    "title": "Beralih ke mode Agen dan biarkan ia melaksanakan rencana ini. Perubahan menunggu persetujuan Anda.",
+    "button": "Jalankan di mode Agen ({count} SQL)",
+    "buttonNoSql": "Serahkan ke Agen"
+  },
+  "outcome": {
+    "sentence": "{total, plural, other {# pernyataan}}: {parts}.",
+    "ran": "{count} berhasil",
+    "failed": "{count} gagal dan tidak mengubah apa pun",
+    "skipped": "{count} tidak dijalankan karena pernyataan sebelumnya gagal",
+    "cancelled": "{count} dibatalkan pengguna",
+    "pending": "{count} menunggu persetujuan",
+    "none": "tidak dijalankan"
+  },
+  "trace": {
+    "awaitingHeading": "Agen ingin mengubah database Anda — {outcome}",
+    "heading": "Agen — {outcome}",
+    "failedNote": "{count, plural, other {# pernyataan}} gagal. Pernyataan yang gagal tidak mengubah apa pun, apa pun kata ringkasan di bawah.",
+    "step": {
+      "ran": "Berhasil",
+      "failed": "Gagal, tidak ada yang berubah",
+      "pending": "Menunggu persetujuan Anda",
+      "skipped": "Tidak dijalankan (pernyataan sebelumnya gagal)",
+      "cancelled": "Dibatalkan"
+    },
+    "restored": "Sedang menunggu persetujuan; apakah kemudian dijalankan tidak tersimpan. Periksa data sebelum menjalankannya lagi.",
+    "affected": "Berhasil · {count, plural, other {# baris}} terpengaruh",
+    "returned": "{count, plural, other {# baris}} dikembalikan",
+    "publicWarning": "Peringatan: kebijakan ini membuat siapa pun dengan public key Anda bisa menulis baris ini.",
+    "run": "Jalankan {count, plural, other {# pernyataan}}",
+    "cancel": "Batal",
+    "nothingChanged": "{named, select, yes {Belum ada yang berubah. Semuanya dijalankan pada \"{project}\" secara berurutan dan berhenti di error pertama.} other {Belum ada yang berubah. Semuanya dijalankan secara berurutan dan berhenti di error pertama.}}"
+  },
+  "message": {
+    "showLess": "Tampilkan lebih sedikit",
+    "showFull": "Tampilkan penuh",
+    "editResend": "Edit & kirim ulang",
+    "cancel": "Batal",
+    "sendAgain": "Kirim lagi"
+  },
+  "code": {
+    "code": "kode",
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "copySql": "Salin SQL",
+    "copyCode": "Salin kode",
+    "run": "Jalankan",
+    "running": "Menjalankan…"
+  },
+  "sqlCheck": {
+    "checking": "Memeriksa…",
+    "valid": "Valid",
+    "error": "Error",
+    "notChecked": "Belum diperiksa",
+    "retry": "Pemeriksaan gagal, coba lagi",
+    "check": "Periksa",
+    "checkTitle": "Periksa SQL ini terhadap database proyek tanpa menjalankannya",
+    "invalidTitle": "Pemeriksaan menemukan error; menjalankannya kemungkinan besar akan gagal",
+    "askFix": "Minta AI memperbaiki"
   }
 }

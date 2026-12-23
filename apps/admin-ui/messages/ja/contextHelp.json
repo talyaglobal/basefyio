@@ -45,7 +45,7 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "ストレージ",
       "description": "S3互換のオブジェクトストレージ（MinIOを使用）で、ファイルをアップロード、整理、配信します。",
       "steps": {
         "1": "ファイルを整理するためのバケットを作成します（例：\"avatars\"、\"documents\"）。",

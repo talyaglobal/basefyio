@@ -9,7 +9,7 @@
     "sheetToApp": "Sheet to App",
     "whatsNew": "Yang baru",
     "project": "Proyek",
-    "functions": "Functions",
+    "functions": "Fungsi",
     "team": "Tim",
     "organization": "Organisasi",
     "account": "Akun",
@@ -138,7 +138,7 @@
         "2": "Backup terakhir, impor terakhir, integrasi tertaut, dan snapshot data",
         "3": "Resource: paket, region, compute, ukuran database, dan penyimpanan file",
         "4": "Host database, auth realm, dan anon key, masing-masing dengan tombol salin",
-        "5": "Saran Advisors untuk langkah berguna berikutnya"
+        "5": "Saran untuk langkah berguna berikutnya"
       },
       "tips": {
         "1": "Klik nama proyek untuk menggantinya.",
@@ -214,7 +214,7 @@
       }
     },
     "projectAdvisors": {
-      "title": "Advisors",
+      "title": "Saran",
       "summary": "Pemeriksaan keamanan dan performa skema database Anda, masing-masing dengan perbaikan yang bisa Anda tinjau.",
       "items": {
         "1": "Temuan dikelompokkan di bawah Security dan Performance, menurut tingkat keparahan",
@@ -224,15 +224,15 @@
       "tips": {
         "1": "Baca SQL yang disarankan sebelum menekan Apply fix; SQL itu dijalankan di database proyek.",
         "2": "Segarkan setelah perubahan skema untuk melihat temuan diperbarui.",
-        "3": "Advisors memeriksa database relasional; proyek dokumen tidak menampilkan temuan."
+        "3": "Saran memeriksa database relasional; proyek dokumen tidak menampilkan temuan."
       },
       "details": {
-        "1": "Advisors membaca katalog database dan menunjukkan masalah seperti tabel tanpa row level security atau indeks yang belum ada. Pemindaian hanya membaca; tidak pernah mengubah apa pun.",
+        "1": "Saran membaca katalog database dan menunjukkan masalah seperti tabel tanpa row level security atau indeks yang belum ada. Pemindaian hanya membaca; tidak pernah mengubah apa pun.",
         "2": "Apply fix meminta konfirmasi lalu menjalankan statement perbaikan pada database proyek. Daftar query lambat membantu menemukan statement yang layak diberi indeks atau ditulis ulang."
       }
     },
     "projectStorage": {
-      "title": "Storage",
+      "title": "Penyimpanan",
       "summary": "Simpan dan sajikan file proyek ini dalam bucket, dengan aturan akses dan batas unggah.",
       "items": {
         "1": "Bucket beserta akses, batas unggah, jumlah objek, dan ukurannya",
@@ -246,7 +246,7 @@
         "3": "Bucket publik memungkinkan siapa pun yang punya URL file membaca setiap file di dalamnya."
       },
       "details": {
-        "1": "Storage menyimpan file seperti gambar, dokumen, dan hasil ekspor. Aplikasi mengunggah dan membacanya lewat API; halaman ini memungkinkan Anda mengelolanya secara manual.",
+        "1": "Penyimpanan menyimpan file seperti gambar, dokumen, dan hasil ekspor. Aplikasi mengunggah dan membacanya lewat API; halaman ini memungkinkan Anda mengelolanya secara manual.",
         "2": "Menjadikan bucket publik dan menghapus bucket sama-sama meminta konfirmasi. Menghapus akan membuang setiap file di dalam bucket dan tidak dapat dibatalkan.",
         "3": "Unggahan yang melebihi batas bucket ditolak. Jika nama file sudah ada, Anda memilih untuk mengganti nama, melewati, atau menimpanya."
       }
@@ -292,7 +292,7 @@
       }
     },
     "projectRealtime": {
-      "title": "Realtime",
+      "title": "Waktu nyata",
       "summary": "Siarkan insert, update, dan delete ke klien yang berlangganan, dan pantau peristiwanya secara langsung.",
       "items": {
         "1": "Sakelar per tabel, ditambah Turn on all dan Turn off all",
@@ -307,7 +307,7 @@
         "3": "Tangani peristiwa secara idempoten: pengirimannya bersifat best effort."
       },
       "details": {
-        "1": "Realtime memungkinkan aplikasi bereaksi terhadap perubahan data tanpa polling. Klien berlangganan ke sebuah tabel dan menerima setiap perubahan saat terjadi.",
+        "1": "Waktu nyata memungkinkan aplikasi bereaksi terhadap perubahan data tanpa polling. Klien berlangganan ke sebuah tabel dan menerima setiap perubahan saat terjadi.",
         "2": "Mengaktifkan sebuah tabel langsung memulai penyiaran. Tanpa row level security, baris lengkap dikirim ke setiap pemegang API key proyek, dan halaman ini memperingatkannya."
       }
     },
@@ -360,7 +360,7 @@
         "3": "Bandingkan, reset, atau hapus branch"
       },
       "tips": {
-        "1": "Pengguna Auth, file penyimpanan, flow, dan pengaturan realtime tidak disalin.",
+        "1": "Pengguna autentikasi, file penyimpanan, alur, dan pengaturan waktu nyata tidak disalin.",
         "2": "Mereset atau menghapus branch memindahkannya ke sampah selama 24 jam.",
         "3": "Branch tersedia untuk proyek PostgreSQL dan hanya satu tingkat."
       },
@@ -388,7 +388,7 @@
       }
     },
     "projectFlows": {
-      "title": "Flows",
+      "title": "Alur",
       "summary": "Otomatiskan pekerjaan dengan sebuah trigger dan daftar tindakan yang dijalankan berurutan.",
       "items": {
         "1": "New flow: nama, trigger, dan satu atau beberapa tindakan",
@@ -401,12 +401,12 @@
         "2": "Gunakan placeholder bergaya {inputPlaceholder} untuk meneruskan nilai input ke tindakan."
       },
       "details": {
-        "1": "Flows menangani otomatisasi kecil tanpa men-deploy kode: memanggil layanan lain sesuai jadwal, atau bereaksi terhadap webhook.",
+        "1": "Alur menangani otomatisasi kecil tanpa men-deploy kode: memanggil layanan lain sesuai jadwal, atau bereaksi terhadap webhook.",
         "2": "Setiap run dicatat beserta langkah-langkahnya, sehingga Anda bisa melihat tindakan mana yang gagal dan mengapa. Merotasi secret webhook membuat pemanggil dengan secret lama gagal."
       }
     },
     "projectFunctions": {
-      "title": "Functions",
+      "title": "Fungsi",
       "summary": "TypeScript sisi server yang berjalan sesuai permintaan di alamat proyek Anda sendiri.",
       "items": {
         "1": "Daftar fungsi dengan status, akses, dan versi aktif",
@@ -416,10 +416,10 @@
       "tips": {
         "1": "Nama fungsi adalah bagian dari alamatnya dan tidak bisa diubah nanti.",
         "2": "Mulai dari templat seperti webhook pembayaran atau pembersihan terjadwal.",
-        "3": "Jika Functions nonaktif untuk proyek ini, aktifkan di Pengaturan."
+        "3": "Jika Fungsi nonaktif untuk proyek ini, aktifkan di Pengaturan."
       },
       "details": {
-        "1": "Functions menjalankan kode backend Anda sendiri di samping proyek: webhook, integrasi dengan layanan lain, job terjadwal, dan logika yang tidak boleh berjalan di browser.",
+        "1": "Fungsi menjalankan kode backend Anda sendiri di samping proyek: webhook, integrasi dengan layanan lain, job terjadwal, dan logika yang tidak boleh berjalan di browser.",
         "2": "Membuat fungsi langsung men-deploy templat yang dipilih, sehingga fungsi bisa dipanggil di alamatnya begitu deploy selesai. Buka fungsi untuk mengedit kodenya, mengujinya, dan membaca lognya."
       }
     },
@@ -486,7 +486,7 @@
         "1": "General: nama, deskripsi, folder, dan tag",
         "2": "Data access: Data API dan nilai bawaan untuk tabel baru",
         "3": "Akses jaringan, TLS database, dan domain kustom",
-        "4": "Functions aktif atau nonaktif, dan penyedia asisten AI",
+        "4": "Fungsi aktif atau nonaktif, dan penyedia asisten AI",
         "5": "Inactivity: jeda proyek saat menganggur",
         "6": "Danger zone: nonaktifkan atau hapus proyek"
       },
@@ -527,7 +527,7 @@
         "1": "Proyek, anggota tim, penyimpanan, dan ukuran database",
         "2": "Request API dan bandwidth bulan ini",
         "3": "Pengguna aktif bulanan",
-        "4": "Pemakaian Functions"
+        "4": "Pemakaian Fungsi"
       },
       "tips": {
         "1": "Ukuran database diukur setiap jam dan penyimpanan file setiap 6 jam.",

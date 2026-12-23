@@ -1,0 +1,127 @@
+{
+  "pageTitle": "브랜치",
+  "panel": {
+    "title": "프리뷰 브랜치",
+    "intro": "브랜치는 자체 데이터베이스, 인증 realm, API 키를 가진 별도의 프로젝트로, 이 프로젝트의 스키마(선택 시 데이터 포함)로 만듭니다. 여기에서 마이그레이션이나 기능을 시험하세요. 이 프로젝트는 전혀 건드리지 않습니다.",
+    "new": "새 브랜치",
+    "isBranch": "이 프로젝트는 <parent>{name}</parent>의 프리뷰 브랜치입니다. 브랜치는 한 단계만 지원하므로 새 브랜치는 상위 프로젝트에서 만드세요.",
+    "itsParent": "상위 프로젝트",
+    "postgresOnly": "프리뷰 브랜치는 PostgreSQL 프로젝트에서만 사용할 수 있습니다.",
+    "stale": "아래 목록이 최신이 아닐 수 있습니다. {error}",
+    "notLoaded": "프리뷰 브랜치를 불러올 수 없습니다. {error}",
+    "loadFailed": "프리뷰 브랜치를 불러올 수 없습니다",
+    "tryAgain": "다시 시도",
+    "loading": "브랜치 불러오는 중…",
+    "empty": "아직 프리뷰 브랜치가 없습니다.",
+    "columns": {
+      "branch": "브랜치",
+      "copied": "복사됨",
+      "status": "상태",
+      "created": "생성일",
+      "actions": "작업"
+    },
+    "setupFailed": "{error} ‘다시 시도’는 다시 설정하고 ‘삭제’는 제거합니다.",
+    "setupFailedNoReason": "설정하지 못했습니다.",
+    "copyFailed": "{error} ‘초기화’하면 이 프로젝트에서 다시 복사합니다.",
+    "dataMode": {
+      "full": "스키마 + 데이터",
+      "schema": "스키마만"
+    },
+    "retryTitle": "같은 이름과 복사 모드로 이 브랜치를 다시 설정",
+    "retry": "다시 시도",
+    "open": "열기",
+    "diffTitle": "이 브랜치의 스키마를 이 프로젝트와 비교",
+    "diff": "비교",
+    "resetTitle": "이 프로젝트의 현재 스키마로 브랜치 다시 만들기",
+    "resetLabel": "이 프로젝트에서 {name} 초기화",
+    "deleteLabel": "{name} 삭제",
+    "deleteWhenSetUp": "설정이 완료되거나 실패한 후 삭제할 수 있습니다",
+    "removeFailed": "실패한 브랜치 제거",
+    "moveToTrash": "이 브랜치를 휴지통으로 이동",
+    "limits": "브랜치는 플랜의 프로젝트 한도에 포함되지 않으며, 프로젝트당 몇 개의 활성 브랜치를 유지할 수 있습니다. 이 프로젝트를 삭제하면 브랜치도 휴지통으로 이동하며, 프로젝트를 복원해도 되돌아오지 않습니다."
+  },
+  "chip": {
+    "settingUp": "설정 중",
+    "setupFailed": "설정 실패",
+    "copying": "복사 중",
+    "failed": "실패",
+    "partial": "일부 완료",
+    "ready": "준비됨"
+  },
+  "progress": {
+    "running": "{phase, select, starting {설정 시작 중} one {{first} 설정 중} other {{first} 및 {second} 설정 중}}… {seconds}초",
+    "slow": "{phase, select, starting {설정 시작 중} one {{first} 설정 중} other {{first} 및 {second} 설정 중}}… {seconds}초, 평소보다 느립니다. {minutes}분 안에 끝나지 않으면 실패로 표시됩니다",
+    "overdue": "{phase, select, starting {설정 시작 중} one {{first} 설정 중} other {{first} 및 {second} 설정 중}}… {seconds}초, 제한 시간을 넘어 실패로 표시하는 중입니다"
+  },
+  "messages": {
+    "creating": "프리뷰 브랜치 ‘{name}’ 만드는 중입니다. 진행 상황은 목록에 표시되며, 이 페이지를 벗어나도 됩니다.",
+    "createFailed": "프리뷰 브랜치를 만들 수 없습니다",
+    "accepted": "프리뷰 브랜치 ‘{name}’ 요청이 접수되었습니다. 진행 상황은 목록에 표시됩니다.",
+    "unknown": "‘{name}’ 생성 중 서버가 응답하지 않았습니다. 이미 생성되었을 수 있으니 다시 시도하기 전에 목록을 확인하세요.",
+    "notListed": "‘{name}’ 생성 중 서버가 응답하지 않았습니다({reason}). 목록에 없으니 다시 시도하세요.",
+    "noResponse": "응답 없음",
+    "retrying": "‘{name}’ 다시 설정하는 중입니다. 진행 상황은 목록에 표시됩니다.",
+    "retryFailed": "프리뷰 브랜치를 다시 시도할 수 없습니다",
+    "movedToTrash": "프리뷰 브랜치 ‘{name}’ 휴지통으로 이동했습니다",
+    "deleteFailed": "프리뷰 브랜치를 삭제할 수 없습니다",
+    "reset": "프리뷰 브랜치 ‘{name}’ 초기화했습니다. 새 브랜치를 설정하는 중이며 진행 상황은 목록에 표시됩니다.",
+    "resetFailed": "프리뷰 브랜치를 초기화할 수 없습니다"
+  },
+  "delete": {
+    "title": "프리뷰 브랜치 ‘{name}’ 삭제하시겠습니까?",
+    "setupFailed": "설정에 실패해 데이터가 없으므로 즉시 제거됩니다. 이 프로젝트에는 영향이 없습니다.",
+    "description": "브랜치 프로젝트와 데이터베이스, 인증 realm은 휴지통으로 이동하며 24시간 후 영구 삭제됩니다. 이 프로젝트에는 영향이 없습니다.",
+    "confirm": "브랜치 삭제"
+  },
+  "reset": {
+    "title": "이 프로젝트에서 ‘{name}’ 초기화하시겠습니까?",
+    "description": "{mode, select, full {{project}의 현재 스키마와 데이터로 브랜치를 다시 만듭니다.} other {{project}의 현재 스키마로 브랜치를 다시 만듭니다.}} 브랜치에서 변경한 모든 내용은 사라집니다. 현재 브랜치는 휴지통으로 이동하고(24시간 동안 복원 가능), 새 브랜치에는 자체 URL과 API 키가 발급됩니다. 이 프로젝트는 읽기만 합니다.",
+    "thisProject": "이 프로젝트",
+    "typeToConfirm": "확인하려면 <name>{name}</name>을(를) 입력하세요.",
+    "moving": "브랜치를 휴지통으로 옮기고 새 브랜치를 시작하는 중…",
+    "cancel": "취소",
+    "resetting": "초기화 중…",
+    "confirm": "브랜치 초기화"
+  },
+  "create": {
+    "title": "새 프리뷰 브랜치",
+    "description": "{mode, select, full {{project}에서 별도의 프로젝트를 만듭니다. 대화 상자는 바로 닫히고 브랜치가 목록에 ‘설정 중’으로 표시된 후(데이터베이스와 인증 설정, 보통 20~60초) 스키마와 데이터를 복사하는 동안 ‘복사 중’이 됩니다. 5분 안에 끝나지 않는 설정은 실패로 표시되며 다시 시도하거나 삭제할 수 있습니다.} other {{project}에서 별도의 프로젝트를 만듭니다. 대화 상자는 바로 닫히고 브랜치가 목록에 ‘설정 중’으로 표시된 후(데이터베이스와 인증 설정, 보통 20~60초) 스키마를 복사하는 동안 ‘복사 중’이 됩니다. 5분 안에 끝나지 않는 설정은 실패로 표시되며 다시 시도하거나 삭제할 수 있습니다.}}",
+    "name": "브랜치 이름",
+    "nameRule": "2~40자: 소문자, 숫자, 하이픈을 사용하며 문자나 숫자로 시작하고 끝나야 합니다.",
+    "whatToCopy": "복사할 항목",
+    "schemaOnly": "스키마만",
+    "schemaOnlyHint": "행 없이 테이블, 뷰, 함수, 정책만 복사합니다. 크기와 상관없이 빠릅니다.",
+    "schemaAndData": "스키마와 데이터",
+    "schemaAndDataHint": "현재 시점의 모든 행입니다. 대용량 데이터베이스는 거부되므로 스키마만 복사해 브랜치를 만드세요.",
+    "notCopied": "복사하지 않는 항목: 인증 사용자, 스토리지 파일, 플로우, 실시간 설정. 브랜치는 빈 인증 realm과 빈 버킷으로 시작하며 자체 API 키를 받습니다.",
+    "cancel": "취소",
+    "creating": "만드는 중…",
+    "confirm": "브랜치 만들기"
+  },
+  "diff": {
+    "title": "‘{name}’의 스키마 변경",
+    "description": "이 프로젝트의 현재 스키마와 비교합니다. 읽기 전용이며 아무것도 적용되지 않습니다. 변경을 가져오려면 해당 정의를 이 프로젝트의 SQL 편집기에서 실행하세요.",
+    "failed": "스키마를 비교할 수 없습니다",
+    "comparing": "스키마 비교 중…",
+    "identical": "브랜치의 스키마가 이 프로젝트와 같습니다.",
+    "summary": "브랜치에만 {added}개 · 이 프로젝트에만 {removed}개 · 변경 {changed}개 · 비교 시각 {time}",
+    "branchOnly": "브랜치에만 있음",
+    "missing": "브랜치에 없음",
+    "changed": "변경됨",
+    "thisProject": "이 프로젝트",
+    "branch": "브랜치",
+    "truncated": "표시되지 않은 차이가 더 있습니다.",
+    "category": {
+      "tables": "테이블",
+      "columns": "열",
+      "constraints": "제약 조건",
+      "indexes": "인덱스",
+      "views": "뷰",
+      "functions": "데이터베이스 함수",
+      "triggers": "트리거",
+      "policies": "정책",
+      "enums": "열거형",
+      "extensions": "확장 기능"
+    }
+  }
+}

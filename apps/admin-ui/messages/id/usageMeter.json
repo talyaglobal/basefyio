@@ -1,0 +1,5 @@
+{
+  "unlimited": "Tanpa batas",
+  "atLimit": "Batas tercapai. <link>Upgrade</link> untuk menaikkannya.",
+  "nearLimit": "{percent}% dari batas sudah terpakai. <link>Upgrade</link> sebelum mencapainya."
+}

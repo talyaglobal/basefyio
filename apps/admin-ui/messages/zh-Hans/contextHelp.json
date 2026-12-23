@@ -45,7 +45,7 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "存储",
       "description": "通过兼容 S3 的对象存储（由 MinIO 提供支持）上传、整理和分发文件。",
       "steps": {
         "1": "创建存储桶来整理文件（例如 \"avatars\"、\"documents\"）。",

@@ -45,7 +45,7 @@
       }
     },
     "storage": {
-      "title": "Storage",
+      "title": "Penyimpanan",
       "description": "Unggah, atur, dan sajikan file melalui penyimpanan objek yang kompatibel dengan S3 (didukung MinIO).",
       "steps": {
         "1": "Buat bucket untuk mengatur file Anda (misalnya “avatars”, “documents”).",

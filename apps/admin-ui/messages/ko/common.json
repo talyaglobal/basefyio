@@ -124,5 +124,26 @@
     "PAUSED": "일시 중지됨",
     "PROVISIONING": "생성 중",
     "ERROR": "오류"
+  },
+  "importToast": {
+    "running": "가져오는 중…",
+    "finishedWithIssues": "문제가 있는 상태로 완료",
+    "complete": "가져오기 완료",
+    "failed": "가져오기 실패",
+    "open": "가져오기 상세 정보 열기",
+    "minimize": "최소화",
+    "dismiss": "닫기",
+    "clickToOpen": "클릭하여 상세 정보 보기",
+    "tables": "{count, plural, other {테이블 {count}개}}",
+    "usersAdded": "{count, plural, other {사용자 {count}명 추가됨}}",
+    "passwordsKept": " · {count, plural, other {비밀번호 {count}개 유지됨}}",
+    "files": "{count, plural, other {파일 {count}개}}",
+    "differ": "{count, plural, other {원본과 다른 테이블 {count}개}}",
+    "warnings": "오류 및 경고({count})",
+    "warningsLabel": "가져오기 경고",
+    "tablesNotImported": "완전히 가져오지 못한 테이블: {tables}",
+    "usersSkipped": "{count, plural, other {인증: 사용자 {count}명을 건너뛰었습니다.}}",
+    "autoCancelled": "멈춰 있던 이전 가져오기가 자동으로 취소되었습니다",
+    "autoCancelledDescription": "가져오기 작업자가 오래된 대기열 항목을 복구했습니다. 이 가져오기를 다시 시도하세요."
   }
 }

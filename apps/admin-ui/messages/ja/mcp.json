@@ -1,0 +1,28 @@
+{
+  "connect": {
+    "description": "AIエージェント（Claude Code、Cursorなど）がbasefyioプロジェクトを操作できるようにします。トークンを作成し、プロンプトをエージェントに貼り付けてください。",
+    "createHeading": "1. エージェント用トークンを作成",
+    "readOnly": "読み取り専用",
+    "readOnlyText": "エージェントはデータ、スキーマ、設定を参照できます。変更はできません。",
+    "readWrite": "読み取りと書き込み",
+    "readWriteText": "エージェントはデータの変更や、書き込みを行うSQLの実行もできます。",
+    "shownOnce": "表示されるのは一度だけです。プロジェクトの環境変数に{variable}として保存してください。",
+    "copyToken": "トークンをコピー",
+    "createToken": "トークンを作成",
+    "createFailed": "トークンを作成できませんでした",
+    "manage": "<tokens>APIトークン</tokens>でいつでも管理や取り消しができます。",
+    "pasteHeading": "2. エージェントに貼り付け",
+    "copied": "コピーしました",
+    "copyPrompt": "プロンプトをコピー",
+    "prompt": "basefyio MCPサーバーに接続して、私のbasefyioプロジェクトを操作できるようにしてください。\n\n- サーバーURL：{url}\n- トランスポート：HTTP\n- 認証ヘッダー：{header}\n- トークンは環境変数{variable}にあります。表示したりファイルに書き込んだりしないでください。\n\nClaude Codeの場合は次を実行してください：\n{command}\n\n接続したら、使用できるツールを一覧表示し、参照できるプロジェクトを教えてください。"
+  },
+  "setup": {
+    "title": "AIエージェントを接続（MCP）",
+    "intro": "トークンを{variable}としてプロジェクトの環境変数に設定します。エージェントには、このトークンの権限で許可されたbasefyioツールのみが提供されます。",
+    "environment": "環境変数（.env）",
+    "clients": "mcpServersで設定するクライアント（.mcp.json、url + headers）",
+    "pasteToken": "ここにトークンを貼り付け",
+    "copy": "コピー",
+    "copied": "コピーしました"
+  }
+}
