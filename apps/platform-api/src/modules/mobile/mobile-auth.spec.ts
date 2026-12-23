@@ -5,7 +5,7 @@
  */
 jest.mock('minio', () => ({ Client: jest.fn().mockImplementation(() => ({})) }));
 
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { HttpService } from '@nestjs/axios';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -40,6 +40,7 @@ function memoryRedis() {
   const store = new Map<string, string>();
   const ttl = new Map<string, number>();
   const hits = new Map<string, number>();
+  const revoked = new Map<string, string>();
   const client = {
     // The per-email guard of a password check: SET NX, and the release that deletes only its own key.
     set: async (k: string, v: string): Promise<string | null> => (store.has(k) ? null : (store.set(k, v), 'OK')),
@@ -60,7 +61,9 @@ function memoryRedis() {
       store.delete(k);
       return v;
     },
-    durable: () => ({ get: async () => null }),
+    durable: () => ({ get: async (k: string) => revoked.get(k) ?? null }),
+    /** bf:revoked:platform:*, on the durable instance. */
+    revoked,
     getClient: () => client,
   };
 }
@@ -226,7 +229,9 @@ describe('mobile sign-in', () => {
     });
     // The browser-side twin of the new session is ended.
     expect(keycloak.separatePlatformOfflineSession).toHaveBeenCalledWith('u1', 'device-session', undefined);
-    expect(redis.ttl.get(`platform_mobile_login_exchange:${codeOf(redirectUrl)}`)).toBe(120);
+    // The code opens the tokens: Redis never holds it, neither as a key nor in a value.
+    expect(JSON.stringify([...redis.store])).not.toContain(codeOf(redirectUrl));
+    expect(redis.ttl.get(`platform_mobile_login_exchange:${createHash('sha256').update(codeOf(redirectUrl)).digest('hex')}`)).toBe(120);
 
     const res = await post('exchange', { code: codeOf(redirectUrl), nonce }).expect(200);
     expect(ensureUserProfile).toHaveBeenCalledWith('u1', 'u1@example.test', expect.anything());
@@ -302,6 +307,19 @@ describe('mobile sign-in', () => {
     const res = await post('exchange', { code, nonce }).expect(500);
     expect(res.body.code).toBe('internal_error');
     expect(JSON.stringify(res.body)).not.toContain(DEVICE.refresh_token);
+    expect(ended()).toEqual([DEVICE.refresh_token]);
+  });
+
+  it.each([
+    ['was ended while the code waited', () => void redis.revoked.set('bf:revoked:platform:sid:device-session', '1')],
+    ['cannot be looked up', () => void (redis.durable = () => ({ get: () => Promise.reject(new Error('no Redis')) }))],
+  ])('a session that %s is not handed out and adds no device', async (_what, before) => {
+    await start();
+    const code = codeOf(await signIn());
+    before();
+    const res = await post('exchange', { code, nonce }).expect(404);
+    expect(res.body.code).toBe('login_code_invalid');
+    expect(devices.register).not.toHaveBeenCalled();
     expect(ended()).toEqual([DEVICE.refresh_token]);
   });
 
@@ -476,6 +494,34 @@ describe('mobile sign-in', () => {
       await confirm(confirmId).expect(200);
     });
 
+    it.each([
+      ['Keycloak', () => void keycloak.separatePlatformOfflineSession.mockRejectedValue(new Error('ECONNREFUSED'))],
+      [
+        'Redis',
+        () => {
+          const { set } = redis;
+          redis.set = async (k, v, s) => (k.includes('exchange') ? Promise.reject(new Error('no Redis')) : set(k, v, s));
+        },
+      ],
+    ])('%s goes away after the password was right: the new session is ended, and the app is told', async (_what, goAway) => {
+      await start();
+      const { confirmId } = await allow();
+      goAway();
+      expect((await confirm(confirmId).expect(200)).body.redirectUrl).toBe(failed('session_not_created'));
+      expect(ended()).toEqual([DEVICE.refresh_token]);
+    });
+
+    it('Redis goes away before the confirmation is spent: the new session is ended', async () => {
+      await start();
+      const { confirmId } = await allow();
+      const { getdel } = redis;
+      redis.getdel = () => Promise.reject(new Error('no Redis'));
+      await confirm(confirmId).expect(500);
+      expect(ended()).toEqual([DEVICE.refresh_token]);
+      redis.getdel = getdel;
+      await confirm(confirmId).expect(200);
+    });
+
     it('any other refusal of Keycloak ends the request, never in another session', async () => {
       await start();
       const { confirmId } = await allow();
@@ -512,14 +558,35 @@ describe('mobile sign-in', () => {
       expect(await login.finishRoundTrip(state, 'kc-code')).toBe(failed('session_not_created'));
     });
 
-    it('allows for whole seconds and another clock when it asks whether the session is new', async () => {
+    it.each([
+      // Whole seconds and another clock: a session may seem to start a little before the trip.
+      ['back at once', 2_000, -5_000],
+      ['back after 25 seconds', 25_000, -5_000],
+      // A sign-in in another tab 40 seconds into the trip is newer than the trip, and still not this trip's session.
+      ['back after two minutes', 120_000, 90_000],
+    ])('%s: the session must have started within 30 seconds, and not before the trip', async (_what, after, notBefore) => {
+      expect(MobileLoginService.earliestStart(1_000_000, 1_000_000 + after)).toBe(1_000_000 + notBefore);
       await start();
       socialOnly();
-      const before = Date.now();
-      await login.finishRoundTrip((await trip((await allow()).url)).state, 'kc-code');
-      const [, , notBefore] = keycloak.separatePlatformOfflineSession.mock.calls[0];
-      expect(before - notBefore).toBeGreaterThan(3_000);
-      expect(before - notBefore).toBeLessThanOrEqual(5_000);
+      const { url } = await allow();
+      const t0 = 1_900_000_000_000;
+      const { state } = await trip(url);
+      const key = `platform_mobile_login_trip:${state}`;
+      redis.store.set(key, JSON.stringify({ ...JSON.parse(redis.store.get(key)!), startedAt: t0 }));
+      jest.spyOn(Date, 'now').mockReturnValue(t0 + after);
+      await login.finishRoundTrip(state, 'kc-code');
+      expect(keycloak.separatePlatformOfflineSession.mock.calls).toEqual([['u1', 'device-session', t0 + notBefore]]);
+    });
+
+    it('a session that cannot be told from a browser is not ended, and the log says that it stays', async () => {
+      await start();
+      socialOnly();
+      const { state } = await trip((await allow()).url);
+      keycloak.separatePlatformOfflineSession.mockRejectedValue(new Error('ECONNREFUSED'));
+      expect(await login.finishRoundTrip(state, 'kc-code')).toBe(failed('session_not_created'));
+      expect(ended()).toEqual([]);
+      expect(logged.join('\n')).toContain('dropped without ending its session');
+      expect(logged.join('\n')).not.toContain(DEVICE.refresh_token);
     });
 
     it.each([

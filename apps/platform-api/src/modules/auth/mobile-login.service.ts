@@ -11,6 +11,7 @@ import { HttpService } from '@nestjs/axios';
 import { createHash, randomBytes } from 'crypto';
 import { firstValueFrom } from 'rxjs';
 import { rethrowIfKeycloakDown } from '../../common/auth/keycloak-resilience';
+import { isPlatformTokenRevoked } from '../../common/auth/platform-session-revocation';
 import { sessionIdOf } from '../../common/auth/session-revocation';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -103,6 +104,8 @@ export class MobileLoginService {
   static readonly EXCHANGE_TTL = 120;
   /** Keycloak counts session starts in whole seconds, on its own clock. */
   static readonly CLOCK_TOLERANCE_MS = 5_000;
+  /** How old a session may be when the provider's round trip comes back with it. */
+  static readonly FRESH_SESSION_MS = 30_000;
   static readonly MAX_TRIES = 3;
   /** Password confirmations of one user, over all requests. */
   static readonly USER_MAX = 10;
@@ -236,7 +239,12 @@ export class MobileLoginService {
         });
       }
 
-      allowed = await this.take<Allowed>(MobileLoginService.CONFIRM_PREFIX, confirmId);
+      try {
+        allowed = await this.take<Allowed>(MobileLoginService.CONFIRM_PREFIX, confirmId);
+      } catch (err) {
+        await this.discard(tokens.refresh_token, clientId);
+        throw err;
+      }
       await this.prisma.loginSecurityState
         .updateMany({
           where: { email },
@@ -261,6 +269,7 @@ export class MobileLoginService {
       if (!trip) return this.failed('session_not_created');
       if (!code) return this.failed('access_denied');
       const clientId = this.keycloak.getPlatformOAuthClientId();
+      const notBefore = MobileLoginService.earliestStart(trip.startedAt, Date.now());
       const tokens = await this.tokenRequest(
         new URLSearchParams({
           grant_type: 'authorization_code',
@@ -270,25 +279,34 @@ export class MobileLoginService {
           code_verifier: trip.pkceVerifier,
         }),
       );
-      return await this.accept(trip.allowed, tokens, clientId, trip.startedAt - MobileLoginService.CLOCK_TOLERANCE_MS);
+      return await this.accept(trip.allowed, tokens, clientId, notBefore);
     } catch (err: any) {
       this.logger.warn(`Mobile sign-in: round trip failed (${err?.response?.data?.error || err?.response?.status || err?.message || 'unknown'})`);
       return this.failed('session_not_created');
     }
   }
 
+  /**
+   * The earliest start (epoch ms) of a session that this round trip can have made. Newer than the trip is not enough:
+   * a dashboard sign-in through the same provider in another tab, while the trip is open, is that too, and Keycloak
+   * then answers from it. The trip's own session starts moments before the browser is back here.
+   */
+  static earliestStart(tripStartedAt: number, returnedAt: number): number {
+    return Math.max(tripStartedAt - MobileLoginService.CLOCK_TOLERANCE_MS, returnedAt - MobileLoginService.FRESH_SESSION_MS);
+  }
+
   // ── 3. The app collects its session ──
 
   /**
-   * The code is spent by the first attempt, right or wrong, and every failure is the same 404. The caller must keep
-   * `login` to itself.
+   * The code is spent by the first attempt, right or wrong, and every failure is the same 404, also when the session was
+   * ended while the code waited ("Sign out of all devices", a new password). The caller must keep `login` to itself.
    */
   async exchange(code: string, nonce: string) {
     const stored = await this.take<{ tokens: KeycloakTokens; expiresAt: number; clientId: string; nonce: string; login: MobileLogin }>(
       MobileLoginService.EXCHANGE_PREFIX,
-      code,
+      sha256(code),
     );
-    if (!stored || !sameSecret(stored.nonce, nonce)) {
+    if (!stored || !sameSecret(stored.nonce, nonce) || (await this.ended(stored.tokens.access_token))) {
       // Nobody can use these tokens now: end the session instead of leaving it open for 30 days.
       if (stored) await this.discard(stored.tokens.refresh_token, stored.clientId);
       throw new NotFoundException({
@@ -313,7 +331,23 @@ export class MobileLoginService {
 
   // ── Parts ──
 
-  /** Puts a new session under a one-time code, when it is what was asked for: offline, of this user, and not a browser's. */
+  /** Whether the API ended this session. When that cannot be read the answer is yes: the app starts again. */
+  private async ended(accessToken: string): Promise<boolean> {
+    try {
+      return await isPlatformTokenRevoked(this.redis.durable(), claims(accessToken));
+    } catch (err: any) {
+      this.logger.warn(`Mobile sign-in: could not read whether the session was ended (${err?.message ?? err})`);
+      return true;
+    }
+  }
+
+  /**
+   * Puts a new session under a one-time code, when it is what was asked for: offline, of this user, and not a browser's.
+   * Returns where the browser goes; never throws. A session that no app will get is ended, unless it is or may be a
+   * browser's: Keycloak would end the browser's with it. Then only the token is dropped, and the log says so.
+   *
+   * `notBefore`: for a session from a browser round trip. A password always makes a new one.
+   */
   private async accept(allowed: Allowed, tokens: KeycloakTokens, clientId: string, notBefore?: number): Promise<string> {
     const { nonce, platform, deviceName, appVersion, userId, keycloakUserId } = allowed;
     const owner = claim(tokens.access_token, 'sub');
@@ -322,9 +356,23 @@ export class MobileLoginService {
     // Without the reset hop (switched off, or it failed) Keycloak answers from the browser's session. Ending that
     // would sign the browser out, so it is left alone and the sign-in fails.
     const separate = !!owner && !!sessionId && sessionId !== allowed.webSessionId;
-    const own = separate ? await this.keycloak.separatePlatformOfflineSession(owner, sessionId, notBefore) : false;
+    let own = separate && notBefore === undefined;
+    const drop = async () => {
+      if (own) return this.discard(tokens.refresh_token, clientId);
+      this.logger.warn(
+        `Mobile sign-in: an offline token of user ${owner ?? 'unknown'} was dropped without ending its session, which may be a browser's. ` +
+          'Nobody holds it; it ends after its idle time or with "Sign out of all devices".',
+      );
+    };
+    try {
+      own = separate && (await this.keycloak.separatePlatformOfflineSession(owner, sessionId, notBefore));
+    } catch (err: any) {
+      this.logger.warn(`Mobile sign-in: the new session could not be separated (${err?.response?.status ?? err?.message ?? err})`);
+      await drop();
+      return this.failed('session_not_created');
+    }
     if (!own || !offline || !sessionId || owner !== keycloakUserId) {
-      if (own) await this.discard(tokens.refresh_token, clientId);
+      await drop();
       const wrongUser = !!owner && owner !== keycloakUserId;
       this.logger.warn(
         `Mobile sign-in: ${wrongUser ? 'another account answered' : !offline ? 'Keycloak issued no offline token' : 'no session of its own'}`,
@@ -334,7 +382,14 @@ export class MobileLoginService {
     const login: MobileLogin = { userId, keycloakUserId, platform, deviceName, appVersion, sessionId };
     const code = randomBytes(32).toString('hex');
     const expiresAt = Date.now() + tokens.expires_in * 1000;
-    await this.put(MobileLoginService.EXCHANGE_PREFIX, code, { tokens, expiresAt, clientId, nonce, login }, MobileLoginService.EXCHANGE_TTL);
+    try {
+      const waiting = { tokens, expiresAt, clientId, nonce, login };
+      await this.put(MobileLoginService.EXCHANGE_PREFIX, sha256(code), waiting, MobileLoginService.EXCHANGE_TTL);
+    } catch (err: any) {
+      this.logger.warn(`Mobile sign-in: the new session could not be kept for the app (${err?.message ?? err})`);
+      await drop();
+      return this.failed('session_not_created');
+    }
     return `${this.appUrl()}/mobile-callback?code=${code}`;
   }
 
@@ -453,6 +508,9 @@ export class MobileLoginService {
     return raw ? (JSON.parse(raw) as T) : null;
   }
 }
+
+/** The one-time code opens the tokens, so Redis holds only its hash: a list of keys is no list of codes. */
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
 /** Claims of a token that came from Keycloak itself or that a guard verified. */
 function claims(token: string | undefined): Record<string, unknown> {

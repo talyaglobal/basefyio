@@ -65,7 +65,8 @@ the app never sees a password. No token appears in a URL.
 4. The browser ends at `https://<dashboard>/mobile-callback?code=…`, or `?error=…`. That address is fixed; a caller
    cannot choose it. The app receives it as an associated domain (iOS) or App Link (Android).
 5. The app calls `POST /api/auth/mobile/exchange` with `code` and `nonce`. A code works once, for 2 minutes, and a wrong
-   nonce spends it.
+   nonce spends it. When the session was ended while the code waited ("Sign out of all devices", a new password), the
+   answer is `login_code_invalid` too, and no device is added.
 
 `expiresIn` in the answer is what is left of the access token at that moment.
 
@@ -106,6 +107,11 @@ When Google or GitHub makes the session, the browser's own Keycloak session is e
 through it asks for a new sign-in once its access token runs out (30 minutes or more), and until then "Sign out of all
 devices" pressed elsewhere does not reach that token.
 
+The session must also have started within 30 seconds before the browser comes back from the provider. A dashboard sign-in
+through the same provider in another tab, while the sign-in of the phone is open, starts a browser session that Keycloak
+may answer from; it fails with `session_not_created` instead of sharing that session, unless the other sign-in was within
+those 30 seconds.
+
 ### What protects the sign-in, and what does not
 
 - An intercepted code is useless without the nonce. That helps only when the real app started the sign-in: an app that
@@ -119,7 +125,9 @@ devices" pressed elsewhere does not reach that token.
   protected by the password step, unless the user types it into that page. An account with a linked Google or GitHub
   account is not, also when it has a password: the provider may answer without asking again. Such a device is in the device list and can be signed out there.
 - A code that is never exchanged leaves a session nobody holds. It ends after 30 idle days, or with "Sign out of all
-  devices". It is not in the device list.
+  devices". It is not in the device list. The same goes for a sign-in through Google or GitHub that ends with
+  `session_not_created` because the session is, or could be, a browser's: ending it would sign that browser out, so only
+  the token is dropped. The API logs `dropped without ending its session`.
 
 These routes need no `X-Basefyio-Client` header. The dashboard serves the two association files
 (`/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`) once
