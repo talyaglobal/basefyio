@@ -19,6 +19,7 @@ import { parseQuery } from './postgrest/parser';
 import { describeRpcMismatch } from './postgrest/rpc-mismatch';
 import { SelectBuilder } from './postgrest/builder';
 import { SchemaCache } from './postgrest/schema-cache';
+import { ColumnTypeCache, bindValue, jsonValue } from './postgrest/column-types';
 import { ParsedQuery, PostgrestParseError } from './postgrest/types';
 import { assertIdent } from './postgrest/parser';
 import { FunctionMeta, RpcCall, chooseOverload, callShape } from './postgrest/rpc';
@@ -203,6 +204,7 @@ export class PublicApiService {
    *  round trip per request. Refreshed when a request names something the cache
    *  does not know, which is how a schema change surfaces. */
   private readonly schemaCache = new SchemaCache();
+  private readonly columnTypes = new ColumnTypeCache();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -534,8 +536,8 @@ export class PublicApiService {
     const named = chosen.inputs
       .filter((k) => Object.prototype.hasOwnProperty.call(args, k))
       .map((k) => {
-        params.push(args[k]);
         const type = types[chosen.inputs.indexOf(k)];
+        params.push(type === 'json' || type === 'jsonb' ? jsonValue(args[k]) : args[k]);
         return `"${k}" := $${params.length}${type ? `::${type}` : ''}`;
       })
       .join(', ');
@@ -613,6 +615,15 @@ export class PublicApiService {
 
       const keys = Object.keys(rows[0] ?? {});
       if (!keys.length) throw new BadRequestException('No columns provided');
+      const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, keys);
+      // The columns are the first row's. A later row's value for another column of the table is stored
+      // too (it used to be dropped without a word), and rows without one get the column's default. Not in
+      // an upsert, where that default would overwrite the value of a row that exists.
+      const known = new Set(keys);
+      const extra = resolution
+        ? []
+        : [...new Set(rows.flatMap((row) => Object.keys(row ?? {})))].filter((k) => !known.has(k) && types?.columns.has(k));
+      keys.push(...extra);
 
       const cols = keys.map((k) => this.quoteIdent(k, 'insert column')).join(', ');
       // The same sanitized names go into an upsert's ON CONFLICT tail, never the raw body keys.
@@ -629,7 +640,11 @@ export class PublicApiService {
         for (const row of rows.slice(i, i + rowsPerStatement)) {
           const placeholders: string[] = [];
           for (const key of keys) {
-            values.push(row[key] ?? null);
+            if (!known.has(key) && row[key] === undefined) {
+              placeholders.push('DEFAULT');
+              continue;
+            }
+            values.push(bindValue(types, key, row[key]));
             placeholders.push(`$${values.length}`);
           }
           groups.push(`(${placeholders.join(', ')})`);
@@ -749,6 +764,7 @@ export class PublicApiService {
           throw new PostgrestHttpError(400, postgrestBody('PGRST100', 'No columns provided'));
         }
 
+        const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, cols);
         const params: unknown[] = [];
         const groups = rows.map((row) => {
           const src = row ?? {};
@@ -758,7 +774,7 @@ export class PublicApiService {
               params.push(null);
               return `$${params.length}`;
             }
-            params.push(src[c] ?? null);
+            params.push(bindValue(types, c, src[c]));
             return `$${params.length}`;
           });
           return `(${cells.join(', ')})`;
@@ -812,7 +828,8 @@ export class PublicApiService {
 
         let idx = params.length;
         const setClause = setCols.map((k) => `"${k}" = $${++idx}`).join(', ');
-        const values = [...params, ...setCols.map((k) => body[k] ?? null)];
+        const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, setCols);
+        const values = [...params, ...setCols.map((k) => bindValue(types, k, body[k]))];
         const sql = `UPDATE ${qualifiedRelation(ctx.schema, table)} AS ${alias} SET ${setClause} WHERE ${where} RETURNING *`;
         return this.runCompatWrite(client, schema, table, parsed, sql, values, opts);
       };
@@ -977,7 +994,8 @@ export class PublicApiService {
             return `${this.quoteIdent(k, 'update column')} = $${idx}`;
           })
           .join(', ');
-        const setValues = setCols.map((k) => body[k] ?? null);
+        const types = await this.columnTypes.get(projectId, client, ctx.schema ?? DEFAULT_PROFILE, table, setCols);
+        const setValues = setCols.map((k) => bindValue(types, k, body[k]));
 
         const sql = `UPDATE ${qualifiedRelation(ctx.schema, table)} AS ${alias} SET ${setClause} WHERE ${where} RETURNING *`;
         const result = await client.query(sql, [...params, ...setValues]);

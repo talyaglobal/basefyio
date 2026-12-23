@@ -152,7 +152,7 @@ describe.each(dialects)('%s', (_name, extra) => {
       body: JSON.stringify({ title: 'b' }),
     });
     expect(plain.status).toBeLessThan(300);
-    expect(statements.filter((s) => /^\s*SELECT/i.test(s))).toHaveLength(0);
+    expect(statements.filter((s) => /^\s*SELECT/i.test(s) && !/pg_catalog\.pg_attribute/.test(s))).toHaveLength(0);
     const star = await fetch(`${base}/posts?id=eq.1`, {
       method: 'PATCH',
       headers: h({ 'if-match': '*', 'content-type': 'application/json' }),

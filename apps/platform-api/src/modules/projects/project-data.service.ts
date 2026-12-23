@@ -11,6 +11,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { buildConnectionDetails, ConnectionProjectFields } from './project-secrets';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
 import { tableNameClash } from './name-clash';
+import { bindValue, loadColumnTypes } from './postgrest/column-types';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { exactValueTypes } from '../../common/pg/exact-values';
 import { databaseCallFailed } from '../../common/pg/database-unavailable';
@@ -751,7 +752,8 @@ export class ProjectDataService {
 
       const cols = keys.map((k) => `"${k}"`).join(', ');
       const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
-      const values = keys.map((k) => data[k] === null || data[k] === 'NULL' ? null : data[k]);
+      const types = (await loadColumnTypes(client, schema, tableName)).get(tableName);
+      const values = keys.map((k) => (data[k] === 'NULL' ? null : bindValue(types, k, data[k])));
 
       await client.query('SET LOCAL row_security = off');
       const result = await client.query(
@@ -799,7 +801,8 @@ export class ProjectDataService {
       const setClause = setCols
         .map((k) => `"${k}" = $${paramIdx++}`)
         .join(', ');
-      const setValues = setCols.map((k) => (data[k] === null || data[k] === 'NULL' ? null : data[k]));
+      const types = (await loadColumnTypes(client, schema, tableName)).get(tableName);
+      const setValues = setCols.map((k) => (data[k] === 'NULL' ? null : bindValue(types, k, data[k])));
 
       // The UPDATE numbers the row's conditions after the SET columns; the existence check below runs
       // on its own and numbers them from $1.
