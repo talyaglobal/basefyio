@@ -264,7 +264,12 @@ export default function ApiExplorerPage() {
   useEffect(() => {
     if (!selected) return;
     setColumns([]);
-    api.projects.columns(projectId, selected).then(setColumns).catch(() => {});
+    let current = true;
+    api.projects.columns(projectId, selected).then((cols) => current && setColumns(cols)).catch(() => {});
+    // The columns of the table chosen before must not end up in the examples of this one.
+    return () => {
+      current = false;
+    };
   }, [projectId, selected]);
 
   if (loading) {
