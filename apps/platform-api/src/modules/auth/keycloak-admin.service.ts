@@ -2286,6 +2286,8 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
    * Keycloak 24+ (User Profile) treats a user update without email/firstName/lastName as
    * clearing them and adds VERIFY_PROFILE, after which a password grant answers
    * "Account is not fully set up". Every attribute-only update must carry these back.
+   * `enabled` is left out on purpose: Keycloak reports a user locked for a moment (too many wrong
+   * passwords) as disabled, and writing that back would disable the account for good.
    */
   private static profileFields(current: {
     username?: string;
@@ -2293,10 +2295,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     firstName?: string;
     lastName?: string;
     emailVerified?: boolean;
-    enabled?: boolean;
   }): Record<string, unknown> {
     const out: Record<string, unknown> = {};
-    for (const k of ['username', 'email', 'firstName', 'lastName', 'emailVerified', 'enabled'] as const) {
+    for (const k of ['username', 'email', 'firstName', 'lastName', 'emailVerified'] as const) {
       if (current[k] !== undefined) out[k] = current[k];
     }
     return out;
@@ -2761,6 +2762,11 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       if (data.phoneVerified !== undefined) attrs.phoneVerified = [String(!!data.phoneVerified)];
       update.attributes = attrs;
     }
+    // Enabling or disabling by hand replaces a timed ban, so its end changes nothing any more.
+    if (data.enabled !== undefined && (existing?.attributes as any)?.banned_until) {
+      const { banned_until: _ended, ...rest } = (update.attributes ?? existing!.attributes) as Record<string, any>;
+      update.attributes = rest;
+    }
     try {
       await this.client.users.update({ realm: realmName, id: userId }, update);
     } catch (err: any) {
@@ -3181,7 +3187,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const requiredActions = forceChangeOnFirstLogin ? [...others, 'UPDATE_PASSWORD'] : others;
     await this.client.users.update(
       { realm: 'master', id: keycloakUserId },
-      { attributes, requiredActions },
+      { ...(existing ? KeycloakAdminService.profileFields(existing) : {}), attributes, requiredActions },
     );
     await this.client.users.resetPassword({
       realm: 'master',
@@ -3246,7 +3252,7 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     );
     await this.client.users.update(
       { realm: 'master', id: resolvedId },
-      { attributes, requiredActions },
+      { ...(existing ? KeycloakAdminService.profileFields(existing) : {}), attributes, requiredActions },
     );
   }
 
@@ -3461,7 +3467,10 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         ...(existing?.attributes || {}),
         kb_auth_provider_override: [provider],
       };
-      await this.client.users.update({ realm: 'master', id: resolvedId }, { attributes });
+      await this.client.users.update(
+        { realm: 'master', id: resolvedId },
+        { ...(existing ? KeycloakAdminService.profileFields(existing) : {}), attributes },
+      );
     } finally {
       this.invalidatePlatformUserSnapshot(userId);
     }
