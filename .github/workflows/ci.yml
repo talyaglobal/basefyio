@@ -245,7 +245,7 @@ jobs:
       - name: Design lint (strict paths and the ratchet)
         run: node scripts/design-lint.mjs
       - name: Design lint tests
-        run: node --test scripts/design-lint.test.mjs scripts/audit-check.test.mjs
+        run: node --test scripts/design-lint.test.mjs scripts/audit-check.test.mjs tests/live-read-check/routes.test.mjs
       # The guided tours check needs the dashboard's typescript package, so it runs with its tests
       # in the "Admin UI — typecheck" job, which installs the dashboard's dependencies.
       - name: Evidence redaction tests

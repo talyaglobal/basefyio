@@ -515,14 +515,14 @@ return 0
     }
   }
 
-  async getLoginCaptcha(email: string): Promise<{
+  async getLoginCaptcha(email: string | undefined): Promise<{
     required: boolean;
     provider?: 'turnstile' | 'question';
     siteKey?: string;
     question?: string;
     expiresInSeconds?: number;
   }> {
-    const normalizedEmail = this.normalizeEmail(email);
+    const normalizedEmail = this.normalizeEmail(email ?? '');
     if (!normalizedEmail) {
       throw new BadRequestException('Email is required');
     }
