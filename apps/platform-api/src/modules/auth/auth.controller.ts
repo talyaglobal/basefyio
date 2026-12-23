@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { platformReturnOrigins, safeReturnUrl } from './oauth-redirect';
 import { isKeycloakSsoResetState } from './keycloak-sso-reset.service';
+import { RefreshLimitInterceptor } from './refresh-limit.interceptor';
 import { TurnstileService } from './turnstile.service';
 import { KeycloakAdminService } from './keycloak-admin.service';
 import { LoginDto } from './dto/login.dto';
@@ -88,8 +89,7 @@ export class AuthController {
   }
 
   @Post('refresh')
-  @UseGuards(RateLimitGuard)
-  @RateLimit(30, 60) // 30 refresh requests per minute per IP
+  @UseInterceptors(RefreshLimitInterceptor)
   async refresh(@Body('refreshToken') refreshToken: string) {
     return this.authService.refresh(refreshToken);
   }
