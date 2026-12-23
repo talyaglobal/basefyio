@@ -13,7 +13,7 @@ export async function freshDatabase(adminUrl: string, name: string): Promise<{ u
   await admin.query(`DROP DATABASE IF EXISTS ${name}`);
   await admin.query(`CREATE DATABASE ${name}`);
   for (const role of ['anon', 'authenticated', 'service_role']) {
-    await admin.query(`DO $$ BEGIN CREATE ROLE ${role} NOLOGIN; EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
+    await admin.query(`DO $$ BEGIN CREATE ROLE ${role} NOLOGIN; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$`);
   }
   const u = new URL(adminUrl);
   u.pathname = `/${name}`;
