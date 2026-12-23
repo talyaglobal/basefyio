@@ -27,6 +27,7 @@ import {
   grantsPublicWrite,
   isReadStatement,
   outcomeSentence,
+  runPanelSql,
   stepCounts,
   type AgentStepStatus,
 } from '@/lib/agent-sql';
@@ -806,9 +807,18 @@ export function AiAssistant() {
       toast.error('Open a project to run SQL');
       return;
     }
+    const projectId = context.projectId;
     setRunningSQL(sql);
     try {
-      const result = await api.sql.execute(context.projectId, sql);
+      // The same rule as the new panel: a read runs at once, read only; a change is confirmed first.
+      const result = await runPanelSql(sql, {
+        execute: (q, readOnly) => api.sql.execute(projectId, q, readOnly ? { readOnly: true } : undefined),
+        confirm: (c) => confirmDialog({
+          ...c,
+          description: context.projectName ? `${c.description} It runs on "${context.projectName}".` : c.description,
+        }),
+      });
+      if (!result) return;
       const rows = result.rowCount ?? 0;
       toast.success(`Query finished — ${rows} row${rows === 1 ? '' : 's'}`);
       const preview = result.rows?.length

@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { SchemaIndexerService } from '../embedding/schema-indexer.service';
+import { escapeLike } from '../../common/utils/escape-like';
 
 /** Stored in DB `kind` — keep lowercase dot notation for API stability */
 export const ProjectActivityKind = {
@@ -245,7 +246,7 @@ export class ProjectActivityService {
     const skip = (page - 1) * limit;
 
     // Search and filters run on the server over the whole history, not one page (#27).
-    const q = opts.q?.trim();
+    const q = opts.q?.trim() ? escapeLike(opts.q.trim()) : undefined;
     const where: Prisma.ProjectActivityLogWhereInput = {
       projectId,
       ...(q
