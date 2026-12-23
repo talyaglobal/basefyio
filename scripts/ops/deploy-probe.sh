@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# Measure a deploy from the outside: every second, the sign-in page, the dashboard, the API health
+# Measure a deploy from the outside: every few seconds, the sign-in page, the dashboard, the API health
 # route and the website are requested; every answer is logged with its time.
+#
+# The website is asked for its version route (`site`) in every round and for the home page (`home`) every
+# HOME_EVERY seconds (default 15): the home page is rendered for each request, and asking for it in every round
+# was most of the website's CPU load during a release (measured 2026-12-23).
 #
 #   scripts/ops/deploy-probe.sh start <logfile> [seconds]   run it in the background BEFORE pushing to production
 #   scripts/ops/deploy-probe.sh report <logfile>            count the answers; list every failure and slow answer, and where it was lost
@@ -13,6 +17,7 @@
 set -uo pipefail
 DOMAIN="${DOMAIN:-basefyio.com}"
 CONTROL="${CONTROL:-https://one.one.one.one/}"
+HOME_EVERY="${HOME_EVERY:-15}"
 
 case "${1:-}" in
   start)
@@ -27,8 +32,11 @@ case "${1:-}" in
     if [ -n "${E2E_EMAIL:-}" ] && [ -n "${E2E_PASSWORD:-}" ]; then
       node "$(dirname "$0")/signed-in-probe.mjs" "$out" "$secs" &
     fi
+    next_home=$SECONDS
     while [ "$SECONDS" -lt "$end" ]; do
-      for t in "app https://app.$DOMAIN/login" "dash https://app.$DOMAIN/dashboard" "api https://api.$DOMAIN/api/health" "site https://$DOMAIN/"; do
+      targets=("app https://app.$DOMAIN/login" "dash https://app.$DOMAIN/dashboard" "api https://api.$DOMAIN/api/health" "site https://$DOMAIN/api/version")
+      if [ "$SECONDS" -ge "$next_home" ]; then targets+=("home https://$DOMAIN/"); next_home=$((SECONDS + HOME_EVERY)); fi
+      for t in "${targets[@]}"; do
         set -- $t
         # time sent, code, host, seconds to connect, seconds in all, curl exit code
         at=$(date +%s)
