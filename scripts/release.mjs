@@ -36,20 +36,20 @@ const opt = (n) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : undefined;
 };
 const dry = args.includes('--dry');
-const SINGLE_DIGITS = /^[0-9]+\.[0-9]\.[0-9]$/; // the major may grow past 9; minor and patch carry at 9
-if (explicit && !SINGLE_DIGITS.test(explicit)) {
-  console.error(`--set ${explicit}: each component is one digit (2.9.9 → 3.0.0)`);
+const VERSION = /^\d{1,2}\.\d{1,2}\.\d{1,2}$/; // XX.XX.XX: every part runs 00-99
+if (explicit && !VERSION.test(explicit)) {
+  console.error(`--set ${explicit}: each component is 0-99`);
   process.exit(2);
 }
 
 const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 const current = readJson(join(APPS[0], 'package.json')).version;
 function bump(v) {
-  if (!SINGLE_DIGITS.test(v)) throw new Error(`current version ${v} is not three single digits; use --set`);
+  if (!VERSION.test(v)) throw new Error(`current version ${v} is not XX.XX.XX; use --set`);
   let [a, b, c] = v.split('.').map(Number);
   c += 1;
-  if (c > 9) { c = 0; b += 1; }
-  if (b > 9) { b = 0; a += 1; }
+  if (c > 99) { c = 0; b += 1; }
+  if (b > 99) { b = 0; a += 1; }
   return `${a}.${b}.${c}`;
 }
 const next = explicit ?? bump(current);

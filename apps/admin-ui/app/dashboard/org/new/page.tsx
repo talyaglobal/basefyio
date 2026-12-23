@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import type { LaunchPricing, OrganizationKind } from '@/lib/types';
 import { PlanOption } from '@/components/plan-option';
 import type { DisplayPlan } from '@/lib/plan-display';
+import { ownsFreeOrganization } from '@/lib/owns-free-org';
 import { useDashboard, orgPath } from '@/app/dashboard/layout';
 import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { Button } from '@/components/ui/button';
@@ -28,7 +29,7 @@ export default function NewOrganizationPage() {
   const router = useRouter();
   const { features, featuresLoaded, setActiveTeamId, refreshTeams, teams } = useDashboard();
   // The server refuses a second free organization; this only tells the person before they try.
-  const ownsFreeOrg = teams.some((t) => t.role === 'OWNER' && (!t.plan || ['free', 'legacy'].includes(t.plan.name)));
+  const ownsFreeOrg = ownsFreeOrganization(teams);
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');

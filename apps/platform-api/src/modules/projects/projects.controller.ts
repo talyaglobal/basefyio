@@ -277,15 +277,19 @@ export class ProjectsController {
   async findAll(
     @Query('teamId') teamId: string,
     @CurrentUser() user: JwtPayload,
+    @Query('sizes') sizes?: string,
   ) {
-    return this.projectsService.findAll(teamId, user.sub);
+    return this.projectsService.findAll(teamId, user.sub, { sizes: sizes !== '0' });
   }
 
-  /** Projects of every team the caller belongs to in one request (declared before ':id'). */
+  /**
+   * Projects of every team the caller belongs to in one request (declared before ':id').
+   * `?sizes=0` leaves out `projectSizeBytes`: measuring every database takes seconds on a large account.
+   */
   @Scopes('projects:read')
   @Get('all')
-  async findAllTeams(@CurrentUser() user: JwtPayload) {
-    return this.projectsService.findAllForUser(user.sub);
+  async findAllTeams(@CurrentUser() user: JwtPayload, @Query('sizes') sizes?: string) {
+    return this.projectsService.findAllForUser(user.sub, { sizes: sizes !== '0' });
   }
 
   @Scopes('projects:read')

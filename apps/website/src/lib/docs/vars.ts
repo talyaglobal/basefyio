@@ -1,6 +1,6 @@
 import { getAppPortalUrl, getAppSignupUrl, getPublicApiUrl } from "@/lib/site-url";
 import { statusUrl } from "@/lib/public-hosts";
-import { ENTERPRISE, LAUNCH } from "@/lib/content/plan-facts";
+import { ENTERPRISE, LAUNCH, PLAN_DATA } from "@/lib/content/plan-facts";
 
 /**
  * Values a docs page writes as {{NAME}}: they depend on the installation (a self-hosted
@@ -24,6 +24,9 @@ export function docsVars(): Record<string, string> {
     PRO_REGULAR_PER_MONTH: LAUNCH.proRegularPerMonth,
     ENTERPRISE_FROM: ENTERPRISE.from,
     ENTERPRISE_REGULAR_FROM: ENTERPRISE.regularFrom,
+    FREE_MAX_MEMBERS: String(PLAN_DATA.plans.free.maxTeamMembers),
+    PRO_MAX_MEMBERS: String(PLAN_DATA.plans.pro.maxTeamMembers),
+    ENTERPRISE_MAX_MEMBERS: String(ENTERPRISE.limits.maxTeamMembers),
   };
 }
 

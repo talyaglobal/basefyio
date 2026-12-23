@@ -16,7 +16,7 @@ describe('TeamsService.findAllForUser', () => {
       requireMfa: false,
       publicId: 'bbjhvprglckpgrhazpvx',
       kind: 'COMPANY',
-      subscription: { plan: { name: 'pro', displayName: 'Pro' } },
+      subscription: { plan: { name: 'pro', displayName: 'Pro', priceMonthly: 2000 } },
       _count: { members: 3, projects: 2 },
     },
   };
@@ -44,7 +44,13 @@ describe('TeamsService.findAllForUser', () => {
     const [row] = await makeService([membership]).findAllForUser('u1');
     expect(row.publicId).toBe('bbjhvprglckpgrhazpvx');
     expect(row.kind).toBe('COMPANY');
-    expect(row.plan).toEqual({ name: 'pro', displayName: 'Pro' });
+    expect(row.plan).toEqual({ name: 'pro', displayName: 'Pro', priceMonthly: 2000 });
+  });
+
+  it('reports a free plan with a price of 0 so the dashboard can tell it from a paid one', async () => {
+    const free = { ...membership, team: { ...membership.team, subscription: { plan: { name: 'free', displayName: 'Free', priceMonthly: 0 } } } };
+    const [row] = await makeService([free]).findAllForUser('u1');
+    expect(row.plan).toEqual({ name: 'free', displayName: 'Free', priceMonthly: 0 });
   });
 
   it('reports no plan rather than failing when a team has no subscription', async () => {

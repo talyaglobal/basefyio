@@ -34,7 +34,7 @@ basefyio functions triggers list notify
 Or with the API (scopes `functions:write` and `secrets:write`, because the function runs with the service key):
 
 ```bash
-curl -X POST https://api.basefyio.com/api/projects/$PROJECT_ID/functions/notify/triggers \
+curl -X POST {{API_URL}}/api/projects/$PROJECT_ID/functions/notify/triggers \
   -H "Authorization: Bearer $BASEFYIO_ACCESS_TOKEN" -H "Content-Type: application/json" \
   -d '{"source":"database","table":"orders","events":["insert"],"maxAttempts":5}'
 ```
@@ -62,7 +62,7 @@ A `POST` with a JSON body, called as the service role like a [scheduled run](/do
 {
   "id": "0b3c...",
   "type": "db.insert",
-  "project": "<project id>",
+  "project": "<project-id>",
   "trigger": "<trigger id>",
   "attempt": 1,
   "createdAt": "2026-12-17T10:00:00.000Z",

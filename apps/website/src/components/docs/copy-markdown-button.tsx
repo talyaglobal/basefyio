@@ -3,6 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/button";
+import { trackDocsEvent } from "@/lib/analytics-events";
 
 const STATUS = {
   idle: "",
@@ -31,6 +32,7 @@ export function CopyMarkdownButton({ href }: { href: string }) {
         await navigator.clipboard.writeText(await text);
       }
       next = "copied";
+      trackDocsEvent("docs_page_copy");
     } catch {
       next = "failed";
     }
