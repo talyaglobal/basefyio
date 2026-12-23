@@ -18,7 +18,7 @@ scripts/ops/functions-roll.sh --kubeconfig <file> \
 1. Refuses to start without an explicit kubeconfig file and both digests. The ambient `KUBECONFIG` and the current
    context are never used, an image by tag is refused, and only `basefyio-fn-*` (or `fn-system`) system namespaces
    are accepted.
-2. Starts `scripts/ops/deploy-probe.sh` (sign-in page, dashboard, API health, website every second) and waits a few
+2. Starts `scripts/ops/deploy-probe.sh` (sign-in page, dashboard, API health and the website's version route every few seconds, its home page every 15 s) and waits a few
    seconds for a baseline.
 3. Rolls `fn-egress`, then `fn-router` (`kubectl set image` by digest, then `kubectl rollout status`). Both run two
    replicas with the default rolling update, which keeps both old pods until a new one is ready. With
