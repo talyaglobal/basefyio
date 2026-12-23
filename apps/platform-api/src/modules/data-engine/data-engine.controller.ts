@@ -297,7 +297,10 @@ export class DataEngineController {
     const inserted: unknown[] = [];
     for (let i = 0; i < documents.length; i++) {
       try {
-        inserted.push(await col.insert(clean[i] as any, { userId: user?.sub }));
+        const doc = await col.insert(clean[i] as any, { userId: user?.sub });
+        inserted.push(doc);
+        // Same as a single insert: a platform-mode entity embeds the record in the background.
+        this.vectorJobs.afterWrite(projectId, entity, doc?._id, def?.vectorConfig ?? null);
       } catch (err: any) {
         res.status(207);
         return { inserted: inserted.length, failedIndex: i, error: String(err?.message ?? err), data: inserted };
