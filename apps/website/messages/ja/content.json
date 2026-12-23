@@ -141,7 +141,7 @@
     "intro": {
       "scope": "basefyioと他のバックエンドプラットフォームを、1ページにつき1つずつ比較します。各ページには機能表、短い総評、相手のプラットフォームを選んだほうがよい場合の一覧があります。",
       "sources": "競合の情報は各社の公開ページに基づき、出典は各比較の末尾に記載しています。basefyioが劣る点は、ページにそう明記しています。",
-      "plans": "basefyioのFreeプランには、チームごとにプロジェクト{projects, plural, other {#件}}と{databaseGb, number} GBのデータベースが含まれます。Proは月額{price}です。"
+      "plans": "basefyioのFreeプランには、組織ごとにプロジェクト{projects, plural, other {#件}}と{databaseGb, number} GBのデータベースが含まれます。Proは月額{price}です。"
     }
   },
   "guides": {

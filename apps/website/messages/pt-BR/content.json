@@ -141,7 +141,7 @@
     "intro": {
       "scope": "Estas páginas comparam o basefyio com outras plataformas de backend, uma plataforma por página. Cada página tem uma tabela de recursos, um veredito curto e uma lista de situações em que a outra plataforma é a melhor escolha.",
       "sources": "Os dados sobre os concorrentes vêm das páginas públicas deles, com as fontes listadas no fim de cada comparação. Onde o basefyio é a opção mais fraca, a página diz isso.",
-      "plans": "O plano Free do basefyio inclui {projects, plural, one {# projeto} many {# de projetos} other {# projetos}} e um banco de dados de {databaseGb, number} GB por equipe; o Pro custa {price} por mês."
+      "plans": "O plano Free do basefyio inclui {projects, plural, one {# projeto} many {# de projetos} other {# projetos}} e um banco de dados de {databaseGb, number} GB por organização; o Pro custa {price} por mês."
     }
   },
   "guides": {

@@ -185,7 +185,7 @@
     "tagline": "Chaque projet dispose de sa propre base de données SQL, avec auth, stockage, temps réel et recherche vectorielle.",
     "source": "Code source sur GitHub",
     "status": "État",
-    "licences": "Serveur AGPL-3.0, clients MIT",
+    "licences": "Serveur AGPL-3.0, bibliothèques clientes MIT",
     "sendFeedback": "Donner votre avis",
     "cookieSettings": "Gérer les cookies",
     "regionalPrivacy": {

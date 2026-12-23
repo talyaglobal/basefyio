@@ -141,7 +141,7 @@
     "intro": {
       "scope": "이 페이지들은 basefyio를 다른 백엔드 플랫폼과 비교하며, 페이지마다 한 플랫폼을 다룹니다. 각 페이지에는 기능 표, 짧은 결론, 상대 플랫폼이 더 나은 선택인 경우의 목록이 있습니다.",
       "sources": "경쟁 제품 정보는 해당 제품의 공개 페이지에서 가져왔으며, 각 비교 페이지 하단에 출처를 표시합니다. basefyio가 상대적으로 부족한 경우에는 페이지에서 그렇게 밝힙니다.",
-      "plans": "basefyio의 Free 플랜에는 팀당 프로젝트 {projects, plural, other {#개}}와 {databaseGb, number} GB 데이터베이스가 포함되며, Pro는 월 {price}입니다."
+      "plans": "basefyio의 Free 플랜에는 조직당 프로젝트 {projects, plural, other {#개}}와 {databaseGb, number} GB 데이터베이스가 포함되며, Pro는 월 {price}입니다."
     }
   },
   "guides": {

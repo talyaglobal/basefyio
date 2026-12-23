@@ -141,7 +141,7 @@
     "intro": {
       "scope": "Bu sayfalar basefyio'yu diğer backend platformlarıyla, her sayfada bir platform olacak şekilde karşılaştırır. Her sayfada bir özellik tablosu, kısa bir değerlendirme ve diğer platformun ne zaman daha iyi seçim olduğunu gösteren bir liste bulunur.",
       "sources": "Rakiplere ilişkin bilgiler onların herkese açık sayfalarından alınır; kaynaklar her karşılaştırmanın altında listelenir. basefyio'nun daha zayıf seçenek olduğu yerlerde sayfa bunu açıkça söyler.",
-      "plans": "basefyio'nun Free planı ekip başına {projects, plural, one {# proje} other {# proje}} ve {databaseGb, number} GB veritabanı içerir; Pro aylık {price}."
+      "plans": "basefyio'nun Free planı organizasyon başına {projects, plural, one {# proje} other {# proje}} ve {databaseGb, number} GB veritabanı içerir; Pro aylık {price}."
     }
   },
   "guides": {

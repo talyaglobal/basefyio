@@ -185,7 +185,7 @@
     "tagline": "У каждого проекта своя SQL-база данных, а сверху — аутентификация, хранилище, реальное время и векторный поиск.",
     "source": "Код на GitHub",
     "status": "Статус",
-    "licences": "Сервер AGPL-3.0, клиенты MIT",
+    "licences": "Сервер AGPL-3.0, клиентские библиотеки MIT",
     "sendFeedback": "Оставить отзыв",
     "cookieSettings": "Настройки cookie",
     "regionalPrivacy": {

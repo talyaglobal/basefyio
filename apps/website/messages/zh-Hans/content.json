@@ -141,7 +141,7 @@
     "intro": {
       "scope": "这些页面将 basefyio 与其他后端平台进行对比，每页一个平台。每页包含功能对照表、简短结论，以及对方平台更合适的情形清单。",
       "sources": "竞品信息来自其公开页面，来源列在每篇对比的底部。在 basefyio 相对较弱的地方，页面会如实说明。",
-      "plans": "basefyio 的 Free 套餐为每个团队提供 {projects, plural, other {# 个项目}}和 {databaseGb, number} GB 数据库；Pro 每月 {price}。"
+      "plans": "basefyio 的 Free 套餐为每个组织提供 {projects, plural, other {# 个项目}}和 {databaseGb, number} GB 数据库；Pro 每月 {price}。"
     }
   },
   "guides": {

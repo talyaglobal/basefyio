@@ -141,7 +141,7 @@
     "intro": {
       "scope": "Halaman-halaman ini membandingkan basefyio dengan platform backend lain, satu platform per halaman. Tiap halaman memuat tabel fitur, penilaian singkat, dan daftar kondisi ketika platform lain adalah pilihan yang lebih baik.",
       "sources": "Detail tentang kompetitor berasal dari halaman publik mereka, dengan sumber tercantum di bagian bawah tiap perbandingan. Jika basefyio adalah pilihan yang lebih lemah, halaman itu menyatakannya.",
-      "plans": "Paket Free basefyio mencakup {projects, plural, other {# proyek}} dan database {databaseGb, number} GB per tim; Pro seharga {price} per bulan."
+      "plans": "Paket Free basefyio mencakup {projects, plural, other {# proyek}} dan database {databaseGb, number} GB per organisasi; Pro seharga {price} per bulan."
     }
   },
   "guides": {
