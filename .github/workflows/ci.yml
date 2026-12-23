@@ -402,6 +402,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Without it every run downloads all plugins again, and Maven Central answers 429 on a busy day.
+          cache: gradle
+          cache-dependency-path: packages/sdk-kotlin/**/*.gradle*
       # The wrapper jar is the one Gradle publishes for 9.4.1; the distribution it downloads is pinned by
       # distributionSha256Sum in gradle-wrapper.properties.
       - name: Gradle wrapper checksum
