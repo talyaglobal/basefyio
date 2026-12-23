@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
+import { localeParam } from './stripe-locale';
 
 @Injectable()
 export class StripeService implements OnModuleInit {
@@ -229,6 +230,8 @@ export class StripeService implements OnModuleInit {
     teamId: string;
     successUrl: string;
     cancelUrl: string;
+    /** Language of the page; without it Stripe follows the browser. */
+    locale?: string;
   }): Promise<Stripe.Checkout.Session> {
     this.assertEnabled();
 
@@ -243,6 +246,7 @@ export class StripeService implements OnModuleInit {
       subscription_data: {
         metadata: { teamId: opts.teamId },
       },
+      ...localeParam(opts.locale),
     });
 
     this.logger.log(`Checkout session created: ${session.id} for team ${opts.teamId}`);
@@ -252,12 +256,15 @@ export class StripeService implements OnModuleInit {
   async createPortalSession(opts: {
     customerId: string;
     returnUrl: string;
+    /** Language of the page; without it Stripe follows the browser. */
+    locale?: string;
   }): Promise<Stripe.BillingPortal.Session> {
     this.assertEnabled();
 
     return this.stripe.billingPortal.sessions.create({
       customer: opts.customerId,
       return_url: opts.returnUrl,
+      ...localeParam(opts.locale),
     });
   }
 

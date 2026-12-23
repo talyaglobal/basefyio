@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StripeService } from '../stripe/stripe.service';
+import { hasDashboardLanguages, hostedPageLocale, localeParam } from '../stripe/stripe-locale';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
@@ -65,6 +66,8 @@ export function redactSubscriptionForRole<T extends Record<string, any>>(sub: T,
 
 /** Remembers a renewal the processor charged, so a lost DB write can never lead to a second charge. */
 const CHARGED_MARKER_TTL_SECONDS = 45 * 24 * 60 * 60;
+/** How long the portal waits for the customer's saved language before it opens without one. */
+const LOCALE_LOOKUP_TIMEOUT_MS = 1000;
 /** One customer mail per failure event. */
 const BILLING_MAIL_TTL_SECONDS = 45 * 24 * 60 * 60;
 /**
@@ -483,6 +486,7 @@ export class BillingService implements OnModuleInit {
       teamId,
       successUrl,
       cancelUrl,
+      ...localeParam(hostedPageLocale(user.locale)),
     });
 
     return { url: session.url, sessionId: session.id };
@@ -500,9 +504,29 @@ export class BillingService implements OnModuleInit {
     const session = await this.stripe.createPortalSession({
       customerId: sub.stripeCustomerId,
       returnUrl,
+      ...localeParam(await this.portalLocale(userId)),
     });
 
     return { url: session.url };
+  }
+
+  /** The portal's language, from the acting user's account. A failed or slow lookup must not block the portal. */
+  private async portalLocale(userId: string): Promise<string | undefined> {
+    if (!hasDashboardLanguages()) return undefined;
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), LOCALE_LOOKUP_TIMEOUT_MS);
+      });
+      const lookup = this.prisma.user.findUnique({ where: { id: userId }, select: { locale: true } });
+      return hostedPageLocale((await Promise.race([lookup, timeout]))?.locale);
+    } catch {
+      // The error text is left out: a database error can quote the query's values.
+      this.logger.warn('Could not read the saved language for the billing portal, continuing without it');
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // ── Student / education discount ───────────────────────────────────────────
