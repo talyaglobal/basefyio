@@ -819,8 +819,14 @@ export class ProjectAuthController {
     }
     const p = provider as OAuthProvider;
     const project = await this.projectsService.findOne(projectId, user?.sub);
-    const publicApiUrl = this.configService.get<string>('publicApiUrl');
-    const redirectUri = `${publicApiUrl}/rest/v1/auth/callback/${projectId}/${p}`;
+    if (body?.enabled) {
+      // Without both, nothing reaches the sign-in service while the setting reads "enabled".
+      const stored: Record<string, any> = await this.authConfigService.getRaw(projectId);
+      if (!body.clientId || !(body.clientSecret || stored[`${p}ClientSecret`])) {
+        throw new BadRequestException('Turning on a sign-in provider needs its client ID and client secret');
+      }
+    }
+    const redirectUri = this.providerRedirectUri(projectId, p);
     const cap = `${p.charAt(0).toUpperCase()}${p.slice(1)}`;
     const enabledField = `${p}Enabled`;
     const clientIdField = `${p}ClientId`;
@@ -950,6 +956,7 @@ export class ProjectAuthController {
     await this.keycloak.createClients(newRealm);
     await this.keycloak.ensureRealmGoTrueCompat(newRealm);
     await this.applyTokenLifespan(projectId, newRealm);
+    const problems = await this.applyStoredAuthSettings(project, newRealm);
     await this.projectsService.updateKeycloakRealm(projectId, newRealm);
 
     await this.activity.append(projectId, {
@@ -959,7 +966,59 @@ export class ProjectAuthController {
       detail: `Realm "${realmName}" was unhealthy; project repointed to fresh realm "${newRealm}"`,
     });
 
-    return { message: 'Realm re-provisioned', realm: newRealm, previousRealm: realmName };
+    return {
+      message: problems.length
+        ? `Realm re-provisioned; save these settings again: ${problems.join('; ')}`
+        : 'Realm re-provisioned',
+      realm: newRealm,
+      previousRealm: realmName,
+      problems,
+    };
+  }
+
+  private providerRedirectUri(projectId: string, provider: OAuthProvider): string {
+    return `${this.configService.get<string>('publicApiUrl')}/rest/v1/auth/callback/${projectId}/${provider}`;
+  }
+
+  /**
+   * What the project already set up and a new realm does not know: the password minimum, the social
+   * sign-in providers and passkeys. The dashboard goes on showing them as on, so without this a repair
+   * left them on in name only. One that fails does not stop the others; what failed is returned.
+   */
+  private async applyStoredAuthSettings(
+    project: { id: string; name?: string | null },
+    realmName: string,
+  ): Promise<string[]> {
+    const cfg: Record<string, any> = await this.authConfigService.getRaw(project.id);
+    const problems: string[] = [];
+    const step = async (what: string, run: () => Promise<unknown>) => {
+      try {
+        await run();
+      } catch (err: any) {
+        logger.warn(`${what} not applied to new realm "${realmName}": ${err?.message ?? err}`);
+        problems.push(what);
+      }
+    };
+    if (cfg.minPasswordLength) {
+      await step('password minimum', async () => {
+        const current = await this.keycloak.getRealmPolicies(realmName);
+        await this.keycloak.updateRealmPolicies(realmName, {
+          passwordPolicy: withPolicyLength(current.passwordPolicy, cfg.minPasswordLength),
+        });
+      });
+    }
+    for (const p of OAUTH_PROVIDERS) {
+      const [clientId, secret] = [cfg[`${p}ClientId`], cfg[`${p}ClientSecret`]];
+      if (!cfg[`${p}Enabled`] || !clientId || !secret) continue;
+      await step(`${p} sign-in`, () =>
+        this.keycloak.upsertIdentityProvider(realmName, p, clientId, secret, this.providerRedirectUri(project.id, p)),
+      );
+    }
+    const passkeys = this.passkeys;
+    if (cfg.passkeyEnabled && passkeys) {
+      await step('passkeys', () => passkeys.applySwitch({ id: project.id, name: project.name, keycloakRealm: realmName }, true));
+    }
+    return problems;
   }
 
   /**

@@ -9,7 +9,7 @@ const serverError = () => Object.assign(new Error('Network response was not OK')
 
 /** A repair may replace a realm, and its users do not come along: only for a realm that is really gone or broken. */
 describe('ProjectAuthController.repairRealm', () => {
-  function build(o: { info?: jest.Mock; state?: 'enabled' | 'missing'; serverUp?: boolean; admin?: boolean } = {}) {
+  function build(o: { info?: jest.Mock; state?: 'enabled' | 'missing'; serverUp?: boolean; admin?: boolean; stored?: object } = {}) {
     const keycloak = {
       getRealmInfo: o.info ?? jest.fn(async () => ({})),
       getRealmState: jest.fn(async () => o.state ?? 'enabled'),
@@ -22,9 +22,13 @@ describe('ProjectAuthController.repairRealm', () => {
       ensureSocialLoginProfile: jest.fn(async () => []),
       setRealmAccessTokenLifespan: jest.fn(async () => undefined),
       setRealmRegistrationAllowed: jest.fn(async () => true),
+      getRealmPolicies: jest.fn(async () => ({ passwordPolicy: 'length(8) and digits(1)' })),
+      updateRealmPolicies: jest.fn(async () => undefined),
+      upsertIdentityProvider: jest.fn(async (..._a: unknown[]): Promise<void> => undefined),
     };
+    const passkeys = { applySwitch: jest.fn(async () => undefined) };
     const projectsService = {
-      findOne: jest.fn(async () => ({ teamId: 't1', keycloakRealm: 'r1' })),
+      findOne: jest.fn(async () => ({ id: 'p1', teamId: 't1', keycloakRealm: 'r1' })),
       assertOwnerOrAdmin: jest.fn(async () => {
         if (o.admin === false) throw new ForbiddenException();
       }),
@@ -34,7 +38,12 @@ describe('ProjectAuthController.repairRealm', () => {
     Object.assign(ctrl, {
       keycloak,
       projectsService,
-      authConfigService: { getOrCreate: jest.fn(async () => ({ allowSignup: true, tokenExpirySeconds: 1800 })) },
+      authConfigService: {
+        getOrCreate: jest.fn(async () => ({ allowSignup: true, tokenExpirySeconds: 1800 })),
+        getRaw: jest.fn(async () => o.stored ?? {}),
+      },
+      configService: { get: () => 'https://api.example.test' },
+      passkeys,
       activity: { append: jest.fn(async () => undefined) },
     });
     const run = async (body?: unknown) => {
@@ -45,7 +54,7 @@ describe('ProjectAuthController.repairRealm', () => {
       await jest.advanceTimersByTimeAsync(10_000);
       return p;
     };
-    return { run, keycloak, projectsService };
+    return { run, ctrl, keycloak, projectsService, passkeys };
   }
 
   beforeEach(() => void jest.useFakeTimers());
@@ -107,5 +116,44 @@ describe('ProjectAuthController.repairRealm', () => {
     const { error } = await run({ resetUsers: true });
     expect(error.message).toBe('forbidden');
     expect(keycloak.createRealm).not.toHaveBeenCalled();
+  });
+
+  const stored = {
+    minPasswordLength: 12,
+    googleEnabled: true, googleClientId: 'g-id', googleClientSecret: 'g-secret',
+    githubEnabled: true, githubClientId: 'h-id', githubClientSecret: 'h-secret',
+    gitlabEnabled: false, gitlabClientId: 'l-id', gitlabClientSecret: 'l-secret',
+    passkeyEnabled: true,
+  };
+  const gone = () => jest.fn().mockRejectedValue(new Error('not found'));
+
+  it('the new realm gets the settings the project already had, before the project moves to it', async () => {
+    const { run, keycloak, projectsService, passkeys } = build({ info: gone(), state: 'missing', stored });
+    const { value } = await run();
+    expect(keycloak.updateRealmPolicies).toHaveBeenCalledWith(value.realm, { passwordPolicy: 'length(12) and digits(1)' });
+    expect(keycloak.upsertIdentityProvider.mock.calls.map((c) => c.slice(0, 4))).toEqual([
+      [value.realm, 'google', 'g-id', 'g-secret'],
+      [value.realm, 'github', 'h-id', 'h-secret'],
+    ]);
+    expect(passkeys.applySwitch).toHaveBeenCalledWith(expect.objectContaining({ keycloakRealm: value.realm }), true);
+    expect(value.problems).toEqual([]);
+    expect(keycloak.upsertIdentityProvider.mock.invocationCallOrder[1]).toBeLessThan(
+      projectsService.updateKeycloakRealm.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('a setting that cannot be applied is named, and the rest still are', async () => {
+    const { run, keycloak } = build({ info: gone(), state: 'missing', stored });
+    keycloak.upsertIdentityProvider.mockRejectedValueOnce(new Error('refused'));
+    const { value } = await run();
+    expect(value.problems).toEqual(['google sign-in']);
+    expect(value.message).toContain('google sign-in');
+    expect(keycloak.upsertIdentityProvider).toHaveBeenCalledTimes(2);
+  });
+
+  it('a provider without its secret is refused instead of reading as enabled', async () => {
+    const { ctrl, keycloak } = build();
+    await expect(ctrl.saveProvider('p1', 'google', { clientId: 'x', enabled: true })).rejects.toMatchObject({ status: 400 });
+    expect(keycloak.upsertIdentityProvider).not.toHaveBeenCalled();
   });
 });
