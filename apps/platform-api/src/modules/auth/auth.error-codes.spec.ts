@@ -70,8 +70,7 @@ function build(o: { user?: any; security?: any; method?: string; enabled?: boole
     getdel: async (k: string) => store.get(k) ?? null,
     set: async (k: string, v: string) => void store.set(k, v),
     del: async (k: string) => void store.delete(k),
-    incr: async () => 1,
-    expire: async () => 1,
+    hit: async () => 1,
     getClient: () => ({ eval: async () => o.hits ?? 1, ttl: async () => o.ttl ?? -2, set: async () => 'OK', del: async () => 1 }),
   };
   const security = { consecutiveFailed: 0, failedAttempts: 0, lockedUntil: null, ...o.security };

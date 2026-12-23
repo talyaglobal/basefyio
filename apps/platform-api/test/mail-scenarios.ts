@@ -113,7 +113,7 @@ const kv = () => {
     sadd: async (_k: string, v: string) => void store.set(`fn!${v}`, '1'),
     srem: async (_k: string, v: string) => void store.delete(`fn!${v}`),
   };
-  return { durable: () => api, getDurableClient: () => api, getClient: () => api } as any;
+  return { durable: () => api, getDurableClient: () => api, getClient: () => api, hit: async () => 1 } as any;
 };
 
 const owners = { findMany: async () => [{ user: { email: TO } }] };
