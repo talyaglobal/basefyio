@@ -10,13 +10,13 @@ import { RealtimeClient, SseParser } from './realtime';
  */
 class FakeEventSource {
   static instances: FakeEventSource[] = [];
-  listeners = new Map<string, Array<(e: { data: string }) => void>>();
+  listeners = new Map<string, Array<(e: { data: string; lastEventId?: string }) => void>>();
   onerror: ((e: unknown) => void) | null = null;
   closed = false;
   constructor(public url: string) {
     FakeEventSource.instances.push(this);
   }
-  addEventListener(type: string, cb: (e: { data: string }) => void) {
+  addEventListener(type: string, cb: (e: { data: string; lastEventId?: string }) => void) {
     const list = this.listeners.get(type) ?? [];
     list.push(cb);
     this.listeners.set(type, list);
@@ -24,8 +24,8 @@ class FakeEventSource {
   close() {
     this.closed = true;
   }
-  emit(type: string, data: unknown) {
-    for (const cb of this.listeners.get(type) ?? []) cb({ data: JSON.stringify(data) });
+  emit(type: string, data: unknown, lastEventId = '') {
+    for (const cb of this.listeners.get(type) ?? []) cb({ data: JSON.stringify(data), lastEventId });
   }
 }
 
@@ -68,9 +68,10 @@ describe('SseParser', () => {
     expect(p.feed('ange\ndata: {"a":\ndata: 1}\n')).toEqual([]);
     expect(p.feed('\n')).toEqual([{ event: 'data_change', data: '{"a":\n1}' }]);
   });
-  it('ignores comments, ids and retry hints, defaults the event name and strips CR', () => {
+  it('reads ids, ignores comments and retry hints, defaults the event name and strips CR', () => {
     const p = new SseParser();
-    expect(p.feed(': keep-alive\r\nid: 7\r\nretry: 3000\r\ndata: x\r\n\r\n')).toEqual([{ event: 'message', data: 'x' }]);
+    expect(p.feed(': keep-alive\r\nid: 7\r\nretry: 3000\r\ndata: x\r\n\r\n')).toEqual([{ event: 'message', data: 'x', id: '7' }]);
+    expect(p.feed('data: y\n\n')).toEqual([{ event: 'message', data: 'y' }]);
   });
   it('a blank line with no data is not a frame', () => {
     expect(new SseParser().feed('\n\nevent: ping\n\n')).toEqual([]);
@@ -411,5 +412,84 @@ describe('a stream that must survive', () => {
     sub.unsubscribe();
     await vi.advanceTimersByTimeAsync(200_000);
     expect(signals).toHaveLength(2);
+  });
+});
+
+describe('a stream that reconnects', () => {
+  const lastId = (url: string) => new URL(url).searchParams.get('last_event_id');
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it('over EventSource resumes after the last event it received', async () => {
+    const seen: unknown[] = [];
+    const sub = new RealtimeClient(API, 'anon-key').subscribe({ table: 'orders' }, (c) => seen.push(c.new));
+    const [first] = FakeEventSource.instances;
+    expect(lastId(first.url)).toBeNull();
+    first.emit('ready', {});
+    first.emit('data_change', { type: 'INSERT', new: { id: 1 } }, 'e1');
+    first.emit('data_change', { type: 'INSERT', new: { id: 2 } }, 'e2');
+    first.emit('ping', {}, 'e2');
+    first.onerror?.({});
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(lastId(FakeEventSource.instances[1].url)).toBe('e2');
+    expect(seen).toEqual([{ id: 1 }, { id: 2 }]);
+    sub.unsubscribe();
+  });
+
+  it('asks for nothing more once the server said the events are gone', async () => {
+    const onWarning = vi.fn();
+    const sub = new RealtimeClient(API, 'anon-key').subscribe({ table: 'orders', onWarning }, () => undefined);
+    FakeEventSource.instances[0].emit('data_change', { type: 'INSERT' }, 'e1');
+    FakeEventSource.instances[0].onerror?.({});
+    await vi.advanceTimersByTimeAsync(1000);
+    FakeEventSource.instances[1].emit('warning', { code: 'replay_gap', message: 'm' });
+    expect(onWarning).toHaveBeenCalledTimes(1);
+    FakeEventSource.instances[1].onerror?.({});
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(FakeEventSource.instances).toHaveLength(3);
+    expect(lastId(FakeEventSource.instances[2].url)).toBeNull();
+    sub.unsubscribe();
+  });
+
+  it('over fetch resumes after the last event it received', async () => {
+    const urls: string[] = [];
+    const body = 'id: e7\nevent: data_change\ndata: {"type":"INSERT"}\n\n';
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      return new Response(body, { status: 200 });
+    }) as unknown as typeof fetch;
+    const sub = new RealtimeClient(API, 'anon-key', { tokenAccessor: () => 't', fetch: fetchImpl }).subscribe({ table: 'orders' }, () => undefined);
+    await vi.advanceTimersByTimeAsync(1500);
+    sub.unsubscribe();
+    expect(urls.length).toBeGreaterThanOrEqual(2);
+    expect(lastId(urls[0])).toBeNull();
+    expect(lastId(urls[1])).toBe('e7');
+  });
+
+  it('a channel does not hear its own messages again, and track() resumes while a new table starts from now', async () => {
+    const f = fakeFetch();
+    const room = new RealtimeClient(API, 'anon-key', { fetch: f.fetchImpl }).channel('room');
+    const heard: string[] = [];
+    room.on('broadcast', {}, (m) => heard.push(m.eventId));
+    const ready = room.subscribe();
+    FakeEventSource.instances[0].emit('ready', { subscriptionId: 's1' });
+    await ready;
+    FakeEventSource.instances[0].emit('broadcast', { eventId: 'ev-0', channel: 'room', event: 'x' }, 'ev-0');
+    await room.send({ event: 'x' });
+    FakeEventSource.instances[0].onerror?.({});
+    await vi.advanceTimersByTimeAsync(1000);
+    const second = FakeEventSource.instances[1];
+    expect(lastId(second.url)).toBe('ev-0');
+    second.emit('broadcast', { eventId: 'ev-1', channel: 'room', event: 'x' }, 'ev-1');
+    second.emit('broadcast', { eventId: 'ev-2', channel: 'room', event: 'x' }, 'ev-2');
+    expect(heard).toEqual(['ev-0', 'ev-2']);
+
+    const tracked = room.track().catch(() => undefined);
+    expect(lastId(FakeEventSource.instances[2].url)).toBe('ev-2');
+    room.on('data_change', { table: 'orders' }, () => undefined);
+    expect(lastId(FakeEventSource.instances[3].url)).toBeNull();
+    const pending = room.subscribe().catch(() => undefined);
+    room.unsubscribe();
+    await Promise.all([pending, tracked]);
   });
 });
