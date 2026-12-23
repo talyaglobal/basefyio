@@ -612,12 +612,14 @@ export default function ProjectsPage() {
   }
 
   // ── Project updates ───────────────────────────────────────────────────────────
-  async function moveToFolder(projectId: string, folderId: string | null) {
+  async function moveToFolder(projectId: string, folderId: string | null): Promise<boolean> {
     try {
       const updated = await api.projects.update(projectId, { folderId });
       setProjects((prev) => prev.map((p) => (p.id === updated!.id ? { ...p, ...(updated as ProjectListItem) } : p)));
+      return true;
     } catch (err: any) {
       toast.error(err.message);
+      return false;
     }
   }
 
@@ -789,8 +791,9 @@ export default function ProjectsPage() {
   // ── Bulk operations ───────────────────────────────────────────────────────────
   async function bulkMoveToFolder(folderId: string | null) {
     const ids = Array.from(selectedProjects);
-    await Promise.all(ids.map((id) => moveToFolder(id, folderId)));
-    toast.success(`${ids.length} project${ids.length > 1 ? 's' : ''} moved`);
+    // A refused move has shown its own reason; only the ones that moved are counted.
+    const moved = (await Promise.all(ids.map((id) => moveToFolder(id, folderId)))).filter(Boolean).length;
+    if (moved > 0) toast.success(`${moved} project${moved > 1 ? 's' : ''} moved`);
   }
 
   async function bulkToggleTag(tagId: string) {
@@ -807,18 +810,21 @@ export default function ProjectsPage() {
     },
   ) {
     if (projectIds.length === 0) return;
-    const idSet = new Set(projectIds);
-    await Promise.all(projectIds.map((id) => api.projects.delete(id, reason)));
-    setProjects((prev) => prev.filter((p) => !idSet.has(p.id)));
-    setSelectedProjects((prev) => {
-      const next = new Set(prev);
-      projectIds.forEach((id) => next.delete(id));
-      return next;
-    });
-    toast.success(
-      `${projectIds.length} project${projectIds.length > 1 ? 's' : ''} moved to trash`,
-    );
-    if (isOwner && activeTeamId) loadDeletedProjects();
+    // One refused project must not hide that the others did move.
+    const results = await Promise.allSettled(projectIds.map((id) => api.projects.delete(id, reason)));
+    const moved = new Set(projectIds.filter((_, i) => results[i].status === 'fulfilled'));
+    const refused = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
+    if (moved.size > 0) {
+      setProjects((prev) => prev.filter((p) => !moved.has(p.id)));
+      setSelectedProjects((prev) => new Set([...prev].filter((id) => !moved.has(id))));
+      toast.success(`${moved.size} project${moved.size > 1 ? 's' : ''} moved to trash`);
+      if (isOwner && activeTeamId) loadDeletedProjects();
+    }
+    if (refused) {
+      const left = projectIds.length - moved.size;
+      const why = (refused.reason as Error)?.message || 'Failed to move to trash';
+      throw new Error(projectIds.length > 1 ? `${left} project${left > 1 ? 's' : ''} could not be moved to trash: ${why}` : why);
+    }
   }
 
   async function confirmBulkDeactivate() {
