@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
 
   if (!upstream.ok || !upstream.body) {
     return new Response(
-      JSON.stringify({ message: 'Failed to connect to realtime stream' }),
+      JSON.stringify({ message: 'Failed to connect to realtime stream', code: 'REALTIME_STREAM_FAILED' }), // i18n-lint-disable-line -- translated by its code (errors catalog)
       { status: upstream.status || 502, headers: { 'Content-Type': 'application/json' } },
     );
   }

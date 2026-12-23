@@ -1,14 +1,6 @@
 {
   "version": 1,
   "files": {
-    "apps/admin-ui/app/api/proxy/[...path]/route.ts": 4,
-    "apps/admin-ui/app/api/proxy/ai/chat/stream/route.ts": 2,
-    "apps/admin-ui/app/api/proxy/projects/[projectId]/data-imports/inspect/route.ts": 1,
-    "apps/admin-ui/app/api/proxy/projects/[projectId]/data-imports/jobs/[jobId]/events/route.ts": 1,
-    "apps/admin-ui/app/api/proxy/projects/[projectId]/export/jobs/[jobId]/events/route.ts": 1,
-    "apps/admin-ui/app/api/proxy/projects/[projectId]/realtime-bindings/inspect/route.ts": 2,
-    "apps/admin-ui/app/api/proxy/projects/import-supabase/jobs/[jobId]/events/route.ts": 1,
-    "apps/admin-ui/app/api/proxy/realtime/stream/route.ts": 1,
     "apps/admin-ui/app/api/seo/audit/route.ts": 5,
     "apps/admin-ui/app/console/capacity/page.tsx": 57,
     "apps/admin-ui/app/console/careers/page.tsx": 13,

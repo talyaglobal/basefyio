@@ -30,7 +30,7 @@ function sameOrigin(request: NextRequest): boolean {
 
 export async function POST(request: NextRequest) {
   if (!sameOrigin(request)) {
-    return NextResponse.json({ message: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ message: 'Forbidden', code: 'PROXY_FORBIDDEN' }, { status: 403 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   const headers = new Headers();
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     });
   } catch {
     if (request.signal.aborted) return new Response(null, { status: 499 });
-    return NextResponse.json({ message: 'Backend unreachable' }, { status: 502 });
+    return NextResponse.json({ message: 'Backend unreachable', code: 'BACKEND_UNREACHABLE' }, { status: 502 }); // i18n-lint-disable-line -- translated by its code (errors catalog)
   }
 
   const ct = upstream.headers.get('content-type') || '';
