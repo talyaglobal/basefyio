@@ -12,7 +12,7 @@ import type { Translator } from "@/i18n/translator";
 import planFacts from "@/lib/content/plan-facts.json";
 import { readRelease, type ReleaseRead } from "@/lib/changelog-read";
 import { offeredPlans } from "@/lib/offered-plans";
-import { fetchFirstJson } from "@/lib/upstream-json";
+import { fetchFirstJson, type UpstreamOptions } from "@/lib/upstream-json";
 import { PRODUCTION_APP_URL, getApiFetchEndpoints, getAppPortalUrl, getBillingPlansFetchEndpoints } from "@/lib/site-url";
 import { getStatusFetchEndpoints } from "@/lib/status-endpoints";
 import type { PublicStatus } from "@/lib/status-types";
@@ -25,9 +25,12 @@ const UPSTREAM_BUDGET_MS = 1500;
 
 /**
  * Plans and rates are kept as long as the launch pricing (launch-pricing.ts): a price changed in the console shows
- * within two minutes (upstream-json.ts), and a visit does not wait for two API calls.
+ * within a minute, two when the API is slow (upstream-json.ts), and a visit does not wait for two API calls.
  */
 const PRICES_TTL_S = 60;
+
+/** What every page shows (or /pricing and the home page) is read in the background, never while a visitor waits. */
+const WARM: UpstreamOptions = { warmMs: 6 * 60 * 60_000 };
 
 // ── Plans and rates ─────────────────────────────────────────────────────────
 
@@ -69,6 +72,7 @@ export async function getPublicPlans(): Promise<PlansReading | null> {
     { next: { revalidate: PRICES_TTL_S } },
     UPSTREAM_BUDGET_MS,
     (v) => Array.isArray(v) && v.length > 0,
+    WARM,
   );
   if (!data) return null;
   const plans = offeredPlans(data, Object.keys(planFacts.plans));
@@ -92,6 +96,7 @@ export async function getPublicRates(): Promise<RatesReading | null> {
     { next: { revalidate: PRICES_TTL_S } },
     UPSTREAM_BUDGET_MS,
     (v) => Array.isArray(v?.computeTiers),
+    WARM,
   );
   return rates ? { rates, readAt: new Date().toISOString() } : null;
 }
@@ -190,6 +195,7 @@ export async function getChangelog(): Promise<ChangelogReading | null> {
     { next: { revalidate: 60 } },
     UPSTREAM_BUDGET_MS,
     (v) => Array.isArray(v) && v.length > 0 && typeof v[0]?.slug === "string",
+    WARM,
   );
   if (!entries) return null;
   return { entries, origin: getAppPortalUrl(), readAt: new Date().toISOString() };
@@ -229,7 +235,7 @@ export async function getStatusSummary(): Promise<PublicStatus | null> {
     { next: { revalidate: 60 } },
     UPSTREAM_BUDGET_MS,
     (v) => Array.isArray(v?.components) && v.components.length > 0,
-    0, // Status is never shown from an old answer.
+    { ...WARM, staleOnErrorMs: 0 }, // Status is never shown from an old answer.
   );
 }
 
@@ -243,6 +249,7 @@ export async function getRegistryVersion(pkg: string): Promise<string | null> {
     { next: { revalidate: 3600 } },
     UPSTREAM_BUDGET_MS,
     (v) => typeof v?.version === "string" && /^\d+\.\d+\.\d+/.test(v.version),
+    WARM,
   );
   return data?.version ?? null;
 }

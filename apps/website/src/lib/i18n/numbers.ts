@@ -7,10 +7,19 @@ import { DEFAULT_LOCALE, getLocale } from "@basefyio/i18n";
 
 const isEnglish = (locale: string) => locale === DEFAULT_LOCALE;
 
+/** Creating a formatter costs far more than using it, and a page uses a few kinds hundreds of times. They hold no state. */
+const formatters = new Map<string, Intl.NumberFormat>();
+function formatter(language: string, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const key = `${language} ${JSON.stringify(options)}`;
+  let made = formatters.get(key);
+  if (!made) formatters.set(key, (made = new Intl.NumberFormat(language, options)));
+  return made;
+}
+
 /** `digits` is a number as English writes it without separators: the same value with the same decimals. */
 function rewrite(digits: string, locale: string, options?: Intl.NumberFormatOptions, value = Number(digits)): string {
   const decimals = digits.split(".")[1]?.length ?? 0;
-  return new Intl.NumberFormat(getLocale(locale)?.intl ?? locale, { ...options, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+  return formatter(getLocale(locale)?.intl ?? locale, { ...options, minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
 }
 
 const DOLLARS = { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol" } as const;
