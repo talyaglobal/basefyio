@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Inject,
   Injectable,
   NotFoundException,
@@ -96,10 +97,7 @@ export class ProvisioningExecutorService {
     };
 
     // ── PENDING → RUNNING ──────────────────────────────────────
-    await this.prisma.provisioningOperation.update({
-      where: { id: op.id },
-      data: { status: 'RUNNING', startedAt: new Date() },
-    });
+    await this.takeOperation(op.id);
     await this.writeAuditEvent({
       provisioningProjectId: op.provisioningProjectId,
       operationId: op.id,
@@ -223,6 +221,19 @@ export class ProvisioningExecutorService {
 
   // ── ROLLBACK execution ────────────────────────────────────────────────────
 
+  /** One request takes a pending operation; a second one at the same time would create paid servers twice. */
+  private async takeOperation(id: string): Promise<void> {
+    try {
+      await this.prisma.provisioningOperation.update({
+        where: { id, status: 'PENDING' },
+        data: { status: 'RUNNING', startedAt: new Date() },
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2025') throw new ConflictException('This operation is running already');
+      throw err;
+    }
+  }
+
   private async executeRollback(
     op: {
       id: string;
@@ -292,10 +303,7 @@ export class ProvisioningExecutorService {
     };
 
     // ── PENDING → RUNNING ──────────────────────────────────────
-    await this.prisma.provisioningOperation.update({
-      where: { id: op.id },
-      data: { status: 'RUNNING', startedAt: new Date() },
-    });
+    await this.takeOperation(op.id);
     await this.writeAuditEvent({
       provisioningProjectId: op.provisioningProjectId,
       operationId: op.id,

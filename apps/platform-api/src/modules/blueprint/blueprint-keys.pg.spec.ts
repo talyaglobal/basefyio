@@ -31,7 +31,7 @@ d('Sheet to App keys and links on PostgreSQL', () => {
     const runs = new Map<string, any>();
     const prisma = {
       teamMember: { findUnique: async () => ({ id: 'm' }) },
-      blueprint: { findUnique: async () => bp, update: async ({ data }: any) => (bp = { ...bp, ...data }) },
+      blueprint: { findUnique: async () => bp, update: async ({ data }: any) => (bp = { ...bp, ...data }), updateMany: async ({ data }: any) => ((bp = { ...bp, ...data }), { count: 1 }) },
       migrationRun: {
         create: async ({ data }: any) => {
           const run = { id: `r${runs.size}`, ...JSON.parse(JSON.stringify(data)) };

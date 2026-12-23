@@ -5,6 +5,23 @@ const col = (name: string, type = 'text') => ({ name, originalName: name, type, 
 const model = (tables: unknown) => ({ tables }) as never;
 
 describe('sanitizeDataModel', () => {
+  it('generates once when two requests come together', async () => {
+    const createRelationalTable = jest.fn();
+    const prisma = {
+      blueprint: {
+        findUnique: async () => ({ id: 'b', teamId: 't', projectId: 'p', status: 'APPROVED', dataModel: { tables: [{ name: 'x', label: 'x', columns: [] }] } }),
+        update: jest.fn(),
+        updateMany: jest.fn(async () => ({ count: 0 })),
+      },
+      teamMember: { findUnique: async () => ({ id: 'm' }) },
+    };
+    const svc = new BlueprintService(prisma as never, { createRelationalTable } as never);
+    await expect(svc.generate('b', undefined, 'u')).rejects.toMatchObject({ status: 409 });
+    expect(prisma.blueprint.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'b', status: 'APPROVED' } }));
+    expect(createRelationalTable).not.toHaveBeenCalled();
+    expect(prisma.blueprint.update).not.toHaveBeenCalled();
+  });
+
   it('accepts edited names and types and drops unknown fields', () => {
     const dm = sanitizeDataModel(model([{ name: 'clients', label: 'Müşteriler', evil: 1, columns: [col('full_name'), col('total', 'numeric')] }]));
     expect(dm.tables[0]).toEqual({
@@ -145,7 +162,7 @@ describe('generate keeps the migration snapshot', () => {
     };
     const updates: any[] = [];
     const prisma = {
-      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp) },
+      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp), updateMany: async () => ({ count: 1 }) },
       teamMember: { findUnique: async () => ({ id: 'm' }) },
     };
     const collections = { createRelationalTable: async () => ({ created: false, reason: 'exists' }) };
@@ -172,7 +189,7 @@ describe('generate with keys and links (#111)', () => {
     };
     const updates: any[] = [];
     const prisma = {
-      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp) },
+      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp), updateMany: async () => ({ count: 1 }) },
       teamMember: { findUnique: async () => ({ id: 'm' }) },
     };
     const createRelationalTable = jest.fn(async () => ({ created: true }));

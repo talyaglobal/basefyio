@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -374,10 +375,12 @@ export class BlueprintService {
       throw new BadRequestException('Blueprint has no tables to generate');
     }
 
-    await this.prisma.blueprint.update({
-      where: { id: blueprint.id },
+    // One request generates; a second click meanwhile would run into the first one's half-made tables.
+    const taken = await this.prisma.blueprint.updateMany({
+      where: { id: blueprint.id, status: blueprint.status },
       data: { status: 'GENERATING', projectId: targetProjectId },
     });
+    if (taken.count === 0) throw new ConflictException('Tables are being generated; try again in a moment');
 
     const results: Array<{ table: string; created: boolean; reason?: string }> = [];
     try {
