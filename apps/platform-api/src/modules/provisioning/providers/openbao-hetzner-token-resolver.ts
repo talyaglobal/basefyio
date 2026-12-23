@@ -36,6 +36,7 @@ export class OpenBaoHetznerTokenResolver implements IHetznerTokenResolver {
           'X-Vault-Token': this.config.vaultToken,
           'Content-Type': 'application/json',
         },
+        signal: AbortSignal.timeout(15_000),
       });
     } catch {
       // Network error — do NOT include url or token in message

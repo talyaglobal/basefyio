@@ -180,7 +180,7 @@ export class StripeService implements OnModuleInit {
         try {
           const res = await fetch(
             `https://api.stripe.com/v1/setup_intents/${si.id}?client_secret=${encodeURIComponent(si.client_secret ?? '')}`,
-            { headers: { Authorization: `Bearer ${publishableKey}` } },
+            { headers: { Authorization: `Bearer ${publishableKey}` }, signal: AbortSignal.timeout(15_000) },
           );
           return res.ok ? undefined : `publishable key cannot read a SetupIntent the secret key created (HTTP ${res.status})`;
         } finally {

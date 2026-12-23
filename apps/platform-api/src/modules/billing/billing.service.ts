@@ -563,6 +563,7 @@ export class BillingService implements OnModuleInit {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({ email }),
+            signal: AbortSignal.timeout(15_000),
           },
         );
         const data: any = await res.json().catch(() => ({}));

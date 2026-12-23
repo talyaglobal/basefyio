@@ -45,6 +45,7 @@ export class ElevenLabsProvider {
 
     const res = await fetch(API_BASE + '/v2/voices?page_size=40&category=premade', {
       headers: { 'xi-api-key': this.apiKey },
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
@@ -85,6 +86,7 @@ export class ElevenLabsProvider {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({ text, model_id: this.model }),
+        signal: AbortSignal.timeout(120_000),
       },
     );
 
