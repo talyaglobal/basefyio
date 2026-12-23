@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
@@ -35,6 +36,7 @@ export function FunctionDetail({ projectId, slug }: { projectId: string; slug: s
 
 function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
   const router = useRouter();
+  const t = useTranslations('functions.detail');
   const [fn, setFn] = useState<EdgeFunction | null>(null);
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
   const [tab, setTab] = useState('overview');
@@ -47,7 +49,7 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
       setFn(await api.functions.get(projectId, slug));
       setError(null);
     } catch (e: any) {
-      setError({ status: e?.status, message: e?.message || 'Could not load this function.' });
+      setError({ status: e?.status, message: e?.message || '' });
     }
   }, [projectId, slug]);
 
@@ -59,9 +61,9 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
 
   async function remove() {
     const ok = await confirmDialog({
-      title: `Delete ${slug}?`,
-      description: 'This removes the function, all its versions and its history. Calls to its address will stop working.',
-      confirmText: 'Delete function',
+      title: t('deleteTitle', { slug }),
+      description: t('deleteText'),
+      confirmText: t('deleteConfirm'),
       destructive: true,
       requireText: slug,
     });
@@ -69,10 +71,10 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
     setDeleting(true);
     try {
       await api.functions.remove(projectId, slug);
-      toast.success(`Function ${slug} deleted`);
+      toast.success(t('deleted', { slug }));
       router.push(listHref);
     } catch (e: any) {
-      toast.error(e?.message || 'Could not delete the function.');
+      toast.error(e?.message || t('deleteFailed'));
       setDeleting(false);
     }
   }
@@ -80,13 +82,13 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
   if (error && !fn) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader breadcrumb={[{ label: 'Functions', href: listHref }, { label: slug }]} title={slug} />
+        <PageHeader breadcrumb={[{ label: t('breadcrumb'), href: listHref }, { label: slug }]} title={slug} />
         <Alert
           variant={error.status === 404 ? 'neutral' : 'danger'}
-          title={error.status === 404 ? 'This function does not exist.' : 'Could not load this function.'}
-          action={error.status === 404 ? undefined : <Button size="sm" variant="outline" onClick={() => void reload()}>Retry</Button>}
+          title={error.status === 404 ? t('notFound') : t('loadFailed')}
+          action={error.status === 404 ? undefined : <Button size="sm" variant="outline" onClick={() => void reload()}>{t('retry')}</Button>}
         >
-          {error.status === 404 ? 'It may have been deleted.' : error.message}
+          {error.status === 404 ? t('maybeDeleted') : error.message || t('loadFailed')}
         </Alert>
       </div>
     );
@@ -96,27 +98,27 @@ function Loaded({ projectId, slug }: { projectId: string; slug: string }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        breadcrumb={[{ label: 'Functions', href: listHref }, { label: fn.slug }]}
+        breadcrumb={[{ label: t('breadcrumb'), href: listHref }, { label: fn.slug }]}
         title={fn.slug}
-        badge={<Badge variant={fn.enabled ? 'success' : 'neutral'}>{fn.enabled ? 'Enabled' : 'Disabled'}</Badge>}
+        badge={<Badge variant={fn.enabled ? 'success' : 'neutral'}>{fn.enabled ? t('enabled') : t('disabled')}</Badge>}
         actions={
           <Button variant="destructive-outline" onClick={() => void remove()} disabled={deleting}>
-            <Trash2 aria-hidden /> Delete
+            <Trash2 aria-hidden /> {t('delete')}
           </Button>
         }
       />
       <Tabs value={tab} onValueChange={(next) => { setTab(next); if (next === 'code') setCodeOpened(true); }}>
-        <TabsList aria-label="Function sections">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="metrics">Metrics</TabsTrigger>
-          <TabsTrigger value="code">Code</TabsTrigger>
-          <TabsTrigger value="test">Test</TabsTrigger>
-          <TabsTrigger value="invocations">Invocations</TabsTrigger>
-          <TabsTrigger value="logs">Logs</TabsTrigger>
-          <TabsTrigger value="versions">Versions</TabsTrigger>
-          <TabsTrigger value="schedules">Schedules</TabsTrigger>
-          <TabsTrigger value="triggers">Triggers</TabsTrigger>
-          <TabsTrigger value="secrets">Secrets</TabsTrigger>
+        <TabsList aria-label={t('tabsLabel')}>
+          <TabsTrigger value="overview">{t('tab.overview')}</TabsTrigger>
+          <TabsTrigger value="metrics">{t('tab.metrics')}</TabsTrigger>
+          <TabsTrigger value="code">{t('tab.code')}</TabsTrigger>
+          <TabsTrigger value="test">{t('tab.test')}</TabsTrigger>
+          <TabsTrigger value="invocations">{t('tab.invocations')}</TabsTrigger>
+          <TabsTrigger value="logs">{t('tab.logs')}</TabsTrigger>
+          <TabsTrigger value="versions">{t('tab.versions')}</TabsTrigger>
+          <TabsTrigger value="schedules">{t('tab.schedules')}</TabsTrigger>
+          <TabsTrigger value="triggers">{t('tab.triggers')}</TabsTrigger>
+          <TabsTrigger value="secrets">{t('tab.secrets')}</TabsTrigger>
         </TabsList>
         <div className="pt-5">
           <TabsContent value="overview">

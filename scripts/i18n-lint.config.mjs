@@ -187,6 +187,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/connection-strings.tsx', 'apps/admin-ui/components/connection-strings-lazy.tsx', 'apps/admin-ui/components/api-keys-panel.tsx', 'apps/admin-ui/lib/db-tls-examples.ts', 'apps/admin-ui/app/dashboard/projects/[id]/connect/page.tsx',
   // Project settings, the data access switches and the list of API tokens.
   'apps/admin-ui/components/project-settings-view.tsx', 'apps/admin-ui/components/data-access-options.tsx', 'apps/admin-ui/components/api-tokens.tsx', 'apps/admin-ui/components/custom-domains-card.tsx', 'apps/admin-ui/app/dashboard/projects/[id]/settings/layout.tsx',
+  // One function's page: frame, code, schedules, triggers; and the leave guard.
+  'apps/admin-ui/components/functions/function-detail.tsx', 'apps/admin-ui/components/functions/code-tab.tsx', 'apps/admin-ui/components/functions/schedules-tab.tsx', 'apps/admin-ui/components/functions/triggers-tab.tsx', 'apps/admin-ui/lib/function-files.ts', 'apps/admin-ui/lib/use-leave-guard.ts',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

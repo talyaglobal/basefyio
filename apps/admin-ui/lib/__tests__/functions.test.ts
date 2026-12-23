@@ -24,6 +24,7 @@ import {
   type FunctionLogLine,
 } from '../functions';
 
+const schedules = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.schedules' });
 const problems = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.problems' });
 const overview = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.overview' });
 
@@ -140,19 +141,24 @@ describe('schedule helpers', () => {
     expect(parsePayload('  ')).toEqual({ ok: true, value: undefined });
     expect(parsePayload('{"a":1}')).toEqual({ ok: true, value: { a: 1 } });
     expect(parsePayload('null')).toEqual({ ok: true, value: null });
-    expect(parsePayload('{oops')).toEqual({ ok: false, message: 'The payload is not valid JSON.' });
+    expect(parsePayload('{oops')).toEqual({ ok: false });
   });
 
   it('checks the cron shape and hints common patterns', () => {
-    expect(cronProblem('*/5 * * * *')).toBeNull();
-    expect(cronProblem('* * * *')).not.toBeNull();
-    expect(cronProblem('')).not.toBeNull();
-    expect(cronProblem('* * * * $')).not.toBeNull();
-    expect(cronHint('*/5 * * * *')).toBe('every 5 minutes');
-    expect(cronHint('* * * * *')).toBe('every minute');
-    expect(cronHint('0 * * * *')).toBe('every hour');
-    expect(cronHint('30 2 * * *')).toBe('every day at 02:30 UTC');
+    expect(cronProblem('*/5 * * * *', schedules)).toBeNull();
+    expect(cronProblem('* * * *', schedules)).not.toBeNull();
+    expect(cronProblem('', schedules)).not.toBeNull();
+    expect(cronProblem('* * * * $', schedules)).not.toBeNull();
+    const hint = (cron: string) => {
+      const found = cronHint(cron);
+      return found && schedules('hint', { ...found });
+    };
+    expect(hint('*/5 * * * *')).toBe('every 5 minutes');
+    expect(hint('* * * * *')).toBe('every minute');
+    expect(hint('0 * * * *')).toBe('every hour');
+    expect(hint('30 2 * * *')).toBe('every day at 02:30 UTC');
     expect(cronHint('1 2 3 4 5')).toBeNull();
+    expect(schedules('runs', { ...cronHint('0 */3 * * *')! })).toBe('Runs every 3 hours.');
   });
 });
 

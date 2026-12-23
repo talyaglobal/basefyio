@@ -26,6 +26,7 @@ import {
   type MetricsPoint,
 } from '../functions';
 
+const schedules = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.schedules' });
 const problems = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.problems' });
 const summary = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.metrics.summary' });
 
@@ -167,9 +168,9 @@ describe('schedule helpers', () => {
 
   it('describes a pending retry', () => {
     const fmt = (iso: string) => `<${iso}>`;
-    expect(retryNote({ retryAt: null, attempt: 0, maxRetries: 2 }, fmt)).toBeNull();
-    expect(retryNote({ retryAt: 'T', attempt: 1, maxRetries: 3 }, fmt)).toBe('retry at <T> (attempt 2 of 4)');
-    expect(retryNote({ retryAt: 'T', attempt: 9, maxRetries: 3 }, fmt)).toBe('retry at <T> (attempt 4 of 4)');
+    expect(retryNote({ retryAt: null, attempt: 0, maxRetries: 2 }, fmt, schedules)).toBeNull();
+    expect(retryNote({ retryAt: 'T', attempt: 1, maxRetries: 3 }, fmt, schedules)).toBe('retry at <T> (attempt 2 of 4)');
+    expect(retryNote({ retryAt: 'T', attempt: 9, maxRetries: 3 }, fmt, schedules)).toBe('retry at <T> (attempt 4 of 4)');
   });
 
   it('shortens long error text', () => {

@@ -146,5 +146,10 @@
     "usersSkipped": "{count, plural, one {Auth: {count} user(s) skipped.} other {Auth: {count} user(s) skipped.}}",
     "autoCancelled": "Previous stuck import was auto-cancelled",
     "autoCancelledDescription": "Your import worker recovered old queue items. Please retry this import."
+  },
+  "leaveGuard": {
+    "title": "Discard unsaved changes?",
+    "text": "You have changes that are not saved. They are lost if you leave this page.",
+    "confirm": "Discard changes"
   }
 }

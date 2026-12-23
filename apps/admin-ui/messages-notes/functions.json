@@ -21,5 +21,12 @@
   "versions.activate": "Button. Verb.",
   "versions.rollback": "Button. Verb.",
   "secrets.digest": "Column header: a fingerprint of the secret value.",
-  "alerts.done": "Button that closes the notice."
+  "alerts.done": "Button that closes the notice.",
+  "detail.tab": "Tabs of one function's page; little room.",
+  "code.deploy": "Button. Verb.",
+  "schedules.hint": "How often a schedule runs, in small text. {time} is HH:MM.",
+  "schedules.runs": "The same as hint, as a sentence under the cron field.",
+  "triggers.state": "Small status badge.",
+  "triggers.column": "Table headings; little room.",
+  "triggers.deadOnly": "“Dead” events are the ones that could not be delivered."
 }

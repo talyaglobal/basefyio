@@ -7,6 +7,7 @@ import { FUNCTION_TEMPLATES, getTemplate, templateSecretsHint } from '../functio
 import { filePathProblem, hasEntrypoint } from '../function-files';
 
 const picker = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.templatePicker' });
+const filePath = createTranslator({ locale: 'en', messages: { functions }, namespace: 'functions.code.path' });
 const ROOT = join(__dirname, '..', '..', '..', '..', 'tests', 'functions-acceptance', 'templates');
 
 describe('function templates', () => {
@@ -26,7 +27,7 @@ describe('function templates', () => {
       const paths = t.files.map((f) => f.path);
       expect(hasEntrypoint(paths), t.id).toBe(true);
       expect(new Set(paths).size).toBe(paths.length);
-      paths.forEach((p, i) => expect(filePathProblem(p, paths.filter((_, j) => j !== i)), `${t.id}:${p}`).toBeNull());
+      paths.forEach((p, i) => expect(filePathProblem(p, paths.filter((_, j) => j !== i), filePath), `${t.id}:${p}`).toBeNull());
       for (const f of t.files) expect(f.content.trim().length).toBeGreaterThan(0);
     }
   });
