@@ -32,6 +32,10 @@ A basefyio project can store JSON documents in two places. They are separate sys
 | Versions | No | `_version`, `ETag`, `If-Match` (409 on a stale write) |
 | Delete | Permanent | Soft delete with restore; `?purge=true` for permanent |
 | Filters | `$eq $ne $gt $gte $lt $lte $in $nin $contains $exists $regex $iregex $like $ilike $all $elemMatch $and $or` | `$eq $ne $gt $gte $lt $lte $in $nin $contains $containsAny $exists $regex $iregex $like $ilike $and $or $not` |
+| Sort | `sort={"views":-1}` | `sort={"views":-1}` or `[{"path":"views","direction":"desc"}]`, at most 5 fields |
+| `PATCH` | Merges top-level keys of `data` | Merges top-level fields |
+| List response | `{ data: [{ id, data, created_at, updated_at }], count }` | `{ data: [...], total, hasMore, nextCursor? }` |
+| Rate limit | Public routes are exempt from the per-IP limit | 300 requests per minute per IP (`429`); use the bulk routes |
 | Projection | `project={"title":1}` | `fields=title,address.city` |
 | Count | `GET …/collections/:name/count` | `GET …/data/:entity/count` |
 | Bulk write | `POST` an array of documents | `POST …/data/:entity/bulk` (1 to 500), `POST …/bulk-delete` |
@@ -52,7 +56,7 @@ await bf.db.users.findMany({ company: 'technoplatz' }, { sort: { name: 'asc' }, 
 `bf.db.users` is the same as `bf.collection('users')` (basefyio-js 2.13.0 and newer).
 
 Realtime: `bf.db.users.on({ company: 'technoplatz' }).then((e) => console.log(e.type, e.document))` (collections) and
-`bf.tables.orders.on({ ... })` (PostgreSQL tables) stream changes. `then` there is a listener that runs on every matching
+`bf.tables.orders.on({ ... })` (SQL tables) stream changes. `then` there is a listener that runs on every matching
 change until `unsubscribe()` (not a one-shot promise; `await sub` resolves once with the next event). Realtime must be enabled for the
 entity; the filter is matched in the client (the stream cannot filter on document fields), a document that stops matching after an
 UPDATE is not reported, and `previous` on an UPDATE is only the key.
@@ -61,7 +65,7 @@ UPDATE is not reported, and `previous` on an UPDATE is only the key.
 
 - Calling the Data Engine API with a collection's name answers `404 Entity "…" is not registered`: a collection is not an entity. Use `/api/rest/v1/collections` for it.
 - Calling the Data Engine API with the anon key answers `403` on every route except `data-engine/health`. Entities are for your backend.
-- `PATCH` on an entity merges top-level fields only: sending `{ "address": { "city": "Izmir" } }` replaces the whole `address` object.
+- `PATCH` merges top-level fields only, on collections and on entities: sending `{ "address": { "city": "Izmir" } }` replaces the whole `address` object and drops `address.country`. Send the whole object, or use `PUT`.
 - A collection created from release 5.4.6 on refuses document keys that contain a dot or start with `$` (`{ "a.b": 1 }`, `{ "$x": 1 }`), at any depth, with `400 invalid_document_key`: filters, sort and indexes read such a key as a path or an operator and could never reach it. Collections created before keep accepting them.
 - A collection index is a plain field index (`POST …/collections/:name/indexes` with `{ "fieldPath": "status" }`). Unique indexes are not supported: a request with `"unique": true` is refused with `400` ("Unique indexes are not supported on collections"), so nothing looks enforced that is not. To keep a value unique, look for an existing document before you insert, or keep the data in a table with a `UNIQUE` constraint.
 

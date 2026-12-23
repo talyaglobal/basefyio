@@ -12,6 +12,8 @@ const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 6
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Do not announce the framework in an x-powered-by response header.
+  poweredByHeader: false,
   output: 'standalone',
   generateBuildId: async () => BUILD_ID,
   env: {

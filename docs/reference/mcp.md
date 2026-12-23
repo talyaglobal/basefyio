@@ -42,6 +42,10 @@ session id is issued; every request stands alone. `GET /api/mcp` answers 405.
 | `delete_row` | `data:write` | `ProjectDataService.deleteRow` + an activity entry |
 | `query_sql` | `sql:read` | `SqlService.execute` with `readOnly: true` |
 | `run_sql` | `sql:run` | `SqlService.execute` as the database owner (the SQL editor path) |
+| `search_docs` | `projects:read` | `DocsSearch` (`mcp-docs-search.ts`): the website's index at `<DOCS_URL>/api/docs-search`, kept 10 minutes and matched in process; the query is not sent out. At most 20 sections of 1,200 characters |
+| `list_migrations` | `sql:read` | `SqlService.execute` with `readOnly: true` on `_bf_migrations`, at most 200 a page |
+| `apply_migration` | `sql:run` | `SqlService.execute` as the database owner (below) + an activity entry |
+| `rollback_migration` | `sql:run` | `SqlService.execute` as the database owner (below) + an activity entry |
 | `list_buckets` | `storage:read` | `StorageService.listBuckets` |
 | `list_objects` | `storage:read` | `StorageService.listObjects`, at most 1,000 entries |
 | `create_bucket` | `storage:write` | `StorageService.createBucket` + an activity entry |
@@ -54,6 +58,25 @@ session id is issued; every request stands alone. `GET /api/mcp` answers 405.
 | `reset_db_role_password` | `secrets:write` | `ProjectsService.rotateExtraRolePassword`, generated password, in that answer only |
 | `drop_db_role` | `secrets:write` | `ProjectsService.dropExtraRole`; what the role owns goes to the project owner first |
 | `list_auth_users` | `auth:read` | `KeycloakAdminService.listUsers`, at most 100 a page |
+| `get_project_logs` | `logs:read` | `ProjectActivityService.listForProject`, newest first; filters `q`, `kind`, `from`, `to`; `limit` at most 200; no metadata, detail cut to 500 characters |
+
+### Migration tools
+
+Source: `mcp-migration-tools.ts`. The record is the CLI's own table, `_bf_migrations (id, name, applied_at)` in the
+project database, so `basefyio migration status` and the MCP tools agree.
+
+- `apply_migration { name, sql, confirm? }` sends one script: create the table if missing, insert the record, then the
+  caller's SQL. A multi-statement script is one implicit transaction, so the record and the change are kept together or
+  not at all; a recorded name raises `migration <name> is already applied` before the SQL runs.
+- `rollback_migration { name, sql, confirm: true }` deletes the record (raising when there is none) and runs the
+  caller's reverse SQL the same way. The server does not store reverse SQL.
+- `name` is a file name of letters, digits, `.`, `_` and `-` ending in `.sql`. `sql` is at most 200,000 characters and
+  may be a CLI file: `-- up` / `-- down` lines select the section; a file with only the wrong section is refused.
+- `BEGIN`, `COMMIT`, `ROLLBACK` and the like are refused (`findTransactionControl`), and every rule of the SQL route
+  for the owner applies (`GRANT`, `COPY`, `CREATE EXTENSION`, …; see [sql-api.md](sql-api.md)).
+- Without `confirm: true` a rollback is refused, and so is a migration with `DROP`, `ALTER … DROP`, `TRUNCATE`, a
+  `DELETE` or `UPDATE` without `WHERE`, or a `DO` block. Nothing is sent to the database. It is a check against
+  accidents, not a boundary: `run_sql` has the same scope and no such check.
 
 ### Functions tools
 
@@ -143,6 +166,16 @@ server sets `S3_KEYS_ENABLED=true` (see [storage-api.md](storage-api.md#s3-acces
 The catalogue is validated when the module loads: a tool with no scope or an unknown
 scope (its own or an extra one), a project or team reference under another argument name, or an optional
 `projectId` stops the API from booting.
+
+## HTTP answers
+
+Answers are written by the MCP SDK's transport with `enableJsonResponse`: one `application/json` body with
+`Content-Length`. The API's compression layer skips them, because MCP clients must send
+`Accept: … text/event-stream` and such requests are never compressed. `mcp-http-framing.spec.ts` checks this on a raw
+HTTP/1.1 socket.
+
+`search_docs` reads `DOCS_URL` (default `https://docs.basefyio.com`). An installation without outbound access gets
+"The docs search is not reachable right now" from that tool; the others are not affected.
 
 ## Read-only SQL
 

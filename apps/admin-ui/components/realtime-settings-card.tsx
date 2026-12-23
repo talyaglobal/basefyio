@@ -91,8 +91,10 @@ export function RealtimeSettingsCard({ projectId }: RealtimeSettingsCardProps) {
         and SELECT policies allow (the service key receives all of them); a DELETE reaches
         subscribers with just the primary key. Tables without row-level security broadcast full
         row data to every subscriber holding a project API key, so enable only what your app
-        should broadcast. Changes made in the SQL editor or by raw SQL
-        from outside the platform are not broadcast; use the REST API, the SDK or the table editor.
+        should broadcast. A single INSERT, UPDATE or
+        DELETE sent to the SQL API that ends in RETURNING is broadcast, one event per returned row; SQL
+        without RETURNING and writes from outside the platform (psql, an ORM) are not. Use the REST API,
+        the SDK or the table editor, or add RETURNING *.
       </p>
 
       {loading ? (

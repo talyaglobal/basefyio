@@ -34,9 +34,19 @@
     "proRegularUsdPerMonth": 45
   },
   "enterprise": {
+    "note": "A starting price and the limits it includes; the plan is chosen like Pro. Higher limits are quoted after an assessment. The numbers match ENTERPRISE_PLAN in platform-api billing/default-plans.ts; plans:check compares them once the endpoint lists the plan.",
     "displayName": "Enterprise",
     "startsAtUsdPerMonth": 450,
     "regularStartsAtUsdPerMonth": 600,
+    "startingLimits": {
+      "maxProjects": 100,
+      "maxTeamMembers": 100,
+      "databaseGb": 300,
+      "fileStorageGb": 300,
+      "apiRequestsPerMonth": 10000000,
+      "egressGbPerMonth": 500,
+      "monthlyActiveUsers": null
+    },
     "dailyBackups": true,
     "prioritySupport": true
   },

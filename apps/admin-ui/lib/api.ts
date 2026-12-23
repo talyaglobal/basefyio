@@ -1,10 +1,13 @@
+import { providerTokenHeader } from './provider-token';
+import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
-import { isNetworkError, NETWORK_ERROR_MESSAGE } from './network-error';
+import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './network-error';
 import { createSseParser } from './sse-parser';
+import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
 import type { SqlHistoryEntry, SqlSavedQuery, DbSchemaInfo, DbEnumInfo, DbColumnInfo, DbRoleInfo } from './sql-workbench';
-import type { RealtimeProjectStatus, RealtimeDatabaseStatus } from './realtime-types';
+import type { RealtimeProjectStatus, RealtimeDatabaseStatus, ChannelAccessSettings, ChannelAccessInput } from './realtime-types';
 import { getAccessToken, clearTokens, hasSession, refreshSession } from './auth';
 import type { ConsoleOverview, ConsoleProjectDetail, ConsoleProjectList, ConsoleStorage, ConsoleDisk } from './console-types';
 import type { ConsoleAlertFeed } from './console-alert-types';
@@ -19,6 +22,7 @@ import type {
   JobPostingListItem,
 } from './careers-types';
 import { buildApplicationsQuery } from './careers-utils';
+import type { PasswordChangeSessions } from './session-end';
 import type { ConsoleStatus, PublicStatus, IncidentView, IncidentInput } from './platform-status-types';
 import type { CapacityOverview, CapacityHistoryPoint, CapacityBenchmarkRun, SimulationInput, SimulationResult } from './capacity-types';
 import type { AdvisorCategory, AdvisorReport, SlowQueryReport } from './advisors';
@@ -95,6 +99,29 @@ import type {
   MigrationSourcesAvailability,
   FirestoreValidateResult,
   FirestoreImportRequest,
+  PostgresConnectionInput,
+  PostgresValidateRequest,
+  PostgresValidateResult,
+  DatabaseListResult,
+  PostgresImportRequest,
+  MysqlConnectionInput,
+  MysqlValidateResult,
+  MysqlImportRequest,
+  MssqlConnectionInput,
+  MssqlValidateResult,
+  MssqlImportRequest,
+  PocketbaseConnectionInput,
+  PocketbaseValidateResult,
+  PocketbaseImportRequest,
+  AppwriteConnectionInput,
+  AppwriteValidateResult,
+  AppwriteImportRequest,
+  MongoConnectionInput,
+  MongoValidateResult,
+  MongoImportRequest,
+  CouchbaseConnectionInput,
+  CouchbaseValidateResult,
+  CouchbaseImportRequest,
   SupabaseValidateResult,
   RepairImportKeysRequest,
   PrimaryKeyRepairSummary,
@@ -141,6 +168,8 @@ import type {
   UserProfile,
   TourPreferences,
   RootAlert,
+  RootAlertList,
+  RootAlertStatus,
   AuditLogEntry,
   ProjectDeletionReasonEntry,
   VercelDeployment,
@@ -194,6 +223,7 @@ import type {
   ScheduleInput,
 } from './functions';
 import { logsQuery } from './functions';
+import { announceSessionEnded, sessionEndedError } from './session-ended';
 
 /** Parse JSON body regardless of Content-Type casing (some proxies send Application/JSON). */
 async function parseOkJsonBody<T>(res: Response): Promise<T> {
@@ -364,10 +394,11 @@ async function requestOnce<T>(
       // Network/proxy intermittent issues should not log the user out.
       throw new Error('Connection issue while refreshing session. Please retry.');
     }
-    // No session at all — user state is genuinely empty. Don't auto-
-    // redirect; just throw so the caller surfaces the error. The user can
-    // navigate to /login themselves if they want to.
-    throw new Error('Unauthorized');
+    // No session at all (e.g. another tab signed out). Don't auto-redirect, so
+    // an open form keeps what was typed; say so plainly and let the dashboard
+    // offer a sign-in action (#620).
+    announceSessionEnded();
+    throw sessionEndedError();
   }
 
   if (!res.ok) {
@@ -377,7 +408,7 @@ async function requestOnce<T>(
       try {
         body = JSON.parse(errText) as { message?: string; code?: string; details?: unknown };
       } catch {
-        body = { message: errText.slice(0, 200) };
+        body = { message: nonJsonErrorMessage(res.status, errText, res.headers.get('content-type')) };
       }
     }
     const err = new Error(body.message || `Request failed: ${res.status}`) as Error & {
@@ -431,14 +462,7 @@ export interface AiChatContext {
 }
 
 /** A streamed reply as it ended: finished, stopped by the person, cut off, or a model error shown as text. */
-export interface AiChatStreamResult {
-  reply: string;
-  /** False when the plain route answered instead (stream route missing, or the proxy failed first). */
-  streamed: boolean;
-  aborted?: boolean;
-  incomplete?: boolean;
-  error?: string;
-}
+export type { AiChatStreamResult } from './ai-chat-stream';
 
 /** Result of checking assistant SQL without running it (POST /ai/validate-sql). */
 export interface AiSqlValidation {
@@ -712,6 +736,25 @@ function dispositionFilename(res: Response, fallback: string): string {
   return match?.[1] || fallback;
 }
 
+/** One "Download my data" export of the signed-in user (GET /auth/me/export/:id). */
+export type AccountExportStatus = {
+  id: string;
+  state: 'queued' | 'running' | 'ready' | 'failed' | 'expired';
+  requestedAt: string;
+  readyAt?: string;
+  expiresAt?: string;
+  size?: number;
+  error?: string;
+};
+
+export type AccountExportOverview = {
+  /** Accounts with a basefyio password confirm it; Google/GitHub accounts get a mailed code. */
+  reauth: 'password' | 'email_code';
+  twoFactor: boolean;
+  nextAllowedAt: string | null;
+  latest: AccountExportStatus | null;
+};
+
 export type ApiNotification = {
   id: string;
   type: string;
@@ -792,6 +835,8 @@ export type FeedbackListItem = {
   }[];
   /** Present on paged answers (#378). */
   commentCount?: number;
+  /** Id of the account that wrote the newest comment, null without comments (paged answers). */
+  lastCommentByUserId?: string | null;
   user?: { email: string; firstName?: string | null; lastName?: string | null } | null;
   type: string;
   status: string;
@@ -811,10 +856,11 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
-    verifySignupOtp(email: string, otp: string) {
+    /** `password` is the one typed on the sign-up form: the code completes only the request it belongs to. */
+    verifySignupOtp(email: string, otp: string, password: string) {
       return request<AuthTokens>('/auth/signup/verify-otp', {
         method: 'POST',
-        body: JSON.stringify({ email, otp }),
+        body: JSON.stringify({ email, otp, password }),
       });
     },
     resendSignupOtp(email: string) {
@@ -881,6 +927,8 @@ export const api = {
       return request<{
         message: string;
         autoSignedIn?: boolean;
+        /** false when the other sessions could not be ended (platform accounts). */
+        sessionsRevoked?: boolean;
         accessToken?: string;
         refreshToken?: string;
       }>('/auth/reset-password', {
@@ -945,20 +993,56 @@ export const api = {
         keepalive: true,
       });
     },
+    /**
+     * `currentPassword` (and `totp` when two-factor authentication is on) prove the account; a wrong
+     * one answers 400 CURRENT_PASSWORD_INVALID. Accounts without a password set their first one without it.
+     */
     changePassword(
       newPassword: string,
       allowIdentityEdit = false,
+      proof: { currentPassword?: string; totp?: string } = {},
     ) {
-      return request<{ message: string }>('/auth/change-password', {
+      return request<{ message: string } & PasswordChangeSessions>('/auth/change-password', {
         method: 'POST',
-        body: JSON.stringify({ newPassword, allowIdentityEdit }),
+        body: JSON.stringify({
+          newPassword,
+          allowIdentityEdit,
+          ...(proof.currentPassword ? { currentPassword: proof.currentPassword } : {}),
+          ...(proof.totp ? { totp: proof.totp } : {}),
+        }),
       });
     },
     completeForcedPasswordChange(newPassword: string) {
-      return request<{ message: string }>('/auth/complete-forced-password-change', {
+      return request<{ message: string } & PasswordChangeSessions>('/auth/complete-forced-password-change', {
         method: 'POST',
         body: JSON.stringify({ newPassword }),
       });
+    },
+    /** End every session of the account: other browsers, the CLI, and this one. */
+    logoutAll() {
+      return request<{ message: string }>('/auth/logout-all', { method: 'POST' });
+    },
+    /** "Download my data": how to confirm, when the next export is allowed, the latest export. */
+    accountExportOverview() {
+      return request<AccountExportOverview>('/auth/me/export');
+    },
+    /** Starts an export after re-authentication: password (+ authenticator code) or a mailed code. */
+    requestAccountExport(creds: { password?: string; code?: string; emailCode?: string }) {
+      return request<AccountExportStatus>('/auth/me/export', { method: 'POST', body: JSON.stringify(creds) });
+    },
+    sendAccountExportEmailCode() {
+      return request<{ sent: true; expiresInSeconds: number }>('/auth/me/export/email-code', { method: 'POST' });
+    },
+    accountExportStatus(id: string) {
+      return request<AccountExportStatus>(`/auth/me/export/${encodeURIComponent(id)}`);
+    },
+    async downloadAccountExport(id: string): Promise<{ blob: Blob; filename: string }> {
+      const res = await authorizedFetch(`/api/proxy/auth/me/export/${encodeURIComponent(id)}/download`);
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { message?: string };
+        throw new Error(body.message || `Download failed: ${res.status}`);
+      }
+      return { blob: await res.blob(), filename: dispositionFilename(res, 'basefyio-account-data.zip') };
     },
     async uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
       const token = getAccessToken();
@@ -980,15 +1064,22 @@ export const api = {
      * cookie and clears that cookie; `refreshToken` is only passed for a token
      * still held in script-readable storage. keepalive lets it finish while the
      * page navigates to /login.
+     *
+     * `accessToken` is the one held before local state was cleared: the API
+     * records its session as ended, so that token stops working at once.
      */
     logout(
       refreshToken?: string,
       postLogoutRedirectUri?: string,
       idToken?: string,
+      accessToken?: string,
     ) {
       return request<{ message: string; logoutUrl?: string }>('/auth/logout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
         body: JSON.stringify({ refreshToken, postLogoutRedirectUri, idToken }),
         keepalive: true,
       });
@@ -1077,7 +1168,7 @@ export const api = {
       userId: string,
       data: { newPassword: string; forceChangeOnFirstLogin: boolean },
     ) {
-      return request<{ id: string; email: string; forceChangeOnFirstLogin: boolean }>(
+      return request<{ id: string; email: string; forceChangeOnFirstLogin: boolean; sessionsRevoked?: boolean }>(
         `/auth/management/users/${userId}/reset-password`,
         {
           method: 'POST',
@@ -1393,12 +1484,16 @@ export const api = {
   },
 
   projects: {
-    list(teamId: string) {
-      return request<ProjectListItem[]>(`/projects?teamId=${teamId}`);
+    /**
+     * Sizes are measured per database on every call (seconds on a large account): pass
+     * `sizes: false` unless the caller shows `projectSizeBytes`.
+     */
+    list(teamId: string, opts: { sizes?: boolean } = {}) {
+      return request<ProjectListItem[]>(`/projects?teamId=${teamId}${opts.sizes === false ? '&sizes=0' : ''}`);
     },
     /** Projects of every team the user belongs to, one request (each row has teamId and teamName). */
-    listAll() {
-      return request<ProjectListItem[]>('/projects/all');
+    listAll(opts: { sizes?: boolean } = {}) {
+      return request<ProjectListItem[]>(`/projects/all${opts.sizes === false ? '?sizes=0' : ''}`);
     },
     get(id: string) {
       return request<Project>(`/projects/${id}`);
@@ -1450,7 +1545,14 @@ export const api = {
     },
     update(
       id: string,
-      data: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null },
+      data: {
+        folderId?: string | null;
+        tags?: string[];
+        name?: string;
+        description?: string | null;
+        /** The values the form loaded for the fields it sends; the server answers 409 when one changed since. */
+        base?: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null };
+      },
     ) {
       return request<ProjectListItem>(`/projects/${id}`, {
         method: 'PATCH',
@@ -1540,6 +1642,16 @@ export const api = {
       return request<{ postgrestTypes: boolean }>(`/projects/${projectId}/rest-value-formats`, {
         method: 'PATCH',
         body: JSON.stringify({ postgrestTypes }),
+      });
+    },
+    /** REST CSV answers put a ' in front of formula cells when on (#622). Off by default. */
+    restCsv(projectId: string) {
+      return request<{ formulaGuard: boolean }>(`/projects/${projectId}/rest-csv`);
+    },
+    updateRestCsv(projectId: string, formulaGuard: boolean) {
+      return request<{ formulaGuard: boolean }>(`/projects/${projectId}/rest-csv`, {
+        method: 'PATCH',
+        body: JSON.stringify({ formulaGuard }),
       });
     },
     updateDataAccess(projectId: string, data: Partial<ProjectDataAccess>) {
@@ -1664,6 +1776,16 @@ export const api = {
         body: JSON.stringify({ source }),
       });
     },
+    /** Channel access rules for broadcast and presence (#437). */
+    realtimeChannelAccess(projectId: string) {
+      return request<ChannelAccessSettings>(`/projects/${projectId}/realtime-bindings/channel-access`);
+    },
+    setRealtimeChannelAccess(projectId: string, data: ChannelAccessInput) {
+      return request<ChannelAccessSettings>(`/projects/${projectId}/realtime-bindings/channel-access`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+    },
     realtimePreviousValues(projectId: string) {
       return request<{ tables: string[] }>(`/projects/${projectId}/realtime-bindings/previous-values`);
     },
@@ -1750,6 +1872,105 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
+    /** Test a PostgreSQL connection (held in memory only) and list its tables. */
+    validatePostgres(input: PostgresConnectionInput, teamId: string) {
+      const body: PostgresValidateRequest = { ...input, teamId };
+      return request<PostgresValidateResult | DatabaseListResult>('/projects/migrate/postgres/validate', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    },
+    /** Start a PostgreSQL copy; status, events and cancel are the import-job routes. */
+    importFromPostgres(data: PostgresImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/postgres', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a MySQL connection (held in memory only) and get the tables. */
+    validateMysql(input: MysqlConnectionInput, teamId: string) {
+      return request<MysqlValidateResult | DatabaseListResult>('/projects/migrate/mysql/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start a MySQL copy; status, events and cancel are the import-job routes. */
+    importFromMysql(data: MysqlImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/mysql', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a SQL Server connection (held in memory only) and get the tables. */
+    validateMssql(input: MssqlConnectionInput, teamId: string) {
+      return request<MssqlValidateResult | DatabaseListResult>('/projects/migrate/mssql/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start a SQL Server copy; status, events and cancel are the import-job routes. */
+    importFromMssql(data: MssqlImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/mssql', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a PocketBase server (the login is held in memory only) and get the collections. */
+    validatePocketbase(input: PocketbaseConnectionInput, teamId: string) {
+      return request<PocketbaseValidateResult>('/projects/migrate/pocketbase/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start a PocketBase copy; status, events and cancel are the import-job routes. */
+    importFromPocketbase(data: PocketbaseImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/pocketbase', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test an Appwrite project (the API key is held in memory only) and get the collections. */
+    validateAppwrite(input: AppwriteConnectionInput, teamId: string) {
+      return request<AppwriteValidateResult>('/projects/migrate/appwrite/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start an Appwrite copy; status, events and cancel are the import-job routes. */
+    importFromAppwrite(data: AppwriteImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/appwrite', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a MongoDB connection (held in memory only) and get the collections and the proposal. */
+    validateMongo(input: MongoConnectionInput, teamId: string) {
+      return request<MongoValidateResult | DatabaseListResult>('/projects/migrate/mongodb/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start the copy of an approved MongoDB proposal; status, events and cancel are the import-job routes. */
+    importFromMongo(data: MongoImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/mongodb', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+    /** Test a Couchbase connection (held in memory only) and get the collections and the proposal. */
+    validateCouchbase(input: CouchbaseConnectionInput, teamId: string) {
+      return request<CouchbaseValidateResult | DatabaseListResult>('/projects/migrate/couchbase/validate', {
+        method: 'POST',
+        body: JSON.stringify({ ...input, teamId }),
+      });
+    },
+    /** Start the copy of an approved Couchbase proposal; status, events and cancel are the import-job routes. */
+    importFromCouchbase(data: CouchbaseImportRequest) {
+      return request<SupabaseImportJobResponse>('/projects/migrate/couchbase', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
     getImportJobStatus(jobId: string) {
       return request<{
         id: string;
@@ -1783,6 +2004,7 @@ export const api = {
         state: string;
         progress?: ExportJobProgressEvent;
         result?: ExportJobResult;
+        fileAvailable?: boolean;
         failedReason?: string;
       }>(`/projects/${projectId}/export/jobs/${jobId}/status`);
     },
@@ -1929,6 +2151,13 @@ export const api = {
     /** Read-only schema comparison of a branch with its parent (#178). */
     branchSchemaDiff(projectId: string, branchId: string) {
       return request<BranchSchemaDiff>(`/projects/${projectId}/branches/${branchId}/schema-diff`);
+    },
+    /** Set a branch whose setup failed up again under the same name and data mode (#297). */
+    retryBranch(projectId: string, branchId: string) {
+      return request<PreviewBranchCreateResponse & { previousBranchId: string }>(
+        `/projects/${projectId}/branches/${branchId}/retry`,
+        { method: 'POST' },
+      );
     },
     /** Recreate a branch from its parent; the old branch goes to the trash. `confirm` repeats the branch name. */
     resetBranch(projectId: string, branchId: string, confirm: string) {
@@ -2176,6 +2405,13 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data),
       });
+    },
+    /** Rename an entity: its documents move with it. 409 when the name is taken or a re-embed runs. */
+    renameEntityDefinition(projectId: string, entityName: string, name: string) {
+      return request<import('./types').EntityDefinitionInfo>(
+        `/v1/projects/${projectId}/entities/${encodeURIComponent(entityName)}/rename`,
+        { method: 'POST', body: JSON.stringify({ name }) },
+      );
     },
     /** Delete an empty entity definition; 409 while it still holds documents (#355). */
     deleteEntityDefinition(projectId: string, entityName: string) {
@@ -3058,8 +3294,8 @@ export const api = {
         method: 'DELETE',
       });
     },
-    listGitHubRepos(projectId: string, token: string) {
-      return request<GitHubRepo[]>(`/projects/${projectId}/integrations/github/repos?token=${encodeURIComponent(token)}`);
+    async listGitHubRepos(projectId: string, token: string) {
+      return request<GitHubRepo[]>(`/projects/${projectId}/integrations/github/repos`, { headers: providerTokenHeader(token) });
     },
     getGitHubCommits(projectId: string) {
       return request<GitHubCommit[]>(`/projects/${projectId}/integrations/github/commits`);
@@ -3090,9 +3326,10 @@ export const api = {
         dryRun: { ok: boolean; results: RepoMigrationRunResult[] };
       }>(`/projects/${projectId}/integrations/github/migrations/apply`, { method: 'POST', body: JSON.stringify(data) });
     },
-    previewGitHubBranches(projectId: string, token: string, owner: string, repo: string) {
+    async previewGitHubBranches(projectId: string, token: string, owner: string, repo: string) {
       return request<GitHubBranch[]>(
-        `/projects/${projectId}/integrations/github/branches/preview?token=${encodeURIComponent(token)}&owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}`,
+        `/projects/${projectId}/integrations/github/branches/preview?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(repo)}`,
+        { headers: providerTokenHeader(token) },
       );
     },
     getVercel(projectId: string) {
@@ -3109,10 +3346,9 @@ export const api = {
         method: 'DELETE',
       });
     },
-    listVercelProjects(projectId: string, token: string, teamId?: string) {
-      const params = new URLSearchParams({ token });
-      if (teamId) params.set('teamId', teamId);
-      return request<VercelProject[]>(`/projects/${projectId}/integrations/vercel/projects?${params}`);
+    async listVercelProjects(projectId: string, token: string, teamId?: string) {
+      const qs = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
+      return request<VercelProject[]>(`/projects/${projectId}/integrations/vercel/projects${qs}`, { headers: providerTokenHeader(token) });
     },
     getVercelDeployments(projectId: string) {
       return request<VercelDeployment[]>(`/projects/${projectId}/integrations/vercel/deployments`);
@@ -3610,6 +3846,13 @@ export const api = {
         { method: 'POST', body: JSON.stringify({ paths }) },
       );
     },
+    /** Rename one object to a new key in the same bucket (the destination is the whole key). */
+    renameObject(projectId: string, bucketName: string, source: string, destination: string) {
+      return request<{ name: string }>(
+        `/projects/${projectId}/storage/buckets/${encodeURIComponent(bucketName)}/objects/rename`,
+        { method: 'POST', body: JSON.stringify({ source, destination }) },
+      );
+    },
     moveObjects(projectId: string, bucketName: string, sources: string[], destFolder: string) {
       return request<{ moved: number }>(
         `/projects/${projectId}/storage/buckets/${bucketName}/objects/move`,
@@ -3850,56 +4093,7 @@ export const api = {
         return fallback();
       }
 
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      let full = '';
-      try {
-        for (;;) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          let cut: number;
-          while ((cut = buffer.indexOf('\n\n')) !== -1) {
-            const frame = buffer.slice(0, cut);
-            buffer = buffer.slice(cut + 2);
-            const data = frame
-              .split('\n')
-              .filter((l) => l.startsWith('data:'))
-              .map((l) => l.slice(5).trimStart())
-              .join('\n');
-            if (!data) continue; // a comment line such as ": stream open"
-            let event: { type?: string; text?: string; message?: string };
-            try {
-              event = JSON.parse(data);
-            } catch {
-              continue;
-            }
-            if (event.type === 'delta' && typeof event.text === 'string') {
-              full += event.text;
-              opts.onDelta?.(full);
-            } else if (event.type === 'done') {
-              return { reply: full, streamed: true };
-            } else if (event.type === 'aborted') {
-              return { reply: full, streamed: true, aborted: true };
-            } else if (event.type === 'error') {
-              // Same as the plain route, which answers a model failure as reply text.
-              const msg = event.message || 'Error: the model did not answer';
-              full = full ? `${full}\n\n${msg}` : msg;
-              opts.onDelta?.(full);
-              return { reply: full, streamed: true, error: msg };
-            }
-          }
-        }
-      } catch (err) {
-        if (isAbort(err)) return { reply: full, streamed: true, aborted: true };
-        return { reply: full, streamed: true, incomplete: true };
-      } finally {
-        // Done with this body either way; cancelling a finished stream is a no-op.
-        reader.cancel().catch(() => {});
-      }
-      // The connection closed without a final event (a deploy or a dropped network).
-      return { reply: full, streamed: true, incomplete: true };
+      return readAiChatStream(res.body, opts);
     },
     /**
      * Check SQL the assistant proposed without running it (EXPLAIN, or a
@@ -3974,6 +4168,10 @@ export const api = {
     plans(): Promise<any[]> {
       // Uses a dedicated cached route (5-min ISR) instead of the force-dynamic proxy
       return fetch('/api/billing-plans').then((r) => (r.ok ? r.json() : []));
+    },
+    /** Public launch-price settings, or null when unavailable (the cards then show plain prices). */
+    publicLaunchPricing(): Promise<LaunchPricing | null> {
+      return fetch('/api/launch-pricing').then((r) => (r.ok ? r.json() : null)).catch(() => null);
     },
     cardGate(teamId: string) {
       return request<{ cardRequired: boolean; canAddCard: boolean }>(`/billing/card-gate?teamId=${teamId}`);
@@ -4143,10 +4341,11 @@ export const api = {
         body: JSON.stringify({ teamId, planName }),
       });
     },
-    retryPayment(teamId: string, paymentMethodId?: string) {
+    /** Pays the invoice `invoiceId`; without one, the oldest outstanding invoice or the failed renewal/upgrade. */
+    retryPayment(teamId: string, paymentMethodId?: string, invoiceId?: string) {
       return request<{ message: string; success: boolean }>('/billing/retry-payment', {
         method: 'POST',
-        body: JSON.stringify({ teamId, paymentMethodId }),
+        body: JSON.stringify({ teamId, paymentMethodId, invoiceId }),
       });
     },
     paypalConfig() {
@@ -4357,6 +4556,28 @@ export const api = {
         method: 'PATCH',
       });
     },
+    /** Alerts of one status (open by default) plus the counts for tabs and the shell badge. */
+    listRootAlertsByStatus(status: RootAlertStatus = 'open', limit = 50) {
+      return request<RootAlertList>(`/observability/root-alerts?status=${status}&limit=${limit}`);
+    },
+    /** Marks the alert done (resolved); the API marks it read too. */
+    resolveRootAlert(id: string, note?: string) {
+      return request<RootAlert>(`/observability/root-alerts/${id}/resolve`, {
+        method: 'PATCH',
+        body: JSON.stringify(note ? { note } : {}),
+      });
+    },
+    reopenRootAlert(id: string) {
+      return request<RootAlert>(`/observability/root-alerts/${id}/reopen`, {
+        method: 'PATCH',
+      });
+    },
+    /** Marks every read, still open alert done. */
+    resolveReadRootAlerts() {
+      return request<{ count: number }>(`/observability/root-alerts/resolve-read`, {
+        method: 'POST',
+      });
+    },
     listAuditLogs(opts?: {
       page?: number;
       limit?: number;
@@ -4386,6 +4607,8 @@ export const api = {
         limit: number;
         totalPages: number;
         asOf: string;
+        /** Set when a text search had no start date: the server read only the last `days` days (#6). */
+        defaultWindow?: { from: string; days: number } | null;
       }>(`/observability/audit-logs${qs ? `?${qs}` : ''}`);
     },
     getAuditLog(id: string) {
@@ -4434,9 +4657,10 @@ export const api = {
         { method: 'POST' },
       );
     },
-    disable(projectId: string) {
+    /** `dropData` also deletes the kb_embeddings tables; by default they are kept. */
+    disable(projectId: string, opts: { dropData?: boolean } = {}) {
       return request<{ message: string; projectId: string }>(
-        `/projects/${projectId}/embeddings/enable`,
+        `/projects/${projectId}/embeddings/enable${opts.dropData ? '?dropData=true' : ''}`,
         { method: 'DELETE' },
       );
     },
@@ -4530,6 +4754,13 @@ export const api = {
     },
     techDoc(slug: string) {
       return request<TechDocPage>(`/admin/console/techdocs/${encodeURIComponent(slug)}`);
+    },
+    /** The Tests page: planned checks and the latest runs. */
+    tests() {
+      return request<TestLabOverview>('/admin/console/tests');
+    },
+    testRun(id: string) {
+      return request<TestRunDetail>(`/admin/console/tests/runs/${encodeURIComponent(id)}`);
     },
     /** Launch pricing window the website pricing page reads (ROOT only). */
     launchPricing() {

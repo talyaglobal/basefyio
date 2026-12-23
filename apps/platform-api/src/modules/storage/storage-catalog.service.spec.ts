@@ -47,6 +47,15 @@ describe('StorageCatalogService writes', () => {
     expect(JSON.parse(params[4] as string)).toMatchObject({ mimetype: 'text/plain', cacheControl: 'max-age=10', size: 5 });
   });
 
+  it('ensureBucket only inserts a missing row and never rewrites public (#30)', async () => {
+    const { svc, sql, client } = build();
+    await svc.ensureBucket('p1', 'docs');
+    expect(sql()[0]).toContain('INSERT INTO storage.buckets');
+    expect(sql()[0]).toContain('ON CONFLICT (id) DO NOTHING');
+    expect(sql()[0]).not.toContain('DO UPDATE');
+    expect(client.query.mock.calls[0][1]).toEqual(['docs', false, null, null]);
+  });
+
   it('recordUpload ignores folder markers', async () => {
     const { svc, runner } = build();
     expect(await svc.recordUpload('p1', 'docs', 'folder/', { size: 0 }, 'x', undefined)).toBeUndefined();

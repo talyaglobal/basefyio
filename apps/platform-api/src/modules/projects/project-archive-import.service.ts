@@ -1,6 +1,7 @@
 import { WalLifecycleService } from '../realtime-data/wal/wal-lifecycle.service';
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   Optional,
   InternalServerErrorException,
@@ -35,6 +36,7 @@ import {
   scanDumpFile,
 } from './backups/archive-restore-sql';
 import { replayDump } from './backups/dump-replay';
+import { installAllowedExtensions } from './project-extension-install';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
 import { platformPgChildEnv, platformPgSsl } from '../../common/pg/pg-ssl';
 
@@ -66,6 +68,28 @@ export function exportedDataAccess(meta: ExportedProjectMeta | null): Partial<Da
   if (typeof meta.autoGrantNewTables === 'boolean') out.autoGrantNewTables = meta.autoGrantNewTables;
   if (typeof meta.rlsOnNewTables === 'boolean') out.rlsOnNewTables = meta.rlsOnNewTables;
   return Object.keys(out).length ? out : undefined;
+}
+
+/** One warning for the tables the restore could not create, naming them (at most 10) and the first reason. */
+export function skippedTableWarnings(failed: Array<{ table: string; reason: string }>): string[] {
+  if (!failed.length) return [];
+  const shown = failed.slice(0, 10).map((f) => f.table);
+  const more = failed.length > shown.length ? ` and ${failed.length - shown.length} more` : '';
+  return [
+    `${failed.length} table(s) were not restored: ${shown.join(', ')}${more}. First error: ${failed[0].reason}`,
+  ];
+}
+
+/** One summary line per cause for auth users a restore left alone. */
+export function skippedAuthUserWarnings(alreadyExisted: number, failed: number): string[] {
+  const out: string[] = [];
+  if (alreadyExisted > 0) {
+    out.push(`${alreadyExisted} auth user(s) skipped because they already exist in the project.`);
+  }
+  if (failed > 0) {
+    out.push(`${failed} auth user(s) could not be restored; see the project activity log or create them again.`);
+  }
+  return out;
 }
 
 const NOT_AN_EXPORT =
@@ -210,6 +234,18 @@ export class ProjectArchiveImportService {
         );
         const scan = await scanDumpFile(dumpPath);
         const withAcl = dumpCarriesAcl(manifest, scan.hasAcl);
+        // The dump's CREATE EXTENSION needs a superuser, the project role cannot run it: install the
+        // allowlisted ones first, or every table with a column of such a type is skipped.
+        const extensionWarnings: string[] = [];
+        if (scan.extensions.length) {
+          const installed = await installAllowedExtensions(project, scan.extensions);
+          for (const name of installed.unsupported) {
+            extensionWarnings.push(
+              `Extension "${name}" is not available on this platform and was not created; tables and columns that need it are skipped.`,
+            );
+          }
+          for (const problem of installed.problems) extensionWarnings.push(`Extension problem: ${problem}.`);
+        }
         const runReplay = () =>
           this.restoreDatabaseDump(project, dumpPath, {
             sourceOwner: typeof meta?.dbUser === 'string' ? meta.dbUser : null,
@@ -221,6 +257,8 @@ export class ProjectArchiveImportService {
         // Overwriting a live project: its stream from the database log (if any) stops for the replay.
         const replay =
           useExistingProject && this.walLifecycle ? await this.walLifecycle.withHold(project.id, runReplay) : await runReplay();
+        warnings.push(...extensionWarnings);
+        warnings.push(...skippedTableWarnings(replay.failedTables));
         if (replay.metaCommandsSkipped > 0) {
           warnings.push(
             `${replay.metaCommandsSkipped} psql command line(s) in database/dump.sql were not run: a restore replays SQL statements only.`,
@@ -272,7 +310,10 @@ export class ProjectArchiveImportService {
         warnings,
       };
     } catch (error: any) {
-      if (error instanceof BadRequestException) throw error;
+      // A deliberate HTTP answer (402 plan limit, 403 not a member, 409 ...) keeps its status and message;
+      // only an unexpected failure becomes a 500. Wrapping every non-400 hid the plan-limit 402 of a
+      // restore into a full team behind "Internal server error" (#9).
+      if (error instanceof HttpException) throw error;
       throw new InternalServerErrorException(error?.message || 'ZIP import failed');
     } finally {
       await rm(tmpRoot, { recursive: true, force: true });
@@ -425,6 +466,8 @@ export class ProjectArchiveImportService {
     if (!Array.isArray(users)) return 0;
 
     let restored = 0;
+    const existing: string[] = [];
+    const failed: string[] = [];
     for (const u of users) {
       if (!u.email?.trim()) continue;
       const tempPassword = `Bf-${randomBytes(8).toString('hex')}`;
@@ -437,9 +480,17 @@ export class ProjectArchiveImportService {
           password: tempPassword,
         });
         restored++;
-      } catch {
-        warnings.push(`Auth user skipped: ${u.email}`);
+      } catch (err: any) {
+        const status = err?.response?.status ?? err?.responseData?.status ?? err?.status;
+        (status === 409 ? existing : failed).push(u.email);
       }
+    }
+    // One line per cause, not one notice per user (#617); the emails go to the log.
+    warnings.push(...skippedAuthUserWarnings(existing.length, failed.length));
+    if (existing.length || failed.length) {
+      this.logger.log(
+        `Auth users skipped on restore: ${existing.length} already existed (${existing.join(', ')}); ${failed.length} failed (${failed.join(', ')})`,
+      );
     }
     return restored;
   }

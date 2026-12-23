@@ -13,6 +13,8 @@ import {
   invocationsQuery,
   isCapabilityAvailable,
   mergeLogLines,
+  formatLogTime,
+  logTimeZoneLabel,
   nextSince,
   secretProblem,
   slugProblem,
@@ -181,5 +183,22 @@ describe('egress and schedules API paths', () => {
     expect(last(f)).toMatchObject({ method: 'PATCH', body: JSON.stringify({ enabled: false }) });
     await api.functions.schedules.remove('p1', 'h', 's1');
     expect(last(f).method).toBe('DELETE');
+  });
+});
+
+describe('log times name their time zone (feedback #615)', () => {
+  it('shows the time of day in the given zone, not always UTC', () => {
+    expect(formatLogTime('2026-12-20T21:07:52.038Z', 'UTC')).toBe('21:07:52.038');
+    expect(formatLogTime('2026-12-20T21:07:52.038Z', 'Europe/Istanbul')).toBe('00:07:52.038');
+  });
+
+  it('labels the zone', () => {
+    const at = new Date('2026-12-20T21:07:52Z');
+    expect(logTimeZoneLabel(at, 'Europe/Istanbul')).toBe('GMT+3');
+    expect(logTimeZoneLabel(at, 'UTC')).toBe('UTC');
+  });
+
+  it('leaves an unreadable timestamp as it is', () => {
+    expect(formatLogTime('not a date')).toBe('not a date');
   });
 });

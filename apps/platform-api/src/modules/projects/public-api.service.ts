@@ -13,7 +13,7 @@ import { Pool, PoolClient, types as pgTypes } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ProjectsService } from './projects.service';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
-import { mapRestError } from './pg-error.util';
+import { mapRestError, parseErrorToHttp } from './pg-error.util';
 import { jwtClaimSettings } from './jwt-claim-settings';
 import { parseQuery } from './postgrest/parser';
 import { describeRpcMismatch } from './postgrest/rpc-mismatch';
@@ -33,6 +33,7 @@ import {
   postgrestBody,
 } from './postgrest/errors';
 import { postgrestTypeParsers } from './postgrest/value-format';
+import { OPENAPI_COLUMNS_SQL, OPENAPI_FUNCTIONS_SQL, OpenApiColumn, OpenApiFunction } from './postgrest/openapi';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 
 /**
@@ -225,6 +226,25 @@ export class PublicApiService {
     }
   }
 
+  /**
+   * The columns of every table and view of the request's schema that `ctx.role` has privileges
+   * on, for the OpenAPI description at the root of the REST API (#442).
+   */
+  async openApiColumns(projectId: string, ctx: RlsContext): Promise<OpenApiColumn[]> {
+    return this.withRls(projectId, ctx, async (client) => {
+      const res = await client.query(OPENAPI_COLUMNS_SQL, [ctx.schema ?? 'public']);
+      return res.rows as OpenApiColumn[];
+    });
+  }
+
+  /** The functions of the request's schema that `ctx.role` may execute, for `/rpc/<name>` in the same description. */
+  async openApiFunctions(projectId: string, ctx: RlsContext): Promise<OpenApiFunction[]> {
+    return this.withRls(projectId, ctx, async (client) => {
+      const res = await client.query(OPENAPI_FUNCTIONS_SQL, [ctx.schema ?? 'public']);
+      return res.rows as OpenApiFunction[];
+    });
+  }
+
   async select(
     projectId: string,
     table: string,
@@ -341,7 +361,7 @@ export class PublicApiService {
     } catch (err) {
       if (
         err instanceof PostgrestParseError &&
-        (err.code === 'PGRST200' || err.code === 'PGRST204' || err.code === 'PGRST205')
+        (err.code === 'PGRST200' || err.code === 'PGRST204' || err.code === 'PGRST205' || err.code === '42703')
       ) {
         this.schemaCache.invalidate(projectId);
         try {
@@ -372,11 +392,7 @@ export class PublicApiService {
   private toHttp(err: unknown, compat = false): unknown {
     if (err instanceof PostgrestParseError) {
       if (compat) return parseErrorToPostgrest(err);
-      return new BadRequestException({
-        message: err.message,
-        details: err.details,
-        code: err.code,
-      });
+      return parseErrorToHttp(err);
     }
     return err;
   }

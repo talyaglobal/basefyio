@@ -76,6 +76,31 @@ describe('ObservabilityService.listAuditLogs search and dates (#189)', () => {
     expect(and).toHaveLength(2);
   });
 
+  it('limits a text search with no start date to the last 7 days and says so (#6)', async () => {
+    const { svc, findMany } = build(0);
+    const asOf = '2026-12-19T12:00:00.000Z';
+    const res = await svc.listAuditLogs({ search: 'info@mappsoft', asOf });
+    const and = findMany.mock.calls[0][0].where.AND;
+    expect(and).toContainEqual({ createdAt: { gte: new Date('2026-12-12T12:00:00.000Z') } });
+    expect(res.defaultWindow).toEqual({ from: '2026-12-12T12:00:00.000Z', days: 7 });
+  });
+
+  it('counts the default window back from the end date when only that is given', async () => {
+    const { svc, findMany } = build(0);
+    const res = await svc.listAuditLogs({ search: 'invit', dateTo: '2026-12-10' });
+    expect(findMany.mock.calls[0][0].where.AND).toContainEqual({ createdAt: { gte: new Date('2026-12-03T23:59:59.999Z') } });
+    expect(res.defaultWindow?.days).toBe(7);
+  });
+
+  it('leaves a search alone when the user gave a start date, and a list with no search', async () => {
+    const dated = build(0);
+    const a = await dated.svc.listAuditLogs({ search: 'invit', dateFrom: '2026-01-01' });
+    expect(a.defaultWindow).toBeNull();
+    expect(dated.findMany.mock.calls[0][0].where.AND).toContainEqual({ createdAt: { gte: new Date('2026-01-01T00:00:00.000Z') } });
+    const plain = build(0);
+    expect((await plain.svc.listAuditLogs({})).defaultWindow).toBeNull();
+  });
+
   it('a day-only range covers the whole of both days (#382)', async () => {
     const { svc, findMany } = build(0);
     await svc.listAuditLogs({ dateFrom: '2026-12-08', dateTo: '2026-12-08', severity: 'HIGH' });
@@ -147,5 +172,60 @@ describe('ObservabilityService.listAuditLogs time budget (#304)', () => {
       throw new Error('timeout');
     });
     await expect(svc.listAuditLogs({})).rejects.toThrow(/Narrow the date range/);
+  });
+});
+
+/**
+ * `?page=abc` or `?limit=abc` reached Prisma as NaN; Prisma refuses a NaN `take`/`skip`
+ * ("Argument `take` is missing") and the read's catch answered 503 "could not be read in
+ * time" (five such 503s on 2026-12-19). A bad value is a 400 at the route and never NaN below it.
+ */
+describe('audit log paging parameters', () => {
+  /** Rejects like Prisma does for a NaN or out-of-range take/skip. */
+  function strictFindMany() {
+    return jest.fn(async (args: any) => {
+      for (const k of ['take', 'skip'] as const) {
+        if (args[k] !== undefined && !Number.isSafeInteger(args[k])) throw new Error(`Argument \`${k}\` is missing.`);
+      }
+      return [];
+    });
+  }
+
+  it.each([
+    [{ page: NaN }],
+    [{ limit: NaN }],
+    [{ page: NaN, limit: NaN }],
+  ])('reads a page for %j instead of failing', async (opts) => {
+    const t = build(120);
+    t.findMany.mockImplementation(strictFindMany());
+    await expect(t.svc.listAuditLogs(opts as any)).resolves.toMatchObject({ page: 1, limit: 50 });
+  });
+
+  it('caps a huge page when the filtered count is over budget (no total to clamp it to)', async () => {
+    const t = build(0);
+    t.count.mockRejectedValue(new Error('canceling statement due to statement timeout'));
+    t.findMany.mockImplementation(strictFindMany());
+    await expect(t.svc.listAuditLogs({ page: 1e20, search: 'POST /api/teams' })).resolves.toMatchObject({ limit: 50 });
+  });
+
+  it('keeps root alert listing on its default for a bad limit', async () => {
+    const findMany = jest.fn().mockResolvedValue([]);
+    const prisma = { rootAlert: { findMany }, auditLog: { findMany: jest.fn() } };
+    const svc = new ObservabilityService(prisma as any, {} as any);
+    await svc.listRootAlerts(NaN);
+    expect(findMany.mock.calls[0][0].take).toBe(100);
+  });
+
+  it('answers 400 at the route for a page or limit that is not a number', async () => {
+    const { ObservabilityController } = await import('./observability.controller');
+    const { BadRequestException } = await import('@nestjs/common');
+    const observability = { listAuditLogs: jest.fn(async () => ({})), listRootAlerts: jest.fn(async () => []) };
+    const ctrl = new ObservabilityController(observability as any, {} as any);
+    await expect(ctrl.listAuditLogs('abc')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(ctrl.listAuditLogs('1', 'x')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(ctrl.listRootAlerts('many')).rejects.toBeInstanceOf(BadRequestException);
+    expect(observability.listAuditLogs).not.toHaveBeenCalled();
+    await ctrl.listAuditLogs('2', '25');
+    expect(observability.listAuditLogs).toHaveBeenCalledWith(expect.objectContaining({ page: 2, limit: 25 }));
   });
 });

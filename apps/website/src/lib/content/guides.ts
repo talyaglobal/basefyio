@@ -74,7 +74,7 @@ export const GUIDES: Guide[] = [
         heading: "Where basefyio fits",
         paragraphs: [
           "basefyio is built to be self-hosted. The repository ships Compose files that start the platform API, the dashboard, a database per project, authentication and S3-compatible storage together. The server and dashboard are AGPL-3.0-or-later; the client SDK and CLI are MIT, so installing them in your own app does not make your app AGPL.",
-          "Each project gets its own SQL database and its own authentication realm. Nightly backups are part of the platform; restoring to an exact second is currently paused on the hosted service. basefyio is currently in beta and does not have native mobile SDKs.",
+          "Each project gets its own SQL database and its own authentication realm. Nightly backups are part of the platform and are kept for 14 days; a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations. basefyio does not have native mobile SDKs.",
         ],
       },
       {
@@ -295,7 +295,7 @@ export const GUIDES: Guide[] = [
       "What point-in-time recovery is, why a nightly backup is not enough, and how basefyio lets you rewind a project database to an exact moment.",
     updated: UPDATED,
     answer:
-      "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly. Restoring to an exact second is currently paused on the hosted service; self-hosted Docker Compose installations are not affected.",
+      "Point-in-time recovery (PITR) rewinds a database to a chosen moment, so a bad migration or an accidental DELETE at 14:32 can be undone by recovering to 14:31. A nightly backup alone can only take you back to last night. basefyio backs up every project database nightly and keeps each backup for 14 days; on the hosted service a restore lands on the nearest nightly snapshot. Restoring to an exact second is available on self-hosted Docker Compose installations.",
     sections: [
       {
         heading: "Backups versus PITR",
@@ -334,7 +334,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Can I trigger a recovery from code?",
         answer:
-          "Yes. The platform API exposes a restore endpoint that starts a job and a second endpoint to poll its progress. See the backups documentation for the request format.",
+          "Yes, where exact recovery is available (self-hosted Docker Compose installations). The platform API exposes a restore endpoint that starts a job and a second endpoint to poll its progress. See the backups documentation for the request format.",
       },
     ],
     related: [
@@ -525,7 +525,7 @@ export const GUIDES: Guide[] = [
         table: {
           headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
           rows: [
-          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise ${ENTERPRISE.from} (flat, not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
+          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise starting at ${ENTERPRISE.from} (not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
@@ -551,7 +551,7 @@ export const GUIDES: Guide[] = [
       {
         question: "Is basefyio priced per user?",
         answer:
-          `No. Pro is a flat ${PLAN.pro.perMonth} at launch pricing (the regular price of ${LAUNCH.proRegularPerMonth} applies when launch pricing ends), with team member limits per plan (${TEAM_MEMBER_LIMITS}). Enterprise is quoted per organization, ${ENTERPRISE.from}.`,
+          `No. Pro is a flat ${PLAN.pro.perMonth} at launch pricing (the regular price of ${LAUNCH.proRegularPerMonth} applies when launch pricing ends), with team member limits per plan (${TEAM_MEMBER_LIMITS}). Enterprise is priced per organization, starting at ${ENTERPRISE.from}.`,
       },
       {
         question: "Can I self-host to avoid monthly fees?",
@@ -602,7 +602,7 @@ export const GUIDES: Guide[] = [
         table: {
           headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
           rows: [
-          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise ${ENTERPRISE.from} (flat, not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
+          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise starting at ${ENTERPRISE.from} (not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],
@@ -616,7 +616,7 @@ export const GUIDES: Guide[] = [
       {
         heading: "Where basefyio fits",
         paragraphs: [
-          "basefyio provisions its own SQL database and an isolated authentication realm for every project, plus S3-compatible storage and an auto-generated REST API. It is in beta, has no native mobile SDKs, and can be self-hosted. Supabase is more established; the detailed comparison is linked below.",
+          "basefyio provisions its own SQL database and an isolated authentication realm for every project, plus S3-compatible storage and an auto-generated REST API. It has no native mobile SDKs and can be self-hosted. Supabase is more established; the detailed comparison is linked below.",
         ],
       },
     ],
@@ -679,7 +679,7 @@ export const GUIDES: Guide[] = [
         table: {
           headers: ["Option", "Price (checked 14 Dec 2026)", "Free tier", "Best for"],
           rows: [
-          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise ${ENTERPRISE.from} (flat, not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
+          ["basefyio", `Pro ${PLAN.pro.slashMonth} at launch pricing (regular ${LAUNCH.proRegular}/month), Enterprise starting at ${ENTERPRISE.from} (not per seat)`, `Free plan, ${PLAN.free.price}: ${PLAN.free.projects}, ${PLAN.free.database}, ${PLAN.free.fileStorage} (per team)`, "Teams that want a SQL database with auth, storage and a REST API"],
           ["Airtable", "Team $20 and Business $45 per user/month, billed annually", "Yes; limits not stated on the pricing page", "Non-technical teams that want a spreadsheet-style database"],
           ["Notion", "Plus $10 and Business $20 per seat/month", "Yes; 5 MB per file upload on Free", "Documents and light databases in one workspace"],
           ["ClickUp", "Core $9 and Business $17 per user/month, billed yearly", "Free Forever: unlimited tasks and members, 60 MB storage", "Task and project management"],

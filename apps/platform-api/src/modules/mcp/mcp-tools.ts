@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
 import { ALL_SCOPES } from '../api-tokens/api-tokens.constants';
@@ -13,6 +14,8 @@ import {
   type ProjectActivityService,
 } from '../projects/project-activity.service';
 import { FUNCTIONS_TOOLS, type McpFunctionsDeps } from './mcp-functions-tools';
+import { MIGRATION_TOOLS } from './mcp-migration-tools';
+import type { DocsSearch } from './mcp-docs-search';
 
 /**
  * The MCP tool catalogue.
@@ -47,6 +50,7 @@ export interface McpDeps {
   keycloak: KeycloakAdminService;
   activity: ProjectActivityService;
   s3Keys: S3KeysService;
+  docs: DocsSearch;
   fn: McpFunctionsDeps;
 }
 
@@ -68,7 +72,7 @@ export interface McpToolDefinition {
   /** Further scopes the token must hold, on top of `scope`, to see and call the tool. */
   alsoRequires?: readonly string[];
   description: string;
-  input: z.ZodRawShape;
+  input: Record<string, z.ZodType>;
   annotations: ToolAnnotations;
   run: (args: Record<string, any>, caller: McpCaller) => Promise<unknown>;
 }
@@ -123,7 +127,7 @@ const schema = z
   .optional()
   .describe('Postgres schema of the table. Only needed when the table name exists in more than one schema.');
 const rowValues = z
-  .record(z.unknown())
+  .record(z.string(), z.unknown())
   .refine((v) => Object.keys(v).length > 0, 'give at least one column');
 const page = z.number().int().min(1).optional().describe('Page number, starting at 1. Default 1.');
 const sqlInput = {
@@ -141,6 +145,16 @@ function sqlResult(r: Awaited<ReturnType<SqlService['execute']>>) {
 }
 
 const MAX_OBJECTS = 1000;
+
+/** An ISO date or time for the log filters; a bare `to` date covers its whole day. */
+function parseLogDate(v: string | undefined, which: 'from' | 'to'): Date | undefined {
+  if (!v) return undefined;
+  const bare = /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const d = new Date(bare ? `${v}T00:00:00Z` : v);
+  if (Number.isNaN(d.getTime())) throw new BadRequestException(`Invalid date for ${which}: ${v}`);
+  if (bare && which === 'to') d.setUTCHours(23, 59, 59, 999);
+  return d;
+}
 
 export const MCP_TOOLS: McpToolDefinition[] = [
   {
@@ -542,6 +556,61 @@ export const MCP_TOOLS: McpToolDefinition[] = [
       return c.deps.keycloak.listUsers(p.keycloakRealm, { search: args.search, first: args.first, max: args.max ?? 50 });
     },
   },
+  {
+    name: 'get_project_logs',
+    title: 'Get project logs',
+    scope: 'logs:read',
+    description:
+      "Read a project's activity history, newest first: schema and data changes, SQL runs, auth, storage and function events. Each entry has id, kind (e.g. table.created), title, detail (cut to 500 characters), actor and time. Filter with q (text), kind (prefix such as storage. or table.), from and to (ISO dates), and page with limit (1-200, default 50) and page.",
+    input: {
+      projectId,
+      q: z.string().max(200).optional().describe('Text to find in title, detail or kind.'),
+      kind: z.string().max(80).optional().describe('Kind prefix, e.g. "table." or "storage.object_uploaded".'),
+      from: z.string().max(40).optional().describe('Only entries at or after this ISO date or time.'),
+      to: z.string().max(40).optional().describe('Only entries at or before this ISO date or time. A bare date means the whole day.'),
+      limit: z.number().int().min(1).max(200).optional().describe('Entries per page, 1-200. Default 50.'),
+      page,
+    },
+    annotations: READ,
+    run: async (args, c) => {
+      const r = await c.deps.activity.listForProject(args.projectId, c.userId, {
+        q: args.q,
+        kind: args.kind,
+        from: parseLogDate(args.from, 'from'),
+        to: parseLogDate(args.to, 'to'),
+        limit: Math.min(Math.max(args.limit ?? 50, 1), 200),
+        page: args.page,
+      });
+      return {
+        total: r.total,
+        page: r.page,
+        limit: r.limit,
+        totalPages: r.totalPages,
+        items: r.items.map((i) => ({
+          id: i.id,
+          kind: i.kind,
+          title: i.title,
+          detail: i.detail && i.detail.length > 500 ? `${i.detail.slice(0, 500)}…` : i.detail,
+          actor: i.actorName,
+          at: i.createdAt,
+        })),
+      };
+    },
+  },
+  {
+    name: 'search_docs',
+    title: 'Search the basefyio docs',
+    scope: 'projects:read',
+    description:
+      'Search the public basefyio documentation and return the best matching sections: page, heading, link and text (cut to 1,200 characters). Fetch `markdownUrl` for the whole page. Use it before guessing how a feature, SDK call or limit works.',
+    input: {
+      query: z.string().min(2).max(200).describe('What to look for, e.g. "storage signed url".'),
+      limit: z.number().int().min(1).max(20).optional().describe('Sections to return, 1-20. Default 6.'),
+    },
+    annotations: READ,
+    run: async (args, c) => ({ results: await c.deps.docs.search(args.query, args.limit ?? 6) }),
+  },
+  ...MIGRATION_TOOLS,
   ...FUNCTIONS_TOOLS,
 ];
 

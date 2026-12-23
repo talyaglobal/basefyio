@@ -43,6 +43,10 @@ function legacyPath(path: PathRef): string {
       `array path "${path.path}" is not supported for NoSQL collections — use plain dotted paths`,
     );
   }
+  // As an object key it would set the prototype and the condition would silently disappear.
+  if (path.path === '__proto__') {
+    throw new BadRequestException('path "__proto__" is not supported');
+  }
   return path.path;
 }
 

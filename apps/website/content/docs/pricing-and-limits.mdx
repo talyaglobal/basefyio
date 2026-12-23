@@ -11,7 +11,7 @@ appliesTo: "Hosted"
 What a project gets, what it costs, and what happens at a limit. Two short answers first.
 
 - **Is disk billed by the MB, or by package?** By package. A plan is charged at its flat monthly price. Database size and file storage are not metered into the invoice: they are covered by the plan, up to the plan's limits.
-- **Is it unlimited?** No. Free and Pro each have a limit for database size and for file storage. **Enterprise** limits are set per organization in a contract (see below).
+- **Is it unlimited?** No. Free and Pro each have a limit for database size and for file storage. **Enterprise** starts with higher limits, and more than those is quoted (see below).
 
 The values below are the figures of the hosted service as of 2026-11-23. The Billing page in the dashboard and the public `GET /api/billing/plans` route show the ones in force, and are right if they differ. A self-hosted installation starts from different defaults.
 
@@ -19,9 +19,9 @@ The values below are the figures of the hosted service as of 2026-11-23. The Bil
 
 <PlanLimitsTable />
 
-**Launch pricing.** The Pro price in the table is its launch price; when launch pricing ends, the regular price of {{PRO_REGULAR_PER_MONTH}} applies. The pricing page shows whether launch pricing is still running and until when (public `GET /api/billing/launch-pricing`).
+**Launch pricing.** The Pro price in the table is its launch price; when launch pricing ends, the regular price of {{PRO_REGULAR_PER_MONTH}} applies. The pricing page shows whether launch pricing is still running; the end date is in the public `GET /api/billing/launch-pricing`.
 
-**Enterprise** starts {{ENTERPRISE_FROM}} at launch pricing (regular price {{ENTERPRISE_REGULAR_FROM}}). It is not bought in the dashboard: you [request an assessment](https://basefyio.com/enterprise), tell us what you run and what limits you need, and we send a quote. The price grows with the limits you need above the starting point. It includes everything on Pro, limits set for your workload in the contract (a limit left empty means no cap) and priority support. It is not listed in `GET /api/billing/plans`, and the Billing page does not offer a self-serve change to or from it.
+**Enterprise** starts at {{ENTERPRISE_FROM}} at launch pricing (regular starting price {{ENTERPRISE_REGULAR_FROM}}). You can choose it right away, at sign-up or in Billing, with the starting limits in the table. If your usage goes beyond them, the plan can be priced higher: [request an assessment](https://basefyio.com/enterprise), tell us what you run, and we quote the difference. Nothing is added to the bill automatically. It includes everything on Pro and priority support.
 
 **Limits are per organization**, not per project: the database limit is compared with the sum of the sizes of all the organization's projects, and the file storage limit with all of their files. The project Overview shows both numbers.
 
@@ -59,13 +59,13 @@ Each of these four limits has a rollout mode, set by the operator for the whole 
 | Limit (enforce, past the grace) | What is refused | Answer |
 | --- | --- | --- |
 | API requests per month | Every request that names a project, until the counter resets on the 1st (UTC) or you upgrade. | `429`, `Retry-After` until the 1st |
-| Egress per month | The same. | `429`, `Retry-After` until the 1st |
+| Bandwidth (egress) per month | The same. | `429`, `Retry-After` until the 1st |
 | Monthly active users | **New sign-ups** of your projects' end users (email/password sign-up, anonymous sign-in). Existing users keep signing in and refreshing their sessions. | `402` |
 | Database size | Writes that add data through the API: inserts and updates over `/rest/v1` and collections, the table editor, imports, and SQL scripts with `INSERT`, `UPDATE`, `MERGE`, `CREATE`, `ALTER` or `COPY`. Reading, `DELETE`, `TRUNCATE`, `DROP` and `VACUUM` keep working, so you can always free space. | `402` |
 
 A refusal is JSON with `code: "plan_limit_exceeded"`, the `resource`, the `current` and `limit` figures, a `message` and an `upgradeUrl`. Upgrading lifts it within a minute.
 
-Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Enterprise limits left empty, and a monthly figure that still belongs to the previous month are never enforced.
+Never refused, in any mode: health checks, the Billing and payment routes (you can always pay and upgrade), the dashboard itself (only its writes that add data fall under the database-size limit), and the project sign-in and session-refresh routes. Limits left empty, and a monthly figure that still belongs to the previous month are never enforced.
 
 What the database-size limit cannot stop: connections straight to the database through the connection pooler (`db.basefyio.com:6432`) do not pass through the API, so writes made that way are not refused; they still count toward the size, which is measured every hour. Database functions called over `/rest/v1/rpc` and a `SELECT` that calls a function which writes are not refused either. First sign-ins through an external identity provider (OAuth) are not counted as sign-ups for the MAU limit.
 
@@ -86,8 +86,19 @@ the invoice is paid.
 | --- | --- |
 | Database size | From the database engine's own size of the database, every hour for every project. The Overview also re-measures when the stored value is older than one hour. |
 | File storage | Every six hours, and right after an import. Uploads are checked against the last measured total, so a limit can be passed by a little before the next measurement. |
-| API requests and egress | Every request that names a project (its API key or `x-project-id`) through the API, on every path the SDKs use (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`); egress is the response bytes only (uploads and other request bodies are not counted). Counted continuously, written to the database every few hours; reset on the first of each month (UTC). |
+| API requests and egress | Every request that names a project (its API key or `x-project-id`) through the API, on every path the SDKs use (`/rest/v1`, `/auth/v1`, `/storage/v1`, `/realtime/v1`; the per-message limits of realtime are in [Realtime limits](/docs/realtime#limits)); egress is the response bytes only (uploads and other request bodies are not counted). Counted continuously, written to the database every few hours; reset on the first of each month (UTC). |
 | Monthly active users | Distinct end users of the organization's projects who signed in, refreshed a session or called the API with their user token during the calendar month (UTC); anonymous sign-ins count too. Updated every hour; reset on the first of each month. |
+
+## The Usage page \{#usage-page\}
+
+**Usage** in the dashboard menu shows the current use of your plan's limits for the organization you have selected, as one meter per limit: Projects, Team Members, Storage, Database Size, API Requests (this month), Bandwidth (this month) and Monthly active users. A meter shows the current figure against the plan's limit, a bar, and an **Upgrade** link with the share used when you are near the limit or at it. Figures are for the whole organization, not for one project, and use binary units (1 GB = 1,024 MB). The footer says when the figures were last measured; how often each one is measured is in the table above.
+
+Under the meters, one line per limit says what happens at the limit today, following the [rollout mode](#api-requests-egress-monthly-active-users-and-database-size) of that limit:
+
+- *counted and shown against the limit; not refused at present*: the limit is in `warn` (or `off`) mode. Usage is shown, and nothing is refused when you pass it.
+- *enforced. Owners are mailed at 80% and 100%; past the limit plus a 10% grace, …*: the limit is in `enforce` mode, followed by what is refused (API requests and egress: `429` until the counter resets on the 1st, UTC; new sign-ups of your end users: `402`; writes that add data: `402`, while reading and deleting keep working).
+
+A meter for a limit with no cap says *Unlimited*, and no line is written for it. A **Functions** card below the meters shows the calls made this month per project that has Functions on, against the plan. **Upgrade** opens Billing. The figures come from `GET /api/billing/usage?teamId=` and the rollout mode of each limit from `GET /api/billing/limits?teamId=`, both with a dashboard session.
 
 ## Over the API
 

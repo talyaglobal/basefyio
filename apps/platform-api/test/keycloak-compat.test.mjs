@@ -10,8 +10,8 @@
  * Node 22 or newer: the Keycloak admin client is an ES module the compiled
  * service requires.
  *
- * It creates one throwaway project realm and one platform user and removes
- * both at the end; nothing else on the server is changed except the master
+ * It creates one throwaway project realm and three platform users and removes
+ * them at the end; nothing else on the server is changed except the master
  * realm settings the API itself applies at boot.
  */
 import test from 'node:test';
@@ -418,4 +418,214 @@ test('platform users: create, sign in, reset, delete', async () => {
   await passwordGrant('master', 'admin-cli', PLATFORM_EMAIL, 'Platform-pass-2!');
   await kc.deletePlatformUser(id);
   assert.ok(!(await kc.findPlatformUserByEmail(PLATFORM_EMAIL)), 'platform user removed');
+});
+
+// ── SEC-61: ending a dashboard account's sessions after a password change ──────────────────────
+//
+// Dashboard sign-in is a password grant on admin-cli (the platform client `basefyio-platform` is a
+// public browser client without direct grants), so the "dashboard" sessions below are admin-cli
+// password grants, as in the test above. The CLI's own session comes two ways, both covered:
+// the password confirmation (admin-cli password grant with offline_access) and the silent browser
+// round trip (prompt=none with offline_access on the platform client, from the browser session).
+
+const SESSIONS_EMAIL = `sessions-${RUN}@example.test`;
+const SIGN_IN_CLIENT = values['keycloak.adminClientId'];
+const PLATFORM_CLIENT = values.platformKeycloakClientId;
+const PLATFORM_REDIRECT = 'http://localhost:3000/login';
+
+const sidOf = (jwt) => {
+  const c = claims(jwt);
+  return c.sid ?? c.session_state;
+};
+
+/** The refresh grant's status: 200 when the session lives, 400 (invalid_grant) when it was ended. */
+async function refreshStatus(clientId, refreshToken) {
+  const res = await formPost(tokenUrl('master'), { grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken });
+  const body = await res.json().catch(() => null);
+  return { status: res.status, body };
+}
+
+/** A dashboard sign-in, optionally with offline_access (the CLI's password confirmation). */
+async function platformPasswordGrant(password, offline = false) {
+  const res = await formPost(tokenUrl('master'), {
+    grant_type: 'password',
+    client_id: SIGN_IN_CLIENT,
+    username: SESSIONS_EMAIL,
+    password,
+    scope: offline ? 'openid email profile offline_access' : 'openid',
+  });
+  const body = await res.json();
+  assert.equal(res.status, 200, `platform password grant: ${JSON.stringify(body)}`);
+  if (offline) assert.equal(claims(body.refresh_token).typ, 'Offline', 'an offline token');
+  return body;
+}
+
+/** Merge Set-Cookie headers into one Cookie header (later values win). */
+function mergeCookies(jar, res) {
+  for (const raw of res.headers.getSetCookie?.() ?? []) {
+    const [pair] = raw.split(';');
+    const eq = pair.indexOf('=');
+    if (eq > 0) jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1));
+  }
+  return [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+async function codeExchange(clientId, location) {
+  const code = new URL(location ?? '', PLATFORM_REDIRECT).searchParams.get('code');
+  assert.ok(code, `a code in the redirect (${String(location).replace(/code=[^&]+/, 'code=…')})`);
+  const res = await formPost(tokenUrl('master'), { grant_type: 'authorization_code', client_id: clientId, code, redirect_uri: PLATFORM_REDIRECT });
+  const body = await res.json();
+  assert.equal(res.status, 200, `code exchange: ${JSON.stringify(body)}`);
+  return body;
+}
+
+/** A browser sign-in on the platform client; returns its tokens and the browser's cookies. */
+async function platformBrowserSignIn(password) {
+  const jar = new Map();
+  const q = new URLSearchParams({ client_id: PLATFORM_CLIENT, response_type: 'code', scope: 'openid', redirect_uri: PLATFORM_REDIRECT });
+  const page = await fetch(`${URL_BASE}/realms/master/protocol/openid-connect/auth?${q}`, { redirect: 'manual' });
+  let cookie = mergeCookies(jar, page);
+  const action = (await page.text()).match(/action="([^"]+)"/)?.[1]?.replace(/&amp;/g, '&');
+  assert.ok(action, 'master login form served');
+  const login = await formPost(action, { username: SESSIONS_EMAIL, password }, { Cookie: cookie });
+  cookie = mergeCookies(jar, login);
+  const tokens = await codeExchange(PLATFORM_CLIENT, login.headers.get('location'));
+  return { tokens, cookie };
+}
+
+/** What /cli-authorize does: prompt=none with offline_access from the existing browser session. */
+async function silentOfflineFromBrowser(cookie) {
+  const q = new URLSearchParams({
+    client_id: PLATFORM_CLIENT,
+    response_type: 'code',
+    scope: 'openid email profile offline_access',
+    redirect_uri: PLATFORM_REDIRECT,
+    prompt: 'none',
+  });
+  const res = await fetch(`${URL_BASE}/realms/master/protocol/openid-connect/auth?${q}`, { redirect: 'manual', headers: { Cookie: cookie } });
+  await res.text().catch(() => undefined);
+  const tokens = await codeExchange(PLATFORM_CLIENT, res.headers.get('location'));
+  assert.equal(claims(tokens.refresh_token).typ, 'Offline', 'the silent round trip gives an offline token');
+  return tokens;
+}
+
+test('SEC-61: a password change ends the other sessions (offline ones too); a reset ends all of them', async (t) => {
+  const id = await kc.createPlatformUser({ email: SESSIONS_EMAIL, password: 'Sessions-pass-1!', firstName: 'Sessions', lastName: 'Compat' });
+  assert.ok(id);
+  try {
+    // 1. Keep mode: two dashboard sessions and a CLI session of its own; session 1 asks.
+    const s1 = await platformPasswordGrant('Sessions-pass-1!');
+    const s2 = await platformPasswordGrant('Sessions-pass-1!');
+    const cli = await platformPasswordGrant('Sessions-pass-1!', true);
+    const sid1 = sidOf(s1.access_token);
+    assert.ok(sid1, 'the dashboard token names its session (sid or session_state)');
+    assert.notEqual(sidOf(s2.access_token), sid1);
+
+    const kept = await kc.endPlatformUserSessions(id, { keepSessionId: sid1 });
+    assert.deepEqual(kept, { keptCurrent: true });
+    const s1After = await refreshStatus(SIGN_IN_CLIENT, s1.refresh_token);
+    assert.equal(s1After.status, 200, `the asking session still refreshes: ${JSON.stringify(s1After.body?.error ?? '')}`);
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, s2.refresh_token)).status, 400, 'the other dashboard session is refused');
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, cli.refresh_token)).status, 400, 'the CLI offline session is refused');
+
+    // 2. Shared id: the CLI's offline session made from the kept browser session itself.
+    const browser = await platformBrowserSignIn('Sessions-pass-1!');
+    const sidB = sidOf(browser.tokens.access_token);
+    const silent = await silentOfflineFromBrowser(browser.cookie);
+    const sharesId = sidOf(silent.access_token) === sidB;
+    t.diagnostic(`offline session from the browser session shares its id: ${sharesId}`);
+
+    const shared = await kc.endPlatformUserSessions(id, { keepSessionId: sidB });
+    assert.equal((await refreshStatus(PLATFORM_CLIENT, silent.refresh_token)).status, 400, 'the silent CLI offline session is refused');
+    if (sharesId) {
+      assert.deepEqual(shared, { keptCurrent: false }, 'nothing is kept when the offline session shares the id');
+      assert.equal((await refreshStatus(PLATFORM_CLIENT, browser.tokens.refresh_token)).status, 400, 'the asking session ended too');
+      assert.equal((await refreshStatus(SIGN_IN_CLIENT, s1After.body.refresh_token)).status, 400, 'and every other session');
+    } else {
+      // Not the shape this server produces: then the asking session can be kept, the offline one still ends.
+      assert.deepEqual(shared, { keptCurrent: true });
+      assert.equal((await refreshStatus(PLATFORM_CLIENT, browser.tokens.refresh_token)).status, 200, 'the asking session is kept');
+    }
+
+    // 3. Reset path: new password, every session ends, then the automatic sign-in right away.
+    const s3 = await platformPasswordGrant('Sessions-pass-1!');
+    const cli3 = await platformPasswordGrant('Sessions-pass-1!', true);
+    await kc.resetPlatformUserPassword(id, 'Sessions-pass-2!', SESSIONS_EMAIL);
+    assert.deepEqual(await kc.endPlatformUserSessions(id), { keptCurrent: false });
+    const fresh = await platformPasswordGrant('Sessions-pass-2!');
+    const notBefore = (await adminGet(`/master/users/${id}`)).notBefore ?? 0;
+    const freshIat = claims(fresh.refresh_token).iat;
+    t.diagnostic(`fresh sign-in in the same second as the user's not-before: ${freshIat === notBefore}`);
+    assert.ok(notBefore > 0, 'users.logout set the not-before (UserRepresentation.notBefore)');
+    assert.ok(freshIat >= notBefore, 'the fresh sign-in is not older than the not-before');
+    assert.equal((await refreshStatus(SIGN_IN_CLIENT, fresh.refresh_token)).status, 200, 'the sign-in made right after refreshes');
+    for (const [name, rt, client] of [
+      ['dashboard', s3.refresh_token, SIGN_IN_CLIENT],
+      ['CLI offline', cli3.refresh_token, SIGN_IN_CLIENT],
+      ['earlier browser', browser.tokens.refresh_token, PLATFORM_CLIENT],
+    ]) {
+      assert.equal((await refreshStatus(client, rt)).status, 400, `the earlier ${name} session is refused`);
+    }
+  } finally {
+    await kc.deletePlatformUser(id);
+  }
+  assert.ok(!(await kc.findPlatformUserByEmail(SESSIONS_EMAIL)), 'sessions user removed');
+});
+
+test('SEC-61: the API\'s own Keycloak account is never signed out', async () => {
+  const adminName = values['keycloak.adminUser'];
+  const [admin] = await adminGet(`/master/users?username=${encodeURIComponent(adminName)}&exact=true`);
+  assert.ok(admin?.id, 'the admin account exists');
+  await assert.rejects(kc.endPlatformUserSessions(admin.id), /API's own Keycloak account/);
+  // The service's own admin session, with its cached admin token, still works.
+  await kc.assertHealthy();
+  assert.ok(!(await kc.findPlatformUserByEmail(SESSIONS_EMAIL)), 'an admin read through the cached token answers');
+});
+
+test('SEC-61: the recorded ids are the sid claims of real tokens, so their access tokens are refused', async () => {
+  const { isPlatformTokenRevoked } = require('../dist/common/auth/platform-session-revocation.js');
+  const data = new Map();
+  const memory = {
+    get: async (k) => data.get(k) ?? null,
+    set: async (k, v) => {
+      data.set(k, v);
+    },
+  };
+  // The booted service (its admin client is made in onModuleInit), with an in-memory store in
+  // place of Redis for this test only; the constructor's optional `redis` is a plain property.
+  const recording = kc;
+  assert.ok(!('redis' in kc) || kc.redis === undefined, 'the shared service runs without Redis here');
+  kc.redis = { durable: () => memory };
+  const email = `revoked-${RUN}@example.test`;
+  let id;
+  try {
+    id = await kc.createPlatformUser({ email, password: 'Revoked-pass-1!', firstName: 'Revoked', lastName: 'Compat' });
+    const signIn = async (offline) => {
+      const res = await formPost(tokenUrl('master'), {
+        grant_type: 'password',
+        client_id: SIGN_IN_CLIENT,
+        username: email,
+        password: 'Revoked-pass-1!',
+        scope: offline ? 'openid email profile offline_access' : 'openid',
+      });
+      assert.equal(res.status, 200);
+      return res.json();
+    };
+    const kept = await signIn(false);
+    const other = await signIn(false);
+    const cli = await signIn(true);
+    await recording.endPlatformUserSessions(id, { keepSessionId: sidOf(kept.access_token) });
+    assert.equal(await isPlatformTokenRevoked(memory, claims(other.access_token)), true, 'the other session\'s access token');
+    assert.equal(await isPlatformTokenRevoked(memory, claims(cli.access_token)), true, 'the CLI offline access token');
+    assert.equal(await isPlatformTokenRevoked(memory, claims(kept.access_token)), false, 'the kept session\'s access token');
+
+    await recording.endPlatformUserSessions(id);
+    const fresh = await signIn(false);
+    assert.equal(await isPlatformTokenRevoked(memory, claims(kept.access_token)), true, 'every earlier session after end-all');
+    assert.equal(await isPlatformTokenRevoked(memory, claims(fresh.access_token)), false, 'the sign-in made right after');
+    assert.ok(data.size >= 3, 'markers were written through the service');
+  } finally {
+    kc.redis = undefined;
+    if (id) await kc.deletePlatformUser(id);
+  }
 });

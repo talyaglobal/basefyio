@@ -19,6 +19,15 @@ import {
 } from '../../common/decorators/api-key-scope.decorator';
 import { TenantEmbeddingService } from './tenant-embedding.service';
 
+/** The status fields a public-key caller may read (#631). */
+export function publicEmbeddingStatus(status: { pgvectorEnabled: boolean; dimensions: number | null }) {
+  return {
+    enabled: status.pgvectorEnabled === true,
+    pgvectorEnabled: status.pgvectorEnabled === true,
+    dimensions: status.dimensions ?? null,
+  };
+}
+
 @Controller('rest/v1/embeddings')
 @UseGuards(ApiKeyGuard)
 export class TenantEmbeddingPublicController {
@@ -149,12 +158,19 @@ export class TenantEmbeddingPublicController {
    * Get embedding status for the project.
    *
    * GET /rest/v1/embeddings/status
+   *
+   * The public key (with or without an end-user token) gets only what an app needs to decide
+   * whether to offer search: `{ enabled, pgvectorEnabled, dimensions }`. The provider, model, key
+   * source, base URL, row count and the rest are for the service key and the dashboard (#631);
+   * `/disclosure` remains the public statement of where text is processed.
    */
   @Get('status')
   @AnonKeyAllowed()
   async status(@Req() req: Request) {
     const payload = this.getPayload(req);
-    return this.tenantEmbedding.getStatus(payload.projectId);
+    const status = await this.tenantEmbedding.getStatus(payload.projectId);
+    if (payload.role === 'service') return status;
+    return publicEmbeddingStatus(status);
   }
 
   /**

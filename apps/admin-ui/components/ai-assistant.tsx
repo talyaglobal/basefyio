@@ -1,5 +1,6 @@
 'use client';
 
+import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth, setAiPanelOpenSignal } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
@@ -15,8 +16,11 @@ import { dispatchbasefyioNotification } from '@/lib/notifications-context';
 import { useActiveTeam } from '@/app/dashboard/layout';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
-import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
+import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';
+import { SidePanelBackdrop } from '@/components/side-panel-backdrop';
+import { GuideRailButton, GuideHeaderButton } from '@/components/page-guide-panel';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { closeGuidePanel, GUIDE_OPENED_EVENT, guidePanelOpenNow, PANEL_WIDTH_EVENT } from '@/lib/guide-panel';
 import {
   grantsPublicWrite,
   isReadStatement,
@@ -28,7 +32,8 @@ import {
   Bot,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
+  PanelRightClose,
+  Trash2,
   ChevronUp,
   Copy,
   Loader2,
@@ -41,7 +46,6 @@ import {
   MessageCircle,
   ClipboardList,
   Zap,
-  X,
   XCircle,
 } from 'lucide-react';
 
@@ -205,10 +209,28 @@ export function AiAssistant() {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     // With no saved choice the panel starts open only where it leaves the page room (it docks beside the page from md up).
-    return (localStorage.getItem('basefyio_ai_open') ?? String(window.innerWidth >= 1440)) === 'true';
+    return (localStorage.getItem('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth) && !guidePanelOpenNow())) === 'true';
   });
   const openRef = useRef(open);
   openRef.current = open;
+
+  // The guide and this panel share one slot: when the guide opens, this one closes; the width is shared too.
+  useEffect(() => {
+    const onGuideOpened = () => {
+      setOpen(false);
+      localStorage.setItem('basefyio_ai_open', 'false');
+    };
+    const onWidth = () => {
+      const w = parseInt(localStorage.getItem('basefyio_ai_width') || '', 10);
+      if (Number.isFinite(w)) setSidebarWidth(Math.min(Math.max(w, 280), 760));
+    };
+    window.addEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
+    window.addEventListener(PANEL_WIDTH_EVENT, onWidth);
+    return () => {
+      window.removeEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
+      window.removeEventListener(PANEL_WIDTH_EVENT, onWidth);
+    };
+  }, []);
 
   // ── Resizable width ──────────────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
@@ -218,6 +240,17 @@ export function AiAssistant() {
   const isDragging = useRef(false);
   const dragStartX = useRef(0);
   const dragStartWidth = useRef(380);
+
+  // Publish the docked width so the What's New card stays clear of the panel on desktop.
+  useEffect(
+    () => publishAiDockWidth(document.documentElement, open ? sidebarWidth : AI_CLOSED_STRIP_PX),
+    [open, sidebarWidth],
+  );
+  // The page guide steps aside while this panel is open on a viewport too narrow for both (below 1440 px).
+  useEffect(() => {
+    setAiPanelOpenSignal(open);
+    return () => setAiPanelOpenSignal(false);
+  }, [open]);
 
   const onDragStart = useCallback((e: React.MouseEvent) => {
     isDragging.current = true;
@@ -410,13 +443,13 @@ export function AiAssistant() {
   const closeSession = useCallback(
     async (id: string, e: React.MouseEvent) => {
       e.stopPropagation();
-      // Closing a tab deletes the saved conversation: ask before dropping one
+      // Deleting a chat removes the saved conversation: ask before dropping one
       // that has anything in it.
       const target = sessions.find((s) => s.id === id);
       if (target?.messages.length && !(await confirmDialog({
-        title: 'Close this chat',
-        description: 'Closing this tab deletes the conversation and its history.',
-        confirmText: 'Close chat',
+        title: 'Delete this chat',
+        description: 'This deletes the conversation and its history. To keep it, close the AI panel instead.',
+        confirmText: 'Delete chat',
         destructive: true,
       }))) return;
       api.aiChat.deleteSession(serverIdRef.current[id] ?? id).catch(() => {});
@@ -509,7 +542,7 @@ export function AiAssistant() {
 
   useEffect(() => {
     if (context.page === 'projects' && activeTeamId) {
-      api.projects.list(activeTeamId)
+      api.projects.list(activeTeamId, { sizes: false })
         .then((ps) => setContext((p) => ({ ...p, allProjects: ps.map((x) => ({ id: x.id, name: x.name })) })))
         .catch(() => {});
     }
@@ -728,12 +761,19 @@ export function AiAssistant() {
       if (!msg) return;
       setOpen(true);
       localStorage.setItem('basefyio_ai_open', 'true');
+      closeGuidePanel();
       const m = detail.mode;
       if (m === 'ask' || m === 'plan' || m === 'agent') {
         setMode(m);
         localStorage.setItem('basefyio_ai_mode', m);
       }
       const run = () => {
+        if (detail.send === false) {
+          // Prefill only: the user reads and sends it, so nothing is spent on AI usage unasked.
+          setInput(msg);
+          setTimeout(() => inputRef.current?.focus(), 150);
+          return;
+        }
         void sendMessageRef.current(msg);
       };
       if (typeof requestAnimationFrame === 'function') {
@@ -789,13 +829,17 @@ export function AiAssistant() {
   const hasProject = !!context.projectId;
 
   const toggle = () => {
-    setOpen((o) => { const n = !o; localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false'); return n; });
+    const n = !open;
+    setOpen(n);
+    localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false');
+    if (n) closeGuidePanel();
   };
 
   // ── Closed state ──────────────────────────────────────────────────────────
   if (!open) {
     return (
-      <div data-tour="shell-ai" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-4 max-md:right-3 max-md:z-30 max-md:h-11 max-md:w-11 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0">
+      <div data-tour="shell-ai" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-2 max-md:right-2 max-md:z-30 max-md:h-9 max-md:w-9 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0 max-md:shadow-float">
+        <GuideRailButton />
         <button onClick={toggle} title="Open AI assistant"
           className="flex flex-col items-center gap-2 rounded-lg p-2 hover:bg-accent transition-colors group">
           <Sparkles className="h-4 w-4 text-primary transition-transform" />
@@ -808,9 +852,12 @@ export function AiAssistant() {
 
   // ── Open state ────────────────────────────────────────────────────────────
   return (
+    <>
+    {/* Below 1024 px the panel is a drawer over the page: the backdrop shows that and closes it. */}
+    <SidePanelBackdrop onClose={toggle} className="z-30" />
     <div
       data-tour="shell-ai"
-      className="flex shrink-0 md:w-[var(--ai-w)] max-md:fixed max-md:bottom-0 max-md:right-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:w-[min(100vw,380px)] max-md:shadow-float"
+      className={AI_PANEL_OPEN_CLASSES}
       style={{ '--ai-w': `${sidebarWidth}px` } as React.CSSProperties}
     >
       {/* Drag-to-resize handle */}
@@ -843,9 +890,9 @@ export function AiAssistant() {
               className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
               <Plus className="h-3.5 w-3.5" />
             </button>
-            <button type="button" onClick={toggle} title="Collapse panel" aria-label="Close AI panel"
-              className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
-              <ChevronRight className="h-3.5 w-3.5" />
+            <button type="button" onClick={toggle} title="Close AI panel (your chats are kept)" aria-label="Close AI panel"
+              className="ml-1 rounded border p-1 hover:bg-accent transition-colors text-muted-foreground">
+              <PanelRightClose className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -873,16 +920,17 @@ export function AiAssistant() {
                 <span
                   role="button"
                   tabIndex={0}
-                  aria-label={`Close chat ${title}`}
+                  aria-label={`Delete chat ${title}`}
+                  title="Delete this chat and its history"
                   onClick={(e) => closeSession(session.id, e)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') closeSession(session.id, e as unknown as React.MouseEvent); }}
-                  className={`ml-0.5 rounded p-0.5 transition-colors ${
+                  className={`ml-0.5 rounded p-0.5 transition-colors hover:bg-danger-subtle hover:text-danger-text ${
                     active
-                      ? 'hover:bg-muted text-muted-foreground'
-                      : 'text-transparent group-hover:text-muted-foreground hover:bg-muted'
+                      ? 'text-muted-foreground'
+                      : 'text-transparent group-hover:text-muted-foreground'
                   }`}
                 >
-                  <X className="h-2.5 w-2.5" />
+                  <Trash2 className="h-3 w-3" />
                 </span>
               </button>
             );
@@ -895,7 +943,9 @@ export function AiAssistant() {
 
         {/* Messages */}
         <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
-          {messages.length === 0 ? (
+          {messages.length === 0 && aiLocked && aiAvailability ? (
+            <AiUpgradeCard availability={aiAvailability} />
+          ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-4 px-2">
               <div className="flex h-11 w-11 items-center justify-center rounded-md border bg-muted">
                 <currentMode.icon className="h-5 w-5 text-foreground" />
@@ -961,7 +1011,7 @@ export function AiAssistant() {
         </div>
 
         {/* Input area */}
-        <div className="border-t p-2.5 shrink-0 space-y-2">
+        <div className={`border-t p-2.5 shrink-0 space-y-2 ${aiLocked && messages.length === 0 ? 'hidden' : ''}`}>
           {aiLocked && aiAvailability && <AiUnavailableNotice availability={aiAvailability} />}
           {/* Textarea */}
           <div className="rounded-md border bg-background focus-within:ring-1 focus-within:ring-primary/40">
@@ -1050,6 +1100,7 @@ export function AiAssistant() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

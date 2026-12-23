@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, Injectable, Logger } from '@ne
 import type { StoragePolicy } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageCaller, isPrivileged, ownerOf } from './storage-caller';
+import { WouldDenyCounter, envSwitchOn } from '../../common/utils/enforce-switch';
 
 /**
  * Access rules a project can place on a bucket or on a key prefix inside it.
@@ -9,13 +10,17 @@ import { StorageCaller, isPrivileged, ownerOf } from './storage-caller';
  *  - `public-read`         any valid key may read (what every bucket does with no rule);
  *                          exists so a prefix inside a stricter bucket can be pinned open.
  *  - `authenticated-read`  reads need a signed-in end user; the public key alone is refused.
+ *                          Any signed-in end user may also overwrite and delete any file
+ *                          (unless STORAGE_AUTHENTICATED_READ_OWNER_WRITE is on, #606).
+ *  - `owner-write`         reads as `authenticated-read`; overwrites, deletes and moves are
+ *                          limited to the user who uploaded the object, as under `owner-only` (#606).
  *  - `owner-only`          reads, deletes and overwrites are limited to the user who
  *                          uploaded the object (recorded as x-amz-meta-owner).
  *
  * The service key and dashboard team members are never restricted. A bucket
  * with no rule behaves exactly as it always has.
  */
-export const STORAGE_POLICY_MODES = ['public-read', 'authenticated-read', 'owner-only'] as const;
+export const STORAGE_POLICY_MODES = ['public-read', 'authenticated-read', 'owner-write', 'owner-only'] as const;
 export type StoragePolicyMode = (typeof STORAGE_POLICY_MODES)[number];
 
 export type AccessDecision = 'allow' | 'deny-anon' | 'deny-owner';
@@ -44,7 +49,7 @@ export function decide(
 ): AccessDecision {
   if (!mode || mode === 'public-read') return 'allow';
   if (isPrivileged(caller)) return 'allow';
-  if (mode === 'authenticated-read') {
+  if (mode === 'authenticated-read' || mode === 'owner-write') {
     return caller.kind === 'authenticated' ? 'allow' : 'deny-anon';
   }
   // owner-only
@@ -69,6 +74,27 @@ export function decideRuleless(caller: StorageCaller, verb: AccessVerb, ownerSub
   if (caller.kind !== 'authenticated') return verb === 'read' ? 'deny-anon' : 'allow';
   if (verb === 'read') return 'allow';
   return ownerSub !== undefined && ownerSub !== caller.sub ? 'deny-owner' : 'allow';
+}
+
+/**
+ * Env switch (#606): `on` makes `authenticated-read` judge overwrites, deletes and moves like
+ * `owner-write` (only the uploader). Off (the default) keeps any signed-in user allowed, as
+ * before, and logs the writes it would have refused.
+ */
+export const AUTHENTICATED_READ_OWNER_WRITE_ENV = 'STORAGE_AUTHENTICATED_READ_OWNER_WRITE';
+
+/**
+ * How overwrites, deletes and moves are judged under a rule: `owner` limits them to the object's
+ * uploader, `count` allows them but counts the ones `owner` would refuse (#606's switch off), `free`
+ * leaves them to the other checks.
+ */
+export function writeGate(
+  mode: StoragePolicyMode | null,
+  env: NodeJS.ProcessEnv = process.env,
+): 'owner' | 'count' | 'free' {
+  if (mode === 'owner-only' || mode === 'owner-write') return 'owner';
+  if (mode === 'authenticated-read') return envSwitchOn(env[AUTHENTICATED_READ_OWNER_WRITE_ENV]) ? 'owner' : 'count';
+  return 'free';
 }
 
 /** Strips a leading slash and refuses path traversal. '' means the whole bucket. */
@@ -127,6 +153,10 @@ export function resolveModeFromRows(
 @Injectable()
 export class StorageAccessService {
   private readonly logger = new Logger(StorageAccessService.name);
+  private readonly ownerWriteWouldDeny = new WouldDenyCounter(
+    this.logger,
+    `${AUTHENTICATED_READ_OWNER_WRITE_ENV}=on would refuse a signed-in user writing over another user's file under authenticated-read`,
+  );
   private readonly cache = new Map<string, { at: number; rows: StoragePolicy[] }>();
 
   constructor(private readonly prisma: PrismaService) {}
@@ -214,6 +244,17 @@ export class StorageAccessService {
     return result.count;
   }
 
+  /**
+   * Every rule of one bucket, whole-bucket and prefix rules alike. Run when a bucket is deleted, and when one is created
+   * under a name that may have held rules before: a rule left behind by a deleted bucket (an `owner-only` rule keeps its old
+   * creator) must not reach a new bucket of the same name (#578). Returns how many rules were removed.
+   */
+  async removeBucketPolicies(projectId: string, bucket: string): Promise<number> {
+    const result = await this.prisma.storagePolicy.deleteMany({ where: { projectId, bucket } });
+    this.invalidate(projectId);
+    return result.count;
+  }
+
   invalidate(projectId: string): void {
     this.cache.delete(projectId);
   }
@@ -269,9 +310,29 @@ export class StorageAccessService {
     existing: ObjectStat | null,
     key: string,
   ): void {
-    if (mode !== 'owner-only' || !existing) return;
-    const decision = decide(caller, mode, ownerOf(existing));
-    if (decision !== 'allow') this.refuse(decision, 'overwrite', key);
+    if (!existing) return;
+    this.assertOwnerWrite(caller, mode, existing, 'overwrite', key);
+  }
+
+  /**
+   * The owner rule of overwrite, delete and move ({@link writeGate}): under an owner-write rule only
+   * the uploader may touch an object (the anon key alone never). With #606's switch off,
+   * `authenticated-read` lets the write through and counts a signed-in user touching another
+   * user's file.
+   */
+  private assertOwnerWrite(
+    caller: StorageCaller,
+    mode: StoragePolicyMode | null,
+    stat: ObjectStat | null,
+    verb: AccessVerb,
+    key: string,
+  ): void {
+    const gate = writeGate(mode);
+    if (gate === 'free') return;
+    const decision = decide(caller, 'owner-only', ownerOf(stat));
+    if (decision === 'allow') return;
+    if (gate === 'owner') this.refuse(decision, verb, key);
+    if (decision === 'deny-owner') this.ownerWriteWouldDeny.hit(verb);
   }
 
   /**
@@ -291,7 +352,7 @@ export class StorageAccessService {
   ): Promise<void> {
     if (isPrivileged(caller)) return;
     const mode = await this.resolveMode(projectId, bucket, key);
-    if (mode === 'owner-only') {
+    if (writeGate(mode) !== 'free') {
       this.assertCanOverwrite(caller, mode, await stat(), key);
       return;
     }
@@ -335,20 +396,39 @@ export class StorageAccessService {
         if (stat) this.assertRuleless(caller, verb, stat, key);
         continue;
       }
-      if (mode !== 'owner-only') continue;
+      const gate = writeGate(mode);
+      if (gate === 'free') continue;
       if (key.endsWith('/')) {
-        throw new ForbiddenException(
-          `"${key}" is a folder in an owner-only location; ${verb} its files individually.`,
-        );
+        if (gate === 'count') continue; // a whole folder is not checked file by file while counting
+        const where = mode === 'owner-only' ? 'an owner-only location' : 'a location where only each file\'s owner may change it';
+        throw new ForbiddenException(`"${key}" is a folder in ${where}; ${verb} its files individually.`);
       }
       const stat = await statFn(key);
       if (!stat) continue; // nothing there; the store call is a no-op for it
-      this.assertCanDelete(caller, mode, stat, key);
-      if (verb === 'move') {
-        const decision = decide(caller, mode, ownerOf(stat));
-        if (decision !== 'allow') this.refuse(decision, 'move', key);
-      }
+      this.assertOwnerWrite(caller, mode, stat, verb, key);
     }
+  }
+
+  /**
+   * One folder of a bucket as this caller may see it. Every list route (storage/v1 and
+   * projects/:id/storage) goes through here, so the rules cannot drift apart again (#8):
+   * a non-owner rule must allow reading the prefix, and in an `owner-only` location a signed-in
+   * user sees only their own files and only the folders holding at least one of them.
+   */
+  async listVisible<T extends { name: string; prefix?: string }>(
+    caller: StorageCaller,
+    projectId: string,
+    bucket: string,
+    prefix: string,
+    store: {
+      list: (prefix: string, recursive: boolean) => Promise<T[]>;
+      stat: (key: string) => Promise<ObjectStat | null>;
+    },
+  ): Promise<T[]> {
+    const mode = await this.resolveMode(projectId, bucket, prefix);
+    if (mode && mode !== 'owner-only') this.assertCanRead(caller, mode, null, prefix || '/');
+    const objects = await store.list(prefix, false);
+    return this.filterListing(caller, mode, objects, store.stat, (p) => store.list(p, true));
   }
 
   /**

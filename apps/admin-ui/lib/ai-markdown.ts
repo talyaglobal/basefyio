@@ -3,8 +3,8 @@
  *
  * It produces a tree of plain data, never HTML: the renderer turns it into
  * React elements, so text from the model (or from a database row echoed back)
- * is always a text node and cannot inject markup. Links keep only http(s) and
- * mailto targets. Supported: headings, paragraphs, bold/italic/strike, inline
+ * is always a text node and cannot inject markup. Links keep only http(s)
+ * targets. Supported: headings, paragraphs, bold/italic/strike, inline
  * code, fenced code (an unclosed fence while streaming counts as code to the
  * end), bullet and numbered lists, block quotes, pipe tables, rules.
  */
@@ -27,19 +27,71 @@ export type Block =
   | { t: 'table'; head: Inline[][]; align: ('left' | 'right' | 'center' | null)[]; rows: Inline[][][] }
   | { t: 'hr' };
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([\w+#.-]*)\s*$/;
-const HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
-const HR = /^ {0,3}([-*_])(\s*\1){2,}\s*$/;
+// Block patterns are written so that no line can make them backtrack quadratically.
+const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const FENCE_INFO = /^[\w+#.-]*$/;
+const HEADING_OPEN = /^ {0,3}(#{1,6})[ \t]+(.*)$/;
 const BULLET = /^ {0,3}[-*+]\s+(.*)$/;
 const ORDERED = /^ {0,3}(\d{1,9})[.)]\s+(.*)$/;
 const QUOTE = /^ {0,3}>\s?(.*)$/;
-const TABLE_SEP = /^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)*\|?\s*$/;
+const SEP_CELL = /^:?-+:?$/;
 
-/** Safe link targets only; anything else (javascript:, data:, relative tricks) renders as plain text. */
+/** A fence opener: three or more backticks or tildes and an optional one-word language. */
+function fenceOf(line: string): { marker: string; lang: string } | null {
+  const m = FENCE_OPEN.exec(line);
+  if (!m) return null;
+  const info = m[2].trim();
+  return FENCE_INFO.test(info) ? { marker: m[1], lang: info } : null;
+}
+
+/** An ATX heading; a closing run of `#` after a space is dropped. */
+function headingOf(line: string): { level: number; text: string } | null {
+  const m = HEADING_OPEN.exec(line);
+  if (!m) return null;
+  let t = m[2].trimEnd();
+  let e = t.length;
+  while (e > 0 && t[e - 1] === '#') e--;
+  if (e < t.length && (e === 0 || t[e - 1] === ' ' || t[e - 1] === '\t')) t = t.slice(0, e).trimEnd();
+  return { level: m[1].length, text: t };
+}
+
+/** A thematic break: three or more of the same `-`, `*` or `_`, spaces allowed between. */
+function isHr(line: string): boolean {
+  let k = 0;
+  while (k < line.length && line[k] === ' ') k++;
+  if (k > 3) return false;
+  const c = line[k];
+  if (c !== '-' && c !== '*' && c !== '_') return false;
+  let n = 0;
+  for (; k < line.length; k++) {
+    if (line[k] === c) n++;
+    else if (line[k] !== ' ' && line[k] !== '\t') return false;
+  }
+  return n >= 3;
+}
+
+/** The `| --- | :-: |` row under a table header. */
+function isTableSep(line: string): boolean {
+  let s = line.trim();
+  if (!s.includes('-')) return false;
+  if (s.startsWith('|')) s = s.slice(1);
+  if (s.endsWith('|')) s = s.slice(0, -1);
+  return s.split('|').every((c) => SEP_CELL.test(c.trim()));
+}
+
+/**
+ * Safe link targets only: absolute http(s) URLs. Anything else (javascript:,
+ * data:, mailto:, relative paths, protocol-relative //host) renders as plain text.
+ */
 export function safeHref(raw: string): string | null {
-  const href = raw.trim();
-  if (/^(https?:\/\/|mailto:)/i.test(href) && !/[\s<>"]/.test(href)) return href;
-  return null;
+  const href = String(raw ?? '').trim();
+  if (!/^https?:\/\//i.test(href) || /[\s<>"'`\\\u0000-\u001f\u007f]/.test(href)) return null;
+  try {
+    const url = new URL(href);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? href : null;
+  } catch {
+    return null;
+  }
 }
 
 function splitRow(line: string): string[] {
@@ -66,7 +118,7 @@ function isTableStart(lines: string[], i: number): boolean {
   return (
     i + 1 < lines.length &&
     lines[i].includes('|') &&
-    TABLE_SEP.test(lines[i + 1]) &&
+    isTableSep(lines[i + 1]) &&
     lines[i + 1].includes('-')
   );
 }
@@ -74,7 +126,7 @@ function isTableStart(lines: string[], i: number): boolean {
 function startsBlock(lines: string[], i: number): boolean {
   const l = lines[i];
   return (
-    FENCE.test(l) || HEADING.test(l) || HR.test(l) || BULLET.test(l) || ORDERED.test(l) || QUOTE.test(l) || isTableStart(lines, i)
+    !!fenceOf(l) || !!headingOf(l) || isHr(l) || BULLET.test(l) || ORDERED.test(l) || QUOTE.test(l) || isTableStart(lines, i)
   );
 }
 
@@ -89,9 +141,9 @@ export function parseMarkdown(src: string): Block[] {
       continue;
     }
 
-    const fence = FENCE.exec(line);
+    const fence = fenceOf(line);
     if (fence) {
-      const marker = fence[1];
+      const marker = fence.marker;
       const body: string[] = [];
       i++;
       let closed = false;
@@ -106,18 +158,18 @@ export function parseMarkdown(src: string): Block[] {
         body.push(l);
         i++;
       }
-      out.push({ t: 'code', lang: fence[2].toLowerCase(), v: body.join('\n').replace(/\s+$/, ''), closed });
+      out.push({ t: 'code', lang: fence.lang.toLowerCase(), v: body.join('\n').trimEnd(), closed });
       continue;
     }
 
-    const heading = HEADING.exec(line);
+    const heading = headingOf(line);
     if (heading) {
-      out.push({ t: 'heading', level: heading[1].length as 1, c: parseInline(heading[2]) });
+      out.push({ t: 'heading', level: heading.level as 1, c: parseInline(heading.text) });
       i++;
       continue;
     }
 
-    if (HR.test(line)) {
+    if (isHr(line)) {
       out.push({ t: 'hr' });
       i++;
       continue;
@@ -163,7 +215,7 @@ export function parseMarkdown(src: string): Block[] {
         if (m) {
           items.push(isOrdered ? m[2] : m[1]);
           i++;
-        } else if (l.trim() && /^\s{2,}\S/.test(l) && items.length && !FENCE.test(l)) {
+        } else if (l.trim() && /^\s{2,}\S/.test(l) && items.length && !fenceOf(l)) {
           // An indented continuation line belongs to the item above.
           items[items.length - 1] += '\n' + l.trim();
           i++;
@@ -191,7 +243,26 @@ export function parseMarkdown(src: string): Block[] {
   return out;
 }
 
-/** Inline spans. Unmatched markers stay literal text. */
+// Sticky (anchored at lastIndex) inline patterns: matched in place, without copying the rest of the text.
+const STRONG_STAR = /\*\*(?=\S)([\s\S]*?\S)\*\*/y;
+const STRONG_UNDER = /__(?=\S)([\s\S]*?\S)__/y;
+const DEL = /~~(?=\S)([\s\S]*?\S)~~/y;
+const EM_STAR = /\*(?=\S)([^*]*?\S)\*(?!\*)/y;
+const EM_UNDER = /_(?=\S)([^_]*?\S)_(?![\p{L}\p{N}])/uy;
+const AUTO = /https?:\/\/[^\s<>()"'`]{0,2047}[^\s<>()"'`.,;:!?]/y;
+const WORD = /[\p{L}\p{N}]/u;
+
+function at(re: RegExp, src: string, i: number): RegExpExecArray | null {
+  re.lastIndex = i;
+  return re.exec(src);
+}
+
+/**
+ * Inline spans. Unmatched markers stay literal text. Linear in the length of the
+ * text: a pair marker (`**`, `__`, `~~`, a backtick run) whose search for a
+ * closer failed once is not searched again, since a later one cannot find a
+ * closer either; single `*`/`_` scans stop at the next marker of the same kind.
+ */
 export function parseInline(src: string): Inline[] {
   const out: Inline[] = [];
   let text = '';
@@ -199,10 +270,47 @@ export function parseInline(src: string): Inline[] {
     if (text) out.push({ t: 'text', v: text });
     text = '';
   };
+  const noCloser = new Set<string>();
+  // For links: the index of the next `]`, `)` and line break or whitespace at or after each
+  // position, built once on the first `[`, so a line full of `[` costs O(n), not O(n²).
+  let nextBracket: Int32Array | null = null;
+  let nextParen: Int32Array | null = null;
+  let nextBreak: Int32Array | null = null;
+  let nextSpace: Int32Array | null = null;
+  const linkAt = (i: number): { label: string; url: string; end: number } | null => {
+    if (!nextBracket) {
+      const n = src.length;
+      nextBracket = new Int32Array(n + 1).fill(n);
+      nextParen = new Int32Array(n + 1).fill(n);
+      nextBreak = new Int32Array(n + 1).fill(n);
+      nextSpace = new Int32Array(n + 1).fill(n);
+      for (let k = n - 1; k >= 0; k--) {
+        const c = src[k];
+        nextBracket[k] = c === ']' ? k : nextBracket[k + 1];
+        nextParen![k] = c === ')' ? k : nextParen![k + 1];
+        nextBreak![k] = c === '\n' ? k : nextBreak![k + 1];
+        const code = c.charCodeAt(0);
+        const space = code <= 32 ? code === 32 || (code >= 9 && code <= 13) : code >= 160 && /\s/.test(c);
+        nextSpace![k] = space ? k : nextSpace![k + 1];
+      }
+    }
+    const close = nextBracket[i + 1];
+    if (close >= src.length || close > nextBreak![i + 1] || close === i + 1 || close - i - 1 > 1000) return null;
+    if (src[close + 1] !== '(') return null;
+    const start = close + 2;
+    const paren = nextParen![start];
+    if (paren >= src.length || paren === start || paren - start > 2048 || nextSpace![start] < paren) return null;
+    return { label: src.slice(i + 1, close), url: src.slice(start, paren), end: paren + 1 };
+  };
+  const pair = (key: string, re: RegExp, i: number): RegExpExecArray | null => {
+    if (noCloser.has(key) || !/\S/.test(src[i + 2] ?? '')) return null;
+    const m = at(re, src, i);
+    if (!m) noCloser.add(key);
+    return m;
+  };
   let i = 0;
   while (i < src.length) {
     const ch = src[i];
-    const rest = src.slice(i);
 
     if (ch === '\\' && i + 1 < src.length && /[\\`*_~[\]()#|>-]/.test(src[i + 1])) {
       text += src[i + 1];
@@ -216,26 +324,33 @@ export function parseInline(src: string): Inline[] {
       continue;
     }
     if (ch === '`') {
-      const run = /^`+/.exec(rest)![0];
-      const end = src.indexOf(run, i + run.length);
+      let j = i;
+      while (src[j] === '`') j++;
+      const run = src.slice(i, j);
+      const key = `code${run.length}`;
+      const end = noCloser.has(key) ? -1 : src.indexOf(run, j);
       if (end !== -1) {
         flush();
-        out.push({ t: 'code', v: src.slice(i + run.length, end).trim() || src.slice(i + run.length, end) });
+        out.push({ t: 'code', v: src.slice(j, end).trim() || src.slice(j, end) });
         i = end + run.length;
         continue;
       }
+      noCloser.add(key);
       text += run;
-      i += run.length;
+      i = j;
       continue;
     }
-    const strong = /^(\*\*|__)(?=\S)([\s\S]*?\S)\1/.exec(rest);
+    const strong =
+      ch === '*' && src[i + 1] === '*' ? pair('strong*', STRONG_STAR, i)
+        : ch === '_' && src[i + 1] === '_' ? pair('strong_', STRONG_UNDER, i)
+          : null;
     if (strong) {
       flush();
-      out.push({ t: 'strong', c: parseInline(strong[2]) });
+      out.push({ t: 'strong', c: parseInline(strong[1]) });
       i += strong[0].length;
       continue;
     }
-    const del = /^~~(?=\S)([\s\S]*?\S)~~/.exec(rest);
+    const del = ch === '~' && src[i + 1] === '~' ? pair('del', DEL, i) : null;
     if (del) {
       flush();
       out.push({ t: 'del', c: parseInline(del[1]) });
@@ -245,10 +360,8 @@ export function parseInline(src: string): Inline[] {
     // Underscore emphasis only at a word boundary, so snake_case_names stay as they are.
     const prev = i > 0 ? src[i - 1] : '';
     const em =
-      ch === '*'
-        ? /^\*(?=\S)([^*]*?\S)\*(?!\*)/.exec(rest)
-        : ch === '_' && !/[\p{L}\p{N}]/u.test(prev)
-          ? /^_(?=\S)([^_]*?\S)_(?![\p{L}\p{N}])/u.exec(rest)
+      ch === '*' ? at(EM_STAR, src, i)
+        : ch === '_' && !WORD.test(prev) ? at(EM_UNDER, src, i)
           : null;
     if (em) {
       flush();
@@ -257,22 +370,25 @@ export function parseInline(src: string): Inline[] {
       continue;
     }
     if (ch === '[') {
-      const link = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(rest);
+      const link = linkAt(i);
       if (link) {
-        const href = safeHref(link[2]);
+        const href = safeHref(link.url);
         flush();
-        if (href) out.push({ t: 'link', href, c: parseInline(link[1]) });
-        else out.push(...parseInline(link[1]));
-        i += link[0].length;
+        if (href) out.push({ t: 'link', href, c: parseInline(link.label) });
+        else out.push(...parseInline(link.label));
+        i = link.end;
         continue;
       }
     }
-    const auto = /^https?:\/\/[^\s<>()"'`]+[^\s<>()"'`.,;:!?]/.exec(rest);
-    if (auto && !/[\p{L}\p{N}]/u.test(prev)) {
-      flush();
-      out.push({ t: 'link', href: auto[0], c: [{ t: 'text', v: auto[0] }] });
-      i += auto[0].length;
-      continue;
+    if (ch === 'h' && !WORD.test(prev)) {
+      const auto = at(AUTO, src, i);
+      const autoHref = auto ? safeHref(auto[0]) : null;
+      if (auto && autoHref) {
+        flush();
+        out.push({ t: 'link', href: autoHref, c: [{ t: 'text', v: auto[0] }] });
+        i += auto[0].length;
+        continue;
+      }
     }
     text += ch;
     i++;

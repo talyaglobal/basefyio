@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { findSensitive } from './screenshots.mjs';
+import { findSensitive, isHarmlessDemoText } from './screenshots.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VIEWPORT = { width: 1440, height: 900 };
@@ -100,9 +100,12 @@ async function scrollMain(page, dy) {
   await sleep(600);
 }
 
-async function closeAssistant(page) {
-  const btn = page.getByRole('button', { name: 'Close AI panel' });
-  if (await btn.count()) await btn.first().click().catch(() => {});
+/** The panels beside the page (AI, page guide) would take a third of the picture. */
+async function closeSidePanels(page) {
+  for (const name of ['Close AI panel', 'Hide the page guide']) {
+    const btn = page.getByRole('button', { name });
+    if (await btn.count()) await btn.first().click().catch(() => {});
+  }
   await sleep(600);
 }
 
@@ -233,7 +236,7 @@ async function main() {
       await page.setViewportSize(r.viewport ?? VIEWPORT);
       await page.goto(`/dashboard/projects/${projectId}${r.path}`, { waitUntil: 'load' });
       await sleep(5000);
-      await closeAssistant(page);
+      await closeSidePanels(page);
       if (r.prepare) await r.prepare(page);
       await page.mouse.move(VIEWPORT.width - 2, VIEWPORT.height - 2);
       await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
@@ -242,7 +245,7 @@ async function main() {
       if (isDark !== (theme === 'dark')) { refused.push(`${r.name} ${theme}: the page did not switch theme`); continue; }
       const clip = r.clip ?? CLIP;
       const scanKnown = r.allowApiHost ? { ids: known.ids, hosts: [] } : known;
-      const scan = async () => findSensitive(await page.evaluate(textsInClip, clip), [], scanKnown);
+      const scan = async () => findSensitive((await page.evaluate(textsInClip, clip)).filter((t) => !isHarmlessDemoText(t)), [], scanKnown);
       let kinds = await scan();
       if (kinds.length) {
         refused.push(`${r.name} ${theme}: the clip shows ${kinds.join(', ')}`);

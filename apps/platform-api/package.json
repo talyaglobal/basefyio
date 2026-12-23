@@ -1,6 +1,6 @@
 {
   "name": "@basefyio/platform-api",
-  "version": "5.13.0",
+  "version": "5.18.4",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "repository": {
@@ -71,6 +71,7 @@
     "bullmq": "^5.70.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.0",
+    "compression": "^1.8.2",
     "cron-parser": "^4.9.0",
     "dockerode": "^4.0.4",
     "drizzle-orm": "^0.45.4",
@@ -79,14 +80,16 @@
     "ioredis": "^5.9.3",
     "jwks-rsa": "^3.0.0",
     "minio": "^8.0.6",
-    "mongodb": "~7.8.0",
+    "mongodb": "~7.9.0",
+    "mysql2": "3.26.1",
     "nodemailer": "^10.6.6",
     "openai": "^4.0.0",
-    "papaparse": "^5.4.1",
+    "papaparse": "^5.7.2",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.0",
     "pdfkit": "^0.15.2",
     "pg": "^8.12.0",
+    "pg-copy-streams": "^7.0.0",
     "pgvector": "^0.2.1",
     "qrcode": "1.5.4",
     "reflect-metadata": "^0.2.0",
@@ -94,10 +97,11 @@
     "rxjs": "^7.8.0",
     "sharp": "^0.35.5",
     "stripe": "^17.0.0",
-    "uuid": "^9.0.0",
-    "xlsx": "^0.18.5",
+    "tedious": "20.4.4",
+    "uuid": "^11.1.1",
+    "xlsx": "file:../../vendor/xlsx-0.20.3.tgz",
     "yauzl": "^3.4.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",
@@ -105,6 +109,7 @@
     "@nestjs/testing": "^10.0.0",
     "@types/adm-zip": "^0.5.8",
     "@types/amqplib": "^0.10.8",
+    "@types/compression": "^1.8.1",
     "@types/dockerode": "^3.3.31",
     "@types/express": "^4.17.0",
     "@types/jest": "^29.5.0",
@@ -115,6 +120,7 @@
     "@types/passport-jwt": "^4.0.0",
     "@types/pdfkit": "^0.13.9",
     "@types/pg": "^8.0.0",
+    "@types/pg-copy-streams": "^1.2.5",
     "@types/qrcode": "1.5.5",
     "@types/supertest": "^6.0.3",
     "@types/uuid": "^9.0.0",
@@ -128,6 +134,40 @@
     "typescript": "^5.3.0"
   },
   "overrides": {
-    "lodash": "4.18.1"
+    "lodash": "4.18.1",
+    "multer": "2.5.0",
+    "qs": "^6.17.1",
+    "file-type": "21.3.4",
+    "uuid": "^11.1.1",
+    "@nestjs/platform-express": {
+      "body-parser": "1.20.9"
+    },
+    "bullmq": {
+      "semver": "^7.8.6"
+    },
+    "archiver-utils": {
+      "glob": {
+        ".": "^10.5.0",
+        "minimatch": "^11.0.20"
+      }
+    },
+    "readdir-glob": {
+      "minimatch": "^11.0.20"
+    },
+    "external-editor": {
+      "tmp": "^0.2.6"
+    },
+    "@angular-devkit/core": {
+      "picomatch": "^4.0.4"
+    },
+    "drizzle-kit": {
+      "esbuild": "^0.28.1"
+    },
+    "@nestjs/cli": {
+      "webpack": "^5.104.1"
+    },
+    "openai": {
+      "zod": "$zod"
+    }
   }
 }

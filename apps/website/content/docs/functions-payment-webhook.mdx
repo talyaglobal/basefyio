@@ -20,7 +20,7 @@ The function is deployed with `--auth public` because the provider does not have
 
 ## Set it up
 
-1. Deploy the function and note its address: `{{API_URL}}/api/p/<your-project-id>/functions/v1/payment-webhook`. A public function is called without a key, so the address must carry the project id (the project id is on the project's settings page).
+1. Deploy the function and note its address: `{{API_URL}}/api/p/<project-id>/functions/v1/payment-webhook`. A public function is called without a key, so the address must carry the project id (the project id is on the project's settings page).
 2. In your payment provider's dashboard, add that address as a webhook endpoint and copy the signing secret it shows.
 3. Store the secret: `basefyio functions secrets set WEBHOOK_SIGNING_SECRET=<the secret>`. A change reaches the function on its next call.
 4. Send a test event from the provider and read the result with `basefyio functions logs payment-webhook --follow`.

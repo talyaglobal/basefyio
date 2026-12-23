@@ -10,10 +10,11 @@ import { DiskUsageService } from './disk-usage.service';
 import { AuthModule } from '../auth/auth.module';
 import { AuthUsersExportService } from './auth-users-export.service';
 import { TechDocsService } from './tech-docs.service';
+import { TestLabService } from './test-lab.service';
 
 @Module({
   imports: [PrismaModule, BillingModule, StorageModule, PlatformAlertsModule, ProjectsModule, AuthModule],
   controllers: [RootConsoleController],
-  providers: [RootConsoleService, DiskUsageService, TechDocsService, AuthUsersExportService],
+  providers: [RootConsoleService, DiskUsageService, TechDocsService, TestLabService, AuthUsersExportService],
 })
 export class RootConsoleModule {}

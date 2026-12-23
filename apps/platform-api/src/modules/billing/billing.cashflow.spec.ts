@@ -60,6 +60,9 @@ function setup(o: Opts = {}) {
       }),
       updateMany: jest.fn(async ({ where, data }: any) => {
         if (where.teamId && where.teamId !== sub.teamId) return { count: 0 };
+        if (where.id && where.id !== sub.id) return { count: 0 };
+        const sid = where.stripeSubscriptionId;
+        if ((typeof sid === 'string' || sid === null) && sid !== sub.stripeSubscriptionId) return { count: 0 };
         Object.assign(sub, data);
         return { count: 1 };
       }),
@@ -76,6 +79,13 @@ function setup(o: Opts = {}) {
       deleteMany: jest.fn(async () => ({ count: 0 })),
       delete: jest.fn(async () => undefined),
       upsert: jest.fn(async ({ create }: any) => { invoices.push(create); return create; }),
+      updateMany: jest.fn(async ({ where, data }: any) => {
+        const rows = invoices.filter(
+          (i) => i.stripeInvoiceId === where.stripeInvoiceId && !(where.status?.not && i.status === where.status.not),
+        );
+        rows.forEach((i) => Object.assign(i, data));
+        return { count: rows.length };
+      }),
       create: jest.fn(async ({ data }: any) => {
         if (invoiceCreateFails) throw new Error('connection lost');
         const row = { id: `inv-${invoices.length + 1}`, ...data };
@@ -136,7 +146,7 @@ function setup(o: Opts = {}) {
     sendPaymentFailed: jest.fn(async () => ({})),
     sendAccountFrozen: jest.fn(async () => ({})),
   };
-  const alerts: any = { raise: jest.fn(async () => undefined) };
+  const alerts: any = { raise: jest.fn(async () => undefined), resolve: jest.fn(async () => undefined) };
   const quickbooks: any = { recordSale: jest.fn(async () => undefined) };
   const realtime: any = { publish: jest.fn(async () => undefined) };
 
@@ -353,16 +363,93 @@ describe('processor webhooks (#7, #8, #10, #20)', () => {
     ['something_new', 'PAST_DUE'],
     [undefined, 'PAST_DUE'],
   ])('subscription.updated status %s becomes %s, never ACTIVE by default', async (status, expected) => {
-    const { service, sub } = setup();
-    await service.handleSubscriptionUpdated({ id: 'sub_x', status, metadata: { teamId: 't1' }, items: { data: [] } });
+    const { service, sub, processor } = setup({ sub: { stripeSubscriptionId: 'sub_x', billingDayOfMonth: null } });
+    const current = { id: 'sub_x', status, metadata: { teamId: 't1' }, items: { data: [] } };
+    processor.getSubscription.mockResolvedValueOnce(current);
+    await service.handleSubscriptionUpdated(current);
     expect(sub.status).toBe(expected);
+  });
+
+  it('subscription.updated applies the subscription as it is now, not a late snapshot', async () => {
+    const { service, sub, processor } = setup({ sub: { stripeSubscriptionId: 'sub_x', billingDayOfMonth: null } });
+    processor.getSubscription.mockResolvedValueOnce({
+      id: 'sub_x', status: 'active', metadata: { teamId: 't1' }, items: { data: [{ price: { id: 'price_biz' } }] },
+    });
+    // The event is an older snapshot: past due, on Pro.
+    await service.handleSubscriptionUpdated({
+      id: 'sub_x', status: 'past_due', metadata: { teamId: 't1' }, items: { data: [{ price: { id: 'price_pro' } }] },
+    });
+    expect(processor.getSubscription).toHaveBeenCalledWith('sub_x');
+    expect(sub).toMatchObject({ status: 'ACTIVE', planId: 'pl-biz' });
+  });
+
+  it('subscription.updated for a subscription the team has replaced is ignored', async () => {
+    const { service, sub, processor, prisma } = setup({ plan: 'business', sub: { stripeSubscriptionId: 'sub_new', billingDayOfMonth: null } });
+    await service.handleSubscriptionUpdated({ id: 'sub_old', status: 'canceled', metadata: { teamId: 't1' }, items: { data: [] } });
+    expect(processor.getSubscription).not.toHaveBeenCalled();
+    expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    expect(sub).toMatchObject({ status: 'ACTIVE', planId: 'pl-biz', stripeSubscriptionId: 'sub_new' });
+  });
+
+  it('subscription.updated for an old processor subscription leaves a team on prepaid billing alone', async () => {
+    const { service, sub, prisma } = setup({ sub: { stripeSubscriptionId: null, billingDayOfMonth: 5 } });
+    await service.handleSubscriptionUpdated({ id: 'sub_old', status: 'unpaid', metadata: { teamId: 't1' }, items: { data: [] } });
+    expect(prisma.subscription.upsert).not.toHaveBeenCalled();
+    expect(sub.status).toBe('ACTIVE');
   });
 
   it('subscription.deleted for a team without a row does not throw (no endless processor retries)', async () => {
     const { service, prisma } = setup();
-    prisma.subscription.updateMany.mockResolvedValueOnce({ count: 0 });
-    await expect(service.handleSubscriptionDeleted({ metadata: { teamId: 'gone' } })).resolves.toBeUndefined();
+    prisma.subscription.findUnique.mockResolvedValueOnce(null);
+    await expect(service.handleSubscriptionDeleted({ id: 'sub_x', metadata: { teamId: 'gone' } })).resolves.toBeUndefined();
     expect(prisma.subscription.update).not.toHaveBeenCalled();
+    expect(prisma.subscription.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('subscription.deleted of the current subscription moves the team to Free', async () => {
+    const { service, sub } = setup({ plan: 'business', sub: { stripeSubscriptionId: 'sub_x', billingDayOfMonth: null } });
+    await service.handleSubscriptionDeleted({ id: 'sub_x', metadata: { teamId: 't1' } });
+    expect(sub).toMatchObject({ planId: 'pl-free', status: 'ACTIVE', stripeSubscriptionId: null });
+  });
+
+  it('a late subscription.deleted of a replaced subscription keeps the plan the team pays for', async () => {
+    const { service, sub } = setup({ plan: 'business', sub: { stripeSubscriptionId: 'sub_new', billingDayOfMonth: null } });
+    await service.handleSubscriptionDeleted({ id: 'sub_old', metadata: { teamId: 't1' } });
+    expect(sub).toMatchObject({ planId: 'pl-biz', stripeSubscriptionId: 'sub_new' });
+  });
+
+  it('a late subscription.deleted keeps a team that moved to prepaid billing', async () => {
+    const { service, sub } = setup({ plan: 'pro', sub: { stripeSubscriptionId: null, billingDayOfMonth: 5 } });
+    await service.handleSubscriptionDeleted({ id: 'sub_old', metadata: { teamId: 't1' }, items: { data: [{ price: { id: 'price_pro' } }] } });
+    expect(sub.planId).toBe('pl-pro');
+  });
+
+  it('without a stored id, subscription.deleted moves only a team whose plan is the deleted one', async () => {
+    const pro = { id: 'sub_old', metadata: { teamId: 't1' }, items: { data: [{ price: { id: 'price_pro' } }] } };
+    const other = setup({ plan: 'business', sub: { stripeSubscriptionId: null, billingDayOfMonth: null } });
+    await other.service.handleSubscriptionDeleted(pro);
+    expect(other.sub.planId).toBe('pl-biz');
+
+    const same = setup({ plan: 'pro', sub: { stripeSubscriptionId: null, billingDayOfMonth: null } });
+    await same.service.handleSubscriptionDeleted(pro);
+    expect(same.sub.planId).toBe('pl-free');
+  });
+
+  it('a late invoice.payment_failed never undoes a payment', async () => {
+    const { service, sub, invoices, email } = setup({ sub: { stripeSubscriptionId: 'sub_x', billingDayOfMonth: null } });
+    await service.handleInvoicePaid({ id: 'in_5', customer: 'cus_1', amount_paid: 2000 });
+    await service.handleInvoicePaymentFailed({ id: 'in_5', customer: 'cus_1', amount_due: 2000, attempt_count: 1 });
+    expect(invoices).toEqual([expect.objectContaining({ stripeInvoiceId: 'in_5', status: 'paid' })]);
+    expect(sub.firstFailureAt).toBeNull();
+    expect(email.sendPaymentFailed).not.toHaveBeenCalled();
+  });
+
+  it('invoice.payment_failed marks a known open invoice unpaid and starts the failure clock', async () => {
+    const { service, sub, invoices } = setup();
+    invoices.push({ stripeInvoiceId: 'in_6', status: 'open' });
+    await service.handleInvoicePaymentFailed({ id: 'in_6', customer: 'cus_1', amount_due: 2000, attempt_count: 1 });
+    expect(invoices[0].status).toBe('unpaid');
+    expect(sub.firstFailureAt).toBeInstanceOf(Date);
   });
 
   it('checkout.session.completed hands billing to the processor: no billing day, no failure state', async () => {

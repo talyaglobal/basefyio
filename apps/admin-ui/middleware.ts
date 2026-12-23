@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { NONCE_HEADER, buildCsp, createNonce, cspHeader, type CspEnv } from '@/lib/csp';
 
 const PUBLIC_PATHS = ['/login', '/signup', '/'];
 const FORCE_PASSWORD_CHANGE_PATH = '/set-new-password';
@@ -42,14 +43,52 @@ function splitConsoleHost(request: NextRequest): NextResponse | null {
   return null;
 }
 
+/** `next()` for a page: hands the renderer the nonce through the request headers. */
+type Continue = () => NextResponse;
+
+/**
+ * Every page gets a Content-Security-Policy with a fresh nonce (#623). Next.js reads the nonce from
+ * the request's own Content-Security-Policy header and puts it on the scripts it renders, in
+ * report-only mode too. `CSP_MODE=report-only` in the container's environment stops enforcing
+ * without a rebuild.
+ */
 export function middleware(request: NextRequest) {
+  // Named one by one: the bundler replaces `process.env.X`, not `process.env`.
+  const env: CspEnv = {
+    CSP_MODE: process.env.CSP_MODE,
+    CSP_CONNECT_SRC: process.env.CSP_CONNECT_SRC,
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+    NEXT_PUBLIC_DOCS_URL: process.env.NEXT_PUBLIC_DOCS_URL,
+    NODE_ENV: process.env.NODE_ENV,
+  };
+  const first = (name: string) => (request.headers.get(name) || '').split(',')[0].trim();
+  const nonce = createNonce();
+  const policy = buildCsp(
+    {
+      nonce,
+      host: first('x-forwarded-host') || first('host'),
+      protocol: first('x-forwarded-proto') || request.nextUrl.protocol.replace(':', ''),
+    },
+    env,
+  );
+  const response = route(request, () => {
+    const headers = new Headers(request.headers);
+    headers.set(NONCE_HEADER, nonce);
+    headers.set('Content-Security-Policy', policy);
+    return NextResponse.next({ request: { headers } });
+  });
+  response.headers.set(...cspHeader(policy, env));
+  return response;
+}
+
+function route(request: NextRequest, next: Continue): NextResponse {
   const { pathname } = request.nextUrl;
 
   const consoleRedirect = splitConsoleHost(request);
   if (consoleRedirect) return consoleRedirect;
 
   if (PUBLIC_PATHS.some((p) => pathname === p)) {
-    return NextResponse.next();
+    return next();
   }
 
   // IMPORTANT: do NOT redirect to /login from middleware based on cookies.
@@ -81,9 +120,11 @@ export function middleware(request: NextRequest) {
   // This provides better UX with real-time subscription data and toast notifications.
   // Frozen accounts are automatically redirected to /dashboard/billing when detected.
 
-  return NextResponse.next();
+  return next();
 }
 
 export const config = {
-  matcher: ['/', '/dashboard/:path*', '/console/:path*', '/set-new-password'],
+  // Every page, so that each one carries the policy; not the API and not the build's static files,
+  // which keep the short policy of next.config.js.
+  matcher: ['/((?!api/|_next/).*)'],
 };

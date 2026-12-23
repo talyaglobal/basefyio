@@ -648,6 +648,7 @@ export class PlatformStatusService {
       updates.push({ ts: now.toISOString(), status: nextStatus, text: (input.text ?? '').trim().slice(0, 2000) });
     }
     const resolving = nextStatus === 'RESOLVED' && current.status !== 'RESOLVED';
+    const reopening = nextStatus !== 'RESOLVED' && current.status === 'RESOLVED';
     const row = await this.prisma.platformIncident.update({
       where: { id },
       data: {
@@ -659,12 +660,13 @@ export class PlatformStatusService {
         ...(input.excludedFromSlo !== undefined ? { excludedFromSlo: input.excludedFromSlo } : {}),
         ...(input.postmortem !== undefined ? { postmortem: input.postmortem } : {}),
         ...(resolving ? { resolvedAt: now, autoKey: null } : {}),
+        ...(reopening ? { resolvedAt: null } : {}),
         updates: updates as Prisma.InputJsonValue,
       },
     });
     this.logger.log(`Incident ${id} updated by ${by}: ${nextStatus}`);
     await this.invalidatePublic();
-    if (input.excludedFromSlo !== undefined || resolving) await this.rollUp(now).catch(() => {});
+    if (input.excludedFromSlo !== undefined || resolving || reopening) await this.rollUp(now).catch(() => {});
     const view = this.toIncidentView(row);
     const announced = updates.length > (Array.isArray(current.updates) ? (current.updates as unknown[]).length : 0);
     if (resolving) void this.subscriptions.notifyIncident(view, 'resolved', COMPONENT_LABELS);

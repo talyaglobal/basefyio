@@ -100,6 +100,32 @@ export function AuthSnippet() {
   );
 }
 
+/** Functions: a whole function, and the two commands that ship and call it (functions.mdx). */
+export async function FunctionSnippet() {
+  const code = `export default {
+  async fetch(req: Request) {
+    const { name } = await req.json();
+    return Response.json({ message: \`Hello, \${name}!\` });
+  },
+};`;
+  const commands = `basefyio functions deploy hello
+basefyio functions invoke hello --data '{"name":"Ada"}'`;
+  return (
+    <div className="flex h-full flex-col gap-3">
+      <div className="flex-1 overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
+        <div className="flex h-9 items-center gap-2 border-b border-border px-3 text-body-sm">
+          <Glyph name="functions" size={16} className="text-brand-text" />
+          <span className="font-bf-mono text-foreground">functions/hello/index.ts</span>
+        </div>
+        <CodeLines code={code} lang="typescript" label="A function" numbers />
+      </div>
+      <div className="overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
+        <CodeLines code={commands} lang="bash" label="Deploy and call the function" />
+      </div>
+    </div>
+  );
+}
+
 /** Storage: a private bucket and a signed URL with its expiry (storage.mdx: 60 s to 7 days, default 1 hour). */
 export async function StorageSnippet() {
   const files = [

@@ -1,4 +1,5 @@
 import { test, expect, chromium } from '@playwright/test';
+import { watchLoading } from '../support/settled';
 
 /**
  * The flows Phase 1 must not break (@critical): sign-in, the projects list,
@@ -42,9 +43,10 @@ test.describe.serial('@critical dashboard flows', () => {
   });
 
   test('opens the table editor', async ({ page }) => {
+    const settled = watchLoading(page);
     const res = await page.goto(`/dashboard/projects/${project()}/tables`);
     expect(res?.status()).toBeLessThan(400);
-    await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
+    await settled(30_000);
     await expect(page.locator('body')).not.toContainText('Application error');
   });
 
@@ -66,9 +68,10 @@ test.describe.serial('@critical dashboard flows', () => {
     ['connection details', 'connect'],
   ] as const) {
     test(`opens ${name}`, async ({ page }) => {
+      const settled = watchLoading(page);
       const res = await page.goto(`/dashboard/projects/${project()}/${path}`);
       expect(res?.status()).toBeLessThan(400);
-      await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
+      await settled(30_000);
       await expect(page).not.toHaveURL(/\/login/);
       const body = await page.locator('body').innerText();
       expect(body).not.toContain('Application error');

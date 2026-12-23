@@ -182,12 +182,12 @@ describe('PostgREST builder — order, paging, validation', () => {
     expect(params).toContain(1000);
   });
 
-  it('rejects an unknown column with PGRST204', () => {
+  it('rejects an unknown column with 42703, as PostgREST does for reads', () => {
     expect(() => build('posts', { nope: 'eq.1' })).toThrow(PostgrestParseError);
     try {
       build('posts', { nope: 'eq.1' });
     } catch (e) {
-      expect((e as PostgrestParseError).code).toBe('PGRST204');
+      expect((e as PostgrestParseError).code).toBe('42703');
     }
   });
 

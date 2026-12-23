@@ -52,6 +52,17 @@ export class ProjectBranchesController {
     return this.branches.resetPreviewBranch(id, branchId, user.sub, dto.confirm);
   }
 
+  /** Set a branch whose setup failed up again under the same name and data mode (#297). */
+  @Post(':branchId/retry')
+  @Scopes('projects:write')
+  async retry(
+    @Param('id') id: string,
+    @Param('branchId') branchId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.branches.retryPreviewBranch(id, branchId, user.sub);
+  }
+
   @Delete(':branchId')
   @Scopes('projects:write')
   async remove(

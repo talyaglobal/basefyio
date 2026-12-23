@@ -21,6 +21,19 @@ export const STORAGE_REQUEST_TIMEOUT_MS = 30 * 60_000;
 
 const STORAGE_OBJECT_PREFIXES = ['/api/storage/v1/object/', '/storage/v1/object/'];
 
+/**
+ * Where rewriteSupabasePaths records the project an `/api/p/<projectId>/…` path named. A request
+ * property, not a header: a client can send any header, but only the rewrite sets this, so the
+ * usage middleware can trust it to attribute a key-less request (N5).
+ */
+export const PATH_PROJECT_PROP = 'bfPathProjectId';
+
+/** The project the request's `/api/p/<projectId>/` path named, or null. */
+export function pathProjectOf(req: unknown): string | null {
+  const v = (req as Record<string, unknown> | null)?.[PATH_PROJECT_PROP];
+  return typeof v === 'string' && v ? v : null;
+}
+
 interface RequestLike {
   url?: string;
   method?: string;
@@ -83,6 +96,16 @@ export const isFormBody = (req: RequestLike) =>
   !isRawStorageUpload(req) && !isFunctionInvoke(req) && hasMediaType(req, /^application\/x-www-form-urlencoded$/i);
 
 /**
+ * The body-parser `type` predicate for CSV (#442): read as text only for a REST insert
+ * (`POST /rest/v1/<table>`, after the rewrite always under `/api`). Every other text/csv body,
+ * a storage upload of a .csv file above all, is left to its route as before.
+ */
+export const isCsvRestInsert = (req: RequestLike) =>
+  req.method === 'POST' &&
+  /^\/api\/rest\/v1\/[A-Za-z_][A-Za-z0-9_]*\/?(\?|$)/.test(req.url ?? '') &&
+  hasMediaType(req, /^text\/csv$/i);
+
+/**
  * The bound `server.requestTimeout` used to give every request: it must arrive
  * in full within REQUEST_TIMEOUT_MS. Only the arrival — the response may take
  * as long as it needs, as before: progress streams that write only when
@@ -117,6 +140,7 @@ export function rewriteSupabasePaths(req: RequestLike, res: ResponseLike, next: 
   if (scoped) {
     req.headers['x-bf-project'] = scoped[1];
     req.headers['x-project-id'] = scoped[1];
+    (req as unknown as Record<string, unknown>)[PATH_PROJECT_PROP] = scoped[1];
     url = `/api${scoped[2] || '/'}${scoped[3] ?? ''}`;
   }
   req.url = url;

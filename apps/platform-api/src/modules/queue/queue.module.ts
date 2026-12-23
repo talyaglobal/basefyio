@@ -20,6 +20,10 @@ export const TENANT_EMBEDDING_QUEUE = 'tenant-embedding';
 export const FLOW_QUEUE = 'flow';
 /** Data Engine platform vectors: embed one record after a write, re-embed an entity. */
 export const DATA_VECTOR_QUEUE = 'data-vector';
+/** Short source checks (validate, start check) the api hands to the migration worker (source-migration/job/remote-probe.ts). */
+export const MIGRATION_PROBE_QUEUE = 'migration-probe';
+/** "Download my data": one ZIP of a platform user's own account data (account-export module). */
+export const ACCOUNT_EXPORT_QUEUE = 'account-export';
 
 @Global()
 @Module({
@@ -54,6 +58,8 @@ export const DATA_VECTOR_QUEUE = 'data-vector';
       { name: TENANT_EMBEDDING_QUEUE },
       { name: FLOW_QUEUE },
       { name: DATA_VECTOR_QUEUE },
+      { name: MIGRATION_PROBE_QUEUE },
+      { name: ACCOUNT_EXPORT_QUEUE },
     ),
   ],
   exports: [BullModule],

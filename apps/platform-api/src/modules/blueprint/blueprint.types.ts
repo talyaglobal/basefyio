@@ -5,6 +5,8 @@ export interface BlueprintSheet {
   name: string;
   headers: string[];
   rows: unknown[][];
+  /** Data rows the source file holds, when `rows` was cut to the import limit (#628). */
+  totalRows?: number;
 }
 
 export interface AnalyzeBlueprintInput {
@@ -22,9 +24,11 @@ export interface DataModelTable {
   /** original sheet name, for display. */
   label: string;
   columns: InferredColumn[];
+  /** The column chosen as primary key. Absent: the table gets a generated `id` (UUID) key. */
+  primaryKey?: string;
 }
 
-/** A detected link: `fromTable.fromColumn` holds values of `toTable.toColumn`. */
+/** A link (foreign key): `fromTable.fromColumn` holds values of `toTable.toColumn`. */
 export interface DataModelRelation {
   fromTable: string;
   fromColumn: string;
@@ -34,7 +38,7 @@ export interface DataModelRelation {
 
 export interface DataModel {
   tables: DataModelTable[];
-  /** Foreign keys found by column name (orders.customer_id -> customers.customer_id). */
+  /** Foreign keys, found by column name (orders.customer_id -> customers.customer_id) or set by hand. */
   relations?: DataModelRelation[];
   /** Notes for the user, e.g. a source column renamed because it collides with a system column. */
   warnings?: string[];

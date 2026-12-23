@@ -1,4 +1,4 @@
-import { restrictSqlExecFunctionsSql, SQL_EXEC_FUNCTIONS } from './restrict-sql-exec';
+import { restrictSqlExecFunctionsSql, SQL_EXEC_FUNCTIONS, TABLEFUNC_SQL_EXEC_FUNCTIONS } from './restrict-sql-exec';
 
 describe('restrictSqlExecFunctionsSql', () => {
   it('names every function that runs its argument as SQL', () => {
@@ -7,6 +7,17 @@ describe('restrictSqlExecFunctionsSql', () => {
       expect(sql).toContain(`'${fn}'`);
     }
     expect(SQL_EXEC_FUNCTIONS.length).toBe(16);
+  });
+  it('names tablefunc crosstab and connectby, matched by extension membership in any schema', () => {
+    const sql = restrictSqlExecFunctionsSql('kb_user_x');
+    for (const fn of ['crosstab', 'crosstab2', 'crosstab3', 'crosstab4', 'connectby']) {
+      expect(sql).toContain(`'${fn}'`);
+    }
+    expect(TABLEFUNC_SQL_EXEC_FUNCTIONS).toHaveLength(5);
+    expect(sql).toContain("e.extname = 'tablefunc'");
+    expect(sql).toContain("d.deptype = 'e'");
+    // The built-in list stays limited to pg_catalog, so a user function named query_to_xml is untouched.
+    expect(sql).toMatch(/n\.nspname = 'pg_catalog' AND p\.proname IN \('ts_stat'/);
   });
   it('revokes from PUBLIC and keeps the owner able to call them', () => {
     const sql = restrictSqlExecFunctionsSql('kb_user_x');

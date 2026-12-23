@@ -65,3 +65,27 @@ export interface RealtimeProjectStatus {
   broadcast: { maxBytes: number; ratePerMin: number; projectRatePerMin: number; requireJwt: boolean } | null;
   sources: { events: string[]; silent: string[] };
 }
+
+/** Who a channel access rule names (#437): the service key, a signed-in user, or the anon key alone. */
+export type ChannelActor = 'service' | 'authenticated' | 'anon';
+export type ChannelAction = 'join' | 'send' | 'presence';
+export type ChannelAccess = Record<ChannelAction, ChannelActor[]>;
+export interface ChannelRule extends ChannelAccess {
+  pattern: string;
+}
+
+/** `GET/PUT /projects/:id/realtime-bindings/channel-access`. */
+export interface ChannelAccessSettings {
+  enabled: boolean;
+  /** Stored default for channels no rule matches; null = the conservative default (`effectiveDefault`). */
+  default: ChannelAccess | null;
+  effectiveDefault: ChannelAccess;
+  rules: ChannelRule[];
+  limits: { maxRules: number; maxPatternLength: number; maxWildcards: number };
+}
+
+export interface ChannelAccessInput {
+  enabled: boolean;
+  default?: ChannelAccess | null;
+  rules: ChannelRule[];
+}

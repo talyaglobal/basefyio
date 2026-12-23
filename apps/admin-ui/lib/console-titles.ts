@@ -14,6 +14,7 @@ export const CONSOLE_TITLES: Record<string, string> = {
   '/console/reliability': 'Reliability',
   '/console/capacity': 'Capacity',
   '/console/functions': 'Functions',
+  '/console/tests': 'Tests',
   '/console/techdocs': 'Technical docs',
   '/console/marketing-strategy': 'Marketing strategy',
   '/console/go-to-market': 'Go-to-market',

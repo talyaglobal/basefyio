@@ -57,6 +57,7 @@ function build(o: {
   allowAnonymous?: boolean;
   requireEmailVerify?: boolean;
   adopt?: boolean;
+  env?: Record<string, string>;
 } = {}) {
   const prisma = { project: { findFirst: jest.fn().mockResolvedValue(PROJECT) } };
   const keycloak = {
@@ -72,6 +73,9 @@ function build(o: {
     createAnonymousUser: jest.fn().mockResolvedValue('anon-uid'),
     ensureRealmClientAnonymousClaimMapper: jest.fn().mockResolvedValue(undefined),
     convertAnonymousUser: jest.fn().mockResolvedValue(undefined),
+    listUserSessions: jest.fn().mockResolvedValue([{ id: 'sid-own' }, { id: 'sid-old-1' }, { id: 'sid-old-2' }]),
+    revokeUserSession: jest.fn().mockResolvedValue(undefined),
+    logoutAllUserSessions: jest.fn().mockResolvedValue(undefined),
   };
   const http = {
     post: jest.fn((url: string, body: string) =>
@@ -81,7 +85,7 @@ function build(o: {
   };
   const config = {
     get: (k: string) =>
-      k === 'keycloak.url' ? 'http://kc:8080' : k === 'publicApiUrl' ? 'http://api.test' : undefined,
+      k === 'keycloak.url' ? 'http://kc:8080' : k === 'publicApiUrl' ? 'http://api.test' : o.env?.[k],
   };
   const cfg = {
     allowSignup: true,
@@ -107,7 +111,11 @@ function build(o: {
     beginEnrollment: jest.fn(),
     confirmEnrollment: jest.fn(),
   };
-  const redis = { set: jest.fn().mockResolvedValue(undefined), get: jest.fn(), del: jest.fn(), incr: jest.fn(), expire: jest.fn() };
+  const revoked = { set: jest.fn().mockResolvedValue(undefined) };
+  const redis = {
+    set: jest.fn().mockResolvedValue(undefined), get: jest.fn(), del: jest.fn(), incr: jest.fn(), expire: jest.fn(),
+    durable: () => revoked,
+  };
   const importedPasswords = {
     adoptOnSignIn: jest.fn().mockResolvedValue(o.adopt ?? false),
     settleForUser: jest.fn().mockResolvedValue(undefined),
@@ -118,7 +126,7 @@ function build(o: {
   );
   // Mail is not under test; keep it from touching the network.
   jest.spyOn(svc as any, 'sendEmail').mockResolvedValue(undefined);
-  return { svc, prisma, keycloak, http, authConfig, mfa, redis, config, importedPasswords };
+  return { svc, prisma, keycloak, http, authConfig, mfa, redis, config, importedPasswords, revoked };
 }
 
 const grantBody = (http: { post: jest.Mock }, call = 0) => new URLSearchParams(http.post.mock.calls[call][1] as string);
@@ -133,7 +141,9 @@ describe('ProjectSdkAuthService.signin — second factor', () => {
   });
 
   it('takes the user id from the token, not from a directory lookup that may miss', async () => {
-    const { svc } = build({ kcUser: null });
+    // A project without verification: with it, a token whose address is not confirmed gets no
+    // session at all (#580, project-sdk-auth.email-verify-enforced.spec.ts).
+    const { svc } = build({ kcUser: null, requireEmailVerify: false });
     const res = await svc.signin('p1', 'ada@example.com', 'pw');
     expect(res).toMatchObject({ userId: 'u1', emailVerified: false });
   });
@@ -276,7 +286,59 @@ describe('ProjectSdkAuthService — MFA orchestration', () => {
 
     const res = await svc.confirmMfaEnrollment('p1', { challengeId: 'c-enroll' }, '123456');
     expect(mfa.confirmEnrollment).toHaveBeenCalledWith('p1', 'u7', '123456');
-    expect(res).toEqual({ enabled: true, recoveryCodes: ['A', 'B'], ...EXPECTED_TOKENS, userId: 'u7', emailVerified: false });
+    expect(res).toEqual({
+      enabled: true, recoveryCodes: ['A', 'B'], ...EXPECTED_TOKENS, userId: 'u7', emailVerified: false, otherSessionsEnded: true,
+    });
+  });
+
+  describe('#561: enrolling ends the sessions that never passed the factor', () => {
+    const confirmed = { enabled: true, recoveryCodes: ['A'] };
+
+    it('by default ends every other session of the user and keeps the one that enrolled', async () => {
+      const { svc, mfa, keycloak, revoked } = build();
+      mfa.confirmEnrollment.mockResolvedValue(confirmed);
+      const res = await svc.confirmMfaEnrollment('p1', { userId: 'u1', sid: 'sid-own' }, '123456');
+      expect(res).toEqual({ ...confirmed, otherSessionsEnded: true });
+      expect(keycloak.revokeUserSession.mock.calls.map((c: unknown[]) => c[1]).sort()).toEqual(['sid-old-1', 'sid-old-2']);
+      // Their access tokens stop at the API too, not only at the next refresh.
+      expect(revoked.set.mock.calls.map((c: unknown[]) => String(c[0])).join(' ')).toContain('sid-old-1');
+      expect(revoked.set.mock.calls.map((c: unknown[]) => String(c[0])).join(' ')).not.toContain('sid-own');
+    });
+
+    it('signOutOtherSessions: false keeps them', async () => {
+      const { svc, mfa, keycloak } = build();
+      mfa.confirmEnrollment.mockResolvedValue(confirmed);
+      const res = await svc.confirmMfaEnrollment('p1', { userId: 'u1', sid: 'sid-own' }, '123456', { signOutOtherSessions: false });
+      expect(res).toEqual({ ...confirmed, otherSessionsEnded: false });
+      expect(keycloak.listUserSessions).not.toHaveBeenCalled();
+      expect(keycloak.revokeUserSession).not.toHaveBeenCalled();
+    });
+
+    it('through a sign-in enrollment challenge, keeps the session the challenge releases', async () => {
+      const { svc, mfa, keycloak } = build();
+      mfa.peekChallenge.mockResolvedValue({ kind: 'enroll', userId: 'u1', account: 'ada@example.com' });
+      mfa.confirmEnrollment.mockResolvedValue(confirmed);
+      const released = { ...EXPECTED_TOKENS, accessToken: makeJwt({ sub: 'u1', sid: 'sid-own' }) };
+      mfa.consumeChallenge.mockResolvedValue({ tokens: released, userId: 'u1', emailVerified: true });
+      const res: any = await svc.confirmMfaEnrollment('p1', { challengeId: 'c-enroll' }, '123456');
+      expect(res.accessToken).toBe(released.accessToken);
+      expect(keycloak.revokeUserSession.mock.calls.map((c: unknown[]) => c[1]).sort()).toEqual(['sid-old-1', 'sid-old-2']);
+    });
+
+    it('SESSION_REVOKE_ON_CREDENTIAL_CHANGE=off leaves sessions alone', async () => {
+      const { svc, mfa, keycloak } = build({ env: { SESSION_REVOKE_ON_CREDENTIAL_CHANGE: 'off' } });
+      mfa.confirmEnrollment.mockResolvedValue(confirmed);
+      await svc.confirmMfaEnrollment('p1', { userId: 'u1', sid: 'sid-own' }, '123456');
+      expect(keycloak.revokeUserSession).not.toHaveBeenCalled();
+      expect(keycloak.logoutAllUserSessions).not.toHaveBeenCalled();
+    });
+
+    it('a wrong code ends nothing', async () => {
+      const { svc, mfa, keycloak } = build();
+      mfa.confirmEnrollment.mockRejectedValue(new BadRequestException('That code does not match'));
+      await expect(svc.confirmMfaEnrollment('p1', { userId: 'u1', sid: 'sid-own' }, '000000')).rejects.toBeInstanceOf(BadRequestException);
+      expect(keycloak.revokeUserSession).not.toHaveBeenCalled();
+    });
   });
 
   it('refuses a verify challenge on the enrollment routes, and no actor at all', async () => {

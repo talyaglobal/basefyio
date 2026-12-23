@@ -224,6 +224,12 @@ export function redact(text: string, secrets: string[]): string {
   return out;
 }
 
+/** Cut a log line to MAX_LINE characters and say how many were cut (the stored line may be a few characters longer). */
+export function clipLine(message: string): string {
+  if (message.length <= MAX_LINE) return message;
+  return message.slice(0, MAX_LINE) + `… [truncated ${message.length - MAX_LINE} chars]`;
+}
+
 function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
   let inv = "";
   let level = stream === "stderr" ? "error" : "log";
@@ -245,7 +251,7 @@ function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
   // Only a call in flight on this function may own a line; anything else is the function's own.
   if (inv && !fn.calls.has(inv)) inv = "";
   message = redact(message, fn.secrets);
-  if (message.length > MAX_LINE) message = message.slice(0, MAX_LINE) + " [line truncated]";
+  message = clipLine(message);
   if (inv) {
     const used = callLogBytes.get(inv) ?? 0;
     if (used >= MAX_CALL_LOG_BYTES) return;
@@ -254,6 +260,14 @@ function logLine(fn: Fn, raw: string, stream: "stdout" | "stderr") {
     if (next >= MAX_CALL_LOG_BYTES) message = "[log output of this call dropped past 256 KB]";
   }
   emit({ type: "log", project: fn.project, slug: fn.slug, invocationId: inv, ts: new Date().toISOString(), level, message });
+}
+
+/**
+ * A line the platform itself writes to a call's log (#614): a timeout, or a CPU, memory or disk stop, shows under Logs
+ * and on the invocation, not only as the call's status. Level `error`; the text is the platform's own, never the function's.
+ */
+function platformLog(fn: Fn, invocationId: string, message: string) {
+  emit({ type: "log", project: fn.project, slug: fn.slug, invocationId, ts: new Date().toISOString(), level: "error", message });
 }
 
 async function pump(fn: Fn, stream: ReadableStream<Uint8Array>, kind: "stdout" | "stderr") {
@@ -395,7 +409,9 @@ setInterval(async () => {
   try {
     for (const fn of allFns()) {
       if (!fn.proc || fn.stopping) continue;
-      if (fn.calls.size === 0 && Date.now() - fn.lastUsed > IDLE_MS) {
+      // A process still starting is never idle (#560): its call is registered only once it listens, so the old
+      // `lastUsed` of the stopped process made a cold start look idle and it was stopped under the call (502 "idle").
+      if (fn.calls.size === 0 && !fn.starting && Date.now() - fn.lastUsed > IDLE_MS) {
         void stop(fn, "idle");
         continue;
       }
@@ -788,6 +804,8 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   };
 
   let cold = false;
+  // The call counts as use from its arrival, before a cold start (#560), not only once the process answers.
+  fn.lastUsed = Date.now();
   try {
     if (!fn.proc || fn.stopping) {
       cold = true;
@@ -795,6 +813,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     }
   } catch (err) {
     outcome = "crashed";
+    platformLog(fn, id, redact((err as Error).message, fn.secrets));
     finish();
     return relay(502, "function_crashed", redact((err as Error).message, fn.secrets));
   }
@@ -861,6 +880,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     clearTimeout(timer);
     if (timedOut) {
       outcome = "timeout";
+      platformLog(fn, id, `The function did not answer within its wall-clock limit (${fn.limits.wallClockMs} ms) and the call was stopped.`);
       finish();
       return relay(504, "function_timeout", `The function did not answer within its wall-clock limit (${fn.limits.wallClockMs} ms).`);
     }
@@ -868,6 +888,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     await new Promise((r) => setTimeout(r, 30));
     outcome = "crashed";
     const reason = fn.exitReason && fn.exitReason !== "idle" ? fn.exitReason : "The function process stopped while handling the call.";
+    platformLog(fn, id, redact(reason, fn.secrets));
     finish();
     return relay(502, "function_crashed", reason);
   }
@@ -878,6 +899,10 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
   if (DECODED_ENCODINGS.has((res.headers.get("content-encoding") ?? "").trim().toLowerCase())) out.delete("content-encoding");
   if (cold) out.set("x-bf-cold-start", "1");
   out.set("x-bf-invocation-id", id);
+  // The body is re-streamed without its content-length; the API needs the size to refuse an oversized answer with a 502
+  // before sending anything (#613). Only for an unencoded body, whose declared size is the size that will arrive.
+  const declaredLength = res.headers.get("content-length");
+  if (declaredLength && /^\d{1,15}$/.test(declaredLength) && !res.headers.get("content-encoding")) out.set("x-bf-body-length", declaredLength);
   if (!res.body) {
     clearTimeout(timer);
     finish();
@@ -889,6 +914,7 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
     start(controller) {
       cut = () => {
         outcome = "timeout";
+        platformLog(fn, id, `The function's wall-clock limit (${fn.limits.wallClockMs} ms) was reached while the response was streaming; the response was cut.`);
         finish();
         try {
           controller.error(new Error("The function's wall-clock limit was reached; the response was cut."));
@@ -909,6 +935,10 @@ async function invoke(req: Request, project: string, slug: string, rest: string,
       } catch (err) {
         clearTimeout(timer);
         outcome = timedOut ? "timeout" : "crashed";
+        if (!timedOut) {
+          const why = fn.exitReason && fn.exitReason !== "idle" ? fn.exitReason : "The function process stopped while the response was streaming.";
+          platformLog(fn, id, redact(why, fn.secrets));
+        }
         finish();
         controller.error(err);
       }

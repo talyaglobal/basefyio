@@ -111,7 +111,7 @@ basefyio projects:create --name "My App" --description "Production app"
 ### basefyio projects:delete
 
 ```bash
-basefyio projects:delete <projectId>
+basefyio projects:delete <project-id>
 ```
 
 ## Database
@@ -343,7 +343,8 @@ basefyio storage revoke-key <keyId> [--force]
 basefyio functions new hello --template hello      # write a function from a template
 basefyio functions serve hello                     # run it locally (needs Deno 2)
 basefyio functions deploy hello [--auth key|user|public] [--no-activate]
-basefyio functions invoke hello --data '{"name":"Ada"}'
+basefyio functions invoke hello --data '{"name":"Ada"}' [--method POST] [--header k:v] [--key anon|service] [--async]
+basefyio functions invocation <id> [--key anon|service] [--json]
 basefyio functions list
 basefyio functions versions hello
 basefyio functions rollback hello 3
@@ -364,7 +365,22 @@ basefyio functions schedule run hello <id>
 basefyio functions schedule list hello | remove hello <id>
 ```
 
-`new --template` takes one of `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation` and `send-mail`; it writes the template's `index.ts` and prints the secrets it needs. Every command can run in CI with an [API token](/docs/api-tokens) in `BASEFYIO_ACCESS_TOKEN` and `--project <id>`; a deploy token needs the scopes `functions:write` and `secrets:write`. See the [quickstart](/docs/functions-quickstart), [Observability](/docs/functions-observability) and [Scheduled jobs](/docs/functions-scheduled-jobs).
+Event triggers and their deliveries (alias `trigger`):
+
+```bash
+basefyio functions triggers list hello
+basefyio functions triggers add hello database orders [--events insert,update,delete]   # <table> or <schema>.<table>
+basefyio functions triggers add hello storage [bucket] [--events created,deleted]
+basefyio functions triggers add hello auth [--events created,signed_in,deleted]
+basefyio functions triggers update hello <id> [--events <list>] [--max-attempts 1-10] [--enable|--disable]
+basefyio functions triggers remove hello <id>
+basefyio functions triggers events hello [eventId] [--status pending|running|delivered|dead] [--trigger <id>] [--limit 1-200] [--before <iso>]
+basefyio functions triggers retry hello <eventId> | --dead
+```
+
+`add` takes `--max-attempts` (1 to 10, default 5) and `--disabled`; every `triggers` command takes `--project <id>` and `--json`. `invoke --async` queues the call and answers with an invocation id; `invocation <id>` shows how that call ended, read with the same project key (`BASEFYIO_ANON_KEY` or, with `--key service`, `BASEFYIO_SERVICE_KEY` from the linked `.env`). Events, payloads and retries are explained in [Function triggers](/docs/functions-triggers).
+
+`new --template` takes one of `hello`, `payment-webhook`, `push-fcm`, `push-apns`, `ai-stream`, `oauth-exchange`, `image-thumbnail`, `scheduled-cleanup`, `account-deletion`, `receipt-validation` and `send-mail`; it writes the template's `index.ts` and prints the secrets it needs. Every command can run in CI with an [API token](/docs/api-tokens) in `BASEFYIO_ACCESS_TOKEN` and `--project <id>`; a deploy token needs the scopes `functions:write` and `secrets:write`. See the [quickstart](/docs/functions-quickstart), [Observability](/docs/functions-observability), [Scheduled jobs](/docs/functions-scheduled-jobs) and [Function triggers](/docs/functions-triggers).
 
 ## Backups
 

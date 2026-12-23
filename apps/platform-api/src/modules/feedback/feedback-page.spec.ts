@@ -3,6 +3,7 @@ import { FeedbackService } from './feedback.service';
 function make(role: string, rows: Array<Record<string, unknown>>) {
   const prisma = {
     user: { findUnique: jest.fn().mockResolvedValue({ role }) },
+    feedbackComment: { findMany: jest.fn().mockResolvedValue([]) },
     feedback: {
       findMany: jest.fn().mockResolvedValue(rows),
       groupBy: jest

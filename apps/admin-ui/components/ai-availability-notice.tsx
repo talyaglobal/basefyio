@@ -51,3 +51,35 @@ export function AiUnavailableNotice({ availability }: { availability: AiAvailabi
     </div>
   );
 }
+
+/**
+ * What the panel shows instead of an empty conversation when the plan has no assistant: one compact card at the
+ * top of the panel, not a blank full-height view.
+ */
+export function AiUpgradeCard({ availability }: { availability: AiAvailability }) {
+  const plan = availability.code === AI_PLAN_REQUIRED;
+  return (
+    <div role="status" className="rounded-lg border bg-muted/40 p-3 text-xs">
+      <div className="flex items-center gap-2">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border bg-background">
+          <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+        </span>
+        <p className="text-sm font-semibold">{plan ? 'AI assistant is a Pro feature' : 'AI assistant unavailable'}</p>
+      </div>
+      <p className="mt-2 text-muted-foreground">
+        {availability.message || 'The AI assistant is not available here.'}
+      </p>
+      {plan && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <Link
+            href="/dashboard/billing"
+            className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:opacity-90"
+          >
+            Upgrade plan
+          </Link>
+          <span className="text-muted-foreground">or add your own AI provider key in the project&apos;s AI settings.</span>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -28,7 +28,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
     intro:
       "Both basefyio and Supabase give you a SQL database with an auto-generated REST API, authentication, storage and realtime. The practical differences are maturity and ecosystem, licensing, and the extra platform features each one ships.",
     positioning:
-      "basefyio is newer (currently in beta) and is built to be self-hosted with Docker Compose. Each project gets its own database and its own authentication realm, and the platform adds automation flows, AI search and an App Builder on top. Supabase is the more established choice with a bigger community and edge functions.",
+      "basefyio is newer and is built to be self-hosted with Docker Compose. Each project gets its own database and its own authentication realm, and the platform adds automation flows, AI search and an App Builder on top. Supabase is the more established choice with a bigger community and edge functions.",
     rows: [
       {
         feature: "Database",
@@ -67,7 +67,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       },
       {
         feature: "Serverless functions",
-        basefyio: "No general-purpose function runtime documented; automation flows run trigger-and-action workflows on a job queue",
+        basefyio: "basefyio Functions: server-side TypeScript at /functions/v1/<name> with scheduled jobs and triggers (opened project by project); plus automation flows (trigger-and-action workflows)",
         // CHECKED 2026-11-26: functions guide: serverless TypeScript functions on a Deno-compatible runtime.
         competitor: "Edge Functions",
         competitorSource: "https://supabase.com/docs/guides/functions",
@@ -95,8 +95,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       },
       {
         feature: "Maturity",
-        basefyio: "Beta",
-        // Not a documented fact, kept neutral; replace with a sourced statement if you have one.
+        basefyio: "Generally available",
         competitor: "Established hosted platform",
         competitorSource: "https://supabase.com/docs",
       },
@@ -117,7 +116,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       "You want the most established platform, with a larger community, more tutorials and more third-party integrations.",
       "You need serverless functions at the edge from the same platform.",
       "You prefer a permissive license across the stack.",
-      "You want a managed service that is already generally available rather than a beta.",
+      "You want the platform with the longest track record and the largest community.",
     ],
     whenBasefyio: [
       "You want to run the whole platform on your own infrastructure with Docker Compose, under an AGPL server license.",
@@ -204,7 +203,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       },
       {
         feature: "Serverless functions",
-        basefyio: "Automation flows (trigger-and-action workflows); no general-purpose function runtime documented",
+        basefyio: "basefyio Functions: server-side TypeScript at /functions/v1/<name> with scheduled jobs and triggers (opened project by project); plus automation flows (trigger-and-action workflows)",
         competitor: "Cloud Functions for Firebase",
         competitorSource: "https://firebase.google.com/docs/functions",
       },
@@ -321,7 +320,7 @@ export const FEATURED_COMPARISONS: Record<string, Comparison> = {
       },
       {
         feature: "Serverless functions",
-        basefyio: "Automation flows (trigger-and-action workflows); no general-purpose function runtime documented",
+        basefyio: "basefyio Functions: server-side TypeScript at /functions/v1/<name> with scheduled jobs and triggers (opened project by project); plus automation flows (trigger-and-action workflows)",
         // CHECKED 2026-11-26: "an extensive list of runtimes"; not all are available on Appwrite Cloud yet.
         competitor: "Appwrite Functions, with many runtimes",
         competitorSource: "https://appwrite.io/docs/products/functions",

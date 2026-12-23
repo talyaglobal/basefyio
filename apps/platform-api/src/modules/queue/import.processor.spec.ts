@@ -85,6 +85,7 @@ describe('ImportProcessor.runImport — the table pick', () => {
     processor.prisma = { project: { update: jest.fn(async () => undefined), findUnique: jest.fn(async () => null) } };
     processor.importService = {
       isJobCancelled: jest.fn(() => false),
+      watchJobCancel: jest.fn(() => () => undefined),
       runDatabaseImport: jest.fn(async () => undefined),
       runSyncImport: jest.fn(async () => undefined),
       runAuthImport: jest.fn(async () => undefined),

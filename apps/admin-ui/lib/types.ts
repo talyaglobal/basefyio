@@ -335,7 +335,8 @@ export interface Team {
   /** Organization fields (an organization is a team row); older API builds omit them. */
   publicId?: string | null;
   kind?: OrganizationKind;
-  plan?: { name: string; displayName: string } | null;
+  /** `priceMonthly` is in cents; older API builds omit it. */
+  plan?: { name: string; displayName: string; priceMonthly?: number } | null;
 }
 
 /** A team as the organization routes present it: addressed by `organizationId` (the public id). */
@@ -405,6 +406,9 @@ export interface LaunchPricingSettings {
   enterpriseLaunchFromUsd: number;
   enterpriseRegularFromUsd: number;
 }
+
+/** What the public launch-pricing read returns (the same fields the admin setting has). */
+export type PublicLaunchPricing = LaunchPricing;
 
 export interface LaunchPricing extends LaunchPricingSettings {
   /** True while endsAt is in the future. */
@@ -557,6 +561,10 @@ export interface UserProfile {
   canEditIdentityFields?: boolean;
   canChangePassword?: boolean;
   forcePasswordChange?: boolean;
+  /** False for an account that signed up with Google or GitHub and never set a password. */
+  hasPassword?: boolean;
+  /** Two-factor authentication is on: a password change also asks for the authenticator code. */
+  mfaEnrolled?: boolean;
   /** Guided-tour preferences; absent when the API is older than this dashboard (then no automatic tours). */
   tours?: TourPreferences;
 }
@@ -578,6 +586,8 @@ export interface ManagementUser {
   signOnMethod?: 'local' | 'google' | 'github';
   linkedProviders?: Array<'google' | 'github'>;
   hasPasswordAuth?: boolean;
+  /** Keycloak gave no answer for this row in time: status and sign-in method are not known. */
+  signInStateUnavailable?: boolean;
   /** Failed-login lockout expiry; account is locked while this is in the future. */
   lockedUntil?: string | null;
   createdAt: string;
@@ -587,6 +597,8 @@ export interface ManagementUser {
 export interface ManagementUsersPageResponse {
   users: ManagementUser[];
   total: number;
+  /** Rows on this page whose sign-in state could not be read (#383). */
+  signInStateUnavailable?: number;
 }
 
 export interface RolePermissionMatrix {
@@ -731,6 +743,29 @@ export interface RootAlert {
   relatedActorDisplay?: string | null;
   /** Resolved from related audit: primary resource (e.g. affected user) */
   relatedTargetDisplay?: string | null;
+  /** Marked done (resolved); absent on rows from an API that predates it. */
+  isResolved?: boolean;
+  resolvedAt?: string | null;
+  resolvedById?: string | null;
+  resolutionNote?: string | null;
+  /** Name of the user who marked it done. */
+  resolvedByDisplay?: string | null;
+}
+
+/** Which ROOT alerts a list shows. */
+export type RootAlertStatus = 'open' | 'resolved' | 'all';
+
+export interface RootAlertCounts {
+  unread: number;
+  open: number;
+  resolved: number;
+  /** Open alerts per severity, e.g. { CRITICAL: 1, HIGH: 3 }. */
+  openBySeverity: Record<string, number>;
+}
+
+export interface RootAlertList {
+  items: RootAlert[];
+  counts: RootAlertCounts;
 }
 
 export interface AuditLogEntry {
@@ -806,12 +841,16 @@ export interface SqlResult {
     ok: boolean;
     rowCount: number | null;
     error?: string;
+    /** Not run: the SQL guard refuses it (GRANT, REVOKE, …); `error` says why (#24). */
+    skipped?: boolean;
     line?: number;
     capped?: boolean;
     duration: number;
   }[];
   succeeded?: number;
   failed?: number;
+  /** Statements the SQL guard refused, listed in `statements` with `skipped: true` (#24). */
+  skipped?: number;
 }
 
 export interface ApiError {
@@ -1287,7 +1326,7 @@ export interface StorageObject {
 }
 
 /** How API-key callers may reach a bucket or a key prefix; team members and the service key are never restricted. */
-export type StoragePolicyMode = 'public-read' | 'authenticated-read' | 'owner-only';
+export type StoragePolicyMode = 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only';
 
 export interface StoragePolicy {
   id: string;
@@ -1330,6 +1369,14 @@ export interface SupabaseImportRequest {
   repairKeys?: boolean;
   /** Picked source tables as "schema.table"; absent means every table. */
   tables?: string[];
+  /**
+   * Copy the source's non-unique indexes; absent means true. Primary keys and
+   * unique constraints are always copied. Only the schema copy (with the
+   * database password) reads it.
+   */
+  includeIndexes?: boolean;
+  /** Copy the source's foreign keys (referential integrity); absent means true. */
+  includeForeignKeys?: boolean;
 }
 
 /** Add the source's primary keys to imported tables that arrived without one. */
@@ -1447,6 +1494,8 @@ export interface BackupVerification {
     psqlErrors?: string[];
   } | null;
   error: string | null;
+  /** No restore-drill role is set up on the server, so nothing was checked (shown as "Not configured"). */
+  notConfigured?: boolean;
   requestedBy: string | null;
   startedAt: string;
   finishedAt: string | null;
@@ -1492,6 +1541,8 @@ export interface PreviewBranchListItem {
   syncError: string | null;
   createdAt: string;
   createdBy: string | null;
+  /** Setup of the branch's database and realm (#297): steps while PROVISIONING, the reason when FAILED. Absent on older API. */
+  setup?: ProjectProvisioning;
 }
 
 export interface PreviewBranchCreateResponse {
@@ -1747,6 +1798,8 @@ export interface SourceTableInfo {
   uniques: number | null;
   /** Referenced tables as "schema.table", one per foreign key. */
   references: string[];
+  /** Estimated size in bytes, when the source says (direct listings); absent or null otherwise. */
+  bytes?: number | null;
 }
 
 export interface SupabaseValidateResult {
@@ -1765,6 +1818,20 @@ export interface SupabaseValidateResult {
 /** Which optional migration sources the server offers; a source that is off is not shown at all. */
 export interface MigrationSourcesAvailability {
   firestore: boolean;
+  /** Absent from servers that predate the PostgreSQL source. */
+  postgres?: boolean;
+  /** Present (true) only while the MongoDB source is on. */
+  mongodb?: boolean;
+  /** Present (true) only while the MySQL source is on. */
+  mysql?: boolean;
+  /** Present (true) only while the Couchbase source is on. */
+  couchbase?: boolean;
+  /** Present (true) only while the SQL Server source is on. */
+  mssql?: boolean;
+  /** Present (true) only while the PocketBase source is on. */
+  pocketbase?: boolean;
+  /** Present (true) only while the Appwrite source is on. */
+  appwrite?: boolean;
 }
 
 /** One Firestore collection path pattern ("users", "users/{}/posts") as validate lists it. */
@@ -1817,11 +1884,283 @@ export interface FirestoreValidateResult {
   proposal: MigrationProposal;
 }
 
+/* ─────────────────── Migration: databases on a source server ─────────────────── */
+
+/** One database a source server lists (Appwrite: `name` is the database ID, `label` its display name). */
+export interface ListedDatabase {
+  name: string;
+  /** Bytes, when the server reports a size. */
+  sizeBytes: number | null;
+  label?: string;
+}
+
+/**
+ * The answer of a validate sent without a database (PostgreSQL, MySQL, SQL Server, MongoDB; Couchbase without a
+ * bucket): the server was reached and lists the databases this login can see. Nothing of a database was read; the
+ * person picks one and validates again with it. Each start copies one database (a run over several starts each in turn).
+ */
+export interface DatabaseListResult {
+  valid: true;
+  chooseDatabase: true;
+  host: string;
+  user?: string;
+  version?: string;
+  databases: ListedDatabase[];
+  /** The cap the list was cut at (200). */
+  databaseLimit: number;
+  /** The server holds more databases than the list shows. */
+  moreDatabases: boolean;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
+/* ─────────────────── PostgreSQL migration ─────────────────── */
+
+/** How the source server is reached: a connection string, or the separate fields (never both). */
+export interface PostgresConnectionInput {
+  /** postgres:// or postgresql:// URL; mutually exclusive with the fields below. */
+  connectionString?: string;
+  host?: string;
+  port?: number;
+  database?: string;
+  user?: string;
+  password?: string;
+  /** Explicit opt-in: encrypted, but the server's certificate is not verified (self-signed servers). */
+  trustCertificate?: boolean;
+  /** PEM of the server's CA, up to 16 KB. */
+  caCertificate?: string;
+}
+
+export interface PostgresValidateRequest extends PostgresConnectionInput {
+  teamId: string;
+}
+
+export interface PostgresValidateResult {
+  valid: true;
+  host: string;
+  database: string;
+  user: string;
+  /** For example "PostgreSQL 16.4". */
+  version: string;
+  /** The whole source database. */
+  sizeBytes: number | null;
+  /** The team's limit; null when there is none. */
+  maxSourceBytes: number | null;
+  /** The whole database is above the limit (fewer tables may still fit; the start checks the picked ones). */
+  tooLarge: boolean;
+  tableCount: number;
+  estimatedRows: number | null;
+  /** The public schema's tables, in the shape the Supabase validate returns. */
+  tables: Array<SourceTableInfo & { bytes?: number | null }>;
+  /** Known before the copy: roles, other schemas, unavailable extensions, large objects, ... */
+  notMigrated: NotMigratedEntry[];
+  canWrite: boolean;
+  /** Present when the account can write to the source: shown as a warning, it does not block Start. */
+  writeWarning?: string;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
+export interface PostgresImportRequest extends PostgresConnectionInput {
+  teamId: string;
+  name: string;
+  /** "public.name" keys; absent copies every listed table. */
+  tables?: string[];
+  includeIndexes?: boolean;
+  includeForeignKeys?: boolean;
+}
+
+/* ─────────────────── MySQL migration ─────────────────── */
+
+/**
+ * A MySQL (or MariaDB, PlanetScale, ...) connection: a mysql:// or mariadb:// string, or the separate fields (never
+ * both). The database is required. The shape is the PostgreSQL one; the server's rules differ (see the API reference).
+ */
+export type MysqlConnectionInput = PostgresConnectionInput;
+
+/** The answer of POST /projects/migrate/mysql/validate: the PostgreSQL shape; `version` is e.g. "MySQL 8.0.36". */
+export type MysqlValidateResult = PostgresValidateResult;
+
+export type MysqlImportRequest = PostgresImportRequest;
+
+/* ─────────────────── SQL Server migration ─────────────────── */
+
+/**
+ * A SQL Server (or Azure SQL Database) connection: an mssql:// / sqlserver:// URL, a JDBC string or an ADO.NET
+ * string (Server=...;Database=...), or the separate fields (never both). The database is required.
+ */
+export type MssqlConnectionInput = PostgresConnectionInput;
+
+/**
+ * The answer of POST /projects/migrate/mssql/validate: the PostgreSQL shape; `version` is e.g. "SQL Server 2022
+ * (16.0.4135)". Every table lands in `public`; `source` is where a table comes from ("sales.customers").
+ */
+export type MssqlValidateResult = Omit<PostgresValidateResult, 'tables'> & {
+  tables: Array<PostgresValidateResult['tables'][number] & { source?: string }>;
+};
+
+export type MssqlImportRequest = PostgresImportRequest;
+
+/* ─────────────────── PocketBase migration ─────────────────── */
+
+/**
+ * A PocketBase server: its https:// URL and a superuser email and password, or an API token (never both). The server
+ * checks the URL and only reads.
+ */
+export interface PocketbaseConnectionInput {
+  url: string;
+  email?: string;
+  password?: string;
+  token?: string;
+  trustCertificate?: boolean;
+  caCertificate?: string;
+}
+
+/**
+ * The answer of POST /projects/migrate/pocketbase/validate: the SQL Server shape. `tables` are the base and auth
+ * collections that will be copied (one table each in `public`); `version` is "PocketBase 0.23 or newer" or "PocketBase
+ * (before 0.23)"; `sizeBytes` is an estimate from a sample of records.
+ */
+export type PocketbaseValidateResult = MssqlValidateResult;
+
+export interface PocketbaseImportRequest extends PocketbaseConnectionInput {
+  teamId: string;
+  name: string;
+  /** "public.name" keys; absent copies every listed collection. */
+  tables?: string[];
+  includeIndexes?: boolean;
+  includeForeignKeys?: boolean;
+}
+
+/* ─────────────────── Appwrite migration ─────────────────── */
+
+/** An Appwrite project: the https endpoint, the project ID, an API key with read scopes, and optionally one database. */
+export interface AppwriteConnectionInput {
+  endpoint: string;
+  projectId: string;
+  apiKey: string;
+  databaseId?: string;
+  trustCertificate?: boolean;
+  caCertificate?: string;
+}
+
+/**
+ * The answer of POST /projects/migrate/appwrite/validate: the SQL Server shape. `tables` are the collections (one
+ * table each in `public`); `user` is the project ID; `version` is e.g. "Appwrite 1.6.1"; `sizeBytes` is an estimate
+ * from a sample of documents.
+ */
+export type AppwriteValidateResult = MssqlValidateResult & {
+  /** Sent without a database ID (every database is copied): the project's databases, to pick one instead. */
+  databases?: ListedDatabase[];
+  moreDatabases?: boolean;
+};
+
+export interface AppwriteImportRequest extends AppwriteConnectionInput {
+  teamId: string;
+  name: string;
+  /** "public.name" keys; absent copies every listed collection. */
+  tables?: string[];
+  includeIndexes?: boolean;
+  includeForeignKeys?: boolean;
+}
+
 export interface FirestoreImportRequest {
   serviceAccount: string;
   teamId: string;
   name: string;
   existingProjectId?: string;
+  proposal: MigrationProposal;
+}
+
+/* ─────────────────── MongoDB migration ─────────────────── */
+
+/** How the source is reached: the connection string (it holds the password) and the database to copy. */
+export interface MongoConnectionInput {
+  /** mongodb:// or mongodb+srv:// */
+  connectionString: string;
+  /** Default: the database in the string's path. */
+  database?: string;
+  /** Explicit opt-in: encrypted, but the server's certificate is not verified (self-signed servers). */
+  trustCertificate?: boolean;
+  /** PEM of the server's CA, up to 16 KB. */
+  caCertificate?: string;
+}
+
+export interface MongoValidateResult {
+  valid: true;
+  /** The hosts, or the cluster name with " (SRV)". */
+  host: string;
+  database: string;
+  user: string;
+  /** "host:port" of the member read from. */
+  member: string;
+  kind: 'replica set member' | 'sharded cluster router' | 'standalone server';
+  /** For example "MongoDB 7.0.14". */
+  version: string;
+  sizeBytes: number | null;
+  maxSourceBytes: number | null;
+  tooLarge: boolean;
+  collectionCount: number;
+  estimatedDocuments: number | null;
+  /** The collections in the shape the other document source lists them (kind is always "collection"). */
+  collections: FirestoreCollectionInfo[];
+  proposal: MigrationProposal;
+  canWrite: boolean;
+  writeWarning?: string;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
+export interface MongoImportRequest extends MongoConnectionInput {
+  teamId: string;
+  name: string;
+  proposal: MigrationProposal;
+}
+
+/* ─────────────────── Couchbase migration ─────────────────── */
+
+/** How the source is reached: a couchbases:// string OR a host and port, the bucket, and the login (the password is a secret). */
+export interface CouchbaseConnectionInput {
+  /** couchbases://host1,host2 (hosts only). */
+  connectionString?: string;
+  host?: string;
+  /** The Query service's TLS port; default 18093. */
+  port?: number;
+  /** Absent: the validate lists the buckets to pick one. */
+  bucket?: string;
+  username: string;
+  password: string;
+  /** Explicit opt-in: encrypted, but the cluster's certificate is not verified (self-signed clusters). */
+  trustCertificate?: boolean;
+  /** PEM of the cluster's CA, up to 16 KB. */
+  caCertificate?: string;
+}
+
+export interface CouchbaseValidateResult {
+  valid: true;
+  /** "host1, host2:18093". */
+  host: string;
+  bucket: string;
+  user: string;
+  /** For example "Couchbase Server 7.6.2". */
+  version: string;
+  sizeBytes: number | null;
+  maxSourceBytes: number | null;
+  tooLarge: boolean;
+  collectionCount: number;
+  estimatedDocuments: number | null;
+  /** "scope.collection" units, in the shape the other document sources list them. */
+  collections: FirestoreCollectionInfo[];
+  proposal: MigrationProposal;
+  canWrite: boolean;
+  writeWarning?: string;
+  warnings: string[];
+  tls: { verified: boolean };
+}
+
+export interface CouchbaseImportRequest extends CouchbaseConnectionInput {
+  teamId: string;
+  name: string;
   proposal: MigrationProposal;
 }
 
@@ -1855,6 +2194,8 @@ export interface DataImportValueFormat {
   emptyAsNull?: boolean;
   /** Text columns: strip surrounding spaces (true, default) or keep them. */
   trimText?: boolean;
+  /** Text columns: remove the apostrophe a basefyio CSV export puts before =, +, -, @ cells (true, default). */
+  stripFormulaGuard?: boolean;
 }
 
 export interface DataImportInferredColumn {
@@ -2008,6 +2349,8 @@ export interface BlueprintSheet {
   name: string;
   headers: string[];
   rows: unknown[][];
+  /** Data rows the source file holds, when `rows` was cut to the import limit (#628). */
+  totalRows?: number;
 }
 
 export interface AnalyzeBlueprintInput {
@@ -2030,6 +2373,8 @@ export interface DataModelTable {
   name: string;
   label: string;
   columns: InferredColumn[];
+  /** The column chosen as primary key; absent: a generated `id`. */
+  primaryKey?: string;
 }
 
 export interface DataModel {
@@ -2098,7 +2443,10 @@ export type MigrationChangeKind =
   | 'drop_table'
   | 'add_column'
   | 'drop_column'
-  | 'alter_column_type';
+  | 'alter_column_type'
+  | 'change_primary_key'
+  | 'add_foreign_key'
+  | 'drop_foreign_key';
 
 export type MigrationSafety = 'safe' | 'review' | 'destructive';
 

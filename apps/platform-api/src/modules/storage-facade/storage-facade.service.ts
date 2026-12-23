@@ -9,7 +9,7 @@ import { ProjectDbRole, ProjectRlsRunner } from '../project-db/project-rls-runne
 import { mapPgError } from '../projects/pg-error.util';
 import { ImageTransformService } from '../storage/image-transform.service';
 import { StorageAccessService } from '../storage/storage-access.service';
-import { peekStream, sniffMime } from './content-sniff';
+import { peekStream } from './content-sniff';
 import { StorageCaller, isPrivileged, ownerTag, storageCaller } from '../storage/storage-caller';
 import { StorageCatalogService } from '../storage/storage-catalog.service';
 import {
@@ -19,24 +19,29 @@ import {
   objectMetadata,
 } from '../storage/storage-catalog.sql';
 import { StorageService } from '../storage/storage.service';
+import { STRICT_NAME_RULE, hasReservedNameChar, strictObjectNames } from '../storage/object-path';
 import { BucketLimitsService } from '../storage/bucket-limits.service';
 import {
   BucketLimitExceededError,
   BucketLimitInputError,
   BucketLimitViolation,
   BucketLimitsPatch,
+  contentViolation,
   parseBucketBody,
   sizeViolation,
 } from '../storage/bucket-limits';
 import { removeSpooled, spoolStream } from '../storage/upload-spool';
 import { StorageFacadeError } from './storage-facade.errors';
 import {
+  CacheContext,
   StatLike,
   contentDisposition,
   fileObjectFromStat,
   folderObject,
+  normaliseKey,
   objectInfo,
   parseRange,
+  responseCacheControl,
   syntheticObjectId,
   transformClaimFromOptions,
 } from './storage-facade.util';
@@ -143,8 +148,8 @@ const RLS_BUCKETS_SQL = `
  *               for writes, rolled back), so the project's own policies — the
  *               ones a Supabase app ships with — decide. Only then is the
  *               object store touched.
- *  - `presets`  the StoragePolicy access rules (public-read /
- *               authenticated-read / owner-only) that existing projects use.
+ *  - `presets`  the StoragePolicy access rules (public-read / authenticated-read /
+ *               owner-write / owner-only) that existing projects use.
  *
  * Nothing holds a database transaction while bytes stream; the store is
  * always written or read after the decision.
@@ -235,6 +240,9 @@ export class StorageFacadeService {
     input: UploadInput,
     opts: UploadOptions,
   ): Promise<{ Id: string; Key: string }> {
+    this.refuseAnonWriter(project, who);
+    // Off unless STORAGE_STRICT_OBJECT_NAMES=1: existing clients may write these characters (#602).
+    if (strictObjectNames() && hasReservedNameChar(key)) throw StorageFacadeError.invalid(`Invalid object name. ${STRICT_NAME_RULE}.`);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const { limits, violation } = await this.limits.check(project.id, bucket, {
       size: Buffer.isBuffer(input.body) ? input.body.length : input.size,
@@ -245,17 +253,14 @@ export class StorageFacadeService {
     if (limits?.allowedMimeTypes) {
       let head: Buffer;
       if (Buffer.isBuffer(input.body)) {
-        head = input.body.subarray(0, 16);
+        head = input.body.subarray(0, 64);
       } else {
-        const peeked = await peekStream(input.body, 16);
+        const peeked = await peekStream(input.body, 64);
         head = peeked.head;
         input = { ...input, body: peeked.body };
       }
-      const sniffed = sniffMime(head);
-      if (sniffed) {
-        const { violation: sniffViolation } = await this.limits.check(project.id, bucket, { size: 0, contentType: sniffed });
-        if (sniffViolation) throw StorageFacadeError.invalidMimeType(sniffed);
-      }
+      const sniffed = contentViolation(bucket, limits, head, input.contentType);
+      if (sniffed) throw StorageFacadeError.invalidMimeType(sniffed.sniffed);
     }
 
     const existing = await this.storage.statObjectIn(minioBucket, key);
@@ -274,7 +279,8 @@ export class StorageFacadeService {
     } else {
       this.requireWriter(who);
       const mode = await this.access.resolveMode(project.id, bucket, key);
-      if (mode === 'owner-only' && !isPrivileged(who.caller)) {
+      // assertCanOverwrite applies the rule's owner check (owner-only, owner-write; authenticated-read by switch, #606).
+      if (mode && !isPrivileged(who.caller)) {
         this.access.assertCanOverwrite(who.caller, mode, existing, key);
       } else if (!mode && existing) {
         await this.assertRulelessWrite(who, minioBucket, existing, key);
@@ -334,6 +340,16 @@ export class StorageFacadeService {
     this.access.assertRuleless(who.caller, 'overwrite', existing, key);
   }
 
+  /**
+   * The bare anon key is refused everywhere in a private bucket except under a `public-read` rule. It
+   * gets the answer a missing bucket gives, never "private" (403), so private bucket names cannot be
+   * probed (security tick 2026-12-19, L3). A public bucket keeps its rules' own answers.
+   */
+  private async hidePrivateBucketFromAnon(who: FacadeCaller, mode: string | null, minioBucket: string): Promise<void> {
+    if (who.caller.kind !== 'anon' || mode === 'public-read') return;
+    if (!(await this.storage.bucketIsPublic(minioBucket))) throw StorageFacadeError.bucketNotFound();
+  }
+
   /** SELECT-level authorisation: the catalog row (rls) or null (presets); throws 404/403. */
   async authorizeRead(
     project: FacadeProject,
@@ -349,14 +365,10 @@ export class StorageFacadeService {
     }
     const mode = await this.access.resolveMode(project.id, bucket, key);
     if (isPrivileged(who.caller)) return null;
-    if (!mode) {
-      // No rule is not "open" to the bare public key: a private bucket answers anon with 403.
-      // (Signed-in end users keep reading a rule-less bucket here, as existing apps rely on it.)
-      if (who.caller.kind === 'anon' && !(await this.storage.bucketIsPublic(minioBucket))) {
-        throw StorageFacadeError.forbidden('Bucket is private');
-      }
-      return null;
-    }
+    // No rule is not "open" to the bare public key. (Signed-in end users keep reading a rule-less
+    // bucket here, as existing apps rely on it.)
+    await this.hidePrivateBucketFromAnon(who, mode, minioBucket);
+    if (!mode) return null;
     const stat = mode === 'owner-only' ? await this.storage.statObjectIn(minioBucket, key) : null;
     if (mode === 'owner-only' && !stat) throw StorageFacadeError.notFound();
     this.access.assertCanRead(who.caller, mode, stat, key);
@@ -420,16 +432,13 @@ export class StorageFacadeService {
     opts: ListOptions,
   ): Promise<FileObject[]> {
     const mode = await this.access.resolveMode(project.id, bucket, opts.prefix);
-    if (mode && mode !== 'owner-only') this.access.assertCanRead(who.caller, mode, null, opts.prefix || '/');
-    // No rule is not "open" to the bare public key: as authorizeRead answers a download, a
-    // private bucket's index is not listed for anon.
-    if (!mode && who.caller.kind === 'anon' && !(await this.storage.bucketIsPublic(minioBucket))) {
-      throw StorageFacadeError.forbidden('Bucket is private');
-    }
-    const objects = await this.storage.listObjectsIn(minioBucket, opts.prefix, false);
-    const visible = await this.access.filterListing(who.caller, mode, objects, (k) => this.storage.statObjectIn(minioBucket, k), (prefix) =>
-      this.storage.listObjectsIn(minioBucket, prefix, true),
-    );
+    // As authorizeRead answers a download, a private bucket's index is not listed for anon.
+    if (!isPrivileged(who.caller)) await this.hidePrivateBucketFromAnon(who, mode, minioBucket);
+    // The same listing rule as the projects/:id/storage list route (#8).
+    const visible = await this.access.listVisible(who.caller, project.id, bucket, opts.prefix, {
+      list: (prefix, recursive) => this.storage.listObjectsIn(minioBucket, prefix, recursive),
+      stat: (k) => this.storage.statObjectIn(minioBucket, k),
+    });
     const entries: FileObject[] = [];
     const seenFolders = new Set<string>();
     for (const o of visible) {
@@ -449,6 +458,7 @@ export class StorageFacadeService {
   }
 
   async remove(project: FacadeProject, who: FacadeCaller, bucket: string, keys: string[]): Promise<FileObject[]> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     if (keys.length === 0) return [];
     if (this.rls(project)) {
@@ -479,6 +489,7 @@ export class StorageFacadeService {
     destinationKey: string,
     destinationBucket: string = bucket,
   ): Promise<{ message: string }> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const destPhysical =
       destinationBucket === bucket ? minioBucket : (await this.storage.resolveBucket(project.id, undefined, destinationBucket)).minioBucket;
@@ -492,7 +503,7 @@ export class StorageFacadeService {
       await this.assertBucketAccepts(project, destinationBucket, src);
     }
     if (this.rls(project)) {
-      if (destinationBucket !== bucket) await this.catalog.upsertBucket(project.id, { name: destinationBucket, public: false });
+      if (destinationBucket !== bucket) await this.catalog.ensureBucket(project.id, destinationBucket);
       // The row moves under the caller's policies and the store follows inside
       // the same short transaction: a refused copy rolls the rename back.
       await this.runRls(project, who, async (c) => {
@@ -520,6 +531,7 @@ export class StorageFacadeService {
     destinationKey: string,
     destinationBucket: string = bucket,
   ): Promise<{ Key: string }> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const destPhysical =
       destinationBucket === bucket ? minioBucket : (await this.storage.resolveBucket(project.id, undefined, destinationBucket)).minioBucket;
@@ -586,8 +598,8 @@ export class StorageFacadeService {
     const out: Array<{ error: string | null; path: string; signedURL: string | null }> = [];
     for (const path of paths) {
       try {
-        const key = String(path ?? '').replace(/^\/+/, '');
-        if (!key) throw StorageFacadeError.invalid('Invalid object key');
+        // The shared object-key rule, as the single sign route applies it (L5).
+        const key = normaliseKey(path);
         const { signedURL } = await this.sign(project, who, bucket, key, expiresIn);
         out.push({ error: null, path, signedURL });
       } catch (err: any) {
@@ -605,6 +617,7 @@ export class StorageFacadeService {
     key: string,
     upsert: boolean,
   ): Promise<{ url: string; token: string }> {
+    this.refuseAnonWriter(project, who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, bucket);
     const existing = await this.storage.statObjectIn(minioBucket, key);
     if (existing && !upsert) throw StorageFacadeError.duplicate();
@@ -614,7 +627,7 @@ export class StorageFacadeService {
     } else {
       this.requireWriter(who);
       const mode = await this.access.resolveMode(project.id, bucket, key);
-      if (mode === 'owner-only' && !isPrivileged(who.caller)) this.access.assertCanOverwrite(who.caller, mode, existing, key);
+      if (mode && !isPrivileged(who.caller)) this.access.assertCanOverwrite(who.caller, mode, existing, key);
       else if (!mode && existing) await this.assertRulelessWrite(who, minioBucket, existing, key);
     }
     const token = this.signing.signUpload(project, bucket, key, owner, upsert, isPrivileged(who.caller));
@@ -658,6 +671,8 @@ export class StorageFacadeService {
     const out: SupabaseBucket[] = [];
     for (const b of names) {
       const isPublic = await this.storage.bucketIsPublic(b.physical);
+      // An end user sees the public buckets only (#546); private names are the project's business.
+      if (!isPublic && !isPrivileged(who.caller)) continue;
       const row = await this.catalog.getBucketIfAvailable(project.id, b.name);
       const limits = await this.limits.get(project.id, b.name);
       out.push({
@@ -683,6 +698,8 @@ export class StorageFacadeService {
     this.requireBucketReader(who);
     const { minioBucket } = await this.storage.resolveBucket(project.id, undefined, name);
     const isPublic = await this.storage.bucketIsPublic(minioBucket);
+    // Same answer as a bucket that does not exist, so an end user cannot probe private names (#546).
+    if (!isPublic && !isPrivileged(who.caller)) throw StorageFacadeError.bucketNotFound();
     const row = await this.catalog.getBucketIfAvailable(project.id, name);
     const limits = await this.limits.get(project.id, name);
     const now = new Date().toISOString();
@@ -767,14 +784,14 @@ export class StorageFacadeService {
    * cross-origin resource policy is set because helmet's default (same-origin)
    * stops an `<img>` on the customer's site from showing the file.
    */
-  pipeBytes(res: Response, source: ByteSource, key: string, download: string | true | undefined): void {
+  pipeBytes(res: Response, source: ByteSource, key: string, download: string | true | undefined, cache?: CacheContext): void {
     const { stream, stat, range } = source;
     const fileName = key.split('/').pop() || 'download';
     const served = servedAs(stat.metaData?.['content-type'] as string | undefined, download !== undefined);
     // setHeader, not res.set: Express's set() appends a charset to Content-Type.
     res.setHeader('Content-Type', served.contentType);
     const headers: Record<string, string | number> = {
-      'Cache-Control': (stat.metaData?.['cache-control'] as string | undefined) || 'no-cache',
+      'Cache-Control': responseCacheControl(stat.metaData?.['cache-control'] as string | undefined, cache),
       'Accept-Ranges': 'bytes',
       'Cross-Origin-Resource-Policy': 'cross-origin',
       'X-Content-Type-Options': 'nosniff',
@@ -901,6 +918,16 @@ export class StorageFacadeService {
     }
   }
 
+  /**
+   * Preset mode refuses the bare anon key on every write route before any bucket or object lookup, so
+   * it gets one answer whether the bucket or key exists or not (security tick 2026-12-19, L3; the
+   * lookups used to run first and answered 404/409 where an existing target answered 403). The later
+   * requireWriter calls stay as they were. In rls mode the project's own policies decide.
+   */
+  private refuseAnonWriter(project: FacadeProject, who: FacadeCaller): void {
+    if (!this.rls(project)) this.requireWriter(who);
+  }
+
   private requireBucketReader(who: FacadeCaller): void {
     this.requireWriter(who);
   }
@@ -966,7 +993,8 @@ export class StorageFacadeService {
     key: string,
     input: { owner?: string; upsert: boolean; size: number; mimetype: string; cacheControl?: string; userMetadata?: Record<string, unknown> },
   ): Promise<void> {
-    await this.catalog.upsertBucket(project.id, { name: bucket, public: false }).catch(() => undefined);
+    // The row is only ensured, never rewritten: upserting here reset `public` to false on every upload (#30).
+    await this.catalog.ensureBucket(project.id, bucket).catch(() => undefined);
     await this.runRls(
       project,
       who,

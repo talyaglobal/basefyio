@@ -12,7 +12,7 @@ function setup(cleanup?: { removeProjectData: jest.Mock }) {
         order.push('purge');
         return { count: 2 };
       }),
-      count: jest.fn(async () => 0),
+      count: jest.fn(async (_args?: any) => 0),
     },
     user: { updateMany: jest.fn(async () => ({ count: 0 })) },
     team: { delete: jest.fn(async () => ({})) },
@@ -20,7 +20,7 @@ function setup(cleanup?: { removeProjectData: jest.Mock }) {
   const prisma = {
     team: { findUnique: jest.fn(async () => ({ id: 't1', name: 'Team', personalForUserId: null })) },
     project: {
-      count: jest.fn(async () => 0),
+      count: jest.fn(async (_args?: any) => 0),
       findMany: jest.fn(async () => [{ id: 'p-trash-1' }, { id: 'p-trash-2' }]),
     },
     $transaction: jest.fn(async (fn: any) => fn(tx)),
@@ -53,5 +53,42 @@ describe('TeamsService.deleteTeam and Functions data', () => {
     await expect(svc.deleteTeam('t1', 'u1')).resolves.toMatchObject({ deleted: true });
     expect(prisma.project.findMany).not.toHaveBeenCalled();
     expect(tx.team.delete).toHaveBeenCalled();
+  });
+});
+
+describe('TeamsService.deleteTeam and reserved compute instances', () => {
+  it('refuses while a trashed project has a reserved compute instance: nothing is purged', async () => {
+    const { svc, tx } = setup(undefined);
+    tx.project.count.mockImplementation(async (args: any) => (args?.where?.dbHost ? 1 : 0));
+    await expect(svc.deleteTeam('t1', 'u1')).rejects.toThrow(
+      'This team has a project in the trash whose database runs on a compute size reserved for it.',
+    );
+    expect(tx.project.count).toHaveBeenCalledWith({
+      where: { teamId: 't1', status: 'DELETED', dbHost: { startsWith: 'p-', endsWith: '.svc' } },
+    });
+    expect(tx.project.deleteMany).not.toHaveBeenCalled();
+    expect(tx.team.delete).not.toHaveBeenCalled();
+  });
+
+  it('review 2, item 3: a refused delete changes nothing, not even the Functions data of the trash', async () => {
+    const cleanup = { removeProjectData: jest.fn() };
+    const { svc, prisma, tx } = setup(cleanup);
+    prisma.project.count.mockImplementation(async (args: any) => (args?.where?.dbHost ? 1 : 0));
+    await expect(svc.deleteTeam('t1', 'u1')).rejects.toThrow(
+      'This team has a project in the trash whose database runs on a compute size reserved for it.',
+    );
+    expect(prisma.project.count).toHaveBeenCalledWith({
+      where: { teamId: 't1', status: 'DELETED', dbHost: { startsWith: 'p-', endsWith: '.svc' } },
+    });
+    expect(cleanup.removeProjectData).not.toHaveBeenCalled();
+    expect(prisma.project.findMany).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(tx.project.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('a team whose trash holds only shared-cluster projects is deleted as before', async () => {
+    const { svc, tx } = setup(undefined);
+    await expect(svc.deleteTeam('t1', 'u1')).resolves.toMatchObject({ deleted: true });
+    expect(tx.project.deleteMany).toHaveBeenCalled();
   });
 });

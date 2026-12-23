@@ -4,6 +4,7 @@ import {
   contentDisposition,
   decodeUserMetadata,
   metadataFromStat,
+  newObjectKey,
   normaliseKey,
   objectInfo,
   parseRange,
@@ -20,6 +21,28 @@ describe('normaliseKey', () => {
     for (const bad of ['', '/', 'a/../b', '../x', 'a/./b', 'a\0b', 'folder/']) {
       expect(() => normaliseKey(bad)).toThrow(StorageFacadeError);
     }
+  });
+  it('refuses traversal with a backslash or spaces as the store reads it (#552)', () => {
+    for (const bad of ['..\\x.txt', 'a\\..\\b', 'a/ .. /b', 'a\\.\\b']) {
+      expect(() => normaliseKey(bad)).toThrow(StorageFacadeError);
+    }
+    expect(normaliseKey('a\\b.txt')).toBe('a\\b.txt');
+    expect(normaliseKey('a..b/c.txt')).toBe('a..b/c.txt');
+  });
+  it('newObjectKey refuses any backslash in a key a new object is written to (#552)', () => {
+    expect(() => newObjectKey('a\\b.txt')).toThrow(StorageFacadeError);
+    expect(newObjectKey('a/b.txt')).toBe('a/b.txt');
+  });
+  it('newObjectKey refuses percent-encoded dot segments and backslashes, single or double encoded (#575)', () => {
+    for (const k of ['%2e%2e/e.txt', '%252e%252e/e.txt', 'a/%2E/b', 'a%5cb']) {
+      expect(() => newObjectKey(k)).toThrow(StorageFacadeError);
+      expect(() => newObjectKey(k)).toThrow(/percent-encoded/);
+    }
+    expect(newObjectKey('report%20final.pdf')).toBe('report%20final.pdf');
+    expect(newObjectKey('100%.png')).toBe('100%.png');
+  });
+  it('an existing key with that spelling stays readable through normaliseKey', () => {
+    expect(normaliseKey('%2e%2e/e.txt')).toBe('%2e%2e/e.txt');
   });
   it('caps the length at 1024 bytes', () => {
     expect(() => normaliseKey('x'.repeat(1025))).toThrow(/1024/);

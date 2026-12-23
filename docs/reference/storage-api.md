@@ -55,7 +55,7 @@ answers `413` and a type outside the list `415`, both naming the bucket and its 
 The type checked is the upload's `Content-Type` without parameters (a file sent with none counts as
 `application/octet-stream`). Limits never apply to files already stored: tightening a bucket leaves its
 existing files readable, and a rename inside the bucket is not re-checked. The plan's storage quota and the
-per-request ceiling (`STORAGE_MAX_UPLOAD_MB`, resumable: `STORAGE_RESUMABLE_MAX_MB`) still apply, so the
+per-request ceiling (`STORAGE_MAX_UPLOAD_MB`, resumable: `STORAGE_MAX_RESUMABLE_MB`) still apply, so the
 strictest limit wins. S3 access keys write to the storage host directly and are not held to bucket limits.
 
 The plan's storage quota (402 `Storage limit exceeded`) counts every upload through the API the moment it
@@ -158,13 +158,19 @@ private bucket with no rule was served to the anon key). Access rules:
 | `mode` | Effect on download, render, list, delete and overwrite |
 |---|---|
 | `public-read` | any valid key may read — what a bucket does with no rule; pins a prefix open inside a stricter bucket |
-| `authenticated-read` | reads need a signed-in end user; the anon key alone is refused |
+| `authenticated-read` | reads need a signed-in end user; the anon key alone is refused. Writes are not limited: any signed-in end user may overwrite, move and delete every file, including other users' files (see the switch below) |
+| `owner-write` | reads as `authenticated-read`; overwrites, moves and deletes are limited to the user who uploaded the object, as under `owner-only` (403 `Only the owner of "…" can …`; a whole folder is refused, delete its files one by one) |
 | `owner-only` | reads, deletes and overwrites are limited to the user who uploaded the object (recorded on the object as `x-amz-meta-owner`) |
+
+Self-hosted servers can give `authenticated-read` the write rule of `owner-write` with
+`STORAGE_AUTHENTICATED_READ_OWNER_WRITE=on` (#606). It is off by default, so existing buckets keep
+working; while it is off the API logs a `would-deny` warning with a running count whenever a
+signed-in user overwrites, moves or deletes another user's file under `authenticated-read`.
 
 **New private buckets start `owner-only`** (since #320). Creating a private bucket
 (`POST /buckets`, the dashboard, or `POST /api/storage/v1/bucket` on a `presets` project) writes a
 whole-bucket `owner-only` rule unless the body says otherwise: `accessRule` takes `owner-only`
-(the default for a private bucket), `authenticated-read`, `public-read`, or `default` (no rule, the
+(the default for a private bucket), `owner-write`, `authenticated-read`, `public-read`, or `default` (no rule, the
 behaviour every bucket had before). Any other value is a `400` and nothing is created. A public bucket
 gets no rule unless one is named. Buckets that already exist keep the rules they have; to tighten
 one, set a rule with `PUT .../policy` or pick **Owner only** in the bucket's settings. A private
@@ -181,12 +187,14 @@ path in the bucket, including outside a folder named after their own user id; gi
 convention (or use `rls` authorization with a policy on the object name) if you need path ownership.
 A listing shows a signed-in user only the folders that contain at least one of their own objects, so
 other users' folder names (often their user ids) are not disclosed; the service key and dashboard team
-members see everything.
+members see everything. `storage/v1` and `GET /api/projects/:projectId/storage/buckets/:bucketName/objects`
+apply the same listing rule.
 
 **Type checks.** A bucket's `allowedMimeTypes` is checked against the declared `Content-Type` and
 against the file's first bytes for common binary formats (PNG, JPEG, GIF, WebP, PDF, ZIP, gzip): a PNG
 sent as `text/plain` to a bucket that allows only `text/plain` is refused with `415`. Other formats are
-trusted as declared.
+trusted as declared. Every upload route checks the bytes: `storage/v1`, the project upload route
+(`POST .../buckets/:bucketName/objects`) and resumable uploads (on the first chunk).
 
 **Caching.** An object uploaded with no `cacheControl` is served with `Cache-Control: no-cache` (the
 CDN revalidates every time). Set `cacheControl` on upload (a number of seconds, or a full header value,
@@ -236,7 +244,15 @@ A session: `{ id, bucket, path, offset, size, chunkSize, contentType, status, ex
 A `PATCH` whose `Upload-Offset` does not match the stored offset answers `409` with the right offset in the `Upload-Offset` header and the body; resume from there.
 Chunks are `STORAGE_RESUMABLE_CHUNK_MB` (8 MB, clamped to 5–64), the whole upload at most
 `STORAGE_MAX_RESUMABLE_MB` (5120), and an unfinished session is swept after
-`STORAGE_RESUMABLE_TTL_HOURS` (24). The header names follow the tus vocabulary so existing
+`STORAGE_RESUMABLE_TTL_HOURS` (24). The plan quota is checked when a session opens and again on
+`complete`, before the parts are assembled; a `402` there leaves the session open, so the upload can be
+completed once space is freed (or aborted). Parallel completes of one organization are checked one
+after another, so together they cannot overshoot the quota; a complete that waits more than 5 seconds
+for the others goes on unserialised (still with its own quota check) instead of being refused. A path with a `.` or `..` segment or a NUL byte is refused
+with `400`. Two limits on open sessions are **behind a flag, off by default**: with
+`STORAGE_RESUMABLE_RESERVE=true` the declared size of the organization's open sessions counts against
+the quota when a new one opens, and `STORAGE_RESUMABLE_MAX_OPEN=<n>` refuses a project's next session
+with `429` while it has `n` open ones. The header names follow the tus vocabulary so existing
 clients feel at home, but this is not a tus-conformant server (no negotiation, no
 extensions, JSON bodies on every response). The SDK wraps the whole exchange:
 

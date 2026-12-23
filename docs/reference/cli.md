@@ -86,8 +86,23 @@ session has no fixed end: it stays valid while the CLI is used at least once eve
 use refreshes it). A shared session is the dashboard's: it ends when you sign out of the
 dashboard or when the dashboard session reaches its 30-day limit. Run `basefyio login` again
 (and confirm your password if asked) to move to an own session. Accounts with an
-authenticator app get an own session only after a dashboard sign-in with Google or GitHub. Signing out everywhere
-(password change, an administrator ending your sessions) ends both kinds.
+authenticator app get an own session only after a dashboard sign-in with Google or GitHub.
+
+**Ending CLI sessions.** These end both kinds, so the CLI asks you to `basefyio login` again:
+- changing your password on the Account page (every other session ends; the tab you changed it in
+  stays signed in when it can, otherwise it returns to the sign-in page);
+- a password reset by e-mail, a required password change, or a reset by an administrator (every
+  session ends);
+- **Account → Sessions → Sign out of all devices** (`POST /api/auth/logout-all`, dashboard session
+  required): every session of the account ends, the current tab too.
+
+Access tokens of an ended session stop working at once: the API refuses them (401) on every
+route that takes a dashboard or CLI session, and the CLI then finds its refresh refused and asks you
+to log in. What still runs until it ends by itself: an event stream (realtime, job progress) opened
+before the session ended, which is not checked again while it stays open. Platform API tokens
+(`bf_pat_…`) are not sessions; revoke them on the API tokens page. If the check is switched off
+(`PLATFORM_SESSION_REVOCATION_CHECK=off`) or Redis cannot be reached, an issued access token works
+until it expires (up to 30 minutes).
 
 `basefyio logout` deletes the saved tokens and profile. With its own session it first ends that
 session on the server (`POST /api/auth/logout`); your dashboard stays signed in. A shared session

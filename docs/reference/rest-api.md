@@ -73,6 +73,7 @@ project's id shows up at once. Usage is always counted against the key's project
 
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
+| GET | `/api/rest/v1/` | secret key | the OpenAPI (Swagger 2.0) description of the tables and views, as PostgREST serves it |
 | GET | `/api/rest/v1/:table` | anon | select rows |
 | POST | `/api/rest/v1/:table` | anon | insert one row or an array of rows |
 | PATCH | `/api/rest/v1/:table` | anon | update the rows matched by the filters |
@@ -120,10 +121,65 @@ asked for); the status is 206 when the page is a strict subset of the total, 200
 `HEAD` runs the count only. `Accept: application/vnd.pgrst.object+json` (`.single()`) returns
 one object, or 406 `PGRST116` when the query matched zero or several rows. A `Range: 0-9`
 header pages like `offset`/`limit`. `Accept-Profile` / `Content-Profile` choose the schema (see
-[Exposed schemas](#exposed-schemas)); `text/csv`, GeoJSON and `vnd.pgrst.plan` are not served (406 `PGRST107`). In this
+[Exposed schemas](#exposed-schemas)); GeoJSON and `vnd.pgrst.plan` are not served (406 `PGRST107`), and `text/csv`
+only on reads and `rpc` (see [CSV](#csv)). In this
 dialect `order=col` without `nullsfirst`/`nullslast` follows Postgres (ASC NULLS LAST / DESC
 NULLS FIRST), which is what `.order()` expects; the platform dialect keeps its original
 default (ASC NULLS FIRST / DESC NULLS LAST).
+
+### CSV
+
+A table read with `Accept: text/csv` (postgrest-js `.csv()`) answers `text/csv; charset=utf-8` in
+both dialects: a header line with the column names, then one line per row (RFC 4180 quoting). NULL
+is an empty field, `true`/`false` are written as such, timestamps as ISO 8601 and JSON or array
+columns as their JSON text. No rows, empty body. By default values are written as stored, as PostgREST
+does: a text value starting with `=`, `+`, `-` or `@` is not escaped (see CSV formula protection below). The dashboard's CSV exports prefix such text values with `'` (plain numbers such as
+`-5` stay as they are). When `Accept` lists several types, the first one
+served wins (`application/json, text/csv` is JSON). `rpc` (POST and GET) answers CSV the same way:
+the rows of a set-returning or table function, one row for a composite result, and a bare value as a
+one-column file headed by the function's name; a `void` function still answers 204. Writes answer
+JSON only; `Accept: text/csv` there is 406 `PGRST107` in the PostgREST dialect.
+
+An insert may also send its rows as CSV: `POST /api/rest/v1/<table>` with `Content-Type: text/csv`,
+in both dialects. The first line names the columns, each following line is a row; RFC 4180 quoting,
+LF or CRLF line ends. Every value is sent as text for Postgres to cast to the column's type; an
+empty field is an empty string and the word `NULL` (quoted or not) is SQL null, as in PostgREST. A
+line with a different number of fields than the header, a repeated or empty column name, or a broken
+quote answers 400 (`PGRST102` in the PostgREST dialect) before anything is written. At most 10 MB,
+100,000 rows, 1,600 columns and 500,000 values (rows x columns) per body, and at most 1 MiB
+(1,048,576 characters) per value or column name; a body past the row, column, value-count or
+value-length limit answers 400 (past 10 MB, 413), so split big imports into several inserts and
+send very large values in a JSON body.
+Upserts (`Prefer: resolution=…`), `?columns=` and `Prefer: return=representation` work as with a JSON body, and the inserted rows go to realtime as usual.
+
+By default CSV values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-`
+or `@` is not escaped or prefixed, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it
+as a formula when the file is opened. When the table holds text that end users can write, sanitise
+such values before opening the export in a spreadsheet (for example prefix them with a single quote
+`'`), or import the file as text instead of opening it directly.
+
+**CSV formula protection.** A project can have the REST API do this: **Settings → CSV formula
+protection** (or `PATCH /api/projects/:id/rest-csv` with `{ "formulaGuard": true }`, dashboard
+session, owners and admins). Every `Accept: text/csv` answer of the project, table reads and `rpc`,
+then puts a `'` in front of text values and column names that start with `=`, `+`, `-`, `@`, a tab or
+a carriage return. Numbers, including text that is a plain number such as `-5`, stay as they are, and
+JSON answers never change. It is off by default because a program reading the CSV gets `'=x` where the
+table holds `=x`.
+
+### OpenAPI description
+
+`GET /api/rest/v1/` with the **secret key** answers `application/openapi+json`: a Swagger 2.0
+document with one definition per table or view the key's role can use (columns with their Postgres
+type in `format`, `required` for NOT NULL columns without a default, primary keys marked `<pk/>`) and
+the read, insert, update and delete operations of each, as PostgREST serves it. `Accept-Profile`
+chooses an exposed schema. Functions the key's role may execute are listed under `/rpc/<name>`:
+their input arguments as the POST body (required unless they have a default; overloads merged, an
+argument required only when every overload requires it), a GET operation for `STABLE` and
+`IMMUTABLE` functions, the function's comment as its description, and a note on `SECURITY DEFINER`
+functions. Trigger functions, functions owned by an extension and functions with unnamed arguments
+(other than a single JSON one) are left out. Listing a function changes nothing about calling it:
+the grants and the `SECURITY DEFINER` rule for the anon key apply as before. The anon key gets 403:
+the document lists every table and function name, which a public key should not reveal.
 
 ### Exposed schemas
 
@@ -220,7 +276,8 @@ DELETE /api/rest/v1/todos?id=eq.7
   `ON CONFLICT (<on_conflict columns, else the primary key>) DO UPDATE SET …` (or `DO NOTHING`);
   a table with no primary key needs `on_conflict=` (400 otherwise). It runs under the caller's
   role, so row-level security applies.
-- A read whose `Accept` header excludes JSON (for example `text/csv`) is 406; only JSON is served.
+- A read whose `Accept` header excludes JSON and CSV (for example `application/geo+json`) is 406;
+  `text/csv` is served on reads and `rpc`, and accepted as an insert body (see [CSV](#csv)).
 - A `bigint` column is a JSON number while it is a safe integer, as it already is inside an
   embedded row, and a string beyond 2^53 where a number would lose digits.
 - A JSON-path column is named after its last key: `select=meta->>color` returns `{ "color": … }`.
@@ -246,6 +303,19 @@ DELETE /api/rest/v1/todos?id=eq.7
 - `select=` on a write (`.insert(…).select('id,author:users(name)')`) shapes the returned
   rows like a read, embedded resources included.
 - An unfiltered `PATCH`/`DELETE` is still refused, as `{ "code": "21000", … }`.
+
+## Conditional requests (ETag)
+
+Every read answers with an `ETag`, which a browser can read (it is in `Access-Control-Expose-Headers`).
+
+- **Conditional GET.** Send it back as `If-None-Match` on the next read of the same URL: while the rows are
+  unchanged the answer is `304 Not Modified` with no body. `If-None-Match` and `If-Modified-Since` are
+  allowed in cross-origin requests. The answer carries no `Last-Modified`, so `If-Modified-Since` has no effect on its own.
+- **Optimistic concurrency.** Send the ETag of a read as `If-Match` on a `PATCH` or `DELETE` with the same
+  filter. The write runs only while the rows still read as that ETag says; otherwise it answers
+  `412 Precondition Failed` and changes nothing (the PostgREST dialect gets
+  `{ "code": "PRECONDITION_FAILED", … }`). The check re-reads the rows just before the write, and the tag is
+  compared weakly. Requests without `If-Match` (or with `If-Match: *`) are not checked.
 
 ## Functions (`rpc`)
 

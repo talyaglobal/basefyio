@@ -23,6 +23,7 @@ import { ProjectCaptchaService } from './project-captcha.service';
 import { ProjectPasskeyService } from './project-passkey.service';
 import { ProjectSdkAuthController } from './project-sdk-auth.controller';
 import { ProjectOAuthCallbackController } from './project-oauth-callback.controller';
+import { ProjectMagicLinkController } from './project-magic-link.controller';
 import { ProjectSdkAuthService } from './project-sdk-auth.service';
 import { SupabaseAuthCompatController } from './supabase-auth-compat.controller';
 import { SupabaseAuthOpenController } from './supabase-auth-open.controller';
@@ -36,8 +37,24 @@ import { PublicApiService } from './public-api.service';
 import { SupabaseImportService } from './supabase-import.service';
 import { SupabaseImportKeysService } from './supabase-import-keys.service';
 import { ImportProcessor } from '../queue/import.processor';
+import { migrationConsumers } from '../source-migration/worker/migration-worker-mode';
 import { FirestoreMigrationController } from '../source-migration/sources/firestore/firestore-migration.controller';
 import { FirestoreMigrationService } from '../source-migration/sources/firestore/firestore-migration.service';
+import { PostgresMigrationController } from '../source-migration/sources/postgres/postgres-migration.controller';
+import { PostgresMigrationService } from '../source-migration/sources/postgres/postgres-migration.service';
+import { MongoMigrationController } from '../source-migration/sources/mongodb/mongodb-migration.controller';
+import { MysqlMigrationController } from '../source-migration/sources/mysql/mysql-migration.controller';
+import { MysqlMigrationService } from '../source-migration/sources/mysql/mysql-migration.service';
+import { MssqlMigrationController } from '../source-migration/sources/mssql/mssql-migration.controller';
+import { MssqlMigrationService } from '../source-migration/sources/mssql/mssql-migration.service';
+import { PocketbaseMigrationController } from '../source-migration/sources/pocketbase/pocketbase-migration.controller';
+import { AppwriteMigrationController } from '../source-migration/sources/appwrite/appwrite-migration.controller';
+import { PocketbaseMigrationService } from '../source-migration/sources/pocketbase/pocketbase-migration.service';
+import { AppwriteMigrationService } from '../source-migration/sources/appwrite/appwrite-migration.service';
+import { CouchbaseMigrationController } from '../source-migration/sources/couchbase/couchbase-migration.controller';
+import { CouchbaseMigrationService } from '../source-migration/sources/couchbase/couchbase-migration.service';
+import { MongoMigrationService } from '../source-migration/sources/mongodb/mongodb-migration.service';
+import { SourceProbeClient } from '../source-migration/job/remote-probe';
 import { EmailProcessor } from '../queue/email.processor';
 import { ExportProcessor } from '../queue/export.processor';
 import { AuthModule } from '../auth/auth.module';
@@ -84,6 +101,13 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
   ],
   controllers: [
     FirestoreMigrationController,
+    PostgresMigrationController,
+    MongoMigrationController,
+    MysqlMigrationController,
+    MssqlMigrationController,
+    PocketbaseMigrationController,
+    AppwriteMigrationController,
+    CouchbaseMigrationController,
     ProjectsController,
     ProjectDataController,
     ProjectDatabaseController,
@@ -92,6 +116,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectApiKeysController,
     ProjectSdkAuthController,
     ProjectOAuthCallbackController,
+    ProjectMagicLinkController,
     SupabaseAuthCompatController,
     SupabaseAuthOpenController,
     PublicApiController,
@@ -135,8 +160,18 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectSleepService,
     ProjectTrashNoticeService,
     ProjectArchiveImportService,
-    ImportProcessor,
+    // The import queue's consumer; left out with MIGRATION_WORKER=off, where the migration worker runs the jobs.
+    ...migrationConsumers([ImportProcessor]),
     FirestoreMigrationService,
+    PostgresMigrationService,
+    MongoMigrationService,
+    MysqlMigrationService,
+    MssqlMigrationService,
+    PocketbaseMigrationService,
+    AppwriteMigrationService,
+    CouchbaseMigrationService,
+    // Hands source checks to the migration worker when this api runs with MIGRATION_WORKER=off.
+    SourceProbeClient,
     ExportProcessor,
     EmailProcessor,
     FoldersTagsService,

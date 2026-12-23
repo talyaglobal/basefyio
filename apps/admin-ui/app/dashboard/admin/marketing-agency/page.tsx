@@ -29,6 +29,7 @@ import type {
   MarketingPublishMode,
   MarketingVoice,
 } from '@/lib/types';
+import { FormSelect } from '@/components/ui/form-select';
 
 const CHANNELS = ['instagram', 'x', 'linkedin', 'tiktok', 'youtube'] as const;
 const LANGUAGES = [
@@ -341,17 +342,17 @@ export default function MarketingAgencyPage() {
           </label>
           <label className="block space-y-1 text-xs text-muted-foreground">
             <span>Channel</span>
-          <select
+          <FormSelect
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm text-foreground"
-          >
+            className="h-9 w-full"
+>
             {CHANNELS.map((c) => (
               <option key={c} value={c}>
                 {c}
               </option>
             ))}
-          </select>
+          </FormSelect>
           </label>
         </div>
         <textarea
@@ -365,17 +366,17 @@ export default function MarketingAgencyPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block space-y-1 text-xs text-muted-foreground">
             <span>Language</span>
-          <select
+          <FormSelect
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm text-foreground"
-          >
+            className="h-9 w-full"
+>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.label}
               </option>
             ))}
-          </select>
+          </FormSelect>
           </label>
           <label className="block space-y-1 text-xs text-muted-foreground">
             <span>Tone</span>
@@ -388,11 +389,11 @@ export default function MarketingAgencyPage() {
           </label>
           <label className="block space-y-1 text-xs text-muted-foreground">
             <span>Pubbler channel</span>
-            <select
+            <FormSelect
               value={integrationId}
               onChange={(e) => setIntegrationId(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm text-foreground"
-            >
+              className="h-9 w-full"
+>
               <option value="">
                 {channels.length ? 'Pick a Pubbler channel' : 'No channels loaded'}
               </option>
@@ -401,7 +402,7 @@ export default function MarketingAgencyPage() {
                   {c.name} ({c.identifier})
                 </option>
               ))}
-            </select>
+            </FormSelect>
           </label>
         </div>
         <Button onClick={createCampaign} disabled={busy === 'create' || !status?.copy}>
@@ -553,18 +554,18 @@ export default function MarketingAgencyPage() {
                   Record voiceover
                 </Button>
                 {voices.length ? (
-                  <select aria-label="Voiceover voice"
+                  <FormSelect aria-label="Voiceover voice"
                     value={voiceId}
                     onChange={(e) => setVoiceId(e.target.value)}
-                    className="h-9 rounded-md border bg-background px-3 text-sm"
-                  >
+                    className="h-9"
+>
                     <option value="">Default voice</option>
                     {voices.map((v) => (
                       <option key={v.id} value={v.id}>
                         {v.name}
                       </option>
                     ))}
-                  </select>
+                  </FormSelect>
                 ) : null}
               </div>
             </div>
@@ -619,14 +620,14 @@ export default function MarketingAgencyPage() {
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 {selected.channel === 'instagram' ? (
-                  <select aria-label="Instagram post type"
+                  <FormSelect aria-label="Instagram post type"
                     value={postType}
                     onChange={(e) => setPostType(e.target.value as 'post' | 'story')}
-                    className="h-9 rounded-md border bg-background px-3 text-sm"
-                  >
+                    className="h-9"
+>
                     <option value="post">Feed post</option>
                     <option value="story">Story</option>
-                  </select>
+                  </FormSelect>
                 ) : null}
                 <Button
                   size="sm"

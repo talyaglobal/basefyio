@@ -21,6 +21,7 @@ import { PublicApiController } from './public-api.controller';
 import { PublicApiService } from './public-api.service';
 import { isSupabaseCompat } from './postgrest/compat';
 import { fixtureSchema } from './postgrest/test-fixtures';
+import { isCsvRestInsert } from '../../common/middleware/supabase-paths.middleware';
 
 /**
  * The real supabase-js / postgrest-js clients against the real controller.
@@ -97,6 +98,8 @@ const cacheSchemas: (string | undefined)[] = [];
 let dataApiOn = true;
 /** The project's extra exposed REST schemas, as DataApiGuard leaves them on the request (#264). */
 let exposedSchemas: string[] = [];
+/** The project's CSV formula protection, as DataApiGuard leaves it on the request (#622). */
+let csvGuard = false;
 
 beforeAll(async () => {
   const moduleRef = await Test.createTestingModule({
@@ -118,7 +121,10 @@ beforeAll(async () => {
           const { UnauthorizedException } = require('@nestjs/common');
           throw new UnauthorizedException('Missing apikey');
         }
-        req.apiKeyPayload = { projectId: PROJECT, role: 'anon', dbRole: 'anon', jwtClaims: undefined };
+        const service = (req.headers.apikey ?? req.query?.apikey) === 'service-key';
+        req.apiKeyPayload = service
+          ? { projectId: PROJECT, role: 'service', dbRole: 'service_role', jwtClaims: undefined }
+          : { projectId: PROJECT, role: 'anon', dbRole: 'anon', jwtClaims: undefined };
         req.supabaseCompat = isSupabaseCompat(req.headers);
         return true;
       },
@@ -131,12 +137,15 @@ beforeAll(async () => {
           throw new ForbiddenException(DATA_API_DISABLED);
         }
         ctx.switchToHttp().getRequest().restExposedSchemas = exposedSchemas;
+        ctx.switchToHttp().getRequest().restCsvFormulaGuard = csvGuard;
         return true;
       },
     })
     .compile();
 
   app = moduleRef.createNestApplication({ logger: false });
+  // As main.ts: a CSV insert body is read as text (#442).
+  (app as any).useBodyParser('text', { limit: '10mb', type: isCsvRestInsert });
   app.setGlobalPrefix('api');
   await app.listen(0);
   const address = app.getHttpServer().address();
@@ -259,10 +268,14 @@ describe('postgrest-js — reads', () => {
     expect(res.error?.code).toBe('PGRST106');
   });
 
-  it('refuses csv with 406 PGRST107', async () => {
+  it('reads csv (#442), and refuses it on a write with 406 PGRST107', async () => {
+    db.rows = [{ id: 1 }, { id: 2 }];
     const res = await postgrest().from('posts').select('id').csv();
-    expect(res.status).toBe(406);
-    expect(res.error?.code).toBe('PGRST107');
+    expect(res.status).toBe(200);
+    expect(res.data).toBe('id\n1\n2');
+    const write = await postgrest().from('posts').insert({ title: 'a' }).select('id').csv();
+    expect(write.status).toBe(406);
+    expect(write.error?.code).toBe('PGRST107');
   });
 
   it('reports a malformed filter as 400 PGRST100 rather than a 500', async () => {
@@ -271,13 +284,13 @@ describe('postgrest-js — reads', () => {
     expect(res.error).toMatchObject({ code: 'PGRST100', message: expect.stringMatching(/Unknown operator "nope"/) });
   });
 
-  it('reports an unknown relation as 404 PGRST205 and an unknown column as 400 PGRST204', async () => {
+  it('reports an unknown relation as 404 PGRST205 and an unknown column as 400 42703', async () => {
     const rel = await postgrest().from('nope').select('id');
     expect(rel.status).toBe(404);
     expect(rel.error?.code).toBe('PGRST205');
     const col = await postgrest().from('posts').select('nope');
     expect(col.status).toBe(400);
-    expect(col.error?.code).toBe('PGRST204');
+    expect(col.error?.code).toBe('42703');
   });
 });
 
@@ -467,6 +480,76 @@ describe('postgrest-js — rpc', () => {
     expect(res.status).toBe(404);
     expect(res.error?.code).toBe('PGRST202');
     expect(res.error?.message).toBe('Could not find the function public.nope(x) in the schema cache');
+  });
+
+  it('answers Accept: text/csv (#442): rows of a SETOF, a bare value under the function name', async () => {
+    db.fns = [{ signature: 'list()', definer: false, argnames: [], argmodes: [], proretset: true, typtype: 'c', typname: 'posts', typrelid: 6 }];
+    db.rows = [{ id: 1, title: 'a, b' }, { id: 2, title: null }];
+    const many = await postgrest().rpc('list').csv();
+    expect(many.status).toBe(200);
+    expect(many.data).toBe('id,title\n1,"a, b"\n2,');
+
+    db.reset();
+    db.fns = [scalar];
+    db.rows = [{ v: 3 }];
+    const one = await postgrest().rpc('add', { a: 1, b: 2 }, { get: true }).csv();
+    expect(one.data).toBe('add\n3');
+  });
+
+  it('keeps the SECURITY DEFINER guard for the anon key when CSV is asked for', async () => {
+    db.fns = [{ signature: 'secret()', definer: true, argnames: [], argmodes: [], typtype: 'b', typname: 'int4' }];
+    const res = await postgrest().rpc('secret').csv();
+    expect(res.status).toBe(403);
+    expect(res.error?.code).toBe('42501');
+    expect(db.statements()).toHaveLength(0);
+  });
+});
+
+describe('postgrest-js — CSV request bodies (#442)', () => {
+  const post = (body: string, headers: Record<string, string> = {}) =>
+    fetch(`${base}/rest/v1/posts`, {
+      method: 'POST',
+      headers: { apikey: KEY, 'x-client-info': 'postgrest-js/1.0.0', 'content-type': 'text/csv', ...headers },
+      body,
+    });
+
+  it('inserts the rows of a CSV body, NULL as null, values bound as parameters', async () => {
+    db.rows = [{ id: 1 }, { id: 2 }];
+    const res = await post('id,title\n1,"a, b"\n2,NULL\n', { prefer: 'return=representation' });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual([{ id: 1 }, { id: 2 }]);
+    const insert = db.statements().find((s) => s.sql.startsWith('INSERT'))!;
+    expect(insert.sql).toMatch(/^INSERT INTO "posts" \("id", "title"\) VALUES \(\$1, \$2\), \(\$3, \$4\)/);
+    expect(insert.params).toEqual(['1', 'a, b', '2', null]);
+    expect(realtime.publishChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses malformed CSV with 400 PGRST102 and runs nothing', async () => {
+    const res = await post('id,title\n1\n');
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'PGRST102', message: 'CSV line 2 has 1 fields, the header has 2' });
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it('answers 400 fast for a 10 MB body of empty fields under a wide header (anon key) and runs nothing', async () => {
+    const cols = 1600;
+    const head = Array.from({ length: cols }, (_, i) => `c${i + 1}`).join(',');
+    const body = `${head}\n${`${','.repeat(cols - 1)}\n`.repeat(Math.floor((9.5 * 1024 * 1024) / cols))}`;
+    const t0 = Date.now();
+    const res = await post(body);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ code: 'PGRST102', message: expect.stringMatching(/more than 500000 values/) });
+    expect(Date.now() - t0).toBeLessThan(2000);
+    expect(db.calls).toHaveLength(0);
+
+    const wide = await post(`${head},c1601\n${','.repeat(cols)}\n`);
+    expect(wide.status).toBe(400);
+    expect(await wide.json()).toMatchObject({ code: 'PGRST102', message: 'CSV header has more than 1600 columns' });
+
+    const long = await post(`title\n"${'x'.repeat(2 * 1024 * 1024)}"\n`);
+    expect(long.status).toBe(400);
+    expect(await long.json()).toMatchObject({ code: 'PGRST102', message: expect.stringMatching(/value longer than 1048576 characters/) });
+    expect(db.calls).toHaveLength(0);
   });
 });
 
@@ -666,8 +749,57 @@ describe('a caller without the client’s headers keeps the platform contract', 
   it('serves a Range header and refuses an Accept it cannot honour', async () => {
     await raw('/posts', { headers: { 'range-unit': 'items', range: '5-9' } });
     expect(db.statements()[0].params).toEqual([5, 5]);
-    const csv = await raw('/posts', { headers: { accept: 'text/csv' } });
-    expect(csv.status).toBe(406);
+    const geo = await raw('/posts', { headers: { accept: 'application/geo+json' } });
+    expect(geo.status).toBe(406);
+  });
+
+  it('reads rows as CSV for Accept: text/csv (#442)', async () => {
+    db.rows = [{ id: 1, title: 'a, b' }, { id: 2, title: null }];
+    const csv = await raw('/posts?select=id,title', { headers: { accept: 'text/csv' } });
+    expect(csv.status).toBe(200);
+    expect(csv.headers.get('content-type')).toMatch(/^text\/csv/);
+    expect(await csv.text()).toBe('id,title\n1,"a, b"\n2,');
+  });
+
+  it('CSV neutralises formula cells only for a project that turned it on (#622)', async () => {
+    const accept = { headers: { accept: 'text/csv' } };
+    db.fns = [{ signature: 'list()', definer: false, argnames: [], argmodes: [] }];
+    db.rows = [{ id: -1, title: '=1+1' }];
+    const read = async () => [
+      await (await raw('/posts?select=id,title', accept)).text(),
+      (await postgrest().from('posts').select('id,title').csv()).data,
+      await (await raw('/rpc/list', { method: 'POST', ...accept, body: '{}' })).text(),
+    ];
+    const rawCsv = 'id,title\n-1,=1+1';
+    expect(await read()).toEqual([rawCsv, rawCsv, rawCsv]);
+    csvGuard = true;
+    try {
+      const guarded = "id,title\n-1,'=1+1";
+      expect(await read()).toEqual([guarded, guarded, guarded]);
+      expect((await (await raw('/posts?select=id,title')).json()).data).toEqual([{ id: -1, title: '=1+1' }]);
+    } finally {
+      csvGuard = false;
+    }
+  });
+
+  it('answers an rpc with Accept: text/csv as CSV (#442)', async () => {
+    db.fns = [{ signature: 'add(a integer, b integer)', definer: false, argnames: ['a', 'b'], argmodes: [] }];
+    db.rows = [{ add: 3 }];
+    const res = await raw('/rpc/add', { method: 'POST', headers: { accept: 'text/csv' }, body: JSON.stringify({ a: 1, b: 2 }) });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/^text\/csv/);
+    expect(await res.text()).toBe('add\n3');
+  });
+
+  it('inserts the rows of a Content-Type: text/csv body and answers {count} (#442)', async () => {
+    db.rows = [{ id: 1 }, { id: 2 }];
+    const res = await raw('/posts', { method: 'POST', headers: { 'content-type': 'text/csv; charset=utf-8' }, body: 'title\na\nNULL\n' });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ count: 2 });
+    expect(db.statements()[0]).toEqual({ sql: 'INSERT INTO "posts" ("title") VALUES ($1), ($2) RETURNING *', params: ['a', null] });
+    const bad = await raw('/posts', { method: 'POST', headers: { 'content-type': 'text/csv' }, body: 'a,a\n1,2' });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ statusCode: 400, message: 'CSV header names a column twice' });
   });
 });
 
@@ -795,6 +927,50 @@ describe('exposed schemas and profile headers (#264)', () => {
       body: JSON.stringify({ title: 'a' }),
     });
     expect(res.status).toBe(406);
+    expect(db.calls).toHaveLength(0);
+  });
+});
+
+describe('OpenAPI description at the root (#442)', () => {
+  const columns = [
+    { table: 'posts', tableType: 'BASE TABLE', column: 'id', dataType: 'bigint', udtName: 'int8', nullable: false, hasDefault: true, primaryKey: true },
+    { table: 'posts', tableType: 'BASE TABLE', column: 'title', dataType: 'text', udtName: 'text', nullable: false, hasDefault: false, primaryKey: false },
+  ];
+
+  it('is served to the secret key, from the schema as that role sees it', async () => {
+    db.rows = columns;
+    const res = await fetch(`${base}/rest/v1/`, { headers: { apikey: 'service-key', 'x-forwarded-host': 'api.example.test' } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toMatch(/^application\/openapi\+json/);
+    const doc = await res.json();
+    expect(doc).toMatchObject({ swagger: '2.0', host: 'api.example.test', basePath: '/api/rest/v1' });
+    expect(doc.definitions.posts).toMatchObject({ required: ['title'], properties: { id: { type: 'integer', format: 'bigint' } } });
+    expect(Object.keys(doc.paths)).toEqual(['/', '/posts']);
+    expect(db.calls[0].params).toEqual(['public']);
+  });
+
+  it('lists the functions the secret key may execute under /rpc (#442)', async () => {
+    db.rows = columns;
+    db.fns = [
+      { name: 'add', definer: false, volatility: 'i', argnames: ['a', 'b'], argmodes: [], argtypes: ['integer', 'integer'], pronargdefaults: 0 },
+      { name: 'wipe', definer: true, volatility: 'v', argnames: [], argmodes: [], argtypes: [], pronargdefaults: 0 },
+    ];
+    const res = await fetch(`${base}/rest/v1/`, { headers: { apikey: 'service-key' } });
+    expect(res.status).toBe(200);
+    const doc = await res.json();
+    expect(Object.keys(doc.paths)).toEqual(['/', '/posts', '/rpc/add', '/rpc/wipe']);
+    expect(doc.paths['/rpc/add'].post.parameters[0].schema.required).toEqual(['a', 'b']);
+    expect(doc.paths['/rpc/wipe'].post.description).toMatch(/SECURITY DEFINER/);
+    const fnQuery = db.calls.find((c) => /FROM pg_proc/.test(c.sql))!;
+    expect(fnQuery.sql).toMatch(/has_function_privilege\(p\.oid, 'EXECUTE'\)/);
+    expect(fnQuery.params).toEqual(['public']);
+  });
+
+  it('refuses the public key, in both dialects', async () => {
+    const plain = await fetch(`${base}/rest/v1/`, { headers: { apikey: KEY } });
+    expect(plain.status).toBe(403);
+    const pg = await fetch(`${base}/rest/v1/`, { headers: { apikey: KEY, 'x-client-info': 'postgrest-js/1.0.0' } });
+    expect(pg.status).toBe(403);
     expect(db.calls).toHaveLength(0);
   });
 });

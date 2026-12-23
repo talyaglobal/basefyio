@@ -27,6 +27,7 @@ function build() {
   };
   svc.keycloak = {
     setPlatformUserEnabledById: jest.fn(async () => undefined),
+    endPlatformUserSessions: jest.fn(async () => ({ keptCurrent: false })),
     setPlatformUserAuthProviderOverrideById: jest.fn(async () => undefined),
     getPlatformUserSignInMethodsById: jest.fn(async () => ({ signOnMethod: 'local' })),
     resetPlatformUserPasswordWithPolicy: jest.fn(async () => undefined),
@@ -102,5 +103,36 @@ describe('AuthService management actions respect rank', () => {
     await expect(svc.setManagementUserActiveByRoot('root', 'root2', false)).resolves.toMatchObject({
       isActive: false,
     });
+  });
+});
+
+describe('Deactivating an account stops its API tokens (audit 2026-12-21)', () => {
+  it('records disabledAt before disabling in Keycloak and ends the sessions', async () => {
+    const svc = build();
+    await svc.setManagementUserActiveByRoot('root', 'user', false);
+    expect(svc.prisma.user.update).toHaveBeenCalledWith({ where: { id: 'user' }, data: { disabledAt: expect.any(Date) } });
+    expect(svc.prisma.user.update.mock.invocationCallOrder[0]).toBeLessThan(
+      svc.keycloak.setPlatformUserEnabledById.mock.invocationCallOrder[0],
+    );
+    expect(svc.keycloak.endPlatformUserSessions).toHaveBeenCalledWith('user', { email: 'user@x.test' });
+  });
+
+  it('keeps the account refused when the Keycloak call fails', async () => {
+    const svc = build();
+    svc.keycloak.setPlatformUserEnabledById.mockRejectedValueOnce(new Error('keycloak down'));
+    await expect(svc.setManagementUserActiveByRoot('root', 'user', false)).rejects.toThrow('keycloak down');
+    expect(svc.prisma.user.update).toHaveBeenCalledWith({ where: { id: 'user' }, data: { disabledAt: expect.any(Date) } });
+  });
+
+  it('clears disabledAt only after Keycloak enabled the account again; a session-end failure does not fail the deactivation', async () => {
+    const svc = build();
+    svc.keycloak.endPlatformUserSessions.mockRejectedValueOnce(new Error('no sessions'));
+    await expect(svc.setManagementUserActiveByRoot('root', 'user', false)).resolves.toMatchObject({ isActive: false });
+    svc.prisma.user.update.mockClear();
+    await svc.setManagementUserActiveByRoot('root', 'user', true);
+    expect(svc.prisma.user.update).toHaveBeenCalledWith({ where: { id: 'user' }, data: { disabledAt: null } });
+    expect(svc.prisma.user.update.mock.invocationCallOrder[0]).toBeGreaterThan(
+      svc.keycloak.setPlatformUserEnabledById.mock.invocationCallOrder.at(-1),
+    );
   });
 });

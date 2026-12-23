@@ -38,6 +38,11 @@ export interface PgDumpOptions {
    * kept tables may need.
    */
   excludeTables?: readonly string[];
+  /**
+   * An exported snapshot (`pg_export_snapshot()`) of a transaction the caller keeps open, so the schema is read at
+   * the same moment as the data (`--snapshot`). Only the id format pg_export_snapshot returns is accepted.
+   */
+  snapshot?: string;
   timeoutMs?: number;
   maxBytes?: number;
   /** The binary (default `pg_dump` on PATH). */
@@ -95,6 +100,13 @@ export function excludeTableArgs(tables: readonly string[] = []): string[] {
   });
 }
 
+/** `--snapshot=<id>` for an id as pg_export_snapshot returns it (hex groups and dashes); throws on anything else. */
+export function snapshotArgs(snapshot: string | undefined): string[] {
+  if (snapshot === undefined) return [];
+  if (!/^[0-9A-Fa-f]{1,16}(?:-[0-9A-Fa-f]{1,16}){1,3}$/.test(snapshot)) throw new Error('not a snapshot id');
+  return [`--snapshot=${snapshot}`];
+}
+
 let cachedClientMajor: Promise<number | null> | null = null;
 
 /** The major version of the local pg_dump, or null when there is none. */
@@ -111,6 +123,16 @@ export function localPgDumpMajor(bin = 'pg_dump'): Promise<number | null> {
     cachedClientMajor = probe;
   }
   return cachedClientMajor;
+}
+
+/**
+ * Where the child path writes its scratch files (the CA bundle for verify-full): MIGRATION_TMPDIR when set,
+ * otherwise the system temp directory as before. The migration worker runs with a read-only root filesystem and a
+ * writable volume mounted for this.
+ */
+export function migrationTmpDir(env: NodeJS.ProcessEnv = process.env): string {
+  const dir = String(env.MIGRATION_TMPDIR ?? '').trim();
+  return dir || tmpdir();
 }
 
 /** MIGRATION_PGDUMP_CHILD: on unless set to off. */
@@ -134,7 +156,7 @@ export async function dumpSchemaWithChild(target: PgDumpTarget, opts: PgDumpOpti
     let sslrootcert: string | undefined;
     const trust = opts.tls?.trustCertificate === true;
     if (!trust) {
-      dir = await mkdtemp(join(tmpdir(), 'pgdump-'));
+      dir = await mkdtemp(join(migrationTmpDir(), 'pgdump-'));
       sslrootcert = join(dir, 'roots.pem');
       await writeFile(sslrootcert, [...rootCertificates, ...(opts.tls?.ca ?? [])].join('\n'), { mode: 0o600 });
     }
@@ -143,6 +165,7 @@ export async function dumpSchemaWithChild(target: PgDumpTarget, opts: PgDumpOpti
       '--schema-only',
       ...(opts.schemas ?? ['public']).map((s) => `--schema=${s}`),
       ...excludeTableArgs(opts.excludeTables),
+      ...snapshotArgs(opts.snapshot),
       '--no-owner',
       '--no-privileges',
       '--no-comments',
@@ -165,6 +188,8 @@ function run(bin: string, args: string[], opts: PgDumpOptions, scrub: (t: string
       env: {
         PATH: process.env.PATH ?? '/usr/local/bin:/usr/bin:/bin',
         PGPASSWORD: opts.password,
+        // No password file: HOME is not passed, and libpq would otherwise fall back to the process owner's ~/.pgpass.
+        PGPASSFILE: '/dev/null',
         PGCONNECT_TIMEOUT: '10',
         LANG: 'C',
       },

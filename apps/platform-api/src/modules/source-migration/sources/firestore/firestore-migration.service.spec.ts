@@ -23,6 +23,8 @@ import {
   firestoreTeamLockKey,
 } from './firestore-run-keys';
 import { FirestoreEnabledGuard } from './firestore-enabled.guard';
+import { MIGRATION_TEAM_BUSY, migrationTeamLockKey } from '../../job/team-lock';
+import { postgresTeamLockKey } from '../postgres/postgres-run-keys';
 
 const P = 'demo-project-1';
 const SA = testServiceAccount(P);
@@ -299,6 +301,21 @@ describe('Firestore migration API and run', () => {
     });
 
     const one = () => proposal([{ source: 'users', target: 'users' }]);
+
+    it('is refused while a migration of another source holds the team lock (one lock for every source)', async () => {
+      expect(firestoreTeamLockKey('t1')).toBe(migrationTeamLockKey('t1'));
+      expect(postgresTeamLockKey('t1')).toBe(migrationTeamLockKey('t1'));
+      const busy = build(fake);
+      // The lock as a running PostgreSQL migration names it: its token and its job on the shared queue.
+      busy.store.set(postgresTeamLockKey('t1'), 'postgres-token:77');
+      busy.queue.getJob.mockResolvedValue({ getState: async () => 'active' });
+      await expect(busy.svc.start({ serviceAccount: KEY_FILE, teamId: 't1', name: 'app', proposal: one() }, 'user-1')).rejects.toMatchObject({
+        status: 409,
+        message: MIGRATION_TEAM_BUSY,
+      });
+      expect(busy.projects.create).not.toHaveBeenCalled();
+      expect(busy.store.get(postgresTeamLockKey('t1'))).toBe('postgres-token:77');
+    });
 
     it('runs one migration per team at a time (atomic team lock), and creates nothing for a key that does not sign in', async () => {
       const busy = build(fake);
@@ -852,7 +869,8 @@ describe('Firestore migration API and run', () => {
   describe('the import processor', () => {
     it('hands Firestore jobs to the Firestore service with the shared cancel flag', async () => {
       const firestore = { process: jest.fn(async () => ({ ok: true })) };
-      const importService = { isJobCancelled: jest.fn(() => true) };
+      const stopWatch = jest.fn();
+      const importService = { isJobCancelled: jest.fn(() => true), watchJobCancel: jest.fn(() => stopWatch) };
       const processor = new ImportProcessor(importService as any, {} as any, {} as any, firestore as any);
       const job: any = { id: 7, name: FIRESTORE_JOB_NAME, data: {} };
       await processor.process(job);
@@ -860,6 +878,9 @@ describe('Firestore migration API and run', () => {
       const isCancelled = (firestore.process.mock.calls[0] as any[])[1];
       expect(isCancelled()).toBe(true);
       expect(importService.isJobCancelled).toHaveBeenCalledWith('7');
+      // A cancel answered on another pod is copied in while the job runs, and the copying stops with the job.
+      expect(importService.watchJobCancel).toHaveBeenCalledWith('7');
+      expect(stopWatch).toHaveBeenCalled();
     });
   });
 });

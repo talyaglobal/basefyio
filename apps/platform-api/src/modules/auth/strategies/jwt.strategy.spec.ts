@@ -70,3 +70,17 @@ describe('matching an unknown sub to an account by address (SEC-1218-26)', () =>
     expect(fallbackEmailOf({ email: 'a@b.c', email_verified: 'true' }, undefined)).toBe('a@b.c');
   });
 });
+
+describe('the session id of the token (SEC-61)', () => {
+  function strategy() {
+    const s = Object.create(JwtStrategy.prototype) as any;
+    s.prisma = { user: { findUnique: jest.fn(async () => null) } };
+    return s as JwtStrategy;
+  }
+
+  it('takes sid, falls back to session_state, and is absent otherwise', async () => {
+    await expect(strategy().validate({ sub: 'u1', sid: 's1', session_state: 's0' })).resolves.toMatchObject({ sid: 's1' });
+    await expect(strategy().validate({ sub: 'u1', session_state: 's2' })).resolves.toMatchObject({ sid: 's2' });
+    expect((await strategy().validate({ sub: 'u1' })).sid).toBeUndefined();
+  });
+});

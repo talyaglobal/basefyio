@@ -1,4 +1,4 @@
-import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
+import { BadRequestException, PayloadTooLargeException, UnprocessableEntityException } from '@nestjs/common';
 import { enforcesRules, RULES_ENFORCED_FROM, validateDocument } from './document-validation';
 
 const fields = [
@@ -70,5 +70,32 @@ describe('validation rules (#447)', () => {
     expect(enforcesRules({ createdAt: new Date(RULES_ENFORCED_FROM.getTime() - 1) })).toBe(false);
     expect(enforcesRules({ createdAt: RULES_ENFORCED_FROM })).toBe(true);
     expect(enforcesRules(null)).toBe(false);
+  });
+});
+
+describe('system fields in client documents (AZ-14)', () => {
+  it('drops the envelope fields a read returns, so a read document can be written back', () => {
+    const doc = validateDocument(
+      { _id: 'x', _version: 3, _projectId: 'other', _status: 'deleted', _deletedAt: '2026-01-01', _lastEventId: 'e', title: 'a' },
+      [],
+    );
+    expect(doc).toEqual({ title: 'a' });
+  });
+  it('refuses any other top-level "_" key with 422 and names it', () => {
+    for (const body of [{ title: 'a', _deleted: true }, { _secret: 's' }, { title: 'a', _custom: 1 }]) {
+      const err: any = (() => {
+        try {
+          validateDocument(body, []);
+        } catch (e) {
+          return e;
+        }
+      })();
+      expect(err).toBeInstanceOf(UnprocessableEntityException);
+      expect(err.message).toContain(Object.keys(body).find((k) => k.startsWith('_')));
+    }
+    expect(() => validateDocument({ _deleted: true }, [], { partial: true })).toThrow(UnprocessableEntityException);
+  });
+  it('keeps nested "_" keys, which are user data', () => {
+    expect(validateDocument({ meta: { _tag: 1 } }, [])).toEqual({ meta: { _tag: 1 } });
   });
 });

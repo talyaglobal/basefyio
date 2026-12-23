@@ -1,4 +1,4 @@
-import { createHash, randomInt } from 'crypto';
+import { createHash, randomInt, randomUUID } from 'crypto';
 import { isBeta, RELEASE_LABEL } from '../../common/utils/release-stage';
 import {
   Injectable,
@@ -33,6 +33,7 @@ import {
   planMustKeepCard,
 } from './billing-plan-rules';
 import { grantedByRole, requireRolePermission } from '../teams/role-permissions';
+import type { TeamMemberRole } from '@prisma/client';
 import PDFDocument = require('pdfkit');
 import { limitsForPlan } from '../edge-functions/function-limits';
 import { EMBEDDING_PLAN_NAMES } from '../entitlement/entitlement.service';
@@ -46,10 +47,62 @@ import {
   renewalDueDate,
 } from './billing-cycle';
 
+/**
+ * The subscription as a member may read it. The joined `team` row never leaves the server (it
+ * holds the organization's integration tokens); the payment processor's customer and subscription
+ * ids are kept for the OWNER and ADMIN roles only; other roles get `'redacted'` where an id exists
+ * (the dashboard only tests them for presence), null where none does.
+ */
+export function redactSubscriptionForRole<T extends Record<string, any>>(sub: T, role: TeamMemberRole): Omit<T, 'team'> {
+  const { team: _team, ...rest } = sub;
+  if (role === 'OWNER' || role === 'ADMIN') return rest;
+  const out: Record<string, any> = { ...rest };
+  for (const key of ['stripeCustomerId', 'stripeSubscriptionId']) {
+    if (key in out) out[key] = out[key] ? 'redacted' : null;
+  }
+  return out as Omit<T, 'team'>;
+}
+
 /** Remembers a renewal the processor charged, so a lost DB write can never lead to a second charge. */
 const CHARGED_MARKER_TTL_SECONDS = 45 * 24 * 60 * 60;
 /** One customer mail per failure event. */
 const BILLING_MAIL_TTL_SECONDS = 45 * 24 * 60 * 60;
+/**
+ * One plan change, move to Free or payment retry per team at a time. Longer than a
+ * charge can take (the processor client times out at 80 s); if it ever lapses, the
+ * charge idempotency keys below still stop a second charge.
+ */
+const BILLING_CHANGE_LOCK_TTL_SECONDS = 120;
+/** The attempt counter behind a user-started charge's idempotency key; outlives the processor's 24 h key memory. */
+const CHARGE_ATTEMPT_TTL_SECONDS = 2 * 24 * 60 * 60;
+
+/**
+ * The processor answered, so the outcome of this attempt is known and a new
+ * attempt may charge (a decline, a card that needs 3-D Secure, a rejected request).
+ * No answer (timeout, connection reset) is unknown: the next attempt reuses the
+ * same key, so a charge that did go through is returned instead of made again.
+ */
+export function chargeOutcomeKnown(err: any): boolean {
+  const status = Number(err?.statusCode ?? err?.raw?.statusCode);
+  return Number.isFinite(status) && status >= 400;
+}
+
+/** Same charge request, same digest: the processor rejects a reused key with other parameters. */
+export function chargeRequestDigest(opts: {
+  amount: number;
+  currency: string;
+  customerId: string;
+  paymentMethodId: string;
+  metadata?: Record<string, string>;
+}): string {
+  const meta = Object.keys(opts.metadata ?? {})
+    .sort()
+    .map((k) => [k, opts.metadata![k]]);
+  return createHash('sha256')
+    .update(JSON.stringify([opts.amount, opts.currency, opts.customerId, opts.paymentMethodId, meta]))
+    .digest('hex')
+    .slice(0, 24);
+}
 
 /** The processor asked the cardholder to confirm the payment (3-D Secure, SCA). */
 function needsCardholderAction(err: any, paymentIntentStatus?: string): boolean {
@@ -148,17 +201,20 @@ export class BillingService implements OnModuleInit {
         create: { key: ENTERPRISE_SEEDED_KEY, value: { at: new Date().toISOString() } },
         update: {},
       });
-      if (count > 0) this.logger.log('Created the Enterprise plan (not public, arranged with sales)');
+      if (count > 0) this.logger.log('Created the Enterprise plan');
     } catch (err: any) {
       this.logger.error(`Could not create the Enterprise plan: ${err?.message ?? err}`);
     }
   }
 
-  /** Enterprise is arranged with sales: no checkout, no self-serve plan change. */
-  private assertSelfServePlan(plan: { name: string; features?: unknown }): void {
-    if (isEnterprisePlan(plan)) {
+  /**
+   * The public Enterprise plan with a price is bought like any other. An Enterprise row that is
+   * hidden or has no price is one organization's own terms: no checkout, no self-serve change to it.
+   */
+  private assertSelfServePlan(plan: { name: string; features?: unknown; isPublic?: boolean; priceMonthly?: number }): void {
+    if (isEnterprisePlan(plan) && !(plan.isPublic === true && (plan.priceMonthly ?? 0) > 0)) {
       throw new BadRequestException(
-        `The Enterprise plan is arranged with our team and cannot be bought here. Write to ${ENTERPRISE_CONTACT_EMAIL} and we will set it up for your organization.`,
+        `This Enterprise plan is arranged with our team and cannot be bought here. Write to ${ENTERPRISE_CONTACT_EMAIL} and we will set it up for your organization.`,
       );
     }
   }
@@ -624,7 +680,7 @@ export class BillingService implements OnModuleInit {
     invoiceId: string,
     kind: 'invoice' | 'receipt' = 'invoice',
   ): Promise<Buffer> {
-    await this.assertTeamMember(teamId, userId);
+    await this.assertCanViewBilling(teamId, userId);
     const invoice = await this.prisma.invoice.findFirst({
       where: { id: invoiceId, teamId },
       include: { team: true, lineItems: true },
@@ -913,11 +969,38 @@ export class BillingService implements OnModuleInit {
     }
   }
 
+  /**
+   * Whether an event about processor subscription `subscriptionId` may change
+   * this subscription row: the row is linked to that subscription, or to none
+   * and the team is not on prepaid billing (an update can arrive before its
+   * checkout). An event for a subscription the team has replaced is late.
+   */
+  private isTeamsProcessorSubscription(
+    row: { stripeSubscriptionId: string | null; billingDayOfMonth: number | null } | null,
+    subscriptionId: string | undefined,
+  ): boolean {
+    if (!row) return true;
+    if (row.stripeSubscriptionId) return row.stripeSubscriptionId === subscriptionId;
+    return row.billingDayOfMonth == null;
+  }
+
   /** Handle Stripe webhook: customer.subscription.updated */
-  async handleSubscriptionUpdated(stripeSub: any) {
-    const teamId = stripeSub.metadata?.teamId;
+  async handleSubscriptionUpdated(eventSub: any) {
+    const teamId = eventSub.metadata?.teamId;
     if (!teamId) return;
 
+    const existing = await this.prisma.subscription.findUnique({ where: { teamId } });
+    if (!this.isTeamsProcessorSubscription(existing, eventSub.id)) {
+      this.logger.warn(
+        `Subscription ${eventSub.id} updated for team ${teamId}, which is billed through ${existing?.stripeSubscriptionId ?? 'prepaid billing'} now; ignored`,
+      );
+      return;
+    }
+
+    // Deliveries are not ordered: apply the subscription as it is now, never a
+    // possibly older snapshot from the event. A failed read fails the delivery
+    // and it is retried.
+    const stripeSub = eventSub.id ? await this.stripe.getSubscription(eventSub.id) : eventSub;
     const priceId = stripeSub.items?.data?.[0]?.price?.id;
     const plan = priceId
       ? await this.prisma.plan.findFirst({ where: { stripePriceId: priceId } })
@@ -963,10 +1046,33 @@ export class BillingService implements OnModuleInit {
     const freePlan = await this.prisma.plan.findUnique({ where: { name: 'free' } });
     if (!freePlan) return;
 
+    const existing = await this.prisma.subscription.findUnique({ where: { teamId } });
+    if (!existing) {
+      this.logger.warn(`Subscription deleted for team ${teamId}, which has no subscription row; nothing to change`);
+      return;
+    }
+    // A late deletion of a subscription the team has since replaced (a new
+    // checkout, a move to prepaid billing) must not take the plan it pays for.
+    // Without a stored id, only a team whose plan is the deleted
+    // subscription's and is not on prepaid billing is moved.
+    let matches = existing.stripeSubscriptionId === stripeSub.id;
+    if (!existing.stripeSubscriptionId && existing.billingDayOfMonth == null) {
+      const priceId = stripeSub.items?.data?.[0]?.price?.id;
+      const plan = priceId ? await this.prisma.plan.findFirst({ where: { stripePriceId: priceId } }) : null;
+      matches = !!plan && plan.id === existing.planId;
+    }
+    if (!stripeSub.id || !matches) {
+      this.logger.warn(
+        `Subscription ${stripeSub.id} deleted for team ${teamId}, which is billed through ${existing.stripeSubscriptionId ?? 'another plan'} now; ignored`,
+      );
+      return;
+    }
+
     // updateMany: a team deleted meanwhile has no row, and a throw here would
-    // fail the delivery and have the processor retry it for days.
+    // fail the delivery and have the processor retry it for days. The id in
+    // the filter keeps a checkout that lands meanwhile.
     const { count } = await this.prisma.subscription.updateMany({
-      where: { teamId },
+      where: { id: existing.id, stripeSubscriptionId: existing.stripeSubscriptionId },
       data: {
         planId: freePlan.id,
         status: 'ACTIVE',
@@ -977,7 +1083,7 @@ export class BillingService implements OnModuleInit {
       },
     });
     if (count === 0) {
-      this.logger.warn(`Subscription deleted for team ${teamId}, which has no subscription row; nothing to change`);
+      this.logger.warn(`Subscription deleted for team ${teamId}, whose subscription changed meanwhile; nothing to change`);
       return;
     }
 
@@ -1040,26 +1146,40 @@ export class BillingService implements OnModuleInit {
     });
     if (!sub) return;
 
-    await this.prisma.invoice.upsert({
-      where: { stripeInvoiceId: stripeInvoice.id },
-      update: { status: 'unpaid' },
-      create: {
-        teamId: sub.teamId,
-        stripeInvoiceId: stripeInvoice.id,
-        amountDue: stripeInvoice.amount_due || 0,
-        amountPaid: 0,
-        currency: stripeInvoice.currency || 'usd',
-        status: 'unpaid',
-        invoiceUrl: stripeInvoice.hosted_invoice_url || null,
-        invoicePdf: stripeInvoice.invoice_pdf || null,
-        periodStart: stripeInvoice.period_start
-          ? new Date(stripeInvoice.period_start * 1000)
-          : null,
-        periodEnd: stripeInvoice.period_end
-          ? new Date(stripeInvoice.period_end * 1000)
-          : null,
-      },
-    });
+    // Deliveries are not ordered: a failure that arrives after the invoice was
+    // paid is old news. It must not mark the invoice unpaid, start the
+    // failure clock (and with it a freeze) or mail the owners.
+    const known = await this.prisma.invoice.findUnique({ where: { stripeInvoiceId: stripeInvoice.id } });
+    if (known?.status === 'paid') {
+      this.logger.log(`Late payment failure for paid invoice ${stripeInvoice.id} (team ${sub.teamId}); ignored`);
+      return;
+    }
+
+    // The filter keeps a payment recorded between the read and this write.
+    if (known) {
+      await this.prisma.invoice.updateMany({
+        where: { stripeInvoiceId: stripeInvoice.id, status: { not: 'paid' } },
+        data: { status: 'unpaid' },
+      });
+    } else {
+      // update {}: a payment recorded meanwhile stays paid.
+      await this.prisma.invoice.upsert({
+        where: { stripeInvoiceId: stripeInvoice.id },
+        update: {},
+        create: {
+          teamId: sub.teamId,
+          stripeInvoiceId: stripeInvoice.id,
+          amountDue: stripeInvoice.amount_due || 0,
+          amountPaid: 0,
+          currency: stripeInvoice.currency || 'usd',
+          status: 'unpaid',
+          invoiceUrl: stripeInvoice.hosted_invoice_url || null,
+          invoicePdf: stripeInvoice.invoice_pdf || null,
+          periodStart: stripeInvoice.period_start ? new Date(stripeInvoice.period_start * 1000) : null,
+          periodEnd: stripeInvoice.period_end ? new Date(stripeInvoice.period_end * 1000) : null,
+        },
+      });
+    }
 
     // Stamp firstFailureAt on initial Stripe-initiated failure if not already set
     if (!sub.firstFailureAt) {
@@ -1094,11 +1214,11 @@ export class BillingService implements OnModuleInit {
 
   /** Get subscription with membership check */
   async getTeamSubscriptionForUser(teamId: string, userId: string) {
-    await this.assertCanViewBilling(teamId, userId);
+    const role = await this.assertCanViewBilling(teamId, userId);
     const sub = await this.getTeamSubscription(teamId);
     // The UI shows billing forms read-only for callers the server would answer with 403.
     const canManage = await this.assertTeamOwner(teamId, userId).then(() => true, () => false);
-    return sub ? { ...sub, canManage } : sub;
+    return sub ? { ...redactSubscriptionForRole(sub, role), canManage } : sub;
   }
 
   /** Assert caller is team member (public wrapper) */
@@ -1132,15 +1252,20 @@ export class BillingService implements OnModuleInit {
    * off for members. The flag is applied as far as ORG_PERMISSIONS_ENFORCED
    * allows: logged first, denied once the operator switches to enforce.
    */
-  private async assertCanViewBilling(teamId: string, userId: string) {
+  private async assertCanViewBilling(teamId: string, userId: string): Promise<TeamMemberRole> {
+    // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
     if (!m) throw new ForbiddenException('Not a member of this team');
     await requireRolePermission(this.prisma, this.logger, { teamId, userId, role: m.role, key: 'canViewBilling' });
+    return m.role;
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
+    // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
@@ -1217,6 +1342,16 @@ export class BillingService implements OnModuleInit {
       error: 'Bad Request',
       code: 'card_required',
       message: `Add a card and make it your default before choosing the ${plan.displayName || plan.name} plan.`,
+    });
+  }
+
+  /** A paid plan change for a team billed by a processor subscription: handled by support, never charged here. */
+  private processorSubscriptionPlanChange(plan: { displayName?: string; name: string }) {
+    return new BadRequestException({
+      statusCode: 400,
+      error: 'Bad Request',
+      code: 'processor_subscription',
+      message: `This subscription is billed as a recurring card subscription; contact support to move to ${plan.displayName || plan.name}.`,
     });
   }
 
@@ -1513,6 +1648,93 @@ export class BillingService implements OnModuleInit {
     };
   }
 
+  // ── One charge per request, one billing change per team ──────────────────────────
+
+  /**
+   * Runs a plan change, move to Free or payment retry while holding the team's
+   * billing lock, so a double click, a client retry after a timeout or a request
+   * on the other API replica cannot run the same change (and its charge) twice.
+   * A second request while one runs gets 409. Redis unreachable: the change runs
+   * without the lock (payments keep working); the charge idempotency keys still hold.
+   */
+  private async withBillingChangeLock<T>(teamId: string, fn: () => Promise<T>): Promise<T> {
+    const key = `billing:plan-change:${teamId}`;
+    const token = randomUUID();
+    let held = false;
+    try {
+      held = (await this.redis.getClient().set(key, token, 'EX', BILLING_CHANGE_LOCK_TTL_SECONDS, 'NX')) === 'OK';
+      if (!held) {
+        throw new ConflictException('Another billing change for this team is in progress. Try again in a moment.');
+      }
+    } catch (err: any) {
+      if (err instanceof ConflictException) throw err;
+      this.logger.warn(`Billing change lock unavailable for team ${teamId}: ${err?.message ?? err}`);
+    }
+    try {
+      return await fn();
+    } finally {
+      if (held) await this.releaseBillingChangeLock(key, token);
+    }
+  }
+
+  /** Deletes the lock only while it is still ours (it may have lapsed and been taken by another request). */
+  private async releaseBillingChangeLock(key: string, token: string): Promise<void> {
+    const script = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
+    try {
+      await this.redis.getClient().eval(script, 1, key, token);
+    } catch {
+      await this.redis.del(key).catch(() => undefined);
+    }
+  }
+
+  /**
+   * A card charge a user's request starts, with an idempotency key the processor
+   * keeps for 24 h: `scope` names what is paid (team, invoice or period, purpose),
+   * the digest the exact request, and the attempt counter moves on only once the
+   * processor has answered with a failure. So a retried or repeated request for the
+   * same debt gets the first charge back instead of a second one, while a declined
+   * card can be tried again (after a top-up, or with another card) at once.
+   * Redis unreachable: no key, as before this guard (the request still charges).
+   */
+  private async chargeCardOnce(
+    scope: string,
+    opts: { amount: number; currency: string; customerId: string; paymentMethodId: string; metadata: Record<string, string> },
+  ) {
+    const attemptKey = `billing:charge-attempt:${scope}:${chargeRequestDigest(opts)}`;
+    let idempotencyKey: string | undefined;
+    try {
+      const attempt = Number((await this.redis.get(attemptKey)) ?? 0) || 0;
+      idempotencyKey = `${scope}:${chargeRequestDigest(opts)}:a${attempt}`;
+    } catch (err: any) {
+      this.logger.warn(`Charge attempt counter unavailable for ${scope}: ${err?.message ?? err}`);
+    }
+    const nextAttempt = async () => {
+      if (!idempotencyKey) return;
+      try {
+        await this.redis.incr(attemptKey);
+        await this.redis.expire(attemptKey, CHARGE_ATTEMPT_TTL_SECONDS);
+      } catch (err: any) {
+        this.logger.warn(`Could not move the charge attempt counter for ${scope}: ${err?.message ?? err}`);
+      }
+    };
+    let pi: any;
+    try {
+      pi = await this.stripe.createPaymentIntent({ ...opts, ...(idempotencyKey ? { idempotencyKey } : {}) });
+    } catch (err: any) {
+      if (chargeOutcomeKnown(err)) await nextAttempt();
+      throw err;
+    }
+    // A finished attempt that took no money (declined, needs 3-D Secure, canceled). 'processing' may still pay.
+    if (pi && pi.status !== 'succeeded' && pi.status !== 'processing') await nextAttempt();
+    return pi;
+  }
+
+  /** A period boundary in a charge scope: epoch ms, 0 when unset. */
+  private periodStamp(d: Date | string | null | undefined): number {
+    const ms = d ? new Date(d).getTime() : 0;
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
   /** Charge everything the team owes to its default card; any failure stops the move. */
   private async settleOutstanding(
     teamId: string,
@@ -1547,7 +1769,7 @@ export class BillingService implements OnModuleInit {
           const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
           if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
         } else {
-          const pi = await this.stripe.createPaymentIntent({
+          const pi = await this.chargeCardOnce(`settle:${teamId}:${inv.id}`, {
             amount: inv.amount,
             currency: inv.currency,
             customerId: sub.stripeCustomerId,
@@ -1575,7 +1797,8 @@ export class BillingService implements OnModuleInit {
       nextBillingDate.setMonth(nextBillingDate.getMonth() + 1);
       let pi: any;
       try {
-        pi = await this.stripe.createPaymentIntent({
+        // Named by the period the renewal follows: once paid, the period moves and nothing is owed.
+        pi = await this.chargeCardOnce(`settle-renewal:${teamId}:${sub.id}:${this.periodStamp(sub.currentPeriodStart)}`, {
           amount: outstanding.renewal,
           currency: 'usd',
           customerId: sub.stripeCustomerId,
@@ -1725,6 +1948,10 @@ export class BillingService implements OnModuleInit {
    * end of a paid period still running, otherwise now. Nothing is deleted.
    */
   async downgradeToFree(teamId: string, userId: string) {
+    return this.withBillingChangeLock(teamId, () => this.downgradeToFreeLocked(teamId, userId));
+  }
+
+  private async downgradeToFreeLocked(teamId: string, userId: string) {
     await this.assertTeamOwner(teamId, userId);
     const { sub, freePlan, outstanding, scheduled } = await this.downgradeContext(teamId);
     if (scheduled) {
@@ -1837,12 +2064,16 @@ export class BillingService implements OnModuleInit {
    * 4. Create invoice record
    */
   async changePlan(teamId: string, userId: string, newPlanName: string) {
+    return this.withBillingChangeLock(teamId, () => this.changePlanLocked(teamId, userId, newPlanName));
+  }
+
+  private async changePlanLocked(teamId: string, userId: string, newPlanName: string) {
     await this.assertTeamOwner(teamId, userId);
 
     let newPlan = await this.getPlanByName(newPlanName);
     this.assertSelfServePlan(newPlan);
     // Moving to Free has its own order: pay what is owed, fit the limits, then switch.
-    if (newPlan.name === 'free') return this.downgradeToFree(teamId, userId);
+    if (newPlan.name === 'free') return this.downgradeToFreeLocked(teamId, userId);
     if (!newPlan.stripePriceId) {
       if (!this.stripe.isEnabled() || newPlan.priceMonthly <= 0) {
         throw new BadRequestException(`Plan "${newPlanName}" has no Stripe price`);
@@ -1864,13 +2095,13 @@ export class BillingService implements OnModuleInit {
       return { message: `You are already on ${newPlan.displayName}` };
     }
 
+    // A processor subscription keeps billing its own price, and its next update event would
+    // set the plan back: a charge here would buy a plan the customer then loses. Upgrades
+    // are refused like downgrades; the move to Free (above) cancels the subscription itself.
+    if (sub.stripeSubscriptionId) throw this.processorSubscriptionPlanChange(newPlan);
+
     // A cheaper paid plan takes effect when the paid period ends (owner request, 2026-11-24).
     if (newPlan.priceMonthly < currentPlan.priceMonthly) {
-      if (sub.stripeSubscriptionId) {
-        throw new BadRequestException(
-          `This subscription is billed as a recurring card subscription; contact support to move to ${newPlan.displayName}.`,
-        );
-      }
       const effectiveAt = this.downgradeEffectiveAt({ ...sub, plan: currentPlan });
       if (effectiveAt) return this.schedulePaidDowngrade(teamId, userId, sub, newPlan, effectiveAt);
       // No paid period running: the cheaper plan is bought now, like any other change below.
@@ -1925,7 +2156,9 @@ export class BillingService implements OnModuleInit {
     let paymentIntent: any;
     if (amountDue > 0) {
       try {
-        paymentIntent = await this.stripe.createPaymentIntent({
+        // Named by the move (from, to) and the period it starts from; the digest adds amount and card.
+        const scope = `upgrade:${teamId}:${sub.planId}:${newPlan.id}:${this.periodStamp(sub.currentPeriodStart)}`;
+        paymentIntent = await this.chargeCardOnce(scope, {
           amount: amountDue,
           currency: 'usd',
           customerId: sub.stripeCustomerId,
@@ -2173,12 +2406,22 @@ export class BillingService implements OnModuleInit {
         const result = await this.chargeSubscription(sub.teamId, sub.id, due);
         results.push(result);
         if (result.status === 'success') {
+          await this.alerts?.resolve(`billing_renewal_not_attempted:${sub.id}`);
           succeeded++;
         } else {
           failed++;
         }
       } catch (err: any) {
         this.logger.error(`Failed to process subscription ${sub.id}: ${err.message}`);
+        // No card on file, or a customer the processor does not know: nothing changes on the
+        // subscription, so without an alert the plan stays paid for and unbilled unnoticed.
+        await this.alerts?.raise({
+          kind: `billing_renewal_not_attempted:${sub.id}`,
+          severity: 'warning',
+          title: `A renewal for team ${sub.teamId} could not be charged`,
+          detail: `The plan stays active and nothing was charged: ${err.message}`,
+          metadata: { teamId: sub.teamId, subscriptionId: sub.id },
+        });
         results.push({
           teamId: sub.teamId,
           status: 'failed',
@@ -2587,14 +2830,32 @@ export class BillingService implements OnModuleInit {
   }
 
   /**
-   * Retry payment for a frozen or past_due account (called from UI)
+   * Pay what the team owes with its card (called from UI): the invoice named by
+   * `invoiceId`, or without one the oldest outstanding invoice, else the failed
+   * renewal or upgrade of a prepaid subscription. Nothing owed: refused, nothing
+   * is charged.
    */
   async retryPayment(
     teamId: string,
     userId: string,
     newPaymentMethodId?: string,
+    invoiceId?: string,
+  ): Promise<{ message: string; success: boolean }> {
+    return this.withBillingChangeLock(teamId, () =>
+      this.retryPaymentLocked(teamId, userId, newPaymentMethodId, invoiceId),
+    );
+  }
+
+  private async retryPaymentLocked(
+    teamId: string,
+    userId: string,
+    newPaymentMethodId?: string,
+    invoiceId?: string,
   ): Promise<{ message: string; success: boolean }> {
     await this.assertTeamOwner(teamId, userId);
+    if (invoiceId !== undefined && invoiceId !== null && (typeof invoiceId !== 'string' || !invoiceId.trim())) {
+      throw new BadRequestException('invoiceId must be an invoice id');
+    }
 
     const sub = await this.prisma.subscription.findUnique({
       where: { teamId },
@@ -2607,6 +2868,30 @@ export class BillingService implements OnModuleInit {
 
     if (!sub.stripeCustomerId) {
       throw new BadRequestException('No Stripe customer');
+    }
+
+    // What is owed decides what is charged, before anything else changes.
+    let invoice: any = null;
+    if (invoiceId) {
+      invoice = await this.prisma.invoice.findUnique({ where: { id: invoiceId } });
+      const err = this.payableInvoiceError(invoice, teamId, { card: true });
+      if (err) throw new BadRequestException({ statusCode: 400, error: 'Bad Request', code: 'invoice_not_payable', message: err });
+    } else {
+      const owed = await this.outstandingBalance(teamId, sub);
+      if (owed.invoices.length > 0) {
+        invoice = await this.prisma.invoice.findUnique({ where: { id: owed.invoices[0].id } });
+        if (this.payableInvoiceError(invoice, teamId, { card: true })) invoice = null;
+      }
+      // A processor subscription's debt is its processor invoice; a prepaid one's is the failed renewal or upgrade.
+      const subscriptionDebt = !sub.stripeSubscriptionId && (owed.pendingUpgrade > 0 || owed.renewal > 0);
+      if (!invoice && !subscriptionDebt) {
+        throw new BadRequestException({
+          statusCode: 400,
+          error: 'Bad Request',
+          code: 'nothing_owed',
+          message: 'Nothing is outstanding on this account, so nothing was charged.',
+        });
+      }
     }
 
     // Update payment method if provided
@@ -2627,6 +2912,7 @@ export class BillingService implements OnModuleInit {
     if (!pm) {
       throw new BadRequestException('No payment method on file. Please add a card first.');
     }
+    if (invoice) return this.payInvoiceWithCard(teamId, sub, invoice, pm);
     await this.refuseCardWhilePayfyioPays([this.payfyioDebtOrderId(sub)]);
 
     const hasPendingUpgrade =
@@ -2638,7 +2924,11 @@ export class BillingService implements OnModuleInit {
       : this.withStudentDiscount(sub.plan.priceMonthly, sub.studentDiscountPercent);
 
     try {
-      const paymentIntent = await this.stripe.createPaymentIntent({
+      // Named by the debt: the failed upgrade's episode, or the period the missed renewal follows.
+      const debt = hasPendingUpgrade
+        ? `pend:${sub.pendingPlanId}:${this.periodStamp(sub.firstFailureAt)}`
+        : `renewal:${this.periodStamp(sub.currentPeriodStart)}`;
+      const paymentIntent = await this.chargeCardOnce(`retry:${teamId}:${sub.id}:${debt}`, {
         amount: amountDue,
         currency: 'usd',
         customerId: sub.stripeCustomerId,
@@ -2748,14 +3038,73 @@ export class BillingService implements OnModuleInit {
 
   private static readonly UNPAID = ['open', 'unpaid', 'payment_failed'];
 
-  /** The invoice must be the team's, still unpaid, and collectable here (not a Stripe-hosted invoice). */
-  private payableInvoiceError(inv: any, teamId: string): string | null {
+  /**
+   * The invoice must be the team's, still unpaid, and collectable here. A Stripe-hosted
+   * invoice is collectable only by card (`card`), which pays it on the processor itself.
+   */
+  private payableInvoiceError(inv: any, teamId: string, opts: { card?: boolean } = {}): string | null {
     if (!inv || inv.teamId !== teamId) return 'Invoice not found for this team';
     if (!BillingService.UNPAID.includes((inv.status || '').toLowerCase())) return 'Invoice is not payable';
     if (inv.amountDue - inv.amountPaid <= 0) return 'Invoice has nothing outstanding';
     // shortcut: a Stripe invoice (in_...) is re-synced from Stripe and would undo a PayPal payment; allow when Stripe invoices stop being synced.
-    if (inv.stripeInvoiceId?.startsWith('in_')) return 'This invoice is collected through Stripe and cannot be paid with another method';
+    if (!opts.card && inv.stripeInvoiceId?.startsWith('in_')) return 'This invoice is collected through Stripe and cannot be paid with another method';
     return null;
+  }
+
+  /**
+   * Pays one unpaid invoice with the team's card, exactly its outstanding amount.
+   * A processor-hosted invoice (in_...) is paid on the processor, never with a
+   * second charge beside it. Any other invoice is charged under a key named by
+   * team and invoice, so a repeated click or a retry after a timeout returns the
+   * first charge; once paid, the invoice is no longer payable and nothing is
+   * charged again. The invoice is marked paid only after the charge succeeded.
+   */
+  private async payInvoiceWithCard(
+    teamId: string,
+    sub: any,
+    inv: any,
+    pm: { id: string },
+  ): Promise<{ message: string; success: boolean }> {
+    const amount = inv.amountDue - inv.amountPaid;
+    // The invoice's own order, and the failed renewal or upgrade: settling the invoice ends that
+    // failure episode, so a Payfyio payment in flight for it would no longer match anything owed.
+    await this.refuseCardWhilePayfyioPays([inv.id, this.payfyioDebtOrderId(sub)]);
+    let reference: string | null = inv.stripeInvoiceId ?? null;
+    try {
+      if (inv.stripeInvoiceId?.startsWith('in_')) {
+        const paid = await this.stripe.payInvoice(inv.stripeInvoiceId, pm.id);
+        if (paid.status !== 'paid') throw new Error(paid.status || 'not paid');
+      } else {
+        const pi = await this.chargeCardOnce(`invoice:${teamId}:${inv.id}`, {
+          amount,
+          currency: inv.currency || 'usd',
+          customerId: sub.stripeCustomerId,
+          paymentMethodId: pm.id,
+          metadata: { teamId, invoiceId: inv.id, type: 'invoice_payment' },
+        });
+        if (pi.status !== 'succeeded') throw new Error(pi.status);
+        reference = reference || pi.id;
+      }
+    } catch (err: any) {
+      this.logger.error(`Invoice payment failed for team ${teamId}, invoice ${inv.id}: ${err.message}`);
+      throw new BadRequestException(`Payment failed: ${err.message}`);
+    }
+
+    const settled = await this.settleInvoicePaidExternally(inv, inv.stripeInvoiceId ? {} : { stripeInvoiceId: reference! });
+    if (!settled) {
+      // Another route (a Payfyio webhook) settled it while the card was charged: money taken twice.
+      this.logger.error(`Invoice ${inv.id} of team ${teamId} was paid by card (${reference}) after another route settled it`);
+      await this.alerts?.raise({
+        kind: `billing_double_paid:${inv.id}`,
+        severity: 'critical',
+        title: `Invoice ${inv.id} of team ${teamId} may have been paid twice`,
+        detail: `The card payment ${reference} succeeded after the invoice had been settled by another route. Check it and refund one payment.`,
+        metadata: { teamId, invoiceId: inv.id, reference, amount },
+      });
+      return { message: 'This invoice is already paid.', success: true };
+    }
+    this.logger.log(`Invoice ${inv.id} paid by card for team ${teamId}`);
+    return { message: 'Payment successful.', success: true };
   }
 
   /**
@@ -3234,6 +3583,10 @@ export class BillingService implements OnModuleInit {
     if (!currentPlan) {
       throw new NotFoundException('Current plan not found');
     }
+    // As changePlan: a processor subscription's paid plan is not changed here.
+    if (sub.stripeSubscriptionId && newPlan.id !== currentPlan.id && newPlan.priceMonthly >= currentPlan.priceMonthly) {
+      throw this.processorSubscriptionPlanChange(newPlan);
+    }
     if (newPlan.priceMonthly < currentPlan.priceMonthly && !sub.stripeSubscriptionId) {
       const effectiveAt = this.downgradeEffectiveAt({ ...sub, plan: currentPlan });
       if (effectiveAt) {
@@ -3375,7 +3728,7 @@ export class BillingService implements OnModuleInit {
   }
 
   async getPaymentMethod(teamId: string, userId: string) {
-    await this.assertTeamMember(teamId, userId);
+    await this.assertCanViewBilling(teamId, userId);
 
     const sub = await this.prisma.subscription.findUnique({ where: { teamId } });
     if (!sub?.stripeCustomerId || !this.stripe.isEnabled()) return null;

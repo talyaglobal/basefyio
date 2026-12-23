@@ -20,3 +20,5 @@ e6c8dd4ae0cec583a8fafa1236c16ba0db1bebe5:apps/platform-api/src/modules/edge-func
 e6c8dd4ae0cec583a8fafa1236c16ba0db1bebe5:apps/platform-api/src/modules/edge-functions/functions-stage2.spec.ts:generic-api-key:111
 # Made-up canary key in the Functions probe spec (plain test string, never a real key), checked 2026-12-15.
 82db2929e34fdeada073b4d9add8f4489c2ae3fa:apps/platform-api/src/modules/edge-functions/functions-stage10.spec.ts:generic-api-key:15
+# Made-up token in the screenshot scanner test (letters and digits in order; it checks that such values are refused), checked 2026-12-23.
+a7d1fa028d29b19d763d98d5ec3d2beb6240ba22:scripts/evidence/test/sensitive.test.mjs:generic-api-key:14

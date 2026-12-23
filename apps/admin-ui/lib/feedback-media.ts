@@ -39,3 +39,55 @@ export async function uploadFeedbackFiles(
   }
   return out;
 }
+
+/** The screen picker never answered within the time limit. */
+export const CAPTURE_TIMEOUT_MS = 60_000;
+
+export class CaptureTimeoutError extends Error {
+  constructor() {
+    super('The screen picker did not answer');
+    this.name = 'CaptureTimeoutError';
+  }
+}
+
+export class CaptureCancelledError extends Error {
+  constructor() {
+    super('Screen capture cancelled');
+    this.name = 'CaptureCancelledError';
+  }
+}
+
+/**
+ * Runs `start` (getDisplayMedia) but gives up after `timeoutMs` or when `signal` aborts, so the
+ * button never sticks on "Capturing...". A stream that arrives after giving up is handed to
+ * `discardLate` (stop its tracks) so no capture keeps running unseen.
+ */
+export function startWithTimeoutAndCancel<T>(
+  start: () => Promise<T>,
+  opts: { timeoutMs: number; signal?: AbortSignal; discardLate?: (value: T) => void },
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return false;
+      settled = true;
+      clearTimeout(timer);
+      opts.signal?.removeEventListener('abort', onAbort);
+      fn();
+      return true;
+    };
+    const onAbort = () => finish(() => reject(new CaptureCancelledError()));
+    const timer = setTimeout(() => finish(() => reject(new CaptureTimeoutError())), opts.timeoutMs);
+    if (opts.signal?.aborted) {
+      onAbort();
+    } else {
+      opts.signal?.addEventListener('abort', onAbort, { once: true });
+    }
+    start().then(
+      (value) => {
+        if (!finish(() => resolve(value))) opts.discardLate?.(value);
+      },
+      (err) => void finish(() => reject(err)),
+    );
+  });
+}

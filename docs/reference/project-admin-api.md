@@ -34,7 +34,7 @@ not apply to them. That is why the anon key can never reach them.
 | GET | `/api/projects/compute-options` | session · token `projects:read` | `?teamId=` — the compute sizes the team may choose, each with `available` and the `reason` it is not |
 | GET | `/api/projects/:id/resources` | session only | region, compute, and database and file storage against the plan's limits; see [Pricing and limits](pricing-and-limits.md) |
 | GET | `/api/projects` | session · token `projects:read` | `?teamId=` — the team's active projects |
-| GET | `/api/projects/all` | session · token `projects:read` | active projects of every team the caller belongs to, one request; each row carries `teamId` and `teamName` |
+| GET | `/api/projects/all` | session · token `projects:read` | active projects of every team the caller belongs to, one request; each row carries `teamId` and `teamName`. `?sizes=0` (also on `/api/projects?teamId=`) leaves out `projectSizeBytes`, which is measured per database and slow on large accounts |
 | GET | `/api/projects/deleted` | session · token `projects:read` | `?teamId=` — projects in the trash |
 | GET | `/api/projects/deactivated` | session · token `projects:read` | `?teamId=` — deactivated projects |
 | GET | `/api/projects/:id` | session · token `projects:read` | one project — no credentials, see [The project object](#the-project-object) |
@@ -207,6 +207,14 @@ reconnect.
 admins; anything but a boolean is 400) makes the REST API return `numeric` as a JSON number and
 `date` / `timestamp` / `timestamptz` as PostgREST writes them (see the REST API reference, Value
 formats). Off by default; stored as `restPostgrestTypes` in the project's `modules`.
+
+### CSV formula protection
+
+`GET /api/projects/:id/rest-csv` (session only, any team member) answers `{ formulaGuard: false }`.
+`PATCH` with `{ "formulaGuard": true }` (session only, team owners and admins; anything but a boolean
+is 400) makes the REST API's `Accept: text/csv` answers prefix text values a spreadsheet would run as
+a formula with `'` (see the REST API reference, CSV). Off by default; stored as `restCsvFormulaGuard`
+in the project's `modules`.
 
 ### Exposed REST schemas
 
@@ -473,7 +481,7 @@ These routes take a dashboard session or an [API token](api-tokens.md): `GET` ne
 | Method | Path | Who | What |
 |---|---|---|---|
 | GET | `/api/projects/:projectId/api-keys` | team member | anon key; service key masked, with `revealable` and `lastUsedAt`; secret keys (name, hint, created, last used); `canManage` |
-| POST | `/api/projects/:projectId/api-keys/service/reveal` | team member | the full service key, only until an application first uses it (then 409) |
+| POST | `/api/projects/:projectId/api-keys/service/reveal` | owner, admin or the credentials permission; session only (no platform token); recorded in the activity log | the full service key, only until an application first uses it (then 409) |
 | POST | `/api/projects/:projectId/api-keys/service/rotate` | credentials permission | a new service key, returned once; the old one is refused from the next request |
 | POST | `/api/projects/:projectId/api-keys/anon/rotate` | credentials permission | a new anon key; the old one is refused from the next request — every app shipping it needs the new one |
 | POST | `/api/projects/:projectId/api-keys/secret` | credentials permission | `{ name }` → `{ id, name, key, hint }`; the key is returned only here, only its SHA-256 is stored (at most 20 active) |
@@ -623,6 +631,7 @@ The answer is
 | `rls_disabled` | security | `error` when `anon` or `authenticated` may insert, update or delete, else `warn` | a table with row-level security off |
 | `rls_enabled_no_policy` | security | `info` | a table with row-level security on and no policy (the data API sees no rows) |
 | `security_definer_view` | security | `error` when `anon` may select from the view, `warn` when only `authenticated` may, `info` when neither may yet (one grant would expose every row) | a view over a table with row-level security that was not created `WITH (security_invoker = true)`: it reads the table with its owner's rights, so the table's policies do not apply to its readers. Fix: `ALTER VIEW … SET (security_invoker = true);` (PostgreSQL 15+; older servers get a `REVOKE SELECT … FROM anon, authenticated` instead). The dashboard's Advisors panel can apply this fix with one click |
+| `security_definer_view_chain` | security | same scale as above, by who may select from the outer view | a view that reads a row-level-security table through another view that runs with its owner's rights: the outer view can have `security_invoker = true` and still leak, because the inner view skips the policies. Reported on the outer view; the fix is `ALTER VIEW … SET (security_invoker = true);` on every owner-rights view in the chain (copy and review it; the panel does not apply it in one click) |
 | `private_bucket_no_rule` | security | `warn` | a private storage bucket with no access rule: any signed-in end user can list, upload, overwrite and delete every file in it. Read from the platform, not the database. The finding carries `action: { kind: "storage_policy", bucket, choices: ["owner-only", "authenticated-read"] }`; the Advisors panel sets the chosen rule with one click. New private buckets start `owner-only`; existing ones are never changed without this choice |
 | `security_definer_search_path` | security | `warn` | a `SECURITY DEFINER` function without `SET search_path` |
 | `security_definer_exposed` | security | `warn` | a `SECURITY DEFINER` function (not a trigger function) that `anon` or `authenticated` may execute. New functions are executable by both by default; the API refuses anon-key calls to `SECURITY DEFINER` functions, but any signed-in user can call one through `/rpc`. Fix: `REVOKE EXECUTE … FROM PUBLIC, anon, authenticated; GRANT EXECUTE … TO service_role;` |
@@ -647,11 +656,15 @@ privilege); the other findings still hold. An unknown `category` is 400.
 | POST | `/api/projects/import-supabase` | session · token `projects:write` | start an import job (body below) |
 | GET | `/api/projects/import-supabase/jobs/:jobId/status` | session · token `projects:read` | `{ id, state, progress, result?, failedReason? }` |
 | GET | `/api/projects/import-supabase/jobs/:jobId/events` | session · token `projects:read` | the same as a server-sent event stream |
-| POST | `/api/projects/import-supabase/jobs/:jobId/cancel` | session · token `projects:write` | stop the job; a newly created project is removed, a re-import target is kept |
+| POST | `/api/projects/import-supabase/jobs/:jobId/cancel` | session · token `projects:write` | stop a job still waiting or running (the person who started it, or someone who may delete the project; a finished job answers 409); a newly created project is removed, a re-import target is kept |
 | POST | `/api/projects/:id/import-supabase/repair-keys` | session · token `projects:write` | add the source's primary keys to imported tables that lack one |
-| GET | `/api/projects/migrate/sources?teamId=` | session · token `projects:read` | `{ firestore }`: the optional migration sources switched on for the team |
+| GET | `/api/projects/migrate/sources?teamId=` | session · token `projects:read` | `{ firestore, postgres }`: the optional migration sources switched on for the team; `"mongodb": true` is added while the MongoDB source is on |
 | POST | `/api/projects/migrate/firestore/validate` | session · token `projects:write` | Firestore (behind a feature flag): `{ serviceAccount, teamId, sampleSize? }` → `{ valid, sourceProjectId, projectName, collections, proposal }` |
 | POST | `/api/projects/migrate/firestore` | session · token `projects:write` | Firestore (behind a feature flag): start a migration job for an approved proposal |
+| POST | `/api/projects/migrate/postgres/validate` | session · token `projects:write` | PostgreSQL (behind a feature flag): connection → version, size, tables, what will not be migrated, write-access warning |
+| POST | `/api/projects/migrate/postgres` | session · token `projects:write` | PostgreSQL (behind a feature flag): create a project and start the copy |
+| POST | `/api/projects/migrate/mongodb/validate` | session · token `projects:write` | MongoDB (behind a feature flag): connection string and database → version, size, collections, the proposal to approve, write-access warning |
+| POST | `/api/projects/migrate/mongodb` | session · token `projects:write` | MongoDB (behind a feature flag): create a project and start the copy of an approved proposal |
 | POST | `/api/projects/import-export-zip` | session · token `projects:write` | create or overwrite a project from a basefyio export archive (multipart) |
 | POST | `/api/projects/:id/data-imports/inspect` | session · token `data:write` | upload a CSV, XLSX or JSON file → preview and an inferred column plan |
 | POST | `/api/projects/:id/data-imports/jobs` | session · token `data:write` | start the import into a new or existing table (plan body) |
@@ -696,7 +709,10 @@ POST /api/projects/import-supabase
   "databasePassword": "…",
   "existingProjectId": "<project id>",
   "mode": "full",
-  "repairKeys": false
+  "repairKeys": false,
+  "tables": ["public.orders", "public.customers"],
+  "includeIndexes": true,
+  "includeForeignKeys": true
 }
 ```
 
@@ -710,7 +726,14 @@ hashes can only be read from the source database: with `databasePassword` they a
 project's identity provider; without it users must reset their password. The result's
 `auth.passwords` counts the users whose password is waiting for that first sign-in. `existingProjectId` re-imports into a project of the
 same team instead of creating one. `mode: "sync"` requires `existingProjectId` and fetches only
-what the source has gained; with `repairKeys: true` a sync first adds missing primary keys. The
+what the source has gained; with `repairKeys: true` a sync first adds missing primary keys.
+`tables` (optional) limits the copy to the listed `public` tables; absent means every table.
+`includeIndexes` and `includeForeignKeys` (optional booleans, absent means `true`) choose whether
+the schema copy carries the source's non-unique indexes and its foreign keys. Primary keys, unique
+constraints and unique indexes are always copied. Both apply only to the schema copy over
+`databasePassword` (the REST route builds primary keys only, so they are ignored there) and are
+ignored by a sync. What was left out by choice is listed in the result's `notMigrated`
+(`{ kind: "index" | "foreign key", count, reason: "not copied (by choice)" }`). The
 answer is `{ jobId, project: { id, name, slug }, reimport }`.
 
 For an unknown job id the status route answers 200 `{ "error": "Job not found" }`. The event
@@ -828,6 +851,826 @@ The completed report has `tables[]` (one line per collection: documents at the s
 here) and `notMigrated[]` (`kind`, `name`, `count`, `reason`, `ids`). The key is sealed in the job
 while it runs and cleared when the job ends; it is never logged or stored with the project.
 
+### PostgreSQL migration
+
+Copy a PostgreSQL database into a new basefyio project. The source is only read. Behind a feature flag
+(`MIGRATION_SOURCE_POSTGRES`, off by default): while it is off both routes answer 404 (before the body
+is validated) and `GET /api/projects/migrate/sources` reports `"postgres": false`. Sources from
+PostgreSQL 12 to 17 are supported: the API image carries `pg_dump` 16 and 17, and the schema of a
+source is read with the oldest of them that is at least as new as the source. A source older than 12
+or newer than every `pg_dump` in the image is refused with a message that names the supported range. PostgreSQL 18
+is not supported yet: a PostgreSQL 18 source is refused the same way.
+Only the `public` schema is migrated; validate lists every other schema under `notMigrated` before
+anything starts.
+
+```json
+POST /api/projects/migrate/postgres/validate
+{ "teamId": "…", "connectionString": "postgresql://reader:…@db.example.com:5432/shop" }
+```
+
+Instead of `connectionString`, give the separate fields `host`, `port` (default 5432), `database`,
+`user` and `password`; sending both forms is a 400, except `database` next to a string that names no
+database (or the same one). Leave the database out (no `database` field, no path or `dbname` in the
+string) and validate lists the databases on the server instead: see
+[Picking the database](#picking-the-database). Only host, port,
+database, user, password and `sslmode` are read from a connection string; other parameters
+(`sslrootcert`, `passfile`, `options`) are ignored, a `host` or `port` parameter and lists of hosts are
+refused, and `sslmode=disable` is refused.
+
+The connection is always TLS. The certificate is verified against the host name with the system's
+trust store; `caCertificate` (PEM, at most 16 KB) adds the server's CA, for example a cloud provider's
+root. `"trustCertificate": true` is the explicit opt-in for a self-signed server: the connection stays
+encrypted, the certificate is not checked, and the answer says `tls.verified: false`. The host must
+resolve only to public addresses; private, loopback, link-local and metadata addresses, ports below
+1024 and the ports 2375, 2376, 2379, 2380, 6443, 10250 and 10255 are refused, and the name is checked
+again on every connection. The server must accept connections from basefyio's addresses.
+
+The answer:
+
+```json
+{
+  "valid": true, "host": "db.example.com", "database": "shop", "user": "reader",
+  "version": "PostgreSQL 16.4", "sizeBytes": 734003200, "maxSourceBytes": 2147483648, "tooLarge": false,
+  "tableCount": 12, "estimatedRows": 120400,
+  "tables": [{ "schema": "public", "name": "orders", "rows": 90000, "bytes": 52428800, "indexes": 3,
+               "primaryKey": true, "uniques": 0, "references": ["public.customers"] }],
+  "notMigrated": [{ "kind": "schema", "name": "analytics", "count": 4, "reason": "Only the public schema is migrated." }],
+  "canWrite": true, "writeWarning": "This login can change data at the source. …",
+  "warnings": [], "tls": { "verified": true }
+}
+```
+
+`canWrite` is true when the login can insert, update, delete or empty a table, or is a superuser (and
+the server is not a standby). It is a warning, not a refusal. A login that can only read is safer:
+
+```sql
+CREATE ROLE basefyio_reader LOGIN PASSWORD '…';
+GRANT pg_read_all_data TO basefyio_reader;  -- PostgreSQL 14 or newer
+-- older: GRANT USAGE ON SCHEMA public TO basefyio_reader;
+--        GRANT SELECT ON ALL TABLES IN SCHEMA public TO basefyio_reader;
+```
+
+`notMigrated` lists what the source holds and the migration will not bring: roles and their grants,
+schemas other than `public`, extensions a project cannot have, large objects, foreign tables,
+functions in a language other than SQL and PL/pgSQL, policies that name roles of the source, event
+triggers and publications. `warnings` names a pooled connection (use the direct one if the schema copy
+fails), an encoding other than UTF-8, a server that cannot share a snapshot, tables whose rows
+row-level security hides from the login, a trusted certificate, and a source newer than the
+platform's own PostgreSQL (objects that use a feature added after that version may not copy; each one
+that does not is listed by name in the report). Errors are fixed messages, never
+the server's text. Every failure before sign-in (an address that is not allowed, a name that does not
+resolve, a refused or silent port, any TLS failure) has one message, "Could not connect to the server.
+Check the address, that it accepts connections from basefyio, and its certificate.", and answers after
+the same time (20 s); otherwise the server refused the login, or its version is not supported. Host
+names are resolved through public DNS servers only (`MIGRATION_DNS_SERVERS`).
+
+#### Picking the database
+
+PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB and Couchbase (a bucket) validate a connection without
+a database too: the answer then lists the databases on the server, and nothing of any database is read.
+Validate again with one of them to get its tables (or the proposal), then start with it. Each start copies
+one named database into one new project; the dashboard can queue several of them (see
+[Several databases in one run](#several-databases-in-one-run)). A start without a database answers 400
+`Choose the database to migrate: …` (Couchbase: `Choose the bucket to migrate: …`).
+
+```json
+{
+  "valid": true, "chooseDatabase": true, "host": "db.example.com", "user": "reader", "version": "PostgreSQL 16.4",
+  "databases": [{ "name": "shop", "sizeBytes": 734003200 }, { "name": "analytics", "sizeBytes": null }],
+  "databaseLimit": 200, "moreDatabases": false, "warnings": [], "tls": { "verified": true }
+}
+```
+
+`databases` holds at most 200 entries, sorted by name; `moreDatabases` (and a warning) says the server has
+more, and another one can still be typed. `sizeBytes` is null where the server does not say. The check
+counts against the same limits as any validate (10 per user per minute, 20 servers per team per day),
+runs where a validate runs (the migration worker with `MIGRATION_WORKER=off`), uses the same address and
+TLS rules and the same fixed messages, and sends only reads:
+
+| Source | Signs in to | Lists | Size |
+|---|---|---|---|
+| PostgreSQL | `postgres`, else `template1` | `pg_database`: accepts connections, not a template, `CONNECT` granted to the login | `pg_database_size` |
+| MySQL, MariaDB | no database | `information_schema.SCHEMATA` (the schemas the login holds a privilege on) without `mysql`, `information_schema`, `performance_schema`, `sys` | data and index length of the base tables, when `information_schema.TABLES` answers within 15 s |
+| SQL Server | `master` | `sys.databases`: online, `HAS_DBACCESS`, without `master`, `tempdb`, `model`, `msdb` | data and log files (`sys.master_files`), when the login may see them; none on Azure SQL Database |
+| MongoDB | `admin` | `listDatabases` with `authorizedDatabases: true` (names only when the server refuses sizes), without `admin`, `local`, `config` | `sizeOnDisk` |
+| Couchbase | the Query service | `system:buckets` (the buckets the login holds a role on) | none |
+
+A login that cannot open the sign-in database (an Azure SQL Database user contained in one database, a
+PostgreSQL server without `postgres` and `template1` open to it) cannot list: give the database name.
+PocketBase has a single database. Appwrite keeps its own default (every database of the project, see
+below); its validate answer lists the databases so one can be picked instead.
+
+##### Several databases in one run
+
+For PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB and Couchbase (buckets) the dashboard's list has a
+checkbox per database, with Select all and Clear, the number picked and their total listed size. One
+ticked database goes on as a single pick (its tables, or for MongoDB and Couchbase its collections and
+proposal, are listed and can be chosen and reviewed). Two or more make a run over several databases:
+every table of each is copied, and each database becomes its own new project (a project holds one
+database), named `<prefix>-<database>`, or the database name when no prefix is given; a name the team
+already has, or that repeats in the run, gets `-2`, `-3`. There is no new API: the browser makes the same
+calls for each database in turn, with the connection held in the page's memory only: a validate with
+that database name, a start without `tables` (every table), and the job's event stream until it reports
+`completed` or `failed`. Only then does the next database start, because the server runs one migration
+per team at a time (any source; a start while another holds the team lock answers 409). A 409 right
+after the previous job, a 429 rate limit other than the daily server count and a 503 are waited out and
+asked again (for up to 12 minutes; the limit of 5 starts per user every 10 minutes counts each database).
+Any other refusal or failure is recorded for that database and the run goes on with the next; a
+database with no tables is skipped as failed. The page must stay open until the run ends (closing the
+dialog is refused while it runs); Stop cancels the running migration (its new project is deleted) and
+starts no further database, while databases already migrated keep their projects. The end view lists
+each database with its project link or its error.
+
+MongoDB databases and Couchbase buckets in such a run are not reviewed one by one: the proposal each
+validate answers is sent with the start exactly as a single pick sends it when every collection stays
+ticked and the proposal is approved (every unit, none with `skip`). The plan shown before Start says so;
+to review a database's proposal, pick that database on its own. A database whose proposal would need a
+person is not started and is recorded as failed with `Needs a manual review: … Pick this database on its
+own to review it.` (Couchbase: bucket). That is the case when it is over the team's size limit (`tooLarge`,
+or its collections' estimated sizes add up past `maxSourceBytes`: collections would have to be unticked),
+when whole collections or files would be left out (a `notMigrated` entry of kind `collection` or
+`file bucket`: a Couchbase collection that cannot be read without an index, a MongoDB time-series
+collection, GridFS files), and when the proposal does not match the listed collections. What every
+database has (views, indexes, users and roles, documents a sample found unfit) does not stop it: the
+console lists it before the start, and the report after. A database or bucket with no collections is
+skipped as failed. Appwrite and PocketBase keep a single choice.
+
+```json
+POST /api/projects/migrate/postgres
+{ "teamId": "…", "connectionString": "…", "name": "shop",
+  "tables": ["public.orders", "public.customers"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.name`, at most 5000) defaults to every table of `public`; a partitioned table
+brings its partitions. `includeIndexes` and `includeForeignKeys` (default true) leave out non-unique
+indexes or foreign keys; primary keys and unique constraints always come. The answer is
+`{ jobId, project: { id, name, slug }, reimport: false }`; status, events and cancel are the import-job
+routes above, and cancelling deletes the new project.
+
+How the copy runs:
+
+- One snapshot: a `REPEATABLE READ READ ONLY` transaction exports its snapshot; the schema
+  (`pg_dump --schema-only --no-owner --no-privileges`, run by the API) and every table are read at it.
+  Each table is one `COPY (SELECT …) TO STDOUT` at the source piped into `COPY … FROM STDIN` in the
+  project, as the project's own role. Generated columns are computed again by the project.
+- Extensions on the platform's list are created first. Foreign keys and triggers are added after the
+  data; sequences are set last, to the source's position or past the highest key copied.
+- A table the project refuses is listed in `database.failedTables` and the copy goes on. A schema
+  statement the project refuses (a function, view, constraint, …) is listed in `notMigrated[]` by
+  kind and name with the reason "The project database refused it." (the first 50 by name, the rest
+  counted in one entry). The report
+  has `tables[]` (rows at the source in the snapshot, copied, here) and `notMigrated[]`, as for the
+  other sources.
+
+Limits: the selected tables may hold at most the database size of the team's plan (as the plans
+table holds it), and never more than `MIGRATION_POSTGRES_MAX_SOURCE_BYTES` (default 50 GiB); a run is
+stopped after 8 hours; one migration runs per team at a time, whatever its source (409 otherwise;
+the Supabase import keeps its own rules). Connection
+checks are limited to 10 per user per minute and 20 different servers per team per day; starts to 5
+per user and 10 per team every 10 minutes (429). The credentials are sealed in the job while it runs
+and cleared when it ends; they are never logged or stored with the project.
+
+### MongoDB migration
+
+Copy a MongoDB database into a new basefyio project. The source is only read. Each MongoDB collection
+becomes a document collection of the project (`db.<collection>` in the SDK). Behind a feature flag
+(`MIGRATION_SOURCE_MONGODB`, off by default): while it is off both routes answer 404 (before the body
+is validated) and `GET /api/projects/migrate/sources` does not list `mongodb`.
+
+```json
+POST /api/projects/migrate/mongodb/validate
+{ "teamId": "…", "connectionString": "mongodb+srv://reader:…@cluster0.ab1cd.mongodb.net/", "database": "shop",
+  "sampleSize": 20 }
+```
+
+`connectionString` is a `mongodb://` or `mongodb+srv://` string (at most 4096 characters, at most 16
+hosts); `database` is the database to copy (default: the database in the string's path; without either,
+or with only `admin` in the path, validate lists the databases instead, see
+[Picking the database](#picking-the-database); `admin`,
+`local` and `config` are refused). Only the hosts, the user name and password, `authSource` and
+`authMechanism` (`SCRAM-SHA-1`, `SCRAM-SHA-256`) are read from the string; client tuning such as
+`retryWrites`, `w`, `appName` or `readPreference` is ignored. Refused with a message: `tls=false` or
+`ssl=false`, options that turn certificate checks off (`tlsInsecure`, `tlsAllowInvalidCertificates`,
+`tlsAllowInvalidHostnames`), options that read files (`tlsCAFile`, `tlsCertificateKeyFile`), proxies,
+compression, `loadBalanced=true`, other sign-in methods (X.509, Kerberos, LDAP, AWS, OIDC) and unknown
+options. `sampleSize` (1 to 50, default 20) is the number of documents per collection read for the
+proposal (16 MB of samples in all).
+
+The connection is always TLS, verified against the host name with the system's trust store;
+`caCertificate` (PEM, at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the
+explicit opt-in for a self-signed server (encrypted, not verified; the answer says `tls.verified:
+false`). For a `mongodb+srv://` string the API resolves the SRV and TXT records itself: every target
+must lie inside the cluster's own domain, and the TXT record may only set `authSource` and
+`replicaSet`. Every host must resolve only to public addresses (the same rules as the PostgreSQL
+source: private, loopback, link-local and metadata addresses, ports below 1024 and the infrastructure
+ports are refused). The API connects to one member directly and never to members the server
+announces, and checks the name again on every connection. Compression is off. The server must accept
+connections from basefyio's addresses.
+
+The answer:
+
+```json
+{
+  "valid": true, "host": "cluster0.ab1cd.mongodb.net (SRV)", "database": "shop", "user": "reader",
+  "member": "cluster0-shard-00-01.ab1cd.mongodb.net:27017", "kind": "replica set member",
+  "version": "MongoDB 7.0.14", "sizeBytes": 734003200, "maxSourceBytes": 2147483648, "tooLarge": false,
+  "collectionCount": 4, "estimatedDocuments": 120400,
+  "collections": [{ "unit": "users", "kind": "collection", "estimatedRows": 1200, "estimatedBytes": 524288 }],
+  "proposal": { "version": 1, "source": "mongodb", "target": "NOSQL", "units": [ … ], "notMigrated": [ … ],
+                "estimate": { … }, "notes": [ … ] },
+  "canWrite": false, "warnings": [], "tls": { "verified": true }
+}
+```
+
+`proposal.units[]` maps each collection to its basefyio name (`{ source, as: "collection", target,
+fields }`, with the field paths, types and presence seen in the sample). `canWrite` is true when the
+login may insert, update or remove documents in the database (or the server has no access control);
+it is a warning, not a refusal. A login with only the read role is safer:
+
+```js
+db.getSiblingDB("admin").createUser({ user: "basefyio_reader", pwd: "…", roles: [{ role: "read", db: "shop" }] })
+```
+
+Values are mapped to JSON: an ObjectId becomes its 24-digit hex text (so `findOne({ _id: "<hex>" })`
+finds the document), Decimal128 its decimal text, a date ISO 8601 text in UTC, a 64-bit integer beyond
+2^53 its decimal text, binary data base64 text (a UUID its canonical text), a timestamp `{ t, i }`.
+Code, MinKey and MaxKey values are left out and reported. Every document keeps its `_id`.
+
+`notMigrated` lists, by name, what will not come: views, time-series collections, GridFS buckets
+(`<bucket>.files` and `.chunks`), database users and their roles, and TTL, text, geospatial, hashed,
+wildcard, partial and collation indexes. Single-field and compound indexes are created as collection
+field indexes; a unique index becomes a plain index (collections do not enforce unique values), and
+the report says so. Documents the sample shows will be skipped (larger than 1024 KB, nested deeper
+than 8 levels, arrays longer than 1000, or field names with `.` or a leading `$`) are counted. Errors
+are fixed messages, never the server's text. Every failure before sign-in (an address that is not
+allowed, a name that does not resolve, a refused or silent port, any TLS failure) has one message,
+"Could not connect to the server. Check the address, that it accepts connections from basefyio, and its
+certificate.", and answers after the same time (20 s); otherwise the server refused the login. Host names,
+SRV and TXT records are resolved through public DNS servers only (`MIGRATION_DNS_SERVERS`).
+
+```json
+POST /api/projects/migrate/mongodb
+{ "teamId": "…", "connectionString": "…", "database": "shop", "name": "shop", "proposal": { … } }
+```
+
+`proposal` is the validate answer's proposal as the user approved it: a unit with `"skip": true` is
+not copied and is listed as not migrated; the names must be the ones validate proposed. The answer is
+`{ jobId, project: { id, name, slug }, reimport: false }`; status, events and cancel are the import-job
+routes above, and cancelling deletes the new project.
+
+How the copy runs: each collection is read in `_id` order, 500 documents (at most 32 MB) at a time,
+and written as upserts with a row id derived from the `_id`, so a page read twice is written once. A
+read that fails reconnects and continues after the last `_id` written (three times, then the job
+fails). Documents the project refuses are skipped and listed under `notMigrated` with their `_id`s
+(up to 20 per reason). A collection whose name is taken by a table is not written. The report has
+`tables[]` (documents read, written and counted here) and `notMigrated[]`, as for the other sources.
+At the end, realtime is switched on for every migrated collection, so `bf.db.<collection>.on(...)`
+receives changes right away; a collection whose switch could not be set is named in `warnings` (switch
+it on in the Realtime page) and the migration still completes.
+
+Limits: the selected collections may hold at most the database size of the team's plan (as the plans
+table holds it), and never more than `MIGRATION_MONGODB_MAX_SOURCE_BYTES` (default 50 GiB); a run is
+stopped after 8 hours; one migration runs per team at a time, whatever its source (409 otherwise). Connection checks
+are limited to 10 per user per minute and 20 different servers per team per day; starts to 5 per user
+and 10 per team every 10 minutes (429). The credentials are sealed in the job while it runs and cleared
+when it ends; they are never logged or stored with the project.
+
+### MySQL migration
+
+Copy a MySQL database into a new basefyio project: MySQL 5.7 or newer, MariaDB 10.3 or newer, and
+servers that speak the MySQL protocol (PlanetScale and other Vitess hosts, Amazon Aurora MySQL,
+Google Cloud SQL, Azure Database for MySQL). The source is only read. Behind a feature flag
+(`MIGRATION_SOURCE_MYSQL`, off by default): while it is off both routes answer 404 (before the body is
+validated) and `GET /api/projects/migrate/sources` does not list `mysql`; while it is on the answer has
+`"mysql": true`. One database (MySQL's schema) is copied into the project's `public` schema.
+
+```json
+POST /api/projects/migrate/mysql/validate
+{ "teamId": "…", "connectionString": "mysql://reader:…@db.example.com:3306/shop" }
+```
+
+Instead of `connectionString` (`mysql://` or `mariadb://`), give the separate fields `host`, `port`
+(default 3306), `database`, `user` and `password`; sending both forms is a 400, except `database` next to
+a string that names none. Without a database, validate lists the databases on the server
+([Picking the database](#picking-the-database)); a start needs one. Only host,
+port, user, password and database are read from a connection string. A parameter that turns TLS off
+(`ssl-mode=DISABLED`, `sslmode=disable`, `ssl=false`, …) is refused, as are `host`, `port` or `socket`
+parameters and lists of hosts.
+
+The connection is always TLS: the API dials the checked address, the server must offer TLS, and the
+connection is upgraded before the user name is sent; a server without TLS is refused before sign-in.
+The certificate is verified against the host name with the system's trust store; `caCertificate`
+(PEM, at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the explicit opt-in for a
+self-signed server (still encrypted, `tls.verified: false`). The address rules are those of the
+PostgreSQL migration (public addresses only, the same refused ports, the name checked again on every
+connection). The session never offers `LOCAL INFILE`, multiple statements or compression, sends the
+password in the clear only inside verified TLS, reads every value as raw bytes, and meters what the
+server sends (`MIGRATION_MYSQL_*` limits).
+
+The answer has the shape of the PostgreSQL one (`version` is for example `"MySQL 8.0.36"` or
+`"MariaDB 10.11.6"`). `canWrite` is true when the
+login holds INSERT, UPDATE, DELETE, DROP, ALTER or CREATE on the database (or globally), and the server
+is not read-only. It is a warning, not a refusal. A login that can only read is safer:
+
+```sql
+CREATE USER 'basefyio_reader'@'%' IDENTIFIED BY '…' REQUIRE SSL;
+GRANT SELECT, SHOW VIEW ON your_database.* TO 'basefyio_reader'@'%';
+```
+
+`notMigrated` lists views, stored procedures and functions, triggers, scheduled events and CHECK
+constraints (their code is MySQL SQL), the first 200 of each by name. `warnings` names a server that
+cannot share a snapshot, tables in a storage engine without transactions (MyISAM, MEMORY, …; read as
+they are at that moment), and a trusted certificate. Errors are fixed messages, never the server's
+text; every failure before sign-in has the single connection-failure message and timing of the
+PostgreSQL migration.
+
+```json
+POST /api/projects/migrate/mysql
+{ "teamId": "…", "connectionString": "…", "name": "shop",
+  "tables": ["public.orders", "public.customers"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.name`, at most 5000; a name may hold any character MySQL allows) defaults to every
+base table of the database. The options and the answer are those of the PostgreSQL migration.
+
+How the copy runs:
+
+- One snapshot: `START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY` on one connection, in UTC.
+  The catalogue (`information_schema`) and every table are read on it. A table whose copy fails ends that
+  connection; the tables after it are read on a new one, and the report says so.
+- The schema is written by basefyio from the catalogue, by the table below: columns, `NOT NULL`,
+  defaults, primary keys (AUTO_INCREMENT becomes `GENERATED BY DEFAULT AS IDENTITY`), unique and
+  ordinary B-tree indexes, then the rows, then foreign keys, enum checks and `NOT NULL` on date columns;
+  identities continue past the source's AUTO_INCREMENT position.
+- Each table is one `SELECT` streamed into one `COPY … FROM STDIN` in the project, as the project's own
+  role: a table the project refuses is copied not at all, never half. A value that cannot be carried
+  exactly (a NUL character in text, bytes that are not UTF-8 in a text column) fails its table with that
+  reason in `tables[].note`, and the copy goes on.
+- Not migrated and listed: full-text, spatial, prefix and functional indexes; foreign keys to another
+  database; `ON UPDATE CURRENT_TIMESTAMP`; generated columns (copied as plain values); defaults
+  PostgreSQL cannot read. Text columns with a case-insensitive collation are named once: in PostgreSQL
+  their comparisons, unique keys and sorting are case-sensitive.
+
+| MySQL | PostgreSQL | Note |
+|---|---|---|
+| `tinyint(1)` | `boolean` | only when every value is 0, 1 or NULL; otherwise `smallint`, with a warning |
+| `tinyint`, `tinyint unsigned`, `smallint` | `smallint` | |
+| `smallint unsigned`, `mediumint` (both), `int` | `integer` | |
+| `int unsigned`, `bigint` | `bigint` | |
+| `bigint unsigned` | `numeric(20,0)` | `bigint` when it is AUTO_INCREMENT |
+| `decimal(p,s)`, `numeric(p,s)` | `numeric(p,s)` | every digit kept |
+| `float` | `real` | |
+| `double`, `real` | `double precision` | |
+| `bit(1)` | `boolean` | |
+| `bit(n)` | `bit(n)` | |
+| `char(n)`, `varchar(n)` | `char(n)`, `varchar(n)` | |
+| `tinytext` … `longtext` | `text` | |
+| `binary`, `varbinary`, `tinyblob` … `longblob` | `bytea` | |
+| `date` | `date` | zero dates (`0000-00-00`) become NULL and are counted |
+| `datetime(p)` | `timestamp(p)` | zero dates become NULL and are counted |
+| `timestamp(p)` | `timestamptz(p)` | read in UTC |
+| `time(p)` | `interval` | MySQL `TIME` is a duration (-838:59:59 to 838:59:59) |
+| `year` | `smallint` | |
+| `json` | `jsonb` | |
+| `enum(…)` | `text` | with a CHECK constraint on the allowed values |
+| `set(…)` | `text[]` | |
+| spatial types (`geometry`, `point`, …) | `text` | as WKT, with a warning |
+| `uuid` (MariaDB) | `uuid` | |
+| `inet4`, `inet6` (MariaDB) | `inet` | |
+| any other type | `text` | with a warning; never left out silently |
+
+Limits: the selected tables may hold at most the database size of the team's plan, and never more
+than `MIGRATION_MYSQL_MAX_SOURCE_BYTES` (default 50 GiB); the run holds to it as it streams. A source
+with more than 5000 tables is refused; a run is stopped after 8 hours; one migration runs per team at a
+time, whatever its source (409 otherwise). Connection checks and starts are limited as for the
+PostgreSQL migration (429). The credentials are sealed in the job while it runs and cleared when it
+ends; they are never logged or stored with the project.
+
+### SQL Server migration
+
+Copy a SQL Server database into a new basefyio project: SQL Server 2016 or newer, Azure SQL Database and
+Azure SQL Managed Instance. The source is only read. Behind a feature flag (`MIGRATION_SOURCE_MSSQL`, off
+by default): while it is off both routes answer 404 (before the body is validated) and `GET
+/api/projects/migrate/sources` does not list `mssql`; while it is on the answer has `"mssql": true`. One
+database is copied; every table of every schema lands in the project's `public` schema under its own
+name, or as `<schema>_<table>` when another schema holds a table of the same name (`dbo` keeps the plain
+name). A name that still collides is listed in `notMigrated`.
+
+```json
+POST /api/projects/migrate/mssql/validate
+{ "teamId": "…", "connectionString": "Server=tcp:myserver.database.windows.net,1433;Initial Catalog=shop;User ID=reader;Password=…" }
+```
+
+`connectionString` may be an ADO.NET string (`Server=…;Database=…`, `Initial Catalog`, `User ID`/`UID`,
+`Password`/`PWD`, values in `{…}` when they hold `;`), a JDBC string
+(`[jdbc:]sqlserver://host:port;databaseName=…;user=…;password=…`) or a URL
+(`mssql://user:password@host:port/database`, also `sqlserver://`). Instead, give the separate fields
+`host`, `port` (default 1433), `database`, `user` and `password`; sending both forms is a 400, except
+`database` next to a string that names none. Without a database, validate signs in to `master` and lists
+the databases ([Picking the database](#picking-the-database)); a start needs one.
+Only host, port, user, password and database are read from a string. Refused: a setting that turns
+encryption off or makes it optional (`Encrypt=False`, `Encrypt=Optional`, …), Windows and Microsoft Entra
+ID sign-in (`Integrated Security`, an `Authentication` other than `SqlPassword`; only SQL Server logins), named instances
+(`host\instance`: give the instance's port), named pipes and shared memory, failover partners and
+multi-subnet failover, and lists of hosts. `TrustServerCertificate` in a string is ignored; only the
+`trustCertificate` field turns verification off.
+
+The connection is always encrypted: the API dials the checked address and the TLS handshake (TLS 1.2,
+inside SQL Server's pre-login) completes before the login is sent; a server that does not offer
+encryption is refused before sign-in. The certificate is verified against the host name with the
+system's trust store; `caCertificate` (PEM, at most 16 KB) adds the server's CA, and
+`"trustCertificate": true` is the explicit opt-in for a self-signed server (still encrypted,
+`tls.verified: false`). The address rules are those of the PostgreSQL migration (public addresses only,
+the same refused ports, the name checked again on every connection). A server that redirects the
+connection to another host (Azure SQL's `Redirect` connection policy, read-only routing) is refused: use
+the `Proxy` connection policy, or connect to the host that answers. The session meters what the server
+sends (`MIGRATION_MSSQL_*` limits).
+
+The answer has the shape of the PostgreSQL one (`version` is for example `"SQL Server 2022 (16.0.4135)"`
+or `"Azure SQL Database"`); each table also has `source`, the `schema.table` it comes from. `canWrite` is
+true when the login holds INSERT, UPDATE, DELETE or ALTER permission on the database or on any of its
+tables, or is a member of `sysadmin`, `db_owner`, `db_datawriter` or `db_ddladmin`. It is a warning, not a refusal. A login that
+can only read is safer:
+
+```sql
+CREATE LOGIN basefyio_reader WITH PASSWORD = '…';        -- in master
+CREATE USER basefyio_reader FOR LOGIN basefyio_reader;  -- in your database
+ALTER ROLE db_datareader ADD MEMBER basefyio_reader;
+GRANT VIEW DEFINITION TO basefyio_reader;
+```
+
+`notMigrated` lists views, stored procedures and functions, triggers, CHECK constraints, sequences,
+synonyms, user-defined types and full-text indexes (their code is T-SQL), the first 200 of each by name.
+`warnings` names a database without SNAPSHOT isolation, memory-optimized tables, tables renamed to
+`schema_table`, and a trusted certificate. Errors are fixed messages, never the server's text; every
+failure before sign-in has the single connection-failure message and timing of the PostgreSQL migration.
+
+```json
+POST /api/projects/migrate/mssql
+{ "teamId": "…", "connectionString": "…", "name": "shop",
+  "tables": ["public.orders", "public.sales_customers"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.<name>`, the name a table lands under; at most 5000) defaults to every user table
+of the database. The options and the answer are those of the PostgreSQL migration.
+
+How the copy runs:
+
+- One snapshot: when the database allows SNAPSHOT isolation (`ALLOW_SNAPSHOT_ISOLATION ON`), the
+  catalogue and every table are read in one SNAPSHOT transaction on one connection. Otherwise each table
+  is read as it is at that moment with READ COMMITTED (row versions when `READ_COMMITTED_SNAPSHOT` is on,
+  shared locks when not), and `warnings` says so. The session runs with a low deadlock priority and a
+  lock timeout, so it gives way to the source's own work. A table whose copy fails ends that connection;
+  the tables after it are read on a new one, and the report says so.
+- The schema is written by basefyio from the catalogue (`sys.*` views), by the table below: columns,
+  `NOT NULL`, defaults, primary keys (IDENTITY becomes `GENERATED BY DEFAULT AS IDENTITY` with its seed
+  and increment), unique and ordinary B-tree indexes (descending keys and `INCLUDE` columns kept), then the
+  rows, then foreign keys with their `ON UPDATE` / `ON DELETE` actions; identities continue past the
+  source's last identity value.
+- Each table is one `SELECT` streamed into one `COPY … FROM STDIN` in the project, as the project's own
+  role: a table the project refuses is copied not at all, never half. Exact numbers, dates and times are
+  converted to text by the server, so no digit is lost. A value that cannot be carried exactly (a NUL
+  character, a lone UTF-16 surrogate) fails its table with that reason in `tables[].note`; a table the
+  source cannot read names only the SQL Server error number. The copy goes on.
+- Not migrated and listed: computed columns (copied as plain values), system versioning of temporal
+  tables (the period columns are copied), rowversion columns (copied as bytes), XML, spatial,
+  columnstore, filtered and disabled indexes, disabled foreign keys, and defaults PostgreSQL cannot read.
+  Text columns with a case-insensitive collation are counted once: in PostgreSQL their comparisons,
+  unique keys and sorting are case-sensitive.
+
+| SQL Server | PostgreSQL | Note |
+|---|---|---|
+| `bit` | `boolean` | |
+| `tinyint`, `smallint` | `smallint` | |
+| `int` | `integer` | |
+| `bigint` | `bigint` | |
+| `decimal(p,s)`, `numeric(p,s)` | `numeric(p,s)` | every digit kept; an IDENTITY `decimal(p,0)` up to 18 digits becomes `bigint` |
+| `money`, `smallmoney` | `numeric(19,4)`, `numeric(10,4)` | |
+| `float` | `double precision` | |
+| `real` | `real` | |
+| `char(n)`, `nchar(n)` | `char(n)` | |
+| `varchar(n)`, `nvarchar(n)` | `varchar(n)` | `(max)` becomes `text` |
+| `text`, `ntext` | `text` | |
+| `binary`, `varbinary`, `image` | `bytea` | |
+| `rowversion` (`timestamp`) | `bytea` | its values no longer change on update |
+| `date` | `date` | |
+| `datetime` | `timestamp(3)` | |
+| `smalldatetime` | `timestamp(0)` | |
+| `datetime2(p)` | `timestamp(p)` | at most 6 fraction digits: the seventh is dropped, not rounded |
+| `datetimeoffset(p)` | `timestamptz(p)` | the same instant; the offset is not kept |
+| `time(p)` | `time(p)` | at most 6 fraction digits |
+| `uniqueidentifier` | `uuid` | |
+| `xml` | `xml` | |
+| `json` | `jsonb` | |
+| `sql_variant` | `text` | with a warning |
+| `geography`, `geometry` | `text` | as WKT, with a warning |
+| `hierarchyid` | `text` | as its path (`/1/2/`), with a warning |
+| .NET (CLR) types | `bytea` | with a warning |
+| any other type | `text` | with a warning; never left out silently |
+
+Limits: the selected tables may hold at most the database size of the team's plan, and never more
+than `MIGRATION_MSSQL_MAX_SOURCE_BYTES` (default 50 GiB); the run holds to it as it streams. A source
+with more than 5000 tables is refused; a run is stopped after 8 hours; one migration runs per team at a
+time, whatever its source (409 otherwise). Connection checks and starts are limited as for the
+PostgreSQL migration (429). The credentials are sealed in the job while it runs and cleared when it
+ends; they are never logged or stored with the project.
+
+### PocketBase migration
+
+Copy the collections of a PocketBase server into a new basefyio project with a relational database
+(PostgreSQL). The source is only read. Behind a feature flag (`MIGRATION_SOURCE_POCKETBASE`, off by
+default): while it is off both routes answer 404 (before the body is validated) and `GET
+/api/projects/migrate/sources` does not list `pocketbase`; while it is on the answer has
+`"pocketbase": true`. Every base and auth collection becomes a table in the project's `public` schema
+under its own name; view collections and PocketBase's own system collections are not copied.
+
+```json
+POST /api/projects/migrate/pocketbase/validate
+{ "teamId": "…", "url": "https://pb.example.com", "email": "admin@example.com", "password": "…" }
+```
+
+`url` is the server's address (`https://` only, at most 512 characters, port 443 or 1024 to 65535, no
+login, query or fragment); a trailing `/_/` (the dashboard) or `/api` is dropped. Sign in with a
+superuser's `email` and `password`, or send `token`, a superuser auth token, instead (never both: 400).
+Reading every collection's records needs a superuser: PocketBase has no read-only administrator, so
+`canWrite` is always true and `writeWarning` says so. Create a superuser for the migration and delete
+it when the copy is done.
+
+Every request goes through the migration's address checks (public addresses only, the name checked again
+on every request, the refused ports of the PostgreSQL migration) and verified TLS; `caCertificate` (PEM,
+at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the explicit opt-in for a
+self-signed server (`tls.verified: false`). Redirects are not followed. Each check and each run signs in
+once (a `POST` to PocketBase's `/api/collections/_superusers/auth-with-password`, or to
+`/api/admins/auth-with-password` on a server older than 0.23; none with a token) and then sends only `GET`
+requests: the collection list and the records. Answers are
+capped (`MIGRATION_POCKETBASE_*` limits). Errors are fixed messages, never the server's text: a refused
+login reads "PocketBase refused the superuser email and password, or the token."; anything that is not a
+PocketBase answer reads as the single connection failure of the PostgreSQL migration.
+
+The answer has the shape of the SQL Server one. `version` is `"PocketBase 0.23 or newer"` or
+`"PocketBase (before 0.23)"` (PocketBase does not report its exact version); `database` is the first
+label of the host name; `tables` are the collections that will be copied, each with `source` (the
+collection name, with ` (auth)` for an auth collection); `sizeBytes` and each table's `bytes` are
+estimates from a sample of 20 records. `notMigrated` lists the system collections, view collections,
+each auth collection (its passwords and sign-in settings), the number of file fields, the number of API
+rules, and hooks, settings, logs and backups.
+
+```json
+POST /api/projects/migrate/pocketbase
+{ "teamId": "…", "url": "https://pb.example.com", "email": "admin@example.com", "password": "…",
+  "name": "shop", "tables": ["public.posts", "public.authors"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.<collection>`) defaults to every listed collection. The options and the answer are
+those of the PostgreSQL migration.
+
+How the copy runs:
+
+- The schema is written by basefyio from the collection list: one column per field, the record `id` as
+  `text` primary key, `created` with `DEFAULT CURRENT_TIMESTAMP`, the collection's plain column indexes
+  (unique ones too, and `WHERE col != ''` as `WHERE (col <> '')`), then the records, then foreign keys for
+  single relations whose target collection is copied too (`ON DELETE CASCADE` when the relation cascades,
+  `NO ACTION` when it is required, `SET NULL` otherwise). An index on an expression, with `COLLATE NOCASE`
+  or another `WHERE` is listed in `notMigrated`.
+- Records are read in pages of up to 500, in `id` order with a keyset filter (`id > last`), asking only
+  for the copied fields; a page that is too large is read again in smaller pages. Each page is streamed
+  into one `COPY … FROM STDIN` per collection in the project. There is no single snapshot: a record
+  written during the copy may or may not come across.
+- Auth collections are copied without `password` and `tokenKey`; their `email`, `emailVisibility`,
+  `verified` and your own fields come across. These accounts cannot sign in to basefyio with their
+  PocketBase passwords.
+- File fields keep the file names; the files themselves are not copied (copy them from `pb_data/storage`
+  or the server's S3 bucket to basefyio Storage). JSON numbers keep every digit the server sent.
+- Empty values: an empty date and an empty single relation become `NULL`; empty text stays `''`, an
+  empty number `0`, an empty multi-value field `{}`, as PocketBase stores them.
+
+| PocketBase | PostgreSQL | Note |
+|---|---|---|
+| `id` | `text PRIMARY KEY` | |
+| `text`, `editor`, `email`, `url` | `text` | |
+| `number` | `double precision` | |
+| `bool` | `boolean` | |
+| `date` | `timestamptz` | an empty date becomes `NULL` |
+| `autodate` (`created`, `updated`) | `timestamptz` | set on create: `DEFAULT CURRENT_TIMESTAMP`; the refresh on update is not migrated |
+| `select` (one value / several) | `text` / `text[]` | |
+| `json` | `jsonb` | |
+| `file` (one / several) | `text` / `text[]` | the file names only |
+| `relation` (one) | `text` | foreign key when the target collection is copied too |
+| `relation` (several) | `text[]` | the record ids, without a foreign key |
+| `geoPoint` | `jsonb` | `{"lon": …, "lat": …}` |
+| `password` (auth collections) | not migrated | |
+| any other type | `jsonb` | with a warning |
+
+Limits: the selected collections may hold at most the database size of the team's plan, and never more
+than `MIGRATION_POCKETBASE_MAX_SOURCE_BYTES` (default 50 GiB); the run holds to it as it streams. A
+server with more than 1000 collections is refused; a run is stopped after 8 hours; one migration runs per
+team at a time, whatever its source (409 otherwise). Connection checks and starts are limited as for the
+PostgreSQL migration (429). The login is sealed in the job while it runs and cleared when it ends; it is
+never logged or stored with the project.
+
+### Appwrite migration
+
+Copy the databases of an Appwrite project (Appwrite Cloud or self-hosted, 1.0 or newer) into a new basefyio
+project with a relational database (PostgreSQL). The source is only read. Behind a feature flag
+(`MIGRATION_SOURCE_APPWRITE`, off by default): while it is off both routes answer 404 (before the body is
+validated) and `GET /api/projects/migrate/sources` does not list `appwrite`; while it is on the answer has
+`"appwrite": true`. Every collection becomes a table in the project's `public` schema.
+
+```json
+POST /api/projects/migrate/appwrite/validate
+{ "teamId": "…", "endpoint": "https://fra.cloud.appwrite.io/v1", "projectId": "…", "apiKey": "…", "databaseId": "main" }
+```
+
+`endpoint` is the project's API endpoint (`https://` only, at most 512 characters, port 443 or 1024 to
+65535, no login, query or fragment; the trailing `/v1` may be left out). `projectId` and `databaseId` are
+Appwrite IDs (up to 36 of `a-z A-Z 0-9 . - _`). Without `databaseId` every database of the project is
+copied (at most 100), and the validate answer adds `databases` (`[{ "name": "<database ID>", "label":
+"<its name>", "sizeBytes": null }]`, read from the same databases request, at most 200) with
+`databaseLimit` and `moreDatabases`, so one database can be picked instead: validate again with its ID. `apiKey` is an API key of the project; the migration needs the read scopes
+`databases.read`, `collections.read`, `attributes.read` and `documents.read` and nothing more. basefyio
+cannot read a key's scopes, so `canWrite` is always true and `writeWarning` asks for a read-only key.
+
+Every request goes through the migration's address checks (public addresses only, the name checked again
+on every request, the refused ports of the PostgreSQL migration) and verified TLS; `caCertificate` (PEM,
+at most 16 KB) adds the server's CA, and `"trustCertificate": true` is the explicit opt-in for a
+self-signed server (`tls.verified: false`). Redirects are not followed. Only `GET` requests are sent:
+`/v1/health/version` without any key (Appwrite refuses an API key on that public route), then, with the
+project and the key in the `X-Appwrite-Project` and `X-Appwrite-Key` headers, the databases, their collections (with attributes and indexes; `/attributes` when the listing has none)
+and pages of documents. Answers are capped (`MIGRATION_APPWRITE_*` limits). Errors are fixed messages,
+never the server's text: "Appwrite refused the API key for this project.", "Appwrite has no project with
+this ID at this endpoint.", "The Appwrite project has no database with this ID.", and a missing scope
+names the scopes above; anything that is not an Appwrite answer reads as the single connection failure of
+the PostgreSQL migration.
+
+The answer has the shape of the SQL Server one. `version` is `"Appwrite 1.6.1"` (from
+`/v1/health/version`); `user` is the project ID; `database` is the database's name (its ID when the name
+is not a plain identifier), or the project ID when several databases are copied; `tables` are the
+collections, each with `source` (`database/collection name` when several databases are copied or the
+table is named by ID); `sizeBytes` and each table's `bytes` are estimates from a sample of 20 documents.
+Appwrite counts at most 5000 documents per collection: for a collection at that count `rows` and `bytes`
+are null and `warnings` says so. `notMigrated` lists permissions and the services that are not read.
+
+```json
+POST /api/projects/migrate/appwrite
+{ "teamId": "…", "endpoint": "https://fra.cloud.appwrite.io/v1", "projectId": "…", "apiKey": "…",
+  "name": "shop", "tables": ["public.posts", "public.authors"], "includeIndexes": true, "includeForeignKeys": true }
+```
+
+`tables` (as `public.<table>`) defaults to every listed collection. The options and the answer are those
+of the PostgreSQL migration.
+
+How the copy runs:
+
+- Table names: the collection's name when it is a plain identifier (`[A-Za-z_][A-Za-z0-9_]*`), otherwise
+  its ID; with several databases, a name two databases share becomes `<databaseId>_<name>`.
+- The schema is written by basefyio from the attributes: the document `$id` as `id text PRIMARY KEY`,
+  `$createdAt` as `created_at` (`DEFAULT CURRENT_TIMESTAMP`) and `$updatedAt` as `updated_at` (an
+  attribute already named `id`, `created_at` or `updated_at` keeps that name, and the document field lands
+  in `"$id"`, `"$createdAt"` or `"$updatedAt"` instead), one column per available attribute, key and
+  unique indexes with their order, then the documents, then foreign keys for relationships to one document
+  whose collection is copied too. A relationship's `onDelete` (`cascade`, `restrict`, `setNull`) maps onto
+  the foreign key on the child side; the parent side's key is `ON DELETE SET NULL`. Required flags and
+  defaults are not carried. Full-text and spatial indexes, and attributes or indexes whose status is not
+  `available`, are listed in `notMigrated`.
+- Documents are read in pages of up to 250 with `cursorAfter` (JSON queries on Appwrite 1.5 and newer,
+  the older text form before), so none is read twice; a page that is too large is read again in smaller
+  pages. Related documents that Appwrite returns expanded are reduced to their `$id`. Each collection is
+  streamed into one `COPY … FROM STDIN` in the project. There is no single snapshot: a document written
+  during the copy may or may not come across, and a document deleted while it is the page cursor fails
+  that table.
+- 64-bit integers keep every digit. `$permissions`, `$sequence`, `$databaseId` and `$collectionId` are
+  not copied.
+- Not migrated: users and teams (Auth), storage buckets and files, functions, messaging, sites, and
+  collection and document permissions (add row-level security policies in basefyio).
+
+| Appwrite | PostgreSQL | Note |
+|---|---|---|
+| `$id` | `text PRIMARY KEY` (`id`) | |
+| `$createdAt`, `$updatedAt` | `timestamptz` (`created_at`, `updated_at`) | the refresh of `updated_at` on update is not migrated |
+| `string` (size n) | `varchar(n)` | `text` above 10485760 characters |
+| `string` with format `email`, `url`, `ip`, `enum` | `varchar(n)` | the enum's values are not enforced |
+| `integer` | `bigint` | |
+| `double` (float) | `double precision` | |
+| `boolean` | `boolean` | |
+| `datetime` | `timestamptz` | |
+| any of these as an array | the same type as an array (`varchar(n)[]`, `bigint[]`, …) | |
+| `relationship` to one document | `text` | foreign key when the related collection is copied too |
+| `relationship` to several documents | `text[]` | the document ids, without a foreign key |
+| `point`, `line`, `polygon` | `jsonb` | |
+| any other type | `jsonb` | with a warning |
+
+Limits: the selected collections may hold at most the database size of the team's plan, and never more
+than `MIGRATION_APPWRITE_MAX_SOURCE_BYTES` (default 50 GiB); the run holds to it as it streams. A project
+with more than 1000 collections is refused; a run is stopped after 8 hours; one migration runs per team at
+a time, whatever its source (409 otherwise). Connection checks and starts are limited as for the
+PostgreSQL migration (429). The API key is sealed in the job while it runs and cleared when it ends; it is
+never logged or stored with the project.
+
+### Couchbase migration
+
+Copy a Couchbase bucket (Couchbase Server 7.0 or newer, and Capella) into a new basefyio project. The
+source is only read. Each collection of the bucket becomes a document collection of the project
+(`db.<collection>` in the SDK). Behind a feature flag (`MIGRATION_SOURCE_COUCHBASE`, off by default):
+while it is off both routes answer 404 (before the body is validated) and `GET
+/api/projects/migrate/sources` does not list `couchbase`.
+
+```json
+POST /api/projects/migrate/couchbase/validate
+{ "teamId": "…", "connectionString": "couchbases://cb.ab1cd.cloud.couchbase.com", "bucket": "travel-sample",
+  "username": "basefyio_reader", "password": "…", "sampleSize": 100 }
+```
+
+Give either `connectionString` (a `couchbases://` string with up to 8 hosts) or `host` with an optional
+`port` (default 18093), never both. The migration reads through the cluster's Query service over
+HTTPS only, never the data service or an SDK: a plain `couchbase://` string is refused, a port in the
+string other than 18093 is refused (it would name the data service), a user name or password inside
+the string is refused (they are their own fields), and the string's parameters are ignored. A string
+with a single name is looked up as the `_couchbases._tcp.<name>` SRV record (Capella publishes one);
+its targets (only those inside the name's own domain, as for `mongodb+srv://`) are the nodes tried,
+lowest priority first, always on the Query service port. `bucket` is
+the bucket to copy (letters, digits, `.`, `_`, `-`, `%`); without it, validate lists the buckets the
+login can see (`SELECT RAW b.name FROM system:buckets`, no sizes; see
+[Picking the database](#picking-the-database)), and a start needs one. `sampleSize` (1 to 1000, default 100) is the
+number of documents per collection read for the proposal (64 MB of samples in all).
+
+The connection is always TLS 1.2 or newer, verified against the host name with the system's trust
+store; `caCertificate` (PEM, at most 16 KB) adds the cluster's CA (Capella: the cluster's security
+certificate), and `"trustCertificate": true` is the explicit opt-in for a self-signed cluster
+(encrypted, not verified; the answer says `tls.verified: false`). Every host must resolve only to
+public addresses (the same rules as the other sources), redirects are not followed, every request
+checks the name again and connects to the checked address, and an answer is buffered up to
+`MIGRATION_COUCHBASE_MAX_RESPONSE_BYTES`. Every statement is sent with the Query service's `readonly`
+flag, so the server itself refuses anything but a read; bucket, scope and collection names are checked
+against Couchbase's naming rules before they are written into a statement, and values travel as
+positional parameters. The cluster must accept connections to its Query service from basefyio's
+addresses.
+
+The answer:
+
+```json
+{
+  "valid": true, "host": "cb-0.ab1cd.cloud.couchbase.com:18093", "bucket": "travel-sample", "user": "basefyio_reader",
+  "version": "Couchbase Server 7.6.2", "sizeBytes": 31457280, "maxSourceBytes": 2147483648, "tooLarge": false,
+  "collectionCount": 6, "estimatedDocuments": 63288,
+  "collections": [{ "unit": "inventory.hotel", "kind": "collection", "estimatedRows": 917, "estimatedBytes": 2097152 }],
+  "proposal": { "version": 1, "source": "couchbase", "target": "NOSQL", "units": [ … ], "notMigrated": [ … ],
+                "estimate": { … }, "notes": [ … ] },
+  "canWrite": false, "warnings": [], "tls": { "verified": true }
+}
+```
+
+A unit is `scope.collection`. Its basefyio name: the default collection (`_default._default`) takes the
+bucket's name, a collection of the default scope keeps its own name, any other is `scope_collection`;
+characters a collection name may not hold become `_`, and names that meet get `_2`, `_3`, … in sorted
+order. The system scope is left out. `sizeBytes` and `estimatedBytes` are estimates (document count
+times the average encoded size of a sample of 20). `canWrite` is true when the user holds a role that
+can change data or definitions in the bucket (or its roles cannot be read); it is a warning, not a
+refusal. A user with only the Data Reader (`data_reader`) and Query Select (`query_select`) roles on the
+bucket is enough.
+
+Documents come across as the JSON the cluster stores: a number that a double cannot hold exactly (an
+integer beyond 2^53, more than 15 significant digits) is kept as its decimal text and counted in
+`warnings`. Every document keeps its key as `_id` (so `findOne({ _id: "<key>" })` finds it); a document
+that has its own `_id` field with another value keeps it as `_source_id` (when that name is taken too,
+the value is reported under `notMigrated`). Binary documents and documents that are a bare JSON value
+are skipped and listed by key. Documents created and modified times are not copied (Couchbase keeps no
+creation time).
+
+`notMigrated` lists what will not come: collections that cannot be read in key order (no primary index
+on a server before 7.6: "create one with `CREATE PRIMARY INDEX ON` the collection, or use Couchbase
+Server 7.6 or newer"), Couchbase indexes (add collection field indexes in basefyio), SQL++ user-defined
+functions, Eventing functions, Search and Analytics definitions, XDCR and document expiry (TTL), and
+the documents the sample shows will be skipped (larger than 1024 KB, nested deeper than 8 levels,
+arrays longer than 1000, field names with `.` or a leading `$`). Errors are fixed messages, never the
+server's text; every failure before the cluster answers has the one connection-failure message and
+answers after the same time (20 s), as for the other sources.
+
+```json
+POST /api/projects/migrate/couchbase
+{ "teamId": "…", "connectionString": "…", "bucket": "travel-sample", "username": "…", "password": "…",
+  "name": "travel", "proposal": { … } }
+```
+
+`proposal` is the validate answer's proposal as the user approved it (a unit with `"skip": true` is
+not copied); the names must be the ones validate proposed. The answer is `{ jobId, project: { id,
+name, slug }, reimport: false }`; status, events and cancel are the import-job routes above, and
+cancelling deletes the new project.
+
+How the copy runs: each collection is read in key order (`META().id`), 200 documents at a time (a page
+above the response limit is read again in halves, down to one document), and written as upserts with a
+row id derived from the bucket, the collection and the key, so a page read twice is written once. A
+document larger than 1024 KB is reported without its body being sent. A read that fails reconnects and
+continues after the last key written (three times, then the job fails). A collection whose name is
+taken by a table is not written. The report has `tables[]` and `notMigrated[]`, as for the other
+sources. At the end, realtime is switched on for every migrated collection.
+
+Limits: the selected collections may hold at most the database size of the team's plan and never more
+than `MIGRATION_COUCHBASE_MAX_SOURCE_BYTES` (default 50 GiB); a run is stopped after 8 hours; one
+migration runs per team at a time, whatever its source (409 otherwise). Connection checks are limited
+to 10 per user per minute and 20 different clusters per team per day; starts to 5 per user and 10 per
+team every 10 minutes (429). The credentials are sealed in the job while it runs and cleared when it
+ends; they are never logged or stored with the project.
+
 ### Repairing primary keys
 
 ```json
@@ -866,6 +1709,17 @@ flags and policies come with the dump. A restore **as a new project** also takes
 Data access settings and its realtime switches from `project.json`. An archive without privileges
 restores as before (the project's default grants apply) and says so in `warnings`.
 
+**Extensions and skipped tables.** A dump that creates extensions (for example `vector`) cannot do so
+as the project's own role, so before the dump replays the platform creates the extensions it names
+as the platform admin login, but only those on the platform's extension list (the same list the
+Extensions page and preview branches use: `uuid-ossp`, `pgcrypto`, `pg_trgm`, `citext`, `hstore`,
+`unaccent`, `fuzzystrmatch`, `btree_gin`, `btree_gist`, `intarray`, `ltree`, `tablefunc`, `cube`,
+`earthdistance`, `vector`, `postgis`, `pg_stat_statements`). An extension outside the list is never
+created and, like one that could not be created, is named in `warnings`. A table the server refused
+to create (for instance because its column type belongs to a missing extension) is not restored with
+its rows; `warnings` lists up to ten such tables with the first error, so a partial import is never
+silent.
+
 **Overwrite.** Restoring into an existing project first saves the current database as a plain
 archive in Cloud Backups (`<projectId>/pre-restore-<slug>-<time>.zip`, kept 24 hours like any
 export; if that copy cannot be made, nothing is written). It then drops the tables, views and
@@ -890,9 +1744,10 @@ belongs to the project and that the caller is a member of it.
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | POST | `/api/projects/:id/export` | session · token `backups:write` | `{ includeDatabase?, includeAuth?, includeStorage?, includeConfig? }` → `{ jobId }` |
-| GET | `/api/projects/:id/export/jobs/:jobId/status` | session · token `backups:read` | `{ id, state, progress, result?, failedReason? }` |
+| GET | `/api/projects/:id/export/jobs/:jobId` | session · token `backups:read` | one export job: `{ id, state, progress, result?, fileAvailable, failedReason? }`; 404 once the job record is gone |
+| GET | `/api/projects/:id/export/jobs/:jobId/status` | session · token `backups:read` | the same body (200 `{ error }` when the job is gone) |
 | GET | `/api/projects/:id/export/jobs/:jobId/events` | session · token `backups:read` | the same as a server-sent event stream |
-| GET | `/api/projects/:id/export/jobs/:jobId/download` | session · token `backups:read` | the finished archive (`application/zip`) |
+| GET | `/api/projects/:id/export/jobs/:jobId/download` | session · token `backups:read` | the finished archive (`application/zip`); 404 when the job is gone, 410 when the file has expired |
 | GET | `/api/projects/:id/backups` | session · token `backups:read` | stored archives: manual exports and nightly backups |
 | POST | `/api/projects/:id/backups/restore` | session · token `backups:write` | restore a stored archive into this or a new project (the dashboard defaults to a new project; overwriting asks for the project name) |
 | GET | `/api/projects/:id/backups/download?objectKey=&kind=manual\|auto` | session · token `backups:read` | download one cloud backup as a zip, decrypted when it is stored encrypted |
@@ -903,12 +1758,20 @@ belongs to the project and that the caller is a member of it.
 | GET | `/api/projects/:id/pitr/status` | session · token `backups:read` | the project's newest restore job, `{ job: … \| null }` |
 | POST | `/api/projects/pitr/run-base-backup` | root | take a physical base backup of the whole cluster now |
 
-**Export.** Each part defaults to included. The archive is kept for 24 hours; download it before
-then. The [CLI](./cli.md) wraps these routes as `basefyio backup create|status|download`.
+**Export.** Each part defaults to included. A manual export is kept for 24 hours and then removed
+automatically (an hourly sweep); taking a new export does not delete the previous one, but an export older
+than 24 hours is gone by then. Download it before then. A job `state` is `waiting`, `active`, `completed`
+or `failed`; `fileAvailable` says whether the archive of a completed job can still be downloaded. After the
+file has been removed the download answers 410 `This export file has expired`, and once the job record is
+gone too, 404 `Export job not found`. The [CLI](./cli.md) wraps these routes as `basefyio backup create|status|download`.
 
 **Stored backups.** `GET …/backups` lists `{ objectKey, filename, size, lastModified, kind:
 "manual"|"auto", encrypted }`, newest first. Nightly backups (`auto`, 03:00 UTC, database, auth and
-configuration — not storage objects) are kept 14 days. Restore with
+configuration — not storage objects) are kept 14 days. `encrypted` says whether basefyio itself encrypted
+that object (AES-256-GCM, file name ending `.enc`): true only for nightly archives on a server that has
+both a backup key and local encryption switched on; manual exports are always plain zips, so `false`
+there is normal. It says nothing about disk or object-store encryption underneath, which basefyio does not
+report. The project's `GET …/backups/health` shows `localEncryption` for the server. Restore with
 
 ```json
 POST /api/projects/:id/backups/restore
@@ -919,7 +1782,8 @@ The object key must belong to the project in the path (403 otherwise). An encryp
 decrypted on the way in when the server holds the backup key. The answer is the archive-import
 answer above. The request stays open until the restore is done, which for a large backup can take
 minutes; keep the client waiting (the dashboard waits up to 20 minutes, then watches for the new project).
-A second restore of the same backup while one is running answers `409`.
+While a restore runs, a second restore into the same project (any backup, `existingProjectId`) or of the same backup as a
+new project answers `409`, whichever API instance receives it.
 
 **Point in time.** `GET …/pitr/window` answers `{ earliest, latest, continuousFrom, baseBackupCount,
 walSegmentCount, retentionDays, mode, exactRecovery, archivingHealthy }`. `mode` is `docker`
@@ -1056,7 +1920,10 @@ action `custom_domain.released`).
 |---|---|---|---|
 | POST | `/api/projects/:id/branches` | session · token `projects:write` | `{ name, dataMode?: "schema"\|"full" }` — create a branch of this project |
 | GET | `/api/projects/:id/branches` | session · token `projects:read` | the project's branches |
-| DELETE | `/api/projects/:id/branches/:branchId` | session · token `projects:write` | move a branch to the trash |
+| GET | `/api/projects/:id/branches/:branchId/schema-diff` | session · token `projects:read` | read-only schema comparison of the branch with its parent |
+| POST | `/api/projects/:id/branches/:branchId/reset` | session · token `projects:write` | `{ confirm: <branch name> }` — recreate the branch from the parent; the old one goes to the trash |
+| POST | `/api/projects/:id/branches/:branchId/retry` | session · token `projects:write` | set a branch whose setup failed up again (same name and data mode) |
+| DELETE | `/api/projects/:id/branches/:branchId` | session · token `projects:write` | move a branch to the trash (a branch whose setup failed is removed outright) |
 
 A preview branch is a separate project in the same team whose database is populated from the
 parent: `schema` (default) copies tables, functions and policies; `full` also copies every row and
@@ -1067,10 +1934,32 @@ relational projects on the shared cluster can be branched; the plan must include
 otherwise). Branches do not count against the plan's project quota.
 
 Create answers `{ project: { id, name, slug, status, teamId, createdAt }, previewBranch: {
-parentProjectId, parentName, parentSlug, branchName, dataMode, syncStatus, syncError } }` at once;
-the copy runs in the background and `syncStatus` moves from `pending` to `ready` or `failed`. The
-list answers `[{ id, name, slug, status, branchName, dataMode, syncStatus, syncError, createdAt,
-createdBy }]`. Delete answers `{ "message": "Preview branch moved to trash" }`.
+parentProjectId, parentName, parentSlug, branchName, dataMode, syncStatus, syncError } }` as soon
+as the branch row exists. With async create on (`PROJECT_ASYNC_CREATE`), `status` is
+`PROVISIONING`: the branch's database and auth realm are set up in the background (usually 20 to 60
+seconds), the branch turns `ACTIVE`, and then the copy runs and `syncStatus` moves from `pending` to
+`ready`, `partial` or `failed`. A setup that has not finished after 5 minutes, whichever step hangs,
+or that fails, leaves the branch `FAILED` with the reason in `setup.error` and `syncError`, and
+everything created for it is removed (by the names the row stores, at once, and again if the hung
+step finishes later); a branch whose server restarted mid-setup is failed the same way after 7
+minutes. For up to 10 minutes after a deadline failure, retry and delete answer 409
+`SETUP_STILL_SETTLING` with `retryAfterSeconds`, so attempts never stack. Deleting a failed branch
+removes its database, role and realm first; if that cannot be done yet the answer is 503
+`FAILED_SETUP_CLEANUP_PENDING` and the row stays. Deleting a parent fails and removes a branch
+still being set up, and a branch whose parent went during its setup goes to the trash. `pg_dump` and `pg_restore` each get `BRANCH_COPY_TIMEOUT_MS` (default 30
+minutes) before the copy is failed. With the switch off, create waits for the setup as before.
+
+The list answers `[{ id, name, slug, status, branchName, dataMode, syncStatus, syncError, createdAt,
+createdBy, setup: { status, startedAt, finishedAt, error, steps: [{ key, label, state }] } }]`.
+Delete answers `{ "message": "Preview branch moved to trash" }`; a branch still `PROVISIONING`
+answers 409 until its setup has finished or failed. Retry is for `FAILED` branches only (409
+otherwise; a second retry running at the same time also gets 409): the parent and auth checks run
+first, then the failed row is removed and the branch created again with new resource names, so
+the answer is the create answer plus `previousBranchId`. Reset needs the branch name in `confirm`
+(400 otherwise), refuses while the branch is being set up or copied (409), moves the branch to the
+trash and creates it again; if the new one cannot start, now or later in its background setup, the
+error says that the old one is in the trash, restorable for 24 hours. The generic `POST /api/projects/:id/provisioning/retry` answers 409
+`BRANCH_RETRY_ON_PARENT` for a branch.
 
 ## Platform audit log (root console)
 
@@ -1084,6 +1973,20 @@ counted within 3 seconds; past that `totalExact` is `false` and `total` is the t
 (unfiltered) or what the pages read so far (filtered, with one more page offered while a page is
 full). A page that cannot be read within 10 seconds answers `503` with a message to narrow the date
 range or the search; the console shows it with a Retry button.
+
+## ROOT alerts (root console)
+
+| Method | Path | Tier | Purpose |
+|---|---|---|---|
+| GET | `/api/observability/root-alerts` | root, or the management permission `canViewRootAlerts` | `?status=open\|resolved\|all` (default `open`) `&limit=` (at most 200) → `{ items, counts: { unread, open, resolved, openBySeverity } }`. Without `status` the answer is the older plain array of open alerts. |
+| PATCH | `/api/observability/root-alerts/:id/read` | the same | mark one alert read |
+| PATCH | `/api/observability/root-alerts/:id/resolve` | the same | mark one alert done; body `{ "note"?: string }` (at most 500 characters). Done also marks it read and records who and when (`resolvedAt`, `resolvedById`). |
+| PATCH | `/api/observability/root-alerts/:id/reopen` | the same | open a done alert again; it stays read |
+| POST | `/api/observability/root-alerts/resolve-read` | the same | mark every read, still open alert done → `{ count }` |
+
+An unknown alert id answers 404. Each item carries `isRead`, `isResolved`, `resolvedAt`,
+`resolutionNote` and `resolvedByDisplay` (the name of who marked it done). The dashboard header
+shows ROOT users the number of open alerts on every page, coloured by the most serious one.
 
 ## Errors
 

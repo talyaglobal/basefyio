@@ -34,12 +34,13 @@ link and therefore accept the anon key as `?apikey=`.
 | POST | `/api/rest/v1/auth/reset-password` | anon | set a new password with the code |
 | POST | `/api/rest/v1/auth/magic-link` | anon | mail a one-time sign-in link |
 | POST | `/api/rest/v1/auth/magic-link/verify` | anon | redeem the code from the link |
-| GET | `/api/rest/v1/auth/magic-link-callback` | anon (`?apikey=`) | the link target; same result as `magic-link/verify` |
+| GET | `/api/rest/v1/auth/magic-link/confirm` | none (`?token=`) | the link target: a single-use 256-bit token, no API key; answers a page that names no user |
+| GET | `/api/rest/v1/auth/magic-link-callback` | anon (`?apikey=`) | links mailed before links carried a token (they expire within ten minutes); answers `{ message, emailVerified }` |
 | POST | `/api/rest/v1/auth/change-email` | anon + user | start changing the address; mails a code to the new one. A user with MFA also sends `mfaCode` (or `recoveryCode`) unless the session is `aal2` |
 | POST | `/api/rest/v1/auth/change-email/verify` | anon + user | confirm the code; the same user who asked for the change, five wrong codes end it |
 | GET | `/api/rest/v1/auth/change-email-callback` | anon (`?apikey=`) | the mailed link target (`?token=`); ends the user's other sessions |
 | POST | `/api/rest/v1/auth/reauth` | anon + user | mail a re-authentication code for a sensitive action |
-| POST | `/api/rest/v1/auth/reauth/verify` | anon | confirm it |
+| POST | `/api/rest/v1/auth/reauth/verify` | anon + user | confirm it: only the signed-in user the code was sent to; five wrong codes end the attempts (429) |
 | POST | `/api/rest/v1/auth/invite` | service | create an invited user and mail them |
 | POST | `/api/rest/v1/auth/refresh` | anon | exchange a refresh token for new tokens |
 | GET | `/api/rest/v1/auth/me` | anon + user | the profile behind the access token |
@@ -50,7 +51,10 @@ link and therefore accept the anon key as `?apikey=`.
 
 Refresh tokens are single-use (rotation with reuse detection: a used token is refused) on projects
 created from release 5.4.6 on; older projects keep reusable tokens until Authentication → Policies →
-single-use refresh tokens is turned on. New projects also start with brute-force protection on and a
+single-use refresh tokens is turned on. With single-use tokens, a token presented again within 10
+seconds of its rotation gets the same new pair (two tabs refreshing at once both stay signed in);
+presented later, it is treated as a stolen token: the refresh is refused and the whole session ends,
+including its other refresh and access tokens, so the user signs in again. New projects also start with brute-force protection on and a
 `minPasswordLength` of 8.
 
 ## Tokens
@@ -133,8 +137,16 @@ checked — and the verification response carries the tokens.
 `POST verify-email` `{ otp, email? }` → `{ message: "Email verified successfully" }`.
 `POST forgot-password` `{ email }` and `POST magic-link` `{ email }` always answer
 `{ message: "If an account exists, …" }`; `POST reset-password` `{ otp, newPassword, email? }`;
-`POST magic-link/verify` `{ otp, email? }` → `{ message, userId, email, emailVerified: true }` (the
-link flow confirms the address and then the app signs the user in).
+`POST magic-link/verify` `{ otp, email? }` → `{ message, userId, email, emailVerified: true }` with
+`email`, `{ message, emailVerified: true }` without it (the link flow confirms the address and then
+the app signs the user in). Wrong codes for verify-email, reset-password and magic-link are counted
+per client IP (10 per 15 minutes) as well as per address and per project; refusals are `429`
+`too_many_attempts` with `Retry-After`.
+A social or passkey sign-in of a user with an authenticator returns no tokens: the redirect
+fragment carries `error=mfa_required`, `mfa_challenge_id`, `mfa_methods`, `mfa_expires_in` and
+`mfa_enrollment_required`; finish with `POST mfa/challenge`. `POST mfa/verify-enrollment` ends the
+user's other sessions unless the body has `signOutOtherSessions: false` (answer field
+`otherSessionsEnded`).
 `GET me` → `{ id, email, emailVerified, username, firstName, lastName, isAnonymous, provider, providers }`.
 `providers` lists the social providers linked to the account (`["github"]`); `provider` is the
 first of them, else `password` (`anonymous` for an anonymous user).
@@ -297,7 +309,7 @@ password) before joining them.
 
 `POST signout` ends the session's tokens on the server. When the request carries the user's access
 token (`scope: "local"` without a refresh token, `others` or `global`), the access tokens of the
-sessions it ends are refused at once on the REST API and for new realtime streams (401
+sessions it ends are refused at once on the REST API, by the auth endpoints that take a user token next to the secret key, and for new realtime streams (401
 `Invalid or expired access token`) instead of working until they expire; after `global`, every access
 token the user held before the sign-out is refused, and tokens from a new sign-in work. Revoking a
 session or signing a user out from the dashboard does the same. A sign-out with only a refresh token

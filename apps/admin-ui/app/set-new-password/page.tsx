@@ -10,6 +10,8 @@ import { isAuthenticated } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
+import { LOGIN_NOTICE, passwordChangeFollowUp } from '@/lib/session-end';
+import { signOutThisTab } from '@/lib/sign-out';
 
 const RULES = [
   'At least 8 characters',
@@ -67,9 +69,15 @@ export default function SetNewPasswordPage() {
 
     setSaving(true);
     try {
-      await api.auth.completeForcedPasswordChange(newPassword);
+      const next = passwordChangeFollowUp(await api.auth.completeForcedPasswordChange(newPassword));
       Cookies.remove('basefyio_force_password_change', { path: '/' });
+      if (next.signOut) {
+        // Every session ended with the old password, this one too.
+        signOutThisTab(LOGIN_NOTICE.passwordChanged);
+        return;
+      }
       toast.success('Password updated. Redirecting to dashboard...');
+      if (next.warning) toast.warning(next.warning);
       router.replace('/dashboard');
     } catch (err: any) {
       toast.error(err?.message || 'Failed to update password');

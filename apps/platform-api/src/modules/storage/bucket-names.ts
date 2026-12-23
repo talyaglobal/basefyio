@@ -21,6 +21,8 @@
 
 /** Every bucket the platform itself owns. A new platform bucket must be added here. */
 export const PLATFORM_BUCKETS: readonly string[] = [
+  // "Download my data" archives of platform users, deleted after 7 days (account-export module).
+  'bf-platform-account-exports',
   'bf-platform-auto-backups',
   'bf-platform-avatars',
   'bf-platform-careers',
@@ -28,9 +30,13 @@ export const PLATFORM_BUCKETS: readonly string[] = [
   'bf-platform-docstore-backups',
   'bf-platform-exports',
   'bf-platform-feedback',
+  // Final dump of a project on a reserved compute instance, taken before its purge (compute-lifecycle.ts).
+  'bf-platform-final-dumps',
   'bf-platform-functions',
   'bf-platform-marketing',
   'bf-platform-pitr',
+  // The WAL and base-backup archive of the PITR cluster (PITR_ARCHIVE_BUCKET, pitr-cluster.config.ts).
+  'basefyio-pg-backups',
 ];
 
 /** Namespace of the platform buckets; a project prefix equal to it reaches no bucket at all. */

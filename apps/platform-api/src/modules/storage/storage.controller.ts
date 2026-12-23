@@ -29,11 +29,12 @@ import { Request, Response } from 'express';
 import { createReadStream } from 'fs';
 import { StorageService } from './storage.service';
 import { ImageTransformService } from './image-transform.service';
-import { StorageAccessService, StoragePolicyMode } from './storage-access.service';
-import { isPrivileged, ownerMeta, storageCaller } from './storage-caller';
+import { StorageAccessService, StoragePolicyMode, decide } from './storage-access.service';
+import { isPrivileged, ownerMeta, ownerOf, storageCaller } from './storage-caller';
 import {
   ContentLengthGuard,
   Semaphore,
+  readSpooledHead,
   removeSpooled,
   resolveMaxConcurrentUploads,
   resolveMaxUploadBytes,
@@ -49,8 +50,9 @@ import {
   CurrentUser,
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
-import { BucketLimitInputError, BucketLimitsPatch, formatBytes, hasLimits, parseBucketBody } from './bucket-limits';
-import { BucketLimitsService } from './bucket-limits.service';
+import { BucketLimitInputError, BucketLimitsPatch, contentViolation, formatBytes, hasLimits, parseBucketBody } from './bucket-limits';
+import { BucketLimitsService, violationException } from './bucket-limits.service';
+import { OBJECT_PATH_RULE, objectPathRule, assertObjectPath, assertWritableObjectPath, isSafeObjectPath, isWritableObjectPath } from './object-path';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -167,12 +169,7 @@ export function describeLimits(l: { fileSizeLimit: number | null; allowedMimeTyp
   return parts.length ? parts.join('; ') : 'no limits';
 }
 
-/** An object path a caller may name: not empty, no NUL, no ".." segment. */
-export function isSafeObjectPath(p: unknown): boolean {
-  if (typeof p !== 'string') return false;
-  const clean = p.replace(/^\/+/, '');
-  return clean.trim() !== '' && !clean.includes('\0') && !clean.split('/').some((s) => s === '..');
-}
+export { isSafeObjectPath } from './object-path';
 
 /** A non-empty list of non-empty strings. */
 const isPathList = (v: unknown): v is string[] =>
@@ -210,12 +207,16 @@ export class StorageController {
     private readonly limits: BucketLimitsService,
   ) {}
 
-  /** `statObject` for access checks, resolving the physical bucket once per request. */
+  /**
+   * `statObject` for access checks, resolving the physical bucket once per request. The lookup's
+   * promise is kept, not its result: callers run in parallel (objects/exists takes 1000 paths), and
+   * keeping the result only after the first await started one lookup per path.
+   */
   private statFn(projectId: string, userId: string | undefined, bucketName: string) {
-    let physical: string | undefined;
+    let physical: Promise<string> | undefined;
     return async (key: string) => {
-      physical ??= (await this.storage.resolveBucket(projectId, userId, bucketName)).minioBucket;
-      return this.storage.statObjectIn(physical, key);
+      physical ??= this.storage.resolveBucket(projectId, userId, bucketName).then((b) => b.minioBucket);
+      return this.storage.statObjectIn(await physical, key);
     };
   }
 
@@ -229,6 +230,11 @@ export class StorageController {
 
   // ── Buckets ────────────────────────────────────────────
 
+  /**
+   * The service key and dashboard members get every bucket with its counts and sizes. A signed-in end user gets the
+   * public buckets only, without counts or sizes (#546): private bucket names, sizes and file counts are the project's
+   * business, and an end user (anonymous sign-in included) must not enumerate them.
+   */
   @Get('buckets')
   @AuthenticatedKeyOnly()
   async listBuckets(
@@ -236,7 +242,9 @@ export class StorageController {
     @CurrentUser() user?: JwtPayload,
     @Req() req?: Request,
   ) {
-    await this.access.assertPresetAuthz(storageCaller(req), projectId);
+    const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
+    if (!isPrivileged(caller)) return this.storage.listPublicBuckets(projectId);
     return this.storage.listBuckets(projectId, user?.sub);
   }
 
@@ -335,8 +343,13 @@ export class StorageController {
     @Param('bucketName') bucketName: string,
     @Query('path') path: string,
     @CurrentUser() user?: JwtPayload,
+    @Req() req?: Request,
   ) {
-    return this.storage.getPublicUrl(projectId, user?.sub, bucketName, path || '');
+    const result = await this.storage.getPublicUrl(projectId, user?.sub, bucketName, path || '');
+    // An end user (anon or signed in) gets the answer a missing bucket gives, so private bucket
+    // names cannot be probed here (security tick 2026-12-19, L3).
+    if (!result.public && !isPrivileged(storageCaller(req))) throw new NotFoundException(`Bucket "${bucketName}" not found`);
+    return result;
   }
 
   // ── Folders & Objects ──────────────────────────────────
@@ -370,14 +383,26 @@ export class StorageController {
     @CurrentUser() user?: JwtPayload,
     @Req() req?: Request,
   ) {
-    await this.access.assertPresetAuthz(storageCaller(req), projectId);
+    const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
     const existing = await this.storage.findExistingObjects(
       projectId,
       user?.sub,
       bucketName,
       body.paths || [],
     );
-    return { existing };
+    if (isPrivileged(caller)) return { existing };
+    // The read rule applies here too: under owner-only an end user learns only about their own
+    // files, not which paths other users hold (security tick 2026-12-19, L4).
+    const stat = this.statFn(projectId, user?.sub, bucketName);
+    const readable = await Promise.all(
+      existing.map(async (key) => {
+        const mode = await this.access.resolveMode(projectId, bucketName, key);
+        if (!mode || mode === 'public-read') return true;
+        return decide(caller, mode, mode === 'owner-only' ? ownerOf(await stat(key)) : undefined) === 'allow';
+      }),
+    );
+    return { existing: existing.filter((_, i) => readable[i]) };
   }
 
   @Post('buckets/:bucketName/objects/move')
@@ -392,6 +417,8 @@ export class StorageController {
     if (!isPathList(body?.sources) || (body.destFolder !== undefined && typeof body.destFolder !== 'string')) {
       throw new BadRequestException('Send {"sources": [paths], "destFolder": "folder/"}; sources is a non-empty list of paths');
     }
+    for (const source of body.sources) assertObjectPath(source, 'source path');
+    if (body.destFolder) assertWritableObjectPath(body.destFolder, 'destination folder');
     await this.access.assertPresetAuthz(storageCaller(req), projectId);
     await this.access.assertCanModifyAll(
       storageCaller(req),
@@ -474,6 +501,8 @@ export class StorageController {
     if (!isPathList([body?.source, body?.destination]) || body.source.endsWith('/') || body.destination.endsWith('/')) {
       throw new BadRequestException('Send {"source": "a/b.txt", "destination": "c/d.txt"}: two object keys, not folders');
     }
+    assertObjectPath(body.source, 'source path');
+    assertWritableObjectPath(body.destination, 'destination path');
     const source = body.source.replace(/^\/+/, '');
     const destination = body.destination.replace(/^\/+/, '');
     const caller = storageCaller(req);
@@ -511,15 +540,15 @@ export class StorageController {
     @Query('sortBy') sortBy?: string,
     @Query('order') order?: string,
   ) {
-    await this.access.assertPresetAuthz(storageCaller(req), projectId);
-    const objects = await this.storage.listObjects(projectId, user?.sub, bucketName, prefix || '');
-    const mode = await this.access.resolveMode(projectId, bucketName, prefix || '');
-    const visible = await this.access.filterListing(
-      storageCaller(req),
-      mode,
-      objects,
-      this.statFn(projectId, user?.sub, bucketName),
-    );
+    const caller = storageCaller(req);
+    await this.access.assertPresetAuthz(caller, projectId);
+    // Project access and bucket ownership, as listObjects checked them; then the listing rule
+    // storage/v1 uses, so an owner-only bucket hides other users' folders here too (#8).
+    const { minioBucket } = await this.storage.resolveBucket(projectId, user?.sub, bucketName);
+    const visible = await this.access.listVisible(caller, projectId, bucketName, prefix || '', {
+      list: (p, recursive) => this.storage.listObjectsIn(minioBucket, p, recursive),
+      stat: (k) => this.storage.statObjectIn(minioBucket, k),
+    });
     return pageObjects(visible, { limit, offset, sortBy, order }).map(withoutFolderName);
   }
 
@@ -546,9 +575,9 @@ export class StorageController {
     @CurrentUser() user?: JwtPayload,
   ) {
     const objectPath = filePath || file.originalname;
-    if (!isSafeObjectPath(objectPath)) {
+    if (!isWritableObjectPath(objectPath)) {
       await removeSpooled(file.path);
-      throw new BadRequestException('Invalid object path: it must not be empty or contain ".." segments');
+      throw new BadRequestException(`Invalid object path. ${objectPathRule()}.`);
     }
     const caller = storageCaller(req);
     try {
@@ -565,7 +594,12 @@ export class StorageController {
     }
     try {
       // The bucket's own limits, on the length multer counted and the declared type.
-      await this.limits.assertUpload(projectId, bucketName, { size: file.size, contentType: file.mimetype });
+      const limits = await this.limits.assertUpload(projectId, bucketName, { size: file.size, contentType: file.mimetype });
+      // And the file's own first bytes, as storage/v1 checks them: the header alone does not pass an allowed-type list (#8).
+      if (limits?.allowedMimeTypes) {
+        const mismatch = contentViolation(bucketName, limits, await readSpooledHead(file.path), file.mimetype);
+        if (mismatch) throw violationException(mismatch);
+      }
       // Writing over someone else's object counts as touching it.
       // Owner-only locations, and private buckets with no rule (#320): the same rule as the
       // resumable upload, in StorageAccessService.assertCanWriteOver.
@@ -845,11 +879,12 @@ export class StorageController {
         `Expiry must be between ${MIN_EXPIRY} and ${MAX_EXPIRY} seconds`,
       );
     }
+    if (!objectPath) throw new BadRequestException('path is required');
+    assertObjectPath(objectPath);
     // A signed URL bypasses every later check, so the rule is applied when it is minted.
     const caller = storageCaller(req);
     await this.access.assertPresetAuthz(caller, projectId);
     const mode = await this.access.resolveMode(projectId, bucketName, objectPath);
-    if (!objectPath) throw new BadRequestException('path is required');
     // A URL for a missing object would only fail later, on the first use.
     const stat = await this.statFn(projectId, user?.sub, bucketName)(objectPath);
     if (!stat) throw new NotFoundException(`Object "${objectPath}" not found`);
@@ -875,7 +910,7 @@ export class StorageController {
   ) {
     const paths = body?.paths;
     if (!Array.isArray(paths) || paths.length === 0 || !paths.every((p) => typeof p === 'string' && isSafeObjectPath(p))) {
-      throw new BadRequestException('Send {"paths": [...]}: a non-empty list of object paths without ".." segments');
+      throw new BadRequestException(`Send {"paths": [...]}: a non-empty list of object paths. ${OBJECT_PATH_RULE}.`);
     }
     await this.access.assertPresetAuthz(storageCaller(req), projectId);
     await this.access.assertCanModifyAll(

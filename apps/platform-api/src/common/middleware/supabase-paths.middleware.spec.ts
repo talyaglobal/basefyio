@@ -2,6 +2,7 @@ import * as http from 'http';
 import { AddressInfo } from 'net';
 import {
   boundRequestArrival,
+  isCsvRestInsert,
   isFormBody,
   isJsonBody,
   isRawStorageUpload,
@@ -35,6 +36,13 @@ describe('rewriteSupabasePaths', () => {
     expect(req.url).toBe('/api/auth/v1/authorize?provider=google');
     expect(req.headers['x-bf-project']).toBe('proj_123');
     expect(req.headers['x-project-id']).toBe('proj_123');
+    expect(req.bfPathProjectId).toBe('proj_123');
+  });
+
+  it('never records a path project from client headers alone', () => {
+    const req: any = { url: '/rest/v1/t', method: 'GET', headers: { 'x-project-id': 'victim', 'x-bf-project': 'victim' }, complete: true };
+    rewriteSupabasePaths(req, {}, () => undefined);
+    expect(req.bfPathProjectId).toBeUndefined();
   });
 
   it('accepts the project-scoped base without the prefix too', () => {
@@ -124,5 +132,22 @@ describe('body predicates', () => {
     expect(isJsonBody({ method: 'POST', url: '/api/auth/v1/token', headers: { 'content-type': 'text/plain' } })).toBe(false);
     expect(isFormBody({ method: 'POST', url: '/api/x', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).toBe(true);
     expect(isFormBody({ method: 'PUT', url: '/api/storage/v1/object/b/f', headers: { 'content-type': 'application/x-www-form-urlencoded' } })).toBe(false);
+  });
+});
+
+describe('isCsvRestInsert (#442)', () => {
+  const csv = { 'content-type': 'text/csv; charset=utf-8' };
+  it('reads a text/csv body only for a POST to a REST table', () => {
+    expect(isCsvRestInsert({ method: 'POST', url: '/api/rest/v1/posts', headers: csv })).toBe(true);
+    expect(isCsvRestInsert({ method: 'POST', url: '/api/rest/v1/posts?columns=a,b', headers: csv })).toBe(true);
+    expect(isCsvRestInsert({ method: 'POST', url: '/api/rest/v1/posts', headers: { 'content-type': 'application/json' } })).toBe(false);
+    expect(isCsvRestInsert({ method: 'PATCH', url: '/api/rest/v1/posts?id=eq.1', headers: csv })).toBe(false);
+    expect(isCsvRestInsert({ method: 'POST', url: '/api/rest/v1/rpc/fn', headers: csv })).toBe(false);
+    expect(isCsvRestInsert({ method: 'POST', url: '/api/rest/v1/collections/posts', headers: csv })).toBe(false);
+  });
+
+  it('never swallows a storage upload of a .csv file or a function call', () => {
+    expect(isCsvRestInsert({ method: 'POST', url: '/api/storage/v1/object/files/data.csv', headers: csv })).toBe(false);
+    expect(isCsvRestInsert({ method: 'POST', url: '/api/functions/v1/import', headers: csv })).toBe(false);
   });
 });

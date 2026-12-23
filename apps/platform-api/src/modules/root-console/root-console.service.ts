@@ -777,7 +777,7 @@ export class RootConsoleService {
   }
 }
 
-const categorize = classifyStorageBucket;
+export const categorize = classifyStorageBucket;
 
 function toConsoleCost(r: ProjectCostReport) {
   return {

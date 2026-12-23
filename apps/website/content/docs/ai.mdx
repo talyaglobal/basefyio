@@ -16,11 +16,28 @@ Keeping document data in the Data Engine (MongoDB) instead of tables? Store vect
 
 Open your project and choose **AI / Embeddings**.
 
-- **Vector Search (pgvector)** — enable it to create the pgvector extension and the embedding tables in your project database. Disabling keeps the tables.
+- **Vector Search (pgvector)** — enable it to create the pgvector extension and the embedding tables in your project database. Disabling keeps the tables unless you ask to drop them (see [turning vector search off](#disable-vector-search)).
 - **Embedding provider** — pick the provider and model for this project. Switching model can re-embed your existing vectors.
 - **API key** — use a per-project key for the selected provider instead of the platform's.
 - **Where your data goes** — the provider, model, country the text is sent to and the provider's retention statement. Your application can show the same information to its own users.
 - **API Reference** — endpoints, your keys and a quick start, ready to copy.
+
+### Turning vector search off \{#disable-vector-search\}
+
+Turning pgvector off does not delete anything by default. The tables `kb_embeddings` and `kb_embeddings_store` and the `vector` extension stay in your database, and turning it on again brings the embeddings back. Over the API, the call is `DELETE /api/projects/:projectId/embeddings/enable` (a team member's session, or an API token with the `embeddings:write` permission):
+
+```json
+{
+  "message": "pgvector disabled",
+  "projectId": "…",
+  "dataPreserved": true,
+  "tables": ["kb_embeddings", "kb_embeddings_store"],
+  "extensionKept": true,
+  "note": "…"
+}
+```
+
+To remove the two tables as well, add `?dropData=true` (or send `{ "dropData": true }`). The answer then has `dataPreserved: false` and `tables: []`, and turning pgvector on again creates empty tables. This cannot be undone. The `vector` extension is always kept, so your own vector columns keep working.
 
 ### The basefyio AI assistant
 
@@ -33,7 +50,7 @@ The assistant panel in the dashboard (ask, plan and agent modes) is included in 
 - **Your own provider key: unlimited on every plan.** A project with its own key (or its own endpoint) is never gated or limited; its provider bills it directly.
 - **The platform's key: Pro plan and above** (Enterprise teams included). Below it, requests answer `403` with `EMBEDDING_PLAN_REQUIRED` and nothing is sent to the provider.
 - **1,000,000 tokens per project per day** on the platform's key (UTC day). Above it, requests answer `429` with `EMBEDDING_DAILY_LIMIT` and the body says how much is left (`remaining`) and when it resets (`resetsAt`).
-- This covers store, batch, search and re-embed here and the vectors the Data Engine computes for you. `GET /embeddings/status` reports `platformKeyAllowed` and `dailyTokens` (`limit`, `used`, `resetsAt`).
+- This covers store, batch, search and re-embed here and the vectors the Data Engine computes for you. `GET /embeddings/status` (service key) reports `platformKeyAllowed` and `dailyTokens` (`limit`, `used`, `resetsAt`).
 
 ## Store and search text
 
@@ -61,7 +78,7 @@ curl -s -X POST $API/embeddings/search \
 | POST | `/embeddings/search` | anon + user | Semantic search `{ query, namespace?, threshold?, limit?, filter? }` |
 | DELETE | `/embeddings` | service | Delete by `{ ids }` |
 | DELETE | `/embeddings/namespace` | service | Delete a whole `{ namespace }` |
-| GET | `/embeddings/status` | anon | Whether pgvector is enabled and how many vectors exist |
+| GET | `/embeddings/status` | anon | Whether pgvector is enabled and the vector width; with the service key also the vector count, provider, model and token usage |
 | GET | `/embeddings/disclosure` | anon | Provider, model, vector width, country, retention |
 
 `threshold` is the maximum cosine distance, 0 to 2 (default 0.5), `limit` defaults to 10 and is capped at 100, and `filter` is an object of up to 10 `metadata` keys that a result must all have with equal values. Storing the same text in the same namespace again returns the existing record.

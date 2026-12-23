@@ -76,13 +76,17 @@ export function LaunchPricingCard() {
   };
 
   return (
-    <section className="space-y-3 rounded-xl border bg-card p-4" aria-labelledby="launch-pricing-title">
+    <section className="space-y-3 rounded-lg border bg-card p-4" aria-labelledby="launch-pricing-title">
       <div>
         <h2 id="launch-pricing-title" className="text-base font-semibold">Launch pricing</h2>
         <p className="text-sm text-muted-foreground">
           While the end date is in the future, the website pricing page shows the launch prices with the regular price
           next to them. After it, the cards show the regular prices. The Pro plan price itself (what Stripe charges) is
           edited on the plan, not here.
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          The Enterprise and Pro plan prices charged are set in the Plans tab; when the launch ends, update them there
+          to the regular prices.
         </p>
       </div>
 

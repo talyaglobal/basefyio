@@ -151,7 +151,7 @@ describe('UsageTrackingMiddleware and plan limits', () => {
     r.write = jest.fn();
     return r;
   };
-  const req = (url: string) => ({ originalUrl: url, url, headers: { 'x-project-id': 'p1' } }) as any;
+  const req = (url: string) => ({ originalUrl: url, url, headers: {}, bfPathProjectId: 'p1' }) as any;
   const over = {
     status: 429,
     metric: 'api_requests',

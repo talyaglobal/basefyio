@@ -1,4 +1,5 @@
 import * as XLSX from 'xlsx';
+import { inferColumnType } from './type-inferrer';
 import {
   detectFormat,
   ImportFileError,
@@ -81,6 +82,78 @@ describe('file-parser', () => {
       const p = samplePreview(Buffer.from('id,name\n'), 'csv');
       expect(p.rows).toHaveLength(0);
       expect(p.warnings.join(' ')).toMatch(/no data rows/);
+    });
+  });
+
+  describe('XLSX dates (#81)', () => {
+    /** A workbook whose cells hold Excel serials with a number format, the way Excel stores dates. */
+    function serialBuffer(cells: Array<[number, string]>, date1904 = false): Buffer {
+      const ws: XLSX.WorkSheet = { '!ref': `A1:A${cells.length + 1}`, A1: { t: 's', v: 'when' } };
+      cells.forEach(([v, z], i) => {
+        ws[`A${i + 2}`] = { t: 'n', v, z };
+      });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'S');
+      if (date1904) wb.Workbook = { WBProps: { date1904: true } };
+      return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+    }
+
+    it('keeps the time of a date-time cell and returns ISO text, not "1/1/26"', () => {
+      // 46023.5 = 2026-01-01 12:00:00 in the 1900 system.
+      const p = samplePreview(serialBuffer([[46023.5, 'm/d/yy h:mm'], [46024.75, 'm/d/yy h:mm']]), 'xlsx');
+      expect(p.rows).toEqual([['2026-01-01 12:00:00'], ['2026-01-02 18:00:00']]);
+      expect(inferColumnType(p.rows.map((r) => r[0])).type).toBe('timestamptz');
+    });
+
+    it('returns date-only cells as YYYY-MM-DD and infers a date column', () => {
+      const p = samplePreview(serialBuffer([[46023, 'm/d/yy'], [46100, 'dd.mm.yyyy']]), 'xlsx');
+      expect(p.rows).toEqual([['2026-01-01'], ['2026-03-19']]);
+      expect(inferColumnType(p.rows.map((r) => r[0])).type).toBe('date');
+    });
+
+    it('gives a mixed date and date-time column one consistent timestamp shape', () => {
+      const p = samplePreview(serialBuffer([[46023, 'm/d/yy'], [46023.5, 'm/d/yy h:mm']]), 'xlsx');
+      expect(p.rows).toEqual([['2026-01-01 00:00:00'], ['2026-01-01 12:00:00']]);
+      expect(inferColumnType(p.rows.map((r) => r[0])).type).toBe('timestamptz');
+    });
+
+    it('does not depend on the server time zone', () => {
+      const before = process.env.TZ;
+      try {
+        for (const tz of ['UTC', 'Europe/Istanbul', 'America/New_York', 'Pacific/Auckland']) {
+          process.env.TZ = tz;
+          const p = samplePreview(serialBuffer([[46023.5, 'm/d/yy h:mm']]), 'xlsx');
+          expect(p.rows).toEqual([['2026-01-01 12:00:00']]);
+        }
+      } finally {
+        if (before === undefined) delete process.env.TZ;
+        else process.env.TZ = before;
+      }
+    });
+
+    it('reads the 1904 date system', () => {
+      // 1904 serial 0 = 1904-01-01.
+      const p = samplePreview(serialBuffer([[0, 'yyyy-mm-dd'], [43000.5, 'yyyy-mm-dd hh:mm']], true), 'xlsx');
+      expect(p.rows[0]).toEqual(['1904-01-01 00:00:00']);
+      expect(p.rows[1]).toEqual(['2021-09-23 12:00:00']);
+    });
+
+    it('leaves numbers, text and booleans alone', () => {
+      const p = samplePreview(xlsxBuffer([['n', 's', 'b'], [1234.5, 'abc', true]]), 'xlsx');
+      expect(p.rows).toEqual([[1234.5, 'abc', true]]);
+    });
+
+    it('streams the same ISO text for the import itself', async () => {
+      const seen: unknown[][] = [];
+      await streamRows(
+        serialBuffer([[46023.5, 'm/d/yy h:mm'], [46024, 'm/d/yy h:mm']]),
+        'xlsx',
+        async (_h, rows) => {
+          seen.push(...rows);
+        },
+        { chunkSize: 10 },
+      );
+      expect(seen).toEqual([['2026-01-01 12:00:00'], ['2026-01-02 00:00:00']]);
     });
   });
 

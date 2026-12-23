@@ -1,6 +1,7 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, HttpException } from '@nestjs/common';
+import { QuotaExceededException } from '../billing/quota.service';
 import AdmZip = require('adm-zip');
-import { ProjectArchiveImportService } from './project-archive-import.service';
+import { ProjectArchiveImportService, skippedAuthUserWarnings } from './project-archive-import.service';
 
 describe('ProjectArchiveImportService guards', () => {
   const projects = {
@@ -64,6 +65,10 @@ jest.mock('pg', () => {
     query(q: any) {
       if (typeof q === 'string') {
         this.sent.push(q);
+        const failing = (global as any).__failStatement as RegExp | undefined;
+        if (failing && failing.test(q)) {
+          return Promise.reject(Object.assign(new Error('type "public.vector" does not exist'), { code: '42704' }));
+        }
         return Promise.resolve({ rows: [] });
       }
       const conn = {
@@ -184,6 +189,34 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
     expect(existsSync).toBeDefined();
   });
 
+  it('restore as new into a team at its project limit answers 402 with the plan message, not 500 (#9)', async () => {
+    const message = 'You have reached the maximum of 2 projects on the Free plan. Please upgrade to create more projects.';
+    projects.create.mockRejectedValueOnce(new QuotaExceededException(message, 'projects') as never);
+    const err = await svc
+      .importArchiveBuffer(archive({ databaseAcl: true }, { name: 'qa', dbUser: 'kb_src' }), 'u1', {
+        teamId: 'full-team', nameMode: 'new', newProjectName: 'Copy',
+      })
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(QuotaExceededException);
+    expect(err.getStatus()).toBe(402);
+    expect(err.getResponse()).toMatchObject({ message, resource: 'projects' });
+  });
+
+  it('keeps the status of any deliberate HTTP error and only turns unexpected ones into 500', async () => {
+    projects.create.mockRejectedValueOnce(new ForbiddenException('You are not a member of this team') as never);
+    const forbidden = await svc
+      .importArchiveBuffer(archive({}, { name: 'qa' }), 'u1', { teamId: 't9', nameMode: 'new', newProjectName: 'Copy' })
+      .catch((e) => e);
+    expect(forbidden).toBeInstanceOf(HttpException);
+    expect(forbidden.getStatus()).toBe(403);
+
+    projects.create.mockRejectedValueOnce(new Error('connection reset') as never);
+    const broken = await svc
+      .importArchiveBuffer(archive({}, { name: 'qa' }), 'u1', { teamId: 't1', nameMode: 'new', newProjectName: 'Copy' })
+      .catch((e) => e);
+    expect(broken.getStatus()).toBe(500);
+  });
+
   it('an archive without privileges keeps the old behaviour and says so', async () => {
     const zip = new AdmZip();
     zip.addFile('database/dump.sql', Buffer.from('CREATE TABLE public.a (x int);\n'));
@@ -215,5 +248,107 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
     expect(lastClient().sent).toEqual(['CREATE TABLE public.a (x text);', 'COPY public.a (x) FROM stdin;']);
     expect(lastClient().copied.join('')).toBe('\\N\n');
     expect(res.warnings.join(' ')).toMatch(/3 psql command line\(s\) in database\/dump.sql were not run/);
+  });
+
+  describe('extensions and skipped tables (#467)', () => {
+    const importDump = (sql: string) => {
+      const zip = new AdmZip();
+      zip.addFile('database/dump.sql', Buffer.from(sql));
+      zip.addFile('project.json', Buffer.from(JSON.stringify({ name: 'kb' })));
+      return svc.importArchiveBuffer(zip.toBuffer(), 'u1', { teamId: 't1', nameMode: 'new', newProjectName: 'Copy' });
+    };
+    const adminSql = () =>
+      pgInstances.filter((c) => c.cfg.user === 'kolaybase').flatMap((c) => c.sent as string[]);
+    const saved = { host: process.env.POSTGRES_HOST, port: process.env.POSTGRES_PORT, user: process.env.POSTGRES_USER };
+    beforeEach(() => {
+      process.env.POSTGRES_HOST = 'pg';
+      process.env.POSTGRES_PORT = '5432';
+      process.env.POSTGRES_USER = 'kolaybase';
+    });
+    afterEach(() => {
+      (global as any).__failStatement = undefined;
+      for (const [k, v] of Object.entries({ POSTGRES_HOST: saved.host, POSTGRES_PORT: saved.port, POSTGRES_USER: saved.user })) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    });
+
+    it('creates the allowlisted extensions of the dump as the admin login, never an unlisted one', async () => {
+      const res = await importDump(
+        [
+          'CREATE EXTENSION IF NOT EXISTS plpgsql WITH SCHEMA pg_catalog;',
+          'CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public;',
+          'CREATE EXTENSION IF NOT EXISTS "pg_trgm";',
+          'CREATE EXTENSION IF NOT EXISTS plpython3u;',
+          'CREATE TABLE public.docs (id int, e public.vector(3));',
+          '',
+        ].join('\n'),
+      );
+      const sql = adminSql();
+      expect(sql).toEqual(['CREATE EXTENSION IF NOT EXISTS "vector"', 'CREATE EXTENSION IF NOT EXISTS "pg_trgm"']);
+      expect(sql.join('\n')).not.toMatch(/plpython3u|plpgsql/);
+      expect(res.warnings.join(' ')).toMatch(/Extension "plpython3u" is not available on this platform/);
+    });
+
+    it('reports an extension the admin login could not create', async () => {
+      (global as any).__failStatement = /^CREATE EXTENSION IF NOT EXISTS "vector"/;
+      const res = await importDump('CREATE EXTENSION IF NOT EXISTS vector;\nCREATE TABLE public.a (x int);\n');
+      expect(res.warnings.join(' ')).toMatch(/Extension problem: extension "vector" could not be created/);
+    });
+
+    it('says when the platform admin login does not reach the project database', async () => {
+      process.env.POSTGRES_HOST = 'elsewhere';
+      const res = await importDump('CREATE EXTENSION IF NOT EXISTS vector;\n');
+      expect(adminSql()).toEqual([]);
+      expect(res.warnings.join(' ')).toMatch(/need the platform admin login/);
+    });
+
+    it('names the tables the restore skipped', async () => {
+      (global as any).__failStatement = /^CREATE TABLE public\.docs/;
+      const res = await importDump(
+        'CREATE TABLE public.docs (id int, e public.vector(3));\nCREATE TABLE public.ok (x int);\n',
+      );
+      const w = res.warnings.join(' ');
+      expect(w).toMatch(/1 table\(s\) were not restored: public\.docs/);
+      expect(w).toMatch(/type "public.vector" does not exist/);
+      expect(w).not.toMatch(/public\.ok/);
+    });
+
+    it('stays quiet when every table is restored', async () => {
+      const res = await importDump('CREATE TABLE public.ok (x int);\n');
+      expect(res.warnings.join(' ')).not.toMatch(/not restored/);
+    });
+  });
+});
+
+describe('auth users skipped on restore (#617)', () => {
+  it('collapses every skipped user into one line per cause', async () => {
+    const { mkdtempSync, writeFileSync } = require('node:fs');
+    const { tmpdir } = require('node:os');
+    const { join } = require('node:path');
+    const dir = mkdtempSync(join(tmpdir(), 'au-'));
+    const file = join(dir, 'users.json');
+    const users = Array.from({ length: 5 }, (_, i) => ({ email: `u${i}@x.io` }));
+    writeFileSync(file, JSON.stringify(users));
+    const keycloak = {
+      createUser: jest.fn(async (_r: string, u: { email: string }) => {
+        if (u.email === 'u0@x.io') return { id: 'ok' };
+        if (u.email === 'u4@x.io') throw new Error('boom');
+        throw Object.assign(new Error('conflict'), { response: { status: 409 } });
+      }),
+    };
+    const svc = new ProjectArchiveImportService({} as any, keycloak as any, {} as any, { append: jest.fn() } as any);
+    const warnings: string[] = [];
+    const restored = await (svc as any).restoreAuthUsers('r1', file, warnings);
+    expect(restored).toBe(1);
+    expect(warnings).toEqual([
+      '3 auth user(s) skipped because they already exist in the project.',
+      '1 auth user(s) could not be restored; see the project activity log or create them again.',
+    ]);
+    expect(warnings.join(' ')).not.toContain('@x.io');
+  });
+
+  it('says nothing when no user was skipped', () => {
+    expect(skippedAuthUserWarnings(0, 0)).toEqual([]);
   });
 });

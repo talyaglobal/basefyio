@@ -105,3 +105,16 @@ export function withoutAnonymousListing(policyJson: string): string | null {
   if (!changed) return null;
   return JSON.stringify({ ...policy, Statement: kept });
 }
+
+/**
+ * Cache-Control for a response reached through a signed URL (#595). Always `private`: the URL is a credential, a shared cache
+ * must not keep it. `max-age` is `wantedSeconds` (a stored value, or STORAGE_SIGNED_CACHE_SECONDS when none) capped at
+ * `remainingSeconds`, the life the URL has left; with nothing to cache for, `private, no-cache`.
+ */
+export function signedCacheControl(wantedSeconds: number | undefined, remainingSeconds?: number): string {
+  const env = Number(process.env.STORAGE_SIGNED_CACHE_SECONDS);
+  let age = wantedSeconds ?? (Number.isFinite(env) && env > 0 ? Math.floor(env) : 0);
+  if (remainingSeconds !== undefined) age = Math.min(age, Math.max(0, Math.floor(remainingSeconds)));
+  return age > 0 ? `private, max-age=${age}` : 'private, no-cache';
+}
+

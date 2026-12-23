@@ -60,7 +60,7 @@ export class StorageV1PublicController {
     const key = wildcardKey(req);
     const physical = await this.facade.publicBucket(project, normaliseBucketName(bucket));
     const source = await this.facade.openIn(physical, key, req.headers.range as string | undefined);
-    this.facade.pipeBytes(res, source, key, download === undefined ? undefined : download || true);
+    this.facade.pipeBytes(res, source, key, download === undefined ? undefined : download || true, { kind: 'public' });
   }
 
   @Get('render/image/public/:bucket/:path(*)')
@@ -89,10 +89,14 @@ export class StorageV1PublicController {
     const key = wildcardKey(req);
     const bucketName = normaliseBucketName(bucket);
     const project = await this.projectFromToken(req, token);
-    this.facade.signer.verify(token as string, project, 'download', bucketName, key);
+    const claims = this.facade.signer.verify(token as string, project, 'download', bucketName, key);
+    const exp = (claims as unknown as { exp?: unknown }).exp;
     const physical = await this.facade.physicalBucket(project, bucketName);
     const source = await this.facade.openIn(physical, key, req.headers.range as string | undefined);
-    this.facade.pipeBytes(res, source, key, download === undefined ? undefined : download || true);
+    this.facade.pipeBytes(res, source, key, download === undefined ? undefined : download || true, {
+      kind: 'signed',
+      expiresAt: typeof exp === 'number' ? exp : undefined,
+    });
   }
 
   @Get('render/image/sign/:bucket/:path(*)')

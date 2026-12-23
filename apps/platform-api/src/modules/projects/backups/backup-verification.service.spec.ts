@@ -33,6 +33,7 @@ import { ConflictException } from '@nestjs/common';
 import {
   BackupVerificationService,
   REPLAY_ROLE_REQUIRED,
+  isVerificationNotConfigured,
   describeDiskShortage,
   extractZipEntries,
 } from './backup-verification.service';
@@ -437,12 +438,35 @@ describe('BackupVerificationService replay role (fail closed)', () => {
     expect(psqlCalls()).toHaveLength(0);
   });
 
+  it('the daily run raises one ops alert while the replay role is missing, and not a second while it is open (#599)', async () => {
+    delete process.env.BACKUP_VERIFY_REPLAY_USER;
+    const { svc, prisma } = fakes({ zip: null });
+    jest.spyOn((svc as any).logger, 'warn').mockImplementation(() => undefined);
+    await svc.runScheduledVerification();
+    expect(prisma.rootAlert.create).toHaveBeenCalledTimes(1);
+    expect(prisma.rootAlert.create.mock.calls[0][0].data).toMatchObject({
+      kind: 'backup.verification_not_configured',
+      severity: 'MEDIUM',
+    });
+    prisma.rootAlert.create.mockClear();
+    prisma.rootAlert.findFirst.mockResolvedValue({ id: 'open' });
+    await svc.runScheduledVerification();
+    expect(prisma.rootAlert.create).not.toHaveBeenCalled();
+  });
+
+  it('flags a run skipped for the missing role as not configured, but not other skips', () => {
+    expect(isVerificationNotConfigured('SKIPPED', REPLAY_ROLE_REQUIRED)).toBe(true);
+    expect(isVerificationNotConfigured('SKIPPED', `${REPLAY_ROLE_REQUIRED}: role does not exist`)).toBe(true);
+    expect(isVerificationNotConfigured('SKIPPED', 'no auto-backup exists for this project yet')).toBe(false);
+    expect(isVerificationNotConfigured('FAILED', REPLAY_ROLE_REQUIRED)).toBe(false);
+  });
+
   it('the manual endpoint answers with the reason and records a SKIPPED row instead of replaying', async () => {
     delete process.env.BACKUP_VERIFY_REPLAY_USER;
     const { svc, prisma } = fakes({ zip: null });
     const spy = jest.spyOn(svc, 'verifyLatestBackup');
     const out = await svc.startManual('p1', 'u1');
-    expect(out).toEqual({ verificationId: 'v1', status: 'SKIPPED', message: REPLAY_ROLE_REQUIRED });
+    expect(out).toEqual({ verificationId: 'v1', status: 'SKIPPED', message: REPLAY_ROLE_REQUIRED, notConfigured: true });
     expect(prisma.backupVerification.create.mock.calls[0][0].data).toMatchObject({
       status: 'SKIPPED',
       error: REPLAY_ROLE_REQUIRED,

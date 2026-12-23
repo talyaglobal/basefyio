@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sectionTitle } from './section-title';
+import { sectionTitle, tabTitle } from './section-title';
 
 describe('sectionTitle', () => {
   it('names each organization tab', () => {
@@ -18,5 +18,21 @@ describe('sectionTitle', () => {
     expect(sectionTitle('/dashboard/projects/1')).toBe('Project overview');
     expect(sectionTitle('/dashboard/projects')).toBe('Projects');
     expect(sectionTitle('/dashboard/changelog/release-5-0-0')).toBeNull();
+  });
+});
+
+describe('tabTitle', () => {
+  it('adds the organization name to organization tabs (#87)', () => {
+    expect(tabTitle('/dashboard/org/abc123/members', { orgName: 'Idea' })).toBe('Members · Idea | basefyio');
+    expect(tabTitle('/dashboard/org/abc123', { orgName: 'Idea' })).toBe('Organization · Idea | basefyio');
+    expect(tabTitle('/dashboard/org/abc123/billing', {})).toBe('Billing | basefyio');
+    expect(tabTitle('/dashboard/org/new', { orgName: 'Idea' })).toBe('New organization | basefyio');
+  });
+
+  it('keeps project and section titles', () => {
+    expect(tabTitle('/dashboard/projects/1/tables', { projectName: 'Shop' })).toBe('Tables · Shop | basefyio');
+    expect(tabTitle('/dashboard/projects/1', { projectName: 'Shop' })).toBe('Overview · Shop | basefyio');
+    expect(tabTitle('/dashboard/billing', { orgName: 'Idea' })).toBe('Billing | basefyio');
+    expect(tabTitle('/dashboard/changelog/release-5-0-0', {})).toBeNull();
   });
 });

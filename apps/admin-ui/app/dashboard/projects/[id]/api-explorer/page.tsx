@@ -9,6 +9,7 @@ import type { TableInfo, ColumnInfo, ConnectionStrings } from '@/lib/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Copy, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react';
+import { FormSelect } from '@/components/ui/form-select';
 
 // ── helpers ────────────────────────────────────────────────
 
@@ -311,18 +312,18 @@ export default function ApiExplorerPage() {
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
         <div className="flex items-center gap-2" data-tour="project-api-explorer-table">
           <label htmlFor="api-explorer-table" className="text-sm font-medium shrink-0">Table</label>
-          <select
+          <FormSelect
             id="api-explorer-table"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
-            className="h-9 rounded-md border bg-background px-3 text-sm min-w-[180px]"
-          >
+            className="h-9 min-w-[180px]"
+>
             {tables.map((t) => (
               <option key={t.name} value={t.name}>
                 {t.name} ({t.rowCount} rows)
               </option>
             ))}
-          </select>
+          </FormSelect>
         </div>
         <div className="flex items-center gap-2 min-w-0" data-tour="project-api-explorer-base-url">
           <span className="text-xs text-muted-foreground shrink-0">Base URL:</span>

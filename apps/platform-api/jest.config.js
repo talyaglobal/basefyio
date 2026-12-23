@@ -35,6 +35,7 @@ module.exports = {
     '^@keycloak/keycloak-admin-client$': '<rootDir>/../test/keycloak-admin-client.stub.js',
   },
   testEnvironment: 'node',
+  setupFiles: ['<rootDir>/../test/listen-on-loopback.js'],
   // Jest's default is one worker per CPU core minus one. On a 16-core laptop that is 15 node processes, each
   // holding a ts-jest compiler, which freezes the machine while the suite runs. Two workers keep it usable;
   // CI also uses two (see workerIdleMemoryLimit). Override with JEST_WORKERS=<n> or --maxWorkers.

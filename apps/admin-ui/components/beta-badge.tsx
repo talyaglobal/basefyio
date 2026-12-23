@@ -2,9 +2,9 @@ import { cn } from '@/lib/utils';
 import { isBeta, RELEASE_LABEL } from '@/lib/release-stage';
 
 /**
- * The small neutral "beta" label that sits next to every mark while the product is
- * in beta. One switch removes every one of them: NEXT_PUBLIC_RELEASE_STAGE=ga
- * at build time. Never wraps, and announced to screen readers as
+ * The small neutral "beta" label that sits next to every mark only when the stage
+ * is explicitly beta (NEXT_PUBLIC_RELEASE_STAGE=beta at build time). The default
+ * is ga, and then this renders nothing. Never wraps, and announced to screen readers as
  * a release note rather than read out as part of the name.
  */
 export function BetaBadge({ className, tone = 'brand' }: { className?: string; tone?: 'brand' | 'dark' }) {

@@ -247,6 +247,59 @@ describe('listBuckets', () => {
   });
 });
 
+describe('listPublicBuckets (#546)', () => {
+  it('lists only the public buckets, with their limits and without object counts or sizes', async () => {
+    const { svc, client } = build();
+    const created = new Date('2026-01-01T00:00:00Z');
+    client.listBuckets.mockResolvedValue([
+      { name: 'bf-acme-assets', creationDate: created },
+      { name: 'bf-acme-kyc-documents', creationDate: created },
+    ]);
+    client.getBucketPolicy.mockImplementation(async (b: string) => (b === 'bf-acme-assets' ? publicPolicy(b) : ''));
+    const out = await svc.listPublicBuckets('p1');
+    expect(out).toEqual([
+      { id: 'bf-acme-assets', name: 'assets', public: true, createdAt: '2026-01-01T00:00:00.000Z', fileSizeLimit: null, allowedMimeTypes: null },
+    ]);
+    // Nothing is walked: an end user learns no counts or sizes, and the listing stays cheap.
+    expect(client.listObjectsV2).not.toHaveBeenCalled();
+  });
+});
+
+describe('object paths the store refuses answer 400, not 500 (#552)', () => {
+  const longPath = `${'a/'.repeat(550)}x.txt`;
+
+  it('uploads refuse backslashes, backslash traversal and keys over 1024 bytes before the store is touched', async () => {
+    const { svc, client } = build();
+    for (const path of ['..\\qa-pub\\x.txt', 'a\\b.txt', longPath, `${'é'.repeat(513)}`]) {
+      await expect(svc.uploadObject('p1', undefined, 'docs', path, Buffer.from('x'), 'text/plain')).rejects.toThrow(BadRequestException);
+      await expect(
+        svc.uploadObjectStream('p1', undefined, 'docs', path, Readable.from([Buffer.from('x')]), 1, 'text/plain'),
+      ).rejects.toThrow(/backslash/);
+    }
+    expect(client.putObject).not.toHaveBeenCalled();
+    expect(client.statObject).not.toHaveBeenCalled();
+  });
+
+  it('reads, signed URLs, deletes, moves and copies refuse backslash traversal and over-long keys', async () => {
+    const { svc, client } = build();
+    for (const path of ['..\\qa-pub\\x.txt', 'a/ .. /b', longPath]) {
+      await expect(svc.getObject('p1', undefined, 'docs', path)).rejects.toThrow(BadRequestException);
+      await expect(svc.getPresignedUrl('p1', undefined, 'docs', path)).rejects.toThrow(BadRequestException);
+      await expect(svc.deleteObjects('p1', undefined, 'docs', [path])).rejects.toThrow(BadRequestException);
+      await expect(svc.moveObjects('p1', undefined, 'docs', [path], '')).rejects.toThrow(BadRequestException);
+      await expect(svc.moveObject('p1', undefined, 'docs', path, 'b.txt')).rejects.toThrow(BadRequestException);
+      await expect(svc.copyObject('p1', undefined, 'docs', 'a.txt', path)).rejects.toThrow(BadRequestException);
+    }
+    // A new key never takes a backslash, even without traversal; an existing one stays reachable.
+    await expect(svc.copyObject('p1', undefined, 'docs', 'a.txt', 'c\\d.txt')).rejects.toThrow(BadRequestException);
+    await expect(svc.createFolder('p1', undefined, 'docs', 'a\\b')).rejects.toThrow(BadRequestException);
+    await expect(svc.deleteObjects('p1', undefined, 'docs', ['old\\name.txt'])).resolves.toEqual({ message: 'Deleted 1 object(s)' });
+    expect(client.removeObjects).toHaveBeenCalledWith(BUCKET, ['old\\name.txt']);
+    expect(client.putObject).not.toHaveBeenCalled();
+    expect(client.copyObject).not.toHaveBeenCalled();
+  });
+});
+
 describe('createBucket', () => {
   it('refuses names that are too short, too long, or start/end with a hyphen or hold other characters', async () => {
     const { svc, client } = build();
@@ -411,6 +464,40 @@ describe('deleteBucket', () => {
   });
 });
 
+describe('access rules follow the bucket (#578)', () => {
+  it('removes the bucket\'s rules when it is deleted', async () => {
+    const { svc } = build();
+    const access = { removeBucketPolicies: jest.fn().mockResolvedValue(1) };
+    (svc as any).access = access;
+    await svc.deleteBucket('p1', undefined, 'docs');
+    expect(access.removeBucketPolicies).toHaveBeenCalledWith('p1', 'docs');
+  });
+
+  it('keeps the rules when the delete is refused', async () => {
+    const { svc, client } = build();
+    const access = { removeBucketPolicies: jest.fn() };
+    (svc as any).access = access;
+    client.listObjectsV2.mockImplementation(() => listing([{ name: 'a.txt', size: 1 }]));
+    await expect(svc.deleteBucket('p1', undefined, 'docs')).rejects.toBeInstanceOf(ConflictException);
+    expect(access.removeBucketPolicies).not.toHaveBeenCalled();
+  });
+
+  it('clears a rule an earlier bucket left under the same name when a bucket is created', async () => {
+    const { svc, client } = build();
+    client.bucketExists.mockResolvedValue(false);
+    const access = { removeBucketPolicies: jest.fn().mockResolvedValue(1) };
+    (svc as any).access = access;
+    await svc.createBucket('p1', undefined, 'docs');
+    expect(access.removeBucketPolicies).toHaveBeenCalledWith('p1', 'docs');
+  });
+
+  it('does not fail the delete when the rules cannot be removed', async () => {
+    const { svc } = build();
+    (svc as any).access = { removeBucketPolicies: jest.fn().mockRejectedValue(new Error('db down')) };
+    await expect(svc.deleteBucket('p1', undefined, 'docs')).resolves.toEqual({ message: 'Bucket "docs" deleted' });
+  });
+});
+
 describe('pruneProjectStorageBuckets', () => {
   it('deletes this project\'s buckets that are not in the keep list, and leaves a sibling project\'s alone', async () => {
     const { svc, client, prisma } = build();
@@ -497,6 +584,40 @@ describe('isBucketPublic', () => {
 });
 
 describe('getPublicUrl', () => {
+  describe('with a CDN host (STORAGE_CDN_URL)', () => {
+    const withCdn = () => {
+      const b = build({ ...DEFAULT_CFG, 'storage.cdnUrl': 'https://cdn.example.com/' });
+      b.prisma.project.findFirst.mockResolvedValue({ ...PROJECT, anonKey: 'bf_anon_k/1' });
+      b.client.getBucketPolicy.mockResolvedValue(publicPolicy(BUCKET));
+      return b;
+    };
+
+    it('returns the cacheable API download link for a file', async () => {
+      const { svc } = withCdn();
+      await expect(svc.getPublicUrl('p1', undefined, 'docs', 'img/a b.png')).resolves.toEqual({
+        public: true,
+        url: 'https://cdn.example.com/api/projects/p1/storage/buckets/docs/objects/download?path=img%2Fa%20b.png&apikey=bf_anon_k%2F1',
+      });
+    });
+
+    it('keeps the direct link for a bucket root or a folder prefix, which a download link cannot serve', async () => {
+      const { svc } = withCdn();
+      await expect(svc.getPublicUrl('p1', undefined, 'docs', '')).resolves.toEqual({
+        public: true,
+        url: `https://files.example.com/${BUCKET}/`,
+      });
+      await expect(svc.getPublicUrl('p1', undefined, 'docs', 'img/')).resolves.toMatchObject({
+        url: `https://files.example.com/${BUCKET}/img/`,
+      });
+    });
+
+    it('never builds a CDN link for a private bucket', async () => {
+      const b = withCdn();
+      b.client.getBucketPolicy.mockResolvedValue('');
+      await expect(b.svc.getPublicUrl('p1', undefined, 'docs', 'a.png')).resolves.toEqual({ public: false, url: null });
+    });
+  });
+
   it('answers no URL for a private bucket, since the link would 403', async () => {
     const { svc } = build();
     await expect(svc.getPublicUrl('p1', undefined, 'docs', 'a.png')).resolves.toEqual({ public: false, url: null });
@@ -891,7 +1012,8 @@ describe('deleteObjects', () => {
   it('reports zero for an empty selection', async () => {
     const { svc, client } = build();
     await expect(svc.deleteObjects('p1', undefined, 'docs', [])).resolves.toEqual({ message: 'Deleted 0 object(s)' });
-    expect(client.removeObjects).toHaveBeenCalledWith(BUCKET, []);
+    // Nothing to remove: no request to the store at all.
+    expect(client.removeObjects).not.toHaveBeenCalled();
   });
 });
 
@@ -902,14 +1024,14 @@ describe('getPresignedUrl', () => {
       url: 'https://files.example.com/signed',
       expiresIn: 600,
     });
-    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 600);
+    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 600, { 'response-cache-control': 'private, no-cache' });
     expect(client.presignedGetObject).not.toHaveBeenCalled();
   });
 
   it('defaults to one hour', async () => {
     const { svc, publicClient } = build();
     await expect(svc.getPresignedUrl('p1', undefined, 'docs', 'a.txt')).resolves.toMatchObject({ expiresIn: 3600 });
-    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 3600);
+    expect(publicClient.presignedGetObject).toHaveBeenCalledWith(BUCKET, 'a.txt', 3600, { 'response-cache-control': 'private, no-cache' });
   });
 
   it('checks project access first', async () => {
@@ -1132,5 +1254,49 @@ describe('reading a path with a dot segment', () => {
     }
     expect(svc.client.statObject).not.toHaveBeenCalled();
     await expect(svc.getObject('p1', undefined, 'docs', 'release-v1..2.txt')).resolves.toMatchObject({ stream: 'stream' });
+  });
+});
+
+describe('keys with control characters (#629)', () => {
+  // The client library builds the multi-object delete as XML; xml2js refuses a control
+  // character, which is what turned these deletes into 500s. The fake does the same.
+  const { Builder } = require('xml2js');
+  const xmlDelete = async (_bucket: string, keys: string[]) => {
+    new Builder({ headless: true }).buildObject({ Delete: { Quiet: true, Object: keys.map((Key) => ({ Key })) } });
+  };
+
+  it('the fake reproduces the 500: a control character cannot be put in the XML body', async () => {
+    await expect(xmlDelete(BUCKET, ['a\u0001b.png'])).rejects.toThrow(/Invalid character/);
+  });
+
+  it('DELETE objects removes such a key on its own, the others in one batch', async () => {
+    const { svc, client } = build();
+    client.removeObjects.mockImplementation(xmlDelete);
+    await expect(svc.deleteObjects('p1', undefined, 'docs', ['a\u0001b.png', 'ok.png'])).resolves.toEqual({ message: 'Deleted 2 object(s)' });
+    expect(client.removeObjects).toHaveBeenCalledWith(BUCKET, ['ok.png']);
+    expect(client.removeObject).toHaveBeenCalledWith(BUCKET, 'a\u0001b.png');
+  });
+
+  it('a forced bucket delete empties a bucket holding such a key and removes it', async () => {
+    const { svc, client } = build();
+    client.removeObjects.mockImplementation(xmlDelete);
+    client.listObjectsV2.mockImplementation(() => listing([{ name: 'a\u0001b.png', size: 1 }, { name: 'tab\there.txt', size: 1 }]));
+    await expect(svc.deleteBucket('p1', undefined, 'docs', { force: true })).resolves.toEqual({ message: 'Bucket "docs" deleted' });
+    expect(client.removeObjects).not.toHaveBeenCalled();
+    expect(client.removeObject.mock.calls).toEqual([[BUCKET, 'a\u0001b.png'], [BUCKET, 'tab\there.txt']]);
+    expect(client.removeBucket).toHaveBeenCalledWith(BUCKET);
+  });
+
+  it('works without STORAGE_STRICT_OBJECT_NAMES', async () => {
+    const prev = process.env.STORAGE_STRICT_OBJECT_NAMES;
+    delete process.env.STORAGE_STRICT_OBJECT_NAMES;
+    try {
+      const { svc, client } = build();
+      client.removeObjects.mockImplementation(xmlDelete);
+      await expect(svc.removeObjectsIn(BUCKET, ['x\u001fy'])).resolves.toBeUndefined();
+      expect(client.removeObject).toHaveBeenCalledWith(BUCKET, 'x\u001fy');
+    } finally {
+      if (prev !== undefined) process.env.STORAGE_STRICT_OBJECT_NAMES = prev;
+    }
   });
 });

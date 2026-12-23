@@ -141,3 +141,45 @@ describe('a project on tsmartsend', () => {
     expect(svc.email.sendRawHtml).not.toHaveBeenCalled();
   });
 });
+
+describe('reauthentication codes are bound to the calling user (audit 2026-12-21, N7)', () => {
+  const REAUTH = { userId: 'u1', realmName: 'r', projectId: 'p1' };
+  function asUser(id: string, codes: Record<string, unknown> = { 'reauth:p1:123456': REAUTH }) {
+    const b = build(codes);
+    b.svc.getUserFromToken = jest.fn(async () => ({ id, email: `${id}@example.com` }));
+    return b;
+  }
+
+  it('confirms the caller\'s own code once', async () => {
+    const { svc, store } = asUser('u1');
+    await expect(svc.verifyReauth('p1', 'tok-u1', '123456')).resolves.toEqual({
+      message: 'Reauthentication successful',
+      userId: 'u1',
+      verified: true,
+    });
+    expect(store.has('reauth:p1:123456')).toBe(false);
+    await expect(svc.verifyReauth('p1', 'tok-u1', '123456')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('refuses another user\'s code and leaves it usable for its owner', async () => {
+    const { svc, store } = asUser('eve');
+    await expect(svc.verifyReauth('p1', 'tok-eve', '123456')).rejects.toBeInstanceOf(BadRequestException);
+    expect(store.has('reauth:p1:123456')).toBe(true);
+  });
+
+  it('ends after five wrong codes for the user, even if the sixth is right', async () => {
+    const { svc } = asUser('u1');
+    for (let i = 0; i < 5; i++) {
+      await expect(svc.verifyReauth('p1', 'tok-u1', String(300000 + i))).rejects.toBeInstanceOf(BadRequestException);
+    }
+    await expect(svc.verifyReauth('p1', 'tok-u1', '123456')).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('refuses without a valid user token', async () => {
+    const { svc } = build({ 'reauth:p1:123456': REAUTH });
+    svc.getUserFromToken = jest.fn(async () => {
+      throw new HttpException('Invalid token', 401);
+    });
+    await expect(svc.verifyReauth('p1', 'anon-key', '123456')).rejects.toMatchObject({ status: 401 });
+  });
+});

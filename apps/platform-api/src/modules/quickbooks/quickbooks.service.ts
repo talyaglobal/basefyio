@@ -44,6 +44,15 @@ export class QbSyncError extends Error {
 
 type QbToken = { accessToken: string; realmId: string };
 
+/**
+ * A quoted literal for the QuickBooks query language. The backslash is escaped first: a company
+ * name ending in one would otherwise close the string early and turn the rest into query text,
+ * and the receipt could land on another customer.
+ */
+export function qbLiteral(value: string): string {
+  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 @Injectable()
 export class QuickbooksService {
   private readonly logger = new Logger(QuickbooksService.name);
@@ -728,11 +737,10 @@ export class QuickbooksService {
   private async ensureCustomer(tok: { accessToken: string; realmId: string }, displayName: string, email?: string): Promise<string> {
     // Prefer match by email, then by display name.
     if (email) {
-      const r = await this.qbQuery(tok, `SELECT Id FROM Customer WHERE PrimaryEmailAddr = '${email.replace(/'/g, "\\'")}'`);
+      const r = await this.qbQuery(tok, `SELECT Id FROM Customer WHERE PrimaryEmailAddr = ${qbLiteral(email)}`);
       if (r.Customer?.[0]?.Id) return r.Customer[0].Id;
     }
-    const safeName = displayName.replace(/'/g, "\\'");
-    const byName = await this.qbQuery(tok, `SELECT Id FROM Customer WHERE DisplayName = '${safeName}'`);
+    const byName = await this.qbQuery(tok, `SELECT Id FROM Customer WHERE DisplayName = ${qbLiteral(displayName)}`);
     if (byName.Customer?.[0]?.Id) return byName.Customer[0].Id;
 
     const { data } = await axios.post(

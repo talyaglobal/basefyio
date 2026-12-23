@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  Logger,
   Controller,
   ConflictException,
   ForbiddenException,
@@ -49,6 +50,18 @@ import { WAL_LIMITS, WAL_SCHEMA_KIND } from './wal/wal.constants';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { EntitlementKey } from '../entitlement/entitlement-key';
 import { ConfigService } from '@nestjs/config';
+import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
+import {
+  CHANNEL_ACCESS_MODULE_KEY,
+  ChannelAccessSettings,
+  channelAccessFromStored,
+  channelAccessView,
+  channelActorOf,
+  channelForbidden,
+  firstDenied,
+  parseChannelAccessInput,
+} from './realtime-channel-access';
+import { WouldDenyCounter, envSwitchOn } from '../../common/utils/enforce-switch';
 
 const ENTITY_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PRESENCE_KEY_RE = /^[A-Za-z0-9_.:@-]{1,128}$/;
@@ -148,6 +161,18 @@ export function lastEventIdOf(req: Request): string | undefined {
 }
 
 /**
+ * Env switch (#604): `on` pins a signed-in member's presence key to its verified user id. A key that
+ * is neither the user's id nor starts with `<user id>:` is stored as `<user id>:<key>`, so a signed-in
+ * user can no longer join under another user's id. Off (the default) keeps the key as sent and logs
+ * the keys it would have prefixed.
+ */
+export const PRESENCE_KEY_PIN_ENV = 'REALTIME_PRESENCE_KEY_PIN';
+const presenceKeyPinWouldDeny = new WouldDenyCounter(
+  new Logger('RealtimePresenceKey'),
+  `${PRESENCE_KEY_PIN_ENV}=on would prefix a signed-in member's presence key with its user id`,
+);
+
+/**
  * `presence=<key>` makes the subscriber a member of each channel it subscribes
  * to; `presence=auto` uses the signed-in user's id. `presence_meta` is a small
  * JSON object shown to the other members.
@@ -157,6 +182,7 @@ export function parsePresence(
   metaRaw: string | undefined,
   payload: ApiKeyPayload,
   channels: string[],
+  env: NodeJS.ProcessEnv = process.env,
 ): { key: string; meta?: Record<string, unknown> } | undefined {
   const raw = presenceRaw?.trim();
   if (!raw) return undefined;
@@ -174,6 +200,19 @@ export function parsePresence(
   }
   if (channels.length === 0) {
     throw new BadRequestException('presence requires explicit channels');
+  }
+  // #604: a signed-in user's free key is not theirs to choose when it could pass for someone else's.
+  const userId = payload.jwtClaims?.sub;
+  if (
+    payload.role !== 'service' &&
+    payload.dbRole === 'authenticated' &&
+    typeof userId === 'string' &&
+    userId &&
+    key !== userId &&
+    !key.startsWith(`${userId}:`)
+  ) {
+    if (envSwitchOn(env[PRESENCE_KEY_PIN_ENV])) key = `${userId}:${key}`;
+    else presenceKeyPinWouldDeny.hit(`project ${payload.projectId}`);
   }
 
   let meta: Record<string, unknown> | undefined;
@@ -218,6 +257,34 @@ export function tokenExpiryOf(payload: ApiKeyPayload, env: NodeJS.ProcessEnv = p
   if (payload.dbRole !== 'authenticated') return undefined;
   const exp = Number(payload.jwtClaims?.exp);
   return Number.isFinite(exp) && exp > 0 ? exp * 1000 : undefined;
+}
+
+/**
+ * The project's channel access rules (#437) as ApiKeyGuard read them off the key's project row
+ * (`req.apiKeyProject.realtimeChannelAccess`); null = switch off, today's behaviour.
+ */
+export function channelAccessOf(req: Request): ChannelAccessSettings | null {
+  return ((req as any).apiKeyProject?.realtimeChannelAccess as ChannelAccessSettings | null | undefined) ?? null;
+}
+
+/**
+ * Refuses (403 CHANNEL_FORBIDDEN) a stream that may not listen to one of its broadcast channels, or
+ * whose presence key may not be a member of one of its channels. Nothing is refused with the switch off.
+ */
+export function assertChannelAccess(
+  settings: ChannelAccessSettings | null,
+  payload: ApiKeyPayload,
+  channels: string[],
+  presence: boolean,
+): void {
+  if (!settings?.enabled) return;
+  const actor = channelActorOf(payload);
+  const join = firstDenied(settings, actor, 'join', channels);
+  if (join) throw channelForbidden(actor, 'join', join);
+  if (presence) {
+    const track = firstDenied(settings, actor, 'presence', channels);
+    if (track) throw channelForbidden(actor, 'presence', track);
+  }
 }
 
 // Express's answer behind the trusted proxies (`trust proxy` in main.ts); the
@@ -302,6 +369,8 @@ export class RealtimeDataStreamController {
     assertDataApiAllowsChannels((req as any).apiKeyProject, channels);
     const filters = parseRowFilters(query.filter);
     const presence = parsePresence(presenceRaw, presenceMetaRaw, payload, channels);
+    // Checked on the role in force after a ticket was redeemed; open streams are checked again by the sweep.
+    assertChannelAccess(channelAccessOf(req), payload, channels, !!presence);
     // Under load these lookups queue for the platform database and Redis; a stream must not wait on them
     // in silence (#452). Past the bound the stream opens without the information: an unknown binding is
     // not reported as inactive (as on a failed lookup), an unknown source is left out of `ready`.
@@ -334,6 +403,8 @@ export class RealtimeDataStreamController {
       ...(filters.length ? { filters } : {}),
       ...(expiresAt ? { expiresAt } : {}),
       ...(source ? { source } : {}),
+      channelAccess: true,
+      channelAccessSettings: channelAccessOf(req),
     });
     const ping = setInterval(() => this.realtime.heartbeat(clientId), HEARTBEAT_MS);
 
@@ -371,7 +442,7 @@ export class RealtimeDataStreamController {
   async broadcast(@Body() body: BroadcastInput, @Req() req: Request) {
     const payload = (req as any).apiKeyPayload as ApiKeyPayload | undefined;
     if (!payload) throw new UnauthorizedException('Invalid API key');
-    return this.broadcastService.broadcastFromClient(payload, body ?? {}, clientIpOf(req));
+    return this.broadcastService.broadcastFromClient(payload, body ?? {}, clientIpOf(req), channelAccessOf(req));
   }
 }
 
@@ -402,6 +473,7 @@ export class RealtimeBindingsController {
     @Optional() private readonly walSource?: WalSourceService,
     @Optional() private readonly entitlement?: EntitlementService,
     @Optional() private readonly config?: ConfigService,
+    @Optional() private readonly keyCache?: ApiKeyCacheService,
   ) {}
 
   private async assertMember(projectId: string, userId: string) {
@@ -540,6 +612,53 @@ export class RealtimeBindingsController {
       },
       delivery: 'best_effort_with_announced_gaps',
     };
+  }
+
+  /**
+   * Channel access rules for broadcast and presence (#437): who may listen to a broadcast channel,
+   * send on it, and be a presence member, by channel name pattern. `enabled: false` (the default for
+   * existing projects) keeps realtime exactly as before.
+   */
+  @Get('channel-access')
+  @Scopes('realtime:read')
+  async channelAccess(@Param('projectId') projectId: string, @CurrentUser() user: JwtPayload) {
+    await this.assertMember(projectId, user.sub);
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const stored = (project.modules as Record<string, unknown> | null)?.[CHANNEL_ACCESS_MODULE_KEY];
+    return channelAccessView(channelAccessFromStored(stored));
+  }
+
+  /**
+   * Replace the channel access rules. Validated whole (400 on any unknown role, field or pattern);
+   * patterns are prefix/wildcard strings, never regular expressions. Only the `realtime_channel_access`
+   * key of `Project.modules` is written (jsonb_set), so a concurrent change to another switch is never
+   * undone. The API-key cache drops the project (on every replica), so new joins and sends use the rules
+   * at once; open streams are checked again within HELD_SWEEP_MS.
+   */
+  @Put('channel-access')
+  @Scopes('realtime:write')
+  async setChannelAccess(@Param('projectId') projectId: string, @Body() body: unknown, @CurrentUser() user: JwtPayload) {
+    await this.assertMember(projectId, user.sub);
+    const settings = parseChannelAccessInput(body);
+    const stored = {
+      enabled: settings.enabled,
+      ...(settings.default ? { default: settings.default } : {}),
+      rules: settings.rules,
+    };
+    const n = await this.prisma.$executeRawUnsafe(
+      `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], $2::jsonb, true) WHERE "id" = $3 AND "status" <> 'DELETED'`,
+      CHANNEL_ACCESS_MODULE_KEY,
+      JSON.stringify(stored),
+      projectId,
+    );
+    if (n !== 1) throw new NotFoundException('Project not found');
+    // A raw write passes the cache's Prisma hook by: drop the project's keys here.
+    this.keyCache?.invalidateProject(projectId);
+    return channelAccessView(settings);
   }
 
   /** Switch the source of this project's change events. 403: gates or plan closed. 409: stream capacity reached. */

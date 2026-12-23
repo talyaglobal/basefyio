@@ -1,4 +1,4 @@
-import { buildDataModel, detectDomain, buildApplicationModel } from './blueprint-builder';
+import { carryOverKeys, buildDataModel, detectDomain, buildApplicationModel } from './blueprint-builder';
 
 describe('blueprint-builder', () => {
   it('keeps a source column that collides with a system column under a new name, with a warning', () => {
@@ -113,5 +113,45 @@ describe('blueprint-builder', () => {
       ],
     });
     expect(dm.relations).toBeUndefined();
+  });
+});
+
+describe('carryOverKeys (#111)', () => {
+  const file = (extra: string[] = []) =>
+    buildDataModel({
+      teamId: 't',
+      sheets: [
+        { name: 'customers', headers: ['id', 'name'], rows: [[1, 'Acme']] },
+        { name: 'orders', headers: ['customer_id', 'total', ...extra], rows: [[1, 5, ...extra.map(() => 1)]] },
+      ],
+    });
+  const link = { fromTable: 'orders', fromColumn: 'customer_id', toTable: 'customers', toColumn: 'source_id' };
+
+  it('keeps a key that was renamed by hand, and the link to it', () => {
+    const edited = file();
+    edited.tables[0].columns[0].name = 'id';
+    edited.tables[0].primaryKey = 'id';
+    edited.relations = [{ ...link, toColumn: 'id' }];
+    const next = carryOverKeys(edited, file());
+    expect(next.tables[0].primaryKey).toBe('id');
+    expect(next.tables[0].columns[0]).toMatchObject({ name: 'id', nullable: false });
+    expect(next.relations).toEqual([{ ...link, toColumn: 'id' }]);
+  });
+
+  it('does not bring back a removed link, and still finds the one of a new column', () => {
+    const edited = file();
+    expect(edited.relations).toEqual([link]);
+    delete edited.relations;
+    expect(carryOverKeys(edited, file()).relations).toBeUndefined();
+    edited.tables[1].columns = edited.tables[1].columns.filter((c) => c.name !== 'customer_id');
+    expect(carryOverKeys(edited, file()).relations).toEqual([link]);
+  });
+
+  it('drops the key and the link when their column left the file', () => {
+    const edited = file(['code']);
+    edited.tables[1].primaryKey = 'code';
+    const next = carryOverKeys(edited, file());
+    expect(next.tables[1].primaryKey).toBeUndefined();
+    expect(next.relations).toEqual([link]);
   });
 });

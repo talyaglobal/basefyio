@@ -38,4 +38,20 @@ describe('ProjectsService.findAllForUser', () => {
     await expect(svc.findAllForUser('u1')).resolves.toEqual([]);
     expect(prisma.project.findMany).not.toHaveBeenCalled();
   });
+
+  it('measures the databases by default and not at all with sizes: false', async () => {
+    const row = { id: 'p1', name: 'A', teamId: 't1', team: { name: 'Alpha' }, createdBy: null, dbName: 'db1' };
+    const { svc } = build(['t1'], [row]);
+    const get = jest.fn(async () => new Map([['db1', 8192]]));
+    (svc as any).dbSizes = { get };
+
+    const fast: any[] = await svc.findAllForUser('u1', { sizes: false });
+    expect(get).not.toHaveBeenCalled();
+    expect(fast[0]).toMatchObject({ id: 'p1', teamName: 'Alpha' });
+    expect(fast[0]).not.toHaveProperty('projectSizeBytes');
+
+    const full: any[] = await svc.findAllForUser('u1');
+    expect(get).toHaveBeenCalledWith(['db1']);
+    expect(full[0].projectSizeBytes).toBe(8192);
+  });
 });

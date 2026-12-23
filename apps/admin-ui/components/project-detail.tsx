@@ -41,7 +41,7 @@ import {
   Copy,
   MoreHorizontal,
 } from 'lucide-react';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import { ProjectAdvisorSection } from '@/components/project-advisor-section';
 import { ProjectResourcesCard } from '@/components/project-resources-card';
 import { ProjectImportLogCard } from '@/components/project-import-log-card';
@@ -307,9 +307,11 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
   return (
     <div className="space-y-5">
-      {/* One row: the name takes the free space (never truncated), the actions stay on the right. */}
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
+      {/* One row: the name takes the free space, the actions stay on the right. When the row is too
+          narrow (the AI panel docked beside it) the actions wrap below the name instead of
+          squeezing the name down to one letter. */}
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
+        <div className="min-w-[10rem] flex-1 basis-[14rem]">
           {nameEditing ? (
             <Input
               ref={nameInputRef}
@@ -467,7 +469,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
 
       <ProjectResourcesCard projectId={project.id} host={project.dbHost} port={project.dbPort} />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-md border bg-card p-4" data-tour="project-overview-database">
           <div className="flex items-center gap-2.5 text-body-sm font-medium text-foreground">
             <IconTile icon={Database} tone="brand" size="sm" />

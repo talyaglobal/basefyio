@@ -23,14 +23,14 @@ export function detectHeaderRow(rows: unknown[][]): number {
   return idx < 0 ? 0 : idx;
 }
 
-/** Headers and data rows of a sheet read with `header: 1`; `capped` when rows were left out. */
-export function splitSheet(rows: unknown[][], maxRows: number): { headers: string[]; rows: unknown[][]; capped: boolean } {
+/** Headers and data rows of a sheet read with `header: 1`; `capped` when rows were left out; `total` is every data row the sheet holds. */
+export function splitSheet(rows: unknown[][], maxRows: number): { headers: string[]; rows: unknown[][]; capped: boolean; total: number } {
   const at = detectHeaderRow(rows);
   // Array.from, not map: a blank header cell is a hole in the row XLSX returns, and map
   // keeps holes, which JSON then sends as null and the import could not match (#112).
   const headers = Array.from((rows[at] ?? []) as unknown[], (h) => String(h ?? '').trim());
   const body = rows.slice(at + 1).filter((r) => filled(r) > 0);
-  return { headers, rows: body.slice(0, maxRows), capped: body.length > maxRows };
+  return { headers, rows: body.slice(0, maxRows), capped: body.length > maxRows, total: body.length };
 }
 
 /** Sheet to App reads only .xlsx, .xls and .csv; anything else must be refused out loud (#301). */
@@ -39,3 +39,19 @@ export function isSheetFileName(name: string): boolean {
 }
 
 export const SHEET_FILE_ERROR = 'Only .xlsx, .xls and .csv files can be imported.';
+
+/** What a parse saw in one sheet: every data row it holds, and how many were kept. */
+export interface SheetCount {
+  name: string;
+  total: number;
+  kept: number;
+}
+
+/** One sentence about rows a row limit leaves out; empty when nothing is cut. */
+export function describeRowLimit(counts: SheetCount[], limit: number): string {
+  const cut = counts.filter((c) => c.total > c.kept);
+  if (cut.length === 0) return '';
+  const left = cut.reduce((n, c) => n + (c.total - c.kept), 0);
+  const names = cut.map((c) => `${c.name} (${c.total.toLocaleString('en-US')} rows)`).join(', ');
+  return `Only the first ${limit.toLocaleString('en-US')} rows of a sheet can be imported, so ${left.toLocaleString('en-US')} row(s) will be left out. Sheets over the limit: ${names}.`;
+}

@@ -35,6 +35,40 @@ Server → Service Key (apikey header)
 
 **Never expose your service key in client-side code, public repositories, or browser DevTools.**
 
+## What SQL the public anon key can run \{#anon-sql\}
+
+The anon key ships in your web page or app, so treat it as known to everyone. Besides the REST API it can send SQL text to `POST /api/sql/execute`; `bf.sql()` and the SDK's query builder use that route. **What protects your data there is row-level security and your grants, not the key and not the list of allowed statements.** On a table that `anon` may read and that has row-level security off, anyone can read every row.
+
+The statement runs in your project's own database as the role `anon`, or as `authenticated` when the request also carries a valid user token.
+
+| | With the anon key, signed in or not |
+| --- | --- |
+| **Allowed statements** | `SELECT`, `WITH`, `INSERT`, `UPDATE`, `DELETE`, `VALUES`, `TABLE` and `EXPLAIN`, on what the role's grants and policies allow. With the automatic grant, `anon` may only read a new table and `authenticated` may read and write it. A document collection grants both of them reading and writing and starts with row-level security on, so your policies alone decide |
+| **Refused: schema and access** | Everything that starts with another word: `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE`, `COPY`, `DO`, `CALL`, `SET`, `RESET`, `BEGIN`, `COMMIT` and so on |
+| **Refused: becoming someone else** | Changing the role or the signed-in user (`SET ROLE`, `SET LOCAL ROLE`, `set_config()`, `request.jwt.*`). `auth.uid()` comes from the token the server verified |
+| **Refused: side doors** | Functions that run SQL given as text (`query_to_xml()`, `ts_stat()`, `crosstab()`, `dblink()`), server files, large objects, `pg_sleep()` and `pg_settings` |
+| **Refused: `SECURITY DEFINER` functions** | For `anon`, a statement that names such a function gets `403` unless you opened the function to `anon` on purpose |
+| **Other projects** | A key works for its own project only; another project's id gets `403` |
+
+### What the key can see besides your rows
+
+PostgreSQL lets every role read its system catalogs, and basefyio does not hide them, because common drivers and tools depend on them. Anyone with your anon key can therefore list:
+
+- **The structure of your own database**: names of tables, columns and functions, the text of your policies, and the source of functions and views. Row-level security does not apply to these. Never write a password, API key or other secret into a function, view, policy or comment.
+- **Names of databases and roles in the shared cluster**: `pg_database` and `pg_roles` belong to the whole PostgreSQL server, so they also list the databases and roles of other projects and of the platform, and yours appear to them. Project databases have generated names (`kb_` and random characters), without the project's or customer's name; an extra role you name yourself shows the name you chose.
+
+**Those names give no access to data.** A connection reaches one database only. A project's roles may connect to that project's database and to no other project's, nor to the platform's own databases; `dblink` and foreign servers are refused; and password hashes (`pg_authid`, `pg_shadow`) cannot be read.
+
+### Checklist
+
+1. Turn row-level security on for every table `anon` or `authenticated` can reach, and write a policy for each kind of access. [Advisors](/docs/advisors) lists the tables without it.
+2. Turn off **Grant API access to new tables automatically** under [Data access settings](#data-access) if a new table should stay closed until you grant it.
+3. Create views with `security_invoker = true`; without it a view reads past the policies of its tables (see the note under [Data access settings](#data-access)).
+4. Test as an outsider: send `SELECT * FROM your_table` with the anon key alone and check what comes back.
+5. Run anything that needs more on your server, with the service key or a direct database connection.
+
+Every statement that reaches the database through this route is recorded in the project's SQL audit log. The exact lists are in the [SQL API reference](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
 ## JWT Tokens
 
 When a user signs in, basefyio issues a JWT containing their user ID, email, and roles. The JWT is signed with RS256 and verified against the project's auth realm JWKS endpoint; to check these tokens in another service, see [verify tokens in another service](/docs/auth#jwks). Claims are exposed to RLS policies via helper functions.
@@ -114,6 +148,38 @@ SET LOCAL ROLE service_role;
 INSERT INTO profiles (user_id, name) VALUES ('7c9e…', 'Ada');
 ```
 
+## Data access settings \{#data-access\}
+
+**Settings → Data access** has three switches that decide how the project keys reach your tables. Each saves on its own and applies to tables created **from then on**; tables that already exist keep the grants and the row-level security setting they have.
+
+| Switch | What it does |
+| --- | --- |
+| **Enable the Data API** | The tables of the `public` schema are served over REST with the project keys. Off: the REST endpoints answer `403`; the dashboard, SQL editor, auth and storage keep working. |
+| **Grant API access to new tables automatically** | A new table in `public` is granted to `anon` (read only) and to `authenticated` (read and write), and its sequences to `authenticated`, so the keys can reach it. Row-level security still decides which rows. |
+| **Enable row level security on new tables** | Every new table in `public` starts with row-level security on, so no row is readable through the keys until you add a policy. |
+
+A project that existed before these switches has the Data API and the automatic grant on and row-level security on new tables off. The **New project** dialog shows the values a new project starts with on your server; basefyio recommends turning the automatic grant off and managing grants yourself. **Tighten table grants**, below the switches, takes the privileges that row-level security does not govern (emptying a table, references, triggers) away from `anon` and `authenticated` on existing and new tables; reading and writing rows keeps working.
+
+<Callout tone="warning" label="Views and the automatic grant">
+
+The automatic grant is a default privilege on new *tables and views* of `public`, but the row-level security switch applies to tables only. A view runs with the rights of its owner, so unless it has `security_invoker = true` it reads the tables under it without their policies. With the automatic grant on, a new view without that option can therefore be read by `anon` with the anon key and return rows your policies would hide. Create views with the option, or take them away from the API roles:
+
+```sql
+CREATE VIEW public.open_orders WITH (security_invoker = true) AS
+  SELECT * FROM public.orders WHERE status = 'open';
+
+-- an existing view
+ALTER VIEW public.open_orders SET (security_invoker = true);
+-- or
+REVOKE ALL ON public.open_orders FROM anon, authenticated;
+```
+
+`security_invoker` needs PostgreSQL 15 or newer. The [Advisors](/docs/advisors) page lists this check (`security_definer_view`) and the fix for older servers.
+
+</Callout>
+
+Over the API, `PATCH /api/projects/:id/data-access` takes `{ dataApi?, autoGrantNewTables?, rlsOnNewTables? }` and `POST /api/projects/:id/data-access/tighten` tightens the grants (a dashboard session or a token with `settings:write`).
+
 ## Checklist: importing a schema from Supabase \{#importing-schemas\}
 
 - **`auth.uid()` returns uuid** in projects created since December 2026, so `DEFAULT auth.uid()` and `user_id = auth.uid()` on uuid columns work unchanged. An older project returns text: `user_id = auth.uid()` on a uuid column then fails with `operator does not exist: uuid = text`. While nothing uses it yet, open Database → Policies and choose *Switch to uuid*; otherwise compare with `user_id::text = auth.uid()`. Check with `select pg_typeof(auth.uid())`. Projects imported from Supabase already have the uuid version. A text column compares with `owner_id = auth.uid()::text` in either case.
@@ -132,7 +198,7 @@ Open the project's **Settings → Network access**, switch on **Only allow liste
 
 - **TLS is always enforced on the hosted service.** The database pooler refuses unencrypted connections for every project (the error says that an encrypted connection is required), so the card shows **TLS: Enforced** and there is no switch. Add `sslmode=require` to your connection string. On a self-hosted installation the switch **Require TLS** stays available per project, because the operator may run the pooler in a mode that accepts plaintext.
 - **The address list is off by default.** A project with no list accepts connections from anywhere with the right password (over TLS).
-- **Saved is not always enforced.** The address list only takes effect on an installation where the platform operator has switched on the database gate, which reads the real client address in front of the connection pooler. Until then the Settings card says the address list is saved but not applied, or that the address list cannot yet tell clients apart.
+- **Saved is not always enforced.** The address list only takes effect on an installation where the platform operator has switched on the database gate, which reads the real client address in front of the connection pooler. Until then the address list is **not enforced**: you can save it, but it blocks no one. The Settings card marks the switch **Not enforced yet** and says that the address list is saved but not applied, or that it cannot yet tell clients apart. Do not rely on it as a security control; TLS is the protection that is always on.
 - **Self-hosting:** the operator settings are `PGBOUNCER_NETWORK_RESTRICTIONS` (the pooler's own rules, for clients that reach it directly) and `PGBOUNCER_GATE_RULES` (the gate). Details: [docs/ops/network-restrictions.md](https://github.com/talyaglobal/basefyio/blob/main/docs/ops/network-restrictions.md).
 
 A refused client gets a standard SQL connection error (`28000`) that names the address that was refused.
@@ -143,7 +209,7 @@ Encryption alone does not tell a client who is on the other end. Each project ha
 
 - **Download:** the CA certificate is public. **Download CA certificate** is on the Connection page and in **Settings → Database TLS**, and `GET /api/public/projects/<project-id>/database-ca.crt` returns it without a sign-in, for CI and servers. The CA's private key never leaves the platform.
 - **Fingerprint and expiry:** the Database TLS card shows the CA's SHA-256 fingerprint, when the CA ends and when the server certificate ends. The server certificate is renewed automatically under the same CA, so clients that hold the CA keep working.
-- **Which connections:** on the hosted service both the pooler (port `6432`) and a direct, unpooled session to PostgreSQL (port `5432`) can be verified with the project's CA, on the project's own address. The older shared address `db.basefyio.com:6432` stays encrypted but presents a certificate shared by all projects, so it cannot be verified. Direct is limited per project (the Connection page shows the number; it is counted per API replica, and a platform-wide cap applies too) and is meant for migrations, `LISTEN`/`NOTIFY` and advisory locks.
+- **Which connections:** on the hosted service both the pooler (port `6432`) and a direct, unpooled session to the database (port `5432`) can be verified with the project's CA, on the project's own address. The older shared address `db.basefyio.com:6432` stays encrypted but presents a certificate shared by all projects, so it cannot be verified. Direct is limited per project (the Connection page shows the number; it is counted per API replica, and a platform-wide cap applies too) and is meant for migrations, `LISTEN`/`NOTIFY` and advisory locks.
 - **Not shown until it is ready:** the card, the strings and the download appear only once your project has its certificate and the verified address is live. The older connection strings keep working either way.
 - **Client settings:** the exact string for psql, node-postgres, postgres.js, Prisma, psycopg, pgx and JDBC is in [External Database Access](/docs/connect#verify-full). Prisma needs a different form from the others, and postgres.js needs the CA passed as an option.
 

@@ -18,6 +18,7 @@ import {
   Headers,
   Res,
   NotImplementedException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {
@@ -150,7 +151,7 @@ export class DataEngineController {
 
   /**
    * Change an entity's display name or description. The logical name (the API path) and the field
-   * list stay as they are here: renaming would move the entity's documents, which this route never does.
+   * list stay as they are here; the logical name changes through `POST entities/:entity/rename`.
    */
   @PlanGate('db_write')
   @Patch('entities/:entity')
@@ -164,7 +165,7 @@ export class DataEngineController {
     if (unknownKeys.length) {
       throw new BadRequestException(
         `Only displayName and description can be changed (got: ${unknownKeys.join(', ')}). ` +
-          'To rename an entity, create a new one and copy its documents with the bulk insert.',
+          'To rename an entity, POST { "name": "<new name>" } to entities/:entity/rename.',
       );
     }
     const patch: { displayName?: string; description?: string | null } = {};
@@ -186,6 +187,29 @@ export class DataEngineController {
     return this.dataEngine.updateEntityDefinition(projectId, entity, patch);
   }
 
+  /**
+   * Rename an entity: `{ "name": "<new logical name>" }`. The documents, vectors and fields move with it; the
+   * API path changes to `data/<new name>`, so callers using the old name get 404 afterwards. 409 when the
+   * name is taken, a vector re-embed is running or the store holds leftover documents under the new name.
+   * 403 unless `DATA_ENGINE_ENTITY_RENAME=on` (off by default: not atomic on MongoDB and CouchDB).
+   */
+  @PlanGate('db_write')
+  @Post('entities/:entity/rename')
+  @HttpCode(HttpStatus.OK)
+  async renameEntity(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Body() body: { name?: unknown },
+  ) {
+    this.dataEngine.assertEntityRenameEnabled();
+    this.assertEngineAvailable();
+    try {
+      return await this.dataEngine.renameEntityDefinition(projectId, entity, body?.name);
+    } catch (err) {
+      throw toHttpError(err);
+    }
+  }
+
   /** Add optional fields: `{ "fields": [ ... ] }`. Existing fields stay as they are. */
   @PlanGate('db_write')
   @Post('entities/:entity/fields')
@@ -198,14 +222,44 @@ export class DataEngineController {
     return this.dataEngine.addEntityFields(projectId, entity, body?.fields, user?.sub);
   }
 
-  /** Delete an empty entity (409 while it holds documents, soft-deleted ones included). */
+  /**
+   * Delete an empty entity (409 while it holds documents, soft-deleted ones included).
+   * `?purgeDeleted=true` first removes the entity's soft-deleted documents for good, so an entity that
+   * only holds deleted documents can go; it never touches a live document (409 stays when one exists).
+   */
   @PlanGate('db_write')
   @Delete('entities/:entity')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async deleteEntity(@Param('projectId') projectId: string, @Param('entity') entity: string) {
+  async deleteEntity(
+    @Param('projectId') projectId: string,
+    @Param('entity') entity: string,
+    @Query('purgeDeleted') purgeDeletedRaw?: string,
+  ) {
     this.assertEngineAvailable();
+    if (purgeDeletedRaw !== undefined && purgeDeletedRaw !== 'true' && purgeDeletedRaw !== 'false') {
+      throw new BadRequestException('purgeDeleted must be "true" or "false"');
+    }
+    const col = await this.collection(projectId, entity);
+    if (purgeDeletedRaw === 'true') {
+      if (typeof col.purge !== 'function') {
+        throw new NotImplementedException('This data engine provider cannot purge documents');
+      }
+      // Live documents are never purged here; the 409 below names them.
+      if ((await col.count()) === 0) {
+        try {
+          // Each pass removes what it read, so the next read starts from the top again.
+          for (let pass = 0; pass < 200; pass++) {
+            const page = await col.query({ entity, limit: 500, includeSoftDeleted: true });
+            const docs: any[] = Array.isArray(page?.data) ? page.data : [];
+            if (docs.length === 0) break;
+            for (const doc of docs) await col.purge(String(doc._id));
+          }
+        } catch (err) {
+          throw toHttpError(err);
+        }
+      }
+    }
     await this.dataEngine.deleteEntityDefinition(projectId, entity, async () => {
-      const col = await this.collection(projectId, entity);
       const page = await col.query({ entity, limit: 1, includeSoftDeleted: true });
       return page.total;
     });
@@ -231,17 +285,19 @@ export class DataEngineController {
     const documents = parseBulkDocuments(body?.documents);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    documents.forEach((doc, i) => {
+    const clean = documents.map((doc, i) => {
       try {
-        validateDocument(doc, def?.fields, { enforceRules: enforcesRules(def) });
+        return validateDocument(doc, def?.fields, { enforceRules: enforcesRules(def) });
       } catch (err: any) {
-        throw new BadRequestException(`documents[${i}]: ${err?.message ?? 'invalid document'}`);
+        const message = `documents[${i}]: ${err?.message ?? 'invalid document'}`;
+        if (err instanceof UnprocessableEntityException) throw new UnprocessableEntityException(message);
+        throw new BadRequestException(message);
       }
     });
     const inserted: unknown[] = [];
     for (let i = 0; i < documents.length; i++) {
       try {
-        inserted.push(await col.insert(documents[i] as any, { userId: user?.sub }));
+        inserted.push(await col.insert(clean[i] as any, { userId: user?.sub }));
       } catch (err: any) {
         res.status(207);
         return { inserted: inserted.length, failedIndex: i, error: String(err?.message ?? err), data: inserted };
@@ -304,10 +360,10 @@ export class DataEngineController {
     this.assertEngineAvailable();
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
+    const clean = validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
     let doc;
     try {
-      doc = await col.insert(body as any, { userId: user?.sub });
+      doc = await col.insert(clean as any, { userId: user?.sub });
     } catch (err) {
       throw toHttpError(err);
     }
@@ -327,6 +383,8 @@ export class DataEngineController {
     @Query('includeSoftDeleted') includeSoftDeletedRaw?: string,
     @Query('cursor') cursorRaw?: string,
     @Query('fields') fieldsRaw?: string,
+    // The name people try first; same switch as includeSoftDeleted.
+    @Query('includeDeleted') includeDeletedRaw?: string,
   ) {
     this.assertEngineAvailable();
 
@@ -346,7 +404,7 @@ export class DataEngineController {
         limit,
         offset,
         // Soft-deleted documents are listed only when asked for (they can be restored).
-        includeSoftDeleted: includeSoftDeletedRaw === 'true',
+        includeSoftDeleted: includeSoftDeletedRaw === 'true' || includeDeletedRaw === 'true',
       });
     } catch (err: any) {
       throw toHttpError(err, 'query');
@@ -406,10 +464,10 @@ export class DataEngineController {
     const ifMatch = parseIfMatch(ifMatchRaw);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields, { partial: true, enforceRules: enforcesRules(def) });
+    const clean = validateDocument(body, def?.fields, { partial: true, enforceRules: enforcesRules(def) });
     let doc;
     try {
-      doc = await col.update(id, body as any, { userId: user?.sub, ifMatch });
+      doc = await col.update(id, clean as any, { userId: user?.sub, ifMatch });
     } catch (err) {
       throw toHttpError(err);
     }
@@ -433,10 +491,10 @@ export class DataEngineController {
     const ifMatch = parseIfMatch(ifMatchRaw);
     const col = await this.collection(projectId, entity);
     const def = await this.dataEngine.getEntityDefinition(projectId, entity);
-    validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
+    const clean = validateDocument(body, def?.fields, { enforceRules: enforcesRules(def) });
     let doc;
     try {
-      doc = await col.replace(id, body as any, { userId: user?.sub, ifMatch });
+      doc = await col.replace(id, clean as any, { userId: user?.sub, ifMatch });
     } catch (err) {
       throw toHttpError(err);
     }

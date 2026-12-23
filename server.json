@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.basefyio/basefyio",
+  "title": "basefyio",
+  "description": "Manage basefyio projects: Postgres tables, SQL, migrations, storage and functions.",
+  "websiteUrl": "https://basefyio.com",
+  "repository": {
+    "url": "https://github.com/talyaglobal/basefyio",
+    "source": "github"
+  },
+  "version": "1.0.1",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.basefyio.com/api/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer token: a basefyio API token (bf_pat_...), created under Account > API tokens. Its scopes decide which tools you see.",
+          "value": "Bearer {api_token}",
+          "isRequired": true,
+          "isSecret": true,
+          "variables": {
+            "api_token": {
+              "description": "Your basefyio API token (bf_pat_...)",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

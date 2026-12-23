@@ -2,7 +2,8 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
-import { ENTERPRISE, LAUNCH, PLAN_TABLE_ROWS } from "@/lib/content/plan-facts";
+import { PLAN_TABLE_ROWS } from "@/lib/content/plan-facts";
+import { chunkText } from "@/lib/docs-search-engine";
 import { docsUrl } from "@/lib/public-hosts";
 import { docsPageBySlug, DOCS_PAGES, type DocsPage } from "./tree";
 import { fillDocsVars } from "./vars";
@@ -23,18 +24,14 @@ export function docsBody(slug: string): string {
  * Prices are the launch prices with the regular price beside them; static docs never name the end date.
  */
 export const PLAN_LIMIT_ROWS: Array<[string, string, string, string]> = [
-  ...PLAN_TABLE_ROWS.map(([label, free, pro]): [string, string, string, string] =>
-    label === "Price per month"
-      ? [label, free, `${pro} (launch price; regular ${LAUNCH.proRegular})`, `From $${ENTERPRISE.fromUsd} (launch price; regular from $${ENTERPRISE.regularFromUsd}), quoted`]
-      : [label, free, pro, "Set in your contract"],
-  ),
+  ...PLAN_TABLE_ROWS,
   ["Daily database backups", "Included", "Included", "Included"],
   ["Support", "—", "—", "Priority"],
   ["Compute", "Shared", "Shared", "Shared"],
   ["Embeddings on the platform's key", "—", "1,000,000 tokens / project / day", "1,000,000 tokens / project / day"],
 ];
 
-export const PLAN_LIMIT_HEADER = ["", "Free", "Pro", "Enterprise"];
+export const PLAN_LIMIT_HEADER = ["", "Free", "Pro", "Enterprise (starting limits)"];
 
 // ── Markdown twin ──────────────────────────────────────────────────────────
 
@@ -123,8 +120,11 @@ export async function docsSearchRecords(): Promise<DocsSearchRecord[]> {
     const seen = new Map<string, number>();
     let current: DocsSearchRecord = { href: page.href, page: page.heading, group: page.group, title: page.heading, text: "", keywords: page.keywords.join(" ") };
     const flush = () => {
-      current.text = plain(current.text).slice(0, 1200);
-      if (current.text || !current.anchor) records.push(current);
+      // A long section becomes several records, so none of its text is cut off and unsearchable.
+      const text = plain(current.text);
+      chunkText(text).forEach((chunk, i) => {
+        if (chunk || (i === 0 && !current.anchor)) records.push({ ...current, text: chunk, ...(i > 0 ? { keywords: undefined } : {}) });
+      });
     };
     let inFence = false;
     const lines = docsBody(page.slug).split("\n");

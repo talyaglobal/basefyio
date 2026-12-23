@@ -32,8 +32,19 @@ describe('redactSecrets', () => {
     expect(out).toBe('postgresql://u:***@h/db failed; key=***; pw=***');
   });
 
-  it('leaves very short values alone rather than garbling the text', () => {
+  it('leaves very short values alone outside a credential position rather than garbling the text', () => {
     expect(redactorFor('a')('a cat sat')).toBe('a cat sat');
+  });
+
+  it.each([['a'], ['ab'], ['x#1'], ['1']])('hides a %p password where a secret sits, and nowhere else', (pw) => {
+    const enc = encodeURIComponent(pw);
+    const text = `mongodb://reader:${enc}@db.example.com/app failed; password=${pw}; {"pwd":"${pw}"}; token: ${pw}, a cat sat on ab and 1 x#1`;
+    const out = redactorFor(pw)(text);
+    expect(out).toBe(`mongodb://reader:***@db.example.com/app failed; password=***; {"pwd":"***"}; token: ***, a cat sat on ab and 1 x#1`);
+  });
+
+  it('a short password that is only part of a value is left alone', () => {
+    expect(redactorFor('ab')('password=abc; mongodb://u:abcd@h/')).toBe('password=abc; mongodb://u:abcd@h/');
   });
 });
 
@@ -84,6 +95,7 @@ describe('source session error paths never carry the credentials', () => {
       const ok = async () => undefined;
       processor.importService = {
         isJobCancelled: () => false,
+        watchJobCancel: () => () => undefined,
         runDatabaseImport: where === 'database' ? jest.fn(boom) : jest.fn(ok),
         runAuthImport: where === 'auth' ? jest.fn(boom) : jest.fn(ok),
         runStorageImport: where === 'storage' ? jest.fn(boom) : jest.fn(ok),

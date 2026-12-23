@@ -21,21 +21,30 @@ export default function GlobalError({
     <html lang="en">
       <body style={{ fontFamily: 'Inter, sans-serif', background: '#0a0a0a', color: '#e5e5e5' }}>
         {reloading ? (
-          <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', fontSize: 14, color: '#a3a3a3' }}>
+          <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', fontSize: 14, opacity: 0.7 }}>
             Updating to the latest version…
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: 16, padding: 24 }}>
             <h2 style={{ fontSize: 20, fontWeight: 600 }}>Something went wrong</h2>
-            <pre style={{ fontSize: 12, background: '#1a1a1a', padding: 16, borderRadius: 8, maxWidth: 600, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
-              {error.message}
-            </pre>
-            <button
-              onClick={retry}
-              style={{ padding: '8px 20px', borderRadius: 8, background: '#3b82f6', color: 'white', border: 'none', cursor: 'pointer', fontSize: 14 }}
-            >
-              Try again
-            </button>
+            <p role="alert" style={{ fontSize: 14, opacity: 0.7, maxWidth: 480, textAlign: 'center', margin: 0 }}>
+              An unexpected error occurred. Please try again. If it keeps happening, contact support
+              {error.digest ? ` and quote reference ${error.digest}` : ''}.
+            </p>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button
+                onClick={retry}
+                style={{ padding: '8px 20px', borderRadius: 8, background: '#3b82f6', color: 'white', border: 'none', cursor: 'pointer', fontSize: 14 }}
+              >
+                Try again
+              </button>
+              <a
+                href="/"
+                style={{ padding: '8px 20px', borderRadius: 8, border: '1px solid currentColor', color: 'inherit', textDecoration: 'none', fontSize: 14 }}
+              >
+                Go to the dashboard
+              </a>
+            </div>
           </div>
         )}
       </body>

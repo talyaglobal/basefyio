@@ -69,6 +69,21 @@ export class ImportSupabaseDto {
   @IsString({ each: true })
   @Matches(TABLE_REF_PATTERN, { each: true, message: 'Each table must be a schema.table name' })
   tables?: string[];
+
+  /**
+   * Copy the source's non-unique indexes. Absent means true. Primary keys,
+   * unique constraints and unique indexes are always copied. Only the schema
+   * copy (with the database password) honours it; the API-only route builds
+   * primary keys alone either way.
+   */
+  @IsOptional()
+  @IsBoolean()
+  includeIndexes?: boolean;
+
+  /** Copy the source's foreign keys (referential integrity). Absent means true; same scope as includeIndexes. */
+  @IsOptional()
+  @IsBoolean()
+  includeForeignKeys?: boolean;
 }
 
 /** The connection check before a migration; the database password is optional and only read once. */

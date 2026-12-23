@@ -16,6 +16,41 @@ import {
   FirestoreMigrationService,
   type FirestoreJobData,
 } from '../source-migration/sources/firestore/firestore-migration.service';
+import {
+  POSTGRES_JOB_NAME,
+  PostgresMigrationService,
+  type PostgresJobData,
+} from '../source-migration/sources/postgres/postgres-migration.service';
+import {
+  MONGODB_JOB_NAME,
+  MongoMigrationService,
+  type MongoJobData,
+} from '../source-migration/sources/mongodb/mongodb-migration.service';
+import {
+  MYSQL_JOB_NAME,
+  MysqlMigrationService,
+  type MysqlJobData,
+} from '../source-migration/sources/mysql/mysql-migration.service';
+import {
+  MSSQL_JOB_NAME,
+  MssqlMigrationService,
+  type MssqlJobData,
+} from '../source-migration/sources/mssql/mssql-migration.service';
+import {
+  POCKETBASE_JOB_NAME,
+  PocketbaseMigrationService,
+  type PocketbaseJobData,
+} from '../source-migration/sources/pocketbase/pocketbase-migration.service';
+import {
+  APPWRITE_JOB_NAME,
+  AppwriteMigrationService,
+  type AppwriteJobData,
+} from '../source-migration/sources/appwrite/appwrite-migration.service';
+import {
+  COUCHBASE_JOB_NAME,
+  CouchbaseMigrationService,
+  type CouchbaseJobData,
+} from '../source-migration/sources/couchbase/couchbase-migration.service';
 
 class CancelledError extends Error {
   constructor() {
@@ -64,6 +99,10 @@ export interface ImportJobData {
   repairKeys?: boolean;
   /** Picked source tables as "public.table"; absent means every table. */
   tables?: string[];
+  /** Copy the source's non-unique indexes (schema copy only). Absent (a job queued before the choice) means true. */
+  includeIndexes?: boolean;
+  /** Copy the source's foreign keys (schema copy only). Absent means true. */
+  includeForeignKeys?: boolean;
 }
 
 export interface ImportJobProgress {
@@ -92,6 +131,13 @@ export class ImportProcessor extends WorkerHost {
     private readonly activity: ProjectActivityService,
     // Firestore migrations share this queue and worker, so nothing new runs in the cluster.
     @Optional() private readonly firestore?: FirestoreMigrationService,
+    @Optional() private readonly postgres?: PostgresMigrationService,
+    @Optional() private readonly mongodb?: MongoMigrationService,
+    @Optional() private readonly mysql?: MysqlMigrationService,
+    @Optional() private readonly couchbase?: CouchbaseMigrationService,
+    @Optional() private readonly mssql?: MssqlMigrationService,
+    @Optional() private readonly pocketbase?: PocketbaseMigrationService,
+    @Optional() private readonly appwrite?: AppwriteMigrationService,
   ) {
     super();
   }
@@ -107,11 +153,56 @@ export class ImportProcessor extends WorkerHost {
   }
 
   async process(job: Job<ImportJobData>): Promise<ImportProgress> {
+    // A cancel may be answered on another pod (MIGRATION_WORKER set): copy it into the flag checked below.
+    const stopCancelWatch = this.importService.watchJobCancel(String(job.id));
+    try {
+      return await this.processJob(job);
+    } finally {
+      stopCancelWatch();
+    }
+  }
+
+  private async processJob(job: Job<ImportJobData>): Promise<ImportProgress> {
     if (job.name === FIRESTORE_JOB_NAME) {
       if (!this.firestore) throw new Error('Firestore migrations are not available on this worker');
       // Cancel goes through the same route and flag as a Supabase import.
       const jobId = String(job.id);
       return this.firestore.process(job as unknown as Job<FirestoreJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === POSTGRES_JOB_NAME) {
+      if (!this.postgres) throw new Error('PostgreSQL migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.postgres.process(job as unknown as Job<PostgresJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === MONGODB_JOB_NAME) {
+      if (!this.mongodb) throw new Error('MongoDB migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.mongodb.process(job as unknown as Job<MongoJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === MYSQL_JOB_NAME) {
+      if (!this.mysql) throw new Error('MySQL migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.mysql.process(job as unknown as Job<MysqlJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === MSSQL_JOB_NAME) {
+      if (!this.mssql) throw new Error('SQL Server migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.mssql.process(job as unknown as Job<MssqlJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === POCKETBASE_JOB_NAME) {
+      if (!this.pocketbase) throw new Error('PocketBase migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.pocketbase.process(job as unknown as Job<PocketbaseJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === APPWRITE_JOB_NAME) {
+      if (!this.appwrite) throw new Error('Appwrite migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.appwrite.process(job as unknown as Job<AppwriteJobData>, () => this.importService.isJobCancelled(jobId));
+    }
+    if (job.name === COUCHBASE_JOB_NAME) {
+      if (!this.couchbase) throw new Error('Couchbase migrations are not available on this worker');
+      const jobId = String(job.id);
+      return this.couchbase.process(job as unknown as Job<CouchbaseJobData>, () => this.importService.isJobCancelled(jobId));
     }
     // A large source (tens of GB of storage, millions of rows) legitimately runs
     // for hours. The previous 45-minute cap aborted healthy imports part-way and
@@ -331,7 +422,11 @@ export class ImportProcessor extends WorkerHost {
           async (detail: string, percent: number, strategy?: string) => {
             await onProgress({ step: 'database', detail, percent, strategy });
           },
-          { tables: job.data.tables },
+          {
+            tables: job.data.tables,
+            includeIndexes: job.data.includeIndexes,
+            includeForeignKeys: job.data.includeForeignKeys,
+          },
         );
         checkCancelled();
         await onProgress({

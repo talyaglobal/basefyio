@@ -156,7 +156,7 @@ describe('PATCH /admin/console/teams/:id/internal', () => {
 
   it('rejects a body that is not a boolean', () => {
     const svc: any = { setTeamInternal: jest.fn() };
-    const ctl = new RootConsoleController(svc, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const ctl = new RootConsoleController(svc, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
     expect(() => ctl.setTeamInternal(ID, { isInternal: 'yes' }, { sub: 'u1' } as any)).toThrow('isInternal must be true or false');
     expect(svc.setTeamInternal).not.toHaveBeenCalled();
     ctl.setTeamInternal(ID, { isInternal: true }, { sub: 'u1' } as any);

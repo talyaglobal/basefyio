@@ -18,8 +18,6 @@ export type LaunchPricing = {
 /** What the cards and the FAQ print for one moment in time. */
 export type LaunchView = {
   active: boolean;
-  /** "30 June 2027", UTC; null when not active. */
-  endsOn: string | null;
   proRegularUsd: number;
   /** The Enterprise starting price charged at this moment. */
   enterpriseFromUsd: number;
@@ -53,16 +51,10 @@ export function isLaunchActive(p: LaunchPricing, now: Date = new Date()): boolea
   return Number.isFinite(end) && end > now.getTime();
 }
 
-/** "30 June 2027" in UTC. */
-export function formatLaunchEnd(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}
-
 export function launchView(p: LaunchPricing, now: Date = new Date()): LaunchView {
   const active = isLaunchActive(p, now);
   return {
     active,
-    endsOn: active && p.endsAt ? formatLaunchEnd(p.endsAt) : null,
     proRegularUsd: p.proRegularUsd,
     enterpriseFromUsd: active ? p.enterpriseLaunchFromUsd : p.enterpriseRegularFromUsd,
     enterpriseRegularFromUsd: p.enterpriseRegularFromUsd,
@@ -80,14 +72,14 @@ export function costSentence(v: LaunchView, free: string, proUsd: number | null)
   if (proUsd !== null) {
     parts.push(
       v.active
-        ? `Pro ${usd(proUsd)} per month, the launch price until ${v.endsOn}; after that the regular price of ${usd(v.proRegularUsd)} per month applies`
+        ? `Pro ${usd(proUsd)} per month, a launch special price; the regular price of ${usd(v.proRegularUsd)} per month applies when the launch ends`
         : `Pro ${usd(proUsd)} per month`,
     );
   }
   parts.push(
     v.active
-      ? `Enterprise from ${usd(v.enterpriseFromUsd)} per month, the launch price until ${v.endsOn} (regular price from ${usd(v.enterpriseRegularFromUsd)} per month), quoted for the limits you need`
-      : `Enterprise from ${usd(v.enterpriseFromUsd)} per month, quoted for the limits you need`,
+      ? `Enterprise starting at ${usd(v.enterpriseFromUsd)} per month, a launch special price (regular starting price ${usd(v.enterpriseRegularFromUsd)} per month)`
+      : `Enterprise starting at ${usd(v.enterpriseFromUsd)} per month`,
   );
   return parts.join("; ");
 }

@@ -25,7 +25,7 @@ import { EmailService } from '../email/email.service';
 import { RedisService } from '../redis/redis.service';
 import { ProjectAuthConfigService } from './project-auth-config.service';
 import { describeAllowedRedirects, resolveOAuthRedirect } from './oauth-redirect.util';
-import { ProjectMfaService } from './project-mfa.service';
+import { MfaChallengeResponse, MfaTokens, ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { decodeJwtPayload } from './gotrue-shapes';
 import { MauTracker } from '../billing/mau-tracker.service';
@@ -41,7 +41,16 @@ import {
 } from './oauth-return.util';
 import { revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
 import {
+  claimsCarryUnverifiedEmail,
+  EMAIL_VERIFIED_TOKEN_CHECK_ENV,
+  emailVerifiedTokenCheckMode,
+} from '../../common/auth/unverified-email-token';
+/** `SDK_EMAIL_VERIFY_ENFORCE=on` makes SDK sign-up, sign-in and refresh refuse unconfirmed addresses (#580); off = log only. */
+export const SDK_EMAIL_VERIFY_ENFORCE_ENV = 'SDK_EMAIL_VERIFY_ENFORCE';
+import { REFRESH_REUSE_REVOKE_ENV, RefreshInFlightError, ReuseStore, refreshWithReuseDetection } from './refresh-reuse';
+import {
   installKeycloakGuard,
+  KeycloakUnavailableError,
   optionalKeycloakLookup,
   rethrowIfKeycloakDown,
   withKeycloakDeadline,
@@ -111,7 +120,14 @@ export type OAuthCallbackResult =
       /** The app's own `state`, returned unchanged. */
       appState?: string;
     } & OAuthStateExtras)
-  | ({ ok: false; error: OAuthReturnError; redirectTo: string; appState?: string } & OAuthStateExtras);
+  | ({
+      ok: false;
+      error: OAuthReturnError;
+      redirectTo: string;
+      appState?: string;
+      /** With `mfa_required`: the challenge that releases the parked session (#561). */
+      mfa?: MfaChallengeResponse;
+    } & OAuthStateExtras);
 
 /** The `provider` value of a passkey sign-in on the hosted login (no identity provider). */
 export const PASSKEY_SIGNIN = 'passkey';
@@ -233,7 +249,13 @@ export class ProjectSdkAuthService {
         .catch(() => null);
       const known = classifyKeycloakUserError(err, { password: data.password, passwordPolicy: policies?.passwordPolicy });
       if (known?.status === 409) throw new ConflictException({ message: known.message, code: known.code });
-      if (known) throw new BadRequestException({ message: known.message, code: known.code });
+      if (known) {
+        throw new BadRequestException({
+          message: known.message,
+          code: known.code,
+          ...(known.field ? { details: { field: known.field } } : {}),
+        });
+      }
       this.logger.error(`Sign-up on ${projectId}: Keycloak refused the new user: ${err?.message ?? err}`);
       throw new InternalServerErrorException('Could not create the user right now; please try again');
     }
@@ -242,6 +264,12 @@ export class ProjectSdkAuthService {
       await this.issueEmailVerification(project, userId, data.email);
     } else {
       await this.keycloak.setEmailVerified(project.keycloakRealm, userId);
+    }
+
+    // #580: the address is not confirmed yet, so no session starts. The app calls verify-email
+    // (no token needed) and then signs in.
+    if (cfg.requireEmailVerify && this.holdsUnconfirmedSessions(projectId, 'sign-up')) {
+      return { userId, emailVerified: false, verificationRequired: true };
     }
 
     const kcClientId = this.getRealmAnonClientId(project.keycloakRealm);
@@ -328,9 +356,22 @@ export class ProjectSdkAuthService {
     }
     this.clearFailedSignins(projectId, email);
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
-    const sub = this.decodeJwtPayload(tokens.accessToken)?.sub;
+    const claims = this.decodeJwtPayload(tokens.accessToken);
+    const sub = claims?.sub;
     const userId: string | undefined = typeof sub === 'string' && sub ? sub : user?.id;
     const emailVerified = user?.emailVerified ?? false;
+
+    // #580: the password was right, but a project that requires email verification gives no
+    // session to an unconfirmed address. The session Keycloak just opened ends at once. Before
+    // the MFA branch, so no tokens are parked under a challenge either.
+    if (claimsCarryUnverifiedEmail(claims) && user?.emailVerified !== true) {
+      const cfg = await this.authConfig.getOrCreate(projectId);
+      if (cfg.requireEmailVerify !== false && this.holdsUnconfirmedSessions(projectId, 'sign-in')) {
+        await this.revokeRefreshToken(project.keycloakRealm, kcClientId, tokens.refreshToken);
+        throw this.emailNotConfirmed(HttpStatus.FORBIDDEN);
+      }
+    }
+
     const response = { ...tokens, userId, emailVerified };
     if (!userId) return { ...response, mfaEnrollmentRequired: false };
 
@@ -458,22 +499,49 @@ export class ProjectSdkAuthService {
     });
   }
 
-  /** Confirms the new factor; through an enrollment challenge it also releases the parked tokens. */
+  /**
+   * Confirms the new factor; through an enrollment challenge it also releases the parked tokens.
+   *
+   * #561: sessions opened before the factor existed never passed it, so they end here: every
+   * session of the user except the one that enrolled (`actor.sid`, or the session the challenge
+   * releases). On by default; `signOutOtherSessions: false` keeps them, and
+   * SESSION_REVOKE_ON_CREDENTIAL_CHANGE=off turns it off for the installation.
+   */
   async confirmMfaEnrollment(
     projectId: string,
-    actor: { userId?: string; email?: string; challengeId?: string },
+    actor: { userId?: string; email?: string; challengeId?: string; sid?: string | null },
     code: string,
+    opts: { signOutOtherSessions?: boolean } = {},
   ) {
     const who = await this.resolveMfaActor(projectId, actor);
     const result = await this.mfa.confirmEnrollment(projectId, who.userId, code);
-    if (!who.challengeId) return result;
+    const signOutOthers = opts.signOutOtherSessions !== false;
+    if (!who.challengeId) {
+      if (signOutOthers) await this.endSessionsAfterEnrollment(projectId, who.userId, actor.sid ?? null);
+      return { ...result, otherSessionsEnded: signOutOthers };
+    }
     const released = await this.mfa.consumeChallenge(projectId, who.challengeId);
+    if (signOutOthers) {
+      const sid = sessionIdOf(this.decodeJwtPayload(released.tokens?.accessToken) ?? {});
+      await this.endSessionsAfterEnrollment(projectId, released.userId, sid);
+    }
     return {
       ...result,
       ...released.tokens,
       userId: released.userId,
       emailVerified: released.emailVerified,
+      otherSessionsEnded: signOutOthers,
     };
+  }
+
+  /** Best-effort, like the other credential changes: the factor is enrolled either way. */
+  private async endSessionsAfterEnrollment(projectId: string, userId: string, keepSid: string | null): Promise<void> {
+    try {
+      const project = await this.getProject(projectId);
+      await this.endSessionsAfterCredentialChange(project.keycloakRealm, userId, keepSid);
+    } catch (err: any) {
+      this.logger.warn(`Sessions of ${userId} not ended after MFA enrollment on ${projectId}: ${err?.message ?? err}`);
+    }
   }
 
   /** Second step of sign-in: a valid code (or recovery code) releases the parked tokens. */
@@ -482,13 +550,13 @@ export class ProjectSdkAuthService {
     challengeId: string,
     input: { code?: string; recoveryCode?: string },
   ) {
-    return this.mfa.verifyChallenge(projectId, challengeId, input, (stored) =>
-      this.revokeRefreshToken(
+    return this.mfa.verifyChallenge(projectId, challengeId, input, async (stored) => {
+      await this.revokeRefreshToken(
         stored.realm,
         this.getRealmAnonClientId(stored.realm),
         stored.tokens.refreshToken,
-      ),
-    );
+      );
+    });
   }
 
   async disableMfa(
@@ -507,8 +575,16 @@ export class ProjectSdkAuthService {
    * End the Keycloak session behind tokens that will never be handed out (a
    * challenge destroyed after too many wrong codes). Best-effort: the tokens
    * are gone from Redis either way.
+   *
+   * `failIfUnavailable` (sign-out): a 5xx, a timeout or no answer says nothing about the token, so
+   * it becomes a 503 instead of `false`; only Keycloak refusing the token (4xx) is `false` (L1).
    */
-  async revokeRefreshToken(realmName: string, clientId: string, refreshToken: string): Promise<void> {
+  async revokeRefreshToken(
+    realmName: string,
+    clientId: string,
+    refreshToken: string,
+    opts: { failIfUnavailable?: boolean } = {},
+  ): Promise<boolean> {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const logoutUrl = `${keycloakUrl}/realms/${realmName}/protocol/openid-connect/logout`;
     try {
@@ -519,8 +595,15 @@ export class ProjectSdkAuthService {
           { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
         ),
       );
+      // Keycloak checked the token's signature and session before ending it.
+      return true;
     } catch (err: any) {
-      this.logger.warn(`Could not revoke a parked session in realm "${realmName}": ${err?.message ?? err}`);
+      this.logger.warn(`Could not revoke a session by its refresh token in realm "${realmName}": ${err?.message ?? err}`);
+      if (opts.failIfUnavailable) {
+        rethrowIfKeycloakDown(err);
+        if (typeof err?.response?.status !== 'number') throw new KeycloakUnavailableError('keycloak-auth', 'unreachable', 5, realmName);
+      }
+      return false;
     }
   }
 
@@ -543,8 +626,36 @@ export class ProjectSdkAuthService {
     return createHash('sha256').update(email.trim().toLowerCase()).digest('hex').slice(0, 32);
   }
 
-  private tooManyCodes(message: string): HttpException {
-    return new HttpException({ statusCode: 429, error: 'Too Many Requests', code: 'too_many_attempts', message }, HttpStatus.TOO_MANY_REQUESTS);
+  /** Wrong codes allowed per client IP and window on one project and code kind (#564). */
+  static readonly CODE_FAILURES_PER_IP = 10;
+  static readonly CODE_FAILURE_IP_WINDOW_SECONDS = 900;
+  static readonly LEGACY_CODE_WINDOW_SECONDS = 3600;
+
+  /** A 429; with `retryAfterSeconds` the exception filter sends Retry-After. */
+  private tooManyCodes(message: string, retryAfterSeconds?: number): HttpException {
+    const details = retryAfterSeconds && retryAfterSeconds > 0 ? { details: { retryAfterSeconds: Math.ceil(retryAfterSeconds) } } : {};
+    return new HttpException(
+      { statusCode: 429, error: 'Too Many Requests', code: 'too_many_attempts', message, ...details },
+      HttpStatus.TOO_MANY_REQUESTS,
+    );
+  }
+
+  /** A fixed-window counter key and the seconds until its window ends (the Retry-After). */
+  private fixedWindow(base: string, windowSeconds: number, nowMs = Date.now()): { key: string; resetIn: number } {
+    const nowS = Math.floor(nowMs / 1000);
+    return { key: `${base}:${Math.floor(nowS / windowSeconds)}`, resetIn: windowSeconds - (nowS % windowSeconds) };
+  }
+
+  /** The per-IP failure window for one kind of code on one project; null without an IP. */
+  private ipFailureWindow(kind: string, projectId: string, clientIp?: string) {
+    const ip = typeof clientIp === 'string' ? clientIp.trim() : '';
+    if (!ip) return null;
+    return this.fixedWindow(`${kind}_fail_ip:${projectId}:${ip}`, ProjectSdkAuthService.CODE_FAILURE_IP_WINDOW_SECONDS);
+  }
+
+  private async countFailure(key: string, windowSeconds: number): Promise<void> {
+    const n = await this.redis.incr(key);
+    if (n === 1) await this.redis.expire(key, windowSeconds + 1);
   }
 
   /**
@@ -554,6 +665,9 @@ export class ProjectSdkAuthService {
    * Without the address (clients before basefyio-js 2.6), the old path still works,
    * but twenty wrong codes in an hour close it for the project; the address path
    * stays open.
+   *
+   * #564: wrong codes from one client IP are also counted (CODE_FAILURES_PER_IP per window, on
+   * both paths), and every refusal for too many tries is a 429 with Retry-After.
    */
   private async takeCode(
     kind: 'reset_password' | 'verify_email' | 'magic_link',
@@ -561,32 +675,47 @@ export class ProjectSdkAuthService {
     otp: string,
     email: string | undefined,
     invalid: string,
-  ): Promise<{ key: string; data: { userId: string; realmName: string; emailHash?: string } }> {
+    clientIp?: string,
+  ): Promise<{ key: string; data: { userId: string; realmName: string; emailHash?: string; linkHash?: string } }> {
     const code = String(otp ?? '').trim();
     const key = `${kind}:${projectId}:${code}`;
+    const ipWindow = this.ipFailureWindow(kind, projectId, clientIp);
+    if (ipWindow && Number((await this.redis.get(ipWindow.key)) ?? 0) >= ProjectSdkAuthService.CODE_FAILURES_PER_IP) {
+      throw this.tooManyCodes('Too many wrong codes from this address. Try again later.', ipWindow.resetIn);
+    }
+    const failedFromIp = async () => {
+      if (ipWindow) await this.countFailure(ipWindow.key, ProjectSdkAuthService.CODE_FAILURE_IP_WINDOW_SECONDS);
+    };
     if (email && email.trim()) {
       const hash = this.emailHash(email);
       const attemptsKey = `${kind}_attempts:${projectId}:${hash}`;
       const attempts = await this.redis.incr(attemptsKey);
       if (attempts === 1) await this.redis.expire(attemptsKey, 3600);
       if (attempts > ProjectSdkAuthService.CODE_ATTEMPTS_PER_ADDRESS) {
-        throw this.tooManyCodes('Too many wrong codes for this address. Request a new code.');
+        // The counter lives an hour from the first wrong code: at most that long.
+        throw this.tooManyCodes('Too many wrong codes for this address. Request a new code.', 3600);
       }
       const raw = /^\d{6}$/.test(code) ? await this.redis.get(key) : null;
       const data = raw ? JSON.parse(raw) : null;
-      if (!data || !(await this.codeBelongsTo(data, hash))) throw new BadRequestException(invalid);
+      if (!data || !(await this.codeBelongsTo(data, hash))) {
+        await failedFromIp();
+        throw new BadRequestException(invalid);
+      }
       await this.redis.del(attemptsKey);
       return { key, data };
     }
-    const failKey = `${kind}_legacy_fail:${projectId}`;
-    const failures = Number((await this.redis.get(failKey)) ?? 0);
+    const project = this.fixedWindow(`${kind}_legacy_fail:${projectId}`, ProjectSdkAuthService.LEGACY_CODE_WINDOW_SECONDS);
+    const failures = Number((await this.redis.get(project.key)) ?? 0);
     if (failures >= ProjectSdkAuthService.LEGACY_CODE_FAILURES_PER_HOUR) {
-      throw this.tooManyCodes('Too many wrong codes. Send the e-mail address together with the code, or request a new code.');
+      throw this.tooManyCodes(
+        'Too many wrong codes. Send the e-mail address together with the code, or request a new code.',
+        project.resetIn,
+      );
     }
     const raw = /^\d{6}$/.test(code) ? await this.redis.get(key) : null;
     if (!raw) {
-      const n = await this.redis.incr(failKey);
-      if (n === 1) await this.redis.expire(failKey, 3600);
+      await this.countFailure(project.key, ProjectSdkAuthService.LEGACY_CODE_WINDOW_SECONDS);
+      await failedFromIp();
       throw new BadRequestException(invalid);
     }
     return { key, data: JSON.parse(raw) };
@@ -624,8 +753,8 @@ export class ProjectSdkAuthService {
   }
 
   /* ───────── Verify Email ───────── */
-  async verifyEmail(projectId: string, otp: string, email?: string) {
-    const { key, data } = await this.takeCode('verify_email', projectId, otp, email, 'Invalid or expired verification code');
+  async verifyEmail(projectId: string, otp: string, email?: string, clientIp?: string) {
+    const { key, data } = await this.takeCode('verify_email', projectId, otp, email, 'Invalid or expired verification code', clientIp);
     const { userId, realmName } = data;
     await this.keycloak.setEmailVerified(realmName, userId);
     await this.redis.del(key);
@@ -640,9 +769,61 @@ export class ProjectSdkAuthService {
     return { message: 'Email verified successfully' };
   }
 
-  /** Re-sends per address and hour, and per client IP and hour, for verify-email/resend. */
+  /**
+   * Mails per address and hour, and per client IP and hour, for each route that mails a code or
+   * link to an address the caller names (verify-email/resend, forgot-password, magic-link).
+   */
   static readonly RESEND_PER_ADDRESS_PER_HOUR = 3;
   static readonly RESEND_PER_IP_PER_HOUR = 20;
+
+  /**
+   * Counts one request to mail `kind` to `address` (and from `clientIp`) and answers which limit
+   * it went over, if any. The address is counted normalised (trimmed, lower case) and whether or
+   * not an account holds it, so a 429 reveals nothing about accounts (#563). Each kind has its own
+   * counters; the GoTrue routes share them with the SDK routes that send the same mail.
+   */
+  async overMailLimit(
+    kind: 'verify_resend' | 'reset_send' | 'magic_send',
+    projectId: string,
+    address: string,
+    clientIp?: string,
+  ): Promise<'address' | 'ip' | null> {
+    const hit = async (key: string, limit: number) => {
+      const n = await this.redis.incr(key);
+      if (n === 1) await this.redis.expire(key, 3600);
+      return n > limit;
+    };
+    if (await hit(`${kind}:${projectId}:${this.emailHash(address)}`, ProjectSdkAuthService.RESEND_PER_ADDRESS_PER_HOUR)) {
+      return 'address';
+    }
+    if (clientIp && (await hit(`${kind}_ip:${projectId}:${clientIp}`, ProjectSdkAuthService.RESEND_PER_IP_PER_HOUR))) {
+      return 'ip';
+    }
+    return null;
+  }
+
+  /** The SDK routes' 429 for {@link overMailLimit}: same body for known and unknown addresses. */
+  private async assertMailLimit(
+    kind: 'verify_resend' | 'reset_send' | 'magic_send',
+    projectId: string,
+    address: string,
+    clientIp: string | undefined,
+    what: string,
+  ): Promise<void> {
+    const over = await this.overMailLimit(kind, projectId, address, clientIp);
+    if (over === 'address') throw this.tooManyCodes(`Too many ${what} e-mails for this address. Try again later.`);
+    if (over === 'ip') throw this.tooManyCodes(`Too many ${what} e-mails. Try again later.`);
+  }
+
+  /** A trimmed address, or a 400 naming the field. */
+  private requireAddress(email: unknown): string {
+    const address = typeof email === 'string' ? email.trim() : '';
+    if (!address) throw new BadRequestException('Field "email" is required');
+    if (address.length > 320 || !address.includes('@')) {
+      throw new BadRequestException('Field "email" must be an e-mail address');
+    }
+    return address;
+  }
 
   /**
    * A new verification code for an address that signed up and has not confirmed it yet.
@@ -658,17 +839,7 @@ export class ProjectSdkAuthService {
     const project = await this.getProject(projectId);
     const answer = { message: 'If the address is waiting for verification, a new code has been sent' };
 
-    const hit = async (key: string, limit: number) => {
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 3600);
-      return n > limit;
-    };
-    if (await hit(`verify_resend:${projectId}:${this.emailHash(address)}`, ProjectSdkAuthService.RESEND_PER_ADDRESS_PER_HOUR)) {
-      throw this.tooManyCodes('Too many verification e-mails for this address. Try again later.');
-    }
-    if (clientIp && (await hit(`verify_resend_ip:${projectId}:${clientIp}`, ProjectSdkAuthService.RESEND_PER_IP_PER_HOUR))) {
-      throw this.tooManyCodes('Too many verification e-mails. Try again later.');
-    }
+    await this.assertMailLimit('verify_resend', projectId, address, clientIp, 'verification');
 
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, address).catch(() => null);
     if (!user?.id || this.keycloak.isAnonymousUser(user) || user.emailVerified) return answer;
@@ -677,8 +848,11 @@ export class ProjectSdkAuthService {
   }
 
   /* ───────── Forgot Password ───────── */
-  async forgotPassword(projectId: string, email: string) {
+  async forgotPassword(projectId: string, rawEmail: unknown, clientIp?: string) {
+    const email = this.requireAddress(rawEmail);
     const project = await this.getProject(projectId);
+    // Counted before the lookup, so known and unknown addresses meet the same limit (#563).
+    await this.assertMailLimit('reset_send', projectId, email, clientIp, 'password reset');
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     // An anonymous identity has no reachable address; answer as for an unknown one.
     if (!user || this.keycloak.isAnonymousUser(user)) {
@@ -701,13 +875,13 @@ export class ProjectSdkAuthService {
   }
 
   /* ───────── Reset Password ───────── */
-  async resetPassword(projectId: string, otp: string, newPassword: string, email?: string) {
+  async resetPassword(projectId: string, otp: string, newPassword: string, email?: string, clientIp?: string) {
     const cfg = await this.authConfig.getOrCreate(projectId);
     if (newPassword.length < cfg.minPasswordLength) {
       throw new BadRequestException(`Password must be at least ${cfg.minPasswordLength} characters`);
     }
 
-    const { key, data } = await this.takeCode('reset_password', projectId, otp, email, 'Invalid or expired reset code');
+    const { key, data } = await this.takeCode('reset_password', projectId, otp, email, 'Invalid or expired reset code', clientIp);
     const { userId, realmName } = data;
     await this.keycloak.resetRealmUserPassword(realmName, userId, newPassword);
     await this.redis.del(key);
@@ -718,25 +892,34 @@ export class ProjectSdkAuthService {
   }
 
   /* ───────── Magic Link ───────── */
-  async sendMagicLink(projectId: string, email: string) {
+  async sendMagicLink(projectId: string, rawEmail: unknown, clientIp?: string) {
+    const email = this.requireAddress(rawEmail);
     const project = await this.getProject(projectId);
+    await this.assertMailLimit('magic_send', projectId, email, clientIp, 'sign-in link');
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     if (!user || this.keycloak.isAnonymousUser(user)) {
       return { message: 'If an account exists, a magic link has been sent' };
     }
 
+    // The code is for typing into the app; the link carries a long random token instead
+    // (#564), and no API key (#566): the token names the project on the server side.
     const otp = this.generateOtp();
+    const linkToken = randomBytes(32).toString('base64url');
+    const linkHash = this.sha256(linkToken);
+    const ttl = ProjectSdkAuthService.MAGIC_LINK_TTL_SECONDS;
     const tokenData = JSON.stringify({
       userId: user.id,
       email,
       realmName: project.keycloakRealm,
       projectId,
       emailHash: this.emailHash(email),
+      linkHash,
     });
-    await this.redis.set(`magic_link:${projectId}:${otp}`, tokenData, 600);
+    await this.redis.set(`magic_link:${projectId}:${otp}`, tokenData, ttl);
+    await this.redis.set(this.magicLinkTokenKey(linkHash), JSON.stringify({ projectId, otp }), ttl);
 
     const apiBase = this.getPublicApiBase();
-    const magicLinkUrl = `${apiBase}/rest/v1/auth/magic-link-callback?otp=${otp}&apikey=${project.anonKey}`;
+    const magicLinkUrl = `${apiBase}/rest/v1/auth/magic-link/confirm?token=${linkToken}`;
 
     this.sendEmail(projectId, email, project.name, 'magic_link', {
       otp, magic_link_url: magicLinkUrl,
@@ -745,11 +928,81 @@ export class ProjectSdkAuthService {
     return { message: 'If an account exists, a magic link has been sent' };
   }
 
-  async verifyMagicLink(projectId: string, otp: string, email?: string) {
-    const { key, data } = await this.takeCode('magic_link', projectId, otp, email, 'Invalid or expired magic link');
-    const { userId, realmName } = data;
-    await this.redis.del(key);
+  static readonly MAGIC_LINK_TTL_SECONDS = 600;
+  /** Unknown link tokens allowed per client IP and window on the key-less link route. */
+  static readonly MAGIC_LINK_TOKEN_MISSES_PER_IP = 20;
+  static readonly MAGIC_LINK_TOKEN_MISS_WINDOW_SECONDS = 900;
 
+  private magicLinkTokenKey(linkHash: string): string {
+    return `magic_link_token:${linkHash}`;
+  }
+
+  /**
+   * The code typed into the app (POST magic-link/verify), or the bare code of a link mailed
+   * before links carried a token (`legacyLink`, GET magic-link-callback).
+   *
+   * #564: the user's id and address go back only to a caller that sent the address with the
+   * code (it already knows the address, and the pair proves the mailbox). A caller with the
+   * bare code learns nothing about whose code it was. A code mailed with a token link is not
+   * accepted on the bare-code link route: only its own link, or the code typed into the app.
+   */
+  async verifyMagicLink(
+    projectId: string,
+    otp: string,
+    email?: string,
+    opts: { clientIp?: string; legacyLink?: boolean } = {},
+  ) {
+    const invalid = 'Invalid or expired magic link';
+    const bound = typeof email === 'string' && !!email.trim();
+    const { key, data } = await this.takeCode('magic_link', projectId, otp, email, invalid, opts.clientIp);
+    if (opts.legacyLink && data.linkHash) throw new BadRequestException(invalid);
+    await this.redis.del(key);
+    if (data.linkHash) await this.redis.del(this.magicLinkTokenKey(data.linkHash));
+
+    const user = await this.completeMagicLink(data);
+    return bound
+      ? { message: 'Magic link verified', userId: data.userId, email: user.email, emailVerified: true }
+      : { message: 'Magic link verified', emailVerified: true };
+  }
+
+  /**
+   * The link from the mail: `token` alone, no API key. One use; the code it belongs to is
+   * spent with it. The answer names no user (#564). Unknown tokens are counted per client IP.
+   */
+  async confirmMagicLinkToken(token: unknown, clientIp?: string): Promise<{ message: string; emailVerified: true }> {
+    const invalid = () => new BadRequestException('This link is no longer valid. Request a new one.');
+    const misses = this.fixedWindow(
+      `magic_link_token_miss:${typeof clientIp === 'string' && clientIp.trim() ? clientIp.trim() : 'unknown'}`,
+      ProjectSdkAuthService.MAGIC_LINK_TOKEN_MISS_WINDOW_SECONDS,
+    );
+    if (Number((await this.redis.get(misses.key)) ?? 0) >= ProjectSdkAuthService.MAGIC_LINK_TOKEN_MISSES_PER_IP) {
+      throw this.tooManyCodes('Too many invalid sign-in links from this address. Try again later.', misses.resetIn);
+    }
+    const miss = async () => {
+      await this.countFailure(misses.key, ProjectSdkAuthService.MAGIC_LINK_TOKEN_MISS_WINDOW_SECONDS);
+      return invalid();
+    };
+    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32,128}$/.test(token)) throw await miss();
+
+    const linkHash = this.sha256(token);
+    const ref = await this.redis.getdel(this.magicLinkTokenKey(linkHash));
+    if (!ref) throw await miss();
+    const { projectId, otp } = JSON.parse(ref) as { projectId: string; otp: string };
+    // A project deactivated since the mail went out serves no sign-in (as the API key would not).
+    await this.getProject(projectId);
+    const key = `magic_link:${projectId}:${otp}`;
+    const raw = await this.redis.get(key);
+    const data = raw ? (JSON.parse(raw) as { userId: string; realmName: string; linkHash?: string }) : null;
+    // The code may since belong to another mail (codes are six digits); only this link's counts.
+    if (!data || !this.sameHash(linkHash, data.linkHash)) throw invalid();
+    await this.redis.del(key);
+    await this.completeMagicLink(data);
+    return { message: 'Magic link verified', emailVerified: true };
+  }
+
+  /** What a redeemed magic link does: the address is proven (SEC-1218-44 first). */
+  private async completeMagicLink(data: { userId: string; realmName: string }) {
+    const { userId, realmName } = data;
     const user = await this.keycloak.getRealmUserById(realmName, userId);
     if (!user) throw new NotFoundException('User not found');
 
@@ -757,8 +1010,7 @@ export class ProjectSdkAuthService {
       await this.dropUnprovenPassword(realmName, userId);
       await this.keycloak.setEmailVerified(realmName, userId);
     }
-
-    return { message: 'Magic link verified', userId, email: user.email, emailVerified: true };
+    return user;
   }
 
   /* ───────── Change Email ───────── */
@@ -1084,15 +1336,34 @@ export class ProjectSdkAuthService {
     return { message: 'Reauthentication code sent' };
   }
 
-  async verifyReauth(projectId: string, otp: string) {
-    const key = `reauth:${projectId}:${otp}`;
-    const raw = await this.redis.get(key);
-    if (!raw) throw new BadRequestException('Invalid or expired reauthentication code');
+  /**
+   * Confirm the caller's own reauthentication code. The code alone used to be enough: any
+   * caller with the anon key got `verified: true` (and the user id) for whichever user's code
+   * matched, with no limit on guesses. Now the user's access token is required, the code must
+   * be one issued to that user (another user's code is neither confirmed nor used up), and
+   * five wrong codes per user end the attempts for the code's lifetime.
+   */
+  async verifyReauth(projectId: string, accessToken: string, otp: string) {
+    const project = await this.getProject(projectId);
+    const currentUser = await this.getUserFromToken(project, accessToken);
+    const attemptsKey = `reauth_attempts:${projectId}:${currentUser.id}`;
+    const attempts = await this.redis.incr(attemptsKey);
+    if (attempts === 1) await this.redis.expire(attemptsKey, 600);
+    if (attempts > ProjectSdkAuthService.CODE_ATTEMPTS_PER_ADDRESS) {
+      throw this.tooManyCodes('Too many wrong codes. Request a new reauthentication code.', 600);
+    }
 
-    const { userId } = JSON.parse(raw);
+    const code = String(otp ?? '').trim();
+    const key = `reauth:${projectId}:${code}`;
+    const raw = /^\d{6}$/.test(code) ? await this.redis.get(key) : null;
+    const data = raw ? JSON.parse(raw) : null;
+    if (!data || data.userId !== currentUser.id) {
+      throw new BadRequestException('Invalid or expired reauthentication code');
+    }
     await this.redis.del(key);
+    await this.redis.del(attemptsKey);
 
-    return { message: 'Reauthentication successful', userId, verified: true };
+    return { message: 'Reauthentication successful', userId: currentUser.id, verified: true };
   }
 
   /* ───────── Invite User ───────── */
@@ -1347,7 +1618,54 @@ export class ProjectSdkAuthService {
     // A first social sign-in creates the user inside Keycloak, out of the platform's sight:
     // the auth.users copy (#328, when the project turned it on) hears about it here.
     if (typeof claims.sub === 'string') this.keycloak.realmUserChanged?.(project.keycloakRealm, claims.sub, 'upsert');
+
+    // #561: a user with a verified factor gets no session from a social or passkey sign-in
+    // either. The tokens are parked under the same challenge the password sign-in uses and the
+    // browser goes back to the app with `error=mfa_required` and the challenge id; POST
+    // /mfa/challenge with a code releases them. The GoTrue facade keeps GoTrue's model (an aal1
+    // session, step-up through /factors), as its password sign-in does.
+    if (!extras.gotrue) {
+      let mfa: MfaChallengeResponse | null;
+      try {
+        mfa = await this.mfaGateForOAuth(projectId, project.keycloakRealm, tokens);
+      } catch (err: any) {
+        // Unknown is not "no factor": end the session and refuse rather than let it through.
+        this.logger.error(`OAuth sign-in on project ${projectId}: MFA state unreadable, sign-in refused: ${err?.message ?? err}`);
+        await this.revokeRefreshToken(project.keycloakRealm, kcClientId, tokens.refreshToken).catch(() => undefined);
+        return { ok: false, error: 'oauth_failed', redirectTo, appState, ...extras };
+      }
+      if (mfa) return { ok: false, error: 'mfa_required', mfa, redirectTo, appState, ...extras };
+    }
     return { ok: true, ...tokens, redirectTo, appState, ...extras };
+  }
+
+  /**
+   * The second step a social or passkey sign-in owes, as for the password sign-in: a 'verify'
+   * challenge for a user with a verified factor, an 'enroll' one when the project enforces
+   * enrollment and an administrator asked this user to enroll, otherwise null (tokens go out).
+   * Throws when the user or their MFA state cannot be determined; the caller refuses then.
+   */
+  private async mfaGateForOAuth(
+    projectId: string,
+    realm: string,
+    tokens: MfaTokens,
+  ): Promise<MfaChallengeResponse | null> {
+    const claims = this.decodeJwtPayload(tokens.accessToken) ?? {};
+    const email = typeof claims.email === 'string' ? claims.email.trim() : '';
+    let userId = typeof claims.sub === 'string' && claims.sub ? claims.sub : '';
+    if (!userId && email) userId = (await this.keycloak.findUserInRealm(realm, email))?.id ?? '';
+    if (!userId) throw new Error('the token names no user');
+
+    const state = await this.mfa.getState(projectId, userId);
+    const extra = { emailVerified: claims.email_verified === true, account: email || userId };
+    if (state?.verifiedAt) {
+      return this.mfa.createChallenge(projectId, realm, userId, tokens, 'verify', extra);
+    }
+    if (state?.enrollmentRequiredAt) {
+      const cfg = await this.authConfig.getOrCreate(projectId);
+      if (cfg.mfaEnforceEnrollment) return this.mfa.createChallenge(projectId, realm, userId, tokens, 'enroll', extra);
+    }
+    return null;
   }
 
   /**
@@ -1513,7 +1831,47 @@ export class ProjectSdkAuthService {
   async refresh(projectId: string, refreshToken: string, clientId?: string) {
     const project = await this.getProject(projectId);
     const kcClientId = clientId || this.getRealmAnonClientId(project.keycloakRealm);
-    return this.refreshInRealm(project.keycloakRealm, kcClientId, refreshToken);
+    const tokens = await this.refreshInRealm(project.keycloakRealm, kcClientId, refreshToken);
+    // #580: a session opened before the project required verification (or before sign-in
+    // refused unconfirmed addresses) does not live on through refreshes. Keycloak writes the
+    // account's current state into the refreshed token, so a confirmed address passes here.
+    if (claimsCarryUnverifiedEmail(this.decodeJwtPayload(tokens.accessToken))) {
+      const cfg = await this.authConfig.getOrCreate(projectId);
+      if (cfg.requireEmailVerify !== false && this.holdsUnconfirmedSessions(projectId, 'refresh')) {
+        await this.revokeRefreshToken(project.keycloakRealm, kcClientId, tokens.refreshToken);
+        throw this.emailNotConfirmed(HttpStatus.UNAUTHORIZED);
+      }
+    }
+    return tokens;
+  }
+
+  /**
+   * #580: whether a project that requires email verification refuses a session to an unconfirmed
+   * address. Rollout in two steps: until `SDK_EMAIL_VERIFY_ENFORCE=on` is set, a session is
+   * admitted and logged (so the number of affected sign-ins can be read from the logs before
+   * anyone is locked out). `EMAIL_VERIFIED_TOKEN_CHECK=log` (the API-key guard's switch) also
+   * admits and logs.
+   */
+  private holdsUnconfirmedSessions(projectId: string, where: string): boolean {
+    const enforce = String(this.config?.get?.<string>(SDK_EMAIL_VERIFY_ENFORCE_ENV) ?? '').trim().toLowerCase() === 'on';
+    if (!enforce || emailVerifiedTokenCheckMode(this.config?.get?.<string>(EMAIL_VERIFIED_TOKEN_CHECK_ENV)) === 'log') {
+      this.logger.warn(
+        `UNCONFIRMED EMAIL SESSION: project ${projectId} issued a session to an unconfirmed address on ${where} — allowed because ${SDK_EMAIL_VERIFY_ENFORCE_ENV} is not "on" (or ${EMAIL_VERIFIED_TOKEN_CHECK_ENV}=log)`,
+      );
+      return false;
+    }
+    return true;
+  }
+
+  private emailNotConfirmed(status: HttpStatus.FORBIDDEN | HttpStatus.UNAUTHORIZED): HttpException {
+    return new HttpException(
+      {
+        statusCode: status,
+        code: 'email_not_confirmed',
+        message: 'Email not confirmed. Enter the code from the verification email (verify-email), then sign in again.',
+      },
+      status,
+    );
   }
 
   /**
@@ -1802,7 +2160,7 @@ export class ProjectSdkAuthService {
       grant_type: 'refresh_token', client_id: clientId, refresh_token: refreshToken,
     });
 
-    try {
+    const call = async () => {
       const { data } = await firstValueFrom(
         this.http.post(tokenUrl, params.toString(), {
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -1815,10 +2173,53 @@ export class ProjectSdkAuthService {
         expiresIn: data.expires_in,
         ...(typeof data.id_token === 'string' ? { idToken: data.id_token as string } : {}),
       };
+    };
+
+    try {
+      // Single-use refresh tokens: concurrent refreshes of one token share one Keycloak call, and
+      // a replay after it ends the session (#445, #543, see refresh-reuse.ts).
+      return await refreshWithReuseDetection(realmName, refreshToken, call, {
+        store: this.reuseStore(),
+        endSession: (sid) => this.endReusedSession(realmName, sid),
+        revokeOnReuse: !this.switchedOff(REFRESH_REUSE_REVOKE_ENV),
+        warn: (msg) => this.logger.warn(msg),
+      });
     } catch (err) {
+      // A concurrent refresh of this token is still running: transient, never a sign-out.
+      if (err instanceof RefreshInFlightError) {
+        throw new HttpException(
+          { message: 'A refresh of this token is already in progress. Retry in a moment.', code: 'refresh_in_progress' },
+          HttpStatus.SERVICE_UNAVAILABLE,
+        );
+      }
       // A 5xx is not a verdict on the refresh token either: never end the session on it.
       rethrowIfKeycloakDown(err);
       throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+  }
+
+  /**
+   * Ends a session whose refresh token was reused. The revocation record is written first, so a
+   * failing Keycloak delete still leaves the session's access tokens refused; a failing record
+   * write still ends the Keycloak session, and either error reaches the caller as before.
+   */
+  private async endReusedSession(realmName: string, sid: string): Promise<void> {
+    let recordError: unknown = null;
+    try {
+      await revokeSessions(this.redis.durable(), realmName, [sid]);
+    } catch (e) {
+      recordError = e;
+    }
+    await this.keycloak.revokeUserSession(realmName, sid);
+    if (recordError) throw recordError;
+  }
+
+  /** The cache Redis for refresh-token rotation records, or null when there is none (tests). */
+  private reuseStore(): ReuseStore | null {
+    try {
+      return (this.redis?.getClient?.() as unknown as ReuseStore) ?? null;
+    } catch {
+      return null;
     }
   }
 

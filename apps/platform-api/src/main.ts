@@ -4,10 +4,11 @@ import './mail-provider-env';
 // Before anything can open a PostgreSQL connection: an idle pg Pool/Client whose server restarts must
 // log, not end the process (2026-12-18). See common/pg/pg-idle-error-guard.ts.
 import './common/pg/install-pg-idle-error-guard';
+import { installProcessErrorHandlers } from './common/process-error-handlers';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
-import { ValidationPipe, RequestMethod } from '@nestjs/common';
+import { Logger, ValidationPipe, RequestMethod } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -19,12 +20,20 @@ import { RealtimeDataService } from './modules/realtime-data/realtime-data.servi
 import {
   STORAGE_REQUEST_TIMEOUT_MS,
   isFormBody,
+  isCsvRestInsert,
   isFunctionPathAnyForm,
   isJsonBody,
   rewriteSupabasePaths,
 } from './common/middleware/supabase-paths.middleware';
 import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
+import { apiCompression } from './common/middleware/compression.middleware';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
+import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
+import { processBootMode, type ProcessBootMode } from './boot-mode';
+import { heldOffSourceWarnings } from './modules/source-migration/features';
+
+// Every unhandled rejection and uncaught exception leaves a log line with context (common/process-error-handlers.ts).
+installProcessErrorHandlers();
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
@@ -47,6 +56,10 @@ async function bootstrap() {
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
+
+  // gzip/br for JSON and text over 1 KB; streams and object bytes are excluded (compression.middleware.ts). After
+  // helmet and before CORS so the Vary header it adds sits beside CORS's own.
+  app.use(apiCompression());
 
   const rawOrigins =
     process.env.CORS_ORIGIN || 'http://localhost:3000,http://localhost:3002';
@@ -100,36 +113,16 @@ async function bootstrap() {
       'x-metadata',
       // data engine optimistic concurrency (#173)
       'if-match',
+      // REST reads: conditional GET, answered 304 when the ETag still matches (#577)
+      'if-none-match',
+      'if-modified-since',
       // Functions (client contract v1): region hint (accepted, ignored) and trace context
       'x-region',
       'traceparent',
       'tracestate',
       'baggage',
     ],
-    exposedHeaders: [
-      'Content-Range',
-      'X-Total-Count',
-      'X-Max-Rows',
-      'Link',
-      'Preference-Applied',
-      'Location',
-      'X-Supabase-Api-Version',
-      // which REST dialect answered (#327)
-      'X-Basefyio-Dialect',
-      'Upload-Offset',
-      'Upload-Length',
-      'Tus-Resumable',
-      // storage-js downloads: size, cache validation, file name, partial content
-      'Content-Length',
-      'ETag',
-      'Content-Disposition',
-      'Accept-Ranges',
-      // Functions: relay errors are told apart from a function's own answer by these
-      'x-relay-error',
-      'x-bf-relay-error',
-      'sb-error-code',
-      'x-bf-invocation-id',
-    ],
+    exposedHeaders: [...CORS_EXPOSED_HEADERS],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   };
   // Functions (Stage 15): a browser call may carry any header the function reads, so the default preflight answer
@@ -154,6 +147,8 @@ async function bootstrap() {
   // the object routes that do take JSON (list, sign, move, copy, upload/sign) keep it.
   app.useBodyParser('json', { limit: '10mb', type: isJsonBody });
   app.useBodyParser('urlencoded', { extended: true, limit: '10mb', type: isFormBody });
+  // A CSV insert body (`POST /rest/v1/<table>`, Content-Type: text/csv, #442) as text; no other route.
+  app.useBodyParser('text', { limit: '10mb', type: isCsvRestInsert });
   // A body the parsers refuse answers JSON 400/413/415 here; Nest's filters never see it.
   app.use(bodyParseErrorHandler);
 
@@ -205,6 +200,9 @@ async function bootstrap() {
   }
   app.enableShutdownHooks();
 
+  // A migration source switched on in production without the migration worker stays off (features.ts): say so once.
+  for (const warning of heldOffSourceWarnings()) new Logger('MigrationSources').warn(warning);
+
   await app.listen(port);
 
   // Longer than the proxy's idle timeout, so the proxy is never the one to
@@ -237,4 +235,29 @@ function trustedProxyHops(): number {
   return Number.isFinite(n) && n >= 0 ? n : 1;
 }
 
-bootstrap();
+// One image, several roles (boot-mode.ts decides). The workers load none of the API. A role that cannot be
+// decided (an invalid MIGRATION_WORKER value, or two workers asked for in one process) stops the process here.
+let role: ProcessBootMode;
+try {
+  role = processBootMode();
+} catch (err) {
+  console.error(`Refusing to start: ${(err as Error).message}`);
+  process.exit(1);
+}
+if (role === 'compute-worker') {
+  import('./compute-worker.main')
+    .then((m) => m.bootstrapComputeWorker())
+    .catch((err) => {
+      console.error('Compute worker failed to start', err);
+      process.exit(1);
+    });
+} else if (role === 'migration-worker') {
+  import('./modules/source-migration/worker/worker-bootstrap')
+    .then((m) => m.bootstrapMigrationWorker())
+    .catch((err) => {
+      console.error('Migration worker failed to start', err);
+      process.exit(1);
+    });
+} else {
+  bootstrap();
+}

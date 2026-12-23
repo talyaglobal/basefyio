@@ -4,13 +4,15 @@ import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { Alert } from '@/components/ui/alert';
 import { api } from '@/lib/api';
+import { csvCell } from '@/lib/csv-download';
 import { friendlyError } from '@/lib/network-error';
 import { friendlyDbError } from '@/lib/db-error';
 import { columnWidth } from '@/lib/column-widths';
 import { defaultTable, tableFromKey } from '@/lib/table-key';
 import { clampCell, nextCell, type CellPos } from '@/lib/grid-keys';
-import type { RlsPolicyTable } from '@/lib/rls-policies';
+import { rlsOffBanner, type RlsPolicyTable } from '@/lib/rls-policies';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type {
   TableInfo,
@@ -21,7 +23,8 @@ import type {
   EntityDefinitionInfo,
 } from '@/lib/types';
 import { CollectionDocumentsPanel } from '@/components/collection-documents-panel';
-import { EntityDocumentsPanel } from '@/components/entity-documents-panel';
+import { EntityDocumentsPanel, deleteEntityWithConfirm } from '@/components/entity-documents-panel';
+import { EntityVectorsDialog } from '@/components/entity-vectors-dialog';
 import { CreateEntityDialog } from '@/components/create-entity-dialog';
 import { Badge } from '@/components/ui/badge';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -55,6 +58,7 @@ import {
   ScrollText,
   Search,
   Shield,
+  Sparkles,
   Table2,
   Trash2,
   X,
@@ -71,6 +75,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { FieldTypeSelector } from '@/components/field-type-selector';
 import { DEFAULT_SUGGESTIONS } from '@/lib/pg-field-types';
+import { FormSelect } from '@/components/ui/form-select';
+import { useProject } from '@/contexts/project-context';
+import { DEFAULT_PAGE_SIZE, clampPageSize, pageSizeOptions } from '@/lib/page-size';
 
 interface TableEditorProps {
   projectId: string;
@@ -138,9 +145,11 @@ function AddColumnDialog({
   const [defaultValue, setDefaultValue] = useState('');
   const [isUnique, setIsUnique] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
 
   function reset() {
     setName('');
+    setNameError(null);
     setType('text');
     setNullable(true);
     setDefaultValue('');
@@ -150,13 +159,14 @@ function AddColumnDialog({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error('Column name is required');
+      setNameError('Column name is required');
       return;
     }
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name.trim())) {
-      toast.error('Column name: letters, digits and underscores only, not starting with a digit');
+      setNameError('Column name: letters, digits and underscores only, not starting with a digit');
       return;
     }
+    setNameError(null);
     setSaving(true);
     try {
       await api.projects.addColumn(projectId, tableName, {
@@ -188,12 +198,24 @@ function AddColumnDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Name</Label>
+            <Label htmlFor="add-column-name">Name</Label>
             <Input
+              id="add-column-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (nameError) setNameError(null);
+              }}
               placeholder="column_name"
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? 'add-column-name-error' : undefined}
+              className={nameError ? 'border-destructive' : undefined}
             />
+            {nameError && (
+              <p id="add-column-name-error" role="alert" className="text-xs text-destructive">
+                {nameError}
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label>Type</Label>
@@ -364,8 +386,8 @@ function ColumnSidePanel({
   }
 
   return (
-    <div className="w-72 shrink-0 border-l bg-card flex flex-col">
-      {/* Panel header */}
+    <div className="fixed inset-0 z-40 flex w-full flex-col bg-card md:static md:inset-auto md:z-auto md:w-72 md:shrink-0 md:border-l">
+      {/* Panel header (full-screen drawer below 768px) */}
       <div className="flex items-center justify-between border-b px-3 py-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Columns3 className="h-4 w-4" />
@@ -648,46 +670,46 @@ function AddForeignKeyDialog({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label>Column</Label>
-            <select aria-label="Column"
+            <FormSelect aria-label="Column"
               value={columnName}
               onChange={(e) => setColumnName(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-9 w-full"
               required
-            >
+>
               <option value="">Select column</option>
               {columns.map((c) => (
                 <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
               ))}
-            </select>
+            </FormSelect>
           </div>
           <div className="space-y-1.5">
             <Label>References table</Label>
-            <select aria-label="References table"
+            <FormSelect aria-label="References table"
               value={foreignTableName}
               onChange={(e) => setForeignTableName(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-9 w-full"
               required
-            >
+>
               <option value="">Select table</option>
               {otherTables.map((t) => (
                 <option key={t.name} value={t.name}>{t.name}</option>
               ))}
-            </select>
+            </FormSelect>
           </div>
           <div className="space-y-1.5">
             <Label>References column</Label>
-            <select aria-label="References column"
+            <FormSelect aria-label="References column"
               value={foreignColumnName}
               onChange={(e) => setForeignColumnName(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              className="h-9 w-full"
               required
               disabled={!foreignTableName}
-            >
+>
               <option value="">Select column</option>
               {foreignColumns.map((c) => (
                 <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
               ))}
-            </select>
+            </FormSelect>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -744,13 +766,25 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [page, setPage] = useState(1);
+  // Rows per page: 50 by default, any size up to the project's "Data editor page size" setting (#589).
+  const { project: projectForPageSize } = useProject();
+  const pageSizeCap = projectForPageSize?.maxRowsPerTable ?? 1000;
+  const [pageSizeChoice, setPageSizeChoice] = useState<number>(() => {
+    if (typeof window === 'undefined') return DEFAULT_PAGE_SIZE;
+    return Number(localStorage.getItem('basefyio_table_editor_page_size')) || DEFAULT_PAGE_SIZE;
+  });
+  const pageSize = clampPageSize(pageSizeChoice, pageSizeCap);
   const [createOpen, setCreateOpen] = useState(false);
   const [createEntityOpen, setCreateEntityOpen] = useState(false);
+  const [vectorsEntity, setVectorsEntity] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [dedupeOpen, setDedupeOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [renaming, setRenaming] = useState(false);
+  const [renameEntityTarget, setRenameEntityTarget] = useState<string | null>(null);
+  const [renameEntityValue, setRenameEntityValue] = useState('');
+  const [renamingEntity, setRenamingEntity] = useState(false);
   const [exporting, setExporting] = useState(false);
 
   const [editingCell, setEditingCell] = useState<{ rowIdx: number; field: string } | null>(null);
@@ -808,6 +842,9 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [addColumnOpen, setAddColumnOpen] = useState(false);
   const [columnPanelOpen, setColumnPanelOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
+    // Phones: the panel starts closed so the grid keeps the screen; on wider
+    // screens the saved preference applies.
+    if (window.matchMedia('(max-width: 767px)').matches) return false;
     return localStorage.getItem('basefyio_table_editor_column_panel_open') === 'true';
   });
 
@@ -894,6 +931,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    // A phone opening the drawer must not become the desktop preference.
+    if (window.matchMedia('(max-width: 767px)').matches) return;
     localStorage.setItem('basefyio_table_editor_column_panel_open', columnPanelOpen ? 'true' : 'false');
   }, [columnPanelOpen]);
 
@@ -1114,6 +1153,26 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     };
   }, [projectId, selected, rlsReload]);
   const policiesHref = `/dashboard/projects/${projectId}/database?tab=policies`;
+  const [enablingRls, setEnablingRls] = useState(false);
+  async function enableRls(t: RlsPolicyTable) {
+    const banner = rlsOffBanner(t);
+    const ok = await confirmDialog({
+      title: `Enable row-level security on "${t.name}"`,
+      description: banner?.confirm ?? '',
+      confirmText: 'Enable RLS',
+    });
+    if (!ok) return;
+    setEnablingRls(true);
+    try {
+      const r = await api.projects.dbSetRls(projectId, { table: t.name, enabled: true });
+      toast.success(r.message);
+      setRlsReload((n) => n + 1);
+    } catch (err: any) {
+      toast.error(friendlyError(err));
+    } finally {
+      setEnablingRls(false);
+    }
+  }
 
   async function reloadTableData() {
     if (!selected) return;
@@ -1122,7 +1181,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     try {
       const [cols, rows] = await Promise.all([
         api.projects.columns(projectId, nameOf(selected), schemaFor(selected)),
-        api.projects.rows(projectId, nameOf(selected), page, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
+        api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
       ]);
       setColumns(cols);
       setData(rows);
@@ -1153,7 +1212,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     let cancelled = false;
     setDataLoading(true);
     api.projects
-      .rows(projectId, nameOf(selected), 1, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir)
+      .rows(projectId, nameOf(selected), 1, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir)
       .then((rows) => {
         if (cancelled) return;
         setData(rows);
@@ -1169,7 +1228,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appliedFilter, selected, sortBy, sortDir]);
+  }, [appliedFilter, selected, sortBy, sortDir, pageSize]);
 
   const editingCellRef = useRef<{ rowIdx: number; field: string } | null>(null);
   const reloadAfterEditRef = useRef(false);
@@ -1194,7 +1253,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     if (!selected) return;
     if (!quiet) setDataLoading(true);
     try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), page, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
+      const rows = await api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
       setData(rows);
       if (!appliedFilter) syncSidebarCount(selected, rows.total);
     } catch (err: any) {
@@ -1211,7 +1270,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     setSelectedRows(new Set());
     setDataLoading(true);
     try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), p, 50, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
+      const rows = await api.projects.rows(projectId, nameOf(selected), p, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
       setData(rows);
       if (!appliedFilter) syncSidebarCount(selected, rows.total);
     } catch (err: any) {
@@ -1252,6 +1311,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     } catch (err: any) {
       toast.error(err.message);
     }
+  }
+
+  async function handleDeleteEntity(name: string) {
+    const entity = entities.find((e) => e.logicalName === name);
+    if (!(await deleteEntityWithConfirm(projectId, name, entity?.displayName))) return;
+    // Deleted here: the reload must not report it as dropped elsewhere (#175).
+    const key = keyOf('entity', name);
+    droppedHereRef.current = key;
+    closeTab(key);
+    void loadTables();
   }
 
   function getPkWhere(row: Record<string, unknown>): Record<string, unknown> {
@@ -1583,11 +1652,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       if (format === 'json') {
         saveBlob(JSON.stringify(rows, null, 2), 'application/json', `${selected}.json`);
       } else {
-        const cell = (v: unknown) => {
-          const t = v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
-          return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-        };
-        const lines = [names.map(cell).join(','), ...rows.map((r) => names.map((n) => cell(r[n])).join(','))];
+        // csvCell also neutralises formula cells (#586).
+        const lines = [names.map(csvCell).join(','), ...rows.map((r) => names.map((n) => csvCell(r[n])).join(','))];
         saveBlob('\uFEFF' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${selected}.csv`);
       }
       toast.success(
@@ -1640,6 +1706,44 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       toast.error(err.message);
     } finally {
       setRenaming(false);
+    }
+  }
+
+  async function handleRenameEntity() {
+    if (!renameEntityTarget) return;
+    const from = renameEntityTarget;
+    const next = renameEntityValue.trim();
+    if (!next) {
+      toast.error('Entity name is required');
+      return;
+    }
+    if (next.length > 100) {
+      toast.error('Entity name must be at most 100 characters');
+      return;
+    }
+    if (next === from) {
+      setRenameEntityTarget(null);
+      return;
+    }
+    if (entities.some((e) => e.logicalName === next)) {
+      toast.error(`An entity named "${next}" already exists`);
+      return;
+    }
+    setRenamingEntity(true);
+    try {
+      const renamed = await api.projects.renameEntityDefinition(projectId, from, next);
+      const logicalName = renamed?.logicalName ?? next;
+      toast.success(`Entity "${from}" renamed to "${logicalName}"`);
+      const oldKey = keyOf('entity', from);
+      const newKey = keyOf('entity', logicalName);
+      setEntities((prev) => prev.map((e) => (e.logicalName === from ? { ...e, logicalName } : e)));
+      setOpenTabs((prev) => prev.map((k) => (k === oldKey ? newKey : k)));
+      setSelectedKey((prev) => (prev === oldKey ? newKey : prev));
+      setRenameEntityTarget(null);
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setRenamingEntity(false);
     }
   }
 
@@ -1705,14 +1809,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                   placeholder="Search tables & collections…"
                   value={tableSearch}
                   onChange={(e) => setTableSearch(e.target.value)}
-                  className="h-9 bg-background pl-8 pr-8 text-sm"
+                  className="h-9 bg-background pl-8 pr-8 text-sm max-md:h-11"
                   aria-label="Search tables and collections by name"
                 />
                 {tableSearch.trim().length > 0 && (
                   <button
                     type="button"
                     onClick={() => setTableSearch('')}
-                    className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                    className="absolute right-0 top-1/2 flex h-6 w-6 max-md:h-11 max-md:w-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                     aria-label="Clear table search"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -1729,7 +1833,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     aria-checked={kindFilter === chip.value}
                     onClick={() => setKindFilter(chip.value)}
                     className={cn(
-                      'rounded-xs border px-2 py-0.5 text-xs font-medium transition-colors',
+                      'rounded-xs border px-2 py-0.5 text-xs font-medium transition-colors max-md:min-h-11',
                       kindFilter === chip.value
                         ? 'border-primary/40 bg-selected text-primary'
                         : 'border-transparent bg-background/70 text-muted-foreground hover:bg-accent',
@@ -1769,7 +1873,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <button
                       onClick={() => openItem(keyOf(t.kind, t.name))}
                       className={cn(
-                        'flex w-full items-center justify-between gap-1.5 rounded-md px-3 py-2 text-sm transition-colors pr-9',
+                        'flex w-full items-center justify-between gap-1.5 rounded-md px-3 py-2 text-sm transition-colors pr-9 max-md:min-h-11',
                         selectedKey === keyOf(t.kind, t.name)
                           ? 'bg-selected font-medium text-primary'
                           : 'text-muted-foreground hover:bg-accent',
@@ -1812,70 +1916,91 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         )}
                       </span>
                     </button>
-                    {t.kind !== 'entity' && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                            onClick={(e) => e.stopPropagation()}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
-                            title={t.kind === 'sql' ? 'Table options' : 'Collection options'}
-                            aria-label={`Options for ${t.label}`}
-                          >
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          {t.kind === 'sql' && !isPublicKey(t.name) ? (
-                            // Rename, column edits and drop act on public tables only.
-                            <DropdownMenuItem disabled>
-                              Change this table in the SQL editor
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          onClick={(e) => e.stopPropagation()}
+                          className="absolute right-0 top-1/2 -translate-y-1/2 flex h-6 w-6 max-md:h-11 max-md:w-11 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:text-foreground"
+                          title={t.kind === 'sql' ? 'Table options' : t.kind === 'nosql' ? 'Collection options' : 'Entity options'}
+                          aria-label={`Options for ${t.label}`}
+                        >
+                          <MoreVertical className="h-3.5 w-3.5" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-52">
+                        {t.kind === 'entity' ? (
+                          <>
+                            <DropdownMenuItem onClick={() => setVectorsEntity(t.name)}>
+                              <Sparkles className="mr-2 h-3.5 w-3.5" />
+                              Vectors
                             </DropdownMenuItem>
-                          ) : t.kind === 'sql' ? (
-                            <>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  openTable(t.name);
-                                  setColumnPanelOpen(true);
-                                }}
-                              >
-                                <Pencil className="mr-2 h-3.5 w-3.5" />
-                                Edit columns
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setRenameTarget(t.name);
-                                  setRenameValue(t.name);
-                                }}
-                              >
-                                <Pencil className="mr-2 h-3.5 w-3.5" />
-                                Rename table
-                              </DropdownMenuItem>
-                              <DropdownMenuItem asChild>
-                                <Link href={policiesHref} prefetch={false}>
-                                  <Shield className="mr-2 h-3.5 w-3.5" />
-                                  Security policies
-                                </Link>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
-                                onClick={() => handleDropTable(t.name, typeof t.count === 'number' ? t.count : null)}
-                              >
-                                <Trash2 className="mr-2 h-3.5 w-3.5" />
-                                Delete table
-                              </DropdownMenuItem>
-                            </>
-                          ) : (
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setRenameEntityTarget(t.name);
+                                setRenameEntityValue(t.name);
+                              }}
+                            >
+                              <Pencil className="mr-2 h-3.5 w-3.5" />
+                              Rename entity
+                            </DropdownMenuItem>
                             <DropdownMenuItem
                               className="text-destructive focus:text-destructive"
-                              onClick={() => handleDropCollection(t.name)}
+                              onClick={() => void handleDeleteEntity(t.name)}
                             >
                               <Trash2 className="mr-2 h-3.5 w-3.5" />
-                              Delete collection
+                              Delete entity
                             </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
+                          </>
+                        ) : t.kind === 'sql' && !isPublicKey(t.name) ? (
+                          // Rename, column edits and drop act on public tables only.
+                          <DropdownMenuItem disabled>
+                            Change this table in the SQL editor
+                          </DropdownMenuItem>
+                        ) : t.kind === 'sql' ? (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                openTable(t.name);
+                                setColumnPanelOpen(true);
+                              }}
+                            >
+                              <Pencil className="mr-2 h-3.5 w-3.5" />
+                              Edit columns
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setRenameTarget(t.name);
+                                setRenameValue(t.name);
+                              }}
+                            >
+                              <Pencil className="mr-2 h-3.5 w-3.5" />
+                              Rename table
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                              <Link href={`${policiesHref}&table=${encodeURIComponent(nameOf(t.name))}`} prefetch={false}>
+                                <Shield className="mr-2 h-3.5 w-3.5" />
+                                Security policies
+                              </Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-destructive focus:text-destructive"
+                              onClick={() => handleDropTable(t.name, typeof t.count === 'number' ? t.count : null)}
+                            >
+                              <Trash2 className="mr-2 h-3.5 w-3.5" />
+                              Delete table
+                            </DropdownMenuItem>
+                          </>
+                        ) : (
+                          <DropdownMenuItem
+                            className="text-destructive focus:text-destructive"
+                            onClick={() => handleDropCollection(t.name)}
+                          >
+                            <Trash2 className="mr-2 h-3.5 w-3.5" />
+                            Delete collection
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 ))
               )}
@@ -1903,7 +2028,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           key={tab}
                           onClick={() => selectItem(tab)}
                           className={cn(
-                            'inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs transition-colors',
+                            'inline-flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-1 text-xs transition-colors max-md:py-0',
                             active
                               ? 'border-primary/40 bg-selected text-primary'
                               : 'border-transparent bg-background/70 text-muted-foreground hover:bg-accent',
@@ -1924,7 +2049,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                               e.stopPropagation();
                               closeTab(tab);
                             }}
-                            className="-m-1 rounded p-2 hover:bg-muted"
+                            className="-m-1 rounded p-2 hover:bg-muted max-md:m-0 max-md:-mr-2 max-md:p-4"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -1933,19 +2058,19 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     })}
                   </div>
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5 md:ml-2 md:shrink-0">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { void loadTables(); void reloadTableData(); }} title="Refresh">
+                    <Button variant="ghost" size="icon" className="h-7 w-7 max-md:h-11 max-md:w-11" onClick={() => { void loadTables(); void reloadTableData(); }} title="Refresh">
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>
                     {selKind === 'sql' && (
                       <>
-                        <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setImportOpen(true)} data-tour="project-tables-import">
+                        <Button variant="ghost" size="sm" className="h-7 text-xs max-md:h-11" onClick={() => setImportOpen(true)} data-tour="project-tables-import">
                           <ImportIcon className="mr-1.5 h-3.5 w-3.5" />
                           Import Data
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="h-7 text-xs"
+                          className="h-7 text-xs max-md:h-11"
                           onClick={() => setDedupeOpen(true)}
                           disabled={!selected || tables.length === 0}
                           title={
@@ -1960,7 +2085,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                       </>
                     )}
                     <div className="relative">
-                      <Button size="sm" className="h-7 text-xs" onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
+                      <Button size="sm" className="h-7 text-xs max-md:h-11" onClick={() => setCreateOpen(true)} data-tour="project-tables-new">
                         <Plus className="mr-1.5 h-3.5 w-3.5" />
                         New
                       </Button>
@@ -2012,7 +2137,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     </Badge>
                     {selectedRls && (
                       <StatusBadge
-                        href={policiesHref}
+                        href={`${policiesHref}&table=${encodeURIComponent(nameOf(selected))}`}
                         title="Open row-level security policies"
                         tone={selectedRls.rlsEnabled ? 'success' : 'warning'}
                         icon={Shield}
@@ -2027,13 +2152,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <Input
                       placeholder="Filter rows..."
                       aria-label="Filter rows"
-                      className="h-8 w-full text-xs sm:w-48"
+                      className="h-8 w-full text-xs max-md:h-11 sm:w-48"
                       value={filterText}
                       onChange={(e) => setFilterText(e.target.value)}
                     />
                     <Button
                       size="sm"
                       variant="outline"
+                      className="max-md:h-11"
                       onClick={() => setAddColumnOpen(true)}
                     >
                       <Plus className="mr-1.5 h-3.5 w-3.5" />
@@ -2041,7 +2167,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button size="sm" variant="outline" disabled={exporting}>
+                        <Button size="sm" variant="outline" className="max-md:h-11" disabled={exporting}>
                           <Download className="mr-1.5 h-3.5 w-3.5" />
                           Export
                         </Button>
@@ -2054,6 +2180,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <Button
                       size="sm"
                       variant="outline"
+                      className="max-md:h-11"
                       onClick={startAddRow}
                       disabled={addingRow}
                     >
@@ -2063,13 +2190,28 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     <Button aria-label="Reload table data"
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8"
+                      className="h-8 w-8 max-md:h-11 max-md:w-11"
                       onClick={reloadTableData}
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                     </Button>
                   </div>
                 </div>
+
+                {selectedRls && rlsOffBanner(selectedRls) && (
+                  <Alert
+                    variant="danger"
+                    title={rlsOffBanner(selectedRls)!.title}
+                    action={
+                      <Button size="sm" variant="outline" disabled={enablingRls} onClick={() => void enableRls(selectedRls)}>
+                        {enablingRls ? 'Enabling…' : 'Enable RLS'}
+                      </Button>
+                    }
+                    className="mx-4 mt-2 shrink-0"
+                  >
+                    {rlsOffBanner(selectedRls)!.detail}
+                  </Alert>
+                )}
 
                 {/* Data area + optional column panel */}
                 <div className="flex-1 flex min-h-0">
@@ -2085,11 +2227,11 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                         {selectedRows.size > 0 && (
                           <div className="sticky top-0 z-20 flex items-center gap-3 border-b bg-selected px-4 py-2">
                             <span className="text-sm font-medium">{countOf(selectedRows.size, 'row')} selected</span>
-                            <Button size="sm" variant="destructive" onClick={handleDeleteSelectedRows}>
+                            <Button size="sm" variant="destructive" className="max-md:h-11" onClick={handleDeleteSelectedRows}>
                               <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                               Delete selected
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setSelectedRows(new Set())}>
+                            <Button size="sm" variant="ghost" className="max-md:h-11" onClick={() => setSelectedRows(new Set())}>
                               Clear
                             </Button>
                           </div>
@@ -2102,16 +2244,16 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           style={{ width: gridWidth, minWidth: '100%' }}
                         >
                           <colgroup>
-                            <col style={{ width: 40 }} />
+                            <col style={{ width: 40 }} className="max-md:!w-11" />
                             <col style={{ width: 56 }} />
                             {data?.fields?.map((f, i) => <col key={f.name} style={{ width: columnWidths[i] }} />)}
-                            <col style={{ width: 44 }} />
+                            <col style={{ width: 44 }} className={cn(addingRow && 'max-md:!w-[92px]')} />
                           </colgroup>
                           <thead className="sticky top-0 z-10" style={selectedRows.size > 0 ? { top: 41 } : undefined}>
                             <tr className="border-b bg-muted/50">
-                              <th className="sticky left-0 z-[11] w-10 bg-subtle px-2 py-2 text-center">
+                              <th className="sticky left-0 z-[11] w-10 bg-subtle px-2 py-2 text-center max-md:px-0">
                                 {/* The label gives the box a 24 px touch target (WCAG 2.2) without growing the row. */}
-                                <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
+                                <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center max-md:-my-3 max-md:h-11 max-md:w-11">
                                   <input
                                     type="checkbox"
                                     className="h-3.5 w-3.5 rounded"
@@ -2139,7 +2281,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         type="button"
                                         onClick={() => toggleSort(f.name)}
                                         className={cn(
-                                          'inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded px-0.5 hover:bg-accent transition-colors',
+                                          'inline-flex min-w-0 items-center gap-0.5 overflow-hidden rounded px-0.5 hover:bg-accent transition-colors max-md:-my-2 max-md:min-h-11',
                                           sortBy === f.name && 'text-primary',
                                         )}
                                         title={
@@ -2162,7 +2304,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       </span>
                                       <button
                                         onClick={() => setColumnPanelOpen(true)}
-                                        className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded opacity-0 group-hover/th:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-accent"
+                                        className="ml-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded max-md:-my-2 max-md:h-11 max-md:w-11 opacity-0 group-hover/th:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity hover:bg-accent"
                                         title={`Edit columns`}
                                       >
                                         <Pencil className="h-3 w-3 text-muted-foreground" />
@@ -2201,7 +2343,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                           setNewRow((prev) => ({ ...prev, [f.name]: e.target.value }))
                                         }
                                         placeholder={hasDefault ? `(${col?.defaultValue})` : autoIdentity ? 'auto' : col?.nullable ? 'NULL' : ''}
-                                        className="h-7 text-xs font-mono"
+                                        className="h-7 text-xs font-mono max-md:h-11"
                                         onKeyDown={(e) => {
                                           if (e.key === 'Enter') commitNewRow();
                                           if (e.key === 'Escape') {
@@ -2213,12 +2355,12 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     </td>
                                   );
                                 })}
-                                <td className="sticky right-0 z-[1] bg-success-subtle px-1 py-1">
+                                <td className="sticky right-0 z-[1] bg-success-subtle px-1 py-1 max-md:px-0">
                                   <div className="flex gap-0.5">
                                     <Button aria-label="Save new row"
                                       variant="ghost"
                                       size="icon"
-                                      className="h-7 w-7 text-success-text"
+                                      className="h-7 w-7 text-success-text max-md:h-11 max-md:w-11"
                                       onClick={commitNewRow}
                                     >
                                       <Check className="h-3.5 w-3.5" />
@@ -2226,7 +2368,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     <Button aria-label="Cancel new row"
                                       variant="ghost"
                                       size="icon"
-                                      className="h-7 w-7"
+                                      className="h-7 w-7 max-md:h-11 max-md:w-11"
                                       onClick={() => {
                                         setAddingRow(false);
                                         setNewRow({});
@@ -2253,14 +2395,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                     )}
                                   >
                                     <td className={cn(
-                                      'sticky left-0 z-[1] px-2 py-1.5 text-center',
+                                      'sticky left-0 z-[1] px-2 py-1.5 text-center max-md:px-0',
                                       // Opaque, so cells scrolled underneath never show through.
                                       'bg-card',
                                       isRowSelected
                                         ? 'bg-selected'
                                         : 'group-hover:bg-hover',
                                     )}>
-                                      <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center">
+                                      <label className="-my-1 mx-auto flex h-6 w-6 cursor-pointer items-center justify-center max-md:-my-3 max-md:h-11 max-md:w-11">
                                         <input
                                           type="checkbox"
                                           className="h-3.5 w-3.5 rounded"
@@ -2299,7 +2441,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                               aria-label={`Edit ${f.name}`}
                                               aria-invalid={!!editError}
                                               aria-describedby={editError ? 'cell-edit-error' : undefined}
-                                              className={cn('h-7 text-xs font-mono', editError && 'border-destructive focus-visible:ring-destructive')}
+                                              className={cn('h-7 text-xs font-mono max-md:h-11', editError && 'border-destructive focus-visible:ring-destructive')}
                                             />
                                             {editError && (
                                               <p id="cell-edit-error" role="alert" className="mt-0.5 whitespace-normal text-xs leading-tight text-destructive">
@@ -2314,7 +2456,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         <td
                                           key={f.name}
                                           className={cn(
-                                            'truncate whitespace-nowrap px-3 py-1.5 font-mono text-xs scroll-mx-12 scroll-my-12 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
+                                            'truncate whitespace-nowrap px-3 py-1.5 font-mono text-xs max-md:h-11 scroll-mx-12 scroll-my-12 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                                             !isPk && !isGen && 'cursor-pointer hover:bg-primary/5',
                                             (isPk || isGen) && 'text-muted-foreground',
                                           )}
@@ -2339,7 +2481,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                       );
                                     })}
                                     <td className={cn(
-                                      'sticky right-0 z-[1] px-1 py-0.5 text-right',
+                                      'sticky right-0 z-[1] px-1 py-0.5 text-right max-md:px-0',
                                       // Opaque, so cells scrolled underneath never show through.
                                       'bg-card',
                                       isRowSelected
@@ -2350,7 +2492,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                                         <Button
                                           variant="ghost"
                                           size="icon"
-                                          className="h-6 w-6 text-destructive/70 hover:text-destructive"
+                                          className="h-6 w-6 text-destructive/70 hover:text-destructive max-md:h-11 max-md:w-11"
                                           onClick={() => handleDeleteRow(row)}
                                           aria-label="Delete row"
                                         >
@@ -2402,19 +2544,35 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                     )}
 
                     {/* Pagination */}
-                    {data && data.totalPages > 1 && (
-                      <div className="flex items-center justify-between border-t px-4 py-2 text-sm text-muted-foreground bg-card">
+                    {data && (data.totalPages > 1 || data.total > DEFAULT_PAGE_SIZE || pageSize > DEFAULT_PAGE_SIZE) && (
+                      <div className="flex items-center justify-between gap-2 border-t px-4 py-2 text-sm text-muted-foreground bg-card">
                         <span>
                           {formatCount(data.total)}
                           {data.totalIsApprox ? '+' : ''} {data.total === 1 ? 'row' : 'rows'}
                           {appliedFilter ? ` matching "${appliedFilter}"` : ''} — page{' '}
                           {formatCount(data.page)}/{formatCount(data.totalPages)}
                         </span>
-                        <div className="flex gap-1">
+                        <div className="flex items-center gap-1">
+                          {pageSizeOptions(pageSizeCap).length > 1 && (
+                            <FormSelect
+                              aria-label="Rows per page"
+                              className="mr-1 h-8 w-auto text-xs max-md:h-11"
+                              value={String(pageSize)}
+                              onChange={(e) => {
+                                const next = Number(e.target.value);
+                                setPageSizeChoice(next);
+                                localStorage.setItem('basefyio_table_editor_page_size', String(next));
+                              }}
+                            >
+                              {pageSizeOptions(pageSizeCap).map((n) => (
+                                <option key={n} value={String(n)}>{formatCount(n)} / page</option>
+                              ))}
+                            </FormSelect>
+                          )}
                           <Button aria-label="Previous page"
                             variant="outline"
                             size="icon"
-                            className="h-8 w-8"
+                            className="h-8 w-8 max-md:h-11 max-md:w-11"
                             disabled={page <= 1}
                             onClick={() => loadPage(page - 1)}
                           >
@@ -2423,7 +2581,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           <Button aria-label="Next page"
                             variant="outline"
                             size="icon"
-                            className="h-8 w-8"
+                            className="h-8 w-8 max-md:h-11 max-md:w-11"
                             disabled={page >= (data.totalPages || 1)}
                             onClick={() => loadPage(page + 1)}
                           >
@@ -2491,6 +2649,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
           setTimeout(() => openItem(keyOf('entity', logicalName)), 0);
         }}
       />
+      <EntityVectorsDialog
+        open={vectorsEntity !== null}
+        onOpenChange={(o) => !o && setVectorsEntity(null)}
+        projectId={projectId}
+        entityName={vectorsEntity ?? ''}
+        fields={entities.find((e) => e.logicalName === vectorsEntity)?.fields ?? []}
+      />
       <ImportDataDialog
         open={importOpen}
         onOpenChange={setImportOpen}
@@ -2546,6 +2711,39 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
               </Button>
               <Button type="submit" disabled={renaming}>
                 {renaming ? 'Renaming...' : 'Rename'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={renameEntityTarget !== null} onOpenChange={(o) => !o && setRenameEntityTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rename entity</DialogTitle>
+            <DialogDescription>
+              Rename <span className="font-mono font-semibold">{renameEntityTarget}</span>. Its documents, vectors and
+              fields move with it; the API path changes to the new name, so calls that use the old name need updating.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleRenameEntity();
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="rename-entity">New name</Label>
+              <Input id="rename-entity" value={renameEntityValue} onChange={(e) => setRenameEntityValue(e.target.value)} autoFocus />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setRenameEntityTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={renamingEntity}>
+                {renamingEntity ? 'Renaming...' : 'Rename'}
               </Button>
             </DialogFooter>
           </form>

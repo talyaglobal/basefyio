@@ -6,13 +6,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { PlanOption } from '@/components/plan-option';
+import type { DisplayPlan } from '@/lib/plan-display';
+import type { LaunchPricing } from '@/lib/types';
 import { setTokens, startProactiveRefresh, isAuthenticated } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
 import { TurnstileWidget } from '@/components/turnstile-widget';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
-import { Check } from 'lucide-react';
 import { formatMoney, PLAN_CURRENCY } from '@/lib/billing-summary';
 
 function GoogleIcon({ className }: { className?: string }) {
@@ -49,6 +51,7 @@ type SignupPlan = {
   label: string;
   price: string;
   desc: string;
+  raw: DisplayPlan;
 };
 
 /** The plan chosen before an OAuth round trip (the redirect leaves this page, so it is kept here). */
@@ -79,6 +82,7 @@ function SignupForm() {
   const searchParams = useSearchParams();
   const [selectedPlan, setSelectedPlan] = useState('free');
   const [plans, setPlans] = useState<SignupPlan[]>([]);
+  const [launch, setLaunch] = useState<LaunchPricing | null>(null);
   const [plansLoading, setPlansLoading] = useState(true);
   const [plansUnavailable, setPlansUnavailable] = useState(false);
   const [form, setForm] = useState({
@@ -164,6 +168,7 @@ function SignupForm() {
       .then((data) => { if (data.providers.length > 0) setProviders(data.providers); })
       .catch(() => {});
 
+    api.billing.publicLaunchPricing().then(setLaunch);
     api.billing
       .plans()
       .then((dbPlans) => {
@@ -172,6 +177,7 @@ function SignupForm() {
           label: plan.displayName || plan.name,
           price: formatPlanPrice(plan.priceMonthly ?? 0),
           desc: formatPlanDescription(plan),
+          raw: { ...plan, priceMonthly: Number(plan.priceMonthly ?? 0) } as DisplayPlan,
         }));
         if (mappedPlans.length > 0) {
           setPlans(mappedPlans);
@@ -248,7 +254,7 @@ function SignupForm() {
     verifyOtpInFlight.current = true;
     setLoading(true);
     try {
-      const result = await api.auth.verifySignupOtp(form.email, otp);
+      const result = await api.auth.verifySignupOtp(form.email, otp, form.password);
       if (!result?.accessToken) {
         throw new Error('Invalid response from server. Please try again.');
       }
@@ -368,24 +374,14 @@ function SignupForm() {
                   : plansUnavailable
                   ? null
                   : plans.map((plan) => (
-                      <button
+                      <PlanOption
                         key={plan.name}
-                        type="button"
-                        aria-pressed={selectedPlan === plan.name}
-                        onClick={() => setSelectedPlan(plan.name)}
-                        className={`relative rounded-lg border p-3 text-left transition-colors ${
-                          selectedPlan === plan.name
-                            ? 'border-primary bg-selected ring-1 ring-primary'
-                            : 'border-border hover:border-muted-foreground/40'
-                        }`}
-                      >
-                        {selectedPlan === plan.name && (
-                          <Check className="absolute top-2 right-2 h-3.5 w-3.5 text-primary" />
-                        )}
-                        <div className="text-sm font-semibold">{plan.label}</div>
-                        <div className="text-xs font-medium text-primary">{plan.price}</div>
-                        <div className="mt-1 text-xs text-muted-foreground leading-tight">{plan.desc}</div>
-                      </button>
+                        plan={plan.raw}
+                        launch={launch}
+                        selected={selectedPlan === plan.name}
+                        onSelect={() => setSelectedPlan(plan.name)}
+                        compact
+                      />
                     ))}
               </div>
               {!plansLoading && plansUnavailable && (
@@ -403,9 +399,9 @@ function SignupForm() {
                 className="mt-0.5 h-4 w-4 shrink-0"
               />
               <span>
-                I have read and accept the{' '}
-                <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>,
-                {' '}the{' '}
+                I accept the{' '}
+                <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>
+                {' '}and I have read the{' '}
                 <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
                 and the{' '}
                 <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.
@@ -537,7 +533,7 @@ function SignupForm() {
                   className="mt-0.5 h-4 w-4 shrink-0"
                 />
                 <span>
-                  Optional: send me product news and offers from basefyio and related products of Talya Smart. I can unsubscribe at any time.
+                  Optional: I consent to receiving product news and promotional emails about basefyio and related products and services of Talya Smart. I can withdraw this consent at any time with the unsubscribe link or in my account settings; the service does not depend on it.
                 </span>
               </label>
 

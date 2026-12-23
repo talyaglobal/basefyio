@@ -11,6 +11,9 @@ import { platformPgSsl } from '../../common/pg/pg-ssl';
 /** Counters outlive a month so a late reset never loses the tail of a period. */
 const COUNTER_TTL_SECONDS = 35 * 24 * 60 * 60;
 
+/** How often one row's month close is retried when a flush changes the row meanwhile. */
+const MONTH_CLOSE_ATTEMPTS = 3;
+
 /** Projects that still occupy infrastructure and therefore get metered. */
 const BILLABLE_STATUSES = ['ACTIVE', 'PAUSED'] as const;
 
@@ -226,24 +229,30 @@ export class UsageService {
       const apiCount = parseInt(api || '0', 10);
       const bwBytes = BigInt(bw || '0');
       if (apiCount === 0 && bwBytes === BigInt(0)) continue;
-      await this.prisma.projectUsage.upsert({
-        where: { projectId: p.id },
-        update: {
-          apiRequestsMonth: { increment: apiCount },
-          bandwidthMonth: { increment: bwBytes },
-          lastCalculatedAt: new Date(),
-          // Only set where a request was actually counted — this is what the
-          // idle sweep reads to decide a project is no longer in use.
-          ...(apiCount > 0 ? { lastRequestAt: new Date() } : {}),
-        },
-        create: {
-          projectId: p.id,
-          teamId: p.teamId,
-          apiRequestsMonth: apiCount,
-          bandwidthMonth: bwBytes,
-          ...(apiCount > 0 ? { lastRequestAt: new Date() } : {}),
-        },
-      });
+      try {
+        await this.prisma.projectUsage.upsert({
+          where: { projectId: p.id },
+          update: {
+            apiRequestsMonth: { increment: apiCount },
+            bandwidthMonth: { increment: bwBytes },
+            lastCalculatedAt: new Date(),
+            // Only set where a request was actually counted — this is what the
+            // idle sweep reads to decide a project is no longer in use.
+            ...(apiCount > 0 ? { lastRequestAt: new Date() } : {}),
+          },
+          create: {
+            projectId: p.id,
+            teamId: p.teamId,
+            apiRequestsMonth: apiCount,
+            bandwidthMonth: bwBytes,
+            ...(apiCount > 0 ? { lastRequestAt: new Date() } : {}),
+          },
+        });
+      } catch (err) {
+        // Taken out of Redis for this write: put them back so the next flush counts them.
+        await this.restoreCounters(this.projectApiRequestsKey(p.id), this.projectBandwidthKey(p.id), apiCount, bwBytes);
+        throw err;
+      }
     }
   }
 
@@ -349,17 +358,21 @@ export class UsageService {
   }
 
   private async restoreTeamCounters(teamId: string, apiCount: number, bwBytes: bigint): Promise<void> {
+    await this.restoreCounters(this.apiRequestsKey(teamId), this.bandwidthKey(teamId), apiCount, bwBytes);
+  }
+
+  private async restoreCounters(apiKey: string, bwKey: string, apiCount: number, bwBytes: bigint): Promise<void> {
     try {
-      if (apiCount > 0) {
-        await this.counters.incrby(this.apiRequestsKey(teamId), apiCount);
-        await this.counters.expire(this.apiRequestsKey(teamId), COUNTER_TTL_SECONDS);
+      if (apiCount !== 0) {
+        await this.counters.incrby(apiKey, apiCount);
+        await this.counters.expire(apiKey, COUNTER_TTL_SECONDS);
       }
-      if (bwBytes > BigInt(0)) {
-        await this.counters.incrby(this.bandwidthKey(teamId), Number(bwBytes));
-        await this.counters.expire(this.bandwidthKey(teamId), COUNTER_TTL_SECONDS);
+      if (bwBytes !== BigInt(0)) {
+        await this.counters.incrby(bwKey, Number(bwBytes));
+        await this.counters.expire(bwKey, COUNTER_TTL_SECONDS);
       }
     } catch (err: any) {
-      this.logger.error(`Could not restore usage counters for team ${teamId}: ${err?.message ?? err}`);
+      this.logger.error(`Could not restore usage counters ${apiKey}/${bwKey}: ${err?.message ?? err}`);
     }
   }
 
@@ -481,82 +494,169 @@ export class UsageService {
     }
 
     const allUsage = await this.prisma.teamUsage.findMany({ where: { periodStart: { lt: periodEnd } } });
-
+    let teamsClosed = 0;
+    let teamsFailed = 0;
     for (const usage of allUsage) {
-      const apiReqs = await this.counters.getdel(this.apiRequestsKey(usage.teamId));
-      const bw = await this.counters.getdel(this.bandwidthKey(usage.teamId));
-      const totalApi = usage.apiRequestsMonth + parseInt(apiReqs || '0', 10);
-      const totalBw = usage.bandwidthMonth + BigInt(bw || '0');
-
-      const records = [
-        { metric: 'api_requests', value: BigInt(totalApi) },
-        { metric: 'bandwidth', value: totalBw },
-        { metric: 'storage_bytes', value: usage.storageBytes },
-        { metric: 'db_size_bytes', value: usage.dbSizeBytes },
-        { metric: 'mau', value: BigInt(usage.mauCount) },
-      ];
-
-      for (const rec of records) {
-        await this.prisma.usageRecord.create({
-          data: {
-            teamId: usage.teamId,
-            metric: rec.metric,
-            value: rec.value,
-            periodStart,
-            periodEnd,
-          },
-        });
+      try {
+        if (await this.closeTeamMonth(usage, periodStart, periodEnd, now)) teamsClosed++;
+      } catch (err: any) {
+        // Left in the earlier month: the hourly catch-up closes it later.
+        teamsFailed++;
+        this.logger.error(`Monthly close failed for team ${usage.teamId}: ${err?.message ?? err}`);
       }
-
-      await this.prisma.teamUsage.updateMany({
-        where: { teamId: usage.teamId, periodStart: { lt: periodEnd } },
-        data: {
-          apiRequestsMonth: 0,
-          bandwidthMonth: BigInt(0),
-          mauCount: 0,
-          periodStart: periodEnd,
-          lastCalculatedAt: now,
-        },
-      });
     }
 
     // Close the month per project as well, so the cost history can be
     // reconstructed project by project.
     const projectUsages = await this.prisma.projectUsage.findMany({ where: { periodStart: { lt: periodEnd } } });
+    let projectsClosed = 0;
+    let projectsFailed = 0;
     for (const pu of projectUsages) {
-      const api = await this.counters.getdel(this.projectApiRequestsKey(pu.projectId));
-      const bw = await this.counters.getdel(this.projectBandwidthKey(pu.projectId));
-      const totalApi = pu.apiRequestsMonth + parseInt(api || '0', 10);
-      const totalBw = pu.bandwidthMonth + BigInt(bw || '0');
-      await this.prisma.usageRecord.createMany({
-        data: [
-          { metric: 'api_requests', value: BigInt(totalApi) },
-          { metric: 'bandwidth', value: totalBw },
-          { metric: 'storage_bytes', value: pu.storageBytes },
-          { metric: 'db_size_bytes', value: pu.dbSizeBytes },
-        ].map((rec) => ({
-          teamId: pu.teamId,
-          projectId: pu.projectId,
-          metric: rec.metric,
-          value: rec.value,
-          periodStart,
-          periodEnd,
-        })),
-      });
+      try {
+        if (await this.closeProjectMonth(pu, periodStart, periodEnd, now)) projectsClosed++;
+      } catch (err: any) {
+        projectsFailed++;
+        this.logger.error(`Monthly close failed for project ${pu.projectId}: ${err?.message ?? err}`);
+      }
     }
-    await this.prisma.projectUsage.updateMany({
-      where: { periodStart: { lt: periodEnd } },
-      data: {
-        apiRequestsMonth: 0,
-        bandwidthMonth: BigInt(0),
-        periodStart: periodEnd,
-        lastCalculatedAt: now,
-      },
-    });
 
     this.logger.log(
-      `Monthly counters reset for ${allUsage.length} team(s) and ${projectUsages.length} project(s)`,
+      `Monthly counters reset for ${teamsClosed} team(s) and ${projectsClosed} project(s)` +
+        (teamsFailed || projectsFailed ? `; ${teamsFailed} team(s) and ${projectsFailed} project(s) left for the next run` : ''),
     );
+  }
+
+  /**
+   * Close one team's month. The records and the reset are one transaction, and
+   * the reset matches only the figures the records were taken from: a run that
+   * closed the month already, or a flush that added to the row meanwhile,
+   * matches nothing, so no record is ever written twice (the attempt is then
+   * repeated with fresh figures). The Redis counters are read, not taken, and
+   * only what was recorded is subtracted after the commit: a failure before it
+   * loses nothing.
+   *
+   * @returns whether this call closed the month
+   */
+  private async closeTeamMonth(
+    first: { teamId: string; apiRequestsMonth: number; bandwidthMonth: bigint; storageBytes: bigint; dbSizeBytes: bigint; mauCount: number },
+    periodStart: Date,
+    periodEnd: Date,
+    now: Date,
+  ): Promise<boolean> {
+    const keys = { api: this.apiRequestsKey(first.teamId), bw: this.bandwidthKey(first.teamId) };
+    let usage = first;
+    for (let attempt = 0; attempt < MONTH_CLOSE_ATTEMPTS; attempt++) {
+      const pending = await this.readCounters(keys.api, keys.bw);
+      const records = [
+        { metric: 'api_requests', value: BigInt(usage.apiRequestsMonth + pending.api) },
+        { metric: 'bandwidth', value: usage.bandwidthMonth + pending.bw },
+        { metric: 'storage_bytes', value: usage.storageBytes },
+        { metric: 'db_size_bytes', value: usage.dbSizeBytes },
+        { metric: 'mau', value: BigInt(usage.mauCount) },
+      ];
+      const closed = await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.teamUsage.updateMany({
+          where: {
+            teamId: usage.teamId,
+            periodStart: { lt: periodEnd },
+            apiRequestsMonth: usage.apiRequestsMonth,
+            bandwidthMonth: usage.bandwidthMonth,
+          },
+          data: { apiRequestsMonth: 0, bandwidthMonth: BigInt(0), mauCount: 0, periodStart: periodEnd, lastCalculatedAt: now },
+        });
+        if (count === 0) return false;
+        await tx.usageRecord.createMany({
+          data: records.map((rec) => ({ teamId: usage.teamId, metric: rec.metric, value: rec.value, periodStart, periodEnd })),
+        });
+        return true;
+      });
+      if (closed) {
+        await this.subtractCounters(keys.api, keys.bw, pending);
+        return true;
+      }
+      const fresh = await this.prisma.teamUsage.findUnique({ where: { teamId: usage.teamId } });
+      if (!fresh || fresh.periodStart >= periodEnd) return false; // closed by another run
+      usage = fresh;
+    }
+    throw new Error(`usage row kept changing during ${MONTH_CLOSE_ATTEMPTS} attempts`);
+  }
+
+  /** Close one project's month; the same guarantees as closeTeamMonth. */
+  private async closeProjectMonth(
+    first: { projectId: string; teamId: string; apiRequestsMonth: number; bandwidthMonth: bigint; storageBytes: bigint; dbSizeBytes: bigint },
+    periodStart: Date,
+    periodEnd: Date,
+    now: Date,
+  ): Promise<boolean> {
+    const keys = { api: this.projectApiRequestsKey(first.projectId), bw: this.projectBandwidthKey(first.projectId) };
+    let pu = first;
+    for (let attempt = 0; attempt < MONTH_CLOSE_ATTEMPTS; attempt++) {
+      const pending = await this.readCounters(keys.api, keys.bw);
+      const records = [
+        { metric: 'api_requests', value: BigInt(pu.apiRequestsMonth + pending.api) },
+        { metric: 'bandwidth', value: pu.bandwidthMonth + pending.bw },
+        { metric: 'storage_bytes', value: pu.storageBytes },
+        { metric: 'db_size_bytes', value: pu.dbSizeBytes },
+      ];
+      const closed = await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.projectUsage.updateMany({
+          where: {
+            projectId: pu.projectId,
+            periodStart: { lt: periodEnd },
+            apiRequestsMonth: pu.apiRequestsMonth,
+            bandwidthMonth: pu.bandwidthMonth,
+          },
+          data: { apiRequestsMonth: 0, bandwidthMonth: BigInt(0), periodStart: periodEnd, lastCalculatedAt: now },
+        });
+        if (count === 0) return false;
+        await tx.usageRecord.createMany({
+          data: records.map((rec) => ({
+            teamId: pu.teamId,
+            projectId: pu.projectId,
+            metric: rec.metric,
+            value: rec.value,
+            periodStart,
+            periodEnd,
+          })),
+        });
+        return true;
+      });
+      if (closed) {
+        await this.subtractCounters(keys.api, keys.bw, pending);
+        return true;
+      }
+      const fresh = await this.prisma.projectUsage.findUnique({ where: { projectId: pu.projectId } });
+      if (!fresh || fresh.periodStart >= periodEnd) return false;
+      pu = fresh;
+    }
+    throw new Error(`usage row kept changing during ${MONTH_CLOSE_ATTEMPTS} attempts`);
+  }
+
+  private async readCounters(apiKey: string, bwKey: string): Promise<{ api: number; bw: bigint }> {
+    const [api, bw] = await Promise.all([this.counters.get(apiKey), this.counters.get(bwKey)]);
+    return { api: parseInt(api || '0', 10) || 0, bw: BigInt(bw || '0') };
+  }
+
+  /**
+   * Take what a closed month recorded out of the counters. Requests counted
+   * meanwhile stay for the new month. Should this fail, the amount is counted
+   * once more in the new month: an over-count is logged, never a lost month.
+   */
+  private async subtractCounters(apiKey: string, bwKey: string, recorded: { api: number; bw: bigint }): Promise<void> {
+    try {
+      if (recorded.api !== 0) {
+        await this.counters.incrby(apiKey, -recorded.api);
+        await this.counters.expire(apiKey, COUNTER_TTL_SECONDS);
+      }
+      if (recorded.bw !== BigInt(0)) {
+        await this.counters.incrby(bwKey, -Number(recorded.bw));
+        await this.counters.expire(bwKey, COUNTER_TTL_SECONDS);
+      }
+    } catch (err: any) {
+      this.logger.error(
+        `Closed month recorded, but counters ${apiKey}/${bwKey} could not be reduced by ${recorded.api}/${recorded.bw}: ${err?.message ?? err}`,
+      );
+    }
   }
 
   @Cron(CronExpression.EVERY_6_HOURS)

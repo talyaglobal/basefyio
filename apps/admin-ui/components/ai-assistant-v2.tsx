@@ -6,6 +6,7 @@
  * `ai-assistant.tsx` stays the shipped panel until this one is proven.
  */
 
+import { AI_CLOSED_STRIP_PX, AI_PANEL_OPEN_CLASSES, isAiPanelDocked, publishAiDockWidth, setAiPanelOpenSignal } from '@/lib/ai-dock';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { toast } from 'sonner';
@@ -21,8 +22,12 @@ import { dispatchbasefyioNotification } from '@/lib/notifications-context';
 import { useActiveTeam } from '@/app/dashboard/layout';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
-import { AiUnavailableNotice, useAiAvailability } from '@/components/ai-availability-notice';
+import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';
+import { SidePanelBackdrop } from '@/components/side-panel-backdrop';
+import { GuideRailButton, GuideHeaderButton } from '@/components/page-guide-panel';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { closeGuidePanel, GUIDE_OPENED_EVENT, guidePanelOpenNow, PANEL_WIDTH_EVENT } from '@/lib/guide-panel';
+import { Button } from '@/components/ui/button';
 import { MarkdownView, MarkdownTable } from '@/components/ai-markdown';
 import { parseMarkdown, resultTableMarkdown, type Block } from '@/lib/ai-markdown';
 import { canHandOffPlan, planSqlStatements, prepareHandoff } from '@/lib/ai-plan-handoff';
@@ -35,10 +40,12 @@ import {
   type AgentStepStatus,
 } from '@/lib/agent-sql';
 import {
+  ArrowDown,
   Bot,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
+  PanelRightClose,
+  Trash2,
   ChevronUp,
   Copy,
   Loader2,
@@ -52,7 +59,6 @@ import {
   MessageCircle,
   ClipboardList,
   Zap,
-  X,
   XCircle,
 } from 'lucide-react';
 
@@ -117,6 +123,16 @@ class StoppedError extends Error {
   constructor() {
     super('Stopped');
     this.name = 'StoppedError';
+  }
+}
+
+/** Copy text and say whether it worked; the clipboard can be missing (http) or denied. */
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success('Copied');
+  } catch {
+    toast.error('Copy failed. Select the text and copy it by hand.');
   }
 }
 
@@ -279,10 +295,28 @@ export function AiAssistantV2() {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     // With no saved choice the panel starts open only where it leaves the page room (it docks beside the page from md up).
-    return (localStorage.getItem('basefyio_ai_open') ?? String(window.innerWidth >= 1440)) === 'true';
+    return (localStorage.getItem('basefyio_ai_open') ?? String(isAiPanelDocked(window.innerWidth) && !guidePanelOpenNow())) === 'true';
   });
   const openRef = useRef(open);
   openRef.current = open;
+
+  // The guide and this panel share one slot: when the guide opens, this one closes; the width is shared too.
+  useEffect(() => {
+    const onGuideOpened = () => {
+      setOpen(false);
+      localStorage.setItem('basefyio_ai_open', 'false');
+    };
+    const onWidth = () => {
+      const w = parseInt(localStorage.getItem('basefyio_ai_width') || '', 10);
+      if (Number.isFinite(w)) setSidebarWidth(Math.min(Math.max(w, 280), 760));
+    };
+    window.addEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
+    window.addEventListener(PANEL_WIDTH_EVENT, onWidth);
+    return () => {
+      window.removeEventListener(GUIDE_OPENED_EVENT, onGuideOpened);
+      window.removeEventListener(PANEL_WIDTH_EVENT, onWidth);
+    };
+  }, []);
 
   // ── Resizable width ──────────────────────────────────────────────────────
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
@@ -292,6 +326,17 @@ export function AiAssistantV2() {
   const isDragging = useRef(false);
   const dragStartX = useRef(0);
   const dragStartWidth = useRef(380);
+
+  // Publish the docked width so the What's New card stays clear of the panel on desktop.
+  useEffect(
+    () => publishAiDockWidth(document.documentElement, open ? sidebarWidth : AI_CLOSED_STRIP_PX),
+    [open, sidebarWidth],
+  );
+  // The page guide steps aside while this panel is open on a viewport too narrow for both (below 1440 px).
+  useEffect(() => {
+    setAiPanelOpenSignal(open);
+    return () => setAiPanelOpenSignal(false);
+  }, [open]);
 
   const onDragStart = useCallback((e: React.MouseEvent) => {
     isDragging.current = true;
@@ -534,13 +579,13 @@ export function AiAssistantV2() {
   const closeSession = useCallback(
     async (id: string, e: React.MouseEvent) => {
       e.stopPropagation();
-      // Closing a tab deletes the saved conversation: ask before dropping one
+      // Deleting a chat removes the saved conversation: ask before dropping one
       // that has anything in it.
       const target = sessions.find((s) => s.id === id);
       if (target?.messages.length && !(await confirmDialog({
-        title: 'Close this chat',
-        description: 'Closing this tab deletes the conversation and its history.',
-        confirmText: 'Close chat',
+        title: 'Delete this chat',
+        description: 'This deletes the conversation and its history. To keep it, close the AI panel instead.',
+        confirmText: 'Delete chat',
         destructive: true,
       }))) return;
       if (target?.serverId) api.aiChat.deleteSession(target.serverId).catch(() => {});
@@ -613,6 +658,12 @@ export function AiAssistantV2() {
   }, []);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  /** The message list; it follows a streaming reply only while the reader is at its bottom. */
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
+  const [showJump, setShowJump] = useState(false);
+  /** Short status for screen readers ("Reply ready", "Stopped"); the streamed text itself is not announced token by token. */
+  const [announcement, setAnnouncement] = useState('');
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -657,15 +708,40 @@ export function AiAssistantV2() {
 
   useEffect(() => {
     if (context.page === 'projects' && activeTeamId) {
-      api.projects.list(activeTeamId)
+      api.projects.list(activeTeamId, { sizes: false })
         .then((ps) => setContext((p) => ({ ...p, allProjects: ps.map((x) => ({ id: x.id, name: x.name })) })))
         .catch(() => {});
     }
   }, [context.page, activeTeamId]);
 
+  const onMessagesScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+    pinnedRef.current = pinned;
+    setShowJump((v) => (v === !pinned ? v : !pinned));
+  }, []);
+  const jumpToLatest = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    pinnedRef.current = true;
+    setShowJump(false);
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+  }, []);
+  // Opening the panel or switching tabs starts at the latest message.
   useEffect(() => {
-    if (open) setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 50);
-  }, [messages, open, agentStatus]);
+    if (open) pinnedRef.current = true;
+  }, [open, activeSessionId]);
+  // Follow new text only while pinned: scrolling up to read stops the follow, scrolling back down resumes it.
+  useEffect(() => {
+    if (!open || !pinnedRef.current) return;
+    const id = requestAnimationFrame(() => {
+      const el = scrollRef.current;
+      if (el && pinnedRef.current) el.scrollTop = el.scrollHeight;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [messages, open, agentStatus, activeSessionId]);
 
   useEffect(() => {
     if (open) setTimeout(() => inputRef.current?.focus(), 150);
@@ -877,11 +953,16 @@ export function AiAssistantV2() {
     setMessages((p) => [...p, { id: genId(), role: 'user', content: trimmed, mode }]);
     setInput('');
     setLoading(true);
+    // Sending is a request to see the answer: follow it again even if the reader had scrolled up.
+    pinnedRef.current = true;
+    setShowJump(false);
+    setAnnouncement('Generating a reply');
     // The conversation's server row exists before any of its turns is filed.
     const serverSession = ensureServerSession(sessionId);
     const controller = new AbortController();
     abortRef.current = controller;
     const replyId = genId();
+    let deltaFrame = 0;
     const notify = () => {
       if (!openRef.current) {
         dispatchbasefyioNotification({
@@ -903,15 +984,29 @@ export function AiAssistantV2() {
           id: genId(), role: 'assistant', content, mode, agentSteps,
           ...(awaiting ? { agentRequest: handoff?.sql.length ? handoff.request : trimmed, agentPlan: planReply } : {}),
         }]);
+        setAnnouncement(awaiting ? 'Agent is waiting for your approval' : 'Reply ready');
         notify();
       } else {
         // One bubble that fills in as the reply streams; it is saved once it settles.
         setMessages((p) => [...p, { id: replyId, role: 'assistant', content: '', mode, streaming: true }]);
+        // At most one render per frame while text streams in: each render re-parses the whole reply.
+        let pending: string | null = null;
+        const flushDelta = () => {
+          deltaFrame = 0;
+          if (pending === null) return;
+          const full = pending;
+          pending = null;
+          setMessages((p) => p.map((m) => (m.id === replyId ? { ...m, content: full } : m)));
+        };
         const result = await api.ai.chatStream(trimmed, history, { ...ctx, mode }, {
           signal: controller.signal,
-          onDelta: (full) =>
-            setMessages((p) => p.map((m) => (m.id === replyId ? { ...m, content: full } : m))),
+          onDelta: (full) => {
+            pending = full;
+            if (!deltaFrame) deltaFrame = requestAnimationFrame(flushDelta);
+          },
         });
+        cancelAnimationFrame(deltaFrame);
+        deltaFrame = 0;
         let content = result.reply;
         if (result.aborted) content = content ? `${content}\n\n_Stopped._` : '';
         else if (result.incomplete) content = `${content}\n\n_The reply was cut off. Send the message again to retry._`.trim();
@@ -920,15 +1015,18 @@ export function AiAssistantV2() {
             ? p.map((m) => (m.id === replyId ? { ...m, content, streaming: false } : m))
             : p.filter((m) => m.id !== replyId),
         );
+        setAnnouncement(result.aborted ? 'Stopped' : result.incomplete ? 'The reply was cut off' : 'Reply ready');
         if (!result.aborted) notify();
       }
     } catch (err: any) {
+      if (deltaFrame) cancelAnimationFrame(deltaFrame);
       // Whatever went wrong, a half-written bubble does not stay "streaming".
       setMessages((p) =>
         p
           .map((m) => (m.id === replyId ? { ...m, streaming: false } : m))
           .filter((m) => m.id !== replyId || m.content),
       );
+      setAnnouncement(err instanceof StoppedError ? 'Stopped' : 'The assistant could not answer');
       if (!(err instanceof StoppedError)) {
         // The refusal is part of the conversation: the message never sits there unanswered (#352).
         setMessages((p) => [...p, { id: genId(), role: 'assistant', content: aiErrorText(err), mode }]);
@@ -972,12 +1070,19 @@ export function AiAssistantV2() {
       if (!msg) return;
       setOpen(true);
       localStorage.setItem('basefyio_ai_open', 'true');
+      closeGuidePanel();
       const m = detail.mode;
       if (m === 'ask' || m === 'plan' || m === 'agent') {
         setMode(m);
         localStorage.setItem('basefyio_ai_mode', m);
       }
       const run = () => {
+        if (detail.send === false) {
+          // Prefill only: the user reads and sends it, so nothing is spent on AI usage unasked.
+          setInput(msg);
+          setTimeout(() => inputRef.current?.focus(), 150);
+          return;
+        }
         void sendMessageRef.current(msg);
       };
       if (typeof requestAnimationFrame === 'function') {
@@ -1042,13 +1147,17 @@ export function AiAssistantV2() {
   const hasProject = !!context.projectId;
 
   const toggle = () => {
-    setOpen((o) => { const n = !o; localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false'); return n; });
+    const n = !open;
+    setOpen(n);
+    localStorage.setItem('basefyio_ai_open', n ? 'true' : 'false');
+    if (n) closeGuidePanel();
   };
 
   // ── Closed state ──────────────────────────────────────────────────────────
   if (!open) {
     return (
-      <div data-tour="shell-ai-v2" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-4 max-md:right-3 max-md:z-30 max-md:h-11 max-md:w-11 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0">
+      <div data-tour="shell-ai-v2" className="w-10 shrink-0 border-l bg-card flex flex-col items-center py-5 max-md:fixed max-md:bottom-2 max-md:right-2 max-md:z-30 max-md:h-9 max-md:w-9 max-md:justify-center max-md:rounded-full max-md:border max-md:py-0 max-md:shadow-float">
+        <GuideRailButton />
         <button onClick={toggle} title="Open AI assistant"
           className="flex flex-col items-center gap-2 rounded-lg p-2 hover:bg-accent transition-colors group">
           <Sparkles className="h-4 w-4 text-primary transition-transform" />
@@ -1061,9 +1170,19 @@ export function AiAssistantV2() {
 
   // ── Open state ────────────────────────────────────────────────────────────
   return (
+    <>
+    {/* Below 1024 px the panel is a drawer over the page: the backdrop shows that and closes it. */}
+    <SidePanelBackdrop onClose={toggle} className="z-30" />
     <div
       data-tour="shell-ai-v2"
-      className="flex shrink-0 md:w-[var(--ai-w)] max-md:fixed max-md:bottom-0 max-md:right-0 max-md:top-[var(--header-h,3.5rem)] max-md:z-40 max-md:w-[min(100vw,380px)] max-md:shadow-float"
+      onKeyDown={(e) => {
+        // Esc stops a reply in progress (the Stop button's shortcut); otherwise it is left to whatever else uses it.
+        if (e.key === 'Escape' && loading && !e.defaultPrevented) {
+          e.preventDefault();
+          stop();
+        }
+      }}
+      className={AI_PANEL_OPEN_CLASSES}
       style={{ '--ai-w': `${sidebarWidth}px` } as React.CSSProperties}
     >
       {/* Drag-to-resize handle */}
@@ -1092,13 +1211,14 @@ export function AiAssistantV2() {
             </p>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
+            <GuideHeaderButton />
             <button type="button" onClick={newChat} title="New chat" aria-label="New chat"
               className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
               <Plus className="h-3.5 w-3.5" />
             </button>
-            <button type="button" onClick={toggle} title="Collapse panel" aria-label="Close AI panel"
-              className="rounded p-1 hover:bg-accent transition-colors text-muted-foreground">
-              <ChevronRight className="h-3.5 w-3.5" />
+            <button type="button" onClick={toggle} title="Close AI panel (your chats are kept)" aria-label="Close AI panel"
+              className="ml-1 rounded border p-1 hover:bg-accent transition-colors text-muted-foreground">
+              <PanelRightClose className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -1126,16 +1246,17 @@ export function AiAssistantV2() {
                 <span
                   role="button"
                   tabIndex={0}
-                  aria-label={`Close chat ${title}`}
+                  aria-label={`Delete chat ${title}`}
+                  title="Delete this chat and its history"
                   onClick={(e) => closeSession(session.id, e)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') closeSession(session.id, e as unknown as React.MouseEvent); }}
-                  className={`ml-0.5 rounded p-0.5 transition-colors ${
+                  className={`ml-0.5 rounded p-0.5 transition-colors hover:bg-danger-subtle hover:text-danger-text ${
                     active
-                      ? 'hover:bg-muted text-muted-foreground'
-                      : 'text-transparent group-hover:text-muted-foreground hover:bg-muted'
+                      ? 'text-muted-foreground'
+                      : 'text-transparent group-hover:text-muted-foreground'
                   }`}
                 >
-                  <X className="h-2.5 w-2.5" />
+                  <Trash2 className="h-3 w-3" />
                 </span>
               </button>
             );
@@ -1147,8 +1268,17 @@ export function AiAssistantV2() {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0">
-          {messages.length === 0 ? (
+        <div className="relative flex-1 min-h-0 flex flex-col">
+        <div
+          ref={scrollRef}
+          onScroll={onMessagesScroll}
+          aria-label="Conversation"
+          aria-busy={loading}
+          className="flex-1 overflow-y-auto p-3 space-y-3 min-h-0"
+        >
+          {messages.length === 0 && aiLocked && aiAvailability ? (
+            <AiUpgradeCard availability={aiAvailability} />
+          ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full gap-4 px-2">
               <div className="flex h-11 w-11 items-center justify-center rounded-md border bg-muted">
                 <currentMode.icon className="h-5 w-5 text-foreground" />
@@ -1213,9 +1343,23 @@ export function AiAssistantV2() {
           )}
           <div ref={messagesEndRef} />
         </div>
+        {showJump && messages.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={jumpToLatest}
+            className="absolute bottom-2 left-1/2 -translate-x-1/2 gap-1 bg-background shadow-float"
+          >
+            <ArrowDown aria-hidden />
+            Jump to latest
+          </Button>
+        )}
+        </div>
+        <div role="status" aria-live="polite" className="sr-only">{announcement}</div>
 
         {/* Input area */}
-        <div className="border-t p-2.5 shrink-0 space-y-2">
+        <div className={`border-t p-2.5 shrink-0 space-y-2 ${aiLocked && messages.length === 0 ? 'hidden' : ''}`}>
           {aiLocked && aiAvailability && <AiUnavailableNotice availability={aiAvailability} />}
           {/* Textarea */}
           <div className="rounded-md border bg-background focus-within:ring-1 focus-within:ring-primary/40">
@@ -1287,7 +1431,8 @@ export function AiAssistantV2() {
                   <button
                     onClick={stop}
                     aria-label="Stop generating"
-                    title="Stop"
+                    aria-keyshortcuts="Escape"
+                    title="Stop (Esc)"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border bg-background text-foreground hover:bg-accent transition-colors"
                   >
                     <Square className="h-3 w-3 fill-current" />
@@ -1315,6 +1460,7 @@ export function AiAssistantV2() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 
@@ -1666,10 +1812,9 @@ function AssistantBody({
                 {settled && (
                   <div className="flex items-center gap-1.5">
                     <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(code);
-                        toast.success('Copied');
-                      }}
+                      type="button"
+                      onClick={() => void copyText(code)}
+                      aria-label={`Copy ${isSql ? 'SQL' : 'code'}`}
                       className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
                       <Copy className="h-3 w-3" />
                       <span className="text-xs">Copy</span>
@@ -1816,10 +1961,9 @@ function SqlBlock({
         </div>
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => {
-              navigator.clipboard.writeText(sql);
-              toast.success('Copied');
-            }}
+            type="button"
+            onClick={() => void copyText(sql)}
+            aria-label="Copy SQL"
             className="flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors">
             <Copy className="h-3 w-3" />
             <span className="text-xs">Copy</span>

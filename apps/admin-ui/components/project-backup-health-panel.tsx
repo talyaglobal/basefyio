@@ -26,7 +26,16 @@ const STATUS_STYLE: Record<BackupVerification['status'], string> = {
   RUNNING: 'bg-info-subtle text-info-text',
 };
 
-export function VerificationStatusChip({ status }: { status: BackupVerification['status'] }) {
+const NOT_CONFIGURED_TEXT =
+  'Restore verification is not configured on this server, so no backup is being proven restorable yet. The platform team has been alerted.';
+
+export function VerificationStatusChip({
+  status,
+  notConfigured = false,
+}: {
+  status: BackupVerification['status'];
+  notConfigured?: boolean;
+}) {
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-1 rounded-xs px-2 py-0.5 text-xs font-semibold ${STATUS_STYLE[status]}`}
@@ -35,7 +44,13 @@ export function VerificationStatusChip({ status }: { status: BackupVerification[
       {status === 'PASSED' && <CheckCircle2 className="h-3 w-3" />}
       {status === 'FAILED' && <XCircle className="h-3 w-3" />}
       {status === 'SKIPPED' && <TriangleAlert className="h-3 w-3" />}
-      {status === 'PASSED' ? 'Verified' : status === 'FAILED' ? 'Verification failed' : status.toLowerCase()}
+      {notConfigured
+        ? 'Not configured'
+        : status === 'PASSED'
+          ? 'Verified'
+          : status === 'FAILED'
+            ? 'Verification failed'
+            : status.toLowerCase()}
     </span>
   );
 }
@@ -89,6 +104,7 @@ export function ProjectBackupHealthPanel({
         if (row && row.status !== 'RUNNING') {
           if (row.status === 'PASSED') toast.success('Backup restored cleanly in a throwaway database');
           else if (row.status === 'FAILED') toast.error(`Restore verification failed: ${row.error ?? 'see details'}`);
+          else if (row.notConfigured) toast.warning(NOT_CONFIGURED_TEXT);
           else toast.message(`Restore verification skipped: ${row.error ?? ''}`);
           break;
         }
@@ -164,7 +180,7 @@ export function ProjectBackupHealthPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <p className="font-medium">Restore verification</p>
-            {latest ? <VerificationStatusChip status={latest.status} /> : (
+            {latest ? <VerificationStatusChip status={latest.status} notConfigured={latest.notConfigured} /> : (
               <span className="text-xs text-muted-foreground">not yet verified for this project</span>
             )}
           </div>
@@ -192,24 +208,30 @@ export function ProjectBackupHealthPanel({
             <span>
               <span className="text-muted-foreground">Finished:</span> {fmt(latest.finishedAt)} ({fmtDuration(latest.durationMs)})
             </span>
-            <span>
-              <span className="text-muted-foreground">Archive:</span> {latest.backupObjectKey?.split('/').pop() ?? '—'}
-            </span>
-            <span>
-              <span className="text-muted-foreground">Tables restored:</span> {latest.tablesRestored ?? '—'}
-              {latest.tablesExpected != null && ` of ${latest.tablesExpected}`}
-            </span>
-            <span>
-              <span className="text-muted-foreground">Row counts:</span>{' '}
-              {latest.countsCompared
-                ? `${latest.details?.compared ?? 0} compared, ${latest.rowsMismatched ?? 0} mismatched`
-                : 'not recorded in this archive'}
-            </span>
+            {!latest.notConfigured && (
+              <>
+                <span>
+                  <span className="text-muted-foreground">Archive:</span> {latest.backupObjectKey?.split('/').pop() ?? '—'}
+                </span>
+                <span>
+                  <span className="text-muted-foreground">Tables restored:</span> {latest.tablesRestored ?? '—'}
+                  {latest.tablesExpected != null && ` of ${latest.tablesExpected}`}
+                </span>
+                <span>
+                  <span className="text-muted-foreground">Row counts:</span>{' '}
+                  {latest.countsCompared
+                    ? `${latest.details?.compared ?? 0} compared, ${latest.rowsMismatched ?? 0} mismatched`
+                    : 'not recorded in this archive'}
+                </span>
+              </>
+            )}
             {latest.psqlErrorCount != null && latest.psqlErrorCount > 0 && (
               <span className="text-danger-text">{latest.psqlErrorCount} psql error(s) during replay</span>
             )}
             {latest.error && latest.status !== 'PASSED' && (
-              <span className="sm:col-span-2 text-warning-text">{latest.error}</span>
+              <span className="sm:col-span-2 text-warning-text">
+                {latest.notConfigured ? NOT_CONFIGURED_TEXT : latest.error}
+              </span>
             )}
           </div>
         )}
@@ -241,7 +263,7 @@ export function ProjectBackupHealthPanel({
                     <td className="py-1 pr-3 whitespace-nowrap">{fmt(v.startedAt)}</td>
                     <td className="py-1 pr-3">{v.trigger}</td>
                     <td className="py-1 pr-3">
-                      <VerificationStatusChip status={v.status} />
+                      <VerificationStatusChip status={v.status} notConfigured={v.notConfigured} />
                     </td>
                     <td className="py-1 pr-3">{v.tablesRestored ?? '—'}</td>
                     <td className="py-1 pr-3">{v.countsCompared ? v.rowsMismatched ?? 0 : '—'}</td>

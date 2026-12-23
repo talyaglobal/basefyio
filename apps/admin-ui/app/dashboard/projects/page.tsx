@@ -10,7 +10,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import {
+  buildProjectListQuery,
+  parseProjectListQuery,
+  validateProjectListSelection,
+} from '@/lib/project-list-query';
 import { cn, projectStatusLabel } from '@/lib/utils';
 import { toast } from 'sonner';
 import { promptDialog } from '@/components/ui/confirm-dialog';
@@ -39,11 +44,11 @@ import {
 import { KeyboardSensor } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { api } from '@/lib/api';
-import { loadProjectsPageData } from '@/lib/projects-page-data';
+import { loadProjectsPageData, withProjectSizes } from '@/lib/projects-page-data';
 import type { ProjectListItem, ProjectFolder, ProjectTag } from '@/lib/types';
 import { startOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { useActiveTeam } from '../layout';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/hint';
@@ -149,6 +154,11 @@ function projectSizeSortKey(bytes?: number | null): number {
   return bytes;
 }
 
+/** The sizes arrive after the list; until then the row says so instead of "N/A". */
+function sizeLabel(project: Pick<ProjectListItem, 'projectSizeBytes'>) {
+  return project.projectSizeBytes === undefined ? '…' : formatSize(project.projectSizeBytes);
+}
+
 function formatSize(bytes?: number | null) {
   if (!bytes || bytes < 0) return 'N/A';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
@@ -166,6 +176,7 @@ function formatSize(bytes?: number | null) {
 
 export default function ProjectsPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const { activeTeamId, viewTeamId } = useActiveTeam();
 
@@ -173,6 +184,8 @@ export default function ProjectsPage() {
   const [folders, setFolders]       = useState<ProjectFolder[]>([]);
   const [tags, setTags]             = useState<ProjectTag[]>([]);
   const [loading, setLoading]       = useState(true);
+  // A reload of the list on screen (realtime event, refresh) keeps the rows; only an empty page shows the loader.
+  const firstLoad = loading && projects.length === 0;
   const [dialogOpen, setDialogOpen] = useState(false);
 
   // URL params take precedence over saved state (dashboard card clicks always win)
@@ -184,15 +197,14 @@ export default function ProjectsPage() {
   // Filters are never persisted; drop any state saved by older versions.
   useEffect(() => { try { sessionStorage.removeItem(SESSION_KEY); } catch {} }, []);
 
-  const [selectedFolder, setSelectedFolder] = useState<string | 'all'>('all');
-  const [selectedTags, setSelectedTags]     = useState<string[]>([]);
+  // Folder, tag and sort selection live in the query string (?folder=&tag=&sort=), read on load.
+  const [initialSelection] = useState(() => parseProjectListQuery(searchParams));
+  const [selectedFolder, setSelectedFolder] = useState<string | 'all'>(initialSelection.folder);
+  const [selectedTags, setSelectedTags]     = useState<string[]>(initialSelection.tags);
   const [searchQuery, setSearchQuery]       = useState('');
   const [statusFilter, setStatusFilter]     = useState<string | null>(urlStatus ?? null);
   const [thisMonthOnly, setThisMonthOnly]   = useState(urlFilter === 'this-month' ? true : false);
-  const [sortBy, setSortBy]                 = useState<SortValue>(() => {
-    const raw = 'newest';
-    return SORT_OPTIONS.some((o) => o.value === raw) ? raw : 'newest';
-  });
+  const [sortBy, setSortBy]                 = useState<SortValue>(initialSelection.sort);
   const [sortOpen, setSortOpen]             = useState(false);
   const [createdByMe, setCreatedByMe]       = useState(false);
   const currentUserId = useMemo(() => parseJwt(getAccessToken() ?? '')?.sub ?? null, []);
@@ -314,20 +326,29 @@ export default function ProjectsPage() {
   // ── Load ─────────────────────────────────────────────────────────────────────
   const isAllTeams = viewTeamId === 'all';
 
+  const loadSeqRef = useRef(0);
   const loadAll = useCallback(async () => {
     if (!activeTeamId) return;
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     try {
       const data = await loadProjectsPageData(api, activeTeamId, isAllTeams);
+      if (seq !== loadSeqRef.current) return; // a newer load superseded this one
       setTeams(data.teams);
-      setProjects(data.projects);
+      // Sizes already on screen stay until the new ones arrive.
+      setProjects((prev) => withProjectSizes(data.projects, prev));
+      (isAllTeams ? api.projects.listAll() : api.projects.list(activeTeamId))
+        .catch(() => data.projects.map((p) => ({ ...p, projectSizeBytes: null })))
+        .then((sized) => {
+          if (seq === loadSeqRef.current) setProjects((prev) => withProjectSizes(prev, sized));
+        });
       setFolders(data.folders);
       setTags(data.tags);
       setIsOwner(data.isOwner);
     } catch (err: any) {
-      toast.error(err.message);
+      if (seq === loadSeqRef.current) toast.error(err.message);
     } finally {
-      setLoading(false);
+      if (seq === loadSeqRef.current) setLoading(false);
     }
   }, [activeTeamId, viewTeamId]);
 
@@ -335,7 +356,33 @@ export default function ProjectsPage() {
   const loadAllRef = useRef(loadAll);
   loadAllRef.current = loadAll;
 
-  useEffect(() => { loadAll(); setShowTrash(urlView === 'trash'); setDeletedProjects([]); setIsOwner(false); }, [loadAll]);
+  useEffect(() => { setProjects([]); loadAll(); setShowTrash(urlView === 'trash'); setDeletedProjects([]); setIsOwner(false); }, [loadAll]);
+
+  // Write the selection to the URL on change (replace: no history entry per click) ...
+  useEffect(() => {
+    const current = window.location.search.replace(/^\?/, '');
+    const next = buildProjectListQuery(current, { folder: selectedFolder, tags: selectedTags, sort: sortBy });
+    if (next !== current) router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+  }, [selectedFolder, selectedTags, sortBy, pathname, router]);
+
+  // ... and follow the URL when it changes from outside (back / forward, a pasted link).
+  useEffect(() => {
+    const fromUrl = parseProjectListQuery(searchParams);
+    setSelectedFolder((f) => (f === fromUrl.folder ? f : fromUrl.folder));
+    setSelectedTags((t) => (t.join(',') === fromUrl.tags.join(',') ? t : fromUrl.tags));
+    setSortBy((o) => (o === fromUrl.sort ? o : fromUrl.sort));
+  }, [searchParams]);
+
+  // An id the loaded data does not know (deleted folder, link from another team) falls back to "all" without a message.
+  useEffect(() => {
+    if (loading || !activeTeamId) return;
+    const checked = validateProjectListSelection(
+      { folder: selectedFolder, tags: selectedTags, sort: sortBy },
+      { folderIds: folders.map((f) => f.id), tagIds: tags.map((t) => t.id) },
+    );
+    if (checked.folder !== selectedFolder) setSelectedFolder(checked.folder);
+    if (checked.tags.length !== selectedTags.length) setSelectedTags(checked.tags);
+  }, [loading, activeTeamId, folders, tags, selectedFolder, selectedTags, sortBy]);
 
   useEffect(() => {
     if (!activeTeamId) return;
@@ -1335,7 +1382,7 @@ export default function ProjectsPage() {
 
           {/* ── Main content ──────────────────────────────────────────────────── */}
           {/* projects-main marks the page as ready for its tour: only once the list has loaded. */}
-          <div className="flex-1 overflow-y-auto" data-tour={loading ? undefined : 'projects-main'}>
+          <div className="flex-1 overflow-y-auto" data-tour={firstLoad ? undefined : 'projects-main'}>
             <PageHeader className="px-6 pt-6" title="Projects" />
             {showTrash ? (
               /* ── Trash view ────────────────────────────────────────────────────── */
@@ -1583,7 +1630,7 @@ export default function ProjectsPage() {
             ) : (
             <>
             {/* Select-all bar */}
-            {!loading && filtered.length > 0 && (
+            {!firstLoad && filtered.length > 0 && (
               <div className="flex items-center gap-2.5 px-6 py-2.5 border-b bg-card/60 shrink-0 sticky top-0 z-10">
                 <input
                   type="checkbox"
@@ -1601,7 +1648,7 @@ export default function ProjectsPage() {
             )}
 
             <div className="p-6">
-              {loading ? (
+              {firstLoad ? (
                 viewMode === 'grid' ? (
                   <div className="basefyio-grid-row-hover grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-4">
                     {Array.from({ length: 6 }).map((_, i) => (
@@ -1656,7 +1703,7 @@ export default function ProjectsPage() {
                   </div>
                 )
               )}
-              {!loading && filtered.length > shownCount && (
+              {!firstLoad && filtered.length > shownCount && (
                 <div className="mt-4 flex justify-center">
                   <Button variant="outline" size="sm" onClick={() => setShownCount((n) => n + 60)}>
                     Show {Math.min(60, filtered.length - shownCount)} more ({filtered.length - shownCount} left)
@@ -2134,7 +2181,7 @@ function ProjectListRow({
           {project.name}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          Created by {project.createdByName ?? 'Unknown'} - {formatDateTime(project.createdAt)} - Size: {formatSize(project.projectSizeBytes)}
+          Created by {project.createdByName ?? 'Unknown'} - {formatDateTime(project.createdAt)} - Size: {sizeLabel(project)}
         </p>
       </div>
       {project.parentProjectId && (
@@ -2720,7 +2767,7 @@ function DroppableProjectCard({
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <div className="flex items-center gap-1">
             <Database className="h-3 w-3" />
-            <span className="whitespace-nowrap">Size: {formatSize(project.projectSizeBytes)}</span>
+            <span className="whitespace-nowrap">Size: {sizeLabel(project)}</span>
           </div>
           <div className="flex items-center gap-1">
             <Zap className="h-3 w-3" />

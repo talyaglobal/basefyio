@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import OpenAI from 'openai';
-import { completeChat, completeChatDetailed, redactSecrets } from './ai-provider';
+import { completeChat, completeChatDetailed, estimateTokens, redactSecrets, streamChat } from './ai-provider';
 import { AiUsageService } from './ai-usage.service';
 import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -38,6 +38,20 @@ export type PreparedChat =
       /** Who a call on the platform key is metered to. Null for a project's own key, which is never metered. */
       meter: { teamId: string | null; projectId: string | null; userId: string } | null;
     };
+
+/** What a streamed call consumed so far (platform-key metering of POST /ai/chat/stream). */
+interface StreamConsumption {
+  /** The provider accepted the request (or sent something), so the prompt was consumed. */
+  started: boolean;
+  /** Metered already, or nothing left to meter. */
+  settled: boolean;
+  /** The latest counts the provider sent; `complete` when the output count covers all text received. */
+  usage: { inputTokens: number; outputTokens: number; complete: boolean } | null;
+  /** Characters of reply text received, shown or not. */
+  outputChars: number;
+  /** The provider sent text or token counts (not just accepted the request). */
+  providerSent: boolean;
+}
 
 /** One server-sent event of POST /ai/chat/stream. */
 export type ChatStreamEvent =
@@ -180,6 +194,34 @@ export class AiService {
       inputTokens: usage.inputTokens,
       outputTokens: usage.outputTokens,
     });
+  }
+
+  /**
+   * Records a platform-key stream that did not end with the provider's final
+   * counts: stopped by the user, broken, or cut off. Uses the provider's own
+   * counts where the stream delivered them; otherwise the prompt and the text
+   * received are estimated (estimateTokens, 4 characters per token). Same record
+   * and price as a finished call; the table has no field to mark it partial, so
+   * it is logged. A provider-side failure before the provider sent anything
+   * (an overload error, a timeout before message_start) records nothing.
+   */
+  private async meterPartial(
+    prepared: Extract<PreparedChat, { kind: 'model' }>,
+    consumed: StreamConsumption,
+    reason: 'stopped' | 'failed' | 'cut off',
+  ): Promise<void> {
+    if (!prepared.meter || !this.usage) return;
+    if (reason !== 'stopped' && !consumed.providerSent) return;
+    const promptChars = prepared.messages.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : 0), 0);
+    const reported = consumed.usage;
+    const inputTokens = reported?.inputTokens || estimateTokens(promptChars);
+    const estimatedOutput = estimateTokens(consumed.outputChars);
+    const outputTokens = reported?.complete ? reported.outputTokens : Math.max(reported?.outputTokens ?? 0, estimatedOutput);
+    this.logger.log(
+      `Partial AI usage recorded (${reason}) for team ${prepared.meter.teamId}: ${inputTokens} in, ${outputTokens} out` +
+        `${reported?.complete ? '' : ' (output estimated)'}${reported?.inputTokens ? '' : ' (input estimated)'}`,
+    );
+    await this.meterPlatformCall(prepared, { inputTokens, outputTokens });
   }
 
   /**
@@ -428,12 +470,11 @@ export class AiService {
   /**
    * Stream a prepared prompt from the model as text deltas. `signal` is the
    * browser's connection: when it closes (Stop, tab closed, route change) the
-   * upstream request is aborted, so no tokens are generated for nobody.
+   * upstream request is aborted, so the model stops generating tokens.
    *
-   * The platform key and a project's own OpenAI key stream through the
-   * OpenAI SDK. A project's Gemini or Claude key does not stream here: it gets
-   * one plain completion (completeChat, same signal), sent as a single delta
-   * and then done, so the v2 panel works the same with every provider.
+   * The platform OpenAI key and a project's own OpenAI key stream through the
+   * OpenAI SDK; Claude (platform or project key) and a project's Gemini key
+   * stream through streamChat. Same provider, model and limits as POST /ai/chat.
    *
    * Never throws: a model failure becomes one `error` event; an abort ends the
    * stream quietly with `aborted`.
@@ -452,44 +493,54 @@ export class AiService {
       return;
     }
     const { own, platformClaude } = prepared;
+    // What this call consumed, for platform-key metering: a stream that ends records the provider's
+    // final counts (as before); one stopped or broken after the provider started answering records
+    // what was consumed up to then (see meterPartial). Exactly one record either way.
+    const consumed: StreamConsumption = { started: false, settled: false, usage: null, outputChars: 0, providerSent: false };
     try {
-      if (platformClaude) {
-        // Claude on the platform key: one plain completion sent as a single delta, like a project's own Claude key.
-        const res = await completeChatDetailed({
-          provider: 'claude',
-          apiKey: platformClaude.apiKey,
-          model: platformClaude.model,
+      // Claude (platform key or the project's own) and Gemini stream over their own SSE endpoints.
+      const viaFetch = platformClaude
+        ? { provider: 'claude' as const, apiKey: platformClaude.apiKey, model: platformClaude.model }
+        : own && own.provider !== 'openai'
+          ? { provider: own.provider, apiKey: own.apiKey, model: own.model }
+          : null;
+      if (viaFetch) {
+        for await (const piece of streamChat({
+          ...viaFetch,
           messages: prepared.messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
           maxTokens: MODEL_PARAMS.max_tokens,
           temperature: MODEL_PARAMS.temperature,
           signal,
-        });
-        await this.meterPlatformCall(prepared, res);
+        })) {
+          consumed.started = true;
+          if (piece.type === 'usage') {
+            consumed.usage = piece;
+            if (piece.inputTokens > 0 || piece.outputTokens > 0) consumed.providerSent = true;
+          } else if (piece.text) {
+            consumed.outputChars += piece.text.length;
+            consumed.providerSent = true;
+          }
+          if (signal.aborted) break;
+          if (piece.type === 'text' && piece.text) yield { type: 'delta', text: piece.text };
+        }
         if (signal.aborted) {
           yield { type: 'aborted' };
           return;
         }
-        if (res.text) yield { type: 'delta', text: res.text };
+        consumed.settled = true;
+        if (platformClaude && consumed.usage?.complete) {
+          await this.meterPlatformCall(prepared, { inputTokens: consumed.usage.inputTokens, outputTokens: consumed.usage.outputTokens });
+        } else if (platformClaude) {
+          // Ended without the final counts (cut off): what arrived is estimated.
+          await this.meterPartial(prepared, consumed, 'cut off');
+        }
         yield { type: 'done' };
         return;
       }
       const client = this.openAiClientFor(own);
       if (!client) {
-        const reply = await completeChat({
-          provider: own!.provider,
-          apiKey: own!.apiKey,
-          model: own!.model,
-          messages: prepared.messages as { role: 'system' | 'user' | 'assistant'; content: string }[],
-          maxTokens: MODEL_PARAMS.max_tokens,
-          temperature: MODEL_PARAMS.temperature,
-          signal,
-        });
-        if (signal.aborted) {
-          yield { type: 'aborted' };
-          return;
-        }
-        if (reply) yield { type: 'delta', text: reply };
-        yield { type: 'done' };
+        // No model to call (no platform key and no project key); prepareChat normally answers this itself.
+        yield { type: 'error', message: 'Error: the AI assistant is not configured on this platform' };
         return;
       }
       const stream = await client.chat.completions.create(
@@ -503,19 +554,28 @@ export class AiService {
         },
         { signal },
       );
-      let usage: { inputTokens: number; outputTokens: number } | null = null;
+      // The provider accepted the request: from here on the prompt counts as consumed.
+      consumed.started = true;
       for await (const chunk of stream) {
-        if (chunk.usage) usage = { inputTokens: chunk.usage.prompt_tokens ?? 0, outputTokens: chunk.usage.completion_tokens ?? 0 };
-        if (signal.aborted) break;
+        if (chunk.usage) {
+          consumed.usage = { inputTokens: chunk.usage.prompt_tokens ?? 0, outputTokens: chunk.usage.completion_tokens ?? 0, complete: true };
+          consumed.providerSent = true;
+        }
         const text = chunk.choices?.[0]?.delta?.content;
+        if (text) {
+          consumed.outputChars += text.length;
+          consumed.providerSent = true;
+        }
+        if (signal.aborted) break;
         if (text) yield { type: 'delta', text };
       }
-      // A stream stopped before its last chunk reports no tokens, so that call is not metered (it under-bills).
-      if (usage) await this.meterPlatformCall(prepared, usage);
       if (signal.aborted) {
         yield { type: 'aborted' };
         return;
       }
+      consumed.settled = true;
+      // A finished stream without token counts is not metered, as before.
+      if (consumed.usage) await this.meterPlatformCall(prepared, consumed.usage);
       yield { type: 'done' };
     } catch (err: any) {
       if (signal.aborted || err?.name === 'AbortError' || err instanceof OpenAI.APIUserAbortError) {
@@ -525,6 +585,12 @@ export class AiService {
       const safe = redactSecrets(err?.message ?? 'the model did not answer', own?.apiKey ?? platformClaude?.apiKey);
       this.logger.error(`${own ? own.provider : platformClaude ? 'Claude' : 'OpenAI'} stream error: ${safe}`);
       yield { type: 'error', message: `Error: ${safe}` };
+    } finally {
+      // Runs on Stop too: the route stops reading this generator, which only runs finally blocks.
+      if (!consumed.settled && consumed.started) {
+        consumed.settled = true;
+        await this.meterPartial(prepared, consumed, signal.aborted ? 'stopped' : 'failed');
+      }
     }
   }
 

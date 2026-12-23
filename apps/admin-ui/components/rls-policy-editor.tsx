@@ -50,6 +50,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { FormSelect } from '@/components/ui/form-select';
 
 const ROLE_HINTS: Record<RlsPolicyRole, string> = {
   anon: 'requests with the public key and no user session',
@@ -63,7 +64,7 @@ interface DialogTarget {
   policy: RlsPolicy | null;
 }
 
-export function RlsPolicyEditor({ projectId }: { projectId: string }) {
+export function RlsPolicyEditor({ projectId, focusTable = null }: { projectId: string; focusTable?: string | null }) {
   const [overview, setOverview] = useState<RlsPoliciesOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyTable, setBusyTable] = useState<string | null>(null);
@@ -115,6 +116,16 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Opened from a table's "Security policies" menu entry: scroll to that table's card once (#594).
+  const focusedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusTable || !overview || focusedRef.current === focusTable) return;
+    const el = document.getElementById(`rls-table-${focusTable}`);
+    if (!el) return;
+    focusedRef.current = focusTable;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [focusTable, overview]);
 
   async function mutateTable(table: string, action: () => Promise<{ message: string }>) {
     setBusyTable(table);
@@ -266,7 +277,11 @@ export function RlsPolicyEditor({ projectId }: { projectId: string }) {
         overview.tables.map((t) => {
           const busy = busyTable === t.name;
           return (
-            <div key={t.name} className="rounded-md border">
+            <div
+              key={t.name}
+              id={`rls-table-${t.name}`}
+              className={`scroll-mt-4 rounded-md border ${focusTable === t.name ? 'ring-2 ring-ring' : ''}`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/30 px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-sm font-medium">{t.name}</span>
@@ -581,27 +596,27 @@ function PolicyDialog({
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>Start from a template (optional)</Label>
-            <select aria-label="Policy template" value={templateId} onChange={(e) => chooseTemplate(e.target.value)}
-              className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+            <FormSelect aria-label="Policy template" value={templateId} onChange={(e) => chooseTemplate(e.target.value)}
+              className="h-9 w-full">
               <option value="">Write the expressions by hand</option>
               {RLS_POLICY_TEMPLATES.map((t) => (
                 <option key={t.id} value={t.id}>{t.label}</option>
               ))}
-            </select>
+            </FormSelect>
             {template && <p className="text-xs text-muted-foreground">{template.description}</p>}
           </div>
 
           {template?.column && (
             <div className="space-y-1.5">
               <Label>{template.column === 'owner' ? 'Owner column (holds the user id)' : 'Email column'}</Label>
-              <select aria-label="Policy column" value={columnName} onChange={(e) => chooseColumn(e.target.value)}
-                className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+              <FormSelect aria-label="Policy column" value={columnName} onChange={(e) => chooseColumn(e.target.value)}
+                className="h-9 w-full">
                 {columns.length === 0 && <option value="">No columns found</option>}
                 {columns.length > 0 && !column && <option value="">Choose a column</option>}
                 {columns.map((c) => (
                   <option key={c.name} value={c.name}>{c.name} ({c.type})</option>
                 ))}
-              </select>
+              </FormSelect>
               {template.column === 'owner' && ownerColumnWarning(column) && (
                 <p className="text-xs text-warning-text">{ownerColumnWarning(column)}</p>
               )}
@@ -616,11 +631,11 @@ function PolicyDialog({
             </div>
             <div className="space-y-1.5">
               <Label>Command</Label>
-              <select aria-label="Policy command" value={form.command}
+              <FormSelect aria-label="Policy command" value={form.command}
                 onChange={(e) => setForm((f) => ({ ...f, command: e.target.value as RlsPolicyCommand }))}
-                className="h-9 w-full rounded-md border bg-background px-3 text-sm">
+                className="h-9 w-full">
                 {RLS_POLICY_COMMANDS.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+              </FormSelect>
             </div>
           </div>
 

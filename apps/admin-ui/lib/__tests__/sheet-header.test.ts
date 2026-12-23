@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectHeaderRow, isSheetFileName, splitSheet } from '../sheet-header';
+import { describeRowLimit, detectHeaderRow, isSheetFileName, splitSheet } from '../sheet-header';
 
 describe('sheet file type (#301)', () => {
   it('accepts spreadsheets and refuses everything else', () => {
@@ -43,5 +43,21 @@ describe('sheet header detection (#323)', () => {
     const s = splitSheet([header, ['Auth', 'x', 9]], 10);
     expect(s.headers).toEqual(['Category', '', 'Score']);
     expect(JSON.parse(JSON.stringify(s.headers))).toEqual(['Category', '', 'Score']);
+  });
+});
+
+describe('row limit message (#611)', () => {
+  it('reports the total and what is cut', () => {
+    const rows: unknown[][] = [['a', 'n'], ...Array.from({ length: 25 }, (_, i) => ['x', i])];
+    const split = splitSheet(rows, 20);
+    expect(split.total).toBe(25);
+    expect(split.rows).toHaveLength(20);
+    const msg = describeRowLimit([{ name: 'big', total: split.total, kept: split.rows.length }], 20);
+    expect(msg).toContain('first 20 rows');
+    expect(msg).toContain('5 row(s) will be left out');
+    expect(msg).toContain('big (25 rows)');
+  });
+  it('is empty when nothing is cut', () => {
+    expect(describeRowLimit([{ name: 'a', total: 3, kept: 3 }], 20)).toBe('');
   });
 });

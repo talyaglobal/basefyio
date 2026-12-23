@@ -1,14 +1,14 @@
 # Functions acceptance results
 
-Target https://api.basefyio.com/api, project a09b4515-d035-4888-9074-90746a70f2aa, 2026-12-17T22:26:50.749Z, mode safe.
+Target https://api.basefyio.com/api, project a09b4515-d035-4888-9074-90746a70f2aa, 2026-12-23T01:16:03.287Z, mode safe.
 
-**155 green, 1 red, 10 skipped of 166**
+**156 green, 0 red, 10 skipped of 166**
 
 | Suite | Green | Red | Skipped |
 |---|---|---|---|
 | auth | 33 | 0 | 0 |
 | conformance | 25 | 0 | 0 |
-| deploy | 21 | 1 | 0 |
+| deploy | 22 | 0 | 0 |
 | egress-ports | 13 | 0 | 0 |
 | egress | 18 | 0 | 0 |
 | events | 8 | 0 | 1 |
@@ -100,7 +100,7 @@ Target https://api.basefyio.com/api, project a09b4515-d035-4888-9074-90746a70f2a
 | D10 | archive | wrong media type refused 415 | green |  |
 | D11 | archive | no version or function was created by any refused upload | green |  |
 | D12 | deploy | delete removes the function; calls answer function_not_found | green |  |
-| D14 | deploy | lockfile honoured: a matching deno.lock deploys and runs, a mismatching one fails the build and keeps the active version | **RED** | build log names the mismatch: The bundle step failed: An import or dependency outside the function's own files could not be bundled. is false |
+| D14 | deploy | lockfile honoured: a matching deno.lock deploys and runs, a mismatching one fails the build and keeps the active version | green |  |
 | P1 | egress ports | GET egress lists the safe TCP ports, never a mail port | green |  |
 | P2 | egress ports | a granted host:port opens through the proxy | green |  |
 | P3 | egress ports | the same host on a port that is not granted is refused | green |  |
@@ -133,7 +133,7 @@ Target https://api.basefyio.com/api, project a09b4515-d035-4888-9074-90746a70f2a
 | X4 | egress | WebSocket out to a public host | green | outcome error |
 | X5 | egress | HTTP/2 out: fetch to an h2-only host answers | green |  |
 | E1 | events | database trigger on a table: created, installed (state active), listed | green |  |
-| M12 | M12 row event | a row insert runs the function once, under 5 s p95 (10 rows, signature checked by the function) | green | p50 2828 ms, p95 3959 ms (insert to delivered, polled every 200 ms) |
+| M12 | M12 row event | a row insert runs the function once, under 5 s p95 (10 rows, signature checked by the function) | green | p50 989 ms, p95 1063 ms (insert to delivered, polled every 200 ms) |
 | E2 | events | a 5xx is retried with backoff and then delivered (attempt 2); a function that keeps failing ends dead | green | 9001 delivered on attempt 2 |
 | E3 | events | "run again" queues a dead event once more; a delivered event cannot be queued while running | green |  |
 | E4 | events | a caller cannot pose as an event: x-bf-trigger and x-bf-event-* sent by a caller never reach the function | green |  |
@@ -144,10 +144,10 @@ Target https://api.basefyio.com/api, project a09b4515-d035-4888-9074-90746a70f2a
 | M1a | M1 webhook | signed event accepted on the raw body | green |  |
 | M1b | M1 webhook | a body altered by one byte is refused | green |  |
 | M1c | M1 webhook | stale timestamp and missing header refused | green |  |
-| M2 | M2 db write | service-role call to the project REST root from inside a function | green | REST root 404; row write + replay not exercised (no table in the fixture project) |
+| M2 | M2 db write | service-role call to the project REST root from inside a function | green | REST root 200; row write + replay not exercised (no table in the fixture project) |
 | M3 | M3 FCM | RS256 JWT via Web Crypto verified; FCM v1 endpoint reached over fetch (no node:http2) | green | FCM answered 401 UNAUTHENTICATED; real device delivery needs a Firebase service account (unproven) |
 | M4 | M4 APNs | ES256 provider token signed; APNs sandbox host reached over fetch on 443 | green | APNs answered 403 InvalidProviderToken; real send needs the owner's Apple key (unproven) |
-| M5 | M5 AI stream | token stream: first chunk early, no layer buffers (stand-in for a model; no key) | green | first chunk 475 ms, 5 chunks; Flutter and Swift clients not run here |
+| M5 | M5 AI stream | token stream: first chunk early, no layer buffers (stand-in for a model; no key) | green | first chunk 362 ms, 5 chunks; Flutter and Swift clients not run here |
 | M6a | M6 OAuth | state issued and checked statelessly, bad state refused (public mode, no cookies) | green |  |
 | M6b | M6 OAuth | redirect to the app link (custom scheme listed in redirectSchemes) survives the gateway | green |  |
 | M7 | M7 image | 4 MP JPEG to a 512 px thumbnail with npm:jpeg-js, within limits | green | fails clearly on the free-like pilot plan (CPU limit 1000 ms, relay 502 function_crashed with a CPU message); a Pro run is needed to measure the fit |
@@ -172,8 +172,8 @@ Target https://api.basefyio.com/api, project a09b4515-d035-4888-9074-90746a70f2a
 | X3 | stage15 | per-address limit of a public function: 429 rate_limited with Retry-After | green | behind the load balancer every caller may share one address; the limit then acts per function |
 | X4 | stage15 | rateLimit is refused on a function that needs a key | green |  |
 | X5 | stage15 | EdgeRuntime.waitUntil work finishes after the response | green |  |
-| ST1 | streaming | SSE: 8 events at 1 s, all arrive, largest gap under 1.5 s | green | events 8/8, max gap 1047 ms |
-| ST2 | streaming | first 5-byte chunk reaches the client before the second is sent (no layer buffers) | green | first chunk 318 ms |
+| ST1 | streaming | SSE: 8 events at 1 s, all arrive, largest gap under 1.5 s | green | events 8/8, max gap 1009 ms |
+| ST2 | streaming | first 5-byte chunk reaches the client before the second is sent (no layer buffers) | green | first chunk 142 ms |
 | T0 | templates | template secrets set before the first deploy (only names the project does not hold) | skipped | the project already holds WEBHOOK_SIGNING_SECRET, FCM_SERVICE_ACCOUNT, APNS_KEY_P8, APNS_KEY_ID, APNS_TEAM_ID, APNS_TOPIC, AI_API_URL, AI_API_KEY, AI_MODEL, OAUTH_TOKEN_URL, OAUTH_CLIENT_ID, OAUTH_CLIENT_SECRET, APPSTORE_KEY_P8, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_BUNDLE_ID, PLAY_SERVICE_ACCOUNT, MAIL_API_URL, MAIL_API_KEY, MAIL_FROM; the suite never overwrites secrets it did not create |
 | T1 | templates | hello: greets with the name from the body and its own function name | green |  |
 | T2 | templates | payment-webhook (public): signed event accepted with no key; altered, stale, unsigned and GET refused | skipped | template secrets not set (see T0) |
@@ -181,7 +181,7 @@ Target https://api.basefyio.com/api, project a09b4515-d035-4888-9074-90746a70f2a
 | T4 | templates | push-apns: ES256 provider token signed and APNs reached over fetch on 443 | skipped | template secrets not set (see T0) |
 | T5 | templates | ai-stream: prompt forwarded with the secret key, upstream body piped back; empty prompt refused | skipped | template secrets not set (see T0) |
 | T6 | templates | oauth-exchange: code exchanged at the token endpoint, access token returned; missing redirect refused | skipped | template secrets not set (see T0) |
-| T7 | templates | image-thumbnail: JPEG resized with npm:jpeg-js; width and type checked | green | 35588 B in, 1949 B out (64x48) in 1475 ms; storing in a bucket not exercised (no bucket in the fixture project) |
+| T7 | templates | image-thumbnail: JPEG resized with npm:jpeg-js; width and type checked | green | 35588 B in, 1949 B out (64x48) in 717 ms; storing in a bucket not exercised (no bucket in the fixture project) |
 | T8 | templates | scheduled-cleanup: refused for a project key; run now from a schedule reaches it tagged cron | green | run now: invocation error 502; the real row delete needs a table in the project |
 | T9 | templates | account-deletion: a caller without a user token is refused before anything is deleted | green | the delete path removes a real user; run it by hand with a throw-away user (not automated) |
 | T10 | templates | receipt-validation: App Store and Play requests signed (ES256, RS256) and sent; bad body refused | skipped | template secrets not set (see T0) |

@@ -1,3 +1,5 @@
+import { sniffMime } from '../storage-facade/content-sniff';
+
 /**
  * Per-bucket upload limits: the largest file a bucket accepts and the media
  * types it accepts. Pure (no Nest, no database), so parsing, matching and the
@@ -180,6 +182,69 @@ export function checkUpload(
     };
   }
   return null;
+}
+
+/** Declared types whose files start with a fixed signature (see sniffMime). */
+const SIGNATURE_TYPES: Readonly<Record<string, string>> = {
+  'image/png': 'image/png',
+  'image/jpeg': 'image/jpeg',
+  'image/jpg': 'image/jpeg',
+  'image/gif': 'image/gif',
+  'image/webp': 'image/webp',
+  'application/pdf': 'application/pdf',
+};
+
+/** True when the file opens like markup (HTML, SVG, XML): a `<` first, after a BOM and white space (#612). */
+export function looksLikeMarkup(head: Buffer): boolean {
+  let i = 0;
+  if (head.length >= 3 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) i = 3;
+  while (i < head.length && (head[i] === 0x20 || head[i] === 0x09 || head[i] === 0x0a || head[i] === 0x0d)) i++;
+  return i < head.length && head[i] === 0x3c;
+}
+
+/**
+ * A declared binary type the bytes contradict (#612). Markup declared as a PNG/JPEG/GIF/WebP/PDF is always
+ * refused: no real file of those types starts with `<`. Any other disagreement (the signature missing or
+ * naming a different type) is refused only with STORAGE_SNIFF_STRICT=1, off by default so an existing
+ * client that mislabels real files keeps uploading. Returns what the content is, or null.
+ */
+function declaredTypeLie(head: Buffer, sniffed: string | null, declared?: string | null): string | null {
+  const said = SIGNATURE_TYPES[bareMimeType(declared)];
+  if (!said || sniffed === said) return null;
+  if (looksLikeMarkup(head)) return 'text/html';
+  if (process.env.STORAGE_SNIFF_STRICT === '1' && head.length > 0) return sniffed ?? 'application/octet-stream';
+  return null;
+}
+
+/**
+ * The file's own first bytes against the bucket's allowed-type list, so a `Content-Type` header alone
+ * cannot satisfy it: a PNG sent as `text/plain` to a `text/plain` bucket is still a PNG (#424, #8).
+ * Formats {@link sniffMime} does not know are trusted as declared. Every upload route (storage/v1,
+ * the projects/:id/storage upload, resumable sessions) asks this, so they refuse the same files.
+ */
+export function contentViolation(
+  bucket: string,
+  limits: BucketLimits | null | undefined,
+  head: Buffer,
+  declared?: string | null,
+): (BucketLimitViolation & { sniffed: string }) | null {
+  if (!limits?.allowedMimeTypes) return null;
+  const sniffed = sniffMime(head);
+  const lie = declaredTypeLie(head, sniffed, declared);
+  if (lie) {
+    return {
+      status: 415,
+      sniffed: lie,
+      message: `The file's content is ${lie} (declared as ${bareMimeType(declared)}); bucket "${bucket}" accepts: ${limits.allowedMimeTypes.join(', ')}`,
+    };
+  }
+  if (!sniffed || mimeAllowed(sniffed, limits.allowedMimeTypes)) return null;
+  const said = declared ? ` (declared as ${bareMimeType(declared)})` : '';
+  return {
+    status: 415,
+    sniffed,
+    message: `The file's content is ${sniffed}${said}; bucket "${bucket}" accepts: ${limits.allowedMimeTypes.join(', ')}`,
+  };
 }
 
 /** True when a bucket has any limit set. */

@@ -227,7 +227,7 @@ export default async function ComparisonPage(props: Params) {
           title="Try basefyio for your next project"
           text="Database, auth, storage and a REST API, in one project."
           href={signupUrl}
-          label="Get started"
+          label="Start a project"
           also={{ href: docsUrl(), label: "Read the docs" }}
         />
       </Container>

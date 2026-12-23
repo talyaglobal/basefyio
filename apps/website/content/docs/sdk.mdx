@@ -28,8 +28,8 @@ const bf = createClient()
 // Or pass them explicitly:
 const bf2 = createClient({
   apiUrl: '{{API_URL}}',
-  projectId: 'your-project-id',
-  apiKey: 'your-anon-key',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
 })
 ```
 
@@ -56,9 +56,9 @@ The rest of this page is about the JavaScript / TypeScript client. Other languag
 | TypeScript / JavaScript | `npm install basefyio-js` (npm registry) | Auth, tables, SQL, storage, functions, realtime, passkeys, bot protection |
 | Python | From the repository: `pip install packages/sdk-python`. Not on PyPI yet. | Auth, tables, SQL, storage |
 | Go | `go get github.com/talyaglobal/basefyio/packages/sdk-go` (a Go module in this repository) | Auth, tables, SQL, storage |
-| Dart / Flutter | A git dependency in `pubspec.yaml` (below). Not on pub.dev. | Auth, tables, SQL, storage, functions; every Flutter platform, the web included |
+| Dart / Flutter | `dart pub add basefyio` (or `flutter pub add basefyio`), package [`basefyio` 0.2.0 on pub.dev](https://pub.dev/packages/basefyio). | Auth, tables, SQL, storage, functions; every Flutter platform, the web included |
 | Swift (iOS 15+, macOS 12+, tvOS 15+, watchOS 8+) | The Swift package at `https://github.com/talyaglobal/basefyio-swift` (a mirror of `packages/sdk-swift`), product `Basefyio`. Add it in Xcode or `Package.swift`; it is not published in a package registry, and versioned tags start with the first release. | Auth, tables, SQL, storage, functions |
-| Kotlin (Android, JVM) | A Gradle source dependency on `packages/sdk-kotlin` (`com.basefyio:basefyio-kotlin`). Not on Maven Central yet. See the [Kotlin client](/docs/kotlin) page. | Auth, tables, SQL, storage, functions |
+| Kotlin (Android, JVM) | `implementation("com.basefyio:basefyio-kotlin:0.1.0")` from Maven Central. See the [Kotlin client](/docs/kotlin) page. | Auth, tables, SQL, storage, functions |
 
 The Python, Go, Dart, Swift and Kotlin clients do not include realtime or passkeys; use the JavaScript client, or the HTTP routes in the [Realtime](/docs/realtime) and [Authentication](/docs/auth) docs, for those. A read returns at most 1000 rows per request, so page with a range or offset.
 
@@ -69,7 +69,7 @@ The first query in each language, against a table named `todos`:
 ```python title="Python"
 # Python
 import basefyio
-bf = basefyio.create_client(url="https://api.basefyio.com", key="<anon key>", project_id="<project id>")
+bf = basefyio.create_client(url="{{API_URL}}", key="<anon-key>", project_id="<project-id>")
 res = bf.from_("todos").select("id,title").eq("done", False).limit(20).execute()
 print(res.data)
 ```
@@ -77,35 +77,30 @@ print(res.data)
 ```go title="Go"
 // Go
 bf, err := basefyio.NewClient(basefyio.Options{
-    URL: "https://api.basefyio.com", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project id>",
+    URL: "{{API_URL}}", Key: os.Getenv("BASEFYIO_ANON_KEY"), ProjectID: "<project-id>",
 })
 res, err := bf.From("todos").Select("id,title").Eq("done", false).Limit(20).Execute()
 ```
 
 ```dart title="Dart / Flutter"
-# pubspec.yaml (Dart / Flutter)
-dependencies:
-  basefyio:
-    git:
-      url: https://github.com/talyaglobal/basefyio
-      path: packages/sdk-dart
+# Dart / Flutter: dart pub add basefyio  (pubspec.yaml: basefyio: ^0.2.0)
 
 // Dart
-final bf = BasefyioClient(url: 'https://api.basefyio.com', key: '<anon key>', projectId: '<project id>');
+final bf = BasefyioClient(url: '{{API_URL}}', key: '<anon-key>', projectId: '<project-id>');
 final res = await bf.from('todos').select('id,title').eq('done', false).limit(20).execute();
 ```
 
 ```swift title="Swift"
 // Swift (Package.swift: .package(path: "../basefyio/packages/sdk-swift"))
 import Basefyio
-let bf = try BasefyioClient(url: "https://api.basefyio.com", key: "<anon key>", projectId: "<project id>")
+let bf = try BasefyioClient(url: "{{API_URL}}", key: "<anon-key>", projectId: "<project-id>")
 let res = try await bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
 ```
 
 ```kotlin title="Kotlin"
-// Kotlin (settings.gradle.kts: includeBuild("../basefyio/packages/sdk-kotlin"))
+// Kotlin (build.gradle.kts: implementation("com.basefyio:basefyio-kotlin:0.1.0"))
 import com.basefyio.BasefyioClient
-val bf = BasefyioClient(url = "https://api.basefyio.com", key = "<anon key>", projectId = "<project id>")
+val bf = BasefyioClient(url = "{{API_URL}}", key = "<anon-key>", projectId = "<project-id>")
 val res = bf.from("todos").select("id,title").eq("done", false).limit(20).execute()
 ```
 
@@ -153,7 +148,7 @@ const { data } = await bf.from('posts')
   .upsert({ id: 1, title: 'Upserted' }, { onConflict: 'id' })
 ```
 
-`update()` and `delete()` require at least one filter. Without one they throw before anything is sent, so a missing `.eq()` can never change or remove a whole table. To change every row on purpose, write the statement yourself with `bf.sql()`.
+`update()` and `delete()` require at least one filter. Without one the call sends nothing and answers `{ data: null, error }` (the message starts with `update() requires at least one filter`), like every other failed call; only the SQL builders `toSQL()` and `toQuery()` throw. So a missing `.eq()` can never change or remove a whole table. To change every row on purpose, write the statement yourself with `bf.sql()`.
 
 ### Related tables
 
@@ -182,6 +177,9 @@ const { data } = await bf.from('people')
 | `.in(col, vals)` | `IN (...)` | `.in('id', [1,2,3])` |
 | `.not(col, op, val)` | `NOT` | `.not('status', 'eq', 'draft')` |
 | `.or(callback)` | `OR` | `.or(q => q.eq('status', 'active').eq('role', 'admin'))` |
+| `.orRaw(sql)` | raw `OR` group | `.orRaw("status = 'active' OR role = 'admin'")` |
+
+`orRaw()` puts the text you give it, in parentheses, into the `WHERE` clause as it is, joined with `AND` to the other filters. It is **not escaped or bound**, so never pass user input to it: use `.or()`, which binds its values. `.maybeSingle()` answers `{ data: null, error: null }` when no row matches and an error when more than one does; `.single()` makes zero rows an error too.
 
 ### Modifiers
 
@@ -282,8 +280,12 @@ const { data } = await bf.auth.signInWithProvider('google', {
 })
 // data.url → redirect user to this URL
 
-// On callback page
-const { data, error } = await bf.auth.handleProviderCallback()
+// On the page the user lands back on: reads the URL, stores the session, clears it.
+// Returns the tokens, or null when the URL carries none (then check the error).
+const tokens = bf.auth.handleProviderCallback()
+if (!tokens) {
+  const failed = bf.auth.providerCallbackError()   // { error, description?, state? } or null
+}
 ```
 
 ### Session Management
@@ -324,7 +326,12 @@ await bf.auth.initialize()
 | `upgradeAnonymous({ email, password })` | Turn the anonymous user into an email/password account, same user id |
 | `isAnonymous()` | Whether the current session is anonymous |
 | `enrollMfa()` / `verifyMfaEnrollment(code)` | Add an authenticator app; returns recovery codes |
-| `verifyMfa(challengeId, code)` | Finish a sign-in that asked for a second factor |
+| `verifyMfa(challengeId, code, { recovery? })` | Finish a sign-in that asked for a second factor; `{ recovery: true }` when the code is a recovery code |
+| `getMfaStatus()` | `{ enrolled, enrollmentRequired, recoveryCodesLeft, verifiedAt }` of the signed-in user |
+| `disableMfa(code, { recovery? })` | Turn the authenticator off; needs a current app code or a recovery code. Answers `{ enabled: false }` |
+| `regenerateRecoveryCodes(code)` | New recovery codes (`{ recoveryCodes }`, shown once); the old ones stop working. Needs a current app code |
+| `signOut({ redirectTo, state? })` | After a social sign-in, also end the browser's sign-in session and land on `redirectTo` (a registered redirect URL). Asks `POST /rest/v1/auth/logout-url` for the address; it is returned as `data.url` too |
+| `handleProviderCallback()` / `providerCallbackError()` | Finish a social or passkey sign-in on the landing page, or read why it failed |
 | `changeEmail(newEmail)` | Request email change |
 | `confirmChangeEmail(otp)` | Confirm with OTP |
 | `requestReauth()` | Request re-authentication OTP |
@@ -332,6 +339,8 @@ await bf.auth.initialize()
 | `inviteUser(email)` | Invite user (service key only) |
 | `refreshSession()` | Manually refresh tokens |
 | `setAccessToken(token)` | Set token manually |
+
+Methods that can be protected by [bot protection](/docs/auth#captcha) take the widget's token as `captchaToken`: in the credentials of `signUp` and `signIn`, and as `{ captchaToken }` in the last argument of `signInAnonymously`, `sendMagicLink`, `forgotPassword` and `resendVerification`. A sign-in that is locked after too many wrong passwords answers `error.status` 429 with `error.code` `too_many_attempts` (see [Errors](/docs/errors#too-many-attempts)); a refused password at sign-up is `weak_password`. Details for every auth method are on the [Authentication](/docs/auth) page.
 
 ## Storage
 
@@ -355,6 +364,26 @@ await bf.storage.updateBucket('avatars', { public: false })
 // Upload limits: largest file and accepted types (413 / 415 on upload)
 await bf.storage.updateBucket('avatars', { fileSizeLimit: '5MB', allowedMimeTypes: ['image/*'] })
 ```
+
+### Access rules and resumable uploads
+
+```ts
+// Access rules for a private bucket (service key, server side). Modes: 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
+await bf.storage.setBucketPolicy('documents', { mode: 'owner-only' })
+await bf.storage.setBucketPolicy('documents', { mode: 'authenticated-read', pathPrefix: 'shared/' })
+const { data: rules } = await bf.storage.getPolicies()
+await bf.storage.removeBucketPolicy('documents', 'shared/')   // { removed: 1 }
+
+// Large files in chunks; a dropped connection costs one chunk
+const bucket = bf.storage.from('videos')
+await bucket.uploadResumable('clips/intro.mp4', file, { onProgress: (p) => console.log(p.percent) })
+const { data: s } = await bucket.createUploadSession('clips/intro.mp4', file.size)
+await bucket.getUploadSession(s.id)
+await bucket.resumeUpload(s.id, file)
+await bucket.abortUpload(s.id)
+```
+
+`updateBucket()` also takes `fileSizeLimit` and `allowedMimeTypes` (shown above). The [Storage](/docs/storage#access-rules) page explains the access rules and [resumable uploads](/docs/storage#resumable-uploads).
 
 ### File Operations
 
@@ -383,7 +412,7 @@ const { data } = await bucket.createSignedUrl('user-123/photo.jpg', 3600)
 const { data: up } = await bucket.createSignedUploadUrl('user-123/avatar.png', { upsert: false })
 // up.signedUrl to hand out, or upload with the token:
 await bucket.uploadToSignedUrl('user-123/avatar.png', up.token, file)
-// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<projectId>/storage/v1),
+// Signed upload URLs are served by the Supabase-compatible storage API (/api/p/<project-id>/storage/v1),
 // which is off by default and enabled per project by a platform administrator. Until then these two
 // calls answer "The Supabase-compatible API is not enabled for this project". See Storage.
 
@@ -394,3 +423,37 @@ const url = bucket.getPublicUrl('user-123/photo.jpg')
 // Delete
 await bucket.remove(['user-123/photo.jpg', 'user-123/old.jpg'])
 ```
+
+## Data Engine
+
+Entities are reached with `bf.data` and the service key (server side only). The [Data Engine](/docs/data-engine#sdk-usage) page has the full surface; the vector calls are:
+
+```ts
+const notes = bf.data.collection('notes')
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })   // .get(), .delete({ purge? })
+const { data: status } = await bf.data.vectorStatus('notes')                     // embedded, total, pending, failed, ...
+await notes.setVector(id, vector)
+const { data: stored } = await notes.getVector(id)                               // { id, dims, model, source, hash, updatedAt, vector }
+await notes.deleteVector(id)
+const { data: hits } = await notes.search({ vector, limit: 5 })                  // or { query: 'text' } in platform mode
+await notes.replace(id, doc, { ifMatch: version })                               // PUT; on NoSQL collections: bf.collection('x').replaceById(id, doc)
+```
+
+## Realtime
+
+```ts
+// Table or collection changes
+const sub = bf.realtime.subscribe({ table: 'orders', event: 'INSERT' }, (change) => console.log(change.new))
+sub.unsubscribe()
+bf.tables.orders.on({ status: 'open' }, (e) => console.log(e.type, e.document))   // filtered in the client
+
+// A channel with presence and broadcast
+const room = bf.realtime.channel('room-1', { presenceKey: 'auto', presenceMeta: { name: 'Ada' } })
+  .on('presence', { event: 'sync' }, () => console.log(room.presenceState()))
+await room.subscribe()
+await room.track({ status: 'typing' })   // join, or change your meta
+await room.untrack()                     // leave presence, stay subscribed
+await room.send({ event: 'cursor', payload: { x: 1, y: 2 } })
+```
+
+`presenceState()` returns the members now on the channel as `{ key, meta?, lastSeen }`. See [Realtime](/docs/realtime#presence-sdk) for the rules.

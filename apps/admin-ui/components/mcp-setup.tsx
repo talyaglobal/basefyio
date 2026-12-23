@@ -21,6 +21,7 @@ export const MCP_TOOL_SCOPES = [
   'auth:read',
   'functions:read',
   'functions:write',
+  'logs:read',
 ];
 
 /** The read-only preset: the MCP read tools except the secrets:read ones, and nothing that can change data. */
@@ -33,6 +34,7 @@ export const MCP_READ_ONLY_SCOPES = [
   'storage:read',
   'auth:read',
   'functions:read',
+  'logs:read',
 ];
 
 export const MCP_TOKEN_ENV = 'BASEFYIO_MCP_TOKEN';

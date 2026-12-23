@@ -19,6 +19,7 @@ import { MigrationModule } from './modules/migrations/migration.module';
 import { EmailModule } from './modules/email/email.module';
 import { AnnouncementMailModule } from './modules/announcement-mail/announcement-mail.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { AccountExportModule } from './modules/account-export/account-export.module';
 import { TeamsModule } from './modules/teams/teams.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
 import { FeaturesModule } from './modules/features/features.module';
@@ -66,6 +67,8 @@ import { AuditSinkModule } from './common/audit/audit-sink.module';
 import { DbLoadModule } from './common/db/db-load.module';
 import { ClusterModule } from './modules/cluster/cluster.module';
 import { InfrastructureModule } from './modules/infrastructure/infrastructure.module';
+import { ComputeWorkerModule } from './modules/infrastructure/compute/compute-worker.module';
+import { inlineComputeWorker } from './modules/infrastructure/compute/compute-settings';
 import { ObservabilityModule } from './modules/observability/observability.module';
 import { RealtimeModule } from './modules/realtime/realtime.module';
 import { RealtimeDataModule } from './modules/realtime-data/realtime-data.module';
@@ -129,6 +132,8 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     MigrationModule,
     EmailModule,
     AuthModule,
+    // "Download my data": a platform user's own account data as a ZIP (GDPR Art. 15/20).
+    AccountExportModule,
     // Product news digest mail; off unless ANNOUNCEMENT_MAIL_ENABLED and ANNOUNCEMENT_MAIL_MODE say otherwise.
     AnnouncementMailModule,
     TeamsModule,
@@ -166,6 +171,9 @@ import { TokenContextMiddleware } from './common/request-context/token-context';
     ManagementModule,
     RootConsoleModule,
     InfrastructureModule,
+    // Tests only: the API runs compute jobs itself (COMPUTE_WORKER=inline with DEDICATED_DB_DRIVER=kubernetes).
+    // Otherwise only the separate compute worker process does (COMPUTE_WORKER=only, boot-mode.ts).
+    ...(inlineComputeWorker() ? [ComputeWorkerModule] : []),
     ObservabilityModule,
     RealtimeModule,
     RealtimeDataModule,

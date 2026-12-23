@@ -1,15 +1,27 @@
 'use client';
 
+import { Badge } from '@/components/ui/badge';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import { MoveToTrashDialog, TRASH_RETENTION_HOURS } from '@/components/move-to-trash-dialog';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import {
+  baseFor,
+  changedSettings,
+  describeFields,
+  draftFromProject,
+  keepMine,
+  remoteChangedFields,
+  syncWithProject,
+  takeNewValues,
+  type SettingsDraft,
+} from '@/lib/project-settings-changes';
 import type { AiProjectConfig, AiUsageSummary, DatabaseTlsStatus, NetworkRestriction, Project, ProjectDataAccess, ProjectFolder, ProjectTag, Team } from '@/lib/types';
 import { DataAccessCheckboxes, DEFAULT_DATA_ACCESS } from '@/components/data-access-options';
 import { useProject } from '@/contexts/project-context';
@@ -32,6 +44,8 @@ import { cn } from '@/lib/utils';
 import { ArrowLeft, ArrowRightLeft, Check, Download, Fingerprint, FolderTree, Loader2, Lock, Network, Power, Rows3, Settings2, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { IconTile } from '@/components/ui/icon-tile';
 import { formatDateTime } from '@/lib/format';
+import { AI_PLAN_REQUIRED } from '@/lib/ai-availability';
+import { planNeededFor, planRowCeiling } from '@/lib/page-size';
 
 const settingsFormSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(200, 'Name is too long'),
@@ -42,26 +56,6 @@ const settingsFormSchema = z.object({
 });
 
 const NONE_FOLDER = '__none__';
-
-function tagIdsFromProject(project: Project): string[] {
-  return (project.tags ?? []).map((a) => a.tag.id);
-}
-
-/** The fields whose form value differs from the project as this tab loaded it. */
-function changedSettings(
-  project: Project,
-  next: { name: string; description: string | null; folderId: string | null; tagIds: string[] },
-) {
-  const changes: { name?: string; description?: string | null; folderId?: string | null; tags?: string[] } = {};
-  if (next.name !== project.name) changes.name = next.name;
-  if (next.description !== (project.description ?? null)) changes.description = next.description;
-  if (next.folderId !== (project.folderId ?? null)) changes.folderId = next.folderId;
-  const before = tagIdsFromProject(project);
-  if (next.tagIds.length !== before.length || next.tagIds.some((id) => !before.includes(id))) {
-    changes.tags = next.tagIds;
-  }
-  return changes;
-}
 
 export function ProjectSettingsView() {
   const router = useRouter();
@@ -75,14 +69,41 @@ export function ProjectSettingsView() {
   const [allTags, setAllTags] = useState<ProjectTag[]>([]);
   const [loadMeta, setLoadMeta] = useState(true);
   const [saving, setSaving] = useState(false);
+  /** Set when the server refused a save because another tab or member changed a field first. */
+  const [conflict, setConflict] = useState<string | null>(null);
+
+  /**
+   * The project as this form last took it over. A live refresh swaps `project` under an open form;
+   * fields the user has not edited follow it, edited ones keep the draft (#626).
+   */
+  const [loaded, setLoaded] = useState<Project | null>(null);
+  const draftRef = useRef<SettingsDraft>({ name: '', description: '', folderId: null, tagIds: [] });
+  draftRef.current = { name, description, folderId, tagIds };
+
+  function applyDraft(d: SettingsDraft) {
+    setName(d.name);
+    setDescription(d.description);
+    setFolderId(d.folderId);
+    setTagIds(d.tagIds);
+  }
 
   useEffect(() => {
     if (!project) return;
-    setName(project.name);
-    setDescription(project.description ?? '');
-    setFolderId(project.folderId ?? null);
-    setTagIds(tagIdsFromProject(project));
+    if (!loaded || loaded.id !== project.id) {
+      setConflict(null);
+      setLoaded(project);
+      applyDraft(draftFromProject(project));
+      return;
+    }
+    const next = syncWithProject(loaded, project, draftRef.current);
+    setLoaded(next.loaded);
+    applyDraft(next.draft);
+    // Only a new project object triggers a sync; `loaded` is what the sync produces.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project]);
+
+  /** Fields another tab or member changed while this form holds an edit of the same field. */
+  const elsewhere = project && loaded ? remoteChangedFields(loaded, project) : [];
 
   const loadFoldersTags = useCallback(async () => {
     if (!project?.teamId) return;
@@ -107,9 +128,9 @@ export function ProjectSettingsView() {
 
   // True while the form differs from the saved project: Save is off otherwise, and leaving the
   // page asks first.
-  const dirty = project
+  const dirty = loaded
     ? Object.keys(
-        changedSettings(project, {
+        changedSettings(loaded, {
           name: name.trim(),
           description: description.trim() === '' ? null : description,
           folderId,
@@ -122,7 +143,7 @@ export function ProjectSettingsView() {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (!project) return;
+    if (!project || !loaded) return;
     const parsed = settingsFormSchema.safeParse({ name, description });
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -135,7 +156,7 @@ export function ProjectSettingsView() {
     try {
       // Send only what this form changed, so a stale tab or another member's edit to
       // a field left alone here is never overwritten (feedback #145).
-      const changes = changedSettings(project, {
+      const changes = changedSettings(loaded, {
         name: parsed.data.name,
         description: parsed.data.description ?? null,
         folderId,
@@ -145,11 +166,17 @@ export function ProjectSettingsView() {
         toast.success('Nothing to save');
         return;
       }
-      await api.projects.update(project.id, changes);
+      await api.projects.update(project.id, { ...changes, base: baseFor(loaded, changes) });
+      setConflict(null);
       toast.success('Settings saved');
       await refreshProject?.();
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to save';
+      if ((err as { status?: number }).status === 409 && (err as { code?: string }).code === 'PROJECT_EDIT_CONFLICT') {
+        setConflict(msg);
+        // Fetch what the other side saved; the draft stays and the notice below offers the choice (#626).
+        void refreshProject?.();
+      }
       toast.error(msg);
     } finally {
       setSaving(false);
@@ -176,6 +203,63 @@ export function ProjectSettingsView() {
       />
 
       <form onSubmit={handleSave} className="space-y-8">
+        {conflict && elsewhere.length === 0 && (
+          <div
+            role="alert"
+            data-testid="settings-conflict"
+            className="flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text"
+          >
+            <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+            <p className="min-w-0 flex-1">{conflict}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                setConflict(null);
+                await refreshProject?.();
+              }}
+            >
+              Refresh
+            </Button>
+          </div>
+        )}
+        {elsewhere.length > 0 && project && loaded && (
+          <div
+            role="status"
+            data-testid="settings-changed-elsewhere"
+            className="flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-subtle p-4 text-sm text-warning-text"
+          >
+            <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden />
+            <p className="min-w-0 flex-1">
+              Changed elsewhere: {describeFields(elsewhere)}. Your unsaved edit is kept.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setConflict(null);
+                setLoaded(keepMine(loaded, project, elsewhere));
+              }}
+            >
+              Keep mine
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setConflict(null);
+                const next = takeNewValues(loaded, project, draftRef.current, elsewhere);
+                setLoaded(next.loaded);
+                applyDraft(next.draft);
+              }}
+            >
+              Use new
+            </Button>
+          </div>
+        )}
         <section className="rounded-md border bg-card p-6 space-y-4" data-tour="project-settings-general">
           <h2 className="flex items-center gap-2.5 text-base font-semibold"><IconTile icon={Settings2} tone="brand" size="sm" />General</h2>
           <div className="space-y-2">
@@ -318,11 +402,13 @@ export function ProjectSettingsView() {
 
       <MaxRowsCard
         projectId={project.id}
+        teamId={project.teamId}
         current={project.maxRowsPerTable ?? 1000}
         onSaved={() => { void refreshProject?.(); }}
       />
 
       <RestValueFormatsCard projectId={project.id} />
+      <RestCsvCard projectId={project.id} />
 
       <FunctionsSettingsCard projectId={project.id} />
 
@@ -655,30 +741,49 @@ function DataAccessCard({
 
 function MaxRowsCard({
   projectId,
+  teamId,
   current,
   onSaved,
 }: {
   projectId: string;
+  teamId?: string;
   current: number;
   onSaved: () => void;
 }) {
   const [value, setValue] = useState(String(current));
   const [saving, setSaving] = useState(false);
+  // Sizes above the plan's ceiling are listed but locked, with the plan they need (feedback #588).
+  const [ceiling, setCeiling] = useState<number | null>(null);
 
   useEffect(() => {
     setValue(String(current));
   }, [current]);
+
+  useEffect(() => {
+    if (!teamId) return;
+    let alive = true;
+    api.billing
+      .subscription(teamId)
+      .then((s: any) => {
+        const plan = s?.plan;
+        if (alive) setCeiling(planRowCeiling(plan?.name, plan?.features?.enterprise === true));
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [teamId]);
 
   async function save(next: string) {
     const n = Number(next);
     setSaving(true);
     try {
       await api.projects.setMaxRowsPerTable(projectId, n);
-      toast.success(`Row limit set to ${n.toLocaleString('en-US')} per table`);
+      toast.success(`Page size set to ${n.toLocaleString('en-US')} rows per page`);
       onSaved();
     } catch (err: any) {
       // Plan-gated failures come back as a clear "upgrade your plan" message.
-      toast.error(err.message || 'Failed to update row limit');
+      toast.error(err.message || 'Failed to update the page size');
       setValue(String(current));
     } finally {
       setSaving(false);
@@ -690,7 +795,8 @@ function MaxRowsCard({
       <div>
         <h2 className="flex items-center gap-2.5 text-lg font-semibold"><IconTile icon={Rows3} tone="brand" size="sm" />Data editor page size</h2>
         <p className="text-sm text-muted-foreground">
-          The most rows the Data editor loads in one page. It does not limit how many rows a table
+          The largest page the Data editor can load. The editor starts at 50 rows per page and lets
+          you pick any size up to this setting from the footer. It does not limit how many rows a table
           can hold, and the REST API keeps its own ceiling of 1,000 rows per request. The plan sets
           the largest page: Pro up to 10,000, Enterprise up to 100,000, every other plan 1,000.
         </p>
@@ -704,13 +810,14 @@ function MaxRowsCard({
           }}
           disabled={saving}
         >
-          <SelectTrigger aria-label="Data editor page size" className="w-48">
+          <SelectTrigger aria-label="Data editor page size" className="w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {ROW_LIMIT_OPTIONS.map((n) => (
-              <SelectItem key={n} value={String(n)}>
-                {n.toLocaleString('en-US')} rows
+              <SelectItem key={n} value={String(n)} disabled={ceiling !== null && n > ceiling}>
+                {n.toLocaleString('en-US')} rows per page
+                {ceiling !== null && n > ceiling ? ` (needs ${planNeededFor(n)})` : ''}
               </SelectItem>
             ))}
           </SelectContent>
@@ -802,6 +909,61 @@ function RestValueFormatsCard({ projectId }: { projectId: string }) {
   );
 }
 
+/** #622: spreadsheet formulas in REST `Accept: text/csv` answers. Off by default. */
+function RestCsvCard({ projectId }: { projectId: string }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.projects
+      .restCsv(projectId)
+      .then((r) => setOn(r.formulaGuard))
+      .catch(() => setOn(null));
+  }, [projectId]);
+
+  async function change(checked: boolean) {
+    setSaving(true);
+    try {
+      const saved = await api.projects.updateRestCsv(projectId, checked);
+      setOn(saved.formulaGuard);
+      toast.success('CSV formula protection saved');
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not save CSV formula protection');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (on === null) return null;
+
+  return (
+    <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-rest-csv">
+      <div>
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          CSV formula protection
+          {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          A spreadsheet can run a value that starts with <code>=</code>, <code>+</code>, <code>-</code> or{' '}
+          <code>@</code> as a formula. When on, the REST API&apos;s <code>text/csv</code> answers put a{' '}
+          <code>&apos;</code> in front of such text values. Off returns values exactly as stored, which programs
+          that read the CSV usually expect.
+        </p>
+      </div>
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="rest-csv-formula-guard">Neutralise formulas in REST CSV</Label>
+        <Switch
+          id="rest-csv-formula-guard"
+          checked={on}
+          onCheckedChange={(v) => void change(v)}
+          disabled={saving}
+          aria-label="Neutralise formulas in REST CSV"
+        />
+      </div>
+    </section>
+  );
+}
+
 function NetworkAccessCard({ projectId }: { projectId: string }) {
   const [rule, setRule] = useState<NetworkRestriction | null>(null);
   const [enabled, setEnabled] = useState(false);
@@ -867,7 +1029,9 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
   }
 
   if (!rule) return null;
-  const unverified = enabled && list().length > 0 && !rule.clientAddressesVerified;
+  // The address list only blocks anyone once the platform sees each client's real address; until then it is
+  // stored and validated but changes nothing. The switch stays usable so a saved setting can still be turned off.
+  const addressListNotEnforced = !rule.enforced || !rule.clientAddressesVerified;
 
   return (
     <section className="space-y-3 rounded-md border bg-card p-6" data-tour="project-settings-network">
@@ -880,7 +1044,10 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
         </p>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <Label htmlFor="net-enabled">Only allow listed addresses</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="net-enabled">Only allow listed addresses</Label>
+          {addressListNotEnforced && <Badge variant="warning">Not enforced yet</Badge>}
+        </div>
         <Switch id="net-enabled" checked={enabled} onCheckedChange={setEnabled} disabled={saving} aria-label="Only allow listed addresses" />
       </div>
       <div className="space-y-1.5">
@@ -929,9 +1096,10 @@ function NetworkAccessCard({ projectId }: { projectId: string }) {
             : 'These settings are saved, but the database pooler is not applying them yet on this installation.'}
         </p>
       )}
-      {rule.enforced && unverified && (
-        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          The pooler does not yet see the real address of each client, so an address list cannot tell clients apart.
+      {rule.enforced && addressListNotEnforced && (
+        <p className="rounded-md border border-warning/40 bg-warning/10 p-3 text-sm" data-testid="net-list-not-enforced">
+          The address list is not enforced yet: the pooler does not see the real address of each client, so it cannot
+          tell clients apart and blocks no one. You can save a list, but it has no effect until this is switched on.
           {rule.tlsEnforcedByPlatform || tlsRequired ? ' The TLS requirement is enforced.' : ''}
         </p>
       )}
@@ -1023,10 +1191,16 @@ function AiProviderCard({ projectId }: { projectId: string }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [usage, setUsage] = useState<AiUsageSummary | null>(null);
+  // The platform assistant (and its monthly quota) exists on Pro and above only (feedback #601).
+  const [planBlocked, setPlanBlocked] = useState(false);
 
   useEffect(() => {
     // Only shown while metering is on; a failure just hides the line.
     api.ai.getUsage(projectId).then(setUsage).catch(() => setUsage(null));
+    api.ai
+      .availability(projectId)
+      .then((a) => setPlanBlocked(!a.available && a.code === AI_PLAN_REQUIRED))
+      .catch(() => setPlanBlocked(false));
   }, [projectId]);
 
   const load = useCallback(async () => {
@@ -1170,7 +1344,7 @@ function AiProviderCard({ projectId }: { projectId: string }) {
           </span>
         )}
       </div>
-      {usage?.enabled && !config?.configured && (
+      {usage?.enabled && !config?.configured && !planBlocked && (
         <p className="text-sm text-muted-foreground" data-testid="ai-platform-usage">
           Platform AI this month ({usage.month}): ${usage.billedUsd.toFixed(2)} of ${usage.capUsd.toFixed(2)} used across{' '}
           {usage.calls} {usage.calls === 1 ? 'call' : 'calls'}. At the limit the assistant stops until next month; add your

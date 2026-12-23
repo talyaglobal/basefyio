@@ -159,6 +159,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
     dateOrder: 'DMY',
     emptyAsNull: true,
     trimText: true,
+    stripFormulaGuard: true,
   });
   const [reinspecting, setReinspecting] = useState(false);
   /** Bumped every time the dialog opens, so per-open effects re-run even when
@@ -199,7 +200,7 @@ export function ImportDataDialog(props: ImportDataDialogProps) {
       setError(null);
       setFirstRowIsHeader(true);
       setEncoding('auto');
-      setValueFormat({ decimalSeparator: '.', dateOrder: 'DMY', emptyAsNull: true, trimText: true });
+      setValueFormat({ decimalSeparator: '.', dateOrder: 'DMY', emptyAsNull: true, trimText: true, stripFormulaGuard: true });
       setReinspecting(false);
       setBatchFiles([]);
       setSession((s) => s + 1);
@@ -997,6 +998,22 @@ function ConfigureStep(props: {
             Remove spaces around text values
           </Label>
         </div>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="import-strip-formula-guard"
+            checked={props.valueFormat.stripFormulaGuard}
+            onCheckedChange={(v: boolean) =>
+              props.setValueFormat({ ...props.valueFormat, stripFormulaGuard: v })
+            }
+          />
+          <Label htmlFor="import-strip-formula-guard" className="cursor-pointer select-none text-xs">
+            Remove formula-guard apostrophes
+          </Label>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          basefyio CSV exports put an apostrophe before text starting with =, +, - or @ so spreadsheets
+          do not run it as a formula. Leave this on to import such cells without the apostrophe.
+        </p>
         <p className="text-xs text-muted-foreground">
           ISO dates (2026-12-31) are always accepted, and a cell containing NULL is stored as NULL.
           Column types were detected with{' '}

@@ -125,7 +125,7 @@ export function MigrationConsoleLog({
         aria-labelledby={headingId}
         // Focusable so a keyboard can scroll it.
         tabIndex={0}
-        className="min-h-24 flex-1 overflow-y-auto rounded-md border bg-muted/40 p-3 font-mono text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="min-h-24 flex-1 overflow-y-auto rounded-md border bg-card p-3 font-mono text-xs leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {lines.length === 0 ? (
           <p className="text-muted-foreground">

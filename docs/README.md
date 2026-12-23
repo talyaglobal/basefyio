@@ -50,6 +50,7 @@ documented route stops existing.
 | [reference/platform-status-api.md](./reference/platform-status-api.md) | `/api/platform-status/*` — the public status payload, external probe ingestion, incidents, the canary |
 | [reference/capacity-api.md](./reference/capacity-api.md) | `/api/admin/capacity/*` — load samples, the capacity model, the what-if simulation, benchmark results |
 | [reference/api-tokens.md](./reference/api-tokens.md) | account API tokens (`bf_pat_…`) and their scopes |
+| [reference/account-data-export.md](./reference/account-data-export.md) | `/api/auth/me/export` — download a copy of your own account data (GDPR/KVKK) |
 | [integrations/codefyio-adapter.md](./integrations/codefyio-adapter.md) | the Codefyio IDE adapter at `/_codefyio/*` |
 | [integrations/tsmart.md](./integrations/tsmart.md) | platform-to-platform project feed |
 | [integrations/buildfyio.md](./integrations/buildfyio.md) | Buildfyio integration (project token or team connection): deployments and env sync |

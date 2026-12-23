@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { UsageService } from '../../modules/billing/usage.service';
 import { PlanEnforcementService } from '../../modules/billing/plan-enforcement.service';
 import { hashSecretKey, isSecretKey } from '../utils/secret-keys';
+import { pathProjectOf } from './supabase-paths.middleware';
 
 /**
  * The request path as the API routes it: a Supabase client with the bare host
@@ -54,8 +55,8 @@ interface ResolvedOwner {
  * Applied to public REST API routes (rest/v1/*).
  *
  * Resolves the owner from:
- * 1. x-project-id header → look up project → teamId + projectId
- * 2. apikey header → look up project by anonKey/serviceKey → teamId + projectId
+ * 1. apikey header → look up project by anonKey/serviceKey/secret key → teamId + projectId
+ * 2. without a key, the `/api/p/<projectId>/` path (never a client-sent x-project-id header)
  *
  * Usage is counted per team (plan quotas) and per project (the cost
  * breakdown under Billing).
@@ -168,7 +169,11 @@ export class UsageTrackingMiddleware implements NestMiddleware {
       return this.getOwnerByApiKey(apiKey);
     }
 
-    const projectId = req.headers['x-project-id'] as string;
+    // Without a key, only a project the request's own path named (`/api/p/<id>/…`, recorded by
+    // rewriteSupabasePaths) counts. A client-sent x-project-id is never trusted here: project ids
+    // are public, so the header alone let anyone charge requests and egress to any project and
+    // trip its plan limits (N5).
+    const projectId = pathProjectOf(req);
     if (projectId) {
       return this.getOwnerForProject(projectId);
     }
@@ -200,7 +205,9 @@ export class UsageTrackingMiddleware implements NestMiddleware {
   }
 
   private async getOwnerByApiKey(apiKey: string): Promise<ResolvedOwner | null> {
-    const cacheKey = `key:${apiKey.slice(0, 20)}`;
+    // The whole key, hashed: a prefix also matched a made-up or rotated key that starts the same, and
+    // charged its requests to the project for as long as the entry lived.
+    const cacheKey = `key:${hashSecretKey(apiKey)}`;
     const cached = this.ownerCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       return cached.owner;

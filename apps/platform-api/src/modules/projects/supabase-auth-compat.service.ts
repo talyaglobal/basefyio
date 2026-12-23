@@ -1,11 +1,13 @@
 import { OAuthPrompt, parseOAuthPrompt } from './oauth-return.util';
 import { classifyKeycloakUserError } from './project-signup-validation';
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -38,7 +40,8 @@ import { ProjectMfaService } from './project-mfa.service';
 import { ImportedPasswordService } from './imported-password.service';
 import { resolveOAuthRedirect } from './oauth-redirect.util';
 import { GoTrueError } from './supabase-auth-compat.filter';
-import { RevocationStore, revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
+import { RevocationStore, isRevoked, revokeSessions, revokeUser, sessionIdOf } from '../../common/auth/session-revocation';
+import { KeycloakUnavailableError, rethrowIfKeycloakDown } from '../../common/auth/keycloak-resilience';
 import {
   GoTrueFactor,
   GoTrueLinkType,
@@ -151,11 +154,22 @@ export class SupabaseAuthCompatService {
   ) {}
 
   /** Records what a sign-out ended, so the REST API refuses its tokens too (#445). Never fails the sign-out. */
+  private async signedOut(realm: string, claims: Record<string, unknown>): Promise<boolean> {
+    try {
+      return await isRevoked(this.redis.durable(), realm, claims);
+    } catch (err: any) {
+      this.logger.warn(`Session revocation check skipped: ${err?.message ?? err}`);
+      return false;
+    }
+  }
+
   private async recordRevocation(write: (store: RevocationStore) => Promise<void>): Promise<void> {
     try {
       await write(this.redis.durable());
     } catch (err: any) {
-      this.logger.warn(`Could not record a signed-out session: ${err?.message ?? err}`);
+      // Logged as an error: the sign-out goes on, but the REST API and realtime keep taking the
+      // session's access tokens until they expire.
+      this.logger.error(`Could not record a signed-out session: ${err?.message ?? err}`);
     }
   }
 
@@ -487,40 +501,56 @@ export class SupabaseAuthCompatService {
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     const sub = typeof claims.sub === 'string' ? claims.sub : undefined;
-    const sid = typeof claims.sid === 'string' ? claims.sid : undefined;
+    const sid = sessionIdOf(claims) ?? undefined;
     if (!sub) return;
+    // `claims` come from a verified access token, so its sid/sub are recorded BEFORE Keycloak is
+    // asked: a Keycloak failure must not leave the session's access tokens working (L1, 2026-12-19).
+    if (scope === 'others') {
+      let sessions: Array<{ id?: string }>;
+      try {
+        sessions = await this.keycloak.listUserSessions(realm, sub);
+      } catch (err: any) {
+        // Without the list nothing can be recorded; never answer "signed out" for sessions still live.
+        this.logger.warn(`Logout (others) for ${sub} on ${projectId}: sessions not listed: ${err?.message ?? err}`);
+        throw new ServiceUnavailableException('The other sessions could not be signed out right now; retry in a moment');
+      }
+      const ended = sessions.map((s) => s.id).filter((id): id is string => !!id && id !== sid);
+      await this.recordRevocation((store) => revokeSessions(store, realm, ended));
+      for (const id of ended) await this.keycloak.revokeUserSession(realm, id).catch(() => undefined);
+      return;
+    }
+    const local = scope === 'local' && !!sid;
     try {
-      if (scope === 'local' && sid) {
-        await this.keycloak.revokeUserSession(realm, sid);
+      if (local) {
         await this.recordRevocation((store) => revokeSessions(store, realm, [sid]));
-      } else if (scope === 'others') {
-        const sessions = await this.keycloak.listUserSessions(realm, sub);
-        const ended: string[] = [];
-        for (const s of sessions) {
-          if (s.id && s.id !== sid) {
-            await this.keycloak.revokeUserSession(realm, s.id).catch(() => undefined);
-            ended.push(s.id);
-          }
-        }
-        await this.recordRevocation((store) => revokeSessions(store, realm, ended));
+        await this.keycloak.revokeUserSession(realm, sid);
       } else {
-        await this.keycloak.logoutAllUserSessions(realm, sub);
         await this.recordRevocation((store) => revokeUser(store, realm, sub));
+        await this.keycloak.logoutAllUserSessions(realm, sub);
       }
     } catch (err: any) {
-      // The client forgets the session either way; a failure here only leaves a Keycloak
-      // session that expires on its own.
+      // Recorded already: the REST API and realtime refuse the session's access tokens; a Keycloak
+      // failure only leaves a Keycloak session that expires on its own.
       this.logger.warn(`Logout (${scope ?? 'global'}) for ${sub} on ${projectId} failed: ${err?.message ?? err}`);
+      // A global sign-out that Keycloak could not carry out (down, 5xx, no answer) is a 503, as on
+      // the refresh-token path: the user's refresh tokens may still work there, so never a 204.
+      if (!local) {
+        rethrowIfKeycloakDown(err, 'admin');
+        if (typeof err?.response?.status !== 'number') throw new KeycloakUnavailableError('keycloak-admin', 'unreachable', 5, realm);
+      }
     }
   }
 
   /**
    * `POST /rest/v1/auth/signout`, what basefyio-js signOut() calls (#247).
-   * - a refresh token in the body ends the session it belongs to (no access token needed,
-   *   so an expired access token does not keep the session alive);
-   * - `scope: 'global'` ends every session of the user, `'others'` every other one;
-   *   both need the user's access token;
-   * - `'local'` without a refresh token ends the access token's own session.
+   * - `'local'`: a refresh token in the body ends the session it belongs to (no access token
+   *   needed, so an expired access token does not keep the session alive); without one, or when
+   *   Keycloak no longer accepts it, the access token's own session ends;
+   * - `'global'` ends every session of the user (the refresh token's too);
+   * - `'others'` ends every other session and keeps this one: a refresh token in the body is
+   *   ignored, as it is this session's (#543).
+   * `'global'` and `'others'` need the user's access token. Every session that ends is recorded,
+   * so its access tokens are refused by the REST API and realtime right away (#445, #543).
    */
   async signOutSdk(
     projectId: string,
@@ -529,19 +559,37 @@ export class SupabaseAuthCompatService {
     refreshToken?: string,
   ): Promise<void> {
     const signedIn = typeof claims?.sub === 'string' && !!claims.sub;
+    if (scope === 'others') {
+      if (!signedIn) throw new UnauthorizedException('Signing out other sessions needs the user\'s access token');
+      // Without a session id "this session" cannot be told apart, and every session would end.
+      if (!sessionIdOf(claims!)) throw new BadRequestException('Signing out other sessions needs an access token that names its session');
+      await this.logout(projectId, claims!, 'others');
+      return;
+    }
     if (refreshToken) {
       const realm = (await this.getProject(projectId)).keycloakRealm;
-      await this.sdkAuth.revokeRefreshToken(realm, this.clientOfRefreshToken(realm, refreshToken), refreshToken);
+      // The verified access token's session (local) or user (global) is recorded before Keycloak is
+      // asked, so a Keycloak that is down (503 below) still leaves those access tokens refused (L1).
+      const ownSid = signedIn ? sessionIdOf(claims!) : null;
+      if (scope === 'local' && ownSid) await this.recordRevocation((store) => revokeSessions(store, realm, [ownSid]));
+      if (scope === 'global' && signedIn) await this.recordRevocation((store) => revokeUser(store, realm, claims!.sub as string));
+      const ended = await this.sdkAuth.revokeRefreshToken(realm, this.clientOfRefreshToken(realm, refreshToken), refreshToken, {
+        failIfUnavailable: true,
+      });
+      // Keycloak accepted the token, so its session claim is genuine: refuse that session's access
+      // tokens too (before #543 only Keycloak forgot it and the REST API still took them).
+      const sid = ended ? sessionIdOf(decodeJwtPayload(refreshToken) ?? {}) : null;
+      if (sid) await this.recordRevocation((store) => revokeSessions(store, realm, [sid]));
+      if (scope === 'local' && (ended || !signedIn)) return;
     }
-    if (scope === 'global' || scope === 'others') {
+    if (scope === 'global') {
       if (!signedIn) throw new UnauthorizedException('Signing out other sessions needs the user\'s access token');
       await this.logout(projectId, claims!, scope);
       return;
     }
-    if (refreshToken) return;
     if (!signedIn) throw new UnauthorizedException('Send the refresh token, or the user\'s access token, to sign out');
     // Without a session id there is no single session to end; ending all of them would surprise the caller.
-    if (typeof claims!.sid === 'string') await this.logout(projectId, claims!, 'local');
+    if (sessionIdOf(claims!)) await this.logout(projectId, claims!, 'local');
   }
 
   // ── /signup, /recover, /otp, /resend ────────────────────────────────────
@@ -593,7 +641,8 @@ export class SupabaseAuthCompatService {
       const known = classifyKeycloakUserError(err, { password: body.password, passwordPolicy: policies?.passwordPolicy });
       if (known?.code === 'weak_password') throw new GoTrueError(422, 'weak_password', known.message, { reasons: ['policy'] });
       if (known?.status === 409) throw new ConflictException('Email already registered');
-      if (known) throw new GoTrueError(400, 'validation_failed', 'Signup requires a valid email');
+      // A name from the metadata that the realm refused (#565) is named; anything else was the address.
+      if (known) throw new GoTrueError(400, 'validation_failed', known.field ? known.message : 'Signup requires a valid email');
       throw err;
     }
 
@@ -615,10 +664,31 @@ export class SupabaseAuthCompatService {
     return this.sessionFromTokens(project, tokens);
   }
 
-  async recover(projectId: string, body: { email?: string; code_challenge?: string; code_challenge_method?: string }, redirectTo?: string): Promise<void> {
+  /**
+   * The SDK routes' mail limits, on the GoTrue routes that send the same mails (#563): GoTrue's
+   * 429 `over_email_send_rate_limit`, counted per address whether or not an account holds it.
+   */
+  private async assertMailLimit(
+    kind: 'verify_resend' | 'reset_send' | 'magic_send',
+    projectId: string,
+    email: string,
+    clientIp: string | undefined,
+  ): Promise<void> {
+    if (await this.sdkAuth.overMailLimit(kind, projectId, email, clientIp)) {
+      throw new GoTrueError(429, 'over_email_send_rate_limit', 'Email rate limit exceeded');
+    }
+  }
+
+  async recover(
+    projectId: string,
+    body: { email?: string; code_challenge?: string; code_challenge_method?: string },
+    redirectTo?: string,
+    clientIp?: string,
+  ): Promise<void> {
     const email = (body.email ?? '').trim();
     if (!email) throw new GoTrueError(400, 'validation_failed', 'Password recovery requires an email');
     const project = await this.getProject(projectId);
+    await this.assertMailLimit('reset_send', projectId, email, clientIp);
     const user = await this.keycloak.findUserInRealm(project.keycloakRealm, email);
     // An unknown address, or an anonymous identity's placeholder, is answered like a known one.
     if (!user?.id || this.keycloak.isAnonymousUser(user)) return;
@@ -637,10 +707,12 @@ export class SupabaseAuthCompatService {
     projectId: string,
     body: { email?: string; create_user?: boolean; data?: Record<string, unknown>; code_challenge?: string; code_challenge_method?: string },
     redirectTo?: string,
+    clientIp?: string,
   ): Promise<void> {
     const email = (body.email ?? '').trim();
     if (!email) throw new GoTrueError(400, 'validation_failed', 'You must provide either an email or phone number');
     const project = await this.getProject(projectId);
+    await this.assertMailLimit('magic_send', projectId, email, clientIp);
     const realm = project.keycloakRealm;
     const found = await this.keycloak.findUserInRealm(realm, email);
     const user = found?.id && !this.keycloak.isAnonymousUser(found) ? found : null;
@@ -663,12 +735,13 @@ export class SupabaseAuthCompatService {
     this.sendLinkMail(project, link, 'magiclink', user?.email ?? email, {});
   }
 
-  async resend(projectId: string, body: { type?: string; email?: string }, redirectTo?: string): Promise<void> {
+  async resend(projectId: string, body: { type?: string; email?: string }, redirectTo?: string, clientIp?: string): Promise<void> {
     const email = (body.email ?? '').trim();
     if (!email) throw new GoTrueError(400, 'validation_failed', 'Resend requires an email');
     const project = await this.getProject(projectId);
     const realm = project.keycloakRealm;
     if (body.type === 'signup') {
+      await this.assertMailLimit('verify_resend', projectId, email, clientIp);
       const user = await this.keycloak.findUserInRealm(realm, email);
       if (!user?.id || user.emailVerified) return;
       const link = await this.issueLink(project, { type: 'signup', userId: user.id, email, redirectTo: await this.resolveRedirect(projectId, redirectTo) });
@@ -1155,7 +1228,12 @@ export class SupabaseAuthCompatService {
     if (body.phone !== undefined) update.phoneNumber = body.phone ? String(body.phone) : '';
     if (Object.keys(update).length) await this.keycloak.updateRealmUser(realm, userId, update);
 
-    if (body.password) await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+    if (body.password) {
+      await this.keycloak.resetRealmUserPassword(realm, userId, body.password);
+      // #585: a password set by the service key ends every session the user had; the caller is
+      // not one of them, so none is kept.
+      await this.sdkAuth.endSessionsAfterCredentialChange(realm, userId);
+    }
     if (body.user_metadata || body.app_metadata) {
       await this.keycloak.setRealmUserMetadata(realm, userId, {
         user_metadata: body.user_metadata,
@@ -1375,6 +1453,9 @@ export class SupabaseAuthCompatService {
     if (!token || token.split('.').length !== 3) return null;
     const project = await this.getProject(projectId);
     const claims = await this.verifier.verify(token, project.keycloakRealm);
+    // #445: a token of a signed-out session is refused here too, as the API-key guard does for
+    // anon-key calls. A Redis failure admits it (signature and expiry still checked).
+    if (claims && (await this.signedOut(project.keycloakRealm, claims))) return null;
     // SEC-1218-7, as in the API-key guard: a server asking "who is this?" must not be told an
     // address the holder never confirmed when the project requires confirmation.
     if (claims && claimsCarryUnverifiedEmail(claims)) {

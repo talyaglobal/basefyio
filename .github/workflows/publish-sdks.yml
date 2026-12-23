@@ -1,6 +1,6 @@
 name: Publish client libraries
 
-# Manual release of the Kotlin client to Maven Central, the npm packages basefyio-js and basefyio-cli,
+# Manual release of the Kotlin client to Maven Central, the npm packages basefyio-js, basefyio-cli and basefyio-mcp,
 # and a dry run of the Dart package. Nothing publishes on a push. Secrets are read from repository secrets and never printed.
 # The Dart package is published once by hand (pub.dev needs a first upload before automated
 # publishing can be enabled for it); see packages/sdk-dart/README.md.
@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [sdk, cli]
+        package: [sdk, cli, mcp]
     defaults:
       run:
         working-directory: packages/${{ matrix.package }}

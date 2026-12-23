@@ -135,6 +135,13 @@ it again from the dashboard (`POST /projects/:id/reactivate`); the dashboard its
 while it is held. Projects deactivated before this change keep the old behaviour (a request wakes
 them) until they are deactivated again.
 
+## End-user authentication errors
+
+| HTTP | `code` | Meaning | What to do |
+|---|---|---|---|
+| 429 | `too_many_attempts` | Too many failed sign-ins (brute-force protection locked the account; `Retry-After` holds the wait, 60 s by default, also for the right password), too many wrong one-time codes for one address, or too many verification mails. A sign-in challenge with too many wrong second-factor codes ends with `401` and the same code; more than 10 wrong codes in 15 minutes on `mfa/disable` or `mfa/recovery-codes` answer `403`. | Wait, then retry; the limits are under Authentication → Policies (see auth-api.md). |
+| 400 | `weak_password` | `POST /api/rest/v1/auth/signup` refused the password because it breaks the project's password policy (minimum length, uppercase, lowercase, digit, special character, history); the message names the rule. The Supabase-compatible API answers `422` with the same code. | Ask for a stronger password. |
+
 ## Public website forms
 
 The Enterprise inquiry form (`POST /api/enterprise/inquiries`, no session or key, JSON body)

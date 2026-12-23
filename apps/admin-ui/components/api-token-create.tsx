@@ -9,13 +9,19 @@ import { PageHeader } from '@/components/ui/page-header';
 import type { ApiTokenScopeGroup, CreatedApiToken } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
 import { MCP_READ_ONLY_SCOPES, McpSetupBlocks, holdsMcpScope } from '@/components/mcp-setup';
 import { ArrowLeft, KeyRound, Loader2, Copy, Check, ShieldCheck, Bot } from 'lucide-react';
 
 // One id for every message on this form, so a new one replaces the old instead of piling up over the buttons.
 const FORM_TOAST = 'api-token-form';
+// Scopes only the MCP server honours: the REST routes for SQL and storage take the project's keys and
+// answer 403 to any API token. They stay in the list (the MCP read-only preset needs them), but say so.
+const MCP_ONLY_SCOPES = new Set(['sql:read', 'storage:read']);
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
 export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
@@ -182,17 +188,17 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
       {!isEdit && teams.length > 0 && (
         <div className="space-y-1.5">
           <Label htmlFor="token-org">Organization</Label>
-          <select
-            id="token-org"
-            value={orgId}
-            onChange={(e) => setOrgChoice(e.target.value)}
-            className="h-9 w-full max-w-md rounded-md border bg-background px-3 text-sm"
-          >
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-            <option value="all">All my organizations</option>
-          </select>
+          <Select value={orgId} onValueChange={setOrgChoice}>
+            <SelectTrigger id="token-org" className="max-w-md">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {teams.map((t) => (
+                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+              ))}
+              <SelectItem value="all">All my organizations</SelectItem>
+            </SelectContent>
+          </Select>
           <p className="max-w-md text-xs text-muted-foreground">
             {orgId === 'all'
               ? 'This token can reach the projects of every organization you belong to.'
@@ -214,8 +220,8 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                   <Bot className="h-4 w-4 text-primary" /> MCP (read-only)
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  For an AI agent on the MCP server: reads teams, projects, tables, rows, storage listings and
-                  auth users, and runs read-only SQL. Nothing that can change data.
+                  For an AI agent on the MCP server: reads teams, projects, tables, rows, storage listings,
+                  auth users, functions and logs, and runs read-only SQL. Nothing that can change data.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -301,7 +307,18 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
                               className="flex items-center justify-between gap-3 px-4 py-2.5"
                             >
                               <div className="min-w-0">
-                                <code className="text-xs font-medium">{s.scope}</code>
+                                <div className="flex items-center gap-2">
+                                  <code className="text-xs font-medium">{s.scope}</code>
+                                  {MCP_ONLY_SCOPES.has(s.scope) && (
+                                    <Badge
+                                      variant="neutral"
+                                      icon={false}
+                                      title="Works on the MCP server only. The REST routes for SQL and storage take project keys and refuse API tokens."
+                                    >
+                                      MCP only
+                                    </Badge>
+                                  )}
+                                </div>
                                 <p className="truncate text-xs text-muted-foreground">
                                   {s.description}
                                 </p>
@@ -325,12 +342,11 @@ export function ApiTokenCreate({ tokenId }: { tokenId?: string } = {}) {
           {/* Expiry */}
           <div className="space-y-1.5" data-tour="api-token-form-expiry">
             <Label htmlFor="token-exp">Expiry (optional)</Label>
-            <Input
+            <DateInput
               id="token-exp"
-              type="date"
               min={tomorrow()}
               value={expiresAt}
-              onChange={(e) => setExpiresAt(e.target.value)}
+              onChange={setExpiresAt}
               className="max-w-[220px]"
             />
             <p className="text-xs text-muted-foreground">

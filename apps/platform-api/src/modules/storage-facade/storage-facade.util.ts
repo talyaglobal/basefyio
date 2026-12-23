@@ -3,6 +3,8 @@ import type { Request } from 'express';
 import { StorageFacadeError } from './storage-facade.errors';
 import type { FileObject } from './storage-list.sql';
 import type { ImageTransformOptions } from '../storage/image-transform.service';
+import { hasEncodedTraversal } from '../storage/object-path';
+import { signedCacheControl } from '../storage/storage-public-safety';
 
 /** Longest object key accepted, in bytes. */
 export const MAX_KEY_BYTES = 1024;
@@ -18,11 +20,24 @@ export const RESERVED_BUCKET_SEGMENTS = new Set(['public', 'sign', 'upload', 'au
 export function normaliseKey(raw: unknown): string {
   const key = String(raw ?? '').replace(/^\/+/, '').replace(/\/+/g, '/');
   if (!key || key.endsWith('/')) throw StorageFacadeError.invalid('Invalid object key');
-  if (key.split('/').some((seg) => seg === '..' || seg === '.') || key.includes('\0')) {
+  // The store also reads a backslash as a separator and ignores spaces around a segment (`..\x`, #552).
+  if (key.split(/[/\\]/).some((seg) => seg.trim() === '..' || seg.trim() === '.') || key.includes('\0')) {
     throw StorageFacadeError.invalid('Invalid object key');
   }
   if (Buffer.byteLength(key, 'utf8') > MAX_KEY_BYTES) {
     throw StorageFacadeError.invalid(`Object key longer than ${MAX_KEY_BYTES} bytes`);
+  }
+  return key;
+}
+
+/**
+ * A key a new object is written to: {@link normaliseKey}, no backslash (#552), no percent-encoded dot segment (#575). A key that already holds one stays
+ * readable through normaliseKey; the store refuses new ones with an error that would surface as a 500.
+ */
+export function newObjectKey(key: string): string {
+  if (key.includes('\\')) throw StorageFacadeError.invalid('Invalid object key: a new object key must not contain backslashes');
+  if (hasEncodedTraversal(key)) {
+    throw StorageFacadeError.invalid('Invalid object key: a new object key must not contain percent-encoded "." or ".." segments (such as %2e%2e) or backslashes (%5c)');
   }
   return key;
 }
@@ -52,6 +67,35 @@ export function cacheControlHeader(raw: unknown): string | undefined {
   const value = String(raw).trim();
   if (/^\d+$/.test(value)) return `max-age=${value}`;
   return value.slice(0, 200);
+}
+
+/** How a response is meant to be cached: a public object, or one opened through a signed URL (#595). */
+export type CacheContext = { kind: 'public' } | { kind: 'signed'; expiresAt?: number };
+
+function envSeconds(name: string): number {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/**
+ * The `Cache-Control` of an object response.
+ *  - public: the value stored at upload (storage-js `cacheControl`) wins; without one `public, max-age=N` when
+ *    STORAGE_PUBLIC_CACHE_SECONDS=N is set (e.g. 3600), else `no-cache` as before (an overwritten file shows at once).
+ *  - signed: always `private` (a shared cache must not keep a URL that is a credential) and never longer than the
+ *    token has left: `max-age` is the stored one or STORAGE_SIGNED_CACHE_SECONDS, capped at the remaining lifetime;
+ *    with neither, `private, no-cache`.
+ *  - anything else (an authenticated read): the stored value or `no-cache`.
+ */
+export function responseCacheControl(stored: string | undefined, ctx?: CacheContext, nowMs: number = Date.now()): string {
+  if (!ctx) return stored || 'no-cache';
+  if (ctx.kind === 'public') {
+    if (stored) return stored;
+    const secs = envSeconds('STORAGE_PUBLIC_CACHE_SECONDS');
+    return secs > 0 ? `public, max-age=${secs}` : 'no-cache';
+  }
+  const storedAge = stored ? /(?:^|[\s,])max-age=(\d+)/i.exec(stored) : null;
+  const remaining = ctx.expiresAt !== undefined ? ctx.expiresAt - nowMs / 1000 : undefined;
+  return signedCacheControl(storedAge ? Number(storedAge[1]) : undefined, remaining);
 }
 
 /** The `x-metadata` header (base64 JSON) or the multipart `metadata` field (JSON). */

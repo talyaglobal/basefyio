@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { oauthLoginErrorMessage } from '@/lib/oauth-errors';
+import { loginNoticeMessage } from '@/lib/session-end';
 import { api } from '@/lib/api';
 import { setTokens, startProactiveRefresh, isAuthenticated, hasSessionMarker } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,8 @@ import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { TurnstileWidget } from '@/components/turnstile-widget';
+
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com').replace(/\/+$/, '');
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -104,6 +107,13 @@ function LoginForm() {
       const { message, cancelled } = oauthLoginErrorMessage(errorParam);
       if (cancelled) toast.info(message);
       else toast.error(message);
+      window.history.replaceState(null, '', '/login');
+    }
+
+    // A password change or "Sign out of all devices" ended this session (SEC-61).
+    const notice = loginNoticeMessage(searchParams.get('notice'));
+    if (notice) {
+      toast.info(notice);
       window.history.replaceState(null, '', '/login');
     }
 
@@ -465,14 +475,13 @@ function LoginForm() {
             </div>
           )}
 
+          {/* A real submit button: without one the browser does not submit the form on Enter in the
+              email or password field. handleSubmit (the form's onSubmit) holds the double-submit guard. */}
           <Button
-            type="button"
+            type="submit"
             className="w-full"
             disabled={loading || (totpRequired && !totp.trim()) || (!!turnstileSiteKey && !turnstileToken)}
             aria-describedby={turnstileSiteKey && turnstileFailed ? 'login-human-check-error' : undefined}
-            onClick={() => {
-              void submitLogin();
-            }}
           >
             {loading ? 'Signing in...' : totpRequired ? 'Verify and sign in' : 'Sign in'}
           </Button>
@@ -483,6 +492,15 @@ function LoginForm() {
           <Link href="/signup" className="font-medium text-link hover:underline">
             Sign up
           </Link>
+        </p>
+
+        <p className="text-center text-xs text-muted-foreground">
+          By signing in you accept the{' '}
+          <a href={`${SITE_URL}/terms`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Terms of Use</a>.
+          {' '}Please also read the{' '}
+          <a href={`${SITE_URL}/privacy`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Privacy Policy</a>{' '}
+          and the{' '}
+          <a href={`${SITE_URL}/kvkk`} target="_blank" rel="noopener noreferrer" className="font-medium text-link hover:underline">Data Notice (KVKK)</a>.
         </p>
     </AuthShell>
   );

@@ -12,7 +12,7 @@ export const AUTH_MODE_LABEL: Record<FunctionAuthMode, string> = {
 export const AUTH_MODE_HELP: Record<FunctionAuthMode, string> = {
   key: 'Callers send the project key (apikey header).',
   user: 'Callers send the project key and a signed-in user token.',
-  public: 'Anyone can call it. Use for webhooks from other services and check the signature in your code.',
+  public: 'Anyone can call it without a key, at the project address (/api/p/<project id>/functions/v1/<name>) or on a custom domain. A call to the shared address /functions/v1/<name> still needs the project key to name the project. Use for webhooks from other services and check the signature in your code.',
 };
 
 export interface FunctionsCapability {
@@ -248,6 +248,28 @@ export function starterSource(): string {
 
 export function cliNewSnippet(slug = 'hello'): string {
   return `basefyio functions new ${slug}\nbasefyio functions deploy ${slug}`;
+}
+
+/** A log line's time of day (HH:MM:SS.mmm) in the viewer's time zone, or in `timeZone` when given (tests). */
+export function formatLogTime(ts: string, timeZone?: string): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return ts;
+  const parts = new Intl.DateTimeFormat('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+    hourCycle: 'h23',
+    ...(timeZone ? { timeZone } : {}),
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '00';
+  return `${get('hour')}:${get('minute')}:${get('second')}.${get('fractionalSecond')}`;
+}
+
+/** The time zone label shown next to log times, such as "GMT+3" or "UTC". */
+export function logTimeZoneLabel(at: Date = new Date(), timeZone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZoneName: 'short', ...(timeZone ? { timeZone } : {}) }).formatToParts(at);
+  return parts.find((p) => p.type === 'timeZoneName')?.value ?? 'UTC';
 }
 
 /** Append new lines to a tail: drops ones already shown (same id, or same ts and message) and keeps the last `cap`. */

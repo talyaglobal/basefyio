@@ -45,7 +45,7 @@ export function DocsMobileNav() {
           <TextButton aria-label="Close documentation menu" tabIndex={-1} className="absolute inset-0 bg-foreground/40" onClick={() => setOpen(false)}>
             {""}
           </TextButton>
-          <div id={drawerId} tabIndex={-1} className="absolute inset-y-0 left-0 w-80 max-w-[85vw] overflow-y-auto border-r border-border bg-background p-4 shadow-float outline-none">
+          <div id={drawerId} data-docs-scroll tabIndex={-1} className="absolute inset-y-0 left-0 w-80 max-w-[85vw] overflow-y-auto border-r border-border bg-background p-4 shadow-float outline-none">
             <div className="mb-4 flex items-center justify-between">
               <span className="text-title-sm text-foreground">Documentation</span>
               <Button variant="ghost" size="sm" icon={X} onClick={() => setOpen(false)}>

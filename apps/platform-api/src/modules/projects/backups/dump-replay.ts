@@ -442,6 +442,20 @@ export interface DumpReplayResult {
   errors: string[];
   /** psql commands found between statements and not run (pg_dump's `\restrict` excluded). */
   metaCommandsSkipped: number;
+  /**
+   * `CREATE TABLE` statements the server refused (a type of a missing extension, a missing schema),
+   * so the table and its rows are not in the restored database. "already exists" is not listed.
+   */
+  failedTables: Array<{ table: string; reason: string }>;
+}
+
+const CREATE_TABLE_RE =
+  /^(?:\s|--[^\n]*\n|\/\*[\s\S]*?\*\/)*CREATE\s+(?:UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?((?:"(?:[^"]|"")+"|[A-Za-z0-9_$]+)(?:\.(?:"(?:[^"]|"")+"|[A-Za-z0-9_$]+))?)/i;
+
+/** The table a `CREATE TABLE` statement names, or null for any other statement. */
+export function createdTableName(statement: string): string | null {
+  const m = CREATE_TABLE_RE.exec(statement);
+  return m ? m[1].replace(/"/g, '') : null;
 }
 
 /**
@@ -453,7 +467,7 @@ export async function replayDump(
   dumpPath: string,
   opts: { before?: string[]; after?: string[]; rewrite?: (line: string) => string; isAlive?: () => boolean } = {},
 ): Promise<DumpReplayResult> {
-  const result: DumpReplayResult = { statements: 0, copies: 0, errorCount: 0, errors: [], metaCommandsSkipped: 0 };
+  const result: DumpReplayResult = { statements: 0, copies: 0, errorCount: 0, errors: [], metaCommandsSkipped: 0, failedTables: [] };
   const alive = opts.isAlive ?? (() => true);
   const fail = (err: any) => {
     result.errorCount++;
@@ -464,8 +478,13 @@ export async function replayDump(
     result.statements++;
     try {
       await client.query(text);
-    } catch (err) {
+    } catch (err: any) {
       fail(err);
+      const table = createdTableName(text);
+      // 42P07: the table is already there (an overwrite keeps it); every other failure leaves it out.
+      if (table && err?.code !== '42P07' && result.failedTables.length < 200) {
+        result.failedTables.push({ table, reason: String(err?.message ?? err).slice(0, 160) });
+      }
     }
   };
 

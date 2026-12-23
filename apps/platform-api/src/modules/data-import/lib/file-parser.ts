@@ -261,6 +261,63 @@ function previewCsv(
   return { ...base, headers, rows, totalRowsApprox, totalRowsExact: !stoppedEarly };
 }
 
+/**
+ * Turn the date cells of a sheet into ISO text before rows are read.
+ *
+ * `raw: false` handed back the display text of a cell ("1/1/26": US order, two
+ * digit year, time dropped), so the type inferrer saw a text column. SheetJS'
+ * own `cellDates` Date objects are shifted by the server's time zone, so the
+ * serial number is decoded here instead (no Date involved, no zone drift):
+ * date cells become `YYYY-MM-DD`, or `YYYY-MM-DD HH:MM:SS` when any cell of
+ * the column carries a time (the whole column then gets the time part so it
+ * infers as one timestamp column). A time-only cell becomes `HH:MM:SS`.
+ * Numbers and text are left alone (`raw: true` returns real numbers).
+ */
+function normalizeXlsxDates(sheet: XLSX.WorkSheet, wb: XLSX.WorkBook): void {
+  const date1904 = Boolean((wb.Workbook?.WBProps as { date1904?: boolean } | undefined)?.date1904);
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  type DateCell = { cell: XLSX.CellObject; date: string | null; time: string | null; col: number };
+  const found: DateCell[] = [];
+  const colHasTime = new Set<number>();
+  for (const key of Object.keys(sheet)) {
+    if (key.startsWith('!')) continue;
+    const cell = sheet[key] as XLSX.CellObject;
+    if (!cell || cell.t !== 'n' || typeof cell.v !== 'number' || typeof cell.z !== 'string') continue;
+    const fmt = cell.z;
+    if (!XLSX.SSF.is_date(fmt)) continue;
+    const parsed = XLSX.SSF.parse_date_code(cell.v, { date1904 }) as
+      | { y: number; m: number; d: number; H: number; M: number; S: number }
+      | null;
+    if (!parsed) continue;
+    // A value below 1 in the 1900 system has no calendar day; in the 1904
+    // system it is a day only when the format shows one.
+    const showsDay = /[ymd]/i.test(fmt.replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''));
+    const timeOnly = cell.v >= 0 && cell.v < 1 && (!date1904 || !showsDay);
+    const hasTime = parsed.H !== 0 || parsed.M !== 0 || parsed.S !== 0;
+    const col = XLSX.utils.decode_cell(key).c;
+    const date = timeOnly
+      ? null
+      : `${String(parsed.y).padStart(4, '0')}-${pad2(parsed.m)}-${pad2(parsed.d)}`;
+    const time = hasTime || timeOnly ? `${pad2(parsed.H)}:${pad2(parsed.M)}:${pad2(parsed.S)}` : null;
+    if (date && time) colHasTime.add(col);
+    found.push({ cell, date, time, col });
+  }
+  for (const { cell, date, time, col } of found) {
+    const text = date
+      ? time
+        ? `${date} ${time}`
+        : colHasTime.has(col)
+          ? `${date} 00:00:00`
+          : date
+      : (time as string);
+    cell.t = 's';
+    cell.v = text;
+    delete cell.w;
+    // The date format goes too: with it, sheet_to_json reads the text as a serial number again.
+    delete cell.z;
+  }
+}
+
 function previewXlsx(
   buffer: Buffer,
   maxRows: number,
@@ -268,7 +325,7 @@ function previewXlsx(
 ): ParsePreview {
   let wb: XLSX.WorkBook;
   try {
-    wb = XLSX.read(buffer, { type: 'buffer', cellDates: true, sheetRows: maxRows + 1 });
+    wb = XLSX.read(buffer, { type: 'buffer', cellNF: true, sheetRows: maxRows + 1 });
   } catch (err: any) {
     throw new ImportFileError(
       `This spreadsheet could not be opened: ${err?.message ?? 'unknown error'}.`,
@@ -285,11 +342,12 @@ function previewXlsx(
   const sheetName = wb.SheetNames[0];
   if (!sheetName) return empty;
   const sheet = wb.Sheets[sheetName];
+  normalizeXlsxDates(sheet, wb);
 
   // header:1 returns array-of-arrays, including the header row at index 0.
   const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
-    raw: false,
+    raw: true,
     defval: null,
     blankrows: false,
   });
@@ -555,13 +613,14 @@ async function streamRowsXlsx(
   chunkSize: number,
   firstRowIsHeader: boolean,
 ): Promise<{ totalRows: number }> {
-  const wb = XLSX.read(buffer, { type: 'buffer', cellDates: true });
+  const wb = XLSX.read(buffer, { type: 'buffer', cellNF: true });
   const sheetName = wb.SheetNames[0];
   if (!sheetName) return { totalRows: 0 };
   const sheet = wb.Sheets[sheetName];
+  normalizeXlsxDates(sheet, wb);
   const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
-    raw: false,
+    raw: true,
     defval: null,
     blankrows: false,
   });

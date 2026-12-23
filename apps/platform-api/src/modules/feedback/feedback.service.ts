@@ -328,7 +328,24 @@ export class FeedbackService {
     });
     const hasMore = rows.length > limit;
     const page = hasMore ? rows.slice(0, limit) : rows;
-    const items = page.map(({ _count, ...rest }) => ({ ...rest, commentCount: _count.comments }));
+    // Who wrote the newest comment of each row: the sidebar badge counts AWAITING_REPLY items
+    // whose newest comment is not the reporter's ("the ball is on you"), also on pages without comments.
+    const lastByFeedback = new Map<string, string>();
+    const withAnyComment = page.filter((r) => r._count.comments > 0).map((r) => r.id);
+    if (withAnyComment.length > 0) {
+      const last = await this.prisma.feedbackComment.findMany({
+        where: { feedbackId: { in: withAnyComment } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        distinct: ['feedbackId'],
+        select: { feedbackId: true, userId: true },
+      });
+      for (const c of last) lastByFeedback.set(c.feedbackId, c.userId);
+    }
+    const items = page.map(({ _count, ...rest }) => ({
+      ...rest,
+      commentCount: _count.comments,
+      lastCommentByUserId: lastByFeedback.get(rest.id) ?? null,
+    }));
 
     // Counters follow the search and the other filter, so a button shows what a click will list.
     const [byStatus, byType, deleted, total] = await Promise.all([
@@ -377,6 +394,16 @@ export class FeedbackService {
       }
     }
 
+    return this.applyStatus(userId, feedback, status);
+  }
+
+  /** Writes a status change and its audit event, realtime push and reporter notice (manual or automatic). */
+  private async applyStatus(
+    userId: string,
+    feedback: { id: string; userId: string; status: FeedbackStatus; doneAt: Date | null },
+    status: FeedbackStatus,
+  ) {
+    const id = feedback.id;
     const updated = await this.prisma.feedback.update({
       where: { id },
       data: {
@@ -568,6 +595,11 @@ export class FeedbackService {
       },
     });
     this.notifier.notify(feedback, userId, { actorName: actorName ?? 'Someone', comments: [dto.comment] });
+    // The reporter answered an "Awaiting reply" item: the ball is back with the developers.
+    // Only the reporter's own comment flips it; the change is audited like a manual one.
+    if (isOwner && feedback.status === FeedbackStatus.AWAITING_REPLY) {
+      await this.applyStatus(userId, feedback, FeedbackStatus.IN_PROGRESS);
+    }
     return created;
   }
 

@@ -95,7 +95,7 @@ export default async function IntegrationPage(props: Params) {
           title={`Build your ${i.name} backend on basefyio`}
           text="Database, auth, storage and a REST API, in one project."
           href={signupUrl}
-          label="Get started"
+          label="Start a project"
         />
       </Container>
     </SiteShell>

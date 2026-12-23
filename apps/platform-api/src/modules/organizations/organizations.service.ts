@@ -80,7 +80,11 @@ export class OrganizationsService {
 
     // The teams service creates the row with its public id, the OWNER
     // membership, the free subscription and the permission rows.
-    const team = await this.teams.create(name, userId, { kind, suffixOnCollision: true });
+    const team = await this.teams.create(name, userId, {
+      kind,
+      suffixOnCollision: true,
+      paidCheckoutFollows: !!paidPlan && !!input.successUrl && !!input.cancelUrl,
+    });
 
     let checkoutUrl: string | null = null;
     if (paidPlan && input.successUrl && input.cancelUrl) {

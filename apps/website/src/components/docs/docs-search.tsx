@@ -9,23 +9,9 @@ import { cx } from "@/ui/cx";
 import { Input } from "@/ui/input";
 import { Kbd } from "@/ui/kbd";
 import { TextButton } from "@/ui/text-button";
+import { trackDocsEvent, safeQuery } from "@/lib/analytics-events";
+import { queryTerms, searchDocs, type Hit, type SearchRecord } from "@/lib/docs-search-engine";
 import { docsPath } from "@/lib/public-hosts";
-
-interface SearchRecord {
-  href: string;
-  anchor?: string;
-  page: string;
-  group: string;
-  title: string;
-  text: string;
-  keywords?: string;
-}
-
-interface Hit {
-  record: SearchRecord;
-  score: number;
-  snippet: string;
-}
 
 /** The index is built at build time from the docs content (/api/docs-search) and fetched once, on first open. */
 let indexPromise: Promise<SearchRecord[]> | null = null;
@@ -40,46 +26,11 @@ function loadIndex(): Promise<SearchRecord[]> {
   return indexPromise;
 }
 
-function snippetOf(text: string, terms: string[]): string {
-  const lower = text.toLowerCase();
-  const at = terms.map((t) => lower.indexOf(t)).filter((i) => i >= 0).sort((a, b) => a - b)[0] ?? 0;
-  const start = Math.max(0, at - 60);
-  const out = text.slice(start, start + 180);
-  return `${start > 0 ? "…" : ""}${out}${start + 180 < text.length ? "…" : ""}`;
-}
-
-function search(records: SearchRecord[], query: string): Hit[] {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!terms.length) return [];
-  const hits: Hit[] = [];
-  for (const record of records) {
-    const title = record.title.toLowerCase();
-    const page = record.page.toLowerCase();
-    const keywords = (record.keywords ?? "").toLowerCase();
-    const text = record.text.toLowerCase();
-    let score = 0;
-    let all = true;
-    for (const term of terms) {
-      const s = (title.includes(term) ? 12 : 0) + (page.includes(term) ? 6 : 0) + (keywords.includes(term) ? 4 : 0) + (text.includes(term) ? 1 : 0);
-      if (s === 0) {
-        all = false;
-        break;
-      }
-      score += s;
-    }
-    if (!all) continue;
-    if (!record.anchor) score += 2;
-    if (title.startsWith(terms[0])) score += 3;
-    hits.push({ record, score, snippet: snippetOf(record.text, terms) });
-  }
-  return hits.sort((a, b) => b.score - a.score).slice(0, 12);
-}
-
 /** Bold every occurrence of the search terms; no colour, so it reads as emphasis, not a link. */
 function Marked({ text, query }: { text: string; query: string }) {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = queryTerms(query);
   if (!terms.length) return <>{text}</>;
-  const re = new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+  const re = new RegExp(`(?<![a-z0-9])(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
   const parts: ReactNode[] = text.split(re).map((part, i) =>
     i % 2 === 1 ? (
       <strong key={i} className="font-semibold text-foreground">
@@ -108,7 +59,28 @@ export function DocsSearch({ className }: { className?: string }) {
   const listId = useId();
   const titleId = useId();
 
-  const hits = useMemo(() => (records ? search(records, query) : []), [records, query]);
+  const [mac, setMac] = useState(true);
+  const result = useMemo(() => (records ? searchDocs(records, query) : { hits: [] as Hit[] }), [records, query]);
+  const hits = result.hits;
+  // What to highlight: the words that matched (the corrected ones after a typo).
+  const marked = result.correctedTo ?? query;
+
+  // The shortcut hint follows the platform: ⌘ K on a Mac, Ctrl K elsewhere (set after mount, so the server and client render agree).
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
+
+  // Baseline measurement (M1): how many searches, and which ones found nothing. The text of a query
+  // goes out only for an empty result and only after safeQuery (never an e-mail, number or key).
+  useEffect(() => {
+    if (!records || query.trim().length < 3) return;
+    const timer = setTimeout(() => {
+      trackDocsEvent("docs_search", { results: hits.length, query_length: query.trim().length });
+      if (hits.length === 0) {
+        const q = safeQuery(query);
+        if (q) trackDocsEvent("docs_search_empty", { query: q });
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [records, query, hits.length]);
 
   const show = useCallback(() => {
     setOpen(true);
@@ -144,11 +116,15 @@ export function DocsSearch({ className }: { className?: string }) {
 
   useEffect(() => setActive(0), [query]);
 
-  function go(hit: Hit) {
-    const href = docsPath(hit.record.href) + (hit.record.anchor ? `#${hit.record.anchor}` : "");
+  function hrefOf(hit: Hit): string {
+    return docsPath(hit.record.href) + (hit.record.anchor ? `#${hit.record.anchor}` : "");
+  }
+
+  function go(hit: Hit, position: number) {
+    trackDocsEvent("docs_search_click", { position, query_length: query.trim().length });
     setOpen(false);
     setQuery("");
-    router.push(href);
+    router.push(hrefOf(hit));
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -163,7 +139,7 @@ export function DocsSearch({ className }: { className?: string }) {
       setActive((a) => (a - 1 + hits.length) % hits.length);
     } else if (e.key === "Enter" && hits[active]) {
       e.preventDefault();
-      go(hits[active]);
+      go(hits[active], active + 1);
     } else if (e.key === "Tab") {
       // Keep focus in the dialog: the input and the close button are its only stops.
       e.preventDefault();
@@ -175,8 +151,8 @@ export function DocsSearch({ className }: { className?: string }) {
     <>
       <Button id={triggerId} variant="secondary" icon={Search} onClick={show} className={cx("justify-start text-muted-foreground", className)} aria-haspopup="dialog">
         <span className="flex-1 text-left">Search docs</span>
-        <span className="hidden items-center gap-0.5 sm:inline-flex" aria-hidden="true">
-          <Kbd>⌘</Kbd>
+        <span className="hidden items-center gap-0.5 sm:inline-flex [@media(pointer:coarse)]:hidden" aria-hidden="true">
+          <Kbd>{mac ? "⌘" : "Ctrl"}</Kbd>
           <Kbd>K</Kbd>
         </span>
       </Button>
@@ -227,6 +203,12 @@ export function DocsSearch({ className }: { className?: string }) {
               ) : hits.length === 0 ? (
                 <p className="px-2 py-3 text-body text-muted-foreground">No page mentions “{query}”.</p>
               ) : (
+                <>
+                {result.correctedTo ? (
+                  <p className="px-3 pb-1 pt-1 text-body-sm text-muted-foreground">
+                    Nothing for “{query.trim()}”. Showing results for “{result.correctedTo}”.
+                  </p>
+                ) : null}
                 <ul id={listId} role="listbox" aria-label="Results" className="flex flex-col">
                   {hits.map((hit, i) => (
                     <li
@@ -235,30 +217,42 @@ export function DocsSearch({ className }: { className?: string }) {
                       role="option"
                       aria-selected={i === active}
                       onMouseEnter={() => setActive(i)}
-                      onClick={() => go(hit)}
-                      className={cx("cursor-pointer rounded-[6px] px-3 py-2", i === active ? "bg-selected" : "hover:bg-hover")}
+                      className={cx("rounded-[6px]", i === active ? "bg-selected" : "")}
                     >
-                      <p className="text-body font-medium text-foreground">
-                        {hit.record.anchor ? (
-                          <>
-                            <span className="text-muted-foreground">{hit.record.page} / </span>
-                            <Marked text={hit.record.title} query={query} />
-                          </>
-                        ) : (
-                          <Marked text={hit.record.title} query={query} />
-                        )}
-                      </p>
-                      {hit.snippet ? (
-                        <p className="mt-0.5 line-clamp-2 text-body-sm text-muted-foreground">
-                          <Marked text={hit.snippet} query={query} />
+                      {/* A real link: it opens in a new tab with Ctrl/Cmd-click and its address can be copied. A plain click stays in the page. */}
+                      <a
+                        href={hrefOf(hit)}
+                        tabIndex={-1}
+                        className="block rounded-[6px] px-3 py-2"
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                          e.preventDefault();
+                          go(hit, i + 1);
+                        }}
+                      >
+                        <p className="text-body font-medium text-foreground">
+                          {hit.record.anchor ? (
+                            <>
+                              <span className="text-muted-foreground">{hit.record.page} / </span>
+                              <Marked text={hit.record.title} query={marked} />
+                            </>
+                          ) : (
+                            <Marked text={hit.record.title} query={marked} />
+                          )}
                         </p>
-                      ) : null}
+                        {hit.snippet ? (
+                          <p className="mt-0.5 line-clamp-2 text-body-sm text-muted-foreground">
+                            <Marked text={hit.snippet} query={marked} />
+                          </p>
+                        ) : null}
+                      </a>
                     </li>
                   ))}
                 </ul>
+                </>
               )}
             </div>
-            <p className="flex items-center gap-3 border-t border-border px-4 py-2 text-caption text-muted-foreground">
+            <p className="flex items-center gap-3 border-t border-border px-4 py-2 text-caption text-muted-foreground [@media(pointer:coarse)]:hidden">
               <span>
                 <Kbd>↑</Kbd> <Kbd>↓</Kbd> to move
               </span>

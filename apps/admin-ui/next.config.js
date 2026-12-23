@@ -23,9 +23,30 @@ const uiIsLinked = (() => {
 if (!process.env.BUILD_SHA) process.env.BUILD_SHA = `local-${Date.now().toString(36)}`;
 const BUILD_ID = process.env.BUILD_SHA.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64) || 'local';
 
+// Powerful browser features the dashboard never uses are switched off, so injected code cannot
+// ask for them either. Left out on purpose: payment (card checkout is an external iframe), the
+// clipboard (copy buttons) and display-capture (the feedback form's screen capture), which keep
+// their browser defaults.
+const PERMISSIONS_POLICY = [
+  'camera=()',
+  'microphone=()',
+  'geolocation=()',
+  'usb=()',
+  'bluetooth=()',
+  'serial=()',
+  'hid=()',
+  'midi=()',
+  'magnetometer=()',
+  'gyroscope=()',
+  'accelerometer=()',
+  'browsing-topics=()',
+].join(', ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Do not announce the framework in an x-powered-by response header.
+  poweredByHeader: false,
   output: 'standalone',
   ...(uiIsLinked ? { turbopack: { root: path.join(__dirname, '../..') } } : {}),
   generateBuildId: async () => BUILD_ID,
@@ -64,7 +85,11 @@ const nextConfig = {
         source: '/(.*)',
         headers: [
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+          // The short policy. On pages middleware.ts replaces it with the full one, which carries a
+          // nonce per request (lib/csp.ts); the key is lower case because that is how Next.js names
+          // the middleware's header, so the two are one entry and never sent side by side.
+          { key: 'content-security-policy', value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+          { key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         ],

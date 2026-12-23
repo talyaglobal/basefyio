@@ -375,6 +375,7 @@ let store: FakeStore;
 let runner: ReturnType<typeof rlsRunnerStub>;
 let access: { resolveMode: jest.Mock; [k: string]: any };
 let transformAvailable = true;
+let catalogStub: { upsertBucket: jest.Mock; ensureBucket: jest.Mock; [k: string]: any };
 
 const anon = () => new StorageClient(`${base}/api/p/${PROJECT.id}/storage/v1`, { apikey: PROJECT.anonKey, Authorization: `Bearer ${PROJECT.anonKey}` });
 const user = (sub: string) => new StorageClient(`${base}/api/p/${PROJECT.id}/storage/v1`, { apikey: PROJECT.anonKey, Authorization: `Bearer user-${sub}` });
@@ -402,6 +403,8 @@ beforeAll(async () => {
       void verb;
     }),
     filterListing: realAccess.filterListing.bind(realAccess),
+    // The shared listing rule, run against this double's resolveMode (so the rule rows below apply).
+    listVisible: (...args: any[]) => (StorageAccessService.prototype.listVisible as any).apply(access, args),
     initialMode: realAccess.initialMode.bind(realAccess),
     applyInitialRule: jest.fn(async (_p: string, _b: string, isPublic: boolean, requested: unknown) =>
       realAccess.initialMode(isPublic, requested),
@@ -451,9 +454,11 @@ beforeAll(async () => {
       name === 'limited' ? { public: false, file_size_limit: 8, allowed_mime_types: ['text/*'] } : null,
     ),
     upsertBucket: jest.fn().mockResolvedValue(undefined),
+    ensureBucket: jest.fn().mockResolvedValue(undefined),
     updateBucket: jest.fn().mockResolvedValue(undefined),
     emptyBucket: jest.fn().mockResolvedValue(undefined),
   };
+  catalogStub = catalog;
   const config = { get: (k: string) => (k === 'STORAGE_URL_SIGNING_SECRET' ? 'test-signing-secret' : undefined) };
 
   const moduleRef = await Test.createTestingModule({
@@ -647,9 +652,10 @@ describe('download / exists / info', () => {
   it('refuses the bare public key on a private bucket with no rule (and does not reveal which paths exist)', async () => {
     for (const path of ['dir/file.txt', 'dir/missing.txt']) {
       const res = await fetch(`${base}/api/storage/v1/object/docs/${path}`, { headers: { apikey: PROJECT.anonKey } });
-      // Supabase style: HTTP 400 carrying statusCode "403"; identical for an existing and a missing path.
+      // Supabase style: HTTP 400 carrying statusCode "404"; identical for an existing and a missing path,
+      // and identical to a missing bucket, so a private bucket's name is not revealed (L3, 2026-12-19).
       expect(res.status).toBe(400);
-      expect((await res.json()).statusCode).toBe('403');
+      expect(await res.json()).toEqual({ statusCode: '404', error: 'Bucket not found', message: 'Bucket not found' });
     }
   });
 
@@ -1069,7 +1075,14 @@ describe('buckets', () => {
     expect((created.error as StorageApiError).statusCode).toBe('403');
     expect(store.buckets.has('x-y-z')).toBe(false);
     expect(((await anon().listBuckets()).error as StorageApiError).statusCode).toBe('403');
-    expect((await user('alice').listBuckets()).data?.map((b) => b.name)).toEqual(['docs', 'public-docs']);
+  });
+
+  it('an end user sees the public buckets only; a private one answers like a missing one (#546)', async () => {
+    expect((await user('alice').listBuckets()).data?.map((b) => b.name)).toEqual(['public-docs']);
+    expect((await user('alice').getBucket('public-docs')).data?.id).toBe('public-docs');
+    expect(((await user('alice').getBucket('docs')).error as StorageApiError).statusCode).toBe('404');
+    expect(((await user('alice').getBucket('no-such-bucket')).error as StorageApiError).statusCode).toBe('404');
+    expect((await service().listBuckets()).data?.map((b) => b.name)).toEqual(['docs', 'public-docs']);
   });
 });
 
@@ -1115,7 +1128,8 @@ describe('preset access rules', () => {
     await user('alice').from('docs').upload('mine.txt', 'mine');
     expect(await text((await user('alice').from('docs').download('mine.txt')).data)).toBe('mine');
     expect(((await user('bob').from('docs').download('mine.txt')).error as StorageApiError).statusCode).toBe('403');
-    expect(((await anon().from('docs').download('mine.txt')).error as StorageApiError).statusCode).toBe('403');
+    // A private bucket answers the anon key as a missing bucket would (L3, 2026-12-19).
+    expect(((await anon().from('docs').download('mine.txt')).error as StorageApiError).statusCode).toBe('404');
     expect((await user('bob').from('docs').list()).data).toEqual([]);
     expect((await user('alice').from('docs').list()).data?.map((e) => e.name)).toEqual(['mine.txt']);
     expect(((await user('bob').from('docs').remove(['mine.txt'])).error as StorageApiError).statusCode).toBe('403');
@@ -1126,9 +1140,55 @@ describe('preset access rules', () => {
   it('authenticated-read: the anon key is refused, a signed-in user is not', async () => {
     access.resolveMode.mockResolvedValue('authenticated-read');
     await user('alice').from('docs').upload('shared.txt', 'shared');
-    expect(((await anon().from('docs').download('shared.txt')).error as StorageApiError).statusCode).toBe('403');
+    expect(((await anon().from('docs').download('shared.txt')).error as StorageApiError).statusCode).toBe('404');
     expect(await text((await user('bob').from('docs').download('shared.txt')).data)).toBe('shared');
-    expect(((await anon().from('docs').list()).error as StorageApiError).statusCode).toBe('403');
+    expect(((await anon().from('docs').list()).error as StorageApiError).statusCode).toBe('404');
+  });
+});
+
+describe('preset mode: the anon key cannot probe buckets or keys through the write routes', () => {
+  const headers = { apikey: PROJECT.anonKey, authorization: `Bearer ${PROJECT.anonKey}` };
+  const at = (path: string) => `${base}/api/p/${PROJECT.id}/storage/v1/${path}`;
+  const answer = async (res: Response) => ({ status: res.status, body: await res.text() });
+  const json = (method: string, body: unknown): RequestInit => ({
+    method,
+    headers: { ...headers, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const routes: Record<string, (bucket: string, key: string) => Promise<Response>> = {
+    upload: (b, k) => fetch(at(`object/${b}/${k}`), { method: 'POST', headers: { ...headers, 'content-type': 'text/plain' }, body: 'x' }),
+    update: (b, k) =>
+      fetch(at(`object/${b}/${k}`), { method: 'PUT', headers: { ...headers, 'content-type': 'text/plain', 'x-upsert': 'true' }, body: 'x' }),
+    signUpload: (b, k) => fetch(at(`object/upload/sign/${b}/${k}`), { method: 'POST', headers }),
+    remove: (b, k) => fetch(at(`object/${b}`), json('DELETE', { prefixes: [k] })),
+    removeNothing: (b) => fetch(at(`object/${b}`), json('DELETE', { prefixes: [] })),
+    move: (b, k) => fetch(at('object/move'), json('POST', { bucketId: b, sourceKey: k, destinationKey: 'elsewhere.txt' })),
+    moveOnto: (b, k) => fetch(at('object/move'), json('POST', { bucketId: b, sourceKey: 'elsewhere.txt', destinationKey: k })),
+    copy: (b, k) => fetch(at('object/copy'), json('POST', { bucketId: b, sourceKey: k, destinationKey: 'elsewhere.txt' })),
+    copyOnto: (b, k) => fetch(at('object/copy'), json('POST', { bucketId: b, sourceKey: 'elsewhere.txt', destinationKey: k })),
+  };
+
+  it.each(Object.keys(routes))('%s answers byte-identically for existing and missing buckets and keys', async (route) => {
+    await service().from('docs').upload('there.txt', 'kept');
+    await service().from('public-docs').upload('there.txt', 'kept');
+    const call = routes[route];
+    const existing = await answer(await call('docs', 'there.txt'));
+    // storage-js shape: HTTP 400, the real status in the body.
+    expect(JSON.parse(existing.body)).toMatchObject({ statusCode: '403', message: expect.stringMatching(/requires a signed-in user/) });
+    expect(await answer(await call('docs', 'missing.txt'))).toEqual(existing);
+    expect(await answer(await call('no-such-bucket', 'there.txt'))).toEqual(existing);
+    expect(await answer(await call('public-docs', 'there.txt'))).toEqual(existing);
+    expect(await answer(await call('public-docs', 'missing.txt'))).toEqual(existing);
+    // Nothing was written or removed.
+    expect([...store.buckets.get('docs')!.objects.keys()]).toEqual(['there.txt']);
+    expect([...store.buckets.get('public-docs')!.objects.keys()]).toEqual(['there.txt']);
+  });
+
+  it('a signed-in user still gets the real answers', async () => {
+    await user('alice').from('docs').upload('there.txt', 'kept');
+    expect(((await user('alice').from('docs').upload('there.txt', 'again')).error as StorageApiError).statusCode).toBe('409');
+    expect(((await user('alice').from('nope').upload('a.txt', 'x')).error as StorageApiError).statusCode).toBe('404');
+    expect(((await user('alice').from('docs').move('ghost.txt', 'b.txt')).error as StorageApiError).statusCode).toBe('404');
   });
 });
 
@@ -1153,6 +1213,18 @@ describe('rls mode', () => {
       expect.objectContaining({ role: 'authenticated', dryRun: true }),
     ]);
     expect(store.buckets.get('docs')!.objects.has('a.txt')).toBe(true);
+  });
+
+  it('an upload or a signed upload never rewrites the bucket row: a public bucket stays public (#30)', async () => {
+    catalogStub.upsertBucket.mockClear();
+    catalogStub.ensureBucket.mockClear();
+    const up = await service().from('public-docs').upload('a.txt', 'x');
+    expect(up.error).toBeNull();
+    const signed = await service().from('public-docs').createSignedUploadUrl('b.txt');
+    expect(signed.error).toBeNull();
+    expect(catalogStub.ensureBucket).toHaveBeenCalledWith('p1', 'public-docs');
+    // upsertBucket overwrites `public`; only bucket create / update paths may call it.
+    expect(catalogStub.upsertBucket).not.toHaveBeenCalled();
   });
 
   it('download, info and signed URLs go through a SELECT the policies filter', async () => {

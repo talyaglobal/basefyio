@@ -1,5 +1,6 @@
 'use client';
 
+import { senderEmailError, smtpFieldErrors } from '@/lib/smtp-form';
 import { useEscape } from '@/lib/keyboard';
 import { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -52,6 +53,7 @@ import {
 } from 'lucide-react';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { hostedLoginInfo, type HostedLoginInfo } from '@/lib/hosted-login';
+import { FormSelect } from '@/components/ui/form-select';
 
 function fmtTs(ts?: number | null) {
   return ts ? formatDateTime(ts) : '—';
@@ -505,9 +507,11 @@ function UsersTab({
                     <Button variant="ghost" size="icon" className="h-8 w-8" title="Edit user" onClick={() => setEditingUser(u)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" title="Reset password" onClick={() => setResetingUser(u)}>
-                      <KeyRound className="h-4 w-4" />
-                    </Button>
+                    {!u.isAnonymous && (
+                      <Button variant="ghost" size="icon" className="h-8 w-8" title="Reset password" onClick={() => setResetingUser(u)}>
+                        <KeyRound className="h-4 w-4" />
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" title="Delete user" onClick={() => handleDelete(u.id, u.email)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -1580,6 +1584,7 @@ function SettingsTab({
           checked={allowAnonymous}
           onChange={setAllowAnonymous}
         />
+        <p className="text-xs text-muted-foreground">Saved with “Save Settings” at the bottom of this page.</p>
       </div>
 
       <BotProtectionCard projectId={projectId} config={config} onSaved={onSaved} />
@@ -1702,14 +1707,14 @@ function BotProtectionCard({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="captcha-provider">Provider</Label>
-          <select id="captcha-provider"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          <FormSelect id="captcha-provider"
+            className="h-9 w-full"
             value={provider}
             onChange={(e) => setProvider(e.target.value as 'turnstile' | 'hcaptcha')}
-          >
+>
             <option value="turnstile">Cloudflare Turnstile</option>
             <option value="hcaptcha">hCaptcha</option>
-          </select>
+          </FormSelect>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="captcha-site-key">Site key (public)</Label>
@@ -1726,7 +1731,7 @@ function BotProtectionCard({
           {missingSecret && <p className="text-xs text-destructive">A secret key is needed to turn this on.</p>}
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={saving || missingSecret}
           onClick={() => save({
             captchaEnabled: enabled,
@@ -1742,6 +1747,7 @@ function BotProtectionCard({
             Remove secret key
           </Button>
         )}
+        <span className="text-xs text-muted-foreground">Saves the bot protection settings above only.</span>
       </div>
     </div>
   );
@@ -1967,6 +1973,8 @@ function EmailTab({
   const [smtpHost, setSmtpHost] = useState(config.smtpHost || '');
   const [smtpPort, setSmtpPort] = useState(String(config.smtpPort || 587));
   const [smtpUser, setSmtpUser] = useState(config.smtpUser || '');
+  // A field's message shows once it has been left, never on a form the user has not touched.
+  const [smtpTouched, setSmtpTouched] = useState<Partial<Record<'host' | 'port' | 'user' | 'pass', boolean>>>({});
   const [smtpPass, setSmtpPass] = useState('');
   const [senderEmail, setSenderEmail] = useState(config.senderEmail || '');
   const [senderName, setSenderName] = useState(config.senderName || '');
@@ -1977,6 +1985,10 @@ function EmailTab({
   const [sesSecretKey, setSesSecretKey] = useState('');
   const [sesRegion, setSesRegion] = useState(config.sesRegion || 'us-east-1');
   const [saving, setSaving] = useState(false);
+  const smtpErrors = smtpFieldErrors({ host: smtpHost, port: smtpPort, user: smtpUser, pass: smtpPass, hasSavedPass: !!config.smtpPass });
+  const [senderTouched, setSenderTouched] = useState(false);
+  const senderError = senderEmailError(senderEmail);
+  const smtpInvalid = (provider === 'smtp' && Object.keys(smtpErrors).length > 0) || (!!provider && !!senderError);
 
   const [editingTemplate, setEditingTemplate] = useState<{
     key: string;
@@ -2111,11 +2123,11 @@ function EmailTab({
 
         <div className="space-y-1.5">
           <Label>Provider</Label>
-          <select aria-label="Provider"
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          <FormSelect aria-label="Provider"
+            className="h-9 w-full"
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
-          >
+>
             <option value="">Platform Default (basefyio)</option>
             <option value="smtp">Custom SMTP</option>
             <option value="tsmartsend">Email API</option>
@@ -2123,7 +2135,7 @@ function EmailTab({
             <option value="sendgrid">SendGrid</option>
             <option value="ses">Amazon SES</option>
             <option value="none">None — my app sends the e-mails</option>
-          </select>
+          </FormSelect>
         </div>
 
         {provider === 'none' && (
@@ -2137,22 +2149,46 @@ function EmailTab({
 
         {provider === 'smtp' && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>SMTP Host</Label>
-              <Input placeholder="smtp.example.com" value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>SMTP Port</Label>
-              <Input placeholder="587" value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Username</Label>
-              <Input placeholder="user@example.com" value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Password</Label>
-              <Input type="password" placeholder={config.smtpPass ? '••••••••  (saved)' : 'Enter password'} value={smtpPass} onChange={(e) => setSmtpPass(e.target.value)} />
-            </div>
+            {([
+              { key: 'host', label: 'SMTP Host', placeholder: 'smtp.example.com', value: smtpHost, set: setSmtpHost, type: 'text' },
+              { key: 'port', label: 'SMTP Port', placeholder: '587', value: smtpPort, set: setSmtpPort, type: 'text' },
+              { key: 'user', label: 'Username', placeholder: 'user@example.com', value: smtpUser, set: setSmtpUser, type: 'text' },
+              {
+                key: 'pass',
+                label: 'Password',
+                placeholder: config.smtpPass ? '••••••••  (saved)' : 'Enter password',
+                value: smtpPass,
+                set: setSmtpPass,
+                type: 'password',
+              },
+            ] as const).map((f) => {
+              const error = smtpTouched[f.key] ? smtpErrors[f.key] : undefined;
+              return (
+                <div key={f.key} className="space-y-1.5">
+                  <Label htmlFor={`smtp-${f.key}`}>
+                    {f.label}
+                    <span className="ml-0.5 text-destructive" aria-hidden>*</span>
+                  </Label>
+                  <Input
+                    id={`smtp-${f.key}`}
+                    type={f.type}
+                    placeholder={f.placeholder}
+                    value={f.value}
+                    onChange={(e) => f.set(e.target.value)}
+                    onBlur={() => setSmtpTouched((t) => ({ ...t, [f.key]: true }))}
+                    required
+                    aria-required
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? `smtp-${f.key}-error` : undefined}
+                  />
+                  {error && (
+                    <p id={`smtp-${f.key}-error`} className="text-xs text-destructive">
+                      {error}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -2196,11 +2232,11 @@ function EmailTab({
             </div>
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Region</Label>
-              <select aria-label="Region"
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              <FormSelect aria-label="Region"
+                className="h-9 w-full"
                 value={sesRegion}
                 onChange={(e) => setSesRegion(e.target.value)}
-              >
+>
                 <option value="us-east-1">US East (N. Virginia)</option>
                 <option value="us-east-2">US East (Ohio)</option>
                 <option value="us-west-2">US West (Oregon)</option>
@@ -2210,7 +2246,7 @@ function EmailTab({
                 <option value="ap-southeast-1">Asia Pacific (Singapore)</option>
                 <option value="ap-southeast-2">Asia Pacific (Sydney)</option>
                 <option value="ap-northeast-1">Asia Pacific (Tokyo)</option>
-              </select>
+              </FormSelect>
             </div>
           </div>
         )}
@@ -2219,8 +2255,22 @@ function EmailTab({
           <>
             {provider && <div className="grid gap-4 sm:grid-cols-2 pt-2 border-t">
               <div className="space-y-1.5">
-                <Label>Sender Email</Label>
-                <Input placeholder="noreply@yourapp.com" value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} />
+                <Label htmlFor="sender-email">Sender Email</Label>
+                <Input
+                  id="sender-email"
+                  type="email"
+                  placeholder="noreply@yourapp.com"
+                  value={senderEmail}
+                  onChange={(e) => setSenderEmail(e.target.value)}
+                  onBlur={() => setSenderTouched(true)}
+                  aria-invalid={senderTouched && senderError ? true : undefined}
+                  aria-describedby={senderTouched && senderError ? 'sender-email-error' : undefined}
+                />
+                {senderTouched && senderError && (
+                  <p id="sender-email-error" className="text-xs text-destructive">
+                    {senderError}
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label>Sender Name</Label>
@@ -2229,12 +2279,9 @@ function EmailTab({
             </div>}
 
             <Button
-              disabled={saving}
+              disabled={saving || smtpInvalid}
               onClick={async () => {
-                if (provider === 'smtp' && (!smtpHost.trim() || !smtpUser.trim() || (!smtpPass && !config.smtpPass))) {
-                  toast.error('SMTP host, username and password are required');
-                  return;
-                }
+                if (smtpInvalid) return;
                 setSaving(true);
                 try {
                   const payload: Record<string, any> = {
@@ -2270,6 +2317,9 @@ function EmailTab({
             >
               {saving ? 'Saving...' : 'Save Email Settings'}
             </Button>
+            {smtpInvalid && (
+              <p className="text-xs text-muted-foreground">Fill in the fields marked * and fix any highlighted field to save the e-mail settings.</p>
+            )}
           </>
         )}
 

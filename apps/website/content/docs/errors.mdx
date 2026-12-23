@@ -4,7 +4,7 @@ heading: "Errors and status codes"
 description: "The JSON every basefyio API error returns, what each status code means, and the exact messages for missing keys, wrong keys, missing permissions, row-level security and held projects, with the fix for each."
 nav: "Errors and status codes"
 icon: "shield"
-keywords: ["error", "401", "403", "404", "409", "413", "423", "429", "500", "503", "missing apikey", "invalid api key", "permission denied", "row-level security", "rls", "rate limit", "statusCode", "troubleshooting"]
+keywords: ["error", "401", "403", "404", "409", "413", "423", "429", "500", "503", "too_many_attempts", "weak_password", "missing apikey", "invalid api key", "permission denied", "row-level security", "rls", "rate limit", "statusCode", "troubleshooting"]
 appliesTo: "Hosted and self-hosted"
 ---
 
@@ -21,7 +21,7 @@ Every error the API returns is JSON of the same shape, so one handler in your ap
 ```
 
 - `message` is a string, or a list of strings when the request body failed validation (`"property foo should not exist"`, one entry per failing rule).
-- Some errors add a stable `code` next to the message (for example `invalid_json`, `payload_too_large`, `rate_limited`, `project_deactivated`). When it is there, branch on `code`, not on the English text.
+- Some errors add a stable `code` next to the message (for example `invalid_json`, `payload_too_large`, `rate_limited`, `too_many_attempts`, `weak_password`, `project_deactivated`). When it is there, branch on `code`, not on the English text.
 - Some add `details` with structured information, and a `429` or `503` that knows when to retry sends a `Retry-After` header.
 - Anything that is not a deliberate error is logged on the server and answered as `500` with the message `Internal server error` and nothing else: no stack trace, no database error.
 
@@ -36,7 +36,7 @@ Every error the API returns is JSON of the same shape, so one handler in your ap
 | `409` | Conflict with existing data, such as a unique value that is already taken. |
 | `413` | The JSON body is larger than 10 MB (`code` `payload_too_large`). |
 | `423` | The project is deactivated (`code` `project_deactivated`). |
-| `429` | A rate limit (`code` `rate_limited`, with `Retry-After`). |
+| `429` | A rate limit (`code` `rate_limited`, with `Retry-After`), or too many failed sign-ins or codes (`code` `too_many_attempts`). |
 | `500` | An unexpected failure on our side. |
 | `503` | A dependency is unavailable or the API is at its concurrency limit (`code` `overloaded`, with `Retry-After`). |
 
@@ -95,6 +95,18 @@ A read blocked by a policy is not an error: it returns fewer rows, often none. I
 ## This project is deactivated. A team member can activate it again from the dashboard.
 
 `423`, `code` `project_deactivated`. A team member deactivated the project, so keyed requests (REST, RPC, auth, storage, realtime) and public or signed storage URLs are held, and they do not wake it. A team member activates it again from the dashboard.
+
+## too_many_attempts \{#too-many-attempts\}
+
+`429` (sometimes `401` or `403`, see below), `code` `too_many_attempts`. An end-user auth route refused the request because of repeated failures. The message and the `Retry-After` header tell how long to wait.
+
+- **Sign-in.** After the project's number of wrong passwords (10 on new projects) the account is locked for a while, and `POST /api/rest/v1/auth/signin` answers `429` `Too many failed sign-in attempts. Try again in N seconds.` with `Retry-After` (60 seconds by default), also for the right password. Wait, then try again. The limits are set under **Auth → Policies**; see [Password policy and sign-in lockout](/docs/auth#password-policy).
+- **One-time codes.** Five wrong codes for one address, or more than three verification, password-reset or magic-link mails for one address (twenty from one client IP) in an hour, answer `429`. The mail limits count the address whether or not it has an account. Request a new code later. On the Supabase-compatible API the mail limit is `429` with `code: "over_email_send_rate_limit"`.
+- **Second factor.** A sign-in challenge with too many wrong codes ends with `401`; sign in again for a new one. More than 10 wrong codes in 15 minutes on `mfa/disable` or `mfa/recovery-codes` answer `403`.
+
+## weak_password \{#weak-password\}
+
+`400`, `code` `weak_password`. `POST /api/rest/v1/auth/signup` refused the password because it does not meet the project's password policy. (A password reset or an anonymous upgrade with a password under the minimum is also `400`, with the message but no `code`.) The message names the rule that failed, for example `Password must be at least 8 characters` or `Password must contain at least 1 digit`. Ask the user for a stronger password; the rules (minimum length, uppercase, lowercase, digit, special character, history) are set under **Auth → Policies** and are described in [Password policy and sign-in lockout](/docs/auth#password-policy). On the Supabase-compatible API under `/api/auth/v1` the same refusal is `422` with `code: "weak_password"`.
 
 ## Related pages
 

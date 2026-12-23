@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
-import { markFeedbackSeen } from '@/lib/feedback-updates';
+import { markFeedbackSeen, readSeenSnapshot, useFeedbackUpdateCount } from '@/lib/feedback-updates';
+import { feedbackIsNew, newCommentIds } from '@/lib/feedback-format';
 import { api } from '@/lib/api';
 import { useDashboard } from '@/app/dashboard/layout';
 import { Button } from '@/components/ui/button';
@@ -36,8 +37,9 @@ import { subscribebasefyioRealtime, isRealtimePhase1Enabled } from '@/lib/basefy
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
 import { formatBytes, formatDateTime } from '@/lib/format';
 import { MarkdownView } from '@/components/markdown-view';
-import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor } from '@/lib/feedback-format';
+import { activityActionLabel, activityDetailLabel, currentPageUrl, feedbackAuthor, typeCountsNote } from '@/lib/feedback-format';
 import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
+import { FormSelect } from '@/components/ui/form-select';
 
 type FeedbackItem = Awaited<ReturnType<typeof api.feedback.listPage>>['items'][number];
 type FeedbackCounts = Awaited<ReturnType<typeof api.feedback.listPage>>['counts'];
@@ -58,13 +60,14 @@ const PAGE_SIZE = 25;
 /** The server caps one page at 100 rows; a silent refresh reloads at most that many. */
 const MAX_PAGE = 100;
 const COLLAPSE_AFTER_CHARS = 700;
-const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'DONE', 'CLOSED'] as const;
+const STATUS_OPTIONS = ['OPEN', 'IN_PROGRESS', 'AWAITING_REPLY', 'DONE', 'CLOSED'] as const;
 const FEEDBACK_STATUS_FILTER_KEY = 'basefyio_feedbacks_status_filter';
 const FEEDBACK_TYPE_FILTER_KEY = 'basefyio_feedbacks_type_filter';
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
   OPEN: { label: 'Open', color: 'bg-info-subtle text-info-text border-info-border', icon: <Circle className="h-3 w-3" /> },
   IN_PROGRESS: { label: 'In Progress', color: 'bg-warning-subtle text-warning-text border-warning-border', icon: <Clock className="h-3 w-3" /> },
+  AWAITING_REPLY: { label: 'Awaiting reply', color: 'bg-brand-subtle text-brand-text border-brand-border', icon: <MessageSquare className="h-3 w-3" /> },
   DONE: { label: 'Done', color: 'bg-success-subtle text-success-text border-success-border', icon: <CheckCircle2 className="h-3 w-3" /> },
   CLOSED: { label: 'Closed', color: 'bg-muted text-muted-foreground border-border', icon: <XCircle className="h-3 w-3" /> },
 };
@@ -123,8 +126,12 @@ export default function FeedbacksPage() {
   // a newer request wins over an older one still in flight.
   const requestSeq = useRef(0);
   const loadedCount = useRef(0);
-  const filtersRef = useRef({ filterStatus, filterType, search: debouncedSearch, showDeleted });
-  filtersRef.current = { filterStatus, filterType, search: debouncedSearch, showDeleted };
+  const filtersRef = useRef({ filterStatus, filterType, search: debouncedSearch, showDeleted, isRoot });
+  filtersRef.current = { filterStatus, filterType, search: debouncedSearch, showDeleted, isRoot };
+  const unread = useFeedbackUpdateCount(isRoot);
+  // What was seen before this visit; the visit marks items read after a moment, the highlights stay until you leave.
+  const seenAtOpen = useRef<Record<string, string> | null | undefined>(undefined);
+  if (seenAtOpen.current === undefined) seenAtOpen.current = readSeenSnapshot();
   loadedCount.current = feedbacks.length;
 
   const pageParams = () => {
@@ -147,7 +154,8 @@ export default function FeedbacksPage() {
       const data = await api.feedback.listPage({ limit, ...pageParams() });
       if (seq !== requestSeq.current) return;
       setFeedbacks(data.items);
-      markFeedbackSeen(data.items);
+      // The tab was opened: its items count as read after a moment, so the badge is seen first.
+      window.setTimeout(() => markFeedbackSeen(data.items, filtersRef.current.isRoot), 2000);
       setNextCursor(data.nextCursor);
       setCounts(data.counts);
     } catch (err: any) {
@@ -337,12 +345,25 @@ export default function FeedbacksPage() {
   // whose status was just changed on this page, until the next refresh.
   const matchesType = (f: FeedbackItem) =>
     !filterType || (filterType === 'IDEA' ? f.type === 'FEATURE' : f.type !== 'FEATURE');
-  const visible = feedbacks.filter(
-    (f) => (showDeleted || !f.deletedAt) && (!filterStatus || f.status === filterStatus) && matchesType(f),
-  );
+  // Cards with the gold frame (new or changed since the reader last looked) go first; the
+  // sort is stable, so the rest keeps the server order. Uses the snapshot taken at page open,
+  // so a card does not jump while it is being read.
+  const isNewCard = (f: FeedbackItem) =>
+    feedbackIsNew(f, Array.isArray(f.comments) ? f.comments : [], profile?.id ?? '', isRoot, seenAtOpen.current ?? null);
+  const visible = feedbacks
+    .filter((f) => (showDeleted || !f.deletedAt) && (!filterStatus || f.status === filterStatus) && matchesType(f))
+    .map((f) => ({ f, n: isNewCard(f) }))
+    .sort((a, b) => Number(b.n) - Number(a.n))
+    .map((x) => x.f);
 
   // Counters come from the server and follow the search and the other filter, so the
   // buttons match what a click will show.
+  const unreadChip = (n: number) =>
+    n > 0 ? (
+      <span className="ml-1 inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-danger px-1 text-caption font-semibold leading-none text-danger-foreground" title={`${n} unread`}>
+        {n}
+      </span>
+    ) : null;
   const statusCounts = counts?.status ?? {};
   const issueCount = counts?.issue ?? 0;
   const ideaCount = counts?.idea ?? 0;
@@ -390,14 +411,14 @@ export default function FeedbacksPage() {
               }`}
             >
               {cfg.icon}
-              {cfg.label} ({statusCounts[s] || 0})
+              {cfg.label} ({statusCounts[s] || 0}){unreadChip(unread.byStatus[s] ?? 0)}
             </button>
           );
         })}
       </div>
 
       {isRoot && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setFilterType(null)}
             aria-pressed={!filterType}
@@ -438,6 +459,7 @@ export default function FeedbacksPage() {
               {showDeleted ? 'Hide' : 'Show'} deleted ({deletedCount})
             </button>
           )}
+          <span className="text-xs text-muted-foreground">{typeCountsNote(filterStatus)}</span>
         </div>
       )}
 
@@ -468,6 +490,9 @@ export default function FeedbacksPage() {
             const isDeleted = !!fb.deletedAt;
             const canManage = (isRoot || isOwner) && !isDeleted;
             const canComment = (isRoot || isOwner) && !isDeleted;
+            const newIds = newCommentIds(fb, comments, profile?.id ?? '', isRoot, seenAtOpen.current ?? null);
+            const statusChanged = !!profile?.id && !isRoot && fb.userId === profile.id && !!seenAtOpen.current?.[fb.id] && seenAtOpen.current[fb.id].split('|')[0] !== fb.status;
+            const cardIsNew = feedbackIsNew(fb, comments, profile?.id ?? '', isRoot, seenAtOpen.current ?? null);
             const rootComments = comments.filter((c) => !c.parentCommentId);
             const commentById = comments.reduce<Record<string, (typeof comments)[number]>>((acc, c) => {
               acc[c.id] = c;
@@ -489,7 +514,7 @@ export default function FeedbacksPage() {
                 depth === 0 ? '' : 'mt-2 border-l pl-3';
               return (
                 <div key={node.id} className={indentClass}>
-                  <div className="space-y-1 rounded border bg-background p-2">
+                  <div className={`space-y-1 rounded border bg-background p-2 ${newIds.has(node.id) ? 'border-warning ring-2 ring-warning/50 bg-warning-subtle' : ''}`} data-new-comment={newIds.has(node.id) ? 'true' : undefined}>
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span>
                         <strong>{node.user?.email ?? node.userId}</strong> · {formatDateTime(node.createdAt)}
@@ -639,7 +664,8 @@ export default function FeedbacksPage() {
                 key={fb.id}
                 id={`feedback-${fb.id}`}
                 data-tour={fbIndex === 0 ? 'feedbacks-list' : undefined}
-                className="rounded-lg border bg-card p-4 transition-colors hover:bg-accent/30"
+                className={`rounded-lg border bg-card p-4 transition-colors hover:bg-accent/30 ${cardIsNew ? "border-warning ring-2 ring-warning/50" : ""}`}
+                data-new-feedback={cardIsNew ? "true" : undefined}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1 space-y-3">
@@ -647,7 +673,7 @@ export default function FeedbacksPage() {
                       {typeCfg.icon}
                       <Badge
                         variant="outline"
-                        className={`${statusCfg.color} flex items-center gap-1 border text-xs`}
+                        className={`${statusCfg.color} flex items-center gap-1 border text-xs ${statusChanged ? "ring-2 ring-warning/60" : ""}`}
                       >
                         {statusCfg.icon}
                         {statusCfg.label}
@@ -798,9 +824,11 @@ export default function FeedbacksPage() {
                           ? 'Waiting for review'
                           : fb.status === 'IN_PROGRESS'
                             ? 'Developer is working on it'
-                            : fb.status === 'DONE'
-                              ? 'Marked as completed'
-                              : 'Closed by developer'}
+                            : fb.status === 'AWAITING_REPLY'
+                              ? 'Waiting for your reply'
+                              : fb.status === 'DONE'
+                                ? 'Marked as completed'
+                                : 'Closed by developer'}
                     </button>
 
                     {comments.length > 0 && (
@@ -984,18 +1012,18 @@ export default function FeedbacksPage() {
                   <div className="flex-shrink-0">
                     <div className="flex flex-col gap-2">
                       {isRoot ? (
-                        <select aria-label={`Status: ${fb.title}`}
+                        <FormSelect aria-label={`Status: ${fb.title}`}
                           value={fb.status}
                           onChange={(e) => handleStatusChange(fb.id, e.target.value)}
                           disabled={updatingId === fb.id || isDeleted}
-                          className="rounded-md border bg-background px-2 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
-                        >
+                          className="text-xs font-medium"
+>
                           {STATUS_OPTIONS.map((s) => (
                             <option key={s} value={s}>
                               {STATUS_CONFIG[s].label}
                             </option>
                           ))}
-                        </select>
+                        </FormSelect>
                       ) : (
                         <Button
                           size="sm"

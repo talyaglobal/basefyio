@@ -35,7 +35,7 @@ const TRANSFORM_KEYS = ['width', 'height', 'format', 'quality', 'fit'] as const;
  * How API-key callers may reach a bucket or a key prefix. No rule = any valid
  * key may read. The service key and dashboard team members are never restricted.
  */
-export type StoragePolicyMode = 'public-read' | 'authenticated-read' | 'owner-only';
+export type StoragePolicyMode = 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only';
 
 export interface StoragePolicy {
   id: string;

@@ -8,11 +8,11 @@ keywords: ["model context protocol","ai agent","llm","claude","cursor","tools","
 appliesTo: "Hosted and self-hosted"
 ---
 
-basefyio runs a Model Context Protocol (MCP) server, so an AI agent such as Claude Code or Cursor can work with your projects: list tables, read rows, run SQL, browse storage, deploy and debug functions. The agent signs in with an API token, and the token's permissions decide which tools it sees and what each call may do — reads and writes alike.
+basefyio runs a Model Context Protocol (MCP) server, so an AI agent such as Claude Code or Cursor can work with your projects: list tables, read rows, run SQL, apply migrations, read the project's log, search these docs, browse storage, deploy and debug functions. The agent signs in with an API token, and the token's permissions decide which tools it sees and what each call may do — reads and writes alike.
 
 ## 1. Create a token
 
-In the dashboard open **Account → API Tokens** and choose **Connect an AI agent** (the button is on the token list page only), or **Create Token** for a blank form, where the **Use preset** button on the MCP (read-only) card does the same. Turn on only the permissions the agent needs. The **MCP (read-only)** preset selects the read permissions for teams, projects, schema, data, SQL, storage and auth users, and nothing that can change data. It leaves out `secrets:read`, so `list_s3_keys` and `list_db_roles` stay hidden until you turn that permission on yourself. For the Functions tools, add `functions:read` (and `functions:write` with `secrets:write` to deploy). The token is shown once; copy it then.
+In the dashboard open **Account → API Tokens** and choose **Connect an AI agent** (the button is on the token list page only), or **Create Token** for a blank form, where the **Use preset** button on the MCP (read-only) card does the same. Turn on only the permissions the agent needs. The **MCP (read-only)** preset selects the read permissions for teams, projects, schema, data, SQL, storage, auth users, functions and logs, and nothing that can change data. It leaves out `secrets:read`, so `list_s3_keys` and `list_db_roles` stay hidden until you turn that permission on yourself. To deploy functions, add `functions:write` and `secrets:write`. The token is shown once; copy it then.
 
 ## 2. Put it in your environment
 
@@ -60,6 +60,24 @@ For example a `.mcp.json` at the root of your project. The `${BASEFYIO_MCP_TOKEN
 }
 ```
 
+### Clients that start a local command
+
+Some clients, such as Claude Desktop, start an MCP server as a command and cannot send a header. For them the npm package `basefyio-mcp` passes messages between the client and the hosted server (Node.js 18.17 or newer):
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "command": "npx",
+      "args": ["-y", "basefyio-mcp"],
+      "env": { "BASEFYIO_MCP_TOKEN": "bf_pat_..." }
+    }
+  }
+}
+```
+
+This file holds the token itself, so keep it out of version control. On a self-hosted installation also set `BASEFYIO_MCP_URL` to `https://<your API host>/api/mcp`.
+
 ## Tools and the permission each needs
 
 A tool appears in the agent's tool list only when the token holds its permission, and the permission is checked again on every call.
@@ -75,8 +93,12 @@ A tool appears in the agent's tool list only when the token holds its permission
 | `insert_row` | `data:write` | Insert one row and return it as stored |
 | `update_rows` | `data:write` | Update the rows that match, return the first one |
 | `delete_row` | `data:write` | Delete the first row that matches |
+| `search_docs` | `projects:read` | Best matching sections of this documentation, with links |
 | `query_sql` | `sql:read` | One read-only statement in a read-only transaction that is always rolled back |
 | `run_sql` | `sql:run` | Any SQL as the database owner, including writes, DDL and DROP |
+| `list_migrations` | `sql:read` | Migrations recorded as applied, newest first |
+| `apply_migration` | `sql:run` | Run a migration and record it, in one transaction. Asks for `confirm` when it can remove data |
+| `rollback_migration` | `sql:run` | Run the SQL that reverses a migration and remove its record. Always asks for `confirm` |
 | `list_buckets` | `storage:read` | Storage buckets of a project |
 | `list_objects` | `storage:read` | One folder level of a bucket (up to 1,000 entries) |
 | `create_bucket` | `storage:write` | Create a bucket, private unless public is true |
@@ -89,6 +111,22 @@ A tool appears in the agent's tool list only when the token holds its permission
 | `reset_db_role_password` | `secrets:write` | New generated password for a login role, in this answer only |
 | `drop_db_role` | `secrets:write` | Remove an extra database role; what it owns goes to the project owner |
 | `list_auth_users` | `auth:read` | End users of the project's authentication, 100 per page |
+| `get_project_logs` | `logs:read` | The project's activity history, newest first; filter by text, kind and dates, up to 200 entries a page |
+
+### Migrations
+
+The migration tools and the [CLI](/docs/cli) (`basefyio migration up`) share one record, the `_bf_migrations` table in your project's database. When an agent applies `20261222093000_add_orders.sql`, the CLI sees that file as applied, provided the agent also saves the SQL under the same name in your `migrations` folder.
+
+- **All or nothing.** The SQL and its record run in one transaction. If a statement fails, nothing is kept. `BEGIN` and `COMMIT` are therefore refused, and so are statements PostgreSQL does not allow in a transaction, such as `CREATE INDEX CONCURRENTLY`.
+- **Once.** A name that is already recorded is refused.
+- **CLI files work as they are.** With `-- up` and `-- down` sections, `apply_migration` runs only the first and `rollback_migration` only the second. The server does not keep the reverse SQL, so a rollback has to bring it.
+- **Confirmation.** A migration that drops or truncates something, deletes or updates every row, or contains a `DO` block is refused until the agent sends `confirm: true`; a rollback always is. The refusal tells the agent to ask you first. This guards against accidents: a token with `sql:run` can run the same SQL through `run_sql`, so give that permission only to agents you trust with it.
+
+A read-only token (`sql:read` without `sql:run`) sees `list_migrations` only.
+
+### Logs
+
+`get_project_logs` reads the project's activity history, the same entries as the **Logs** page. For the output of your functions use `get_function_logs`. PostgreSQL server logs are not available through MCP.
 
 ### Functions
 
@@ -136,5 +174,6 @@ A deploy takes the files as a list of paths and contents (`base64` for binary fi
 ## Protocol details
 
 - Endpoint: `POST {{API_URL}}/api/mcp` (Streamable HTTP, stateless, JSON responses)
+- Send `Accept: application/json, text/event-stream`. Answers are plain JSON with a `Content-Length`, never an event stream
 - Authentication: `Authorization: Bearer bf_pat_...`; dashboard sessions are not accepted
 - A missing, revoked or expired token gets `401`; a token with no MCP permission gets `403`; a denied tool call returns an error result naming the reason

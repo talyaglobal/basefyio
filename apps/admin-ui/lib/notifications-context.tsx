@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, type ApiNotification } from '@/lib/api';
 import { useImportProgress } from '@/lib/import-progress-context';
-import { getAccessToken } from '@/lib/auth';
+import { getAccessToken, parseJwt } from '@/lib/auth';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
 
 export const BASEFYIO_NOTIFY_EVENT = 'basefyio-notify-event';
@@ -78,6 +78,8 @@ export function useNotifications() {
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  // Real unread total from the API; the list below holds only the newest 50 rows.
+  const [serverUnread, setServerUnread] = useState<number | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [browserNotificationsEnabled, setBrowserNotificationsEnabled] = useState(true);
   const [feedbackNotificationsEnabled, setFeedbackNotificationsEnabled] = useState(true);
@@ -92,16 +94,21 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   // Local state first, DB in the background; a failed call is retried by the next reload's list.
   const markAllRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    setServerUnread(0);
     void api.notifications.markAllRead().catch(() => {});
   }, []);
 
   const markRead = useCallback((id: string) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    setNotifications((prev) => {
+      if (prev.some((n) => n.id === id && !n.read)) setServerUnread((c) => (c === null ? c : Math.max(0, c - 1)));
+      return prev.map((n) => (n.id === id ? { ...n, read: true } : n));
+    });
     void api.notifications.markRead(id).catch(() => {});
   }, []);
 
   const clearAll = useCallback(() => {
     setNotifications([]);
+    setServerUnread(0);
     void api.notifications.clear().catch(() => {});
   }, []);
 
@@ -142,6 +149,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         const known = knownIds.current;
         knownIds.current = new Set(items.map((n) => n.id));
         setNotifications(items);
+        setServerUnread(r.unreadCount);
         if (known) items.filter((n) => !n.read && !known.has(n.id)).forEach(showBrowserNotification);
       })
       .catch(() => {});
@@ -155,14 +163,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!getAccessToken()) {
-      setCurrentUserId(null);
-      return;
-    }
-    api.auth
-      .getProfile()
-      .then((p) => setCurrentUserId(p.id))
-      .catch(() => setCurrentUserId(null));
+    // The profile id is the token's subject. The profile itself can take seconds (it asks the
+    // identity server), and the bell does not need the rest of it.
+    setCurrentUserId(parseJwt(getAccessToken() ?? '')?.sub ?? null);
   }, []);
 
   useEffect(() => {
@@ -217,7 +220,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     };
   }, [currentUserId, feedbackNotificationsEnabled, refresh]);
 
-  const unreadCount = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
+  const unreadCount = useMemo(() => {
+    const loaded = notifications.filter((n) => !n.read).length;
+    return Math.max(loaded, serverUnread ?? 0);
+  }, [notifications, serverUnread]);
 
   return (
     <NotificationsContext.Provider

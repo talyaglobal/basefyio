@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 
 /**
  * One typed model for a presentation deck. The viewer and the three exporters (PPTX, DOCX,

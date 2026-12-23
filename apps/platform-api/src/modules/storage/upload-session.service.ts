@@ -3,6 +3,8 @@ import {
   ConflictException,
   ForbiddenException,
   GoneException,
+  HttpException,
+  HttpStatus,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -11,6 +13,7 @@ import {
   PayloadTooLargeException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Prisma, StorageUploadSession } from '@prisma/client';
@@ -22,8 +25,10 @@ import { StorageService } from './storage.service';
 import { StorageAccessService } from './storage-access.service';
 import { StorageCaller, isPrivileged, ownerMeta, ownerTag } from './storage-caller';
 import { StorageCatalogService } from './storage-catalog.service';
-import { BucketLimitsService } from './bucket-limits.service';
+import { BucketLimitsService, violationException } from './bucket-limits.service';
+import { contentViolation } from './bucket-limits';
 import { downloadOnlyHeaders } from './storage-public-safety';
+import { assertWritableObjectPath } from './object-path';
 
 /** S3 and compatible stores require every part but the last to be at least this large. */
 export const MIN_CHUNK_BYTES = 5 * 1024 * 1024;
@@ -33,6 +38,19 @@ export const MAX_CHUNK_BYTES = 64 * 1024 * 1024;
 export const CHUNK_CONTENT_TYPE = 'application/offset+octet-stream';
 
 const LOCK_TTL_SECONDS = 60;
+/**
+ * The per-team lock held from the quota check at complete until the assembled object is counted
+ * (#451): parallel completes are serialised, so each one sees the growth of the ones before it.
+ * Generous TTL (assembling a large object can take a while); released in `finally`.
+ */
+const COMPLETE_LOCK_TTL_SECONDS = 300;
+/** How long a complete waits for another complete of the same team before going on without the lock. */
+export const COMPLETE_LOCK_WAIT_MS = 5_000;
+/** At most one "lock busy" warning per team in this window. */
+const LOCK_BUSY_LOG_INTERVAL_MS = 60_000;
+const COMPLETE_LOCK_POLL_MS = 100;
+/** Deletes the lock only while it still holds our token (never another holder's after a TTL expiry). */
+const RELEASE_LOCK_LUA = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end";
 const FINISHED_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const EXPIRE_BATCH = 200;
 
@@ -131,6 +149,10 @@ export class UploadSessionService {
   readonly defaultChunkBytes: number;
   readonly maxTotalBytes: number;
   readonly ttlMs: number;
+  /** STORAGE_RESUMABLE_RESERVE: open sessions' declared bytes count against the plan quota at open. */
+  readonly reserveQuota: boolean;
+  /** STORAGE_RESUMABLE_MAX_OPEN: open sessions per project; 0 = no cap. */
+  readonly maxOpenPerProject: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -146,6 +168,8 @@ export class UploadSessionService {
     this.defaultChunkBytes = Math.min(MAX_CHUNK_BYTES, Math.max(MIN_CHUNK_BYTES, Math.floor(chunkMb * 1024 * 1024)));
     this.maxTotalBytes = Math.floor(positive(this.config.get('storage.resumable.maxMb'), 5120) * 1024 * 1024);
     this.ttlMs = Math.floor(positive(this.config.get('storage.resumable.ttlHours'), 24) * 60 * 60 * 1000);
+    this.reserveQuota = this.config.get('storage.resumable.reserveQuota') === true;
+    this.maxOpenPerProject = Math.floor(positive(this.config.get('storage.resumable.maxOpenPerProject'), 0));
   }
 
   // ── Lifecycle ───────────────────────────────────────────
@@ -159,7 +183,8 @@ export class UploadSessionService {
   ): Promise<UploadSessionView> {
     const path = String(input?.path ?? '').replace(/^\/+/, '');
     if (!path || path.endsWith('/')) throw new BadRequestException('path must name a file');
-    if (path.includes('..') || path.includes('\0')) throw new BadRequestException('Invalid path');
+    // Same rule as the other write paths (StorageService): no `.`/`..` segment, NUL or backslash, at most 1024 bytes.
+    assertWritableObjectPath(path, 'path');
 
     const size = Number(input?.size);
     if (!Number.isInteger(size) || size <= 0) {
@@ -176,7 +201,8 @@ export class UploadSessionService {
     const { project, minioBucket } = await this.storage.resolveBucket(projectId, dashboardUserId, bucket);
     // The declared size and type are binding: chunks can never take the file past `size`.
     await this.limits?.assertUpload(projectId, bucket, { size, contentType });
-    await this.quota.assertCanUploadStorage(project.teamId, size);
+    await this.assertOpenCap(projectId);
+    await this.quota.assertCanUploadStorage(project.teamId, size + (await this.reservedBytes(project.teamId)));
 
     // The single-request upload's overwrite rule; checked again on complete against the object
     // present then, since another user may write the key while the session is open.
@@ -188,21 +214,28 @@ export class UploadSessionService {
       ...downloadOnlyHeaders(contentType),
     });
 
-    const row = await this.prisma.storageUploadSession.create({
-      data: {
-        projectId,
-        bucket,
-        objectKey: path,
-        contentType,
-        totalSize: BigInt(size),
-        chunkSize,
-        uploadId,
-        parts: [],
-        ownerSub: ownerTag(caller) ?? null,
-        callerKind: caller.kind,
-        expiresAt: new Date(Date.now() + this.ttlMs),
-      },
-    });
+    let row: StorageUploadSession;
+    try {
+      row = await this.prisma.storageUploadSession.create({
+        data: {
+          projectId,
+          bucket,
+          objectKey: path,
+          contentType,
+          totalSize: BigInt(size),
+          chunkSize,
+          uploadId,
+          parts: [],
+          ownerSub: ownerTag(caller) ?? null,
+          callerKind: caller.kind,
+          expiresAt: new Date(Date.now() + this.ttlMs),
+        },
+      });
+    } catch (err) {
+      // No row means no sweep will ever find this multipart upload: drop it now.
+      await this.storage.abortMultipart(minioBucket, path, uploadId).catch(() => undefined);
+      throw err;
+    }
     this.logger.log(`Upload session ${row.id} opened for "${path}" in "${minioBucket}" (${size} bytes, chunk ${chunkSize})`);
     return this.view(row);
   }
@@ -284,6 +317,13 @@ export class UploadSessionService {
         throw new BadRequestException(`Every chunk except the last must be exactly ${row.chunkSize} bytes`);
       }
 
+      // The first chunk carries the file's first bytes: checked against the allowed-type list as the
+      // single-request uploads check them, so the declared type alone does not pass it (#8).
+      if (offset === 0 && this.limits) {
+        const mismatch = contentViolation(row.bucket, await this.limits.get(projectId, row.bucket), body, row.contentType);
+        if (mismatch) throw violationException(mismatch);
+      }
+
       const partNumber = Math.floor(offset / row.chunkSize) + 1;
       const minioBucket = await this.storage.resolveProjectBucket(project, bucket);
       const etag = await this.storage.putPart(minioBucket, row.objectKey, row.uploadId, partNumber, body);
@@ -336,16 +376,28 @@ export class UploadSessionService {
       }
       throw err;
     }
-    const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
-    await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
+    // The quota again, as it stands now: the check at open saw none of the sessions completed
+    // since, so parallel sessions could otherwise each pass it and together overshoot the plan.
+    // Held under a per-team lock until the growth is recorded, so parallel completes see each other;
+    // a lock still busy after the wait (or no Redis) only drops the serialisation, never the check.
+    // A refusal leaves the session open; the caller can free space and complete again.
+    const release = await this.lockTeamCompletes(project.teamId);
+    let stat: Awaited<ReturnType<StorageService['statObjectIn']>>;
+    try {
+      await this.quota.assertCanUploadStorage(project.teamId, total);
+      const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
+      await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
 
-    const stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
-    if (!stat) throw new InternalServerErrorException('The assembled object could not be read back');
-    if (stat.size !== total) {
-      throw new InternalServerErrorException(`Assembled object is ${stat.size} bytes, expected ${total}`);
+      stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
+      if (!stat) throw new InternalServerErrorException('The assembled object could not be read back');
+      if (stat.size !== total) {
+        throw new InternalServerErrorException(`Assembled object is ${stat.size} bytes, expected ${total}`);
+      }
+
+      await this.storage.recordGrowth(project, stat.size, replaced?.size);
+    } finally {
+      await release();
     }
-
-    await this.storage.recordGrowth(project, stat.size, replaced?.size);
     await this.prisma.storageUploadSession.update({ where: { id: row.id }, data: { status: 'completed' } });
     this.logger.log(`Upload session ${row.id} completed: "${row.objectKey}" (${stat.size} bytes)`);
     // The assembled object reaches the catalog like a single-request upload does.
@@ -365,6 +417,55 @@ export class UploadSessionService {
       etag: stat.etag,
       sessionId: row.id,
     };
+  }
+
+  /**
+   * Takes the team's complete lock, waiting up to COMPLETE_LOCK_WAIT_MS. When another complete still
+   * holds it past the wait, or Redis is unavailable, the complete goes on without it: the quota is
+   * still checked again, only not serialised with the other completes (the behaviour before #451),
+   * so a busy team is never refused because of the lock. Returns the release.
+   */
+  private async lockTeamCompletes(teamId: string): Promise<() => Promise<void>> {
+    const key = `storage:upcomplete:${teamId}`;
+    const token = randomUUID();
+    const deadline = Date.now() + COMPLETE_LOCK_WAIT_MS;
+    for (;;) {
+      let ok: unknown;
+      try {
+        ok = await this.redis.getClient().set(key, token, 'EX', COMPLETE_LOCK_TTL_SECONDS, 'NX');
+      } catch (err: any) {
+        this.logger.warn(`complete lock unavailable, completing without it: ${err?.message ?? err}`);
+        return async () => undefined;
+      }
+      if (ok === 'OK') {
+        return async () => {
+          try {
+            await this.redis.getClient().eval(RELEASE_LOCK_LUA, 1, key, token);
+          } catch {
+            /* the lock expires on its own */
+          }
+        };
+      }
+      if (Date.now() >= deadline) {
+        this.warnLockBusy(teamId);
+        return async () => undefined;
+      }
+      await new Promise((r) => setTimeout(r, COMPLETE_LOCK_POLL_MS));
+    }
+  }
+
+  /** When each team last logged a busy complete lock (one line per team per minute). */
+  private readonly lockBusyLoggedAt = new Map<string, number>();
+
+  private warnLockBusy(teamId: string): void {
+    const now = Date.now();
+    const last = this.lockBusyLoggedAt.get(teamId);
+    if (last !== undefined && now - last < LOCK_BUSY_LOG_INTERVAL_MS) return;
+    if (this.lockBusyLoggedAt.size >= 1_000) this.lockBusyLoggedAt.clear();
+    this.lockBusyLoggedAt.set(teamId, now);
+    this.logger.warn(
+      `complete lock of team ${teamId} still held after ${COMPLETE_LOCK_WAIT_MS} ms; completing without it (quota still checked)`,
+    );
   }
 
   async abort(
@@ -437,6 +538,35 @@ export class UploadSessionService {
     const want = Number.isFinite(Number(requested)) && Number(requested) > 0 ? Math.floor(Number(requested)) : this.defaultChunkBytes;
     const clamped = Math.min(MAX_CHUNK_BYTES, Math.max(MIN_CHUNK_BYTES, want));
     return Math.min(clamped, size);
+  }
+
+  /** STORAGE_RESUMABLE_MAX_OPEN: refuse a new session once the project has this many open ones. */
+  private async assertOpenCap(projectId: string): Promise<void> {
+    if (this.maxOpenPerProject <= 0) return;
+    const open = await this.prisma.storageUploadSession.count({
+      where: { projectId, status: 'active', expiresAt: { gt: new Date() } },
+    });
+    if (open >= this.maxOpenPerProject) {
+      throw new HttpException(
+        `This project already has ${open} open resumable uploads (limit ${this.maxOpenPerProject}); complete or abort one first`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
+  /**
+   * STORAGE_RESUMABLE_RESERVE: declared bytes of the team's open sessions, which the store
+   * already holds parts for (or soon will) without the usage counter knowing. 0 when off.
+   */
+  private async reservedBytes(teamId: string): Promise<number> {
+    if (!this.reserveQuota) return 0;
+    const projects = await this.prisma.project.findMany({ where: { teamId }, select: { id: true } });
+    if (projects.length === 0) return 0;
+    const agg = await this.prisma.storageUploadSession.aggregate({
+      where: { projectId: { in: projects.map((p) => p.id) }, status: 'active', expiresAt: { gt: new Date() } },
+      _sum: { totalSize: true },
+    });
+    return Number(agg._sum.totalSize ?? 0);
   }
 
   private parts(row: StorageUploadSession): UploadPart[] {

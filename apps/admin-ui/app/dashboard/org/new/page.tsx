@@ -6,7 +6,10 @@ import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
-import type { OrganizationKind } from '@/lib/types';
+import type { LaunchPricing, OrganizationKind } from '@/lib/types';
+import { PlanOption } from '@/components/plan-option';
+import type { DisplayPlan } from '@/lib/plan-display';
+import { ownsFreeOrganization } from '@/lib/owns-free-org';
 import { useDashboard, orgPath } from '@/app/dashboard/layout';
 import { SELECTABLE_ORGANIZATION_KINDS } from '@/components/organization-kind';
 import { Button } from '@/components/ui/button';
@@ -14,14 +17,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
-interface PlanCard {
-  name: string;
-  displayName: string;
-  priceMonthly: number;
-  maxProjects?: number | null;
-  maxStorageGb?: number | null;
-  isPublic?: boolean;
-}
 
 const STEPS = ['Name', 'Type', 'Plan'] as const;
 
@@ -32,14 +27,21 @@ const STEPS = ['Name', 'Type', 'Plan'] as const;
  */
 export default function NewOrganizationPage() {
   const router = useRouter();
-  const { features, featuresLoaded, setActiveTeamId, refreshTeams } = useDashboard();
+  const { features, featuresLoaded, setActiveTeamId, refreshTeams, teams } = useDashboard();
+  // The server refuses a second free organization; this only tells the person before they try.
+  const ownsFreeOrg = ownsFreeOrganization(teams);
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
   const [kind, setKind] = useState<OrganizationKind>('COMPANY');
-  const [plans, setPlans] = useState<PlanCard[] | null>(null);
+  const [plans, setPlans] = useState<DisplayPlan[] | null>(null);
+  const [launch, setLaunch] = useState<LaunchPricing | null>(null);
   const [planName, setPlanName] = useState('free');
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (ownsFreeOrg && planName === 'free') setPlanName('pro');
+  }, [ownsFreeOrg, planName]);
 
   useEffect(() => {
     if (featuresLoaded && !features.organizations_ui) router.replace('/dashboard/projects');
@@ -51,18 +53,13 @@ export default function NewOrganizationPage() {
       .then((list: any[]) => {
         const visible = (list || [])
           .filter((p) => p && p.isPublic !== false)
-          .map((p) => ({
-            name: String(p.name),
-            displayName: String(p.displayName ?? p.name),
-            priceMonthly: Number(p.priceMonthly ?? 0),
-            maxProjects: p.maxProjects ?? null,
-            maxStorageGb: p.maxStorageGb ?? p.maxStorageGB ?? null,
-          }))
+          .map((p) => ({ ...p, name: String(p.name), displayName: String(p.displayName ?? p.name), priceMonthly: Number(p.priceMonthly ?? 0) }) as DisplayPlan)
           .sort((a, b) => a.priceMonthly - b.priceMonthly);
         setPlans(visible);
         if (!visible.some((p) => p.name === 'free') && visible[0]) setPlanName(visible[0].name);
       })
       .catch(() => setPlans([]));
+    api.billing.publicLaunchPricing().then(setLaunch);
   }, []);
 
   const nameOk = name.trim().length >= 2 && name.trim().length <= 60;
@@ -191,7 +188,9 @@ export default function NewOrganizationPage() {
           <div>
             <h2 className="font-semibold">Pick a plan</h2>
             <p className="text-xs text-muted-foreground">
-              Free is selected. A paid plan takes you to checkout and applies as soon as the payment succeeds.
+              {ownsFreeOrg
+                ? 'You already have a free organization, so a new one starts on a paid plan. It applies as soon as the payment succeeds.'
+                : 'Free is selected. A paid plan takes you to checkout and applies as soon as the payment succeeds.'}
             </p>
           </div>
           {plans === null ? (
@@ -201,27 +200,7 @@ export default function NewOrganizationPage() {
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Plan">
               {plans.map((p) => (
-                <button
-                  key={p.name}
-                  type="button"
-                  role="radio"
-                  aria-checked={planName === p.name}
-                  onClick={() => setPlanName(p.name)}
-                  className={cn(
-                    'rounded-lg border p-3 text-left transition-colors hover:bg-accent/50',
-                    planName === p.name && 'border-primary bg-selected ring-1 ring-primary',
-                  )}
-                >
-                  <span className="block text-sm font-medium">{p.displayName}</span>
-                  <span className="block text-lg font-semibold tabular-nums">
-                    {p.priceMonthly > 0 ? `$${p.priceMonthly}` : 'Free'}
-                    {p.priceMonthly > 0 && <span className="text-xs font-normal text-muted-foreground"> / month</span>}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {p.maxProjects != null ? `${p.maxProjects} projects` : 'Projects as you need'}
-                    {p.maxStorageGb != null ? ` · ${p.maxStorageGb} GB storage` : ''}
-                  </span>
-                </button>
+                <PlanOption key={p.name} plan={p} launch={launch} selected={planName === p.name} onSelect={() => setPlanName(p.name)} disabledNote={ownsFreeOrg && p.priceMonthly <= 0 ? 'You already have a free organization. Pick a paid plan for another one.' : undefined} />
               ))}
             </div>
           )}
@@ -229,7 +208,7 @@ export default function NewOrganizationPage() {
             <Button variant="ghost" onClick={() => setStep(1)} disabled={submitting}>
               <ArrowLeft className="mr-1 h-4 w-4" /> Back
             </Button>
-            <Button onClick={create} disabled={submitting || !nameOk}>
+            <Button onClick={create} disabled={submitting || !nameOk || (ownsFreeOrg && !paid)}>
               {submitting ? 'Creating…' : paid ? 'Create and continue to checkout' : 'Create organization'}
             </Button>
           </div>

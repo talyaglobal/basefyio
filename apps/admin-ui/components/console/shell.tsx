@@ -3,7 +3,6 @@
 import type { ElementType, ReactNode } from 'react';
 import { BetaBadge } from '@/components/beta-badge';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -16,6 +15,7 @@ import {
   Presentation,
   Box,
   ExternalLink,
+  FlaskConical,
   HardDrive,
   LayoutDashboard,
   LogOut,
@@ -29,10 +29,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { endThisSession } from '@/lib/sign-out';
 import {
-  clearTokens,
-  getIdToken,
-  getRefreshToken,
   hasSession,
   setRootMarker,
   startProactiveRefresh,
@@ -41,6 +39,7 @@ import type { UserProfile } from '@/lib/types';
 import { DashboardContext, DEFAULT_FEATURES } from '@/app/dashboard/layout';
 import { ConsoleAlertBar } from '@/components/console/alert-bar';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { CONSOLE_TITLES } from '@/lib/console-titles';
 import { isRejectedSession, retryWithBackoff } from '@/lib/retry-with-backoff';
@@ -65,6 +64,7 @@ const NAV: Array<{ group: string; items: NavItem[] }> = [
       { href: '/console/reliability', label: CONSOLE_TITLES['/console/reliability'], icon: Activity },
       { href: '/console/capacity', label: CONSOLE_TITLES['/console/capacity'], icon: Gauge },
       { href: '/console/functions', label: CONSOLE_TITLES['/console/functions'], icon: Zap },
+      { href: '/console/tests', label: CONSOLE_TITLES['/console/tests'], icon: FlaskConical },
       { href: '/console/techdocs', label: CONSOLE_TITLES['/console/techdocs'], icon: BookOpen },
     ],
   },
@@ -186,11 +186,8 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   );
 
   function signOut() {
-    const refreshToken = getRefreshToken();
-    const idToken = getIdToken();
-    clearTokens();
-    // The proxy adds the HttpOnly cookie's refresh token and clears the cookie.
-    api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
+    // Clears local state and revokes the session server-side, access token included.
+    endThisSession();
     window.location.href = '/login?handoff=none';
   }
 
@@ -294,14 +291,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               Open the app
             </a>
             <ThemeToggle withLabel className="text-zinc-300 hover:bg-white/5 hover:text-white" />
-            <Button
-              variant="ghost"
+            <button
               onClick={signOut}
-              className="h-auto w-full justify-start gap-2.5 px-2 py-1.5 font-normal hover:bg-white/5 hover:text-white"
+              className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left hover:bg-white/5 hover:text-white"
             >
               <LogOut className="h-4 w-4" />
               Sign out
-            </Button>
+            </button>
           </div>
         </aside>
 

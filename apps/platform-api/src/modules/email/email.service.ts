@@ -35,6 +35,7 @@ import { planUsageTemplate } from './templates/plan-usage.template';
 import { accountFrozenTemplate, paymentFailedTemplate } from './templates/billing-payment.template';
 import { hoursText, projectPurgeWarningTemplate } from './templates/project-trash.template';
 import { socialAccountResetTemplate } from './templates/social-account-reset.template';
+import { accountExportCodeTemplate, accountExportReadyTemplate } from './templates/account-export.template';
 import { escapeHtml, htmlToText } from './html-to-text';
 import {
   jobApplicationNotificationTemplate,
@@ -472,6 +473,22 @@ export class EmailService implements OnModuleInit {
    * password to reset, and nothing was sent at all, so the person waited for a mail that never
    * came. They now get one saying how they sign in.
    */
+  /** "Download my data": the archive is ready. A link to the Account page, never an attachment. */
+  async sendAccountExportReady(to: string, data: { displayName: string; exportId: string; expiresAt: Date }) {
+    const html = accountExportReadyTemplate({
+      displayName: escapeHtml(data.displayName),
+      downloadUrl: `${this.appUrl}/dashboard/account?export=${encodeURIComponent(data.exportId)}#download-my-data`,
+      expiresAt: `${data.expiresAt.toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+    });
+    return this.send({ to, subject: 'Your basefyio data export is ready', html });
+  }
+
+  /** The one-time code that confirms an export request of an account that has no password. */
+  async sendAccountExportCode(to: string, displayName: string, code: string) {
+    const html = accountExportCodeTemplate({ displayName: escapeHtml(displayName), code: escapeHtml(code) });
+    return this.send({ to, subject: 'Your basefyio data export code', html });
+  }
+
   async sendSocialAccountResetNotice(to: string, displayName: string, provider: 'google' | 'github') {
     const html = socialAccountResetTemplate({
       displayName: escapeHtml(displayName),

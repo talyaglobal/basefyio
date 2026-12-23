@@ -78,30 +78,31 @@ export const DEFAULT_PLANS: Prisma.PlanCreateManyInput[] = [
 export const ENTERPRISE_CONTACT_EMAIL = 'support@talyasmart.com';
 
 /**
- * Enterprise: arranged with sales, never self-serve. Not public, no Stripe
- * price, no caps by default (a contract's custom limits are set on the row in
- * the console). `features.enterprise` marks it, so a renamed copy still counts.
- * Written once, only when missing (BillingService.ensureEnterprisePlan); a
- * live row is never overwritten.
+ * Enterprise: a public plan with a starting price and starting limits (the ones the retired
+ * Business tier had on the hosted service). It can be chosen like Pro; higher limits are quoted
+ * after an assessment and set on the organization's plan in the console. The Stripe price is
+ * created on first use, as for Pro. `features.enterprise` marks it, so a renamed copy still counts.
+ * Written once, only when missing (BillingService.ensureEnterprisePlan); a live row is never
+ * overwritten. The website states the same numbers (plan-facts.json, enterprise.startingLimits).
  */
 export const ENTERPRISE_PLAN: Prisma.PlanCreateManyInput = {
   name: 'enterprise',
   displayName: 'Enterprise',
-  maxProjects: null,
-  maxStorageBytes: null,
-  maxTeamMembers: null,
-  maxDbSizeBytes: null,
-  maxApiRequests: null,
-  maxBandwidthBytes: null,
+  maxProjects: 100,
+  maxStorageBytes: BigInt(300 * GB),
+  maxTeamMembers: 100,
+  maxDbSizeBytes: BigInt(300 * GB),
+  maxApiRequests: 10_000_000,
+  maxBandwidthBytes: BigInt(500 * GB),
   maxMau: null,
   dedicatedDb: false,
   dedicatedStorage: false,
   dbMemoryMb: 0,
   dbCpuMillis: 0,
-  priceMonthly: 0,
+  priceMonthly: 45000,
   stripePriceId: null,
   stripeProductId: null,
-  isPublic: false,
+  isPublic: true,
   features: { enterprise: true, dailyBackups: true, prioritySupport: true },
 };
 

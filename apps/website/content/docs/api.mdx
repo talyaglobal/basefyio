@@ -55,6 +55,8 @@ GET /api/rest/v1/todos?select=*&compat=postgrest
 
 Every response carries `X-Basefyio-Dialect: postgrest` or `platform` so you can see which format answered. A column named `compat` still filters as usual (`?compat=eq.1`).
 
+**CSV.** A table read or an rpc call with `Accept: text/csv` (postgrest-js `.csv()`) answers CSV: a header line with the column names, then one line per row (a function that returns a single value gives one column named after the function). An insert can send its rows as CSV with `Content-Type: text/csv`: the first line names the columns, an empty field is an empty string and `NULL` is SQL null, as in PostgREST. One CSV body carries at most 10 MB, 100,000 rows, 1,600 columns and 500,000 values (rows x columns), and one value or column name at most 1 MiB (1,048,576 characters); a body past the row, column, value-count or value-length limit answers 400 (past 10 MB, 413), so split big imports into several inserts and send very large values in a JSON body. By default values are written exactly as stored, as PostgREST does: a value that starts with `=`, `+`, `-` or `@` is not escaped, so a spreadsheet (Excel, LibreOffice, Google Sheets) may run it as a formula when the file is opened. When the table holds text that end users can write, sanitise such values before opening the export in a spreadsheet (for example prefix them with a single quote `'`), or import the file as text instead of opening it directly. To have the REST API do it, turn on **Settings → CSV formula protection** (or `PATCH /api/projects/:id/rest-csv` with `{ "formulaGuard": true }`): CSV answers of the project then put a `'` in front of text values starting with `=`, `+`, `-`, `@`, a tab or a carriage return, so a program reading that CSV gets `'=x` where the table holds `=x`. It is off by default. The dashboard's CSV exports (Table Editor, SQL and query results, project logs) do this for you: a text value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, while plain numbers such as `-5` are written as they are.
+
 ### Insert rows
 
 ```http
@@ -103,6 +105,12 @@ Headers:
   Prefer: return=representation   # optional
 ```
 
+### Conditional requests (ETag)
+
+Every read answers with an `ETag` that a browser can read. Send it back as `If-None-Match` on the next read of the same URL and, while the rows are unchanged, you get `304 Not Modified` with no body (`If-None-Match` and `If-Modified-Since` are allowed in cross-origin requests; there is no `Last-Modified`, so `If-Modified-Since` has no effect on its own).
+
+To avoid overwriting someone else's change, send the ETag of your read as `If-Match` on a `PATCH` or `DELETE` with the same filter. If the rows changed since, the answer is `412 Precondition Failed` and nothing is written. The check re-reads the rows just before the write and compares tags weakly. Without `If-Match` (or with `If-Match: *`) writes run as before.
+
 ### Call a database function (rpc)
 
 ```http
@@ -117,7 +125,7 @@ Body: { "product_id": 42, "qty": 2 }   # the function's argument names
 200 → the function's rows, as an array
 ```
 
-`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` calls a read-only function with its arguments in the query string; it runs in a read-only transaction, and a function that writes answers 405. A missing function or a missing required argument answers 400; a `SECURITY DEFINER` function called with only the anon key answers 403.
+`GET /api/rest/v1/rpc/:function?product_id=42&qty=2` calls a read-only function with its arguments in the query string; it runs in a read-only transaction, and a function that writes answers 405. An unknown function answers 404 with code `PGRST202`; a missing required argument answers 400; a `SECURITY DEFINER` function called with only the anon key answers 403. With the secret key, `GET /api/rest/v1/` returns the OpenAPI (Swagger 2.0) description of the tables, views and the functions that key may call (`/rpc/<name>`); the anon key gets 403.
 
 ### Native mode and PostgREST-compatible mode
 
@@ -331,7 +339,7 @@ Requires JWT or API key.
 
 ### Importing a CSV, Excel or JSON file
 
-In the dashboard, **Table editor → Import data** creates a table from a file or adds rows to an existing one. The upload endpoints are `POST /projects/:id/data-imports/inspect` (preview and inferred columns) and `POST /projects/:id/data-imports/jobs` (start the import); they need a user token or a personal access token with the `data:write` scope.
+In the dashboard, **Table editor → Import data** creates a table from a file or adds rows to an existing one. The upload endpoints are `POST /api/projects/:id/data-imports/inspect` (preview and inferred columns; answers `400 Missing file` without a file) and `POST /api/projects/:id/data-imports/jobs` (start the import); they need a user token or a personal access token with the `data:write` scope.
 
 Column names are ASCII. Every header is turned into a plain identifier: letters with diacritics are folded to their ASCII base (`şehir` becomes `sehir`, `açıklama` becomes `aciklama`), the name is lowercased, any other character becomes `_`, a leading digit gets a `_` prefix and the name is cut at 63 bytes. Unicode column names are not supported on purpose, so the same name works unquoted in SQL, REST filters and every SDK. A target column name outside `a-z`, `0-9` and `_` in an import plan is answered with `400` ("not a valid column name"). If the file has an `id` column it becomes the primary key, otherwise an auto-numbered `id` is added. A column is marked nullable when the sampled rows hold an empty cell; the *Nullable* checkbox of each column in the preview overrides it.
 
@@ -352,6 +360,8 @@ S3-compatible file storage. Requires JWT or API key.
 | DELETE | `/projects/:id/storage/buckets/:name/objects` | Delete objects |
 
 ## SQL Execution
+
+A single `INSERT`, `UPDATE` or `DELETE` that ends in `RETURNING` publishes a realtime event per returned row, from any client including the dashboard SQL editor. Without `RETURNING` (and for multi-statement scripts) nothing is published, so leave it off to write silently.
 
 ```http
 POST /api/sql/execute
@@ -379,7 +389,29 @@ The SQL guard checks the whole script before anything runs, and answers `400` wi
 
 With only the anon key, a statement that names a `SECURITY DEFINER` function answers `403`, as the same call through `/rest/v1/rpc` does: such a function runs as its owner, outside row-level security. Call it with a signed-in user's token or the service key, or open that one function to `anon` (`REVOKE EXECUTE … FROM PUBLIC; GRANT EXECUTE … TO anon;` over the direct database connection).
 
-A script runs as one transaction: if any statement fails, none of it is kept. Send `"separateStatements": true` (the SQL editor's *Run statements separately* switch) to run each statement on its own; a failing statement is reported and the next one still runs. A statement is stopped after 30 seconds. Full list: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+A script runs as one transaction: if any statement fails, none of it is kept. Send `"separateStatements": true` (the SQL editor's *Run statements separately* switch) to run each statement on its own; a failing statement is reported and the next one still runs, and a statement the SQL guard refuses (`GRANT`, `REVOKE`, …) is skipped and listed instead of refusing the whole script. A statement is stopped after 30 seconds. Full list: [docs/reference/sql-api.md](https://github.com/talyaglobal/basefyio/blob/main/docs/reference/sql-api.md).
+
+## Platform health
+
+`GET /api/health` is public, takes no key and is not rate limited. It answers `200` whether the platform is healthy or not, so read `status`:
+
+```json
+{
+  "status": "ok",
+  "release": { "stage": "ga", "version": "5.12.42" },
+  "checks": {
+    "email": { "state": "ok" },
+    "database": { "state": "ok" },
+    "redis": { "state": "ok" },
+    "keycloak": { "state": "ok" },
+    "storage": { "state": "ok" },
+    "documentStore": { "state": "ok" },
+    "bus": { "state": "skipped" }
+  }
+}
+```
+
+`status` is `ok` or `degraded` (a failing check, or mail that cannot be delivered). `release` names the release stage and the platform version. Each check is one word: `ok`, `failing` or `skipped` (not configured), and `email` can also be `unchecked` or `not-configured`. A response during shutdown adds `draining: true`. Error texts, latencies and which replica answered are not in the public answer. `GET /api/health/ready` answers `200 {"ready":true}`, or `503` while the platform database does not answer or the process is draining. See [self-hosting](/docs/self-hosting#monitoring) and the [health guide](https://github.com/talyaglobal/basefyio/blob/main/docs/guides/health-and-metrics.md).
 
 ## Errors to handle
 

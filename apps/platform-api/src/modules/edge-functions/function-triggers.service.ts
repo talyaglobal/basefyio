@@ -428,6 +428,31 @@ export class FunctionTriggersService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * A function was just deleted: its triggers go now, the database triggers off their tables included (#597), instead
+   * of at the next reconcile. A trigger that cannot be removed yet (database unreachable, table busy) stays; the
+   * reconcile retries it. Never throws, so a delete is never blocked by a trigger.
+   */
+  async removeForFunction(projectId: string, functionId: string): Promise<number> {
+    if (!this.events.enabled()) return 0;
+    let removed = 0;
+    try {
+      const rows = (await this.prisma.edgeFunctionTrigger.findMany({ where: { projectId, functionId } })) as TriggerRow[];
+      for (const r of rows) {
+        try {
+          await this.uninstall(r);
+          removed++;
+        } catch (err) {
+          this.logger.warn(`Trigger ${r.id} of the deleted function ${functionId} not removed yet (the next reconcile retries): ${(err as Error)?.message ?? err}`);
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Triggers of the deleted function ${functionId} not read: ${(err as Error)?.message ?? err}`);
+    }
+    if (removed) this.changed();
+    return removed;
+  }
+
+  /**
    * Every 5 minutes on the leader: triggers of a function that was deleted, or of a project that is no longer active,
    * are removed (the database trigger too, when the project database can still be reached).
    */

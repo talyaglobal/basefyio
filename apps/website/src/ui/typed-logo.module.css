@@ -16,7 +16,9 @@
  * the name is typed. On touch screens and with reduced motion the whole name is shown anyway.
  */
 .root {
-  min-width: calc(var(--h) * 4.0831);
+  /* The typed name (4.0831) plus the caret's gap (0.02) and width (0.312): exactly what is shown once
+     typed, so the nav neither jumps at the end of the animation nor leaves extra room at rest. */
+  min-width: calc(var(--h) * 4.4151);
 }
 
 .rootTrail {

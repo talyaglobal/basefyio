@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { EntityType, FindSimilarOptions, SimilarityResult } from './types';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 /** Serialize a JS number[] to the `[x,y,...]` format PostgreSQL vector cast expects. */
 function toVectorLiteral(embedding: number[]): string {
@@ -34,6 +35,8 @@ export class VectorStoreService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit(): Promise<void> {
+    // The api creates the store; the migration worker runs no boot DDL.
+    if (isMigrationWorkerProcess()) return;
     await this.ensureStore();
   }
 

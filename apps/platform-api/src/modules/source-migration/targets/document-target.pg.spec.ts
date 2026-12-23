@@ -54,6 +54,44 @@ d('DocumentTarget on PostgreSQL', () => {
     expect(pol.rows.map((r) => r.polname)).toEqual(['service_role_all']);
   });
 
+  it('an index build that passes its statement timeout is stopped and answered as timed out', async () => {
+    const t = new DocumentTarget(db.pool);
+    await t.ensureCollection('locked');
+    // Another session holds the table: the build waits for the lock until its own timeout ends it.
+    const holder = await db.pool.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('LOCK TABLE nosql.locked IN ACCESS EXCLUSIVE MODE');
+      const made = await t.ensureIndex('locked', ['company'], { timeoutMs: 300 });
+      expect(made).toEqual({ ok: false, reason: 'timeout', name: 'idx_locked_company' });
+    } finally {
+      await holder.query('ROLLBACK').catch(() => undefined);
+      holder.release();
+    }
+    expect((await t.ensureIndex('locked', ['company'], { timeoutMs: 5000 })).ok).toBe(true);
+  });
+
+  it('long collection names get distinct field indexes, and an index name held by another table is not reported as made', async () => {
+    const t = new DocumentTarget(db.pool);
+    const a = 'k'.repeat(58) + '_one';
+    const b = 'k'.repeat(58) + '_two';
+    await t.ensureCollection(a);
+    await t.ensureCollection(b);
+    const ia = await t.ensureIndex(a, ['company']);
+    const ib = await t.ensureIndex(b, ['company']);
+    expect(ia.ok && ib.ok).toBe(true);
+    const rows = await db.pool.query(`SELECT tablename FROM pg_indexes WHERE schemaname = 'nosql' AND indexname = ANY($1) ORDER BY tablename`, [
+      [(ia as { name: string }).name, (ib as { name: string }).name],
+    ]);
+    expect(rows.rows.map((r) => r.tablename)).toEqual([a, b]);
+
+    // The name this collection's index would get, already taken by an index of another collection.
+    await t.ensureCollection('taken');
+    await t.ensureCollection('other');
+    await db.pool.query(`CREATE INDEX "idx_taken_company" ON nosql.other ((data->>'company'))`);
+    expect(await t.ensureIndex('taken', ['company'])).toEqual({ ok: false, reason: 'missing', name: 'idx_taken_company' });
+  });
+
   it('reports NUL characters instead of failing the batch', async () => {
     const t = new DocumentTarget(db.pool);
     await t.ensureCollection('notes');

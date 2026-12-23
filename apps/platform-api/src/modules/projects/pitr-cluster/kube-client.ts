@@ -25,7 +25,7 @@ export class KubeApiError extends Error {
 }
 
 export interface KubeTransport {
-  (method: string, path: string, body?: unknown): Promise<{ status: number; body: any }>;
+  (method: string, path: string, body?: unknown, contentType?: string): Promise<{ status: number; body: any }>;
 }
 
 export class KubeClient {
@@ -43,7 +43,7 @@ export class KubeClient {
     } catch {
       return null;
     }
-    const transport: KubeTransport = (method, path, body) =>
+    const transport: KubeTransport = (method, path, body, contentType = 'application/json') =>
       new Promise((resolve, reject) => {
         const token = readFileSync(`${SERVICE_ACCOUNT_DIR}/token`, 'utf8').trim();
         const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
@@ -58,7 +58,7 @@ export class KubeClient {
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: 'application/json',
-              ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': payload.length } : {}),
+              ...(payload ? { 'Content-Type': contentType, 'Content-Length': payload.length } : {}),
             },
           },
           (res) => {
@@ -87,8 +87,13 @@ export class KubeClient {
     return new KubeClient(transport);
   }
 
-  async call<T = any>(method: string, path: string, body?: unknown): Promise<T> {
-    const res = await this.transport(method, path, body);
+  call<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+    return this.callWithType<T>(method, path, body);
+  }
+
+  /** Same as call, with a body type other than JSON (a merge patch: application/merge-patch+json). */
+  async callWithType<T = any>(method: string, path: string, body?: unknown, contentType?: string): Promise<T> {
+    const res = await (contentType === undefined ? this.transport(method, path, body) : this.transport(method, path, body, contentType));
     if (res.status >= 200 && res.status < 300) return res.body as T;
     const b = res.body && typeof res.body === 'object' ? res.body : {};
     throw new KubeApiError(

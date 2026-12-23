@@ -51,6 +51,8 @@ export interface MfaTokens {
   refreshToken: string;
   expiresIn: number;
   tokenType: string;
+  /** Keycloak's id_token of a social or passkey sign-in, released with the rest. */
+  idToken?: string;
 }
 
 /**

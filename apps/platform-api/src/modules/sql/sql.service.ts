@@ -38,6 +38,14 @@ import {
   viewsWithoutSecurityInvoker,
 } from './sql-migration-hints';
 import { splitStatements } from './sql-lexer';
+import {
+  InvokerRewrite,
+  originalPosition,
+  SECURITY_INVOKER_MIN_VERSION,
+  viewInvokerAppliedNotice,
+  withSecurityInvoker,
+} from './sql-view-security';
+import { planSeparateRun } from './sql-separate-plan';
 import { findTransactionControl } from './sql-transaction-control';
 import { writeTargetOf } from './sql-write-target';
 import { RealtimeDataService } from '../realtime-data/realtime-data.service';
@@ -93,6 +101,8 @@ interface SeparateStatementResult {
   rows?: Record<string, unknown>[];
   capped?: boolean;
   error?: string;
+  /** Not sent to the database: the SQL guard refuses it (#24); `error` says why. */
+  skipped?: true;
   line?: number;
   duration: number;
 }
@@ -101,6 +111,15 @@ interface SeparateStatementResult {
 function previewStatement(text: string): string {
   const one = text.replace(/\s+/g, ' ').trim();
   return one.length > 160 ? `${one.slice(0, 159)}…` : one;
+}
+
+/** The guard's refusal as the caller reads it, with the next step where there is one. */
+function forbiddenMessage(pattern: string, role: SqlCallerRole): string {
+  if (role !== 'owner' && role !== 'service_role') {
+    return `Forbidden SQL operation: ${pattern}. Schema and policy changes need the service key and must be made from your server, not over the anon key.`;
+  }
+  const hint = forbiddenOperationHint(pattern);
+  return `Forbidden SQL operation: ${pattern}${hint ? `. ${hint}` : ''}`;
 }
 
 /** 1-based line of a character offset in the script. */
@@ -169,6 +188,9 @@ export class SqlService implements OnModuleDestroy {
    * process.
    */
   private static readonly POOL_IDLE_MS = 10 * 60_000;
+  /** Run before a keyed connection goes back to the shared pool (see runWithRls). */
+  static readonly SESSION_RESET_SQL =
+    'SET SESSION AUTHORIZATION DEFAULT; RESET ALL; DISCARD TEMP; SELECT pg_advisory_unlock_all()';
   private evictTimer?: NodeJS.Timeout;
 
   /** Which of `names` are installed in the project database (pg_extension). */
@@ -354,9 +376,19 @@ export class SqlService implements OnModuleDestroy {
       }
     }
 
+    // "Run statements separately" is the dashboard editor's mode only, refused before the
+    // guard reads anything: it is the one path that may skip a refused statement (#24).
+    const separate = opts?.separateStatements === true;
+    if (separate && (opts?.rls || opts?.readOnly === true || opts?.params?.length)) {
+      throw new BadRequestException(
+        'Running statements separately is only for the dashboard SQL editor, without parameters or read-only mode.',
+      );
+    }
+
     // A dashboard team member is the owner in the SQL editor and keeps DDL; a
     // key-authed caller is only as privileged as the role it runs under.
-    this.validateQuery(query, callerRole);
+    // A separate run is guarded statement by statement in executeSeparately (same guard).
+    if (!separate) this.validateQuery(query, callerRole);
     const readOnly = opts?.readOnly === true;
     if (readOnly) {
       if (opts?.rls) throw new BadRequestException('Read-only SQL runs with owner access only.');
@@ -377,12 +409,7 @@ export class SqlService implements OnModuleDestroy {
     // syntax. Every character of the statement is still scanned.
     const values = opts?.params?.length ? opts.params : undefined;
 
-    if (opts?.separateStatements) {
-      if (opts.rls || readOnly || values) {
-        throw new BadRequestException(
-          'Running statements separately is only for the dashboard SQL editor, without parameters or read-only mode.',
-        );
-      }
+    if (separate) {
       return this.executeSeparately(project, projectId, query, userId, leadNotices, runId);
     }
 
@@ -428,6 +455,12 @@ export class SqlService implements OnModuleDestroy {
       runQuery = query;
     }
 
+    // A view the script creates runs as its reader unless it says otherwise (#576): the
+    // statement goes out with security_invoker = true written in. Not on a server older
+    // than Postgres 15, which has no such option (the warning below still names the view).
+    const invokerRewrite: InvokerRewrite | null = readOnly || canPaginate ? null : withSecurityInvoker(query);
+    let invokerApplied = false;
+
     const startTime = Date.now();
     const notices: SqlNotice[] = [...leadNotices];
     const countSql =
@@ -456,6 +489,10 @@ export class SqlService implements OnModuleDestroy {
         opts?.rls,
         async (client) => {
           if (definerNames?.length) await this.refuseAnonDefinerCall(client, projectId, definerNames);
+          if (invokerRewrite?.views.length && (await this.supportsSecurityInvoker(client, projectId))) {
+            runQuery = invokerRewrite.sql;
+            invokerApplied = true;
+          }
           const t0 = Date.now();
           // RAISE NOTICE / WARNING arrive as asynchronous messages on the
           // connection; collect them for this statement so PL/pgSQL can be
@@ -591,9 +628,16 @@ export class SqlService implements OnModuleDestroy {
         metadata: { rowCount: result.rowCount ?? null, statements: statementCount, rowsTotal, duration },
       });
 
-      // A view created without security_invoker bypasses its tables' RLS (#296): say so.
+      // A view that now runs as its reader says so (#576); one that still runs with its
+      // owner's rights (security_invoker = false, or an older server) bypasses its tables'
+      // RLS (#296): say that too.
       if (!readOnly) {
-        for (const view of viewsWithoutSecurityInvoker(query)) {
+        if (invokerApplied && invokerRewrite) {
+          for (const view of invokerRewrite.views) {
+            if (notices.length < MAX_NOTICES) notices.push(viewInvokerAppliedNotice(view));
+          }
+        }
+        for (const view of viewsWithoutSecurityInvoker(invokerApplied ? runQuery : query)) {
           if (notices.length < MAX_NOTICES) notices.push(viewSecurityNotice(view));
         }
       }
@@ -647,9 +691,14 @@ export class SqlService implements OnModuleDestroy {
           details: { cancelled: true },
         });
       }
+      // An error position counts in the statement sent; give it in the caller's own text.
+      const posErr =
+        invokerApplied && invokerRewrite && err?.position !== undefined && Number.isFinite(Number(err.position))
+          ? { ...err, message: err.message, position: originalPosition(Number(err.position), invokerRewrite.insertions) }
+          : err;
       throw new BadRequestException({
         message: `SQL error: ${err.message}`,
-        details: sqlErrorDetails(err, query, canPaginate ? PAGED_PREFIX.length : 0),
+        details: sqlErrorDetails(posErr, query, canPaginate ? PAGED_PREFIX.length : 0),
       });
     }
   }
@@ -669,16 +718,30 @@ export class SqlService implements OnModuleDestroy {
     leadNotices: SqlNotice[] = [],
     runId?: string,
   ) {
-    const statements = splitStatements(query).filter((st) => st.text.trim());
+    const plan = planSeparateRun(query);
+    const statements = plan.entries.map((e) => e.statement);
     if (statements.length === 0) throw new BadRequestException('The script has no statements to run.');
     if (statements.length > MAX_SEPARATE_STATEMENTS) {
       throw new BadRequestException(
         `Run at most ${MAX_SEPARATE_STATEMENTS} statements separately at once; split the script.`,
       );
     }
+    if (plan.refuseScript) this.refuseForbidden(plan.refuseScript, 'owner');
+    const skippedResult = (i: number, pattern: string): SeparateStatementResult => ({
+      index: i + 1,
+      statement: previewStatement(statements[i].text),
+      ok: false,
+      skipped: true,
+      rowCount: null,
+      error: forbiddenMessage(pattern, 'owner'),
+      line: lineOf(query, statements[i].start),
+      duration: 0,
+    });
     const notices: SqlNotice[] = [...leadNotices];
     const t0 = Date.now();
-    const results = await this.runWithRole(project, projectId, undefined, async (client) => {
+    const runSkipped = (): SeparateStatementResult[] => plan.entries.map((e, i) => skippedResult(i, e.skipped as string));
+    // Nothing left to send: no connection is opened.
+    const results = plan.entries.every((e) => e.skipped) ? runSkipped() : await this.runWithRole(project, projectId, undefined, async (client) => {
       const onNotice = (n: { severity?: string; message?: string; detail?: string; hint?: string }) => {
         if (notices.length < MAX_NOTICES) {
           notices.push({
@@ -694,7 +757,16 @@ export class SqlService implements OnModuleDestroy {
       let cancelled = false;
       try {
         if (runId) await client.query(`SELECT set_config('application_name', $1, false)`, [sqlRunTag(runId)]);
+        // Views run as their readers here too (#576); see execute.
+        const rewrites = statements.map((st, i) => (plan.entries[i].skipped ? null : withSecurityInvoker(st.text)));
+        const invoker =
+          rewrites.some((r) => r?.views.length) && (await this.supportsSecurityInvoker(client, projectId));
         for (let i = 0; i < statements.length; i++) {
+          const refused = plan.entries[i].skipped;
+          if (refused) {
+            out.push(skippedResult(i, refused));
+            continue;
+          }
           if (cancelled) {
             out.push({
               index: i + 1,
@@ -708,11 +780,19 @@ export class SqlService implements OnModuleDestroy {
             continue;
           }
           const st = statements[i];
+          const rewrite = invoker ? rewrites[i] : null;
+          const text = rewrite?.views.length ? rewrite.sql : st.text;
           const started = Date.now();
           try {
             const r = this.objectRows(
-              (await client.query({ text: st.text, rowMode: 'array' } as import('pg').QueryConfig)) as QueryResult,
+              (await client.query({ text, rowMode: 'array' } as import('pg').QueryConfig)) as QueryResult,
             );
+            for (const view of rewrite?.views ?? []) {
+              if (notices.length < MAX_NOTICES) notices.push(viewInvokerAppliedNotice(view));
+            }
+            for (const view of viewsWithoutSecurityInvoker(text)) {
+              if (notices.length < MAX_NOTICES) notices.push(viewSecurityNotice(view));
+            }
             const rows = r.rows ?? [];
             out.push({
               index: i + 1,
@@ -748,7 +828,10 @@ export class SqlService implements OnModuleDestroy {
       return out;
     });
     const duration = Date.now() - t0;
-    const failed = results.filter((r) => !r.ok).length;
+    const skipped = results.filter((r) => r.skipped).length;
+    const failed = results.filter((r) => !r.ok && !r.skipped).length;
+    const succeeded = results.length - failed - skipped;
+    const skippedNote = skipped ? `, ${skipped} skipped by the SQL guard` : '';
 
     await this.prisma.sqlAuditLog.create({
       data: {
@@ -757,16 +840,16 @@ export class SqlService implements OnModuleDestroy {
         query,
         rowCount: results.reduce((n, r) => n + (r.rowCount ?? 0), 0),
         duration,
-        ...(failed ? { error: `${failed} of ${results.length} statements failed` } : {}),
+        ...(failed || skipped ? { error: `${failed} of ${results.length} statements failed${skippedNote}` } : {}),
       },
     });
     const qPreview = query.replace(/'(?:[^']|'')*'/g, "'…'").replace(/\s+/g, ' ').trim().slice(0, 240);
     await this.activity.append(projectId, {
       userId: userId || undefined,
-      kind: failed === results.length ? ProjectActivityKind.SQL_FAILED : ProjectActivityKind.SQL_CHANGED,
-      title: `SQL executed separately (${results.length - failed} of ${results.length} statements succeeded, ${duration}ms)`,
+      kind: succeeded === 0 ? ProjectActivityKind.SQL_FAILED : ProjectActivityKind.SQL_CHANGED,
+      title: `SQL executed separately (${succeeded} of ${results.length} statements succeeded${skippedNote}, ${duration}ms)`,
       detail: `${qPreview}${query.length > 240 ? '…' : ''}`,
-      metadata: { statements: results.length, failed, duration },
+      metadata: { statements: results.length, failed, skipped, duration },
     });
 
     const last = results.slice().reverse().find((r) => r.ok && r.fields?.length) ?? null;
@@ -787,8 +870,9 @@ export class SqlService implements OnModuleDestroy {
       notices,
       mode: 'separate' as const,
       statements: results.map(({ rows: _rows, fields: _fields, ...rest }) => rest),
-      succeeded: results.length - failed,
+      succeeded,
       failed,
+      skipped,
     };
   }
 
@@ -898,6 +982,25 @@ export class SqlService implements OnModuleDestroy {
       client.release(broken);
     }
     return { ok: results.every((r) => r.ok), results };
+  }
+
+  /** Postgres 15 or later (views take security_invoker), remembered per project once seen. */
+  private readonly invokerSupport = new Map<string, boolean>();
+
+  private async supportsSecurityInvoker(client: import('pg').PoolClient, projectId: string): Promise<boolean> {
+    const known = this.invokerSupport.get(projectId);
+    if (known !== undefined) return known;
+    try {
+      const r = await client.query(`SELECT current_setting('server_version_num', true) AS v`);
+      const v = Number(r?.rows?.[0]?.v);
+      if (!Number.isFinite(v) || v <= 0) return false;
+      const ok = v >= SECURITY_INVOKER_MIN_VERSION;
+      // Only a yes is kept: an older server may be upgraded while this process runs.
+      if (ok) this.invokerSupport.set(projectId, true);
+      return ok;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -1069,11 +1172,16 @@ export class SqlService implements OnModuleDestroy {
         // editor shares. A session-level setting written during the call (a
         // role, search_path or statement_timeout set through some function the
         // guard missed) would outlive the transaction and apply to the next
-        // borrower, so the session is put back to how it logged in. A
-        // connection that cannot be reset is destroyed, never reused.
+        // borrower, so the session is put back to how it logged in. Temp
+        // tables go too: `SELECT … INTO TEMP users` (or INTO pg_temp.users)
+        // from a public key would otherwise stay on the connection and, since
+        // pg_temp is searched first, shadow the real table for every later
+        // borrower (N2); session advisory locks are released as well. Not
+        // DISCARD ALL: its DEALLOCATE ALL would break node-pg's named
+        // statements. A connection that cannot be reset is destroyed, never reused.
         if (!broken) {
           try {
-            await client.query('SET SESSION AUTHORIZATION DEFAULT; RESET ALL');
+            await client.query(SqlService.SESSION_RESET_SQL);
           } catch {
             broken = true;
           }
@@ -1167,12 +1275,10 @@ export class SqlService implements OnModuleDestroy {
 
   private validateQuery(query: string, role: SqlCallerRole) {
     const pattern = findForbiddenSqlPattern(query, role);
-    if (pattern) {
-      throw new BadRequestException(
-        role === 'owner' || role === 'service_role'
-          ? `Forbidden SQL operation: ${pattern}${forbiddenOperationHint(pattern) ? `. ${forbiddenOperationHint(pattern)}` : ''}`
-          : `Forbidden SQL operation: ${pattern}. Schema and policy changes need the service key and must be made from your server, not over the anon key.`,
-      );
-    }
+    if (pattern) this.refuseForbidden(pattern, role);
+  }
+
+  private refuseForbidden(pattern: string, role: SqlCallerRole): never {
+    throw new BadRequestException(forbiddenMessage(pattern, role));
   }
 }

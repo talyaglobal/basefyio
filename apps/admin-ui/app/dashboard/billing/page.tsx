@@ -31,6 +31,8 @@ import type { TeamCostReport } from '@/lib/types';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { openPayfyioCheckout, payfyioStatusMessage, readPayfyioReturn } from '@/lib/payfyio-checkout';
 import { ENTERPRISE_CONTACT_HREF, blockedSentence, enforcementSentence } from '@/lib/plan-resources';
+import { FormSelect } from '@/components/ui/form-select';
+import { confirmDialog } from '@/components/ui/confirm-dialog';
 
 let stripeLoading: ReturnType<typeof loadStripe> | null = null;
 function getStripePromise() {
@@ -771,13 +773,18 @@ function OrganizationBillingPage() {
     }
   }
 
-  // Pay an unpaid invoice with the card on file; with no card, ask for one first.
-  async function payInvoiceNow() {
+  // The oldest invoice still owed; the banner buttons pay it, or the failed renewal when there is none.
+  const oldestUnpaidInvoiceId = invoices
+    .filter((inv) => inv.amountDue - inv.amountPaid > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()))
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0]?.id;
+
+  // Pay an unpaid invoice with the card on file (exactly that invoice); with no card, ask for one first.
+  async function payInvoiceNow(invoiceId?: string) {
     if (!activeTeamId) return;
     if (!paymentMethod) { setShowCardDialog(true); return; }
     setPayingInvoice(true);
     try {
-      const result = await api.billing.retryPayment(activeTeamId);
+      const result = await api.billing.retryPayment(activeTeamId, undefined, invoiceId);
       if (result.success) toast.success('Payment successful');
       else toast.error(result.message || 'Payment failed. Please check your card.');
       await loadData();
@@ -905,7 +912,7 @@ function OrganizationBillingPage() {
 
   const handleRemoveCard = async (id: string) => {
     if (!activeTeamId) return;
-    if (!window.confirm('Remove this card?')) return;
+    if (!(await confirmDialog({ title: 'Remove card', description: 'Remove this card from your account?', confirmText: 'Remove', destructive: true }))) return;
     setCardBusy(id);
     try {
       await api.billing.removePaymentMethod(activeTeamId, id);
@@ -961,7 +968,7 @@ function OrganizationBillingPage() {
 
   const currentPlan = subscription?.plan;
   const isLegacy = currentPlan?.name === 'legacy';
-  // Enterprise is arranged with sales: no self-serve plan changes from the Billing page.
+  // On Enterprise the plan cards give way to the way to higher limits; cancelling stays in the header.
   const isEnterprise =
     currentPlan?.name === 'enterprise' || (currentPlan as any)?.features?.enterprise === true;
   const isFree = currentPlan?.name === 'free';
@@ -1025,7 +1032,7 @@ function OrganizationBillingPage() {
           <div className="flex flex-wrap gap-2">
             {paymentMethod && (
               <Button
-                onClick={payInvoiceNow}
+                onClick={() => payInvoiceNow(oldestUnpaidInvoiceId)}
                 disabled={payingInvoice || !canManage}
                 className="bg-danger text-white hover:bg-danger/90"
               >
@@ -1078,7 +1085,7 @@ function OrganizationBillingPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={payInvoiceNow} disabled={payingInvoice || !canManage}>
+            <Button onClick={() => payInvoiceNow(oldestUnpaidInvoiceId)} disabled={payingInvoice || !canManage}>
               {payingInvoice ? 'Paying…' : 'Pay now'}
             </Button>
             <Button
@@ -1342,12 +1349,12 @@ function OrganizationBillingPage() {
               </div>
               <div>
                 <label className="block text-sm text-muted-foreground mb-1">Country</label>
-                <select aria-label="Country" value={accountForm.country} onChange={(e) => setAccountForm({ ...accountForm, country: e.target.value })} className="w-full px-3 py-2 bg-background border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary">
+                <FormSelect aria-label="Country" value={accountForm.country} onChange={(e) => setAccountForm({ ...accountForm, country: e.target.value })} className="w-full">
                   <option value="">Select a country</option>
                   {countryOptions(accountForm.country).map(([code, name]) => (
                     <option key={code} value={code}>{name}</option>
                   ))}
-                </select>
+                </FormSelect>
               </div>
             </div>
             <div className="flex gap-3">
@@ -1511,14 +1518,15 @@ function OrganizationBillingPage() {
             <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">
               Request an Enterprise assessment
             </a>
-            : limits set for your workload in a contract, quoted after we assess what you run.
+            : tell us what you run and we quote the difference.
           </p>
         </div>
       )}
       {isEnterprise && (
         <div className="rounded-md border bg-card p-6 text-sm text-muted-foreground">
-          Your organization is on the Enterprise plan. Its limits were agreed with our team; to change them,{' '}
-          <a href="mailto:support@talyasmart.com?subject=basefyio%20Enterprise" className="text-link underline-offset-4 hover:underline">contact us</a>.
+          Your organization is on the Enterprise plan. If you need more than its limits,{' '}
+          <a href={ENTERPRISE_CONTACT_HREF} target="_blank" rel="noopener noreferrer" className="text-link underline-offset-4 hover:underline">request an assessment</a>{' '}
+          and we quote the difference.
         </div>
       )}
 
@@ -1654,7 +1662,7 @@ function OrganizationBillingPage() {
                       <td className="py-3">
                         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                           {outstanding > 0 && ['open', 'unpaid', 'payment_failed'].includes((inv.status || '').toLowerCase()) && (
-                            <Button size="sm" disabled={payingInvoice} onClick={payInvoiceNow}>
+                            <Button size="sm" disabled={payingInvoice} onClick={() => payInvoiceNow(inv.id)}>
                               {payingInvoice ? 'Paying…' : 'Pay now'}
                             </Button>
                           )}

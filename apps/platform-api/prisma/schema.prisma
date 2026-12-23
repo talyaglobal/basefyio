@@ -84,8 +84,16 @@ model User {
   toursAutoEnabled      Boolean   @default(true) @map("tours_auto_enabled")
   /// Ids of the page tours this user has already been shown.
   toursSeen             String[]  @default([]) @map("tours_seen")
-  /// Set when the user stopped product news / feature announcement mail (unsubscribe link or the account toggle). NULL = subscribed.
+  /// Set when the user stopped product news / feature announcement mail (unsubscribe link or the account toggle). A withdrawal of marketing consent.
   marketingOptOutAt     DateTime? @map("marketing_opt_out_at") @db.Timestamptz(6)
+  /// Explicit, opt-in marketing consent (KVKK m.5 / GDPR Art. 6(1)(a), Turkish Law 6563). Product news mail goes only to users where this is set
+  /// and marketing_opt_out_at is NULL. NULL = never consented (no mail). Mirrored from the Keycloak attributes at sign-up.
+  marketingConsentAt    DateTime? @map("marketing_consent_at") @db.Timestamptz(6)
+  /// Where the consent was given: signup_form, account_settings or resubscribe_link.
+  marketingConsentSource String?  @map("marketing_consent_source") @db.VarChar(40)
+  /// Set when ROOT deactivates the account (Keycloak user disabled), cleared when it is activated again.
+  /// Platform API tokens (`bf_pat_`) of a deactivated account are refused while it is set.
+  disabledAt            DateTime? @map("disabled_at") @db.Timestamptz(6)
   createdAt             DateTime  @default(now()) @map("created_at")
 
   activeTeam       Team?             @relation("ActiveTeam", fields: [activeTeamId], references: [id])
@@ -229,6 +237,7 @@ model TeamMember {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, userId])
+  @@index([userId])
   @@map("team_members")
 }
 
@@ -477,6 +486,11 @@ model Project {
 
   @@unique([parentProjectId, branchName])
   @@index([parentProjectId])
+  @@index([teamId, status])
+  @@index([status])
+  @@index([anonKey])
+  @@index([serviceKey])
+  @@index([folderId])
   @@map("projects")
 }
 
@@ -585,6 +599,7 @@ model ProjectFolder {
   team     Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
   projects Project[]
 
+  @@index([teamId])
   @@map("project_folders")
 }
 
@@ -932,6 +947,8 @@ enum FeedbackType {
 enum FeedbackStatus {
   OPEN
   IN_PROGRESS
+  /// The ball is with the reporter: they have to answer. Back to IN_PROGRESS when they comment.
+  AWAITING_REPLY
   DONE
   CLOSED
 }
@@ -1105,6 +1122,7 @@ model Subscription {
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
   plan Plan @relation(fields: [planId], references: [id])
 
+  @@index([planId])
   @@map("subscriptions")
 }
 
@@ -1127,6 +1145,7 @@ model Invoice {
   team      Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
   lineItems InvoiceLineItem[]
 
+  @@index([teamId, createdAt])
   @@map("invoices")
 }
 
@@ -1299,10 +1318,16 @@ model RootAlert {
   message           String
   relatedAuditLogId String?  @map("related_audit_log_id")
   isRead            Boolean  @default(false) @map("is_read")
+  /// "Done": the cause was dealt with. Resolving also marks the alert read; reopening clears the four fields below.
+  isResolved        Boolean   @default(false) @map("is_resolved")
+  resolvedAt        DateTime? @map("resolved_at")
+  resolvedById      String?   @map("resolved_by_id")
+  resolutionNote    String?   @map("resolution_note") @db.VarChar(500)
   createdAt         DateTime @default(now()) @map("created_at")
 
   @@index([isRead, createdAt(sort: Desc)])
   @@index([kind, createdAt(sort: Desc)])
+  @@index([isResolved, createdAt(sort: Desc)])
   @@map("root_alerts")
 }
 
@@ -2144,6 +2169,7 @@ model FlowRun {
   flow Flow @relation(fields: [flowId], references: [id], onDelete: Cascade)
 
   @@index([flowId])
+  @@index([flowId, createdAt(sort: Desc), id(sort: Desc)])
   @@index([projectId])
   @@map("flow_run")
 }
@@ -2433,6 +2459,43 @@ model BackupVerification {
 /// (queued or running) job per project, and a cluster-wide cap on running ones,
 /// both enforced under an advisory lock. A running job refreshes heartbeatAt;
 /// one whose heartbeat goes quiet (its process died) is failed by the pump.
+/// A dedicated compute operation (provision, resize, hibernate, wake, delete) on one project's
+/// reserved PostgreSQL instance. The API writes the row and waits; the compute worker, which alone
+/// holds the Kubernetes token, claims and runs it. No foreign key to `projects`: a provision runs
+/// before the project row exists. Rows are written only with DEDICATED_DB_DRIVER=kubernetes.
+model ComputeJob {
+  id             String    @id @default(uuid())
+  /// 'provision' | 'resize' | 'hibernate' | 'wake' | 'delete'
+  kind           String    @db.VarChar(16)
+  projectId      String    @map("project_id")
+  /// CNPG cluster name, p-<12 hex of the project id>. Jobs of one cluster never run at once.
+  clusterName    String    @map("cluster_name") @db.VarChar(63)
+  /// A retried request with the same key gets the same job, never a second cluster.
+  idempotencyKey String?   @unique @map("idempotency_key") @db.VarChar(128)
+  /// e.g. { "tier": "micro" }
+  payload        Json      @default("{}")
+  /// 'queued' | 'running' | 'succeeded' | 'failed'
+  status         String    @default("queued") @db.VarChar(16)
+  attempts       Int       @default(0)
+  /// What the job produced (host, port, admin user); never a password.
+  result         Json?
+  /// The admin password of a provision, encrypted; cleared as soon as the API has read it.
+  secret         String?   @db.Text
+  /// Operator detail of a failure.
+  error          String?   @db.Text
+  workerId       String?   @map("worker_id") @db.VarChar(128)
+  heartbeatAt    DateTime? @map("heartbeat_at")
+  startedAt      DateTime? @map("started_at")
+  finishedAt     DateTime? @map("finished_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([clusterName, status])
+  @@index([projectId])
+  @@map("compute_jobs")
+}
+
 model PitrRestoreJob {
   id          String    @id @default(uuid())
   projectId   String    @map("project_id")
@@ -2543,7 +2606,7 @@ model StoragePolicy {
   bucket     String
   /// '' = the whole bucket; the longest matching prefix wins.
   pathPrefix String   @default("") @map("path_prefix")
-  /// 'public-read' | 'authenticated-read' | 'owner-only'
+  /// 'public-read' | 'authenticated-read' | 'owner-write' | 'owner-only'
   mode       String   @db.VarChar(24)
   createdBy  String?  @map("created_by")
   createdAt  DateTime @default(now()) @map("created_at")
@@ -3166,4 +3229,47 @@ model JobApplicationEvent {
 
   @@index([applicationId, createdAt])
   @@map("job_application_events")
+}
+
+/// One run of the platform's own test suites (tools/testlab/run.mjs, the Functions acceptance
+/// suite, production checks). Written by the operator's sync script, read by the root console.
+model TestRun {
+  id          String   @id @default(uuid())
+  label       String   @db.VarChar(200)
+  /// Where it ran: 'local' | 'ci' | 'production'.
+  environment String   @default("local") @db.VarChar(20)
+  /// 'passed' | 'failed'
+  status      String   @db.VarChar(20)
+  version     String?  @db.VarChar(20)
+  commitSha   String?  @map("commit_sha") @db.VarChar(40)
+  branch      String?  @db.VarChar(200)
+  passed      Int      @default(0)
+  failed      Int      @default(0)
+  skipped     Int      @default(0)
+  startedAt   DateTime @map("started_at")
+  finishedAt  DateTime @map("finished_at")
+  /// [{ id, title, kind, status, durationMs, passed, failed, skipped, failures: [{ name, message }] }]
+  suites      Json     @default("[]")
+
+  @@index([startedAt(sort: Desc)])
+  @@map("test_runs")
+}
+
+/// A planned check: which sprint it belongs to, what it proves and where it stands.
+model TestCase {
+  /// Short stable code, e.g. SEC-04.
+  id        String   @id @db.VarChar(40)
+  sprint    String   @db.VarChar(80)
+  sortOrder Int      @default(0) @map("sort_order")
+  area      String   @db.VarChar(40)
+  title     String   @db.VarChar(300)
+  expected  String   @default("")
+  /// 'planned' | 'running' | 'passed' | 'failed' | 'fixed' | 'blocked'
+  status    String   @default("planned") @db.VarChar(20)
+  note      String   @default("")
+  commitSha String?  @map("commit_sha") @db.VarChar(40)
+  updatedAt DateTime @default(now()) @map("updated_at")
+
+  @@index([sprint, sortOrder])
+  @@map("test_cases")
 }

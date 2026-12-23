@@ -67,11 +67,13 @@ Every stored document carries these reserved fields automatically:
 | `_createdBy` | string | User ID who created the document |
 | `_deletedAt` | ISO 8601 \| null | Soft-delete timestamp (null if active) |
 
-User schemas cannot define fields starting with `_`. The system rejects them with HTTP 422.
+User schemas cannot define fields starting with `_`. The system rejects them with HTTP 422. The same holds for the top-level keys of a document you write: the system fields above are ignored when sent (so a document you read can be written back), and any other key starting with `_`, such as `_deleted`, is rejected with HTTP 422.
 
 ## REST API
 
 Base path: `{{API_URL}}/api/v1/projects/:projectId`
+
+Authentication is the project's **service key** (`apikey` header) or a dashboard session. The anon key, with or without a user token, answers `403` on every route except `GET /data-engine/health`: entities have no row-level security, so call them from your backend. For client-side access use [collections](/docs/document-stores). These routes share the platform limit of 300 requests per minute per client address (`429` above it), so write many records with `POST /data/:entity/bulk` instead of one request each.
 
 ### Entity Management
 
@@ -80,6 +82,10 @@ Base path: `{{API_URL}}/api/v1/projects/:projectId`
 | `GET` | `/entities` | List all entity definitions |
 | `POST` | `/entities` | Create an entity definition |
 | `GET` | `/entities/:entity` | Get entity definition with fields and rules |
+| `PATCH` | `/entities/:entity` | Change `displayName` and `description` |
+| `POST` | `/entities/:entity/fields` | Add optional fields (the next schema version) |
+| `POST` | `/entities/:entity/rename` | Rename an entity: `{ "name": "<new name>" }` |
+| `DELETE` | `/entities/:entity` | Delete an empty entity |
 
 Every field definition needs `name` and `validationRules` (an array, `[]` for none); a missing one is a `400` that names it, such as `fields[0].validationRules is required`. An entity also needs `logicalName` and `displayName`. A rule is `{ "type": "maxLength", "config": { "value": 5 } }`; the types are `required`, `minLength`, `maxLength`, `regex` (`config.pattern`), `email`, `phone`, `minValue`, `maxValue`, `lookupExists` and `customExpression`. An unknown type or a missing `value` is a `400` that names the rule. On entities created from 14 December 2026 every write is checked against the rules (`lookupExists` and `customExpression` excepted) and a value that breaks one is a `400` naming the field; rules on older entities are stored but not applied. Deleting an entity answers `409` while it still holds documents; purge them first with `DELETE /data/:entity/:id?purge=true`.
 
@@ -90,11 +96,11 @@ Every field definition needs `name` and `validationRules` (an array, `[]` for no
 | `POST` | `/data/:entity` | Create a document |
 | `GET` | `/data/:entity` | List/query documents (filter, sort, paginate) |
 | `GET` | `/data/:entity/:id` | Get document by ID |
-| `PATCH` | `/data/:entity/:id` | Partial update (merge fields) |
+| `PATCH` | `/data/:entity/:id` | Partial update: merges top-level fields only (a nested object in the body replaces the stored one whole) |
 | `PUT` | `/data/:entity/:id` | Full replacement |
 | `DELETE` | `/data/:entity/:id` | Soft delete; `?purge=true` removes the document and its vector for good (an entity can be deleted once all its documents are purged) |
 
-Filters use Mongo-style operators (`$eq`, `$ne`, `$gt`, `$in`, `$contains`, `$and`, `$or`, `$not`, ...). `sort` accepts the array form or `{"field":-1}`. A malformed filter or sort returns `400`. Writes are validated against the entity fields (required fields and scalar types), the body must be a JSON object up to 1 MB (`413` above that), arrays are limited to 1000 items and nesting to 8 levels.
+Filters use Mongo-style operators: `$eq`, `$ne` (`$neq`), `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$contains`, `$containsAny`, `$exists` (boolean), `$regex`, `$iregex`, `$like`, `$ilike`, combined with `$and`, `$or` and `$not`; an unknown operator is a `400` naming it. `sort` accepts the array form or `{"field":-1}` (1, -1, `"asc"` or `"desc"`), at most 5 fields. A list answers `{ data, total, hasMore, nextCursor? }`. A malformed filter or sort returns `400`. Writes are validated against the entity fields (required fields and scalar types), the body must be a JSON object up to 1 MB (`413` above that), arrays are limited to 1000 items and nesting to 8 levels.
 
 ### Query Parameters
 
@@ -160,6 +166,40 @@ Search is **exact**: it compares the query with every candidate (the entity's li
 
 The document store, records and vectors included, is backed up every night and each backup is kept 14 days. Recovery is operator-assisted on request; there is no self-service restore and no point-in-time recovery, so a restore brings back the state of one nightly backup. Platform-mode vectors can also be recomputed with `reembed`.
 
+### Vectors in the SDK
+
+Every vector route has a basefyio-js method. Like all SDK calls they return `{ data, error }`, and they need the service key. Use them on your server only.
+
+```ts
+const articles = bf.data.collection('articles')
+
+// Turn vectors on (or change the setup): platform mode computes them from text,
+// client mode takes your own with a fixed width
+await bf.data.vectorConfig('articles').set({ mode: 'platform', sourcePaths: ['title', 'body'] })
+await bf.data.vectorConfig('notes').set({ mode: 'client', dimensions: 1536 })
+// data: the config plus, when records already exist in platform mode, reembed: { queued, total }
+
+const { data: config } = await bf.data.vectorConfig('articles').get()
+// { mode, dimensions, sourcePaths?, modelTag?, updatedAt }
+
+// Switch mode while vectors exist, or turn vectors off: purge deletes them first
+await bf.data.vectorConfig('articles').set({ mode: 'client', dimensions: 768 }, { purge: true })
+await bf.data.vectorConfig('articles').delete({ purge: true })   // data: { deleted: true, cleared }
+
+// Progress and health
+const { data: status } = await bf.data.vectorStatus('articles')
+// { mode, dimensions, embedded, total, pending, failed, mismatch, reembed, platformKeyAllowed, dailyTokens, ... }
+await bf.data.reembed('articles')   // after a model change: { queued, total, reembed }
+
+// One record's vector
+await bf.data.collection('notes').setVector(id, vector)   // data: { id, dims, model, source, updatedAt }
+const { data: stored } = await bf.data.collection('notes').getVector(id)
+// { id, dims, model, source, hash, updatedAt, vector }   the stored vector is scaled to unit length
+await bf.data.collection('notes').deleteVector(id)         // data is null on success
+```
+
+`getVector` answers `404` when the record has no vector. To send up to 100 vectors at once use the HTTP route `POST /data/:entity/vectors`; the SDK has no method for it.
+
 ### Bulk insert and bulk delete
 
 `POST /api/v1/projects/:projectId/data/:entity/bulk` takes `{ "documents": [ ... ] }` (1 to 500 objects) in one request. Every document is validated first: a bad one, named by its index, rejects the whole batch with `400` and nothing is written. If a write fails midway the answer is `207` with `inserted`, `failedIndex` and `error`.
@@ -172,7 +212,7 @@ Add `fields=name,address.city` to `GET data/:entity` or `GET data/:entity/:id` t
 
 ### Updating and deleting an entity
 
-`PATCH /api/v1/projects/:projectId/entities/:entity` changes `displayName` and `description`; the logical name (the API path) and the field list stay as they are. To rename an entity, create a new one, copy its records with the bulk insert and delete the old one. `DELETE /api/v1/projects/:projectId/entities/:entity` answers `204` for an empty entity and `409` while it still holds documents (soft-deleted ones included): purge them first.
+`PATCH /api/v1/projects/:projectId/entities/:entity` changes `displayName` and `description`; the logical name (the API path) and the field list stay as they are. `POST /api/v1/projects/:projectId/entities/:entity/rename` with `{ "name": "orders_2026" }` changes the logical name: the records (soft-deleted ones too), vectors, fields and schema versions move with it, and the API path becomes `data/orders_2026`, so calls that use the old name answer `404` afterwards (update them, and any saved query that names the entity). It answers `409` when the name is taken, while a vector re-embed runs, or when the store still holds documents under the new name, and `422` for an entity with more than 100,000 documents (create a new entity and copy the records with the bulk insert instead). It answers `403` on installations where `DATA_ENGINE_ENTITY_RENAME` is not `on` (the default). The rename is recorded in the audit log as `data.entity.renamed`. `DELETE /api/v1/projects/:projectId/entities/:entity` answers `204` for an empty entity and `409` while it still holds documents (soft-deleted ones included): purge them first.
 
 ## SDK Usage
 
@@ -223,6 +263,9 @@ await bf.data.collection('patients').update(patient._id, {
 // Only if nobody changed it since you read it (409 otherwise, nothing written)
 await bf.data.collection('patients').update(patient._id, { age: 37 }, { ifMatch: patient._version })
 
+// Replace the whole document (PUT); ifMatch works as for update
+await bf.data.collection('patients').replace(patient._id, { firstName: 'John', lastName: 'Smith' }, { ifMatch: patient._version })
+
 // Soft delete, list deleted documents, restore one
 await bf.data.collection('patients').delete(patient._id)
 const { data: withDeleted } = await bf.data.collection('patients').find().includeDeleted()
@@ -231,10 +274,15 @@ await bf.data.collection('patients').restore(patient._id)
 // List entities
 const { data: entities } = await bf.data.listEntities()
 
+// Rename an entity (documents move with it; the old name answers 404 afterwards)
+await bf.data.renameEntity('patients', 'clients')
+
 // Health check
 const { data: health } = await bf.data.health()
 // => { available: true, reachable: true }
 ```
+
+`replace()` is the SDK call for `PUT /data/:entity/:id`. The same operation on a NoSQL collection is `bf.collection('posts').replaceById(id, doc)`, next to `updateById` and `deleteById` (see [Collections vs Entities](/docs/document-stores)).
 
 ## Entity Schema System
 
@@ -314,6 +362,6 @@ Each project's **Data** tab in the dashboard provides:
 - **JSON filter** — Filter documents with JSON syntax, e.g. `{"status":"active"}`
 - **Insert / Edit / Delete** — Full CRUD with JSON editors
 - **Delete entity** — In the entity header; only an empty entity can be deleted (the API answers 409 while documents remain)
-- **API path** — The header shows the entity's records route, `/api/v1/projects/<projectId>/data/<entity>`
+- **API path** — The header shows the entity's records route, `/api/v1/projects/<project-id>/data/<entity>`
 - **Pagination** — Server-side, 50 documents per page
 - **Engine label** — Read-only "basefyio Data Engine" badge

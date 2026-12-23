@@ -581,11 +581,19 @@ const PUBLIC_KEY_FORBIDDEN_FUNCTIONS = new Set([
  * outlived the transaction on the pooled connection. The large-object functions
  * let an anonymous caller create and fill server-side objects nobody cleans up,
  * and pg_sleep() holds one of the project's few pooled connections for the whole
- * statement timeout. None of them has an anonymous use.
+ * statement timeout. tablefunc's crosstab() and connectby() run their text
+ * argument through SPI the same way (`SELECT * FROM crosstab($q$SELECT
+ * set_config('role','none',false), …$q$) AS ct(…)`), on any project that enabled
+ * the extension. None of them has an anonymous use.
  */
 const PUBLIC_KEY_FORBIDDEN_CALLS = new Set([
   'TS_STAT',
   'TS_REWRITE',
+  'CROSSTAB',
+  'CROSSTAB2',
+  'CROSSTAB3',
+  'CROSSTAB4',
+  'CONNECTBY',
   'PG_SLEEP',
   'PG_SLEEP_FOR',
   'PG_SLEEP_UNTIL',

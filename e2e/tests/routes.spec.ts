@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { watchLoading } from '../support/settled';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -58,12 +59,13 @@ for (const route of inventory.dashboard) {
   test(`opens ${route}`, async ({ page, baseURL }) => {
     const target = fill(route);
     test.skip(target === null, `no fixture for ${route}`);
+    const settled = watchLoading(page);
     const response = await page.goto(target!, { waitUntil: 'domcontentloaded' });
     expect(response, 'navigation answered').not.toBeNull();
     test.skip(NOT_LIVE_YET.has(route) && response!.status() === 404, `${route} is not live yet`);
     expect(response!.status(), `${target} answers`).toBeLessThan(400);
     // Give client-side redirects (legacy routes) a moment, then make sure we did not land on sign-in.
-    await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
+    await settled(20_000);
     await expect(page).not.toHaveURL(/\/login/);
     const body = (await page.locator('body').innerText().catch(() => '')) || '';
     for (const marker of ERROR_MARKERS) expect(body, `${target} shows "${marker}"`).not.toContain(marker);

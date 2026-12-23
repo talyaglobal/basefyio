@@ -1,7 +1,9 @@
 import {
   BadRequestException,
+  NotFoundException,
   Controller,
   Get,
+  Headers,
   Post,
   HttpCode,
   Header,
@@ -30,6 +32,7 @@ import { PitrRestoreJobsService } from './pitr-restore-jobs.service';
 import { CreateProjectDto, UpdateDataAccessDto, UpdateRestSchemasDto } from './dto/create-project.dto';
 import { ImportSupabaseDto, ValidateSupabaseDto } from './dto/import-supabase.dto';
 import { RepairImportKeysDto } from './dto/repair-import-keys.dto';
+import { schemaObjectOptions } from './migration-table-selection.util';
 import { JwtOrPlatformTokenGuard } from '../api-tokens/jwt-or-platform-token.guard';
 import { ScopesGuard } from '../api-tokens/scopes.guard';
 import { JwtOnly, Scopes } from '../api-tokens/scopes.decorator';
@@ -38,6 +41,7 @@ import {
   JwtPayload,
 } from '../../common/decorators/current-user.decorator';
 import { ProjectActivityService } from './project-activity.service';
+import { parseUpdatePrecondition } from './project-update-conflict';
 import { ProjectArchiveImportService } from './project-archive-import.service';
 
 @Controller('projects')
@@ -95,6 +99,7 @@ export class ProjectsController {
       body.mode ?? 'full',
       body.repairKeys ?? false,
       body.tables,
+      schemaObjectOptions(body),
     );
   }
 
@@ -272,15 +277,19 @@ export class ProjectsController {
   async findAll(
     @Query('teamId') teamId: string,
     @CurrentUser() user: JwtPayload,
+    @Query('sizes') sizes?: string,
   ) {
-    return this.projectsService.findAll(teamId, user.sub);
+    return this.projectsService.findAll(teamId, user.sub, { sizes: sizes !== '0' });
   }
 
-  /** Projects of every team the caller belongs to in one request (declared before ':id'). */
+  /**
+   * Projects of every team the caller belongs to in one request (declared before ':id').
+   * `?sizes=0` leaves out `projectSizeBytes`: measuring every database takes seconds on a large account.
+   */
   @Scopes('projects:read')
   @Get('all')
-  async findAllTeams(@CurrentUser() user: JwtPayload) {
-    return this.projectsService.findAllForUser(user.sub);
+  async findAllTeams(@CurrentUser() user: JwtPayload, @Query('sizes') sizes?: string) {
+    return this.projectsService.findAllForUser(user.sub, { sizes: sizes !== '0' });
   }
 
   @Scopes('projects:read')
@@ -396,6 +405,19 @@ export class ProjectsController {
     return this.projectsService.updateRestValueFormats(id, user.sub, postgrestTypes);
   }
 
+  /** Settings → CSV formula protection: neutralise spreadsheet formulas in REST CSV answers (#622). Off by default. */
+  @JwtOnly()
+  @Get(':id/rest-csv')
+  async getRestCsv(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.getRestCsv(id, user.sub);
+  }
+
+  @JwtOnly()
+  @Patch(':id/rest-csv')
+  async updateRestCsv(@Param('id') id: string, @Body('formulaGuard') formulaGuard: unknown, @CurrentUser() user: JwtPayload) {
+    return this.projectsService.updateRestCsv(id, user.sub, formulaGuard);
+  }
+
   @Scopes('settings:write')
   @Patch(':id/auto-sleep')
   async setAutoSleep(
@@ -487,10 +509,26 @@ export class ProjectsController {
   @Patch(':id')
   async update(
     @Param('id') id: string,
-    @Body() body: { folderId?: string | null; tags?: string[]; name?: string; description?: string },
+    @Body()
+    body: {
+      folderId?: string | null;
+      tags?: string[];
+      name?: string;
+      description?: string;
+      /** Rows per page in the Data grid; limited by the plan (#627). */
+      maxRowsPerTable?: number;
+      /** The form's loaded values; a sent field that changed since is refused with 409 (#73). */
+      base?: { folderId?: string | null; tags?: string[]; name?: string; description?: string | null };
+      /** The project's `updatedAt` the client loaded; a newer one on the server is refused with 409 (#590). */
+      updatedAt?: string;
+    },
     @CurrentUser() user: JwtPayload,
+    @Headers('if-match') ifMatch?: string,
+    @Headers('if-unmodified-since') ifUnmodifiedSince?: string,
   ) {
-    return this.projectsService.update(id, user.sub, body);
+    const { updatedAt, ...fields } = body ?? {};
+    const precondition = parseUpdatePrecondition({ bodyUpdatedAt: updatedAt, ifMatch, ifUnmodifiedSince });
+    return this.projectsService.update(id, user.sub, fields, precondition);
   }
 
   @JwtOnly()
@@ -772,6 +810,23 @@ export class ProjectsController {
     return status;
   }
 
+  /** One export job: `{ id, state, progress, result?, fileAvailable, failedReason? }`; 404 once the job is gone. */
+  @Scopes('backups:read')
+  @Get(':id/export/jobs/:jobId')
+  async getExportJob(
+    @Param('id') id: string,
+    @Param('jobId') jobId: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const status = await this.projectExport.getJobStatus(id, jobId, user.sub);
+    if (!status) {
+      throw new NotFoundException(
+        'Export job not found. Manual exports and their jobs are kept for 24 hours and then removed.',
+      );
+    }
+    return status;
+  }
+
   @Scopes('backups:read')
   @Get(':id/export/jobs/:jobId/events')
   async streamExportEvents(
@@ -869,6 +924,7 @@ export class ProjectsController {
     if (file.stat?.size != null) {
       res.setHeader('Content-Length', String(file.stat.size));
     }
+    file.stream.on('error', () => res.destroy());
     file.stream.pipe(res);
   }
 

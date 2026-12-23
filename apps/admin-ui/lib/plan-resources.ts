@@ -4,8 +4,8 @@ import { formatBytes } from '@/lib/format';
 export const PRICING_DOCS_URL = `${process.env.NEXT_PUBLIC_DOCS_URL || 'https://basefyio.com'}/docs/pricing-and-limits`;
 
 /**
- * Enterprise is arranged with our team, never bought in the dashboard: the website's
- * assessment form (/enterprise) is the way in.
+ * The way to limits above the Enterprise starting limits: the website's assessment form
+ * (/enterprise). The plan itself is chosen in Billing like any other.
  */
 export const ENTERPRISE_CONTACT_HREF = `${(process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com').replace(/\/+$/, '')}/enterprise`;
 

@@ -85,6 +85,56 @@ export function permissionMode(): PermissionMode {
 }
 
 /**
+ * PROJECT_ADMIN_ACTIONS_ENFORCED decides whether the project actions any team
+ * member could do until now (renaming a project or changing its description,
+ * exporting the whole project) need the project's
+ * administrators: the OWNER, an ADMIN, the project's creator, or a role whose
+ * stored canDeleteProjects flag says so (the rule deleting a backup and
+ * deleting the project already follow).
+ *
+ *   off     — (default) the old rule: any member
+ *   log     — allowed; a member who would be refused is logged
+ *   enforce — refused with 403
+ *
+ * Its own switch, off by default: it takes actions away from members, which
+ * ORG_PERMISSIONS_ENFORCED (the stored per-role flags) never covered.
+ */
+export function projectAdminMode(): PermissionMode {
+  const v = (process.env.PROJECT_ADMIN_ACTIONS_ENFORCED || 'off').trim().toLowerCase();
+  return v === 'log' || v === 'enforce' ? v : 'off';
+}
+
+/** OWNER, ADMIN, the project's creator, or a role granted canDeleteProjects. */
+export async function isProjectAdmin(
+  db: RolePermissionStore,
+  input: { teamId: string; userId: string; role: TeamMemberRole; createdBy: string | null | undefined },
+): Promise<boolean> {
+  if (input.role === 'OWNER' || input.role === 'ADMIN') return true;
+  if (input.createdBy && input.createdBy === input.userId) return true;
+  return roleAllows(db, input.teamId, input.role, 'canDeleteProjects');
+}
+
+/** Narrowing, as far as PROJECT_ADMIN_ACTIONS_ENFORCED reaches (see projectAdminMode). */
+export async function requireProjectAdmin(
+  db: RolePermissionStore,
+  logger: Logger,
+  input: { teamId: string; userId: string; role: TeamMemberRole; createdBy: string | null | undefined; action: string },
+): Promise<void> {
+  const mode = projectAdminMode();
+  if (mode === 'off') return;
+  if (await isProjectAdmin(db, input)) return;
+  if (mode === 'log') {
+    logger.warn(
+      `Project action "${input.action}" would deny ${input.userId} (${input.role}) in team ${input.teamId} — PROJECT_ADMIN_ACTIONS_ENFORCED=log, allowed`,
+    );
+    return;
+  }
+  throw new ForbiddenException(
+    `${input.action} needs the Owner or Admin role, or being the project creator`,
+  );
+}
+
+/**
  * Widening: an action owners (or creators) could always do; the stored flag
  * may grant it to a role too. Off → nothing changes for anyone.
  */

@@ -8,6 +8,20 @@ import {
 } from '@nestjs/common';
 import { PostgrestParseError } from './postgrest/types';
 
+const NOSQL_HINT = 'Document (NoSQL) projects expose data at /rest/v1/collections/:name';
+
+/**
+ * A request-parse failure on the native REST route: 400 with its PostgREST code,
+ * except a missing relation (PGRST205), which is a 404 with the NoSQL hint, the
+ * same answer a missing table gets from Postgres (42P01).
+ */
+export function parseErrorToHttp(e: PostgrestParseError): HttpException {
+  if (e.code === 'PGRST205') {
+    return new NotFoundException({ message: `${e.message}. ${NOSQL_HINT}`, details: e.details, code: e.code });
+  }
+  return new BadRequestException({ message: e.message, details: e.details, code: e.code });
+}
+
 /**
  * Map a raw PostgreSQL driver error to the appropriate HTTP exception for the
  * public data API. Pass-through for already-typed HttpExceptions; unknown codes
@@ -53,9 +67,7 @@ export function mapPgError(e: any): unknown {
         HttpStatus.METHOD_NOT_ALLOWED,
       );
     case '42P01': // undefined_table
-      return new NotFoundException(
-        'Table not found. Document (NoSQL) projects expose data at /rest/v1/collections/:name',
-      );
+      return new NotFoundException(`Table not found. ${NOSQL_HINT}`);
     default:
       return e; // unknown → NestJS renders a 500
   }
@@ -77,7 +89,7 @@ export function mapPgError(e: any): unknown {
  */
 export function mapRestError(e: any): unknown {
   if (e instanceof PostgrestParseError) {
-    return new BadRequestException({ message: e.message, details: e.details, code: e.code });
+    return parseErrorToHttp(e);
   }
   const mapped = mapPgError(e);
   if (mapped !== e) return mapped;

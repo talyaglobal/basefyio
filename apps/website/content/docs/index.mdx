@@ -29,28 +29,18 @@ import { createClient } from 'basefyio-js'
 
 const bf = createClient({
   apiUrl: '{{API_URL}}',
-  projectId: 'your-project-id',
-  apiKey: 'your-anon-key',
+  projectId: '<project-id>',
+  apiKey: '<anon-key>',
 })
 ```
 
 ### 3. Start Building
 
+The [Quickstart](/docs/quickstart) creates a table and a policy first, so these calls have something to read.
+
 ```ts
-// Query relational data (database)
-const { data: posts } = await bf.from('posts').select().eq('published', true)
-
-// Insert a document (Data Engine)
-const { data: patient } = await bf.data.collection('patients').insert({
-  firstName: 'John',
-  address: { city: 'Istanbul', country: 'TR' },
-})
-
-// Query documents with nested filters
-const { data: results } = await bf.data.collection('patients')
-  .find({ 'address.city': 'Istanbul' })
-  .sort('_createdAt', 'desc')
-  .limit(20)
+// Query relational data (database). Row-level security decides which rows the anon key sees.
+const { data: posts } = await bf.from('posts').select().eq('status', 'published')
 
 // Sign up a user
 const { data: user } = await bf.auth.signUp({
@@ -66,6 +56,22 @@ const { data } = await bf.storage.from('avatars').createSignedUrl('user-123.jpg'
 console.log(data?.url)
 ```
 
+Data Engine entities are server-side: create the client with the service key there, never in a browser.
+
+```ts
+// Insert a document (Data Engine, service key)
+const { data: patient } = await bf.data.collection('patients').insert({
+  firstName: 'John',
+  address: { city: 'Istanbul', country: 'TR' },
+})
+
+// Query documents with nested filters
+const { data: results } = await bf.data.collection('patients')
+  .find({ 'address.city': 'Istanbul' })
+  .sort('_createdAt', 'desc')
+  .limit(20)
+```
+
 ## Explore
 
 | Page | What it covers |
@@ -76,6 +82,8 @@ console.log(data?.url)
 | [SDK Reference](/docs/sdk) | JavaScript/TypeScript client, plus Python, Go, Dart, Swift and Kotlin clients |
 | [CLI Reference](/docs/cli) | Project management, migrations, type generation |
 | [MCP Server](/docs/mcp) | Give an AI agent scoped access to your projects over the Model Context Protocol |
+| [Projects](/docs/projects) | Folders, tags, deactivating a project, the trash, and Sheet to App |
+| [Team and roles](/docs/teams) | Invite people, cancel invites, and what Owners, Admins and Members may do |
 | [Security & RLS](/docs/security) | Row-level security, API keys, JWT authentication |
 | [Self-Hosting](/docs/self-hosting) | Docker Compose deployment, configuration, and operations |
 
@@ -85,20 +93,20 @@ Every basefyio project is a complete backend, isolated from other projects. When
 
 | Component | Technology | What It Does |
 | --- | --- | --- |
-| **Database** | Database | Relational data with full SQL, RLS, pgvector, foreign keys, triggers |
+| **Database** | PostgreSQL 16 | Relational data with full SQL, RLS, pgvector, foreign keys, triggers |
 | **Data Engine** | NoSQL store + PG fallback | Schema-driven document storage for application records, nested data, flexible schemas |
-| **Authentication** | auth service 24 | Email/password, magic links, OAuth (Google, GitHub), JWT tokens, per-project realms |
+| **Authentication** | Keycloak 24 | Email/password, magic links, passkeys, social login (Google, GitHub), two-step sign-in, JWT tokens, per-project realms |
 | **Storage** | object storage (S3-compatible) | File upload, download, signed URLs, public/private buckets |
 | **REST API** | Auto-generated | Auto-generated CRUD endpoints, filtering, pagination, ordering |
 | **Real-time** | Server-Sent Events | Live updates for project activity, data changes |
-| **Admin Dashboard** | Next.js | Visual management: SQL editor, table editor, data browser, storage browser, auth config |
+| **Admin Dashboard** | Next.js | Visual management: data editor, SQL editor, storage browser, auth config |
 | **Connection Pooling** | PgBouncer | Efficient database connection reuse for high concurrency |
 
 ## Core Concepts
 
 ### Projects & Teams
 
-Projects are the fundamental unit of isolation. Each project belongs to a **team**, and team members have role-based access: `OWNER`, `ADMIN`, or `MEMBER`. Each role has granular permissions for project management, member management, billing, and integrations. A personal team is created automatically for every user.
+Projects are the fundamental unit of isolation. Each project belongs to a **team**, and team members have role-based access: `OWNER`, `ADMIN`, or `MEMBER`. Each role has granular permissions for project management, member management, billing, and integrations. A personal team is created automatically for every user. See [Team and roles](/docs/teams) for invites and the permissions table, and [Projects](/docs/projects) for folders, tags, deactivation and the trash.
 
 ### Two Data Planes
 
@@ -111,10 +119,11 @@ Both planes are available simultaneously. The SQL database handles system metada
 
 ### API Keys
 
-Every project has two API keys:
+Every project has an anon key and a service key, and you can add secret keys:
 
 - **Anon key** — Safe for client-side code. Provides access to public endpoints and respects Row-Level Security policies. Include it in the `apikey` header.
 - **Service key** — Private, full access. Bypasses RLS. Use only server-side, never expose in client code or public repositories.
+- **Secret keys** — Server keys you create, name and revoke yourself under **Connect → API Keys**, one per service or environment. Same rules as the service key.
 
 ### Authentication
 
@@ -122,7 +131,8 @@ Each project has its own auth realm with independent users, sessions, and OAuth 
 
 - **Email/password** — Sign up, sign in, email verification with OTP, password reset
 - **Magic links** — Passwordless email-based authentication
-- **OAuth** — Google and GitHub (configurable per project from the dashboard)
+- **Social login** — Google and GitHub (configurable per project from the dashboard); see [Authentication](/docs/auth) for the current list
+- **Passkeys** and **two-step sign-in** (authenticator app)
 - **JWT tokens** — Access tokens (short-lived) + refresh tokens (long-lived). The SDK handles refresh automatically.
 
 Configure providers, token lifetimes, email templates, and password policies from the project's **Auth** tab in the dashboard.
@@ -131,9 +141,9 @@ Configure providers, token lifetimes, email templates, and password policies fro
 
 S3-compatible file storage powered by object storage. Each project can have multiple storage buckets:
 
-- **Private buckets** — Files accessible only via signed URLs (time-limited) or the service key
+- **Private buckets** — Files accessible via a time-limited signed URL, a signed-in user's access token (narrowed by the bucket's access rule) or the service key
 - **Public buckets** — Files accessible via permanent public URLs
-- Upload files up to 10 MB via the API, larger files via direct object storage access
+- A single upload request accepts files up to 500 MB by default (a self-hosted install can change it); larger files go through resumable uploads
 - Organize files into folders within buckets
 
 ### Row-Level Security (RLS)
@@ -153,6 +163,10 @@ Run migrations as the database owner instead, over a direct database connection.
 ### Table Editor
 
 Visual spreadsheet-style editor for your database tables. Create tables, add/edit/delete columns, insert rows, inline-edit cells, manage foreign keys, sort, filter, paginate, and deduplicate — all without writing SQL.
+
+### Database: schemas, columns and enums
+
+The **Database** page of a project has a tab for each kind of object: Schemas, Columns, Enums, Indexes, Triggers, Functions, Extensions, Policies and Roles. **Schemas**, **Columns** and **Enums** are read-only listings with a filter box. **Enums** shows every enum type of the project's user schemas: its schema, name, values in order, and comment. An enum is created with SQL, for example `CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')` in the SQL Editor, and then used as a column type.
 
 ### Real-time Events
 
@@ -174,29 +188,22 @@ An organization can save several cards and pick the default one. Paid plans alwa
 ## Architecture
 
 ```text
-┌──────────────────────────────────────────┐
-│   Client (Browser / Mobile / Server)     │
-│   SDK (basefyio-js) or direct REST       │
-└──────────────┬───────────────────────────┘
-               │ HTTPS
-┌──────────────▼───────────────────────────┐
-│   Platform API (NestJS)                  │
-│   ├── REST API (/api/rest/v1)            │
-│   ├── Data Engine (/api/v1/projects/:id) │
-│   ├── Auth (/api/rest/v1/auth)           │
-│   ├── Storage (/storage)                 │
-│   ├── SQL (/sql/execute)                 │
-│   └── Admin (/projects, /teams, ...)     │
-└──────┬──────────┬──────────┬─────────────┘
-       │          │          │
-  ┌────▼────┐ ┌──▼───┐ ┌───▼────┐
-  │database│ │NoSQL │ │auth service│
-  │  16      │ │Store │ │  24    │
-  └─────────┘ └──────┘ └────────┘
-       │                    │
-  ┌────▼────┐          ┌───▼────┐
-  │PgBouncer│          │ object storage  │
-  └─────────┘          └────────┘
+Client (browser, mobile, server)
+  SDK (basefyio-js) or direct REST
+        │  HTTPS
+        ▼
+Platform API (NestJS)
+  ├── REST API      /api/rest/v1
+  ├── Data Engine   /api/v1/projects/:id
+  ├── Auth          /api/rest/v1/auth
+  ├── Storage       buckets and files
+  ├── SQL           /api/sql/execute
+  └── Admin         /api/projects, /api/teams, …
+        │
+        ├──► PgBouncer ──► PostgreSQL 16
+        ├──► Document store (Data Engine)
+        ├──► Keycloak 24 (auth realms)
+        └──► Object storage (S3-compatible)
 ```
 
 ## Admin Dashboard
@@ -205,19 +212,23 @@ The Admin Dashboard at [{{APP_HOST}}]({{SIGNUP_URL}}) is your visual management 
 
 | Tab | What You Can Do |
 | --- | --- |
-| **Overview** | Project info, connection strings, API keys, usage stats |
-| **Table Editor** | Create tables, manage columns, edit rows inline, foreign keys, deduplication |
-| **Collections** | NoSQL-style collections with document CRUD, JSON filters, GIN indexes |
-| **Data** | Data Engine browser: entities, document CRUD, schema versioning, AI provenance |
+| **Overview** | Project info, usage stats, recent activity |
+| **Data** | One editor for tables, NoSQL collections and Data Engine entities: create and edit tables, rows and columns, foreign keys, deduplication, JSON filters, schema versioning |
 | **SQL Editor** | Execute SQL, view results, query history, audit trail |
+| **Database** | Schemas, columns, enums, indexes, triggers, functions, extensions, policies and roles |
+| **Advisors** | Security and performance checks for the database |
 | **Storage** | Manage buckets, upload/download files, signed URLs, public toggle |
-| **Auth** | User management, OAuth provider config, email settings, password policies |
+| **Auth** | User management, provider config, email settings, password policies |
 | **REST API** | API explorer with endpoint documentation and testing |
-| **Connection** | Database URIs, pooler URIs, API endpoints, auth realm info |
-| **Backup & Export** | Full project export (database + auth + storage) as ZIP |
+| **Realtime** | Live INSERT, UPDATE and DELETE events for tables and collections |
+| **Connection** | Database URIs, pooler URIs, API endpoints, API keys, auth realm info |
+| **Backup & Export** | Backups, point-in-time recovery and full project export (database + auth + storage) as ZIP |
+| **Branches** | Disposable preview projects created from the project's schema |
 | **Integrations** | GitHub and Vercel connections |
+| **Flows** | Automations triggered by events, schedules and webhooks |
+| **Functions** | Server-side TypeScript next to your project (opened project by project) |
 | **AI / Embeddings** | pgvector embeddings, semantic search, schema indexing |
-| **Settings** | Project name, description, danger zone (delete/restore) |
+| **Settings** | Project name, data access, danger zone (delete/restore) |
 
 ### Product news emails
 

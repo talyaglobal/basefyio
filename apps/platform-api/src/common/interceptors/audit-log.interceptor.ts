@@ -13,7 +13,7 @@ import { Observable, tap, catchError, throwError, from, switchMap } from 'rxjs';
 import { AuditSinkService } from '../audit/audit-sink.service';
 import { toAuditEvent } from '../audit/audit-event';
 import { classifyHttpAudit } from './http-audit-class';
-import { auditAlertFor, isPlainRead, isSkippedPollingRead, PlainReadLimiter, plainReadLimitFromEnv } from '../audit/audit-policy';
+import { auditAlertEventId, auditAlertFor, isPlainRead, isSkippedPollingRead, PlainReadLimiter, plainReadLimitFromEnv } from '../audit/audit-policy';
 import { PlatformAlertsService } from '../../modules/platform-alerts/platform-alerts.service';
 import { AuditLogWriterService } from '../db/audit-log-writer.service';
 import { randomUUID } from 'crypto';
@@ -180,6 +180,9 @@ export class AuditLogInterceptor implements NestInterceptor {
         title: rule.title,
         detail: `${method} ${path} by ${input.actorUserId} (${input.actorRole}), status ${statusCode ?? 'n/a'}`,
         metadata: { event: classified.event, resourceType: classified.resourceType, resourceId: classified.resourceId, actorUserId: input.actorUserId, ipAddress },
+        // One alert per kind and resource per hour (a retry loop stays one alert), but a
+        // different resource, e.g. a second project deleted by another customer, is never absorbed.
+        eventId: auditAlertEventId(rule.kind, classified.resourceId ?? input.actorUserId),
       });
     }
 

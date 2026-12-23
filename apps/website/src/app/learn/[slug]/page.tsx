@@ -134,7 +134,7 @@ export default async function TermPage(props: Params) {
           title="See it in practice"
           text="basefyio gives you a database, auth, storage and a REST API in one project."
           href={signupUrl}
-          label="Get started"
+          label="Start a project"
         />
       </Container>
     </SiteShell>

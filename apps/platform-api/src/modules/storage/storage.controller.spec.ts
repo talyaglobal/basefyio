@@ -61,6 +61,7 @@ function deps() {
     uploadObjectStream: jest.fn(),
     getObject: jest.fn(),
     listObjects: jest.fn(),
+    listObjectsIn: jest.fn(),
     deleteObjects: jest.fn().mockResolvedValue({ message: 'ok' }),
     moveObjects: jest.fn().mockResolvedValue({ moved: 1 }),
     copyObject: jest.fn().mockResolvedValue({ name: 'b.txt', size: 3 }),
@@ -98,6 +99,10 @@ function deps() {
       if (decideRuleless(caller, verb, ownerOf(st)) !== 'allow') throw new ForbiddenException(`refused ${verb} ${key}`);
     }),
     filterListing: jest.fn(async (_c: unknown, _m: unknown, objects: unknown[]) => objects),
+    listVisible: jest.fn(function (this: any, ...args: any[]) {
+      // The real shared listing rule, run against this double's resolveMode / assertCanRead / filterListing.
+      return jest.requireActual('./storage-access.service').StorageAccessService.prototype.listVisible.apply(this, args);
+    }),
   };
   const controller = new StorageController(storage as any, activity as any, transforms as any, access as any, limitsMock() as any);
   return { storage, activity, transforms, access, controller };
@@ -361,20 +366,27 @@ describe('listObjects / deleteObjects / moveObjects / getPresignedUrl under rule
   it('hands the listing through the access filter', async () => {
     const { storage, access, controller } = deps();
     const objects = [{ name: 'a' }, { name: 'b' }];
-    storage.listObjects.mockResolvedValue(objects);
+    storage.listObjectsIn.mockResolvedValue(objects);
     access.resolveMode.mockResolvedValue('owner-only');
     access.filterListing.mockResolvedValue([objects[0]]);
 
     const out = await controller.listObjects('p1', 'b', 'dir/', aliceReq, undefined);
 
-    expect(storage.listObjects).toHaveBeenCalledWith('p1', undefined, 'b', 'dir/');
+    // Project access and bucket ownership first, then the listing rule storage/v1 shares (#8).
+    expect(storage.resolveBucket).toHaveBeenCalledWith('p1', undefined, 'b');
+    expect(storage.listObjectsIn).toHaveBeenCalledWith('bf-p-docs', 'dir/', false);
     expect(access.resolveMode).toHaveBeenCalledWith('p1', 'b', 'dir/');
     expect(access.filterListing).toHaveBeenCalledWith(
       { kind: 'authenticated', sub: 'alice' },
       'owner-only',
       objects,
       expect.any(Function),
+      // The folder look-inside that hides other users' folders: it lists recursively in the same bucket.
+      expect.any(Function),
     );
+    const listUnder = (access.filterListing.mock.calls[0] as unknown[])[4] as (prefix: string) => Promise<unknown>;
+    await listUnder('u-other/');
+    expect(storage.listObjectsIn).toHaveBeenLastCalledWith('bf-p-docs', 'u-other/', true);
     expect(out).toEqual([objects[0]]);
   });
 
@@ -688,6 +700,52 @@ describe("move, copy, rename and the signed URL: input and existence", () => {
       await expect(controller.deleteObjects("p1", "b", body, serviceReq, undefined)).rejects.toThrow(BadRequestException);
     }
     expect(storage.deleteObjects).not.toHaveBeenCalled();
+  });
+});
+
+describe('object paths the store refuses answer 400 with the path rule (#552)', () => {
+  const longPath = 'a'.repeat(1100);
+  const file = { path: '/spool/abc.part', size: 4, mimetype: 'text/plain', originalname: 'x.txt' } as any;
+
+  it('upload refuses backslashes and over-long paths, removes the spool file and never asks the store', async () => {
+    for (const path of ['..\\qa-pub\\x.txt', 'a\\b.txt', longPath]) {
+      const { storage, controller } = deps();
+      removeSpooled.mockClear();
+      const err = await controller.uploadObject('p1', 'docs', path, file, dashboardReq, user).catch((e) => e);
+      expect(err).toBeInstanceOf(BadRequestException);
+      expect(err.message).toMatch(/1024 bytes/);
+      expect(storage.statObjectIn).not.toHaveBeenCalled();
+      expect(storage.uploadObjectStream).not.toHaveBeenCalled();
+      expect(removeSpooled).toHaveBeenCalledWith('/spool/abc.part');
+    }
+  });
+
+  it('signed URL, delete, move, copy and rename refuse them before any access or store call', async () => {
+    const { storage, access, controller } = deps();
+    for (const path of ['..\\qa-pub\\x.txt', longPath]) {
+      await expect(controller.getPresignedUrl('p1', 'b', path, '600', serviceReq, undefined)).rejects.toThrow(BadRequestException);
+      await expect(controller.deleteObjects('p1', 'b', { paths: [path] }, serviceReq, undefined)).rejects.toThrow(BadRequestException);
+      await expect(controller.moveObjects('p1', 'b', { sources: [path], destFolder: '' }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(controller.moveObjects('p1', 'b', { sources: ['a.txt'], destFolder: path }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(controller.copyObject('p1', 'b', { source: path, destination: 'b.txt' }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(controller.renameObject('p1', 'b', { source: 'a.txt', destination: path }, serviceReq, undefined)).rejects.toThrow(
+        BadRequestException,
+      );
+    }
+    await expect(controller.copyObject('p1', 'b', { source: 'a.txt', destination: 'c\\d.txt' }, serviceReq, undefined)).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(storage.statObjectIn).not.toHaveBeenCalled();
+    expect(access.assertCanModifyAll).not.toHaveBeenCalled();
+    for (const fn of ['getPresignedUrl', 'deleteObjects', 'moveObjects', 'copyObject', 'moveObject'] as const) {
+      expect(storage[fn]).not.toHaveBeenCalled();
+    }
   });
 });
 

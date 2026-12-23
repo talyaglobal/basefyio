@@ -59,6 +59,7 @@ function build(
   };
   svc.infra = {
     isDedicatedDbEnabled: () => opts.dedicatedHost ?? false,
+    dedicatedPlacement: async () => ({ regionHasCapacity: opts.dedicatedHost ?? false, full: [] }),
     provisionPostgres: jest.fn(
       opts.provision ??
         (async () => {

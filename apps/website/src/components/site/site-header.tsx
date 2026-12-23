@@ -1,4 +1,5 @@
 import { Badge } from "@/ui/badge";
+import { externalLinkProps } from "@/lib/external-link";
 import { Button } from "@/ui/button";
 import { cx } from "@/ui/cx";
 import { GithubMark } from "@/ui/glyph";
@@ -26,9 +27,9 @@ export interface SiteHeaderProps {
 /**
  * The one header of the public site (home, content pages, docs, status): 64px from lg (56px
  * below, and on the docs), sticky, solid, with a hairline that appears once the page scrolls.
- * Wordmark (with the release-stage label while in beta), the menus (Product, Developers, Pricing,
- * Docs, Company), then GitHub, Sign in and the one cobalt button. A signed-in visitor sees
- * "Open dashboard" instead of Sign in and Start a project.
+ * Wordmark (with a release-stage label only when the stage is explicitly beta), the menus (Product, Developers, Pricing,
+ * Company), then GitHub, Docs, Sign in and the one cobalt button. A signed-in visitor sees
+ * "Dashboard" instead of Sign in and Start a project.
  *
  * The Product menu's release card and the Status dot are read live; when the changelog or the
  * status summary does not answer, the card turns into the self-hosting command and the dot is left out.
@@ -66,7 +67,6 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
             developers: nav.developers,
             company: nav.company,
             pricing: nav.pricing,
-            docs: nav.docs,
             careers: nav.careers,
           }}
           release={release}
@@ -80,10 +80,17 @@ export async function SiteHeader({ onApex = true, wide = false, openRoles = 0 }:
         <div className="ml-auto flex items-center">
           <a
             href={nav.github.href}
+            {...externalLinkProps(nav.github.href)}
             className="hidden size-9 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
           >
             <GithubMark size={20} title="basefyio on GitHub" />
           </a>
+          <NavLink
+            href={nav.docs.href}
+            className="ml-1 hidden h-9 items-center rounded-[10px] px-3 text-body font-medium text-muted-foreground transition-colors duration-fast ease-site hover:bg-hover hover:text-foreground lg:inline-flex"
+          >
+            {nav.docs.label}
+          </NavLink>
           <span aria-hidden="true" className="mx-3 hidden h-5 w-px bg-border lg:block" />
           {signedIn ? null : (
             <NavLink

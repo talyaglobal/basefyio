@@ -14,12 +14,15 @@ import {
 } from '@/lib/import-log-storage';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { CreateProjectDialog } from '@/components/create-project-dialog';
+import { CreateProjectDialog } from '@/components/create-project-dialog-lazy';
 import { ProjectImportLogCard } from '@/components/project-import-log-card';
 import { ProjectActivityTimeline } from '@/components/project-activity-timeline';
 import { ScrollText } from 'lucide-react';
 import { subscribebasefyioRealtime } from '@/lib/basefyio-realtime';
 import type { RealtimeEventEnvelope } from '@/lib/realtime-types';
+import { csvCell } from '@/lib/csv-download';
+import { FormSelect } from '@/components/ui/form-select';
+import { DateInput } from '@/components/ui/date-input';
 
 const PAGE_SIZE = 50;
 
@@ -62,10 +65,8 @@ export default function ProjectLogsPage() {
         rows.push(...a.items);
         if (p >= a.totalPages) break;
       }
-      const cell = (v: unknown) => {
-        const t = v == null ? '' : String(v);
-        return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-      };
+      // csvCell also neutralises formula cells (#586): titles and details carry user input.
+      const cell = (v: unknown) => csvCell(v == null ? '' : String(v));
       const csv = [
         ['time', 'type', 'title', 'detail', 'by'].join(','),
         ...rows.map((r) => [r.createdAt, r.kind, r.title, r.detail ?? '', r.actorName ?? r.userId ?? 'System'].map(cell).join(',')),
@@ -255,28 +256,28 @@ export default function ProjectLogsPage() {
             aria-label="Search all events"
             className="max-w-sm"
           />
-          <select
+          <FormSelect
             value={kind}
             onChange={(e) => {
               setKind(e.target.value);
               setPage(1);
             }}
             aria-label="Event type"
-            className="h-9 rounded-md border bg-background px-2 text-sm"
-          >
+            className="h-9"
+>
             {KIND_FILTERS.map((k) => (
               <option key={k.value} value={k.value}>
                 {k.label}
               </option>
             ))}
-          </select>
+          </FormSelect>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
             From
-            <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="h-9 w-36" />
+            <DateInput aria-label="From date" value={from} onChange={(v) => { setFrom(v); setPage(1); }} />
           </label>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
             To
-            <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="h-9 w-36" />
+            <DateInput aria-label="To date" value={to} onChange={(v) => { setTo(v); setPage(1); }} />
           </label>
           <Button type="button" variant="outline" size="sm" onClick={() => setReloadTick((t) => t + 1)}>
             Refresh

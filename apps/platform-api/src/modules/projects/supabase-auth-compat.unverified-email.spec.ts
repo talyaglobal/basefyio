@@ -49,3 +49,28 @@ describe('SupabaseAuthCompatService.userFromBearer: unconfirmed address', () => 
     await expect(build(null, true).userFromBearer('p1', TOKEN)).resolves.toBeNull();
   });
 });
+
+describe('SupabaseAuthCompatService.userFromBearer: signed-out sessions (#445)', () => {
+  const claims = { sub: 'u1', sid: 's1', iat: 1_000, email_verified: true };
+  function withRevocations(values: Record<string, string>) {
+    const svc = build(claims, false);
+    svc.redis = { durable: () => ({ mget: async (...keys: string[]) => keys.map((k) => values[k] ?? null) }) };
+    return svc;
+  }
+
+  it('refuses a token whose session was signed out, with the service key too', async () => {
+    const svc = withRevocations({ 'bf:revoked:sid:r1:s1': '1' });
+    await expect(svc.userFromBearer('p1', TOKEN)).resolves.toBeNull();
+  });
+
+  it('refuses a token issued before a global sign-out, admits a live one', async () => {
+    await expect(withRevocations({ 'bf:revoked:sub:r1:u1': String(2_000_000) }).userFromBearer('p1', TOKEN)).resolves.toBeNull();
+    await expect(withRevocations({}).userFromBearer('p1', TOKEN)).resolves.toMatchObject({ sub: 'u1' });
+  });
+
+  it('admits the token when Redis fails', async () => {
+    const svc = build(claims, false);
+    svc.redis = { durable: () => ({ mget: async () => Promise.reject(new Error('down')) }) };
+    await expect(svc.userFromBearer('p1', TOKEN)).resolves.toMatchObject({ sub: 'u1' });
+  });
+});

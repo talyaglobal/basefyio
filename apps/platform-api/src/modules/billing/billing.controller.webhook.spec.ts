@@ -5,15 +5,16 @@ import { BillingController } from './billing.controller';
  * once when it succeeds, acknowledge a repeat without re-running it, and
  * fail the delivery (so Stripe retries) when the handler throws.
  */
-function build(opts: { seen?: boolean; handlerThrows?: boolean } = {}) {
+function build(opts: { seen?: string; handlerThrows?: boolean } = {}) {
   const store = new Map<string, string>();
-  if (opts.seen) store.set('stripe:evt:evt_1', '1');
+  if (opts.seen) store.set('stripe:evt:evt_1', opts.seen);
   const client = {
     set: jest.fn(async (key: string, value: string, _ex: string, _ttl: number, nx?: string) => {
       if (nx === 'NX' && store.has(key)) return null;
       store.set(key, value);
       return 'OK';
     }),
+    get: jest.fn(async (key: string) => store.get(key) ?? null),
   };
   const redis = { getClient: () => client, del: jest.fn(async (key: string) => void store.delete(key)) };
   const billing = {
@@ -59,11 +60,50 @@ describe('BillingController.handleWebhook', () => {
     expect(billing.handleInvoicePaid).toHaveBeenCalledTimes(1);
     expect(r.statusCode).toBe(200);
     expect(body).toEqual({ received: true });
-    expect(store.has('stripe:evt:evt_1')).toBe(true);
+    expect(store.get('stripe:evt:evt_1')).toBe('done');
   });
 
-  it('acknowledges a repeat delivery without running the handler again', async () => {
-    const { controller, billing, res, req } = build({ seen: true });
+  it('claims briefly while handling and remembers for days only after success', async () => {
+    const { controller, billing, redis, store, res, req } = build();
+    const client = redis.getClient();
+    let during: string | undefined;
+    billing.handleInvoicePaid.mockImplementation(async () => {
+      during = store.get('stripe:evt:evt_1');
+    });
+
+    await controller.handleWebhook(req, 'sig', res());
+
+    expect(during).toBe('processing');
+    expect(client.set).toHaveBeenNthCalledWith(1, 'stripe:evt:evt_1', 'processing', 'EX', 600, 'NX');
+    expect(client.set).toHaveBeenNthCalledWith(2, 'stripe:evt:evt_1', 'done', 'EX', 3 * 24 * 60 * 60);
+  });
+
+  it('refuses a delivery that meets a running claim, so the retry comes later', async () => {
+    const { controller, billing, store, res, req } = build({ seen: 'processing' });
+    const r = res();
+
+    await controller.handleWebhook(req, 'sig', r);
+
+    expect(billing.handleInvoicePaid).not.toHaveBeenCalled();
+    expect(r.statusCode).toBe(409);
+    expect(store.get('stripe:evt:evt_1')).toBe('processing');
+  });
+
+  it('handles the retry after a process died mid-handler and its claim ran out', async () => {
+    const { controller, billing, store, res, req } = build({ seen: 'processing' });
+    // The dead process never released the claim; Redis expires it.
+    store.delete('stripe:evt:evt_1');
+    const r = res();
+
+    await controller.handleWebhook(req, 'sig', r);
+
+    expect(billing.handleInvoicePaid).toHaveBeenCalledTimes(1);
+    expect(r.statusCode).toBe(200);
+    expect(store.get('stripe:evt:evt_1')).toBe('done');
+  });
+
+  it.each(['done', '1'])('acknowledges a repeat delivery (claim %s) without running the handler again', async (seen) => {
+    const { controller, billing, res, req } = build({ seen });
     const r = res();
 
     const body = await controller.handleWebhook(req, 'sig', r);

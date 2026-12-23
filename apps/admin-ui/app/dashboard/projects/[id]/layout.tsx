@@ -143,6 +143,18 @@ export default function ProjectLayout({
   // Below md the project menu is a drawer, closed until the menu button opens it.
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => setMobileNavOpen(false), [pathname]);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  // Escape closes the open drawer and hands focus back to the button that opened it.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setMobileNavOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mobileNavOpen]);
   const autoLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // While the project tour runs, hold the sidebar expanded: in Auto mode hovering would
   // otherwise swap the rail and the expanded list and replace the highlighted elements.
@@ -401,6 +413,7 @@ export default function ProjectLayout({
         <div className="fixed inset-0 z-30 bg-black/40 md:hidden" onClick={() => setMobileNavOpen(false)} aria-hidden />
       )}
       <aside
+        id="project-menu-drawer"
         aria-label="Project"
         className={cn(
           'h-full shrink-0 md:w-[var(--aside-w)]',
@@ -596,8 +609,10 @@ export default function ProjectLayout({
           variant="outline"
           size="sm"
           className="h-8 gap-1.5"
+          ref={menuButtonRef}
           aria-label="Open project menu"
           aria-expanded={mobileNavOpen}
+          aria-controls="project-menu-drawer"
           onClick={() => setMobileNavOpen(true)}
         >
           <Menu className="h-4 w-4" />

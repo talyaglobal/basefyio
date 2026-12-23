@@ -61,6 +61,7 @@ export function siteNav(onApex = true): SiteNav {
   const auth = item("Auth", docsUrl("/docs/auth"), "auth", "Sign-in for the users of your app");
   const storage = item("Storage", docsUrl("/docs/storage"), "storage", "Buckets, folders and signed URLs");
   const realtime = item("Realtime", docsUrl("/docs/realtime"), "realtime", "Row changes, broadcast, presence");
+  const functions = item("Functions", docsUrl("/docs/functions"), "functions", "Your own TypeScript on the server");
   const documents = item("Document stores", docsUrl("/docs/document-stores"), "documents", "Collections of JSON documents");
   const vectors = item("AI and vectors", docsUrl("/docs/ai"), "vectors", "Embeddings and vector search");
   const flows = item("Flows", docsUrl("/docs/flows"), "flows", "Scheduled and webhook runs");
@@ -95,7 +96,7 @@ export function siteNav(onApex = true): SiteNav {
     home: apex("/"),
     product: {
       platform: [database, auth, storage, realtime],
-      more: [documents, vectors, flows, backups],
+      more: [functions, documents, vectors, flows, backups],
       explore: [compare, useCases, integrations],
       limits: { label: "Every capability and its limits", href: apex("/pricing#limits") },
     },
@@ -111,11 +112,11 @@ export function siteNav(onApex = true): SiteNav {
     careers,
     signIn: { label: "Sign in", href: `${app}/login` },
     start: { label: "Start a project", href: getAppSignupUrl() },
-    dashboard: { label: "Open dashboard", href: `${app}/dashboard` },
+    dashboard: { label: "Dashboard", href: `${app}/dashboard` },
     changelog,
     status,
     footer: [
-      { title: "Product", items: [pricing, database, auth, storage, realtime, documents, vectors, flows, backups].map(plain) },
+      { title: "Product", items: [pricing, database, auth, storage, realtime, functions, documents, vectors, flows, backups].map(plain) },
       {
         title: "Developers",
         items: [docs, restApi, sdk, cli, mcp, selfHosting, changelogItem, statusItem, github].map(plain),

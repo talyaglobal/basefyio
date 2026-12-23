@@ -48,6 +48,14 @@ export const LOG_RETENTION_DAYS = 7;
 /** Log lines one project may store per day; past it lines are counted as dropped. */
 export const LOG_LINES_PER_PROJECT_PER_DAY = 100_000;
 const MAX_MESSAGE = 10_000;
+/** Room for the "… [truncated N chars]" marker a runtime already added, so the store never cuts it off. */
+const MESSAGE_MARKER_ROOM = 64;
+
+/** A stored log message: whole when it fits, else cut at MAX_MESSAGE with a marker that says how much was cut. */
+export function clipLogMessage(message: string): string {
+  if (message.length <= MAX_MESSAGE + MESSAGE_MARKER_ROOM) return message;
+  return message.slice(0, MAX_MESSAGE) + `… [truncated ${message.length - MAX_MESSAGE} chars]`;
+}
 const LEVELS = new Set(['debug', 'info', 'log', 'warn', 'error']);
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -132,7 +140,7 @@ export class FunctionInvocationsService implements OnApplicationBootstrap {
       if (e.type !== 'log') continue;
       perProject.set(e.project, (perProject.get(e.project) ?? 0) + 1);
       const level = LEVELS.has(String(e.level)) ? String(e.level) : 'log';
-      rows.push([e.project, e.slug, inv, ts, level, String(e.message ?? '').slice(0, MAX_MESSAGE)]);
+      rows.push([e.project, e.slug, inv, ts, level, clipLogMessage(String(e.message ?? ''))]);
     }
     // Daily cap per project: lines past it are counted, not stored.
     const allowed = new Map<string, number>();
@@ -471,8 +479,16 @@ export interface LogFilters {
 }
 
 /** Validate the query of the logs route. */
+/** Most log lines one request returns. */
+export const LOG_LIMIT_MAX = 1000;
+
 export function parseLogFilters(q: { limit?: unknown; since?: unknown; invocationId?: unknown; level?: unknown; q?: unknown; after?: unknown }, now = Date.now()): LogFilters {
-  const limit = Math.min(1000, Math.max(1, Number(q.limit) || 200));
+  // Documented as 1 to 1,000 (default 200): anything else is refused, never clamped.
+  let limit = 200;
+  if (q.limit !== undefined && q.limit !== null && q.limit !== '') {
+    limit = typeof q.limit === 'string' && /^\d{1,7}$/.test(q.limit) ? Number(q.limit) : NaN;
+    if (!(limit >= 1 && limit <= LOG_LIMIT_MAX)) throw new BadRequestException(`limit must be a whole number from 1 to ${LOG_LIMIT_MAX}`);
+  }
   const since = q.since ? new Date(String(q.since)) : new Date(now - 3_600_000);
   if (Number.isNaN(since.getTime())) throw new BadRequestException('since must be an ISO date');
   const inv = typeof q.invocationId === 'string' && q.invocationId ? q.invocationId : null;

@@ -10,11 +10,12 @@ import {
   InternalServerErrorException,
   NotFoundException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import { createHash, randomBytes, randomInt } from 'crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'crypto';
 import * as Minio from 'minio';
 import { PassThrough } from 'stream';
 import { KeycloakAdminService } from './keycloak-admin.service';
@@ -42,7 +43,21 @@ import {
   withKeycloakCallOptions,
   withKeycloakDeadline,
 } from '../../common/auth/keycloak-resilience';
+import {
+  platformJwksUri,
+  jwksSigningKeyLookup,
+  SigningKeyLookup,
+  verifiedSignOutClaims,
+} from '../../common/auth/platform-signout-token';
+import {
+  platformRevocationTtlSeconds,
+  recordEndedPlatformSessions,
+} from '../../common/auth/platform-session-revocation';
+import { sessionIdOf } from '../../common/auth/session-revocation';
 
+/** Marks a stored password reset token that is a digest, not the token itself. */
+const RESET_DIGEST_PREFIX = 'sha256:';
+const resetTokenDigest = (token: string) => RESET_DIGEST_PREFIX + createHash('sha256').update(token, 'utf8').digest('hex');
 /** Two-factor refusals the login's catch-all must pass through unchanged (#196). */
 const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
 
@@ -50,6 +65,13 @@ const MFA_LOGIN_CODES = new Set(['MFA_REQUIRED', 'MFA_ENROLLMENT_REQUIRED']);
 export const PROFILE_IDENTITY_DEADLINE_MS = 4_000;
 
 /** `p`, or a rejection after `ms`; the slow call itself is left to finish in the background. */
+/** Equal strings, compared in constant time (hashes first, so lengths do not leak). */
+function sameSecret(a: string, b: string): boolean {
+  const ha = createHash('sha256').update(a, 'utf8').digest();
+  const hb = createHash('sha256').update(b, 'utf8').digest();
+  return timingSafeEqual(ha, hb);
+}
+
 export function withDeadline<T>(p: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -133,6 +155,15 @@ export class AuthService {
   private readonly SIGNUP_RATE_PREFIX = 'platform_signup_rate';
   private readonly SIGNUP_OTP_TTL = 600;   // 10 minutes
   private readonly SIGNUP_RATE_TTL = 60;   // 1 resend per 60 seconds
+  // Wrong sign-up codes per address; the window starts at the first wrong code and a new
+  // sign-up request for the address does not reset it.
+  private readonly SIGNUP_OTP_ATTEMPTS_PREFIX = 'platform_signup_otp_attempts';
+  private static readonly SIGNUP_OTP_MAX_ATTEMPTS = 5;
+
+  // Current-password checks of the self-service password change, per account
+  private static readonly PASSWORD_CHANGE_ATTEMPTS_PREFIX = 'platform_pwchange_attempts';
+  private static readonly PASSWORD_CHANGE_MAX_ATTEMPTS = 10;
+  private static readonly PASSWORD_CHANGE_WINDOW_S = 15 * 60;
 
   // Redis key prefixes for CLI browser-based login flow
   private readonly CLI_LOGIN_STATE_PREFIX = 'platform_cli_login_state';
@@ -555,10 +586,25 @@ return 0
 
     const otp = this.generateOtp();
 
+    // A second request for an address with a pending sign-up replaces it and its code (the earlier
+    // code stops working). When the password differs, the pending sign-up is marked contested: from
+    // then on the code completes it only together with the password it was requested with, so the
+    // owner of the mailbox cannot be handed an account that carries someone else's password.
+    const earlierStr = await this.redis.get(`${this.SIGNUP_DATA_PREFIX}:${data.email}`);
+    let contested = false;
+    if (earlierStr) {
+      try {
+        const earlier = JSON.parse(earlierStr) as { password?: string; contested?: boolean };
+        contested = !!earlier.contested || !sameSecret(String(earlier.password ?? ''), data.password);
+      } catch {
+        contested = true;
+      }
+    }
+
     // Store pending signup data (no Keycloak/Prisma records created yet)
     await this.redis.set(
       `${this.SIGNUP_DATA_PREFIX}:${data.email}`,
-      JSON.stringify(data),
+      JSON.stringify(contested ? { ...data, contested: true } : data),
       this.SIGNUP_OTP_TTL,
     );
     await this.redis.set(`${this.SIGNUP_OTP_PREFIX}:${data.email}`, otp, this.SIGNUP_OTP_TTL);
@@ -570,16 +616,39 @@ return 0
   }
 
   // Step 2: Verify OTP and complete registration
-  async verifySignupOtp(email: string, otp: string) {
-    const storedOtp = await this.redis.get(`${this.SIGNUP_OTP_PREFIX}:${email}`);
+  async verifySignupOtp(email: string, otp: string, password?: string) {
+    const otpKey = `${this.SIGNUP_OTP_PREFIX}:${email}`;
+    const dataKey = `${this.SIGNUP_DATA_PREFIX}:${email}`;
+    const attemptsKey = `${this.SIGNUP_OTP_ATTEMPTS_PREFIX}:${email}`;
+    const storedOtp = await this.redis.get(otpKey);
     if (!storedOtp) {
       throw new BadRequestException('Verification code expired or not found. Please sign up again.');
     }
-    if (storedOtp !== otp) {
-      throw new BadRequestException('Invalid verification code');
+
+    // Every check counts, so parallel guesses cannot slip past the cap. Past it the pending
+    // sign-up is gone and the address waits for the window to end.
+    const attempts = await this.redis.incr(attemptsKey);
+    if (attempts === 1) await this.redis.expire(attemptsKey, this.SIGNUP_OTP_TTL);
+    const lockedOut = () =>
+      new BadRequestException({
+        code: 'SIGNUP_OTP_LOCKED',
+        message: 'Too many wrong codes. Wait 10 minutes, then sign up again.',
+      });
+    if (attempts > AuthService.SIGNUP_OTP_MAX_ATTEMPTS) {
+      await this.redis.del(otpKey);
+      await this.redis.del(dataKey);
+      throw lockedOut();
+    }
+    if (!sameSecret(storedOtp, String(otp ?? ''))) {
+      if (attempts >= AuthService.SIGNUP_OTP_MAX_ATTEMPTS) {
+        await this.redis.del(otpKey);
+        await this.redis.del(dataKey);
+        throw lockedOut();
+      }
+      throw new BadRequestException({ code: 'SIGNUP_OTP_INVALID', message: 'Invalid verification code' });
     }
 
-    const signupDataStr = await this.redis.get(`${this.SIGNUP_DATA_PREFIX}:${email}`);
+    const signupDataStr = await this.redis.get(dataKey);
     if (!signupDataStr) {
       throw new BadRequestException('Signup session expired. Please sign up again.');
     }
@@ -591,7 +660,29 @@ return 0
       planName?: string;
       acceptedTerms?: boolean;
       marketingConsent?: boolean;
+      contested?: boolean;
     };
+
+    // The code proves the mailbox; the password proves this browser made the request the code
+    // belongs to. A dashboard older than this check sends no password: accepted only while no
+    // second request with another password has touched the pending sign-up.
+    if (password !== undefined && password !== null) {
+      if (!sameSecret(data.password, String(password))) {
+        await this.redis.del(otpKey);
+        await this.redis.del(dataKey);
+        throw new BadRequestException({
+          code: 'SIGNUP_REQUEST_REPLACED',
+          message: 'This code belongs to a different sign-up request for this address. Please sign up again.',
+        });
+      }
+    } else if (data.contested) {
+      throw new BadRequestException({
+        code: 'SIGNUP_REQUEST_REPLACED',
+        message: 'This sign-up request was replaced. Reload the page and sign up again.',
+      });
+    }
+    const { contested: _contested, ...signup } = data;
+    void _contested;
 
     // Block only if a real (DB-backed) account exists; if it's a Keycloak orphan
     // from a prior failed signup, this clears it so creation below can proceed.
@@ -608,8 +699,8 @@ return 0
       // Keycloak requires a username — use email since it's already unique
       const consentAt = new Date().toISOString();
       keycloakId = await this.keycloak.createPlatformUser({
-        ...data,
-        username: data.email,
+        ...signup,
+        username: signup.email,
         ...(data.acceptedTerms
           ? { termsAcceptedAt: consentAt, termsVersion: TERMS_VERSION, privacyVersion: PRIVACY_VERSION }
           : {}),
@@ -631,7 +722,15 @@ return 0
     let user: { id: string };
     try {
       user = await this.prisma.user.create({
-        data: { id: keycloakId, email: data.email, role: 'USER' },
+        data: {
+          id: keycloakId,
+          email: data.email,
+          role: 'USER',
+          // Marketing consent is recorded only when the separate, unticked box was ticked.
+          ...(data.marketingConsent === true
+            ? { marketingConsentAt: new Date(), marketingConsentSource: 'signup_form' }
+            : {}),
+        },
       });
     } catch (err: any) {
       // DB insert failed (e.g. the email already exists under another id). Don't
@@ -659,6 +758,7 @@ return 0
     await this.redis.del(`${this.SIGNUP_OTP_PREFIX}:${email}`);
     await this.redis.del(`${this.SIGNUP_DATA_PREFIX}:${email}`);
     await this.redis.del(`${this.SIGNUP_RATE_PREFIX}:${email}`);
+    await this.redis.del(attemptsKey);
 
     this.email.sendWelcome(data.email, displayName).catch(() => {});
 
@@ -1067,7 +1167,7 @@ return 0
    * Validate user password by attempting Keycloak authentication
    * Returns true if password is correct, false otherwise
    */
-  private async validatePassword(email: string, password: string): Promise<boolean> {
+  private async validatePassword(email: string, password: string, totp?: string): Promise<boolean> {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const clientId = this.config.get<string>('keycloak.adminClientId');
     const tokenUrl = `${keycloakUrl}/realms/master/protocol/openid-connect/token`;
@@ -1078,6 +1178,7 @@ return 0
       username: email,
       password,
     });
+    if (totp) params.set('totp', totp);
 
     try {
       await firstValueFrom(
@@ -1092,11 +1193,57 @@ return 0
     }
   }
 
+  /**
+   * Proves the person changing the password knows the current one (and the authenticator code when
+   * the account has one). Failures answer 400 with a code, never 401, so the dashboard does not take
+   * them for an expired session. At most PASSWORD_CHANGE_MAX_ATTEMPTS tries per window per account.
+   */
+  private async assertCurrentPassword(
+    userId: string,
+    email: string,
+    proof: { currentPassword?: string; totp?: string },
+  ): Promise<void> {
+    const attemptsKey = `${AuthService.PASSWORD_CHANGE_ATTEMPTS_PREFIX}:${userId}`;
+    const attempts = await this.redis.incr(attemptsKey);
+    if (attempts === 1) await this.redis.expire(attemptsKey, AuthService.PASSWORD_CHANGE_WINDOW_S);
+    if (attempts > AuthService.PASSWORD_CHANGE_MAX_ATTEMPTS) {
+      throw new HttpException(
+        {
+          code: 'PASSWORD_CHANGE_RATE_LIMITED',
+          message: 'Too many attempts. Wait 15 minutes, then try again.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    const currentPassword = proof.currentPassword ?? '';
+    if (!currentPassword) {
+      throw new BadRequestException({ code: 'CURRENT_PASSWORD_REQUIRED', message: 'Enter your current password.' });
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { mfaEnrolledAt: true } });
+    const totp = (proof.totp ?? '').trim();
+    if (user?.mfaEnrolledAt && !totp) {
+      throw new BadRequestException({
+        code: 'TOTP_REQUIRED',
+        message: 'Enter the code from your authenticator app.',
+      });
+    }
+    if (!(await this.validatePassword(email, currentPassword, totp || undefined))) {
+      throw new BadRequestException({
+        code: 'CURRENT_PASSWORD_INVALID',
+        message: user?.mfaEnrolledAt
+          ? 'Your current password or authenticator code is incorrect.'
+          : 'Your current password is incorrect.',
+      });
+    }
+  }
+
   async changePassword(
     userId: string,
     email: string,
     newPassword: string,
     allowIdentityEdit = false,
+    currentSessionId?: string,
+    proof: { currentPassword?: string; totp?: string } = {},
   ) {
     this.ensureStrongPassword(newPassword);
     let methods: {
@@ -1126,6 +1273,16 @@ return 0
       );
     }
 
+    // An account with a password proves it first. Without one (signed up with Google or GitHub) the
+    // first password is set on the session alone, as before. A password an administrator reset with
+    // "change on next sign-in" is replaced here too, like completeForcedPasswordChange allows.
+    if (methods.hasPasswordAuth !== false) {
+      const forced = await this.keycloak
+        .getPlatformUserForcePasswordChangeById(userId, email)
+        .catch(() => false);
+      if (!forced) await this.assertCurrentPassword(userId, email, proof);
+    }
+
     try {
       await this.keycloak.resetPlatformUserPassword(userId, newPassword, email);
       await this.keycloak.clearPlatformUserForcePasswordChange(userId, email);
@@ -1133,7 +1290,9 @@ return 0
       throw new InternalServerErrorException(`Failed to change password: ${err.message}`);
     }
 
-    return { message: 'Password changed successfully' };
+    // Every other session ends, the CLI's included; the one that asked stays when it can.
+    const sessions = await this.endSessionsAfterPasswordChange(userId, email, currentSessionId);
+    return { message: 'Password changed successfully', ...sessions };
   }
 
   async completeForcedPasswordChange(userId: string, newPassword: string) {
@@ -1159,7 +1318,60 @@ return 0
       );
     }
 
-    return { message: 'Password changed successfully' };
+    // The old password was set by someone else: every session ends, this one too.
+    const sessions = await this.endSessionsAfterPasswordChange(userId, user?.email);
+    return { message: 'Password changed successfully', ...sessions };
+  }
+
+  /**
+   * After a dashboard password change or reset, end the account's sessions: all of them, or all
+   * but `keepSessionId`. Offline sessions (the CLI's own) always end. Never fails the password
+   * change: one retry, then an error log without tokens or session ids, and
+   * `sessionsRevoked: false` so the page can point to "Sign out of all devices".
+   * `currentSessionEnded` tells the page to sign its tab out.
+   */
+  private async endSessionsAfterPasswordChange(
+    userId: string,
+    email?: string,
+    keepSessionId?: string,
+  ): Promise<{ sessionsRevoked: boolean; currentSessionEnded: boolean }> {
+    try {
+      const { keptCurrent } = await this.endPlatformSessionsWithRetry(userId, email, keepSessionId);
+      return { sessionsRevoked: true, currentSessionEnded: !keptCurrent };
+    } catch (err: any) {
+      const status = err?.response?.status ?? err?.status;
+      this.logger.error(
+        `Could not end the sessions of user ${userId} after a password change${status ? ` (status ${status})` : ''}`,
+      );
+      return { sessionsRevoked: false, currentSessionEnded: false };
+    }
+  }
+
+  private async endPlatformSessionsWithRetry(
+    userId: string,
+    email?: string,
+    keepSessionId?: string,
+  ): Promise<{ keptCurrent: boolean }> {
+    try {
+      return await this.keycloak.endPlatformUserSessions(userId, { email, keepSessionId });
+    } catch {
+      return this.keycloak.endPlatformUserSessions(userId, { email, keepSessionId });
+    }
+  }
+
+  /**
+   * "Sign out of all devices": ends every session of the account, browser and CLI, this one
+   * too. The caller then signs its own tab out.
+   */
+  async signOutEverywhere(userId: string, email?: string) {
+    try {
+      await this.endPlatformSessionsWithRetry(userId, email);
+    } catch (err: any) {
+      const status = err?.response?.status ?? err?.status;
+      this.logger.error(`Could not sign user ${userId} out of all devices${status ? ` (status ${status})` : ''}`);
+      throw new ServiceUnavailableException('We could not sign you out of all devices. Please try again.');
+    }
+    return { message: 'Signed out of all devices' };
   }
 
   /**
@@ -1869,14 +2081,123 @@ return 0
     }
   }
 
+  /** Lazily built: verifies the bearer a sign-out carries against the master realm's keys. */
+  private signOutKeyLookup?: SigningKeyLookup;
+
+  private platformSigningKeys(): SigningKeyLookup {
+    if (!this.signOutKeyLookup) {
+      this.signOutKeyLookup = jwksSigningKeyLookup(platformJwksUri(this.config.get<string>('keycloak.url')));
+    }
+    return this.signOutKeyLookup;
+  }
+
+  /**
+   * Record signed-out dashboard sessions so JwtStrategy refuses their access tokens on every pod
+   * at once (one Redis GET per request, no in-process cache). True when written; a Redis failure
+   * is logged (never the token) and the sign-out goes on.
+   */
+  private async recordSignedOutSessions(sids: string[]): Promise<boolean> {
+    if (!sids.length || !this.redis) return false;
+    try {
+      // The realm lifetime is not read here (that is a Keycloak call, and this record must not
+      // wait for Keycloak): the fallback outlives any dashboard access-token lifetime.
+      await recordEndedPlatformSessions(this.redis.durable(), sids, platformRevocationTtlSeconds([]));
+      return true;
+    } catch (err: any) {
+      this.logger.error(
+        `Could not record a signed-out dashboard session; its access tokens stay valid until they expire (${err?.name ?? 'error'})`,
+      );
+      return false;
+    }
+  }
+
+  /**
+   * Ends the Keycloak session of a refresh token, trying the client that issued it first.
+   * 'ended': Keycloak accepted the token (so its claims are genuine); 'refused': Keycloak answered
+   * 4xx (expired, already ended, not ours); 'unavailable': no answer, timeout or 5xx.
+   */
+  private async endKeycloakSessionByRefreshToken(refreshToken: string): Promise<'ended' | 'refused' | 'unavailable'> {
+    const keycloakUrl = this.config.get<string>('keycloak.url');
+    const logoutEndpoint = `${keycloakUrl}/realms/master/protocol/openid-connect/logout`;
+    const browserClientId = this.keycloak.getPlatformOAuthClientId();
+    const adminClientId = this.config.get<string>('keycloak.adminClientId') || 'admin-cli';
+    const clients =
+      AuthService.refreshTokenClient(refreshToken) === adminClientId
+        ? [adminClientId, browserClientId]
+        : [browserClientId, adminClientId];
+    for (const clientId of [...new Set(clients)]) {
+      try {
+        await firstValueFrom(
+          this.http.post(
+            logoutEndpoint,
+            new URLSearchParams({ client_id: clientId, refresh_token: refreshToken }).toString(),
+            { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } },
+          ),
+        );
+        return 'ended';
+      } catch (err: any) {
+        const status = err?.response?.status ?? err?.status;
+        if (isKeycloakUnavailable(err) || typeof status !== 'number' || status >= 500) return 'unavailable';
+        // 4xx: the token is not this client's, or no longer valid; the next client may take it.
+      }
+    }
+    return 'refused';
+  }
+
+  /**
+   * Dashboard sign-out (POST /auth/logout). Takes the access token (Authorization header), the
+   * refresh token, or both; either alone is enough, and a repeat or an expired token is a no-op.
+   *
+   * 1. The access token's session, when its signature verifies (expiry not required), is recorded
+   *    as ended BEFORE Keycloak is asked, so a Keycloak failure still leaves that session's access
+   *    tokens refused by JwtStrategy.
+   * 2. The refresh token ends its Keycloak session; once Keycloak accepted it, its session is
+   *    recorded too (an unverified session id is never recorded).
+   *
+   * 503 only when nothing could be signed out: no session recorded and Keycloak did not answer.
+   * Nothing here touches any other session, and a Redis failure only skips the record.
+   */
   async logout(
-    refreshToken: string,
+    refreshToken?: string,
     postLogoutRedirectUri?: string,
     idToken?: string,
+    accessToken?: string,
   ) {
+    const recorded = new Set<string>();
+    const bearerClaims = accessToken ? await verifiedSignOutClaims(accessToken, this.platformSigningKeys()) : null;
+    const bearerSid = bearerClaims ? sessionIdOf(bearerClaims) : null;
+    if (bearerSid && (await this.recordSignedOutSessions([bearerSid]))) recorded.add(bearerSid);
+
+    let keycloakUnavailable = false;
+    if (refreshToken) {
+      const outcome = await this.endKeycloakSessionByRefreshToken(refreshToken);
+      if (outcome === 'ended') {
+        const sid = sessionIdOf((this.decodeJwtPayload(refreshToken) ?? {}) as Record<string, unknown>);
+        if (sid && !recorded.has(sid) && (await this.recordSignedOutSessions([sid]))) recorded.add(sid);
+      } else if (outcome === 'unavailable') {
+        keycloakUnavailable = true;
+        this.logger.warn('Sign-out: Keycloak did not answer while ending a dashboard session');
+      }
+    }
+    if (keycloakUnavailable && !recorded.size) {
+      throw new ServiceUnavailableException('We could not sign you out right now. Please try again.');
+    }
+
+    return { message: 'Logged out', logoutUrl: this.browserLogoutUrl(postLogoutRedirectUri, idToken) };
+  }
+
+  private decodeJwtPayload(token: string): Record<string, unknown> | null {
+    try {
+      const v = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'));
+      return v && typeof v === 'object' ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private browserLogoutUrl(postLogoutRedirectUri?: string, idToken?: string): string {
     const keycloakUrl = this.config.get<string>('keycloak.url');
     const keycloakPublicUrl = this.config.get<string>('keycloak.publicUrl') || keycloakUrl;
-    const adminClientId = this.config.get<string>('keycloak.adminClientId');
     const browserClientId = this.keycloak.getPlatformOAuthClientId();
     const appUrl = this.config.get<string>('appUrl') || 'http://localhost:3000';
     const normalizePostLogoutRedirect = (raw: string): string => {
@@ -1910,28 +2231,6 @@ return 0
       }
     })();
 
-    try {
-      const logoutEndpoint = `${keycloakUrl}/realms/master/protocol/openid-connect/logout`;
-      const revoke = async (clientId: string) => {
-        const params = new URLSearchParams({
-          client_id: clientId,
-          refresh_token: refreshToken,
-        });
-        await firstValueFrom(
-          this.http.post(logoutEndpoint, params.toString(), {
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          }),
-        );
-      };
-      try {
-        await revoke(browserClientId);
-      } catch {
-        await revoke(adminClientId!);
-      }
-    } catch {
-      // Best-effort: don't fail sign-out if Keycloak revocation errors
-    }
-
     const browserLogoutParams = new URLSearchParams({
       client_id: browserClientId,
       post_logout_redirect_uri: safeRedirect,
@@ -1939,11 +2238,7 @@ return 0
     if (idToken) {
       browserLogoutParams.set('id_token_hint', idToken);
     }
-    const browserLogoutUrl =
-      `${keycloakPublicUrl}/realms/master/protocol/openid-connect/logout?` +
-      browserLogoutParams.toString();
-
-    return { message: 'Logged out', logoutUrl: browserLogoutUrl };
+    return `${keycloakPublicUrl}/realms/master/protocol/openid-connect/logout?` + browserLogoutParams.toString();
   }
 
   async forgotPassword(email: string) {
@@ -2007,7 +2302,8 @@ return 0
     const expiresAt = new Date(Date.now() + AuthService.PASSWORD_RESET_TTL_MS);
 
     await this.prisma.passwordResetToken.create({
-      data: { email: emailNorm, token, expiresAt },
+      // The digest only: whoever reads the table cannot use the link.
+      data: { email: emailNorm, token: resetTokenDigest(token), expiresAt },
     });
 
     const expiresInMinutes = Math.round(AuthService.PASSWORD_RESET_TTL_MS / 60_000);
@@ -2041,6 +2337,18 @@ return 0
   }
 
   /**
+   * A reset link's row, stored as its digest (`sha256:<hex>`), or as the token itself when an older
+   * version wrote it. The stored digest itself is never accepted as a token.
+   */
+  private async findResetToken(token: string) {
+    if (!token || token.startsWith(RESET_DIGEST_PREFIX)) return null;
+    return (
+      (await this.prisma.passwordResetToken.findUnique({ where: { token: resetTokenDigest(token) } })) ??
+      (await this.prisma.passwordResetToken.findUnique({ where: { token } }))
+    );
+  }
+
+  /**
    * Public check so the reset-password page can hide the form for dead links
    * without revealing whether the token was invalid, used, or expired.
    */
@@ -2049,9 +2357,7 @@ return 0
     if (!trimmed || trimmed.length > 200) {
       return { valid: false };
     }
-    const row = await this.prisma.passwordResetToken.findUnique({
-      where: { token: trimmed },
-    });
+    const row = await this.findResetToken(trimmed);
     const valid = !!(
       row &&
       !row.usedAt &&
@@ -2062,9 +2368,7 @@ return 0
 
   async resetPassword(token: string, newPassword: string) {
     const trimmed = (token || '').trim();
-    const resetToken = await this.prisma.passwordResetToken.findUnique({
-      where: { token: trimmed },
-    });
+    const resetToken = await this.findResetToken(trimmed);
 
     const usable =
       !!resetToken &&
@@ -2078,6 +2382,8 @@ return 0
     this.ensureStrongPassword(newPassword);
 
     let kcUser: any;
+    // Platform accounts only; project realms keep their own flow.
+    let sessionsRevoked: boolean | undefined;
 
     if (resetToken.realm) {
       kcUser = await this.keycloak.findUserByEmailInRealm(resetToken.realm, resetToken.email);
@@ -2115,6 +2421,8 @@ return 0
         );
       }
       await this.keycloak.resetPlatformUserPassword(kcUser.id, newPassword);
+      // Before the sign-in below, so the session it opens is not ended.
+      sessionsRevoked = (await this.endSessionsAfterPasswordChange(kcUser.id, resetToken.email)).sessionsRevoked;
     }
 
     await this.prisma.passwordResetToken.update({
@@ -2149,13 +2457,16 @@ return 0
     if (!resetToken.realm) {
       try {
         const tokens = await this.login(resetToken.email, newPassword);
-        return { message: 'Your password has been reset.', autoSignedIn: true, ...tokens };
+        return { message: 'Your password has been reset.', autoSignedIn: true, sessionsRevoked, ...tokens };
       } catch (err) {
         this.logger.warn(`Auto sign-in after reset failed for ${resetToken.email}: ${err}`);
       }
     }
 
-    return { message: 'Your password has been reset. You can now sign in.' };
+    return {
+      message: 'Your password has been reset. You can now sign in.',
+      ...(sessionsRevoked === undefined ? {} : { sessionsRevoked }),
+    };
   }
 
   async getProfile(userId: string) {
@@ -2165,6 +2476,7 @@ return 0
     let authProvider: 'local' | 'google' | 'github' = 'local';
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
     let forcePasswordChange = false;
+    let hasPassword = true;
     try {
       // Both lookups run side by side and are bounded: a slow identity server held this
       // request ~20 s while every dashboard page waited on the profile (#338). Past the
@@ -2179,6 +2491,7 @@ return 0
       authProvider = methods.authProvider;
       signOnMethod = methods.signOnMethod;
       forcePasswordChange = force;
+      hasPassword = methods.hasPasswordAuth !== false;
     } catch (err: any) {
       this.logger.warn(`Profile of ${userId}: sign-in methods unavailable (${err?.message ?? err}); using defaults`);
       authProvider = 'local';
@@ -2205,6 +2518,9 @@ return 0
       canEditIdentityFields: authProvider === 'local',
       canChangePassword: signOnMethod === 'local',
       forcePasswordChange,
+      // The password form asks for the current password (and the authenticator code) only when needed.
+      hasPassword,
+      mfaEnrolled: !!user.mfaEnrolledAt,
     };
   }
 
@@ -2227,24 +2543,31 @@ return 0
     let authProvider: 'local' | 'google' | 'github' = 'local';
     let signOnMethod: 'local' | 'google' | 'github' = 'local';
     let forcePasswordChange = false;
+    let hasPassword = true;
     try {
       const methods = await this.keycloak.getPlatformUserSignInMethodsById(userId);
       authProvider = methods.authProvider;
       signOnMethod = methods.signOnMethod;
-      forcePasswordChange = await this.keycloak.getPlatformUserForcePasswordChangeById(
-        userId,
-        data.email,
-      );
+      hasPassword = methods.hasPasswordAuth !== false;
+      forcePasswordChange = await this.keycloak.getPlatformUserForcePasswordChangeById(userId);
     } catch {
       authProvider = 'local';
       signOnMethod = 'local';
       forcePasswordChange = false;
     }
-    const changingIdentityFields = data.email !== undefined;
-    if (authProvider !== 'local' && changingIdentityFields && !data.allowIdentityEdit) {
-      throw new BadRequestException(
-        `This account uses ${authProvider} sign-in. Use "Enable identity edits" first.`,
-      );
+
+    // The sign-in email is not changed here: an unverified address could claim another person's
+    // invites (they bind to User.email) or a later Google/GitHub sign-in of that address, and
+    // Keycloak would no longer match the database. The unchanged address, sent back with other
+    // edits, is accepted and ignored.
+    if (data.email !== undefined) {
+      const current = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+      if (this.normalizeEmail(data.email) !== this.normalizeEmail(current?.email ?? '')) {
+        throw new BadRequestException({
+          code: 'EMAIL_CHANGE_NOT_AVAILABLE',
+          message: 'Your sign-in email address cannot be changed here.',
+        });
+      }
     }
 
     if (data.firstName !== undefined) {
@@ -2253,14 +2576,6 @@ return 0
 
     if (data.lastName !== undefined) {
       updateData.lastName = data.lastName || null;
-    }
-
-    if (data.email !== undefined) {
-      const existing = await this.prisma.user.findFirst({
-        where: { email: data.email, NOT: { id: userId } },
-      });
-      if (existing) throw new ConflictException('Email already registered');
-      updateData.email = data.email;
     }
 
     if (data.githubUsername !== undefined) {
@@ -2321,6 +2636,8 @@ return 0
       canEditIdentityFields: authProvider === 'local',
       canChangePassword: signOnMethod === 'local',
       forcePasswordChange,
+      hasPassword,
+      mfaEnrolled: !!user.mfaEnrolledAt,
     };
   }
 
@@ -2446,21 +2763,34 @@ return 0
       securityStates.map((s) => [s.email, s.lockedUntil]),
     );
 
-    // A Keycloak outage must not empty the list: rows without a snapshot show the defaults.
-    const snapshots = await this.keycloak.getPlatformUserManagementSnapshots(users).catch(() => []);
-    const enriched = users.map((u, i) => ({
-      ...u,
-      lockedUntil: lockUntilByEmail.get(u.email) ?? null,
-      ...(snapshots[i] ?? {
-        isActive: true,
-        authProvider: 'local' as const,
-        signOnMethod: 'local' as const,
-        linkedProviders: [] as Array<'google' | 'github'>,
-        hasPasswordAuth: true,
-      }),
-    }));
+    // A slow or failing Keycloak must not empty the list (#383): rows it gave no answer for keep
+    // the defaults, are marked, and the answer says how many there are so the page can say so.
+    const { snapshots } = await this.keycloak
+      .getPlatformUserManagementSnapshots(users)
+      .catch((err: any) => {
+        this.logger.warn(`User list without sign-in state: ${err?.message ?? err}`);
+        return { snapshots: [] as Array<null>, unavailable: users.length };
+      });
+    const enriched = users.map((u, i) => {
+      const snap = snapshots[i] ?? null;
+      return {
+        ...u,
+        lockedUntil: lockUntilByEmail.get(u.email) ?? null,
+        ...(snap ?? {
+          isActive: true,
+          authProvider: 'local' as const,
+          signOnMethod: 'local' as const,
+          linkedProviders: [] as Array<'google' | 'github'>,
+        }),
+        signInStateUnavailable: snap === null,
+      };
+    });
 
-    return { users: enriched, total };
+    return {
+      users: enriched,
+      total,
+      signInStateUnavailable: enriched.filter((u) => u.signInStateUnavailable).length,
+    };
   }
 
   /**
@@ -2609,6 +2939,8 @@ return 0
       data: { failedAttempts: 0, consecutiveFailed: 0, lockedUntil: null },
     });
 
+    const { sessionsRevoked } = await this.endSessionsAfterPasswordChange(targetUserId, target.email);
+
     this.logger.log(
       `Root user ${currentUserId} reset password for ${targetUserId} (forceChangeOnFirstLogin=${forceChangeOnFirstLogin})`,
     );
@@ -2617,6 +2949,7 @@ return 0
       id: target.id,
       email: target.email,
       forceChangeOnFirstLogin,
+      sessionsRevoked,
     };
   }
 
@@ -2735,7 +3068,20 @@ return 0
     if (!target) {
       throw new BadRequestException('User not found');
     }
+    // The platform row first when deactivating, so the user's API tokens stop at once even if
+    // the Keycloak call fails; when activating, Keycloak first, so a failure leaves them refused.
+    if (!isActive) await this.prisma.user.update({ where: { id: targetUserId }, data: { disabledAt: new Date() } });
     await this.keycloak.setPlatformUserEnabledById(targetUserId, isActive);
+    if (isActive) await this.prisma.user.update({ where: { id: targetUserId }, data: { disabledAt: null } });
+    if (!isActive) {
+      // Access tokens already issued stay valid until they expire unless their sessions are ended
+      // and recorded (SEC-61). Best effort: the account is disabled either way.
+      try {
+        await this.keycloak.endPlatformUserSessions(targetUserId, { email: target.email });
+      } catch (err: any) {
+        this.logger.warn(`Could not end the sessions of deactivated user ${targetUserId}: ${err?.message ?? err}`);
+      }
+    }
     return { id: target.id, email: target.email, isActive };
   }
 

@@ -9,7 +9,8 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { execFile } from 'child_process';
 import { randomBytes } from 'crypto';
-import { createWriteStream } from 'fs';
+import { createReadStream, createWriteStream } from 'fs';
+import { createInterface } from 'readline';
 import { mkdtemp, readFile, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { basename, join } from 'path';
@@ -82,6 +83,32 @@ export type ReplayLoginCheck = { ok: true; login: ReplayLogin } | { ok: false; r
 const REPLAY_ROLE_RE = /^[a-z_][a-z0-9_]{0,62}$/;
 
 /**
+ * Errors the restricted replay role cannot avoid and that say nothing about the data: it may not create an
+ * event trigger (the platform's own table-security trigger is in every project dump). They are left out of
+ * the count; the extensions a dump needs are created by the admin login beforehand (preCreateExtensions).
+ */
+export const EXPECTED_REPLAY_ERRORS: RegExp[] = [
+  /permission denied to create event trigger/i,
+  // COMMENT ON EXTENSION / ALTER EXTENSION on an extension the admin login pre-created (owner is the admin, not the replay role).
+  /must be owner of extension/i,
+];
+
+export function isExpectedReplayError(line: string): boolean {
+  return EXPECTED_REPLAY_ERRORS.some((re) => re.test(line));
+}
+
+/** Extension names a plain-SQL dump creates (`CREATE EXTENSION [IF NOT EXISTS] name ...`). */
+export async function extensionsInDump(dumpPath: string): Promise<string[]> {
+  const names = new Set<string>();
+  const rl = createInterface({ input: createReadStream(dumpPath, { encoding: 'utf8' }), crlfDelay: Infinity });
+  for await (const line of rl) {
+    const m = /^CREATE EXTENSION (?:IF NOT EXISTS )?"?([a-z][a-z0-9_]{0,62})"?/i.exec(line);
+    if (m) names.add(m[1].toLowerCase());
+  }
+  return [...names];
+}
+
+/**
  * Read once per check: the role must exist, log in, and hold none of the
  * attributes or server-file roles that reach outside its own database.
  */
@@ -113,10 +140,17 @@ export interface VerificationSummary {
   countsCompared: boolean;
   details: unknown;
   error: string | null;
+  /** True when no replay role is set up on the server, so nothing was checked; the UI says "not configured", not "skipped". */
+  notConfigured: boolean;
   requestedBy: string | null;
   startedAt: string;
   finishedAt: string | null;
   durationMs: number | null;
+}
+
+/** A SKIPPED run whose reason is the missing replay role. */
+export function isVerificationNotConfigured(status: string, error: string | null | undefined): boolean {
+  return status === 'SKIPPED' && typeof error === 'string' && error.startsWith(REPLAY_ROLE_REQUIRED);
 }
 
 /**
@@ -166,6 +200,7 @@ export class BackupVerificationService {
     const role = await this.checkReplayRoleWithOwnPool();
     if (!role.ok) {
       this.logger.warn(`Backup restore verification paused: ${role.reason}`);
+      await this.raiseNotConfiguredAlert(role.reason);
       return;
     }
     const ids = await this.pickProjects(envInt('BACKUP_VERIFY_PROJECTS_PER_RUN', 4));
@@ -226,7 +261,7 @@ export class BackupVerificationService {
   async startManual(
     projectId: string,
     userId: string,
-  ): Promise<{ verificationId: string; status?: BackupVerificationStatus; message?: string }> {
+  ): Promise<{ verificationId: string; status?: BackupVerificationStatus; message?: string; notConfigured?: boolean }> {
     await this.assertMember(projectId, userId);
     if (this.running) {
       throw new ConflictException('A restore verification is already running; try again in a few minutes.');
@@ -245,7 +280,12 @@ export class BackupVerificationService {
         },
       });
       this.logger.warn(`Manual restore verification for ${projectId} not run: ${role.reason}`);
-      return { verificationId: skipped.id, status: 'SKIPPED', message: role.reason };
+      return {
+        verificationId: skipped.id,
+        status: 'SKIPPED',
+        message: role.reason,
+        notConfigured: isVerificationNotConfigured('SKIPPED', role.reason),
+      };
     }
     const row = await this.prisma.backupVerification.create({
       data: { projectId, trigger: 'manual', requestedBy: userId, status: 'RUNNING' },
@@ -399,6 +439,31 @@ export class BackupVerificationService {
     return this.toSummary(finished);
   }
 
+  /**
+   * Nothing is verified while the replay role is missing, so the dashboard's daily drill is
+   * not what it looks like. Tell ops once a week (an open alert of the same kind is enough).
+   */
+  private async raiseNotConfiguredAlert(reason: string): Promise<void> {
+    try {
+      const kind = 'backup.verification_not_configured';
+      const open = await this.prisma.rootAlert.findFirst({
+        where: { kind, isResolved: false, createdAt: { gte: new Date(Date.now() - 7 * 24 * 3600 * 1000) } },
+        select: { id: true },
+      });
+      if (open) return;
+      await this.prisma.rootAlert.create({
+        data: {
+          kind,
+          severity: 'MEDIUM',
+          title: 'Backup restore verification is not configured',
+          message: `No backup is being proven restorable: ${reason}. Set up the restricted replay role and BACKUP_VERIFY_REPLAY_USER on the platform API.`,
+        },
+      });
+    } catch (err: any) {
+      this.logger.warn(`Could not raise the not-configured alert: ${err?.message}`);
+    }
+  }
+
   private skipped(reason: string) {
     return { status: 'SKIPPED' as BackupVerificationStatus, data: { error: reason }, summary: reason };
   }
@@ -446,6 +511,7 @@ export class BackupVerificationService {
     // which a dedicated host's dump may not share with this cluster: leave them out.
     const drillPath = join(tmp, 'drill.sql');
     await writeRestoreScript(dumpPath, drillPath, { targetOwner: '', stripAll: true });
+    await this.preCreateExtensions(verifyDb, dumpPath);
     const psql = await this.runPsql(verifyDb, replay, drillPath, signal);
     const actual = await this.countRestored(verifyDb);
     const comparison = expected ? compareTableCounts(expected.tables, actual.tables) : null;
@@ -495,6 +561,28 @@ export class BackupVerificationService {
     };
   }
 
+  /**
+   * A restricted role cannot create extensions that are not "trusted" (vector, pg_stat_statements, ...).
+   * The admin login creates the ones the dump names inside the throwaway database, so the dump's own
+   * CREATE EXTENSION finds them there. One the cluster does not have is left to the replay to report.
+   */
+  private async preCreateExtensions(verifyDb: string, dumpPath: string): Promise<void> {
+    const names = await extensionsInDump(dumpPath).catch(() => [] as string[]);
+    if (!names.length) return;
+    const admin = this.adminConnection();
+    const client = new Client({ ...admin, ssl: platformPgSsl(admin.host), database: verifyDb });
+    await client.connect();
+    try {
+      for (const name of names) {
+        await client.query(`CREATE EXTENSION IF NOT EXISTS ${quoteIdent(name)}`).catch((err: any) => {
+          this.logger.warn(`Restore verification: extension ${name} could not be pre-created (${String(err?.message ?? err).slice(0, 120)})`);
+        });
+      }
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+  }
+
   private async download(objectKey: string, zipPath: string): Promise<void> {
     const { stream } = await this.storage.getPlatformObject(AUTO_BACKUP_BUCKET, objectKey);
     if (objectKey.endsWith(ENCRYPTED_SUFFIX)) {
@@ -541,7 +629,10 @@ export class BackupVerificationService {
       // psql exits non-zero only when it could not run at all (bad connection, missing file).
       throw new Error(`psql failed: ${lastLines(String(err?.stderr ?? '')) || err?.message}`);
     }
-    const errors = stderr.split('\n').filter((l) => /^psql:.*\bERROR:/.test(l)).map((l) => l.trim());
+    const errors = stderr
+      .split('\n')
+      .filter((l) => /^psql:.*\bERROR:/.test(l) && !isExpectedReplayError(l))
+      .map((l) => l.trim());
     return { errorCount: errors.length, errors };
   }
 
@@ -782,6 +873,7 @@ export class BackupVerificationService {
       countsCompared: r.countsCompared,
       details: r.details ?? null,
       error: r.error,
+      notConfigured: isVerificationNotConfigured(r.status, r.error),
       requestedBy: r.requestedBy,
       startedAt: r.startedAt.toISOString(),
       finishedAt: r.finishedAt ? r.finishedAt.toISOString() : null,

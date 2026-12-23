@@ -103,7 +103,7 @@ const sleep = (ms: number) => new Promise<null>((resolve) => setTimeout(() => re
 type BucketGroup = 'project' | 'stale' | 'backups' | 'platform' | 'orphan';
 
 /** Sort the bucket inventory into what the disk panel shows. */
-function splitBuckets(
+export function splitBuckets(
   buckets: BucketInventoryEntry[],
   statusByProject: Map<string, string>,
 ): Record<BucketGroup, { bytes: number; buckets: number }> {

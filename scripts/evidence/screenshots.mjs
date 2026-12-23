@@ -40,6 +40,14 @@ function apiBase(baseURL, env) {
   return m ? `${m[1]}api.${m[2]}/api` : `${baseURL.replace(/\/$/, '')}/api/proxy`;
 }
 
+/** The platform's own export file name: <job>-auto-backup-<slug>-<time>.zip. Long, but not a secret. */
+const EXPORT_FILE = /^(?:\d{1,9}-)?(?:auto-backup|project-export|pre-restore)-[a-z0-9_-]{1,63}-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}(?:-\d{3})?Z\.zip$/;
+/** The address of an app on the developer's own computer, the default site URL of a new project. */
+const LOCAL_APP = /^http:\/\/localhost(?::\d{2,5})?\/?$/;
+
+/** Texts of the demo project that look like a host or a token and are neither. The whole text must match. */
+export const isHarmlessDemoText = (text) => EXPORT_FILE.test(text.trim()) || LOCAL_APP.test(text.trim());
+
 /**
  * What on a page must not be published. Returns kinds only, never the matched text.
  * `allow` holds exact strings that may appear (for example a demo person's address).

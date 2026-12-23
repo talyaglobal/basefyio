@@ -6,10 +6,12 @@ import { BetaBadge } from '@/components/beta-badge';
 import { Logo } from '@/components/ui/logo';
 import { TypedLogo } from '@/components/ui/typed-logo';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { ContentLoader } from '@/components/ui/content-loader';
 import { usePathname, useRouter } from 'next/navigation';
 import Cookies from 'js-cookie';
 import { toast } from 'sonner';
-import { clearTokens, stopProactiveRefresh, getRefreshToken, getIdToken } from '@/lib/auth';
+import { endThisSession } from '@/lib/sign-out';
 import { api } from '@/lib/api';
 import type { Project, ProjectListItem, Team, UserInfo } from '@/lib/types';
 import { useViewTeam } from '@/app/dashboard/layout';
@@ -19,7 +21,6 @@ import { showsAllOrganizations } from '@/lib/billing-summary';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ConnectionStringsView } from '@/components/connection-strings';
 import {
   Bell,
   Book,
@@ -59,6 +60,7 @@ import {
 import { FeedbackModal } from '@/components/feedback-modal';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationsBell } from '@/components/notifications-bell';
+import { RootAlertsIndicator } from '@/components/root-alerts-indicator';
 import { ChangelogWidget } from '@/components/changelog-widget';
 import { TourButton, TourMenuItem } from '@/components/tour/tour-button';
 import type { UserProfile } from '@/lib/types';
@@ -88,6 +90,12 @@ function projectToListItem(p: Project): ProjectListItem {
     updatedAt: p.updatedAt,
   };
 }
+
+// Only inside the Connect dialog; it brings the schema validator (90 KB) with it.
+const ConnectionStringsView = dynamic(
+  () => import('@/components/connection-strings').then((m) => m.ConnectionStringsView),
+  { ssr: false, loading: () => <ContentLoader /> },
+);
 
 export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profile }: HeaderProps) {
   const router = useRouter();
@@ -165,7 +173,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       }
       let cancelled = false;
       setProjectsLoading(true);
-      api.projects.listAll()
+      api.projects.listAll({ sizes: false })
         .catch(() => [])
         .then((all) => {
           if (cancelled) return;
@@ -185,7 +193,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
     }
     setProjectsLoading(true);
     api.projects
-      .list(activeTeamId)
+      .list(activeTeamId, { sizes: false })
       .then((list) =>
         setTeamProjects(list.filter((p) => p.status === 'ACTIVE')),
       )
@@ -326,25 +334,10 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
   }
 
   async function handleLogout() {
-    // Stop the proactive refresh timer FIRST to prevent it from
-    // restoring tokens after we clear them (race condition).
-    stopProactiveRefresh();
-
-    const refreshToken = getRefreshToken();
-    const idToken = getIdToken();
-
-    // Clear local tokens and cookies before any async work so the UI
-    // reflects the signed-out state immediately.
-    clearTokens();
-    Cookies.remove('basefyio_active_team');
-
-    // Revoke tokens server-side (fire-and-forget) then redirect to login.
-    // We intentionally do NOT follow the Keycloak logout URL to avoid
-    // showing Keycloak's "Do you want to log out?" confirmation page.
-    // The proxy adds the HttpOnly cookie's refresh token and clears the cookie;
-    // `refreshToken` is only set for a token still in script-readable storage.
-    api.auth.logout(refreshToken, undefined, idToken).catch(() => {});
-
+    // Stops the refresh timer, clears local state and revokes the session server-side
+    // (access token included). We intentionally do NOT follow the Keycloak logout URL to
+    // avoid showing Keycloak's "Do you want to log out?" confirmation page.
+    endThisSession();
     window.location.href = '/login';
   }
 
@@ -709,7 +702,7 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
       <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
         <button
           onClick={() => { setMobileMenuOpen(!mobileMenuOpen); }}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground xl:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md border bg-background text-foreground max-md:h-11 max-md:w-11 xl:hidden"
           aria-label="Open menu"
           data-tour="shell-menu"
         >
@@ -742,7 +735,8 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
           <ChangelogWidget />
         </div>
         <TourButton />
-        <ThemeToggle />
+        <ThemeToggle className="max-md:h-11 max-md:w-11" />
+        {profile?.role === 'ROOT' && <RootAlertsIndicator />}
         <NotificationsBell />
 
         <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
@@ -1065,7 +1059,7 @@ function UserMenu({
         aria-label={`Account menu: ${displayName}`}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent"
+        className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-accent max-md:min-h-11 max-md:min-w-11"
       >
         {/* Avatar */}
         <div className="h-8 w-8 rounded-full overflow-hidden ring-1 ring-border shrink-0">

@@ -4,10 +4,13 @@ jest.mock('./projects.service', () => ({ ProjectsService: class {} }));
 jest.mock('../auth/keycloak-admin.service', () => ({ KeycloakAdminService: class {} }));
 jest.mock('pg', () => ({ Pool: jest.fn(), Client: class {} }));
 // The in-process schema dump is its own unit (pg-dump-child.spec.ts); here only its result matters.
+// The image's clients as pg-dump-binaries finds them: 16 on PATH (the default), 17 beside it.
 jest.mock('../source-migration/schema/pg-dump-child', () => ({
   ...jest.requireActual('../source-migration/schema/pg-dump-child'),
   dumpSchemaWithChild: jest.fn(),
+  localPgDumpMajor: jest.fn(async (bin?: string) => (bin === '/usr/libexec/postgresql17/pg_dump' ? 17 : 16)),
 }));
+process.env.MIGRATION_PG_DUMP_BINS = 'pg_dump,/usr/libexec/postgresql17/pg_dump';
 // The source URLs in these tests are made up; the real guard resolves names (it has its own tests).
 jest.mock('../flows/flow-url-guard', () => ({
   resolveSafeUrl: jest.fn(async () => ({ address: '203.0.113.10', family: 4 })),
@@ -38,13 +41,14 @@ import {
   type TableReconciliation,
 } from './supabase-import.service';
 import { SupabaseImportKeysService } from './supabase-import-keys.service';
+import { JobCancelFlags } from '../source-migration/job/cancel-flags';
 
 /** A service with no live dependencies: the parts under test are self-contained. */
 function service() {
   const svc: any = Object.create(SupabaseImportService.prototype);
   svc.logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
   svc.keys = new SupabaseImportKeysService();
-  svc.cancelledJobs = new Set<string>();
+  svc.cancelFlags = new JobCancelFlags(() => undefined, svc.logger);
   return svc;
 }
 
@@ -429,6 +433,16 @@ describe('SupabaseImportService.runSyncImport', () => {
     ]);
   });
 
+  it('lists the rows a sync left at the source for their size in the import warnings', async () => {
+    const { svc } = syncing({
+      tables: ['items'],
+      perTable: { items: { copied: 3, sourceRows: 5, destinationRows: 0, skippedRows: 2 } as any },
+    });
+    const progress = progressOf();
+    await svc.runSyncImport('https://x.supabase.co', headers, project, progress, 'job');
+    expect(progress.warnings).toContain('Table "items": 2 row(s) larger than 256 MB were not copied.');
+  });
+
   it('repairs keys first when asked, and marks the repaired table', async () => {
     const { svc, destination } = syncing({
       tables: ['bare'],
@@ -683,6 +697,40 @@ describe('SupabaseImportService.dumpSourceSchema', () => {
     expect(opts).toMatchObject({ password: PASSWORD, sourceMajor: 15, tls: { ca: [SUPABASE_ROOT_CA_2021] } });
     expect(opts.tls.trustCertificate).toBeUndefined();
     expect(mockDocker.createContainer).not.toHaveBeenCalled();
+  });
+
+  it.each([12, 15, 16])('a PostgreSQL %i source (not newer than the default pg_dump 16) runs exactly the binary and arguments it always did', async (major) => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: 'CREATE TABLE public.items ();' });
+    await dumpService().dumpSourceSchema(REF, PASSWORD, major);
+    const [, opts] = (dumpSchemaWithChild as jest.Mock).mock.calls[0];
+    // No bin (pg_dump on PATH) and no clientMajor (its own --version probe): the options as before this change.
+    expect(Object.keys(opts).sort()).toEqual(['excludeTables', 'password', 'sourceMajor', 'tls']);
+    expect(opts).toEqual({ password: PASSWORD, sourceMajor: major, excludeTables: [], tls: { ca: [SUPABASE_ROOT_CA_2021] } });
+  });
+
+  it('a PostgreSQL 17 source (newer than the default) is read in this process with the installed pg_dump 17', async () => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: 'CREATE TABLE public.items ();' });
+    await expect(dumpService().dumpSourceSchema(REF, PASSWORD, 17)).resolves.toEqual({ sql: 'CREATE TABLE public.items ();' });
+    const [, opts] = (dumpSchemaWithChild as jest.Mock).mock.calls[0];
+    expect(opts).toMatchObject({ password: PASSWORD, sourceMajor: 17, excludeTables: [], bin: '/usr/libexec/postgresql17/pg_dump' });
+    await expect(opts.clientMajor()).resolves.toBe(17);
+    expect(mockDocker.createContainer).not.toHaveBeenCalled();
+  });
+
+  it('a source newer than every installed pg_dump goes the way it always did (default client, then the container route)', async () => {
+    process.env.MIGRATION_PGDUMP_CHILD = 'on';
+    (dumpSchemaWithChild as jest.Mock).mockResolvedValue({ sql: null, reason: 'the source runs PostgreSQL 18, newer than the pg_dump 16 available here' });
+    mockDocker.pull.mockImplementation((_image: string, cb: any) =>
+      cb(Object.assign(new Error('connect ENOENT /nonexistent/docker.sock'), { code: 'ENOENT' })),
+    );
+    await expect(dumpService().dumpSourceSchema(REF, PASSWORD, 18)).resolves.toEqual({
+      sql: null,
+      reason: 'the source runs PostgreSQL 18, newer than the pg_dump 16 available here; then pulling postgres:18-alpine failed: connect ENOENT /nonexistent/docker.sock',
+    });
+    const [, opts] = (dumpSchemaWithChild as jest.Mock).mock.calls[0];
+    expect(Object.keys(opts).sort()).toEqual(['excludeTables', 'password', 'sourceMajor', 'tls']);
   });
 
   it('falls back to the container when the in-process dump cannot run, and names both reasons', async () => {
@@ -960,9 +1008,12 @@ describe('SupabaseImportService.copyTableDataFromDirectPostgres', () => {
 
   it('asks for timestamps as text, so no microseconds are lost to a JavaScript Date', async () => {
     const svc = service();
-    const { sourceClient, sourcePool, destPool } = pools(async () => ({ rows: [] }));
+    // One small row, so the page query runs after the row widths are read.
+    const { sourceClient, sourcePool, destPool } = pools(async (sql: string) =>
+      sql.startsWith('SELECT ctid') ? { rows: [{ t: '(0,1)', w: '10' }] } : { rows: [] },
+    );
     await svc.copyTableDataFromDirectPostgres(sourcePool, destPool, 'drag_runs', COLUMNS);
-    const sql = sourceClient.query.mock.calls[0][0] as string;
+    const sql = sourceClient.query.mock.calls.map((c: any[]) => c[0] as string).find((q: string) => q.startsWith('SELECT "id"'))!;
     expect(sql).toContain('"created_at"::text AS "created_at"');
     expect(sql).toContain('SELECT "id", ');
   });
@@ -1400,6 +1451,57 @@ describe('SupabaseImportService — migrating a pick of tables', () => {
     expect(seen.join('\n')).not.toMatch(/public\.users \(/);
     expect(result.deferred).toEqual([]);
     expect(progress.warnings.join('\n')).toMatch(/1 foreign key\(s\) were left out because the table they reference was not selected: orders → users/);
+  });
+
+  it('leaves out the indexes and foreign keys the person chose not to copy, and reports them as by choice', async () => {
+    const svc = service();
+    svc.prepareDestinationForSchema = jest.fn(async () => undefined);
+    const seen: string[] = [];
+    const client = { query: jest.fn(async (sql: string) => { seen.push(sql); }), release: jest.fn() };
+    const progress = progressOf();
+    const dump = [
+      'CREATE TABLE public.users (id integer);',
+      'CREATE TABLE public.orders (id integer, user_id integer, ref text);',
+      'ALTER TABLE ONLY public.orders\n    ADD CONSTRAINT orders_pkey PRIMARY KEY (id);',
+      'CREATE UNIQUE INDEX orders_ref_key ON public.orders USING btree (ref);',
+      'CREATE INDEX orders_user ON public.orders USING btree (user_id);',
+      'ALTER TABLE ONLY public.orders\n    ADD CONSTRAINT orders_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id);',
+    ].join('\n');
+
+    const result = await svc.applySourceSchema({ connect: jest.fn(async () => client) }, dump, progress, null, {
+      includeIndexes: false,
+      includeForeignKeys: false,
+    });
+
+    const ran = seen.join('\n');
+    expect(ran).toMatch(/PRIMARY KEY/);
+    expect(ran).toMatch(/CREATE UNIQUE INDEX/);
+    expect(ran).not.toMatch(/orders_user\b/);
+    // Held back for after the data only if it survived the choice: nothing comes back later.
+    expect(result.deferred).toEqual([]);
+    expect(progress.notMigrated).toEqual([
+      { kind: 'index', count: 1, reason: 'not copied (by choice)' },
+      { kind: 'foreign key', count: 1, reason: 'not copied (by choice)' },
+    ]);
+  });
+
+  it('counts a key cut by the pick as by choice, without the pick warning, when foreign keys are off', async () => {
+    const svc = service();
+    svc.prepareDestinationForSchema = jest.fn(async () => undefined);
+    const client = { query: jest.fn(async () => undefined), release: jest.fn() };
+    const progress = progressOf();
+    const dump = [
+      'CREATE TABLE public.orders (id integer, user_id integer);',
+      'ALTER TABLE ONLY public.orders ADD CONSTRAINT orders_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id);',
+    ].join('\n');
+
+    await svc.applySourceSchema({ connect: jest.fn(async () => client) }, dump, progress, new Set(['orders']), {
+      includeIndexes: true,
+      includeForeignKeys: false,
+    });
+
+    expect(progress.warnings.join('\n')).not.toMatch(/left out because the table they reference/);
+    expect(progress.notMigrated).toEqual([{ kind: 'foreign key', count: 1, reason: 'not copied (by choice)' }]);
   });
 
   it('narrows the schema dump to the pick, listing only plain names to leave out', async () => {

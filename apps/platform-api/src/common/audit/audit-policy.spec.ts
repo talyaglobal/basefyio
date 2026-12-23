@@ -1,4 +1,4 @@
-import { auditAlertFor, isPlainRead, isSkippedPollingRead, SKIPPED_POLLING_READS, PlainReadLimiter, plainReadLimitFromEnv } from './audit-policy';
+import { auditAlertEventId, auditAlertFor, isPlainRead, isSkippedPollingRead, SKIPPED_POLLING_READS, PlainReadLimiter, plainReadLimitFromEnv } from './audit-policy';
 
 describe('audit alert rules (#188)', () => {
   it('a permanent project deletion is critical, a refused one a warning, plain events raise nothing', () => {
@@ -8,6 +8,16 @@ describe('audit alert rules (#188)', () => {
     expect(auditAlertFor('api_token.rolled')).toBeNull();
     expect(auditAlertFor('data.document.purged')).toBeNull();
     expect(auditAlertFor(null)).toBeNull();
+  });
+});
+
+describe('auditAlertEventId', () => {
+  const t = Date.UTC(2026, 11, 22, 10, 5);
+  it('is stable for one resource within an hour, distinct per resource and per hour', () => {
+    const a = auditAlertEventId('audit.project.deleted.permanent', 'p1', t);
+    expect(auditAlertEventId('audit.project.deleted.permanent', 'p1', t + 30 * 60_000)).toBe(a);
+    expect(auditAlertEventId('audit.project.deleted.permanent', 'p2', t)).not.toBe(a);
+    expect(auditAlertEventId('audit.project.deleted.permanent', 'p1', t + 2 * 3_600_000)).not.toBe(a);
   });
 });
 

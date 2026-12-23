@@ -21,7 +21,9 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { QuotaService } from '../billing/quota.service';
 import { StorageCatalogService } from './storage-catalog.service';
 import { BucketLimitsService } from './bucket-limits.service';
-import { downloadOnlyHeaders, withoutAnonymousListing } from './storage-public-safety';
+import { downloadOnlyHeaders, signedCacheControl, withoutAnonymousListing } from './storage-public-safety';
+import { assertObjectPath, assertWritableObjectPath, splitForDelete } from './object-path';
+import { StorageAccessService } from './storage-access.service';
 import {
   PLATFORM_BUCKETS as PLATFORM_BUCKET_NAMES,
   classifyBucket,
@@ -32,6 +34,7 @@ import {
   physicalPrefix,
   platformPrefix,
 } from './bucket-names';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 export interface StorageObject {
   name: string;
@@ -40,6 +43,9 @@ export interface StorageObject {
   lastModified: Date;
   etag?: string;
 }
+
+/** What an end user may know of a bucket (#546): a public one, with its upload limits, and no counts or sizes. */
+export type PublicBucketSummary = Omit<BucketSummary, 'objectCount' | 'totalSize'>;
 
 export interface BucketSummary {
   id: string;
@@ -117,6 +123,8 @@ export class StorageService {
     @Optional() private readonly catalog?: StorageCatalogService,
     // Optional for the same reason; without it no bucket has limits.
     @Optional() private readonly limits?: BucketLimitsService,
+    // Optional too: the access rules of a bucket go with the bucket (#578).
+    @Optional() private readonly access?: StorageAccessService,
   ) {
     // One place decides which store this is: MINIO_* by default, S3_* when
     // STORAGE_DRIVER=s3. Everything below only ever sees an S3 client.
@@ -165,6 +173,8 @@ export class StorageService {
    */
   async onModuleInit(): Promise<void> {
     this.logger.log(`Storage driver: ${this.caps.describe()}`);
+    // The listing closure, the store probe and the storage measurement pass are api boot work.
+    if (isMigrationWorkerProcess()) return;
     this.scheduleListingClosure();
     if (this.caps.driver === 's3') {
       // Not fatal: a wrong credential or region shows up here instead of on
@@ -268,6 +278,29 @@ export class StorageService {
     return results;
   }
 
+  /**
+   * The project's public buckets, for a caller that is not the service key or a team member (#546). Private buckets
+   * are left out entirely, and no bucket is walked: counts and sizes are not an end user's to know.
+   */
+  async listPublicBuckets(projectId: string): Promise<PublicBucketSummary[]> {
+    const project = await this.assertProjectAccess(projectId);
+    const limits = (await this.limits?.forProject(project.id).catch(() => undefined)) ?? new Map();
+    const results: PublicBucketSummary[] = [];
+    for (const b of await this.ownedPhysicalBuckets(project)) {
+      if (!(await this.isBucketPublic(b.physical))) continue;
+      const l = limits.get(b.name);
+      results.push({
+        id: b.physical,
+        name: b.name,
+        public: true,
+        createdAt: b.creationDate.toISOString(),
+        fileSizeLimit: l?.fileSizeLimit ?? null,
+        allowedMimeTypes: l?.allowedMimeTypes ?? null,
+      });
+    }
+    return results;
+  }
+
   async createBucket(projectId: string, userId: string | undefined, name: string, isPublic = false) {
     const project = await this.assertProjectAccess(projectId, userId);
 
@@ -318,6 +351,9 @@ export class StorageService {
       await this.applyBucketPolicy(minioBucket, this.publicBucketPolicy(minioBucket));
     }
 
+    // A rule left under this name by an earlier bucket is not this bucket's (#578); the caller sets the new bucket's own rule next.
+    await this.dropBucketRules(projectId, name);
+
     this.logger.log(`Bucket "${minioBucket}" created (public=${isPublic})`);
     await this.catalog?.upsertBucket(projectId, { name, public: isPublic, owner: userId });
     for (const l of this.bucketListeners) {
@@ -361,7 +397,7 @@ export class StorageService {
 
     // Remove all objects first (force only)
     if (objects.length > 0) {
-      await this.client.removeObjects(minioBucket, objects.map((o) => o.name));
+      await this.removeKeys(minioBucket, objects.map((o) => o.name));
     }
 
     await this.client.removeBucket(minioBucket);
@@ -371,7 +407,18 @@ export class StorageService {
       .catch((err: any) => this.logger.warn(`Bucket owner record of ${minioBucket} not removed: ${err?.message ?? err}`));
     await this.catalog?.deleteBucket(projectId, bucketName);
     await this.limits?.remove(projectId, bucketName);
+    await this.dropBucketRules(projectId, bucketName);
     return { message: `Bucket "${bucketName}" deleted` };
+  }
+
+  /** Removes the access rules named after a bucket; a failure is logged, never fails the bucket call. */
+  private async dropBucketRules(projectId: string, bucketName: string): Promise<void> {
+    try {
+      const n = (await this.access?.removeBucketPolicies(projectId, bucketName)) ?? 0;
+      if (n > 0) this.logger.log(`Removed ${n} access rule(s) of bucket "${bucketName}" in project ${projectId}`);
+    } catch (err: any) {
+      this.logger.warn(`Access rules of bucket "${bucketName}" not removed: ${err?.message ?? err}`);
+    }
   }
 
   /**
@@ -659,6 +706,7 @@ export class StorageService {
     if (clean.includes('..') || clean.split('/').some((seg) => seg.trim() === '')) {
       throw new BadRequestException('Invalid folder path');
     }
+    assertWritableObjectPath(`${clean}/`, 'folder path');
 
     const marker = `${clean}/`;
     await this.client.putObject(minioBucket, marker, Buffer.alloc(0), 0, {
@@ -728,7 +776,24 @@ export class StorageService {
     const minioBucket = await this.ownedBucket(project, bucketName);
     const isPublic = await this.isBucketPublic(minioBucket);
     if (!isPublic) return { public: false, url: null };
-    return { public: true, url: this.buildPublicUrl(minioBucket, path) };
+    return { public: true, url: this.cdnPublicUrl(project, bucketName, path) ?? this.buildPublicUrl(minioBucket, path) };
+  }
+
+  /**
+   * The cache-friendly link for one object: the API download route on the CDN host (STORAGE_CDN_URL), which answers
+   * public files with `Cache-Control: public, max-age=…` and an ETag. The direct object-store link carries no cache
+   * headers. The public (anon) key rides in the query string, as in the SDK's getPublicUrl(): a browser following an
+   * <img src> cannot send headers, and the anon key is public by design. Null when no CDN host is configured or the
+   * path is a bucket root or folder prefix (a download link needs a file).
+   */
+  private cdnPublicUrl(project: { id: string; anonKey?: string | null }, bucketName: string, path: string): string | null {
+    const base = (this.config.get<string>('storage.cdnUrl') || '').trim().replace(/\/+$/, '');
+    const key = (path || '').replace(/^\/+/, '');
+    if (!base || !project.anonKey || !key || key.endsWith('/')) return null;
+    return (
+      `${base}/api/projects/${project.id}/storage/buckets/${encodeURIComponent(bucketName)}/objects/download` +
+      `?path=${encodeURIComponent(key)}&apikey=${encodeURIComponent(project.anonKey)}`
+    );
   }
 
   /** Which of the given object paths already exist in the bucket (for overwrite prompts). */
@@ -786,6 +851,8 @@ export class StorageService {
 
     const destRaw = (destFolder || '').replace(/^\/+/, '');
     if (destRaw.includes('..')) throw new BadRequestException('Invalid destination');
+    if (destRaw) assertWritableObjectPath(destRaw, 'destination folder');
+    for (const raw of sources || []) if (raw) assertObjectPath(raw, 'source path');
     const dest = destRaw && !destRaw.endsWith('/') ? `${destRaw}/` : destRaw;
 
     // Plan every move first, so a missing source or a name clash is refused
@@ -910,17 +977,19 @@ export class StorageService {
     return { name: dest, size: stat.size, etag: stat.etag, id };
   }
 
-  /** A read of `..` or a NUL is a bad request, not a store error (500). Names that merely contain two dots are fine. */
+  /**
+   * A read of `..`, a NUL, a backslash or an over-long key is a bad request, not a store error (500). Names that merely
+   * contain two dots are fine.
+   */
   private assertReadableKey(objectName: string): void {
-    const key = String(objectName ?? '');
-    if (!key || key.includes('\0') || key.split('/').some((seg) => seg === '..' || seg === '.')) {
-      throw new BadRequestException('Invalid object path');
-    }
+    assertObjectPath(String(objectName ?? ''));
   }
 
   private cleanKey(raw: string, what: string): string {
     const key = (raw || '').replace(/^\/+/, '');
     if (!key || key.includes('..') || key.includes('\0')) throw new BadRequestException(`Invalid ${what} key`);
+    if (what === 'destination') assertWritableObjectPath(key, `${what} key`);
+    else assertObjectPath(key, `${what} key`);
     return key;
   }
 
@@ -954,6 +1023,7 @@ export class StorageService {
     if (!path || path === '/') {
       throw new BadRequestException('File path is required');
     }
+    assertWritableObjectPath(path);
 
     const project = await this.assertProjectAccess(projectId, userId);
     await this.assertWithinBucketLimits(projectId, bucketName, buffer.length, contentType);
@@ -994,6 +1064,23 @@ export class StorageService {
    * from the source listing — MinIO needs it up front to avoid buffering the
    * stream itself, which would defeat the purpose.
    */
+  /** Storage the team's plan has left (bytes), or null without a limit: what a copy from a migration source may add. */
+  async storageHeadroom(teamId: string): Promise<number | null> {
+    return this.quota.storageHeadroomBytes(teamId);
+  }
+
+  /** The bucket's own file size limit in bytes, or null when it has none. */
+  async bucketFileSizeLimit(projectId: string, bucketName: string): Promise<number | null> {
+    return (await this.limits?.get(projectId, bucketName))?.fileSizeLimit ?? null;
+  }
+
+  /** Removes what an interrupted streamed upload left behind (multipart parts); best effort, the object is untouched. */
+  async discardIncompleteUpload(projectId: string, bucketName: string, path: string): Promise<void> {
+    const project = await this.assertProjectAccess(projectId, undefined);
+    const minioBucket = await this.ownedBucket(project, bucketName);
+    await this.client.removeIncompleteUpload(minioBucket, path.replace(/^\/+/, ''));
+  }
+
   async uploadObjectStream(
     projectId: string,
     userId: string | undefined,
@@ -1008,6 +1095,7 @@ export class StorageService {
     if (!path || path === '/') {
       throw new BadRequestException('File path is required');
     }
+    assertWritableObjectPath(path);
 
     const project = await this.assertProjectAccess(projectId, userId);
     await this.assertWithinBucketLimits(projectId, bucketName, size, contentType);
@@ -1144,8 +1232,20 @@ export class StorageService {
 
   /** Remove exact keys from a physical bucket; nothing is expanded. */
   async removeObjectsIn(minioBucket: string, keys: readonly string[]): Promise<void> {
+    await this.removeKeys(minioBucket, keys);
+  }
+
+  /**
+   * Every key removal goes through here. Keys an XML body can carry go in multi-object deletes;
+   * a key with a control character (an object named `a\u0001b.png` can be uploaded) is deleted on
+   * its own, because the multi-object request could not be built and the whole delete, and a
+   * forced bucket delete, answered 500 (#629).
+   */
+  private async removeKeys(minioBucket: string, keys: readonly string[]): Promise<void> {
     if (keys.length === 0) return;
-    await this.client.removeObjects(minioBucket, [...keys]);
+    const { batch, single } = splitForDelete(keys);
+    if (batch.length > 0) await this.client.removeObjects(minioBucket, batch);
+    for (const key of single) await this.client.removeObject(minioBucket, key);
   }
 
   async deleteObjects(
@@ -1164,6 +1264,7 @@ export class StorageService {
 
     // Expand any folder paths (ending in '/') into all the objects beneath them
     // so selecting a folder deletes its whole contents.
+    for (const raw of objectNames || []) if (raw) assertObjectPath(raw);
     const keys = new Set<string>();
     for (const raw of objectNames || []) {
       const name = (raw || '').replace(/^\/+/, '');
@@ -1176,7 +1277,7 @@ export class StorageService {
     }
 
     const all = Array.from(keys);
-    await this.client.removeObjects(minioBucket, all);
+    await this.removeKeys(minioBucket, all);
     this.logger.log(`Deleted ${all.length} object(s) from "${minioBucket}"`);
     await this.catalog?.deleteObjects(projectId, bucketName, all);
     return { message: `Deleted ${all.length} object(s)` };
@@ -1195,7 +1296,10 @@ export class StorageService {
 
     // Important: generate the signed URL using the public endpoint client directly.
     // Rewriting host/port after signing can invalidate the signature in production.
-    const url = await this.publicClient.presignedGetObject(minioBucket, objectName, expiry);
+    // The store answers with `Cache-Control: private, max-age<=expiry` (#595).
+    const url = await this.publicClient.presignedGetObject(minioBucket, objectName, expiry, {
+      'response-cache-control': signedCacheControl(undefined, expiry),
+    });
 
     return { url, expiresIn: expiry };
   }

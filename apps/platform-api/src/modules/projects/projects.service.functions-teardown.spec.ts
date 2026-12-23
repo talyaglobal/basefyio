@@ -31,6 +31,12 @@ function build(opts: { cleanupFails?: boolean; realCleanup?: { storage: any } } 
         return project;
       }),
     },
+    flow: {
+      deleteMany: jest.fn(async () => {
+        order.push('flows.delete');
+        return { count: 1 };
+      }),
+    },
     team: { findUnique: jest.fn().mockResolvedValue({ name: 'Team' }) },
     projectDeletionRecord: { create: jest.fn().mockResolvedValue({}) },
     // No Functions rows: what every project looks like while the gates are off.
@@ -83,21 +89,28 @@ describe('ProjectsService: a deleted project takes its Functions data with it', 
     const { svc, cleanup, order, project } = build();
     await (svc as any).performPermanentTeardown(project, 'u1');
     expect(cleanup.removeProjectData).toHaveBeenCalledWith('p1');
-    expect(order).toEqual(['functions.cleanup', 'project.delete']);
+    expect(order).toEqual(['functions.cleanup', 'project.delete', 'flows.delete']);
   });
 
   it('the trash purge removes the Functions data before the project row', async () => {
     const { svc, cleanup, order } = build();
     await (svc as any).purgeDeletedProjectsPastRetention();
     expect(cleanup.removeProjectData).toHaveBeenCalledWith('p1');
-    expect(order).toEqual(['functions.cleanup', 'project.delete']);
+    expect(order).toEqual(['functions.cleanup', 'project.delete', 'flows.delete']);
   });
 
   it('force delete removes the Functions data before the project row', async () => {
     const { svc, cleanup, order } = build();
     await svc.forceDelete('p1');
     expect(cleanup.removeProjectData).toHaveBeenCalledWith('p1');
-    expect(order).toEqual(['functions.cleanup', 'project.delete']);
+    expect(order).toEqual(['functions.cleanup', 'project.delete', 'flows.delete']);
+  });
+
+  it('flows that cannot be removed do not fail a deletion that already happened', async () => {
+    const { svc, prisma, project } = build();
+    prisma.flow.deleteMany.mockRejectedValue(new Error('db down'));
+    await expect((svc as any).performPermanentTeardown(project, 'u1')).resolves.toBeUndefined();
+    expect(prisma.projectDeletionRecord.create).toHaveBeenCalled();
   });
 
   it('when the cleanup fails the project row stays in the trash for the hourly retry', async () => {

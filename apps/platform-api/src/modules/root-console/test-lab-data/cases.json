@@ -1,0 +1,322 @@
+[
+ {
+  "id": "BASE-01",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 0,
+  "area": "Baseline",
+  "title": "Every suite runs on the released code (v5.16.0)",
+  "expected": "All green, or each red explained",
+  "status": "passed",
+  "note": "11,830 passed. The only reds were MongoDB specs that cannot connect from macOS; CI passes them on Linux."
+ },
+ {
+  "id": "BASE-02",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 1,
+  "area": "Baseline",
+  "title": "A timing-dependent test is seen, not hidden",
+  "expected": "Second try passes and the run lists it as flaky",
+  "status": "passed",
+  "note": "The Keycloak stall test failed once under load and passed 3 of 3 alone."
+ },
+ {
+  "id": "BASE-03",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 2,
+  "area": "Baseline",
+  "title": "Specs that need a real PostgreSQL run locally",
+  "expected": "Throwaway server, nothing shared",
+  "status": "passed",
+  "note": "39 Functions and realtime specs that used to be skipped locally are green."
+ },
+ {
+  "id": "BASE-04",
+  "sprint": "Sprint 1: Baseline and test log",
+  "sortOrder": 3,
+  "area": "Console",
+  "title": "Tests page: planned checks, runs, failures",
+  "expected": "Root only, read only",
+  "status": "passed",
+  "note": "Runs, sprints and failures are shown from this release on."
+ },
+ {
+  "id": "SEC-01",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 0,
+  "area": "Access",
+  "title": "No API route without an access decision",
+  "expected": "A new unguarded route fails CI",
+  "status": "passed",
+  "note": "864 routes checked. The routes without a guard are public by design or check a token, signature or signed state."
+ },
+ {
+  "id": "SEC-02",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 1,
+  "area": "Access",
+  "title": "A route that names a project or team receives its caller",
+  "expected": "No route ignores who is asking",
+  "status": "passed",
+  "note": "None found."
+ },
+ {
+  "id": "SEC-03",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 2,
+  "area": "Access",
+  "title": "The public anon key cannot reach dashboard routes",
+  "expected": "Only SQL execute, under row-level security",
+  "status": "passed",
+  "note": "141 routes checked."
+ },
+ {
+  "id": "SEC-04",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 3,
+  "area": "Access",
+  "title": "The root guard trusts the database role, not the token",
+  "expected": "A claimed ROOT role is refused",
+  "status": "passed",
+  "note": "The guard had no spec of its own; now 4 cases."
+ },
+ {
+  "id": "SEC-05",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 4,
+  "area": "Limits",
+  "title": "Flow schedules have a length limit",
+  "expected": "Long expressions get a 400",
+  "status": "fixed",
+  "note": "Limited to 500 characters; a regression test covers it."
+ },
+ {
+  "id": "SEC-06",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 5,
+  "area": "Dependencies",
+  "title": "Packages that read customer files have no known advisory",
+  "expected": "Spreadsheet and CSV readers updated",
+  "status": "fixed",
+  "note": "xlsx 0.20.3, papaparse 5.7.2, hono and es-toolkit updated. Also corrected: Excel dates could move one day back in some time zones."
+ },
+ {
+  "id": "SEC-07",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 6,
+  "area": "Usage",
+  "title": "Usage is charged only for the exact API key",
+  "expected": "A key that merely starts the same is not charged",
+  "status": "passed",
+  "note": "Failing test first, then the fix."
+ },
+ {
+  "id": "SEC-08",
+  "sprint": "Sprint 2: Security",
+  "sortOrder": 7,
+  "area": "Dependencies",
+  "title": "The API image installs the locked versions",
+  "expected": "Image and CI run the same packages",
+  "status": "fixed",
+  "note": "npm ci from package-lock.json."
+ },
+ {
+  "id": "FN-01",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 0,
+  "area": "Functions",
+  "title": "Runtime, router and gateway suites",
+  "expected": "All green",
+  "status": "passed",
+  "note": "65 runtime, 91 router and 591 gateway tests."
+ },
+ {
+  "id": "FN-02",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 1,
+  "area": "Functions",
+  "title": "Triggers, schedules and history on a real PostgreSQL",
+  "expected": "All green",
+  "status": "passed",
+  "note": "19 of 19."
+ },
+ {
+  "id": "FN-03",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 2,
+  "area": "Functions",
+  "title": "Acceptance suite against production, safe mode",
+  "expected": "No red",
+  "status": "passed",
+  "note": "Every check green or skipped with its reason after repeating the 3 reds; see FN-04 and FN-06."
+ },
+ {
+  "id": "FN-04",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 3,
+  "area": "Functions",
+  "title": "Delivered events stay in the history after a trigger is removed",
+  "expected": "History kept",
+  "status": "fixed",
+  "note": "The product was right; the check looked for a row the suite no longer writes. Corrected and green."
+ },
+ {
+  "id": "FN-05",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 4,
+  "area": "Functions",
+  "title": "CI runs the trigger, outbox and stage 18 specs",
+  "expected": "They run when Functions code changes",
+  "status": "passed",
+  "note": "Added to the workflow; the CI run on this branch includes them."
+ },
+ {
+  "id": "UI-01",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 0,
+  "area": "Dashboard",
+  "title": "Sign-in, projects, tables, SQL, storage, auth and backups open on production",
+  "expected": "No error page",
+  "status": "passed",
+  "note": "65 green, 0 red on the live dashboard; 3 skipped with their reason after the 7 phone and tablet checks ran too."
+ },
+ {
+  "id": "PERF-01",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 1,
+  "area": "Performance",
+  "title": "The project list does not open a database connection every time",
+  "expected": "Sizes reused for one minute",
+  "status": "fixed",
+  "note": "One measurement a minute, shared by concurrent opens."
+ },
+ {
+  "id": "PERF-02",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 2,
+  "area": "Performance",
+  "title": "Project, membership and invoice lookups use an index",
+  "expected": "No full table scan",
+  "status": "fixed",
+  "note": "9 indexes added; no data changed."
+ },
+ {
+  "id": "FN-06",
+  "sprint": "Sprint 3: Functions",
+  "sortOrder": 5,
+  "area": "Functions",
+  "title": "Streamed responses arrive piece by piece",
+  "expected": "First piece at once, no gap over 1.5 s",
+  "status": "passed",
+  "note": "Repeated alone: 8 of 8 events, largest gap 1.0 s, first piece after 143 ms. The first run shared the connection with a browser run."
+ },
+ {
+  "id": "AG-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 20,
+  "area": "Agents",
+  "title": "A failure after the stream opens ends the run and the stream",
+  "expected": "The run is marked failed, the request ends",
+  "status": "fixed",
+  "note": "It hung before, and the run stayed running."
+ },
+ {
+  "id": "AG-02",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 21,
+  "area": "Agents",
+  "title": "The message reaches the model with and without a thread; long threads send the newest messages",
+  "expected": "Always the latest message",
+  "status": "fixed",
+  "note": "Without a thread the message was never sent; threads over 50 messages sent the oldest ones."
+ },
+ {
+  "id": "AG-03",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 22,
+  "area": "Agents",
+  "title": "An agent runs only the tools enabled for its version",
+  "expected": "Any other tool is denied and logged",
+  "status": "fixed",
+  "note": "8 checks, red on the old code."
+ },
+ {
+  "id": "AG-04",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 23,
+  "area": "Agents",
+  "title": "Cancel stops a run at the next step",
+  "expected": "No further model call, status stays cancelled",
+  "status": "fixed",
+  "note": "Cancel only changed the label before."
+ },
+ {
+  "id": "QB-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 24,
+  "area": "Billing",
+  "title": "Accounting: tokens are encrypted, customer names cannot change a lookup, a failure never reaches the payment",
+  "expected": "All hold",
+  "status": "fixed",
+  "note": "First tests for this service; the backslash is now escaped in lookups."
+ },
+ {
+  "id": "DQ-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 25,
+  "area": "Data",
+  "title": "Data query: strangers refused, page size capped, unsupported filters refused",
+  "expected": "No route returns more than asked",
+  "status": "fixed",
+  "note": "One filter path was dropped silently; it is refused now."
+ },
+ {
+  "id": "SEC-09",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 26,
+  "area": "Security",
+  "title": "Management permissions: only root or a role with exactly that permission passes",
+  "expected": "Everything else is 403",
+  "status": "passed",
+  "note": "First tests for this guard."
+ },
+ {
+  "id": "FL-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 27,
+  "area": "Automations",
+  "title": "Flows stop when their project is deleted; two servers start a due flow once",
+  "expected": "No run after deletion",
+  "status": "fixed",
+  "note": "Scheduled flows of deleted projects kept running."
+ },
+ {
+  "id": "UI-02",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 28,
+  "area": "Dashboard",
+  "title": "Phone and tablet: header fits, no sideways scroll, project menu opens",
+  "expected": "390, 768 and 1024 px",
+  "status": "passed",
+  "note": "7 of 7 on the live dashboard; they were switched off by default and now always run."
+ },
+ {
+  "id": "PERF-03",
+  "sprint": "Sprint 4: Dashboard and performance",
+  "sortOrder": 29,
+  "area": "Tests",
+  "title": "Browser checks finish quickly",
+  "expected": "No fixed waits",
+  "status": "fixed",
+  "note": "Each page waited 20 s for the live stream to end; now about 3 s on a normal connection."
+ },
+ {
+  "id": "ST-01",
+  "sprint": "Sprint 5: Code without tests",
+  "sortOrder": 30,
+  "area": "Status page",
+  "title": "Status mails go only to addresses that confirmed, and never again after unsubscribe",
+  "expected": "A new sign-up needs a new confirmation",
+  "status": "fixed",
+  "note": "An address that had unsubscribed could be signed up again by anybody, without a confirmation."
+ }
+]

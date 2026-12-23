@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import { Toaster } from 'sonner';
 import { RippleRoot } from '@/components/ui/state-layer';
 import { ImportProgressProvider } from '@/lib/import-progress-context';
@@ -11,6 +12,7 @@ import { NotificationsProvider } from '@/lib/notifications-context';
 import { GlobalErrorCatcher } from '@/components/global-error-catcher';
 import { VersionSkewGuard } from '@/components/version-skew-guard';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog';
+import { NONCE_HEADER } from '@/lib/csp';
 import './globals.css';
 
 // The three families of the design system, from packages/ui: no network at build time and no
@@ -51,7 +53,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://basefyio.com';
 export const metadata: Metadata = {
   title: {
     default: 'basefyio — Backend Platform',
-    template: process.env.NEXT_PUBLIC_RELEASE_STAGE?.toLowerCase() === 'ga' ? '%s | basefyio' : '%s | basefyio beta',
+    template: process.env.NEXT_PUBLIC_RELEASE_STAGE?.toLowerCase() === 'beta' ? '%s | basefyio beta' : '%s | basefyio',
   },
   description:
     'Backend platform with a dedicated database per project, authentication, storage, real-time APIs, and team collaboration — run it in the cloud or on your own server.',
@@ -80,11 +82,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Reading the request makes every page render per request, which is what lets Next.js put the
+  // Content-Security-Policy nonce on its scripts (lib/csp.ts). Do not remove it, and do not add a
+  // `force-static` page: its scripts would be blocked.
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     // .bf-scope on <html>: the base styles of packages/ui (fonts, mono, selection, focus, reduced
     // motion) apply to every page; next-themes adds .dark to the same element.
@@ -92,7 +98,7 @@ export default function RootLayout({
       <body>
         <GlobalErrorCatcher />
         <VersionSkewGuard />
-        <ThemeProvider>
+        <ThemeProvider nonce={nonce}>
           <ImportProgressProvider>
             <ExportProgressProvider>
               <NotificationsProvider>

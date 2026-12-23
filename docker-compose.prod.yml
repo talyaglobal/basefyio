@@ -763,6 +763,9 @@ services:
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
       # Which stage the product is in (inlined at build; the runtime value is informational).
       NEXT_PUBLIC_RELEASE_STAGE: ${RELEASE_STAGE:-beta}
+      # Content-Security-Policy of the dashboard: empty = enforced, report-only = only report.
+      CSP_MODE: ${CSP_MODE:-}
+      CSP_CONNECT_SRC: ${CSP_CONNECT_SRC:-}
     deploy:
       resources:
         limits:

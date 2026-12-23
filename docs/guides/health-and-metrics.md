@@ -15,14 +15,15 @@ curl -s https://api.<your-domain>/api/health
 ```json
 {
   "status": "ok",
-  "release": { "stage": "beta", "version": "4.1.9" },
+  "release": { "stage": "ga", "version": "4.1.9" },
   "checks": {
     "email": { "state": "ok" },
     "database": { "state": "ok" },
     "redis": { "state": "ok" },
     "keycloak": { "state": "ok" },
     "storage": { "state": "ok" },
-    "documentStore": { "state": "skipped" }
+    "documentStore": { "state": "skipped" },
+    "bus": { "state": "skipped" }
   }
 }
 ```
@@ -34,7 +35,7 @@ curl -s https://api.<your-domain>/api/health
 - `checks.email.state` is one of `unchecked` (not probed yet), `ok`, `failing` (the provider
   rejected a send) or `not-configured` (no mail key at all). Password resets, verification
   codes and team invitations depend on it.
-- `checks.database`, `redis`, `keycloak`, `storage` and `documentStore` are probed on every
+- `checks.database`, `redis`, `keycloak`, `storage`, `documentStore` and `bus` (the message bus) are probed on every
   call with a one-second limit each (`SELECT 1`, `PING`, Keycloak's `/health/ready`, MinIO's
   `/minio/health/live`, the document engine's own ping). Each is `ok`, `failing` or `skipped`
   (not configured on this install). Any `failing` check makes `status` `degraded`.
@@ -51,7 +52,7 @@ user; anyone else gets 401 or 403):
 ```json
 {
   "status": "degraded",
-  "release": { "stage": "beta", "version": "4.1.9" },
+  "release": { "stage": "ga", "version": "4.1.9" },
   "checks": {
     "email": { "state": "failing", "detail": "invalid_from_address", "checkedAt": "2026-10-20T11:58:00.000Z" },
     "database": { "state": "ok", "latencyMs": 2 },
@@ -164,7 +165,7 @@ state and the API's `depends_on` waits for them at start.
 - `GET /api/v1/projects/:projectId/data-engine/health` (anon key) — `{ available, reachable }`
   for the document store behind the Data Engine.
 - `GET /api/rest/v1/embeddings/status` (anon key) — whether pgvector is enabled on a project
-  and how many vectors it holds.
+  and its vector width; the service key also gets how many vectors it holds, the provider and model.
 
 Source: `apps/platform-api/src/modules/health/health.controller.ts`, `metrics.controller.ts`,
 `metrics.service.ts`, `modules/email/email.service.ts` (deliverability states),

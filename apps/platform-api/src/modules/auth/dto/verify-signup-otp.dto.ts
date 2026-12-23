@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, IsString, Length } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 
 export class VerifySignupOtpDto {
   @IsEmail()
@@ -9,4 +9,10 @@ export class VerifySignupOtpDto {
   @IsNotEmpty()
   @Length(6, 6)
   otp!: string;
+
+  /** The password typed on the sign-up form; must match the pending request the code belongs to. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(256)
+  password?: string;
 }

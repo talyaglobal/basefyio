@@ -164,7 +164,7 @@ ignores policies; use it only on a server. Projects that turned off "Grant API a
 tables automatically" grant each table themselves.
 
 **Writes need a filter.** `update()` and `delete()` without at least one filter (`eq`, `in`, `or`, …)
-throw before anything is sent, so a missing `.eq()` can never change or remove a whole table. To
+answer `{ data: null, error }` and send nothing (only `toSQL()` and `toQuery()` throw), so a missing `.eq()` can never change or remove a whole table. To
 change every row on purpose, write the statement yourself with `bf.sql()`.
 
 **`single()` and `maybeSingle()`** return one object instead of an array. `single()` expects exactly
@@ -242,7 +242,7 @@ answers 413 and another type 415 (see [storage-api.md](storage-api.md#upload-lim
 access rules:
 `getPolicies()`, `setBucketPolicy(bucket, { mode, pathPrefix? })`,
 `removeBucketPolicy(bucket, pathPrefix?)` with modes `public-read`, `authenticated-read`,
-`owner-only`. Most object routes need a signed-in user (download and render accept the anon
+`owner-write`, `owner-only`. Most object routes need a signed-in user (download and render accept the anon
 key alone); see [storage-api.md](./storage-api.md).
 
 ## Collections — `bf.collection(name)` and `bf.collections`

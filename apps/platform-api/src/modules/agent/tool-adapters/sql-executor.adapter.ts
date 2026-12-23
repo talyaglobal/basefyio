@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Pool, QueryConfig } from 'pg';
 import { PrismaService } from '../../../prisma/prisma.service';
 import type {
   ToolAdapter,
@@ -7,13 +7,31 @@ import type {
   ToolAdapterResult,
 } from './tool-adapter.interface';
 import { platformPgSsl } from '../../../common/pg/pg-ssl';
+import { findForbiddenSqlPattern, findNonReadStatement } from '../../sql/sql-guard';
 
 const MAX_ROWS = 200;
 const QUERY_TIMEOUT_MS = 10_000;
 
-// Patterns that indicate a mutating statement — blocked unconditionally.
-const MUTATING_PATTERN =
-  /^\s*(insert|update|delete|truncate|drop|create|alter|grant|revoke|copy|vacuum|analyze|reindex|cluster|comment|security|set\s+role|reset\s+role)/i;
+/** Server functions a READ ONLY transaction does not stop (ending the project's sessions, reading files). */
+const ADMIN_FUNCTION =
+  /\bpg_(?:terminate_backend|cancel_backend|read_file|read_binary_file|ls_dir|stat_file|reload_conf|rotate_logfile)\b/i;
+
+/**
+ * Why the agent may not run `query`, or null. Exactly one SELECT, WITH, VALUES, TABLE or
+ * EXPLAIN statement, checked by the platform SQL guard with a browser key's rules: the
+ * tool runs on the owner connection, and `SELECT 1; COMMIT; DROP …` used to end the
+ * read-only transaction and run the rest as the owner. set_config(), ts_stat() and the
+ * other functions that run text as SQL are refused the same way.
+ */
+export function sqlExecutorRejection(query: string): string | null {
+  const notRead = findNonReadStatement(query);
+  if (notRead) {
+    return `The sql_executor tool runs one SELECT, WITH, VALUES, TABLE or EXPLAIN statement (found ${notRead}).`;
+  }
+  const forbidden = findForbiddenSqlPattern(query, 'authenticated') ?? ADMIN_FUNCTION.exec(query)?.[0];
+  if (forbidden) return `Forbidden SQL operation for the sql_executor tool: ${forbidden}`;
+  return null;
+}
 
 @Injectable()
 export class SqlExecutorAdapter implements ToolAdapter {
@@ -31,13 +49,9 @@ export class SqlExecutorAdapter implements ToolAdapter {
       return { output: { rows: [], error: 'query is required' } };
     }
 
-    if (MUTATING_PATTERN.test(query)) {
-      return {
-        output: {
-          rows: [],
-          error: 'Mutating SQL is not allowed via the sql_executor tool.',
-        },
-      };
+    const rejection = sqlExecutorRejection(query);
+    if (rejection) {
+      return { output: { rows: [], error: rejection } };
     }
 
     const project = await this.prisma.project.findFirst({
@@ -70,10 +84,11 @@ export class SqlExecutorAdapter implements ToolAdapter {
     try {
       const client = await pool.connect();
       try {
-        // Run in read-only transaction to prevent accidental writes.
+        // A read-only transaction that is always rolled back: a write hidden in a function still fails.
+        // The extended protocol refuses a second statement even if one got past the guard.
         await client.query('BEGIN READ ONLY');
-        const result = await client.query(query);
-        await client.query('COMMIT');
+        const result = await client.query({ text: query, queryMode: 'extended' } as QueryConfig);
+        await client.query('ROLLBACK');
 
         const rows = result.rows.slice(0, MAX_ROWS);
         const truncated = result.rows.length > MAX_ROWS;

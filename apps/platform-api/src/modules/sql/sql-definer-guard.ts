@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { tokenize } from './sql-lexer';
 
 /**
@@ -53,10 +54,19 @@ export function referencedNames(query: string): string[] {
   const names = new Set<string>();
   const visit = (sql: string, depth: number) => {
     for (const t of tokenize(sql)) {
-      if (names.size >= MAX_NAMES) return;
       if (t.type === 'word' || t.type === 'qident') {
-        const name = truncateIdentifier(t.value).toLowerCase();
-        if (name) names.add(name);
+        const cut = truncateIdentifier(t.value);
+        // Both foldings: JS lower-cases Unicode, SQL lower() under collation "C" only ASCII.
+        for (const name of [cut.toLowerCase(), cut.replace(/[A-Z]/g, (c) => c.toLowerCase())]) {
+          if (name) names.add(name);
+        }
+        // Fail closed: a partial list would let a padded statement hide a function name.
+        if (names.size > MAX_NAMES) {
+          throw new ForbiddenException(
+            'This statement is too large to check for SECURITY DEFINER functions with the anon key. ' +
+              'Send a shorter statement, or use a signed-in user token or the service key.',
+          );
+        }
       } else if (t.type === 'string' && t.quote !== 'bit' && depth < MAX_LITERAL_DEPTH && t.value.trim()) {
         visit(t.value, depth + 1);
       }

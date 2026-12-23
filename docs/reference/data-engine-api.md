@@ -24,8 +24,13 @@ records with a schema, versioning and vector search. The full comparison is in
 
 ## Authentication
 
-Service key (`apikey`) or a dashboard session; the anon key is refused — except the health
-route, which any key may call.
+Service key (`apikey`) or a dashboard session; the anon key is refused (`403`) on every route — except the health
+route, which any key may call. A signed-in user's token with the anon key does not change this: these routes have no
+row-level security, so call them from your backend (the collections API is the one for client-side access).
+
+The routes live on the dashboard API host, so the platform-wide limit of 300 requests per 60 seconds per client
+address applies to them (`429` above it, see [errors.md](./errors.md)). Writing 1000 records one by one hits it
+after about 300; use `POST data/:entity/bulk` (500 per request) instead.
 
 ## Entities and records
 
@@ -36,6 +41,7 @@ route, which any key may call.
 | GET | `/api/v1/projects/:projectId/entities/:entity` | service | one definition (404 `Entity "<name>" not found`) |
 | PATCH | `/api/v1/projects/:projectId/entities/:entity` | service | change `displayName` and/or `description` (other keys 400) |
 | POST | `/api/v1/projects/:projectId/entities/:entity/fields` | service | add optional fields (the next schema version) |
+| POST | `/api/v1/projects/:projectId/entities/:entity/rename` | service | rename the entity: `{ "name": "<new name>" }` (409 name taken, re-embed running or leftover documents under the new name; 422 over 100,000 documents; 403 unless `DATA_ENGINE_ENTITY_RENAME=on`) |
 | DELETE | `/api/v1/projects/:projectId/entities/:entity` | service | delete an empty entity (204; 409 while it holds documents) |
 | POST | `/api/v1/projects/:projectId/data/:entity` | service | create a record |
 | POST | `/api/v1/projects/:projectId/data/:entity/bulk` | service | insert 1 to 500 records |
@@ -145,7 +151,7 @@ Counting: `GET data/:entity/count?filter={...}` answers `{ "count": n }` for liv
 not counted). A list call's `total` gives the same number for its filter.
 
 Querying `GET data/:entity` takes JSON-encoded parameters `filter` (an object matched against
-the document), `sort` (`{ "path": "createdAt", "direction": "desc" }`), `limit` (1 to 1000), `offset` or `cursor` (the `nextCursor` of the previous page; not both), and
+the document), `sort` (an object `{ "createdAt": -1 }` (1, -1, `"asc"` or `"desc"`) or an array `[{ "path": "_createdAt", "direction": "desc" }]`, at most 5 fields), `limit` (1 to 1000), `offset` or `cursor` (the `nextCursor` of the previous page; not both), and
 returns a page `{ data, total, hasMore, nextCursor? }`. A `limit`, `offset` or `cursor` that is not a whole number in range is a `400`. Records with equal sort values come back in a stable order (the id breaks ties), so paging never repeats or skips one. Document size, nesting depth and array length
 are bounded by `DATA_ENGINE_MAX_DOC_KB` (1024), `DATA_ENGINE_MAX_NESTING_DEPTH` (8) and
 `DATA_ENGINE_MAX_ARRAY_ITEMS` (1000).

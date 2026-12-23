@@ -13,7 +13,7 @@ const WORDMARK_PATH =
 const RATIO = 3926.45 / 961.52;
 
 export interface TypedLogoProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
-  /** Shown after the name once it is typed out (the Beta badge); hidden while only "b_" shows. */
+  /** Shown after the name once it is typed out (a release-stage badge, when there is one); hidden while only "b_" shows. */
   trailing?: ReactNode;
   /** Rendered height in px (minimum 12). */
   height?: number;

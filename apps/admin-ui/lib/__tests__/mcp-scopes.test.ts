@@ -7,6 +7,11 @@ describe('MCP token presets', () => {
     expect(MCP_READ_ONLY_SCOPES.some((s) => s.endsWith(':write') || s.endsWith(':run'))).toBe(false);
   });
 
+  it('offer the log tool to both presets', () => {
+    expect(MCP_READ_ONLY_SCOPES).toContain('logs:read');
+    expect(MCP_TOOL_SCOPES).toContain('logs:read');
+  });
+
   it('offer the Functions tools to the full preset', () => {
     expect(MCP_TOOL_SCOPES).toEqual(expect.arrayContaining(['functions:read', 'functions:write']));
   });

@@ -83,7 +83,7 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
         headers['Content-Type'] = /^\s*[[{]/.test(body) ? 'application/json' : 'text/plain';
       }
       const base = (await api.projects.connect(projectId)).publicBaseUrl;
-      const url = buildTestUrl(base, fn.slug, subPath, query);
+      const url = buildTestUrl(base, fn.slug, subPath, query, keyChoice === 'none' ? projectId : undefined);
       const started = performance.now();
       const res = await fetch(url, { method, headers, body: hasBody && body !== '' ? body : undefined, signal: AbortSignal.timeout(150_000) });
       const text = await res.text();
@@ -172,7 +172,7 @@ export function TestTab({ projectId, fn }: { projectId: string; fn: EdgeFunction
           {fn.authMode === 'user'
             ? 'This function needs a signed-in user: also add a header Authorization with value "Bearer <user token>" below.'
             : fn.authMode === 'public'
-              ? 'This function is public: no key is needed.'
+              ? 'This function is public: no key is needed. Without a key the call goes to the project address, which names the project in the URL.'
               : 'The key is sent in the apikey header.'}
         </p>
       </div>

@@ -249,6 +249,227 @@ export async function completeChatDetailed(input: CompleteInput): Promise<ChatRe
   };
 }
 
+/**
+ * One piece of a streamed completion: text as it arrives, and the token counts
+ * the provider reported so far. `complete` says the output count covers all the
+ * text sent before it (false for Claude's message_start, which only knows the input).
+ * The last piece of a finished stream is always a complete usage piece.
+ */
+export type StreamPiece =
+  | { type: 'text'; text: string }
+  | { type: 'usage'; inputTokens: number; outputTokens: number; complete: boolean };
+
+/**
+ * The `data:` payloads of a text/event-stream body, one string per event.
+ * Line endings may be \n, \r\n or \r and may be split across chunks.
+ */
+export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let data: string[] = [];
+  const line = (text: string): string | null => {
+    if (text === '') {
+      const out = data.length ? data.join('\n') : null;
+      data = [];
+      return out;
+    }
+    if (text.startsWith('data:')) data.push(text.slice(text[5] === ' ' ? 6 : 5));
+    return null;
+  };
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      for (;;) {
+        const nl = buffer.search(/[\r\n]/);
+        if (nl < 0 || (buffer[nl] === '\r' && nl === buffer.length - 1)) break;
+        const sep = buffer[nl] === '\r' && buffer[nl + 1] === '\n' ? 2 : 1;
+        const event = line(buffer.slice(0, nl));
+        buffer = buffer.slice(nl + sep);
+        if (event !== null) yield event;
+      }
+    }
+    buffer += decoder.decode();
+    for (const rest of buffer.split(/\r\n|\r|\n/)) {
+      const event = line(rest);
+      if (event !== null) yield event;
+    }
+    const last = line('');
+    if (last !== null) yield last;
+  } finally {
+    // Leaving early (Stop, an error) closes the provider connection too.
+    reader.cancel().catch(() => {});
+  }
+}
+
+/** Longest a streamed answer may take in total, however often the provider sends keep-alive pings. */
+const STREAM_MAX_MS = 5 * 60_000;
+
+export interface StreamInput extends CompleteInput {
+  /** Overrides for tests: idle limit (default 60 s) and total limit (default 5 min). */
+  limits?: { idleMs?: number; totalMs?: number };
+}
+
+/**
+ * The same completion as completeChatDetailed, streamed: Claude and Gemini over
+ * their SSE endpoints with plain `fetch`, same key, model and limits. `signal`
+ * aborts the provider request (Stop in the panel). Two limits: an idle one
+ * (60 s without content; Claude's keep-alive pings do not count) and a total
+ * one (5 min). The OpenAI provider is streamed by the caller through its SDK;
+ * here it is one plain completion.
+ */
+export async function* streamChat(input: StreamInput): AsyncGenerator<StreamPiece> {
+  if (input.provider === 'openai') {
+    const res = await completeChatDetailed(input);
+    if (res.text) yield { type: 'text', text: res.text };
+    yield { type: 'usage', inputTokens: res.inputTokens, outputTokens: res.outputTokens, complete: true };
+    return;
+  }
+  const provider = input.provider;
+  const model = input.model || DEFAULT_MODELS[provider];
+  const system = input.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n\n');
+  const turns = input.messages.filter((m) => m.role !== 'system');
+
+  const idleMs = input.limits?.idleMs ?? TIMEOUT_MS;
+  const limit = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const bump = () => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => limit.abort(), idleMs);
+  };
+  const deadline = setTimeout(() => limit.abort(), input.limits?.totalMs ?? STREAM_MAX_MS);
+  const signal = input.signal ? AbortSignal.any([input.signal, limit.signal]) : limit.signal;
+  const fail = (err: any): never => {
+    if (input.signal?.aborted || (err?.name === 'AbortError' && !limit.signal.aborted)) throw err;
+    if (err instanceof AiProviderError) throw err;
+    throw providerError(provider, undefined, limit.signal.aborted ? 'the request timed out' : (err?.message ?? 'network error'), input.apiKey);
+  };
+
+  const request: { url: string; headers: Record<string, string>; body: unknown } =
+    provider === 'claude'
+      ? {
+          url: 'https://api.anthropic.com/v1/messages',
+          headers: { 'x-api-key': input.apiKey, 'anthropic-version': '2023-06-01' },
+          // No `temperature`: current Claude models reject sampling parameters.
+          body: {
+            model,
+            max_tokens: input.maxTokens,
+            stream: true,
+            ...(system ? { system } : {}),
+            messages: turns.map((m) => ({ role: m.role, content: m.content })),
+          },
+        }
+      : {
+          url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
+          headers: { 'x-goog-api-key': input.apiKey },
+          body: {
+            ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+            contents: turns.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+            generationConfig: { maxOutputTokens: input.maxTokens, temperature: input.temperature },
+          },
+        };
+
+  bump();
+  try {
+    let res: Response;
+    try {
+      res = await fetch(request.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...request.headers },
+        body: JSON.stringify(request.body),
+        signal,
+      });
+    } catch (err) {
+      return fail(err);
+    }
+    if (!res.ok || !res.body) {
+      const text = await res.text().catch(() => '');
+      let json: unknown = null;
+      try {
+        json = JSON.parse(text);
+      } catch {}
+      throw providerError(provider, res.status, readError(json, `The provider answered ${res.status}`), input.apiKey);
+    }
+
+    let inputTokens = 0;
+    let outputTokens = 0;
+    // Whether the counts cover the whole reply: Claude's come with message_delta at the end, Gemini's with every chunk.
+    let countsFinal = false;
+    // The provider accepted the request: the prompt counts as consumed from here, counts still unknown.
+    yield { type: 'usage', inputTokens, outputTokens, complete: false };
+    try {
+      for await (const raw of sseData(res.body)) {
+        let ev: any;
+        try {
+          ev = JSON.parse(raw);
+        } catch {
+          continue;
+        }
+        // A keep-alive ping is not progress: it must not hold a stalled stream open.
+        if (ev?.type !== 'ping') bump();
+        if (provider === 'claude') {
+          if (ev?.type === 'error') {
+            throw providerError('claude', undefined, readError(ev, 'stream error'), input.apiKey);
+          }
+          if (ev?.type === 'message_start') {
+            inputTokens = count(ev.message?.usage?.input_tokens);
+            outputTokens = count(ev.message?.usage?.output_tokens);
+            // Known from here on even if the stream is stopped: the input was consumed.
+            yield { type: 'usage', inputTokens, outputTokens, complete: false };
+          } else if (ev?.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
+            yield { type: 'text', text: String(ev.delta.text) };
+          } else if (ev?.type === 'message_stop') {
+            countsFinal = true;
+          } else if (ev?.type === 'message_delta') {
+            if (ev.usage?.output_tokens !== undefined) {
+              outputTokens = count(ev.usage.output_tokens);
+              countsFinal = true;
+              yield { type: 'usage', inputTokens, outputTokens, complete: true };
+            }
+            if (ev.delta?.stop_reason === 'refusal') {
+              throw new AiProviderError(describe('refused', 'claude', undefined, ''), undefined, 'refused');
+            }
+          }
+        } else {
+          if (ev?.error) throw providerError('gemini', count(ev.error.code) || undefined, readError(ev, 'stream error'), input.apiKey);
+          if (ev?.promptFeedback?.blockReason) {
+            throw new AiProviderError(describe('refused', 'gemini', undefined, String(ev.promptFeedback.blockReason)), undefined, 'refused');
+          }
+          const text = (ev?.candidates?.[0]?.content?.parts ?? [])
+            .filter((p: { thought?: boolean }) => !p?.thought)
+            .map((p: { text?: string }) => p?.text ?? '')
+            .join('');
+          if (text) yield { type: 'text', text };
+          // Gemini repeats cumulative counts in every chunk; the last one is the total (thinking counts as output).
+          if (ev?.usageMetadata) {
+            inputTokens = count(ev.usageMetadata.promptTokenCount);
+            outputTokens = count(ev.usageMetadata.candidatesTokenCount) + count(ev.usageMetadata.thoughtsTokenCount);
+            countsFinal = true;
+            yield { type: 'usage', inputTokens, outputTokens, complete: true };
+          }
+        }
+      }
+    } catch (err) {
+      fail(err);
+    }
+    // A stream that ended without its final counts (cut off) is not complete: the caller estimates the rest.
+    yield { type: 'usage', inputTokens, outputTokens, complete: countsFinal };
+  } finally {
+    if (timer) clearTimeout(timer);
+    clearTimeout(deadline);
+  }
+}
+
+/** Conventional average for English text and SQL; used only when the provider sent no count. */
+const CHARS_PER_TOKEN = 4;
+
+/** Token estimate for text the provider did not count (a stream stopped before its counts arrived). */
+export function estimateTokens(chars: number): number {
+  return chars > 0 ? Math.ceil(chars / CHARS_PER_TOKEN) : 0;
+}
+
 /** A one-token call that proves the key works for the provider, used before a key is saved. */
 export async function verifyKey(provider: AiProviderName, apiKey: string, model?: string | null): Promise<void> {
   await completeChat({

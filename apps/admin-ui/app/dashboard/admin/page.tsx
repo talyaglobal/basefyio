@@ -52,15 +52,20 @@ import type {
   ProjectDeletionReasonEntry,
   RolePermissionMatrix,
 } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton, TableSkeleton } from '@/components/ui/skeleton';
+import { signInStateNotice } from '@/lib/management-users';
 import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
+import { CopyableId } from '@/components/ui/copyable-id';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { RootAlertsPanel } from '@/components/root-alerts-panel';
 import { QuickbooksTab } from '@/components/quickbooks-tab';
 import { LaunchPricingCard } from '@/components/launch-pricing-card';
 import { tabFromSearch, type AdminTab } from '@/lib/admin-tabs';
 import { formatDate, formatDateTime, humanizeCode } from '@/lib/format';
+import { FormSelect } from '@/components/ui/form-select';
 
 const ROLE_OPTIONS = ['USER', 'ADMIN', 'ROOT'] as const;
 const BYTE_UNITS = ['MB', 'GB'] as const;
@@ -140,10 +145,18 @@ function planToDraft(p: ManagementPlan): PlanDraft {
   };
 }
 
-// Granting these hands a role control over customer accounts, plans or billing, so it is confirmed.
-const SENSITIVE_PERMISSIONS = new Set<string>(['canManageUsers', 'canManagePlans', 'canManageUserPackages']);
+/** True when the draft differs from the plan as loaded; unedited rows are neither highlighted nor sent. */
+function isPlanDraftDirty(p: ManagementPlan, draft: PlanDraft | undefined): boolean {
+  if (!draft) return false;
+  const base = planToDraft(p);
+  return (Object.keys(base) as (keyof PlanDraft)[]).some((k) => base[k] !== draft[k]);
+}
+
 // The old ?tab=infraCosts link now lives at /console/costs; the page redirects there.
 const LEGACY_COSTS_TAB = 'infraCosts';
+
+// Granting these hands a role control over customer accounts, plans or billing, so it is confirmed.
+const SENSITIVE_PERMISSIONS = new Set<string>(['canManageUsers', 'canManagePlans', 'canManageUserPackages']);
 
 const ROLE_PERMISSION_COLUMNS = [
   ['canAccessManagement', 'Admin Access'],
@@ -162,6 +175,11 @@ export default function ManagementPage() {
   const plansHydratedRef = useRef(false);
   const [users, setUsers] = useState<ManagementUser[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
+  /** Rows of the current page whose sign-in state Keycloak did not return in time (#383). */
+  const [usersSignInUnavailable, setUsersSignInUnavailable] = useState(0);
+  /** Only the latest users request may write the table (fast paging or typing). */
+  const usersRequestRef = useRef(0);
+  const [usersLoadFailed, setUsersLoadFailed] = useState(false);
   const [usersSearchInput, setUsersSearchInput] = useState('');
   const [exportingUsers, setExportingUsers] = useState(false);
   async function exportAuthUsers() {
@@ -198,6 +216,8 @@ export default function ManagementPage() {
   // A failed load says so and offers a retry, instead of "Loading…" forever (#304).
   const [auditError, setAuditError] = useState<string | null>(null);
   const [auditTotalExact, setAuditTotalExact] = useState(true);
+  /** Days a text search was limited to because it had no start date (#6); null when the range was the user's own. */
+  const [auditWindowDays, setAuditWindowDays] = useState<number | null>(null);
   const auditRequestRef = useRef(0);
   // Page 1 fixes a cut-off time; later pages reuse it so new log rows do not shift them.
   const auditAsOfRef = useRef<string | undefined>(undefined);
@@ -310,6 +330,7 @@ export default function ManagementPage() {
       setAuditLogs(result.data);
       setAuditTotal(result.total);
       setAuditTotalExact(result.totalExact !== false);
+      setAuditWindowDays(result.defaultWindow?.days ?? null);
       setAuditTotalPages(result.totalPages);
       setAuditPage(result.page);
       setAuditShownKey(requestKey);
@@ -471,6 +492,7 @@ export default function ManagementPage() {
     async (force = false) => {
       if (!managementPermissions?.canManageUsers && !isRoot) return;
       if (force) plansHydratedRef.current = false;
+      const requestId = ++usersRequestRef.current;
       setTabLoading(true);
       setTabLoadError(null);
       try {
@@ -479,8 +501,11 @@ export default function ManagementPage() {
           pageSize: USERS_PAGE_SIZE,
           q: usersSearchQ || undefined,
         });
+        if (requestId !== usersRequestRef.current) return;
         setUsers(res.users);
         setUsersTotal(res.total);
+        setUsersSignInUnavailable(res.signInStateUnavailable ?? 0);
+        setUsersLoadFailed(false);
 
         const pageUserIds = res.users.map((u) => u.id);
         const shouldFetchPlans =
@@ -519,10 +544,11 @@ export default function ManagementPage() {
 
         setLoadedTabs((prev) => new Set(prev).add('users'));
       } catch (err: any) {
-        setTabLoadError(err.message || 'Failed to load management data');
+        if (requestId !== usersRequestRef.current) return;
+        setUsersLoadFailed(true);
         toast.error(err.message || 'Failed to load management data');
       } finally {
-        setTabLoading(false);
+        if (requestId === usersRequestRef.current) setTabLoading(false);
       }
     },
     [
@@ -562,11 +588,14 @@ export default function ManagementPage() {
     }
     setSavingPassword(true);
     try {
-      await api.auth.resetManagementUserPassword(passwordDialogUser.id, {
+      const result = await api.auth.resetManagementUserPassword(passwordDialogUser.id, {
         newPassword: newPassword.trim(),
         forceChangeOnFirstLogin: false,
       });
       toast.success(`Password reset for ${passwordDialogUser.email}`);
+      if (result?.sessionsRevoked === false) {
+        toast.warning('Their sessions could not be ended. Ask them to use Sign out of all devices on their account page.');
+      }
       setPasswordDialogUser(null);
       setNewPassword('');
     } catch (err: any) {
@@ -612,6 +641,8 @@ export default function ManagementPage() {
     if (usersPage > usersTotalPages) setUsersPage(usersTotalPages);
   }, [usersPage, usersTotalPages]);
 
+  const plansDirty = plans.some((p) => isPlanDraftDirty(p, planDrafts[p.id]));
+
   async function handleSavePlanChanges() {
     setSavingAllPlans(true);
     try {
@@ -621,7 +652,7 @@ export default function ManagementPage() {
       }, {});
       for (const draft of Object.values(planDrafts)) {
         const original = originalById[draft.id];
-        if (!original) continue;
+        if (!original || !isPlanDraftDirty(original, draft)) continue;
         const payload = {
           displayName: draft.displayName.trim(),
           priceMonthly: Math.round((Number(draft.priceMonthlyDollars || '0') || 0) * 100),
@@ -705,7 +736,8 @@ export default function ManagementPage() {
   }
 
   // First load of the active tab: show a skeleton instead of empty tables that read as "no data".
-  const showTabSkeleton = tabLoading && !loadedTabs.has(activeTab);
+  // The users tab shows placeholder rows in its own table instead (#383).
+  const showTabSkeleton = tabLoading && !loadedTabs.has(activeTab) && activeTab !== 'users';
 
   async function handleRefresh() {
     await loadPermissions();
@@ -949,7 +981,7 @@ export default function ManagementPage() {
       {/* The tab's own skeleton: it sits in the content area, so the sidebar stays clickable. */}
       {showTabSkeleton && <TableSkeleton rows={6} columns={5} label="Loading…" />}
       {tabLoadError && !tabLoading && !loadedTabs.has(activeTab) && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-red-800/40 bg-red-950/20 p-4 text-sm text-red-700 dark:text-red-200">
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
           <span>This section could not be loaded: {tabLoadError}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => void handleRefresh()}>Retry</Button>
         </div>
@@ -979,7 +1011,7 @@ export default function ManagementPage() {
               </p>
             </div>
           ) : gscData && gscData.configured && (gscData as any).error ? (
-            <div className="rounded-lg border border-red-800/40 bg-red-950/20 p-4 text-sm text-red-700 dark:text-red-200">
+            <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
               <p className="font-medium">Failed to load Search Console data</p>
               <p className="mt-2 text-muted-foreground">{(gscData as any).error}</p>
             </div>
@@ -1564,7 +1596,7 @@ export default function ManagementPage() {
           {!stripeData ? (
             null
           ) : stripeData?.error || (stripeData && !stripeData.configured) ? (
-            <div className="rounded-lg border border-red-800/40 bg-red-950/20 p-4 text-sm text-red-700 dark:text-red-200">
+            <div className="rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
               <p className="font-medium">Stripe not available</p>
               <p className="mt-2 text-muted-foreground">{stripeData?.error || stripeData?.message || 'Stripe is not configured.'}</p>
             </div>
@@ -2106,8 +2138,8 @@ export default function ManagementPage() {
                 Prev
               </Button>
               <span className="text-xs text-muted-foreground whitespace-nowrap">
-                Page {usersPage} / {usersTotalPages}
-                {usersTotal > 0 ? ` · ${usersTotal} total` : ''}
+                Page {usersPage.toLocaleString('en-US')} / {usersTotalPages.toLocaleString('en-US')}
+                {usersTotal > 0 ? ` · ${usersTotal.toLocaleString('en-US')} total` : ''}
               </span>
               <Button
                 variant="outline"
@@ -2120,8 +2152,14 @@ export default function ManagementPage() {
             </div>
           </div>
         </div>
+        {signInStateNotice(usersSignInUnavailable) && !tabLoading && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {signInStateNotice(usersSignInUnavailable)}
+          </p>
+        )}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[980px] text-left text-sm">
+          <table className="w-full min-w-[980px] text-left text-sm" aria-busy={tabLoading}>
             <thead>
               <tr className="border-b text-xs text-muted-foreground">
                 <th className="px-2 py-2">Name</th>
@@ -2135,14 +2173,30 @@ export default function ManagementPage() {
                 <th className="px-2 py-2">Password</th>
               </tr>
             </thead>
-            <tbody>
-              {users.length === 0 && !tabLoading && loadedTabs.has('users') && (
+            <tbody className={tabLoading && users.length > 0 ? 'opacity-60' : undefined}>
+              {users.length === 0 && !tabLoading && (loadedTabs.has('users') || usersLoadFailed) && (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
-                    {usersSearchQ ? `No users match “${usersSearchQ}”.` : 'No users.'}
+                    {usersLoadFailed
+                      ? 'Users could not be loaded. Reload the page to try again.'
+                      : usersSearchQ
+                        ? `No users match “${usersSearchQ}”.`
+                        : 'No users.'}
                   </td>
                 </tr>
               )}
+              {users.length === 0 &&
+                !usersLoadFailed &&
+                (tabLoading || !loadedTabs.has('users')) &&
+                Array.from({ length: 8 }, (_, i) => (
+                  <tr key={`skeleton-${i}`} className="h-11 border-b last:border-0" aria-hidden="true">
+                    {Array.from({ length: 9 }, (_, c) => (
+                      <td key={c} className="px-2 py-2">
+                        <Skeleton className="h-3" style={{ width: c < 2 ? `${70 + ((i * 37 + c * 23) % 60)}px` : `${40 + ((i * 13 + c * 29) % 32)}px` }} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
               {users.map((u) => (
                 <tr key={u.id} className="border-b last:border-0">
                   <td className="px-2 py-2 font-medium">
@@ -2152,6 +2206,11 @@ export default function ManagementPage() {
                   </td>
                   <td className="px-2 py-2 text-muted-foreground">{u.email}</td>
                   <td className="px-2 py-2">
+                    {u.signInStateUnavailable ? (
+                      <span className="text-xs text-muted-foreground" title="Keycloak did not answer in time for this user.">
+                        Unknown
+                      </span>
+                    ) : (
                     <div className="flex items-center gap-2">
                       {u.signOnMethod === 'google' ? (
                         <GoogleIcon className="h-4 w-4" />
@@ -2164,6 +2223,7 @@ export default function ManagementPage() {
                         {u.signOnMethod === 'google' ? 'Google' : u.signOnMethod === 'github' ? 'GitHub' : 'Password'}
                       </span>
                     </div>
+                    )}
                   </td>
                   <td className="px-2 py-2">{u._count.teamMembers}</td>
                   <td className="px-2 py-2">
@@ -2171,7 +2231,7 @@ export default function ManagementPage() {
                       const p = userPackages.find((x) => x.userId === u.id);
                       if (!p) return 'N/A';
                       return (
-                        <select aria-label={`Package for ${u.email}`}
+                        <FormSelect aria-label={`Package for ${u.email}`}
                           value={p.planName || ''}
                           disabled={savingPackageUserId === u.id || !p.teamId}
                           onChange={async (e) => {
@@ -2205,8 +2265,8 @@ export default function ManagementPage() {
                               setSavingPackageUserId(null);
                             }
                           }}
-                          className="rounded-md border bg-background px-2 py-1 text-xs font-medium"
-                        >
+                          className="text-xs font-medium"
+>
                           <option value="" disabled>
                             Select package
                           </option>
@@ -2215,7 +2275,7 @@ export default function ManagementPage() {
                               {plan.displayName}
                             </option>
                           ))}
-                        </select>
+                        </FormSelect>
                       );
                     })()}
                   </td>
@@ -2223,7 +2283,7 @@ export default function ManagementPage() {
                     {formatDate(u.createdAt)}
                   </td>
                   <td className="px-2 py-2">
-                    <select aria-label={`Role for ${u.email}`}
+                    <FormSelect aria-label={`Role for ${u.email}`}
                       value={u.role}
                       disabled={savingRoleUserId === u.id}
                       onChange={async (e) => {
@@ -2247,26 +2307,29 @@ export default function ManagementPage() {
                           setSavingRoleUserId(null);
                         }
                       }}
-                      className="rounded-md border bg-background px-2 py-1 text-xs font-medium"
-                    >
+                      className="text-xs font-medium"
+>
                       {ROLE_OPTIONS.map((r) => (
                         <option key={r} value={r}>
                           {r}
                         </option>
                       ))}
-                    </select>
+                    </FormSelect>
                   </td>
                   <td className="px-2 py-2">
                     <div className="flex items-center gap-2">
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs ${
-                          u.isActive === false
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-emerald-100 text-emerald-700'
+                          u.signInStateUnavailable
+                            ? 'bg-muted text-muted-foreground'
+                            : u.isActive === false
+                              ? 'bg-red-100 text-red-700'
+                              : 'bg-emerald-100 text-emerald-700'
                         }`}
                       >
-                        {u.isActive === false ? 'Inactive' : 'Active'}
+                        {u.signInStateUnavailable ? 'Unknown' : u.isActive === false ? 'Inactive' : 'Active'}
                       </span>
+                      {!u.signInStateUnavailable && (
                       <Button
                         size="sm"
                         variant="outline"
@@ -2303,6 +2366,7 @@ export default function ManagementPage() {
                       >
                         {u.isActive === false ? 'Activate' : 'Deactivate'}
                       </Button>
+                      )}
                       {u.lockedUntil && new Date(u.lockedUntil) > new Date() && (
                         <>
                           <span
@@ -2377,8 +2441,8 @@ export default function ManagementPage() {
               Edit the rows, then press Save Changes. A limit left empty means unlimited.
             </p>
           </div>
-          <Button onClick={handleSavePlanChanges} disabled={savingAllPlans || !!savingPlanName}>
-            {savingAllPlans ? 'Saving...' : 'Save Changes'}
+          <Button onClick={handleSavePlanChanges} disabled={savingAllPlans || !!savingPlanName || !plansDirty}>
+            {savingAllPlans ? 'Saving...' : plansDirty ? 'Save Changes' : 'No changes'}
           </Button>
         </div>
         <div className="grid gap-2 rounded-lg border p-3 md:grid-cols-4">
@@ -2420,7 +2484,10 @@ export default function ManagementPage() {
             </thead>
             <tbody>
               {plans.map((p) => (
-                <tr key={p.id} className="border-b last:border-0">
+                <tr
+                  key={p.id}
+                  className={`border-b last:border-0 ${isPlanDraftDirty(p, planDrafts[p.id]) ? 'bg-warning-subtle' : ''}`}
+                >
                   {(() => {
                     const d = planDrafts[p.id] ?? planToDraft(p);
                     return (
@@ -2473,16 +2540,16 @@ export default function ManagementPage() {
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxStorageValue: e.target.value } }))
                         }
                       />
-                      <select
+                      <FormSelect
                         value={d.maxStorageUnit}
                       aria-label={`${p.displayName}: Storage unit`}
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxStorageUnit: e.target.value as ByteUnit } }))
                         }
-                      >
+>
                         {BYTE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                      </select>
+                      </FormSelect>
                     </div>
                   </td>
                   <td className="px-2 py-2">
@@ -2497,16 +2564,16 @@ export default function ManagementPage() {
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxDbValue: e.target.value } }))
                         }
                       />
-                      <select
+                      <FormSelect
                         value={d.maxDbUnit}
                       aria-label={`${p.displayName}: DB size unit`}
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxDbUnit: e.target.value as ByteUnit } }))
                         }
-                      >
+>
                         {BYTE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                      </select>
+                      </FormSelect>
                     </div>
                   </td>
                   <td className="px-2 py-2">
@@ -2547,16 +2614,16 @@ export default function ManagementPage() {
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxBandwidthValue: e.target.value } }))
                         }
                       />
-                      <select
+                      <FormSelect
                         value={d.maxBandwidthUnit}
                       aria-label={`${p.displayName}: Bandwidth unit`}
-                        className="h-8 rounded-md border bg-background px-2 text-xs"
+                        className="h-8 text-xs"
                         onChange={(e) =>
                           setPlanDrafts((prev) => ({ ...prev, [p.id]: { ...d, maxBandwidthUnit: e.target.value as ByteUnit } }))
                         }
-                      >
+>
                         {BYTE_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
-                      </select>
+                      </FormSelect>
                     </div>
                   </td>
                   <td className="px-2 py-2">
@@ -2635,30 +2702,30 @@ export default function ManagementPage() {
             </div>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               Sort
-              <select
+              <FormSelect
                 value={teamSort}
                 onChange={(e) => setTeamSort(e.target.value as typeof teamSort)}
-                className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
-              >
+                className="h-8 text-xs"
+>
                 <option value="newest">Newest</option>
                 <option value="name">Name</option>
                 <option value="projects">Most projects</option>
                 <option value="members">Most members</option>
-              </select>
+              </FormSelect>
             </label>
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               Kind
-              <select
+              <FormSelect
                 value={teamKindFilter}
                 onChange={(e) => setTeamKindFilter(e.target.value)}
-                className="h-8 rounded-md border bg-background px-2 text-xs text-foreground"
-              >
+                className="h-8 text-xs"
+>
                 <option value="all">All</option>
                 <option value="PERSONAL">Personal</option>
                 {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
                   <option key={k.value} value={k.value}>{k.label}</option>
                 ))}
-              </select>
+              </FormSelect>
             </label>
             {isRoot && (
               <label
@@ -2797,7 +2864,7 @@ export default function ManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {visibleTeams.length === 0 && loadedTabs.has('teams') && (
+              {visibleTeams.length === 0 && loadedTabs.has('organizations') && (
                 <tr>
                   <td className="px-2 py-6 text-center text-muted-foreground" colSpan={9}>
                     No organizations match.
@@ -2807,16 +2874,16 @@ export default function ManagementPage() {
               {visibleTeams.map((t) => (
                 <tr key={t.id} className="border-b last:border-0">
                   <td className="px-2 py-2">
-                    <div className="font-medium">
+                    <div className="flex items-center gap-2 font-medium">
                       {t.name}
                       {t.isInternal && (
-                        <span
-                          className="ml-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700 dark:text-amber-400"
-                          title="Internal organization: left out of the customer KPIs (MRR, paying teams, customer counts, capacity profile)"
+                        <Badge
+                          variant="warning"
+                          title="Internal organization: left out of the customer KPIs (MRR, paying organizations, customer counts, capacity profile)"
                           data-testid={`internal-badge-${t.id}`}
                         >
                           Internal
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <div className="text-xs text-muted-foreground">{t.slug}</div>
@@ -2922,7 +2989,7 @@ export default function ManagementPage() {
           <h2 className="text-base font-semibold">Audit Logs</h2>
           <p className="text-xs text-muted-foreground">
             {auditRowsCurrent
-              ? `${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage} of ${auditTotalExact ? auditTotalPages : `${auditTotalPages}+`}${auditLoading ? ' · loading…' : ''}`
+              ? `${auditTotalExact ? '' : 'about '}${auditTotal.toLocaleString('en-US')} records · Page ${auditPage.toLocaleString('en-US')} of ${auditTotalExact ? auditTotalPages.toLocaleString('en-US') : `${auditTotalPages.toLocaleString('en-US')}+`}${auditLoading ? ' · loading…' : ''}`
               : auditLoading
                 ? 'Loading…'
                 : auditError
@@ -2930,6 +2997,11 @@ export default function ManagementPage() {
                   : ''}
           </p>
         </div>
+        {auditRowsCurrent && auditWindowDays !== null && (
+          <p className="text-xs text-muted-foreground" data-testid="audit-search-window">
+            Searching the last {auditWindowDays} days. Pick a start date to search further back.
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Input
             value={auditSearch}
@@ -2940,50 +3012,38 @@ export default function ManagementPage() {
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               From
-              <input
-                type="date"
-                lang="en-US"
-                value={auditDateFrom}
-                onChange={(e) => setAuditDateFrom(e.target.value)}
-                className="h-9 rounded-md border bg-background px-3 text-sm text-foreground"
-              />
+              <DateInput aria-label="From date" value={auditDateFrom} onChange={setAuditDateFrom} className="h-9" />
             </label>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               To
-              <input
-                type="date"
-                lang="en-US"
-                value={auditDateTo}
-                onChange={(e) => setAuditDateTo(e.target.value)}
-                className="h-9 rounded-md border bg-background px-3 text-sm text-foreground"
-              />
+              <DateInput aria-label="To date" value={auditDateTo} onChange={setAuditDateTo} className="h-9" />
             </label>
-            <select aria-label="Severity filter"
+            <FormSelect aria-label="Severity filter"
               value={auditSeverityFilter}
               onChange={(e) =>
                 setAuditSeverityFilter(
                   e.target.value as 'ALL' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL',
                 )
               }
-              className="h-9 rounded-md border bg-background px-3 text-sm"
-            >
+              className="h-9"
+>
               <option value="ALL">Severity: All</option>
               <option value="LOW">Severity: Low</option>
               <option value="MEDIUM">Severity: Medium</option>
               <option value="HIGH">Severity: High</option>
               <option value="CRITICAL">Severity: Critical</option>
-            </select>
-            <select aria-label="Result filter"
+            </FormSelect>
+            <FormSelect aria-label="Result filter"
               value={auditResultFilter}
               onChange={(e) =>
                 setAuditResultFilter(e.target.value as 'ALL' | 'SUCCESS' | 'FAILED')
               }
-              className="h-9 rounded-md border bg-background px-3 text-sm"
-            >
+              className="h-9"
+>
               <option value="ALL">Result: All</option>
               <option value="SUCCESS">Result: Success</option>
               <option value="FAILED">Result: Failed</option>
-            </select>
+            </FormSelect>
             <Button
               variant="outline"
               size="sm"
@@ -3091,21 +3151,32 @@ export default function ManagementPage() {
                       </button>
                     </td>
                     <td className="max-w-[220px] px-2 py-2">
-                      <div className="truncate text-xs" title={log.actorDisplayName || log.actorUserId}>
-                        {log.actorDisplayName || log.actorUserId}
-                      </div>
+                      {log.actorDisplayName ? (
+                        <div className="truncate text-xs" title={log.actorDisplayName}>
+                          {log.actorDisplayName}
+                        </div>
+                      ) : (
+                        <CopyableId value={log.actorUserId} label="Actor ID" />
+                      )}
                     </td>
                     <td className="max-w-[240px] px-2 py-2">
-                      <div
-                        className="truncate text-xs text-muted-foreground"
-                        title={log.resourceDisplayName || `${log.resourceType}${log.resourceId ? `:${log.resourceId}` : ''}`}
-                      >
-                        {log.resourceDisplayName ||
-                          `${log.resourceType}${log.resourceId ? `:${log.resourceId}` : ''}`}
-                      </div>
+                      {log.resourceDisplayName ? (
+                        <div className="truncate text-xs text-muted-foreground" title={log.resourceDisplayName}>
+                          {log.resourceDisplayName}
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+                          {log.resourceType}
+                          {log.resourceId ? (
+                            <>
+                              :<CopyableId value={log.resourceId} label="Resource ID" />
+                            </>
+                          ) : null}
+                        </div>
+                      )}
                     </td>
-                    <td className="max-w-[260px] truncate px-2 py-2 font-mono text-xs text-muted-foreground" title={log.traceId}>
-                      {log.traceId}
+                    <td className="max-w-[260px] truncate px-2 py-2">
+                      <CopyableId value={log.traceId} label="Trace ID" />
                     </td>
                   </tr>
                 ))
@@ -3116,7 +3187,7 @@ export default function ManagementPage() {
         {auditTotalPages > 1 && (
           <div className="flex items-center justify-between pt-2">
             <p className="text-xs text-muted-foreground">
-              Showing {((auditPage - 1) * AUDIT_PAGE_SIZE) + 1}–{Math.min(auditPage * AUDIT_PAGE_SIZE, auditTotal)} of {auditTotal.toLocaleString('en-US')}
+              Showing {(((auditPage - 1) * AUDIT_PAGE_SIZE) + 1).toLocaleString('en-US')}–{Math.min(auditPage * AUDIT_PAGE_SIZE, auditTotal).toLocaleString('en-US')} of {auditTotal.toLocaleString('en-US')}
             </p>
             <div className="flex items-center gap-1">
               <Button
@@ -3136,7 +3207,7 @@ export default function ManagementPage() {
                 Prev
               </Button>
               <span className="px-2 text-sm">
-                {auditPage} / {auditTotalPages}
+                {auditPage.toLocaleString('en-US')} / {auditTotalPages.toLocaleString('en-US')}
               </span>
               <Button
                 variant="outline"

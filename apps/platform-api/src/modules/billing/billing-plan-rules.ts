@@ -34,7 +34,7 @@ export function isGrandfatheredPlan(plan: Pick<PlanLike, 'name' | 'features'> | 
 }
 
 /**
- * Enterprise is arranged with sales: by name, or any plan whose features say
+ * Enterprise: by name, or any plan whose features say
  * `enterprise: true`. It is not grandfathered: a cap set on its row (a
  * contract's custom limit) applies like any other plan's; a null cap is no cap.
  */

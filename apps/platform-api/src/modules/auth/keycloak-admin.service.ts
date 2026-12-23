@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  Optional,
   OnModuleDestroy,
   OnModuleInit,
   InternalServerErrorException,
@@ -15,13 +16,21 @@ import { v4 as uuid } from 'uuid';
 import { randomBytes } from 'crypto';
 import axios from 'axios';
 import { realmSmtpServer } from '../email/smtp-options';
+import { RedisService } from '../redis/redis.service';
+import {
+  platformRevocationTtlSeconds,
+  recordEndedPlatformSessions,
+} from '../../common/auth/platform-session-revocation';
 import { emitAuthUserEvent } from '../../common/events/function-event-hooks';
 import {
   guardKeycloakAdminClient,
   installKeycloakGuard,
+  isKeycloakCircuitClosed,
   isKeycloakUnavailable,
   keycloakAdminRequestOptions,
+  MASTER_REALM,
   rethrowIfKeycloakUnavailable,
+  withKeycloakCallOptions,
   withLongKeycloakTimeout,
 } from '../../common/auth/keycloak-resilience';
 import {
@@ -29,6 +38,7 @@ import {
   AAL2_MINT_MAPPER,
   aal2HardeningMode,
 } from '../../common/auth/project-token-client';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
 
 export interface ProjectClients {
   anonKey: string;
@@ -306,6 +316,37 @@ export function realmPublicClientId(realmName: string, aal: AssuranceLevel = 'aa
   return aal === 'aal2' ? `${realmName}-anon-aal2` : `${realmName}-anon`;
 }
 
+export interface PlatformSignInMethods {
+  authProvider: 'local' | 'google' | 'github';
+  signOnMethod: 'local' | 'google' | 'github';
+  linkedProviders: Array<'google' | 'github'>;
+}
+
+/** What one row of the management user list shows from Keycloak. */
+export interface PlatformUserListSnapshot extends PlatformSignInMethods {
+  isActive: boolean;
+}
+
+/** Sign-in method of a platform user from its linked providers and the admin override attribute. */
+export function platformSignInMethods(
+  providers: string[],
+  attrs: Record<string, string[]> | undefined,
+): PlatformSignInMethods {
+  const linkedProviders: Array<'google' | 'github'> = [];
+  if (providers.includes('google')) linkedProviders.push('google');
+  if (providers.includes('github')) linkedProviders.push('github');
+  const linked: 'local' | 'google' | 'github' = linkedProviders.includes('google')
+    ? 'google'
+    : linkedProviders.includes('github')
+      ? 'github'
+      : 'local';
+  const override = String(attrs?.kb_auth_provider_override?.[0] || '').toLowerCase();
+  if (override === 'google' || override === 'github' || override === 'local') {
+    return { authProvider: override, signOnMethod: linked, linkedProviders };
+  }
+  return { authProvider: linked, signOnMethod: linked, linkedProviders };
+}
+
 /** What `app_metadata` says about a user nothing else has been recorded for. */
 export const DEFAULT_APP_METADATA = { provider: 'email', providers: ['email'] };
 
@@ -337,7 +378,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(KeycloakAdminService.name);
   private client!: KcAdminClient;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    // Records ended dashboard sessions so their access tokens stop at once (SEC-61); optional so
+    // the service can be built by hand without Redis (tests, scripts).
+    @Optional() private readonly redis?: RedisService,
+  ) {
     // Every axios call to Keycloak (this service's and HttpService's default instance) gets a
     // timeout and the circuit breaker.
     installKeycloakGuard(axios, config);
@@ -422,7 +468,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         requestOptions: keycloakAdminRequestOptions(),
       }),
     );
-    this.bootstrap = this.bootstrapInBackground();
+    // The migration worker signs in on first use (ensureAuth) and runs none of the platform start-up steps
+    // (master realm, platform client, identity providers, realm SMTP): those belong to the api.
+    this.bootstrap = isMigrationWorkerProcess() ? Promise.resolve() : this.bootstrapInBackground();
   }
 
   onModuleDestroy() {
@@ -1553,6 +1601,126 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     await this.ensureAuth();
     await this.client.users.logout({ realm: realmName, id: userId });
     return { message: 'All sessions signed out' };
+  }
+
+  /**
+   * End a dashboard account's sessions (master realm): every online session, or every one but
+   * `keepSessionId` (the session that asked), and always every offline session. `basefyio login`
+   * holds an offline session of its own that no dashboard sign-out reaches, and Keycloak's
+   * `users.logout` ends online sessions only, so offline ones are listed per client and deleted.
+   *
+   * An offline session whose id is the kept session's was created from that same browser session
+   * (CLI authorised with prompt=none); Keycloak ends the two together, so then nothing is kept and
+   * `keptCurrent` is false. When nothing is kept, `users.logout` also sets the user's not-before,
+   * so tokens issued earlier are refused on refresh. A session that is already gone is skipped.
+   *
+   * Every session ended here, also on a partial failure, is recorded in Redis so the API refuses
+   * its access tokens at once (JwtStrategy). Failing to record is logged and changes nothing else.
+   */
+  async endPlatformUserSessions(
+    userId: string,
+    opts: { email?: string; keepSessionId?: string } = {},
+  ): Promise<{ keptCurrent: boolean }> {
+    await this.ensureAuth();
+    const realm = 'master';
+    const id = await this.resolvePlatformUserId(userId, opts.email);
+    // The API signs in to this realm as `keycloak.adminUser`: ending that account's sessions
+    // would make every pod's admin token stale. It is no dashboard account; refuse.
+    const adminUser = String(this.config.get<string>('keycloak.adminUser') || '').trim().toLowerCase();
+    const account = await this.client.users.findOne({ realm, id });
+    const names = [account?.username, account?.email].map((v) => String(v || '').trim().toLowerCase());
+    if (adminUser && names.includes(adminUser)) {
+      throw new InternalServerErrorException("Refusing to end the sessions of the API's own Keycloak account");
+    }
+    const { ids: offlineIds, lifespans } = await this.listPlatformOfflineSessions(id);
+    const keep =
+      opts.keepSessionId && !offlineIds.includes(opts.keepSessionId) ? opts.keepSessionId : undefined;
+    // Listed before anything ends: the ids of what is ended are recorded below.
+    const online = ((await this.client.users.listSessions({ realm, id })) ?? [])
+      .map((s) => s?.id)
+      .filter((sid): sid is string => !!sid);
+    const ended: string[] = [];
+    let endedAll = false;
+
+    try {
+      if (keep) {
+        for (const sid of online) {
+          if (sid === keep) continue;
+          await this.client.realms.deleteSession({ realm, session: sid, isOffline: false }, { catchNotFound: true });
+          ended.push(sid);
+        }
+      } else {
+        await this.client.users.logout({ realm, id });
+        ended.push(...online);
+        endedAll = true;
+      }
+      for (const sessionId of offlineIds) {
+        await this.client.realms.deleteSession({ realm, session: sessionId, isOffline: true }, { catchNotFound: true });
+        ended.push(sessionId);
+      }
+    } finally {
+      await this.recordEndedPlatformSessions(id, ended, endedAll, lifespans);
+    }
+    return { keptCurrent: !!keep };
+  }
+
+  /** Never throws: the sessions are ended whether or not this record is written. */
+  private async recordEndedPlatformSessions(
+    keycloakUserId: string,
+    sids: string[],
+    allOfUser: boolean,
+    clientLifespans: number[],
+  ): Promise<void> {
+    if (!this.redis || (!sids.length && !allOfUser)) return;
+    try {
+      let realmLifespan: number | undefined;
+      try {
+        realmLifespan = (await this.client.realms.findOne({ realm: 'master' }))?.accessTokenLifespan;
+      } catch {
+        realmLifespan = undefined; // the fallback TTL applies
+      }
+      const ttl = realmLifespan ? platformRevocationTtlSeconds([realmLifespan, ...clientLifespans]) : platformRevocationTtlSeconds([]);
+      await recordEndedPlatformSessions(
+        this.redis.durable(),
+        sids,
+        ttl,
+        allOfUser ? { sub: keycloakUserId, nowSeconds: Math.floor(Date.now() / 1000) } : undefined,
+      );
+    } catch (err: any) {
+      this.logger.error(
+        `Could not record the ended sessions of platform user ${keycloakUserId}; their access tokens stay valid until they expire (${err?.name ?? 'error'})`,
+      );
+    }
+  }
+
+  /**
+   * Ids of the user's offline sessions in the master realm: those of the two clients the CLI
+   * asks for offline tokens (platform client, sign-in client) and of any other client the user
+   * holds an offline token or consent for. Also each client's own access-token lifespan, if set.
+   */
+  private async listPlatformOfflineSessions(keycloakUserId: string): Promise<{ ids: string[]; lifespans: number[] }> {
+    const realm = 'master';
+    const clientIds = new Set<string>([
+      this.getPlatformOAuthClientId(),
+      this.config.get<string>('keycloak.adminClientId') || 'admin-cli',
+    ]);
+    const consents = await this.client.users.listConsents({ realm, id: keycloakUserId });
+    for (const c of consents ?? []) {
+      if (c?.clientId) clientIds.add(c.clientId);
+    }
+    const ids = new Set<string>();
+    const lifespans: number[] = [];
+    for (const clientId of clientIds) {
+      const [client] = await this.client.clients.find({ realm, clientId });
+      if (!client?.id) continue;
+      const own = Number(client.attributes?.['access.token.lifespan']);
+      if (Number.isFinite(own) && own > 0) lifespans.push(own);
+      const sessions = await this.client.users.listOfflineSessions({ realm, id: keycloakUserId, clientId: client.id });
+      for (const s of sessions ?? []) {
+        if (s?.id) ids.add(s.id);
+      }
+    }
+    return { ids: [...ids], lifespans };
   }
 
   /** OAuth/identity providers the user has linked (e.g. google, github). */
@@ -2999,6 +3167,9 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
       this.logger.warn(
         `Could not clear brute-force lock for ${keycloakUserId}: ${err?.message ?? err}`,
       );
+    } finally {
+      // Keycloak reports a locked user as disabled: the list must read it again.
+      this.invalidatePlatformUserSnapshot(keycloakUserId);
     }
   }
 
@@ -3043,20 +3214,14 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     return methods.authProvider;
   }
 
-  /** One Keycloak user fetch + federated + credentials (used by management list + sign-in helpers). */
+  /** Federated identities + credentials of one user (sign-in helpers; the list uses readPlatformUserListSnapshot). */
   private async buildPlatformSignInMethodsFromUser(
     resolvedId: string,
     user: Record<string, unknown> | null,
     adminToken: string,
-  ): Promise<{
-    authProvider: 'local' | 'google' | 'github';
-    signOnMethod: 'local' | 'google' | 'github';
-    linkedProviders: Array<'google' | 'github'>;
-    hasPasswordAuth: boolean;
-  }> {
+  ): Promise<PlatformSignInMethods & { hasPasswordAuth: boolean }> {
     const baseUrl = this.config.get<string>('keycloak.url');
     const headers = { Authorization: `Bearer ${adminToken}` };
-    // Both reads at once (#383): the user list makes them for every row of a page.
     const [{ data: federatedData }, credentials] = await Promise.all([
       axios.get(`${baseUrl}/admin/realms/master/users/${resolvedId}/federated-identity`, { headers }),
       axios
@@ -3067,50 +3232,14 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     const providers = Array.isArray(federatedData)
       ? federatedData.map((x: any) => String(x?.identityProvider || '').toLowerCase())
       : [];
-    const linkedProviders: Array<'google' | 'github'> = [];
-    if (providers.includes('google')) linkedProviders.push('google');
-    if (providers.includes('github')) linkedProviders.push('github');
 
     // A failed or odd credentials read counts as having a password, as before.
     const hasPasswordAuth = Array.isArray(credentials)
       ? credentials.some((c: any) => String(c?.type || '').toLowerCase() === 'password')
       : true;
 
-    const attrs = user?.attributes as Record<string, string[]> | undefined;
-    const override = String(attrs?.kb_auth_provider_override?.[0] || '').toLowerCase();
-    if (override === 'google' || override === 'github' || override === 'local') {
-      return {
-        authProvider: override,
-        signOnMethod: linkedProviders.includes('google')
-          ? 'google'
-          : linkedProviders.includes('github')
-            ? 'github'
-            : 'local',
-        linkedProviders,
-        hasPasswordAuth,
-      };
-    }
-
-    if (linkedProviders.includes('google')) {
-      return {
-        authProvider: 'google',
-        signOnMethod: 'google',
-        linkedProviders,
-        hasPasswordAuth,
-      };
-    }
-    if (linkedProviders.includes('github')) {
-      return {
-        authProvider: 'github',
-        signOnMethod: 'github',
-        linkedProviders,
-        hasPasswordAuth,
-      };
-    }
     return {
-      authProvider: 'local',
-      signOnMethod: 'local',
-      linkedProviders,
+      ...platformSignInMethods(providers, user?.attributes as Record<string, string[]> | undefined),
       hasPasswordAuth,
     };
   }
@@ -3135,66 +3264,138 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  /** Single Keycloak round-trip for enabled + sign-in fields (management user rows). */
-  async getPlatformUserManagementSnapshotById(
-    userId: string,
-    email?: string,
-  ): Promise<{
-    isActive: boolean;
-    authProvider: 'local' | 'google' | 'github';
-    signOnMethod: 'local' | 'google' | 'github';
-    linkedProviders: Array<'google' | 'github'>;
-    hasPasswordAuth: boolean;
-  }> {
-    await this.ensureAuth();
-    const adminToken = await this.getAdminAccessToken();
-    return this.readPlatformUserSnapshot(userId, email, adminToken);
+  // ── Management user list (#383) ──
+  //
+  // One page of the management list used to cost Keycloak three admin reads per row (user,
+  // federated identities, credentials), five at a time with no budget, and a password grant when
+  // the cached admin token had run out. It now costs at most one read per row that is not cached:
+  // the single-user representation already carries `federatedIdentities` and `attributes`, and the
+  // credentials read only fed a field no screen shows. Reads run four at a time, each with a short
+  // timeout, all of them inside one budget; nothing is read while the master admin circuit is open.
+  // Rows Keycloak did not answer for come back as `null`, so the list still shows with a notice.
+
+  static readonly USER_LIST_CONCURRENCY = 4;
+  static readonly USER_LIST_CALL_TIMEOUT_MS = 2_500;
+  static readonly USER_LIST_BUDGET_MS = 4_000;
+  /** Short, and dropped for a user on every change made through this service. Per API pod. */
+  static readonly USER_SNAPSHOT_TTL_MS = 15_000;
+  private static readonly USER_SNAPSHOT_CACHE_MAX = 2_000;
+  private readonly userSnapshotCache = new Map<string, { value: PlatformUserListSnapshot; at: number }>();
+
+  /** Forget the cached list state of a platform user (after anything that changes it). */
+  invalidatePlatformUserSnapshot(...userIds: Array<string | undefined | null>): void {
+    for (const id of userIds) if (id) this.userSnapshotCache.delete(id);
   }
 
-  private async readPlatformUserSnapshot(userId: string, email: string | undefined, adminToken: string) {
-    // Usually the platform id is the Keycloak id: one read, instead of resolving and then reading
-    // the same user again (#383).
-    let user = await this.client.users.findOne({ realm: 'master', id: userId });
-    let resolvedId = user?.id;
-    if (!resolvedId) {
-      resolvedId = await this.resolvePlatformUserId(userId, email);
-      user = await this.client.users.findOne({ realm: 'master', id: resolvedId });
+  private cachedPlatformUserSnapshot(userId: string): PlatformUserListSnapshot | null {
+    const hit = this.userSnapshotCache.get(userId);
+    if (!hit) return null;
+    if (Date.now() - hit.at >= KeycloakAdminService.USER_SNAPSHOT_TTL_MS) {
+      this.userSnapshotCache.delete(userId);
+      return null;
     }
-    const isActive = (user as { enabled?: boolean } | undefined)?.enabled !== false;
-    const methods = await this.buildPlatformSignInMethodsFromUser(
-      resolvedId,
-      user as Record<string, unknown> | null,
-      adminToken,
-    );
-    return { isActive, ...methods };
+    return hit.value;
+  }
+
+  private rememberPlatformUserSnapshot(userId: string, value: PlatformUserListSnapshot): void {
+    if (this.userSnapshotCache.size >= KeycloakAdminService.USER_SNAPSHOT_CACHE_MAX) {
+      const now = Date.now();
+      for (const [k, v] of this.userSnapshotCache) {
+        if (now - v.at >= KeycloakAdminService.USER_SNAPSHOT_TTL_MS) this.userSnapshotCache.delete(k);
+      }
+      // Still full: drop the oldest entry (Map keeps insertion order).
+      if (this.userSnapshotCache.size >= KeycloakAdminService.USER_SNAPSHOT_CACHE_MAX) {
+        const oldest = this.userSnapshotCache.keys().next().value;
+        if (oldest !== undefined) this.userSnapshotCache.delete(oldest);
+      }
+    }
+    this.userSnapshotCache.set(userId, { value, at: Date.now() });
   }
 
   /**
-   * Snapshots for one page of the user list, in the order asked, `null` where a user could not
-   * be read. One admin sign-in for the whole page: a password grant per row made Keycloak hash
-   * the admin password twenty times at once and the list took many seconds.
+   * One list row: a single user read. The platform id is the Keycloak id; only an older account
+   * whose ids differ is looked up by email. `null` when the user is not in the master realm.
+   */
+  private async readPlatformUserListSnapshot(
+    userId: string,
+    email: string | undefined,
+  ): Promise<PlatformUserListSnapshot | null> {
+    let user = (await this.client.users.findOne({ realm: 'master', id: userId })) as
+      | (Record<string, unknown> & { id?: string; enabled?: boolean })
+      | undefined;
+    if (!user?.id && email) {
+      const byEmail = await this.findPlatformUserByEmail(email);
+      if (byEmail?.id) {
+        user = (await this.client.users.findOne({ realm: 'master', id: byEmail.id })) as typeof user;
+      }
+    }
+    if (!user?.id) return null;
+
+    // Keycloak puts the links into the single-user representation whenever the realm has an
+    // identity provider. Without platform providers there is nothing to link; otherwise a
+    // representation without the field is asked about once more rather than guessed.
+    let identities = user.federatedIdentities as Array<{ identityProvider?: string }> | undefined;
+    if (!Array.isArray(identities)) {
+      identities = this.getEnabledPlatformProviders().length
+        ? ((await this.client.users.listFederatedIdentities({ realm: 'master', id: user.id })) as Array<{
+            identityProvider?: string;
+          }>)
+        : [];
+    }
+    const providers = identities.map((x) => String(x?.identityProvider || '').toLowerCase());
+    return {
+      isActive: user.enabled !== false,
+      ...platformSignInMethods(providers, user.attributes as Record<string, string[]> | undefined),
+    };
+  }
+
+  /**
+   * List state for one page of management users, in the order asked; `null` where Keycloak gave
+   * no answer in time (or does not know the user). `unavailable` counts those rows.
    */
   async getPlatformUserManagementSnapshots(
     users: Array<{ id: string; email?: string }>,
-    concurrency = 5,
-  ): Promise<Array<Awaited<ReturnType<KeycloakAdminService['readPlatformUserSnapshot']>> | null>> {
-    if (users.length === 0) return [];
-    await this.ensureAuth();
-    const adminToken = await this.getAdminAccessToken();
-    const results = new Array(users.length).fill(null);
-    let next = 0;
-    const worker = async () => {
-      while (next < users.length) {
-        const i = next++;
+    opts: { concurrency?: number; callTimeoutMs?: number; budgetMs?: number } = {},
+  ): Promise<{ snapshots: Array<PlatformUserListSnapshot | null>; unavailable: number }> {
+    const snapshots: Array<PlatformUserListSnapshot | null> = users.map((u) => this.cachedPlatformUserSnapshot(u.id));
+    const missing = users.map((_, i) => i).filter((i) => snapshots[i] === null);
+    if (missing.length === 0) return { snapshots, unavailable: 0 };
+    // An open circuit means Keycloak is already struggling: the list adds no load to it.
+    if (!isKeycloakCircuitClosed('admin', MASTER_REALM)) {
+      return { snapshots, unavailable: missing.length };
+    }
+
+    const concurrency = Math.max(1, Math.min(opts.concurrency ?? KeycloakAdminService.USER_LIST_CONCURRENCY, 4));
+    const deadline = Date.now() + (opts.budgetMs ?? KeycloakAdminService.USER_LIST_BUDGET_MS);
+    await withKeycloakCallOptions(
+      { timeoutMs: opts.callTimeoutMs ?? KeycloakAdminService.USER_LIST_CALL_TIMEOUT_MS, deadline },
+      async () => {
         try {
-          results[i] = await this.readPlatformUserSnapshot(users[i].id, users[i].email, adminToken);
+          await this.ensureAuth();
         } catch (err: any) {
-          this.logger.warn(`Could not read sign-in state of ${users[i].id}: ${err?.message ?? err}`);
+          this.logger.warn(`User list: Keycloak sign-in failed, showing rows without sign-in state: ${err?.message ?? err}`);
+          return;
         }
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(concurrency, users.length) }, worker));
-    return results;
+        let next = 0;
+        const worker = async () => {
+          while (next < missing.length) {
+            if (Date.now() >= deadline || !isKeycloakCircuitClosed('admin', MASTER_REALM)) return;
+            const i = missing[next++];
+            try {
+              const snap = await this.readPlatformUserListSnapshot(users[i].id, users[i].email);
+              if (snap) {
+                snapshots[i] = snap;
+                this.rememberPlatformUserSnapshot(users[i].id, snap);
+              }
+            } catch (err: any) {
+              this.logger.warn(`Could not read sign-in state of ${users[i].id}: ${err?.message ?? err}`);
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(concurrency, missing.length) }, worker));
+      },
+    );
+    return { snapshots, unavailable: snapshots.filter((s) => s === null).length };
   }
 
   async setPlatformUserAuthProviderOverrideById(
@@ -3202,14 +3403,18 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
     email: string | undefined,
     provider: 'local' | 'google' | 'github',
   ): Promise<void> {
-    await this.ensureAuth();
-    const resolvedId = await this.resolvePlatformUserId(userId, email);
-    const existing = await this.client.users.findOne({ realm: 'master', id: resolvedId });
-    const attributes = {
-      ...(existing?.attributes || {}),
-      kb_auth_provider_override: [provider],
-    };
-    await this.client.users.update({ realm: 'master', id: resolvedId }, { attributes });
+    try {
+      await this.ensureAuth();
+      const resolvedId = await this.resolvePlatformUserId(userId, email);
+      const existing = await this.client.users.findOne({ realm: 'master', id: resolvedId });
+      const attributes = {
+        ...(existing?.attributes || {}),
+        kb_auth_provider_override: [provider],
+      };
+      await this.client.users.update({ realm: 'master', id: resolvedId }, { attributes });
+    } finally {
+      this.invalidatePlatformUserSnapshot(userId);
+    }
   }
 
   async getPlatformUserEnabledById(userId: string): Promise<boolean> {
@@ -3219,8 +3424,12 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
   }
 
   async setPlatformUserEnabledById(userId: string, enabled: boolean): Promise<void> {
-    await this.ensureAuth();
-    await this.client.users.update({ realm: 'master', id: userId }, { enabled });
+    try {
+      await this.ensureAuth();
+      await this.client.users.update({ realm: 'master', id: userId }, { enabled });
+    } finally {
+      this.invalidatePlatformUserSnapshot(userId);
+    }
   }
 
   // ── Identity provider operations ──

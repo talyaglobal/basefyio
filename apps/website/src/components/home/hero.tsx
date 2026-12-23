@@ -1,9 +1,10 @@
 import { ChevronRight } from "lucide-react";
+import { externalLinkProps } from "@/lib/external-link";
 import { Partners } from "./partners";
 import { padVersion } from "@/lib/version-format";
 import NextLink from "next/link";
 import { GITHUB_URL } from "@/components/site/nav";
-import { docsUrl, statusUrl } from "@/lib/public-hosts";
+import { statusUrl } from "@/lib/public-hosts";
 import { formatPlanBytes, formatPlanCount, formatPlanPrice, type ChangelogEntry, type PublicPlan } from "@/lib/platform-data";
 import { getPublicApiUrl } from "@/lib/site-url";
 import type { PublicStatus } from "@/lib/status-types";
@@ -195,36 +196,22 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               service, or run the same code on your own servers.
             </p>
           </div>
-          {/* Right column: the Free plan line beside the headline, the buttons beside the paragraph. */}
-          <div className="flex flex-col items-start gap-6 lg:col-span-5 lg:items-end lg:justify-between lg:pb-1 lg:pt-3">
-            {freePlan ? (
-              <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-y border-border py-3 text-body text-foreground sm:items-center">
-                <span className="font-semibold">Free plan</span>
-                <ul className="flex flex-col gap-y-1 font-medium sm:flex-row sm:flex-wrap sm:items-center sm:[&>li+li]:ml-4 sm:[&>li+li]:border-l sm:[&>li+li]:border-border sm:[&>li+li]:pl-4">
-                  <li>{formatPlanPrice(freePlan.priceMonthly)}</li>
-                  <li>
-                    {formatPlanCount(freePlan.maxProjects)} projects, {formatPlanBytes(freePlan.maxDbSizeBytes)} database
-                  </li>
-                  <li>No card needed</li>
-                </ul>
-              </div>
-            ) : (
-              <p className="border-y border-border py-3 text-body font-medium text-foreground">The Free plan needs no card.</p>
-            )}
-            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
+          {/* Right column: the install command with the one action beside it, then the Free plan in a sentence. */}
+          <div className="flex flex-col gap-4 lg:col-span-5 lg:justify-end lg:pb-1">
+            <div className="flex flex-col gap-3 sm:flex-row lg:max-xl:flex-col">
+              <CommandPill command="npm install basefyio-js" shape="control" className="min-w-0 sm:flex-1 lg:max-xl:flex-none" />
               <Button href={signupUrl} variant="primary" size="lg">
                 Start a project
               </Button>
-              <Button href={docsUrl()} variant="secondary" size="lg">
-                Read the docs
-              </Button>
-              <CommandPill command="npm install basefyio-js" />
             </div>
+            <p className="text-body text-muted-foreground">
+              {freePlan
+                ? `Free plan: ${formatPlanPrice(freePlan.priceMonthly)}, ${formatPlanCount(freePlan.maxProjects)} projects, ${formatPlanBytes(freePlan.maxDbSizeBytes)} database. No card needed.`
+                : "The Free plan needs no card."}
+            </p>
           </div>
         </div>
       </Container>
-
-      <Partners />
 
       <Container className="mt-8 md:mt-10">
         <Stage className="flex flex-col">
@@ -252,13 +239,15 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
             ) : null}
             <span className="whitespace-nowrap">
               Licence{" "}
-              <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} className={stageLink}>
+              <a href={`${GITHUB_URL}/blob/main/COPYRIGHT.md`} {...externalLinkProps(GITHUB_URL)} className={stageLink}>
                 AGPL-3.0 server, MIT clients
               </a>
             </span>
           </div>
         </Stage>
       </Container>
+
+      <Partners />
     </Section>
   );
 }

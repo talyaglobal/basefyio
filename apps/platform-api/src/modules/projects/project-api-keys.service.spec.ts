@@ -18,6 +18,7 @@ function build(opts: { role?: 'OWNER' | 'ADMIN' | 'MEMBER'; serviceUsed?: boolea
     },
     teamMember: { findUnique: jest.fn(async () => ({ role: opts.role ?? 'OWNER' })) },
     teamRolePermission: { findUnique: jest.fn(async () => null) },
+    projectActivityLog: { create: jest.fn(async () => ({})) },
     projectSecretKey: {
       findMany: jest.fn(async () => keys.filter((k) => !k.revokedAt)),
       count: jest.fn(async () => keys.filter((k) => !k.revokedAt).length),
@@ -45,6 +46,28 @@ describe('ProjectApiKeysService', () => {
     expect(view.serviceKey.masked).not.toContain('klmnop');
     expect(view.serviceKey.masked.endsWith('ABCD')).toBe(true);
     expect(view.serviceKey.revealable).toBe(true);
+    await expect(svc.revealServiceKey('p1', 'u1')).resolves.toEqual({ serviceKey: project.serviceKey });
+  });
+
+  it('a MEMBER without the credentials permission cannot reveal the service key, and nothing is logged', async () => {
+    const { svc, prisma } = build({ role: 'MEMBER' });
+    await expect(svc.revealServiceKey('p1', 'u1')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(prisma.projectActivityLog.create).not.toHaveBeenCalled();
+  });
+
+  it('owners and admins reveal the service key, and each reveal is recorded first', async () => {
+    for (const role of ['OWNER', 'ADMIN'] as const) {
+      const { svc, prisma, project } = build({ role });
+      await expect(svc.revealServiceKey('p1', 'u1')).resolves.toEqual({ serviceKey: project.serviceKey });
+      expect(prisma.projectActivityLog.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ projectId: 'p1', userId: 'u1', kind: 'project.secrets_revealed' }) }),
+      );
+    }
+  });
+
+  it('a MEMBER whose team grants the credentials permission may reveal', async () => {
+    const { svc, prisma, project } = build({ role: 'MEMBER' });
+    prisma.teamRolePermission.findUnique.mockResolvedValue({ canResetDbPassword: true } as any);
     await expect(svc.revealServiceKey('p1', 'u1')).resolves.toEqual({ serviceKey: project.serviceKey });
   });
 

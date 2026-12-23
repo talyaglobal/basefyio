@@ -2,7 +2,7 @@
 
 > **The open-source, self-hosted backend platform you fully own.**
 
-[![Status: beta](https://img.shields.io/badge/status-beta-f59e0b.svg)](#)
+[![Status: generally available](https://img.shields.io/badge/status-generally%20available-16a34a.svg)](#)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](./LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 [![Built with TypeScript](https://img.shields.io/badge/built%20with-TypeScript-3178c6.svg)](https://www.typescriptlang.org/)
@@ -310,13 +310,58 @@ MFA and anonymous sign-in need `basefyio-js` 2.3.0 or later.
 - **Swift** — [`packages/sdk-swift`](packages/sdk-swift) (Swift Package Manager).
 - **Kotlin (Android, JVM)** — [`packages/sdk-kotlin`](packages/sdk-kotlin) (Gradle).
 
-### MCP server for AI agents
+### Connect via MCP
 
-basefyio ships a Model Context Protocol server (Streamable HTTP, `POST /mcp`). An AI agent
-authenticates with a platform API token and sees only the tools that token's scopes allow: list
-projects, inspect schemas, read and write rows, run read-only or full SQL. Keys and passwords are
-never returned. Setup and the full tool list: the **MCP Server** page in the docs
-(`apps/website/src/app/docs/mcp`).
+basefyio ships a Model Context Protocol server (Streamable HTTP, stateless). An AI agent
+authenticates with a platform API token (`bf_pat_...`, created in the dashboard) and sees only the
+tools that token's scopes allow: list projects, inspect schemas, read and write rows, run read-only
+or full SQL, apply migrations, read logs, search the docs, manage buckets. Keys and passwords are never returned. Reference:
+[`docs/reference/mcp.md`](docs/reference/mcp.md) and the **MCP Server** docs page
+(`apps/website/content/docs/mcp.mdx`). Registry name: `com.basefyio/basefyio`.
+
+Endpoint: `https://api.basefyio.com/api/mcp`, header `Authorization: Bearer <your bf_pat_ token>`.
+Give the token only the scopes the agent needs (`schema:read`, `sql:read` for a read-only agent).
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http basefyio https://api.basefyio.com/api/mcp \
+  --header "Authorization: Bearer $BASEFYIO_MCP_TOKEN"
+```
+
+**Cursor** (`~/.cursor/mcp.json` or `.cursor/mcp.json`)
+
+```json
+{
+  "mcpServers": {
+    "basefyio": {
+      "url": "https://api.basefyio.com/api/mcp",
+      "headers": { "Authorization": "Bearer ${env:BASEFYIO_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+**VS Code** (`.vscode/mcp.json`)
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "basefyio-token", "description": "basefyio API token", "password": true }
+  ],
+  "servers": {
+    "basefyio": {
+      "type": "http",
+      "url": "https://api.basefyio.com/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:basefyio-token}" }
+    }
+  }
+}
+```
+
+**Claude Desktop** and other clients that start a local command use the npm package
+[`basefyio-mcp`](packages/mcp): command `npx`, arguments `-y basefyio-mcp`, and the token in the
+environment variable `BASEFYIO_MCP_TOKEN`.
 
 ---
 

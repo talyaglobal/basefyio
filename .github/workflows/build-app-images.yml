@@ -20,7 +20,7 @@
 # on one side only: when the secret key changes, update this secret in the same
 # change and rebuild the ui image. The ui job refuses to build without a pk_
 # key, because such an image cannot take a card; it prints only the key's mode.
-# The release stage comes from the RELEASE_STAGE variable (default beta).
+# The release stage comes from the RELEASE_STAGE variable (default ga).
 #
 # Run it by hand once the file is on main (GitHub registers dispatchable
 # workflows from the default branch only); ref picks what is built, images an
@@ -59,6 +59,10 @@ on:
         description: Tag of the image whose static chunks the ui and website images carry forward (skew protection)
         type: string
         default: latest
+      skip_ci_gate:
+        description: Build a production ref even though CI has not passed for that commit (emergency only)
+        type: boolean
+        default: false
   push:
     # production: every push builds. development: only a commit whose message
     # carries "[build-images]" or "[build-images: api,website]" (GitHub can
@@ -88,6 +92,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
     outputs:
       built_sha: ${{ steps.sha.outputs.built_sha }}
       is_production: ${{ steps.sha.outputs.is_production }}
@@ -131,6 +136,34 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           echo "Building $SHA (production: $IS_PRODUCTION, images: $IMAGES)"
 
+      # CI gate: a production build needs a successful "CI" run for the same
+      # commit (ci.yml skips pushes to production, but the commit was already
+      # pushed to main or development, where it ran). A run still in progress
+      # is waited for, up to 40 minutes. The skip_ci_gate dispatch input is the
+      # emergency override.
+      - name: CI must have passed for this commit (production builds)
+        if: steps.sha.outputs.is_production == 'true' && !inputs.skip_ci_gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.sha.outputs.built_sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          for i in $(seq 1 80); do
+            RUNS=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=50" --jq '[.workflow_runs[] | {status, conclusion}]')
+            if [ "$(printf '%s' "$RUNS" | jq '[.[] | select(.conclusion == "success")] | length')" -gt 0 ]; then
+              echo "CI passed for $SHA"
+              exit 0
+            fi
+            if [ "$(printf '%s' "$RUNS" | jq '[.[] | select(.status != "completed")] | length')" -eq 0 ]; then
+              echo "::error::no successful CI run for $SHA (runs: $RUNS). Fix CI, re-run it, or dispatch with skip_ci_gate=true for an emergency."
+              exit 1
+            fi
+            echo "CI still running for $SHA, waiting (attempt $i/80)"
+            sleep 30
+          done
+          echo "::error::CI for $SHA did not finish within 40 minutes"
+          exit 1
+
   build:
     needs: resolve
     runs-on: ubuntu-latest
@@ -152,13 +185,13 @@ jobs:
             # The publishable key is added in the build step: the secrets
             # context is not available inside strategy.matrix.
             build_args: |
-              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'beta' }}
+              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'ga' }}
           - name: website
             context: .
             file: apps/website/Dockerfile
             build_args: |
               NEXT_PUBLIC_SITE_URL=https://basefyio.com
-              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'beta' }}
+              NEXT_PUBLIC_RELEASE_STAGE=${{ vars.RELEASE_STAGE || 'ga' }}
           # Functions: built only when named in images (see the header).
           - name: fn-runtime
             context: apps/fn-runtime
@@ -243,3 +276,16 @@ jobs:
           tags: |
             ghcr.io/talyaglobal/basefyio-${{ matrix.name }}:${{ needs.resolve.outputs.built_sha }}
             ${{ needs.resolve.outputs.is_production == 'true' && format('ghcr.io/talyaglobal/basefyio-{0}:latest', matrix.name) || '' }}
+
+      # Image vulnerability scan: non-blocking for now (continue-on-error). To
+      # make it a gate, delete `continue-on-error: true` from this step.
+      - name: Image vulnerability scan (trivy, HIGH and CRITICAL, non-blocking)
+        if: contains(needs.resolve.outputs.images, matrix.name)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@b6643a29fecd7f34b3597bc6acb0a98b03d33ff8 # v0.33.1
+        with:
+          image-ref: ghcr.io/talyaglobal/basefyio-${{ matrix.name }}:${{ needs.resolve.outputs.built_sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          vuln-type: os,library
+          exit-code: '1'

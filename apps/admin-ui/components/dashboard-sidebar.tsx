@@ -31,6 +31,7 @@ import { isBillingPath, isOrganizationPath } from '@/lib/dashboard-nav';
 import { showsAllOrganizations } from '@/lib/billing-summary';
 import { api } from '@/lib/api';
 import { useFeedbackUpdateCount } from '@/lib/feedback-updates';
+import { feedbackBadgeTitle, rootBadgeTitle } from '@/lib/feedback-format';
 import type { Team } from '@/lib/types';
 import { useDashboard, useOrgNoun, orgPath } from '@/app/dashboard/layout';
 import { useTourActive } from '@/components/tour/tour-provider';
@@ -114,7 +115,7 @@ const ALL_NAV_ITEMS: NavItem[] = [
   },
   {
     href: '/dashboard/feedbacks',
-    label: 'Your feedbacks',
+    label: 'Your Feedbacks',
     icon: MessageSquareText,
     isActive: (p) => p.startsWith('/dashboard/feedbacks'),
   },
@@ -149,6 +150,7 @@ function renderNavLink(
   host: string,
   router: { prefetch: (href: string) => void },
   updates = 0,
+  badgeTitle?: string,
 ) {
   const active = isActive(pathname);
   const target = hrefForHost(href, host);
@@ -184,6 +186,7 @@ function renderNavLink(
             collapsed ? 'absolute right-1 top-0.5' : 'ml-auto',
           )}
           aria-label={`${updates} update${updates === 1 ? '' : 's'}`}
+          title={badgeTitle}
         >
           {updates > 9 ? '9+' : updates}
         </span>
@@ -216,7 +219,7 @@ export function DashboardSidebar({
   const [appVersion, setAppVersion] = useState('');
   // Keep the sidebar expanded while the workspace tour points at it.
   const tourHold = useTourActive('shell');
-  const feedbackUpdates = useFeedbackUpdateCount();
+  const feedbackUpdates = useFeedbackUpdateCount(isRoot);
 
   useEffect(() => {
     fetchLatestChangelog()
@@ -330,7 +333,7 @@ export function DashboardSidebar({
     >
 
       <nav aria-label="Dashboard sections" data-tour="shell-sidebar" className="flex flex-1 flex-col gap-0.5 p-2 overflow-y-auto">
-        {items.map((item) => renderNavLink(item, pathname, collapsed, host, router, item.href === '/dashboard/feedbacks' ? feedbackUpdates : 0))}
+        {items.map((item) => renderNavLink(item, pathname, collapsed, host, router, item.href === '/dashboard/feedbacks' ? feedbackUpdates.total : 0, item.href === '/dashboard/feedbacks' ? (isRoot ? rootBadgeTitle(feedbackUpdates.total) : feedbackBadgeTitle(feedbackUpdates.changed, feedbackUpdates.awaiting)) : undefined))}
 
         <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-2">
           {rootItems.map((item) => renderNavLink(item, pathname, collapsed, host, router))}

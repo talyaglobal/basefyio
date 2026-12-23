@@ -33,6 +33,11 @@ const EXEMPT: Exemption[] = [
     reason: "Supabase's pooler for a customer's database: external host, TLS from the migration dialer (verified, pinned address)",
   },
   {
+    file: 'modules/source-migration/sources/postgres/postgres-source.ts',
+    marker: 'dial.pgPoolConfig',
+    reason: "a customer's PostgreSQL server (migration source): external host, TLS from the migration dialer (verified, or trusted only by the user's explicit opt-in; pinned, re-checked address)",
+  },
+  {
     file: 'modules/source-migration/targets/pg-test-db.testing-spec.ts',
     marker: 'connectionString: adminUrl',
     reason: 'test helper only (left out of the build): the throwaway local PostgreSQL of MIGRATION_PG_TEST_URL',

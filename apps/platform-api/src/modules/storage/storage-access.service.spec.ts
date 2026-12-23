@@ -327,3 +327,14 @@ describe('initialBucketMode() (#320)', () => {
     expect(upsert).not.toHaveBeenCalled();
   });
 });
+
+describe('removeBucketPolicies (#578)', () => {
+  it('deletes every rule of the bucket in the project and drops the cache', async () => {
+    const prisma = { storagePolicy: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) } };
+    const svc = new StorageAccessService(prisma as any);
+    const invalidate = jest.spyOn(svc, 'invalidate');
+    await expect(svc.removeBucketPolicies('p1', 'docs')).resolves.toBe(2);
+    expect(prisma.storagePolicy.deleteMany).toHaveBeenCalledWith({ where: { projectId: 'p1', bucket: 'docs' } });
+    expect(invalidate).toHaveBeenCalledWith('p1');
+  });
+});

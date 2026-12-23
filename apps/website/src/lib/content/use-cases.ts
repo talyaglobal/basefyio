@@ -301,7 +301,7 @@ commit;`,
       {
         question: "Can basefyio power a chat app?",
         answer:
-          "Yes for storage, auth, and history over REST. Live push (realtime subscriptions) is on the roadmap; today many apps poll or pair basefyio with a realtime transport for delivery.",
+          "Yes. Storage, auth and history work over REST, and realtime pushes every INSERT, UPDATE and DELETE on the tables you enable to subscribed clients, through the SDK or plain server-sent events, so new messages arrive without polling. Row-level security policies decide which messages each subscriber receives.",
       },
       {
         question: "How do I keep conversations private?",

@@ -27,6 +27,13 @@ describe('who is notified', () => {
   });
 });
 
+describe('awaiting reply notice', () => {
+  it('asks the reporter for a reply', () => {
+    const lines = describeChange({ actorName: 'Ops', status: { from: 'IN_PROGRESS', to: 'AWAITING_REPLY' } });
+    expect(lines).toEqual(['Status changed from in progress to awaiting reply.', 'We need your reply to go on.']);
+  });
+});
+
 describe('auto-close selection', () => {
   const now = new Date('2026-11-10T12:00:00Z');
   const ago = (ms: number) => new Date(now.getTime() - ms);

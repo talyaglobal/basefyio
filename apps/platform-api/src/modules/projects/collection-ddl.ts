@@ -12,6 +12,13 @@ export function qualifiedCollection(name: string): string {
 /** Postgres cuts identifiers at 63 bytes; two long collection names must not end up with one index name. */
 const MAX_IDENTIFIER = 63;
 
+/** `name` when it fits in 63 bytes; else its first 54 characters, "_" and 8 hex digits of a hash of the whole. */
+export function fitIdentifier(name: string): string {
+  if (Buffer.byteLength(name, 'utf8') <= MAX_IDENTIFIER) return name;
+  const hash = createHash('sha1').update(name).digest('hex').slice(0, 8);
+  return `${name.slice(0, MAX_IDENTIFIER - 9)}_${hash}`;
+}
+
 /**
  * The GIN index of a collection: `idx_<name>_data_gin`, as always, when that fits in 63 characters; a longer one
  * keeps the first 41 characters of the name and adds 8 hex digits of a hash of the whole name.
@@ -51,4 +58,40 @@ export function collectionTableStatements(name: string): string[] {
     // Default policy: service_role has full access
     `CREATE POLICY "service_role_all" ON ${qualified} FOR ALL TO service_role USING (true) WITH CHECK (true)`,
   ];
+}
+
+/** Segments a nested index path may have (`a.b.c`). */
+export const MAX_INDEX_PATH_DEPTH = 8;
+const INDEX_SEGMENT_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
+export type CollectionFieldIndex =
+  | { ok: true; name: string; sql: string }
+  | { ok: false; reason: 'invalid' | 'too-long'; path?: string };
+
+/**
+ * The field index the collection API makes (`POST …/collections/:name/indexes`), for one field path or, for a
+ * migration, several (a compound index): `idx_<collection>_<a$b>` on the same expressions the filters use
+ * (`data->>'a'`, `data #>> '{a,b}'`), so the planner can use it, and so the dashboard lists it and may remove it.
+ * Paths of a compound index are joined with "$$" ("$" never occurs in a segment). Plain, never unique: the
+ * collection API does not offer unique indexes (#446).
+ */
+export function collectionFieldIndex(collection: string, paths: readonly string[]): CollectionFieldIndex {
+  if (!paths.length) return { ok: false, reason: 'invalid' };
+  const segmentsOf: string[][] = [];
+  for (const path of paths) {
+    const segments = typeof path === 'string' ? path.split('.') : [];
+    if (segments.length === 0 || segments.length > MAX_INDEX_PATH_DEPTH || !segments.every((s) => INDEX_SEGMENT_RE.test(s))) {
+      return { ok: false, reason: 'invalid', path: String(path) };
+    }
+    segmentsOf.push(segments);
+  }
+  const full = `idx_${collection}_${segmentsOf.map((s) => s.join('$')).join('$$')}`;
+  // A nested or compound one must fit. A plain field on a long collection name used to be cut by Postgres, so two
+  // such indexes could share a name and the second was skipped by IF NOT EXISTS; it is now cut here, to 54
+  // characters plus "_" and 8 hex digits of a hash of the whole name (the rule of long collection names).
+  const plain = segmentsOf.length === 1 && segmentsOf[0].length === 1;
+  if (!plain && Buffer.byteLength(full, 'utf8') > MAX_IDENTIFIER) return { ok: false, reason: 'too-long' };
+  const name = fitIdentifier(full);
+  const expressions = segmentsOf.map((s) => (s.length === 1 ? `(data->>'${s[0]}')` : `(data #>> '{${s.join(',')}}')`));
+  return { ok: true, name, sql: `CREATE INDEX IF NOT EXISTS "${name}" ON ${qualifiedCollection(collection)} (${expressions.join(', ')})` };
 }

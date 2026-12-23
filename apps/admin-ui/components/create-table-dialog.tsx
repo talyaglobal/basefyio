@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ import {
 import { Plus, Trash2, Key, Braces, ScrollText, Table2 } from 'lucide-react';
 import { FieldTypeSelector } from '@/components/field-type-selector';
 import { DEFAULT_SUGGESTIONS } from '@/lib/pg-field-types';
+import { createTableRlsState, mustEnableRlsAfterCreate } from '@/lib/create-table-rls';
 
 interface ColumnDef {
   id: number;
@@ -92,6 +94,26 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
   const [nameRequired, setNameRequired] = useState(false);
   const nameIssue = tableNameIssue(tableName, existingTables);
   const nameMissing = nameRequired && !tableName.trim();
+  const [rlsWanted, setRlsWanted] = useState(false);
+  // Whether the project already enables RLS on every new table (Settings → Data access).
+  const [projectAutoRls, setProjectAutoRls] = useState<boolean | undefined>(undefined);
+  const rls = createTableRlsState(projectAutoRls, rlsWanted);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    api.projects
+      .get(projectId)
+      .then((p) => {
+        if (!cancelled) setProjectAutoRls(p.rlsOnNewTables);
+      })
+      .catch(() => {
+        if (!cancelled) setProjectAutoRls(undefined);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, projectId]);
 
   function addColumn() {
     setColumns((prev) => [...prev, makeColumn()]);
@@ -111,6 +133,7 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
     setKind('sql');
     setNameRequired(false);
     setTableName('');
+    setRlsWanted(false);
     setCollectionName('');
     setColumns([makeIdColumn(), { ...makeColumn(), name: 'created_at', type: 'timestamptz', nullable: false, defaultValue: 'now()' }]);
   }
@@ -165,6 +188,13 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
         })),
       });
       toast.success(result.message);
+      if (mustEnableRlsAfterCreate(projectAutoRls, rlsWanted)) {
+        try {
+          await api.projects.dbSetRls(projectId, { table: tableName.trim(), enabled: true });
+        } catch (rlsErr: any) {
+          toast.error(`The table was created, but row-level security could not be enabled: ${rlsErr.message}`);
+        }
+      }
       const created: CreatedDataObject = { kind: 'sql', name: tableName.trim() };
       reset();
       onOpenChange(false);
@@ -300,6 +330,24 @@ export function CreateTableDialog({ open, onOpenChange, projectId, onCreated, on
               {!nameIssue.error && nameIssue.warning && (
                 <p className="text-xs text-warning-text">{nameIssue.warning}</p>
               )}
+            </div>
+
+            <div className="flex items-start justify-between gap-4 rounded-md border bg-card p-3">
+              <div className="space-y-0.5">
+                <Label htmlFor="ct-rls">Enable row level security (RLS)</Label>
+                <p id="ct-rls-hint" className="text-xs text-muted-foreground">
+                  {rls.locked
+                    ? 'This project turns RLS on for every new table (Settings → Data access).'
+                    : 'With RLS on and no policies, requests with the public key or a user token see no rows. Add policies afterwards under Security policies.'}
+                </p>
+              </div>
+              <Switch
+                id="ct-rls"
+                checked={rls.checked}
+                disabled={rls.locked}
+                onCheckedChange={setRlsWanted}
+                aria-describedby="ct-rls-hint"
+              />
             </div>
 
             <div className="space-y-2">

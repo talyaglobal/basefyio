@@ -50,6 +50,7 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'db-extra-roles', event: 'database_role.created', severity: 'MEDIUM', resourceType: 'database_role' },
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'auth' && p[3] === 'config', event: 'auth_config.updated', severity: 'HIGH', resourceType: 'auth_config' },
   { method: 'POST', match: (p) => p[0] === 'auth' && (p[1] === 'change-password' || p[1] === 'reset-password'), event: 'user.password.changed', severity: 'HIGH', resourceType: 'user' },
+  { method: 'POST', match: (p) => p[0] === 'auth' && p[1] === 'logout-all', event: 'user.sessions.ended', severity: 'HIGH', resourceType: 'user' },
   { method: 'PUT', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   { method: 'POST', match: (p) => p[0] === 'projects' && p[2] === 'extensions', event: 'extension.changed', severity: 'MEDIUM', resourceType: 'extension' },
   // Teams: invitations, roles, membership and ownership are the events an admin looks for (#428).
@@ -70,6 +71,8 @@ const SENSITIVE: Array<{ method: string; match: (p: string[], query: URLSearchPa
   { method: 'PATCH', match: (p) => p[0] === 'admin' && p[1] === 'console' && p[2] === 'teams' && p[4] === 'internal', event: 'team.internal.changed', severity: 'MEDIUM', resourceType: 'team' },
   // Data Engine: a hard delete of one document (`?purge=true`), vector included. `/v1/projects/:id/data/:entity/:docId`.
   { method: 'DELETE', match: (p, q) => p[0] === 'v1' && p[1] === 'projects' && p[3] === 'data' && p.length === 6 && q.get('purge') === 'true', event: 'data.document.purged', severity: 'HIGH', resourceType: 'data_document' },
+  // Data Engine: renaming an entity changes the API path of its documents. `/v1/projects/:id/entities/:entity/rename`.
+  { method: 'POST', match: (p) => p[0] === 'v1' && p[1] === 'projects' && p[3] === 'entities' && p.length === 6 && p[5] === 'rename', event: 'data.entity.renamed', severity: 'MEDIUM', resourceType: 'data_entity' },
 ];
 
 export function classifyHttpAudit(input: {

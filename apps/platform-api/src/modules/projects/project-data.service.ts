@@ -595,11 +595,11 @@ export class ProjectDataService {
 
     try {
       const clash = await tableNameClash(client, tableName);
-      if (clash) throw new BadRequestException(clash);
+      if (clash) throw new ConflictException(clash);
       await client.query(sql);
       return { message: `Table "${tableName}" created`, sql };
     } catch (err: any) {
-      if (err instanceof BadRequestException) throw err;
+      if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
       throw new BadRequestException(`Failed to create table: ${err.message}`);
     } finally {
       client.release();
@@ -716,19 +716,22 @@ export class ProjectDataService {
         .join(', ');
       const setValues = setCols.map((k) => (data[k] === null || data[k] === 'NULL' ? null : data[k]));
 
-      let whereClause: string;
-      let whereValues: unknown[];
-      if (pkWhere._bf_ctid != null) {
-        // Physical-row-id update — works on tables with no primary key.
-        whereClause = `ctid = $${paramIdx++}::tid`;
-        whereValues = [pkWhere._bf_ctid];
-      } else {
-        const whereCols = Object.keys(pkWhere);
+      // The row address as a WHERE clause whose placeholders start at `from`: the UPDATE numbers it after
+      // the SET columns, the existence check below runs on its own and numbers it from $1.
+      const whereCols = pkWhere._bf_ctid != null ? [] : Object.keys(pkWhere);
+      if (pkWhere._bf_ctid == null) {
         if (!whereCols.length) throw new BadRequestException('No primary key provided');
         for (const k of whereCols) this.validateColumnName(k);
-        whereClause = whereCols.map((k) => `"${k}" IS NOT DISTINCT FROM $${paramIdx++}`).join(' AND ');
-        whereValues = whereCols.map((k) => pkWhere[k]);
       }
+      const buildWhere = (from: number): string =>
+        pkWhere._bf_ctid != null
+          // Physical-row-id update — works on tables with no primary key.
+          ? `ctid = $${from}::tid`
+          : whereCols.map((k, i) => `"${k}" IS NOT DISTINCT FROM $${from + i}`).join(' AND ');
+      const whereValues: unknown[] =
+        pkWhere._bf_ctid != null ? [pkWhere._bf_ctid] : whereCols.map((k) => pkWhere[k]);
+      const whereClause = buildWhere(paramIdx);
+      paramIdx += whereValues.length;
 
       const expectedCols = Object.keys(expected ?? {}).filter((k) => k !== ROW_ADDRESS_COLUMN);
       for (const k of expectedCols) this.validateColumnName(k);
@@ -749,7 +752,7 @@ export class ProjectDataService {
       if (result.rowCount === 0) {
         if (expectedCols.length) {
           // Tell "someone changed it" from "someone deleted it".
-          const exists = await client.query(`SELECT 1 FROM ${qualified} WHERE ${whereClause} LIMIT 1`, whereValues);
+          const exists = await client.query(`SELECT 1 FROM ${qualified} WHERE ${buildWhere(1)} LIMIT 1`, whereValues);
           if (exists.rowCount) {
             throw new ConflictException(
               'This row was changed by someone else since you opened it. Reload the row and apply your edit again.',

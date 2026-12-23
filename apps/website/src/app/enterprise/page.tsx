@@ -3,25 +3,26 @@ import { SiteShell } from "@/components/site-shell";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Block, Measure, PageHeader } from "@/components/page/parts";
-import { ENTERPRISE_INCLUDES } from "@/components/pricing/plan-cards";
+import { ENTERPRISE_EXTRAS, ENTERPRISE_STARTING_LIMITS } from "@/components/pricing/plan-cards";
 import { InquiryForm } from "@/components/enterprise/inquiry-form";
 import { CONTACT_EMAIL } from "@/components/site/nav";
 import { getLaunchView } from "@/lib/launch-pricing";
 import { usd } from "@/lib/launch-pricing-core";
 import { buildMetadata } from "@/lib/seo/metadata";
-import { getPublicApiUrl, getSiteUrlFromRequest } from "@/lib/site-url";
+import { getPublicApiUrl, getSiteUrlFromRequest, signupUrl } from "@/lib/site-url";
+import { Button } from "@/ui/button";
 import { Container } from "@/ui/container";
 import { Link } from "@/ui/link";
 
 const TITLE = "Enterprise";
 const DESCRIPTION =
-  "basefyio Enterprise: limits set for your workload in a contract and priority support, quoted after we assess what you run. Request an assessment.";
+  "basefyio Enterprise: higher limits and priority support at a starting price you can choose right away. Need more? Request an assessment and we quote it.";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/enterprise", title: TITLE, description: DESCRIPTION });
 }
 
-/** The enterprise plan and the way to a quote: what it includes, how the price is set, then the form. */
+/** The enterprise plan: the limits it starts with, how the price is set, then the assessment form for more. */
 export default async function EnterprisePage() {
   const [siteUrl, launch] = await Promise.all([getSiteUrlFromRequest(), getLaunchView()]);
   const base = siteUrl.replace(/\/$/, "");
@@ -51,22 +52,25 @@ export default async function EnterprisePage() {
         />
         <PageHeader
           title="Enterprise"
-          lead={`For organizations that need limits beyond the Pro plan. From ${from} per month, quoted for what you run.`}
+          lead={`For organizations that need limits beyond the Pro plan. Starting at ${from} per month.`}
         />
 
         <Block title="What Enterprise includes" first>
           <Measure>
             <ul className="flex flex-col border-t border-border text-prose text-foreground">
-              {ENTERPRISE_INCLUDES.map((line) => (
+              {[...ENTERPRISE_STARTING_LIMITS.map(([label, value]) => `${label}: ${value}`), ...ENTERPRISE_EXTRAS].map((line) => (
                 <li key={line} className="border-b border-border py-3">
                   {line}
                 </li>
               ))}
             </ul>
             <p className="mt-4 text-prose text-muted-foreground">
-              Every project runs on the platform&apos;s shared database server, as on the other plans. Enterprise is
-              set up for your organization by our team; it is not bought in the dashboard.
+              These are the starting limits, for the whole organization. Every project runs on the platform&apos;s
+              shared database server, as on the other plans.
             </p>
+            <Button href={signupUrl("enterprise")} variant="primary" size="lg" className="mt-6">
+              Choose Enterprise
+            </Button>
           </Measure>
         </Block>
 
@@ -76,16 +80,16 @@ export default async function EnterprisePage() {
               <p>
                 Enterprise starts at {from} per month
                 {launch.active
-                  ? `. That is the launch price, until ${launch.endsOn}; when launch pricing ends, the regular starting price of ${usd(launch.enterpriseRegularFromUsd)} per month applies.`
+                  ? `. That is a launch special price; when the launch ends, the regular starting price of ${usd(launch.enterpriseRegularFromUsd)} per month applies.`
                   : "."}
               </p>
               <p>
-                The price grows with the limits you need above the starting point: projects, database size, file
-                storage, API requests, egress and monthly active users. You tell us what you run and what you expect;
-                we assess it and answer with a quote. No price is fixed before that.
+                If your usage goes beyond the starting limits, the plan can be priced higher. You tell us what you run
+                and what you expect; we assess it and quote the difference. Nothing is added to the bill
+                automatically.
               </p>
               <p>
-                Prices are in US dollars and exclude applicable taxes. To compare with the self-serve plans, see{" "}
+                Prices are in US dollars and exclude applicable taxes. To compare with the other plans, see{" "}
                 <Link href="/pricing">pricing</Link>.
               </p>
             </div>

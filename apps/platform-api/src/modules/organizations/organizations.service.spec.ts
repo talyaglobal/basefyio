@@ -104,9 +104,20 @@ describe('OrganizationsService', () => {
 
       const result = await service.create('u1', { name: '  Acme ', kind: 'AGENCY' });
 
-      expect(teams.create).toHaveBeenCalledWith('Acme', 'u1', { kind: 'AGENCY', suffixOnCollision: true });
+      expect(teams.create).toHaveBeenCalledWith('Acme', 'u1', { kind: 'AGENCY', suffixOnCollision: true, paidCheckoutFollows: false });
       expect(result.organization.organizationId).toBe(PUBLIC_ID);
       expect(result.checkoutRequired).toBeNull();
+    });
+
+    it('tells the teams service when a paid checkout follows, so a further organization is allowed', async () => {
+      const prisma = makePrisma();
+      prisma.plan.findUnique.mockResolvedValue({ name: 'pro', isPublic: true });
+      const teams = makeTeams();
+      const service = makeService(prisma, teams);
+
+      await service.create('u1', { name: 'Acme', planName: 'pro', successUrl: 'https://a', cancelUrl: 'https://b' });
+
+      expect(teams.create).toHaveBeenCalledWith('Acme', 'u1', expect.objectContaining({ paidCheckoutFollows: true }));
     });
 
     it('rejects a kind that is not selectable and a plan that is not public', async () => {

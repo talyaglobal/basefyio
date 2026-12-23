@@ -6,6 +6,7 @@ import {
   sanitizeSchemaDump,
 } from '../../projects/supabase-schema-dump.util';
 import type { ImportProgress } from '../progress';
+import { foreignKeyName, statementHead } from '../../projects/migration-table-selection.util';
 
 /**
  * The relational target's shared steps, lifted out of the Supabase import unchanged (stage 0): apply a schema
@@ -87,57 +88,143 @@ export function reconcileTables(
   }
 }
 
+/** A character that may continue an identifier (PostgreSQL also takes any non-ASCII character). */
+const isIdentChar = (c: string | undefined) => !!c && (/[A-Za-z0-9_$]/.test(c) || c.charCodeAt(0) >= 0x80);
+/** The tag of a dollar quote (`$$`, `$fn$`) starting at `sql[i]`, or null. */
+const DOLLAR_TAG = /\$(?:[A-Za-z_\u0080-\uffff][A-Za-z0-9_\u0080-\uffff]*)?\$/y;
+
 /**
- * Split a dump into statements.
+ * Split a dump into statements, reading it as the server's lexer does: a ";" ends a statement only outside string
+ * literals ('…' with '' doubled, E'…' with backslash escapes too), quoted identifiers ("…"), dollar quotes ($tag$…$tag$,
+ * any tag, one inside another passed over whole), line comments (--) and nested block comments, and, as psql reads it,
+ * only outside parentheses (a multi-action rule, `DO INSTEAD ( INSERT …; UPDATE …; );`, is one statement). So a value
+ * from the source can never become a statement of its own, and each statement is sent to the server alone. Comments
+ * and blank space between statements are dropped. (standard_conforming_strings is on, as pg_dump writes it.)
  *
- * A plain split on ";" would cut through function bodies, which are the one
- * place a dump legitimately contains semicolons inside a literal, so
- * dollar-quoted blocks are tracked and passed over whole.
+ * A stray ")" does not take the depth below zero. A statement whose "(" never closes would swallow the rest of the
+ * dump; instead it ends at its first ";", and from there on parentheses stop counting (the split as it was before
+ * they counted). The fallback reads the rest once, so the split stays linear.
  */
 export function splitSqlStatements(sql: string): string[] {
   const statements: string[] = [];
-  let buffer = '';
-  let dollarTag: string | null = null;
-
-  for (const rawLine of sql.split('\n')) {
-    const line = rawLine;
-    if (!dollarTag && /^\s*(--|$)/.test(line)) continue;
-
-    buffer += line + '\n';
-
-    let rest = line;
-    while (true) {
-      if (dollarTag) {
-        const end = rest.indexOf(dollarTag);
-        if (end === -1) break;
-        rest = rest.slice(end + dollarTag.length);
-        dollarTag = null;
-      } else {
-        const open = rest.match(/\$[A-Za-z_]*\$/);
-        if (!open) break;
-        dollarTag = open[0];
-        rest = rest.slice((open.index ?? 0) + dollarTag.length);
-      }
-    }
-
-    if (!dollarTag && /;\s*$/.test(line)) {
-      const statement = buffer.trim();
-      if (statement) statements.push(statement);
-      buffer = '';
-    }
-  }
-
-  const tail = buffer.trim();
-  if (tail) statements.push(tail);
+  const unbalancedAt = scanStatements(sql, 0, true, statements);
+  if (unbalancedAt !== null) scanStatements(sql, unbalancedAt, false, statements);
   return statements;
 }
 
-/** A statement that must wait for the data: a foreign key or a trigger. */
+/** Appends the statements of `sql` from `from` to `out`; with `countParens`, stops where an unclosed "(" begins. */
+function scanStatements(sql: string, from: number, countParens: boolean, out: string[]): number | null {
+  const statements = out;
+  const n = sql.length;
+  let start = -1; // first character of the statement being read
+  let parens = 0;
+  let i = from;
+  const push = (end: number) => {
+    if (start >= 0) {
+      const statement = sql.slice(start, end).trim();
+      if (statement) statements.push(statement);
+    }
+    start = -1;
+  };
+
+  while (i < n) {
+    const c = sql[i];
+    const next = sql[i + 1];
+    if (c === '-' && next === '-') {
+      const eol = sql.indexOf('\n', i);
+      i = eol === -1 ? n : eol + 1;
+      continue;
+    }
+    if (c === '/' && next === '*') {
+      let depth = 1;
+      i += 2;
+      while (i < n && depth > 0) {
+        if (sql[i] === '/' && sql[i + 1] === '*') {
+          depth++;
+          i += 2;
+        } else if (sql[i] === '*' && sql[i + 1] === '/') {
+          depth--;
+          i += 2;
+        } else {
+          i++;
+        }
+      }
+      continue;
+    }
+    if (c === ' ' || c === '\n' || c === '\t' || c === '\r' || c === '\f' || c === '\v') {
+      i++;
+      continue;
+    }
+    if (start < 0) start = i;
+    if (c === ';' && parens === 0) {
+      push(i + 1);
+      i++;
+      continue;
+    }
+    if (countParens && c === '(') parens++;
+    else if (countParens && c === ')' && parens > 0) parens--;
+    if (c === "'") {
+      // E'…' (not the end of a longer identifier) also takes backslash escapes.
+      const escapes = i > 0 && (sql[i - 1] === 'E' || sql[i - 1] === 'e') && !isIdentChar(sql[i - 2]);
+      i++;
+      while (i < n) {
+        if (escapes && sql[i] === '\\') {
+          i += 2;
+        } else if (sql[i] === "'") {
+          if (sql[i + 1] === "'") i += 2;
+          else break;
+        } else {
+          i++;
+        }
+      }
+      i++;
+      continue;
+    }
+    if (c === '"') {
+      i++;
+      while (i < n) {
+        if (sql[i] === '"') {
+          if (sql[i + 1] === '"') i += 2;
+          else break;
+        } else {
+          i++;
+        }
+      }
+      i++;
+      continue;
+    }
+    if (c === '$' && !isIdentChar(sql[i - 1])) {
+      DOLLAR_TAG.lastIndex = i;
+      const tag = DOLLAR_TAG.exec(sql)?.[0];
+      if (tag) {
+        const end = sql.indexOf(tag, i + tag.length);
+        i = end === -1 ? n : end + tag.length;
+        continue;
+      }
+    }
+    i++;
+  }
+  if (parens > 0 && start >= 0) return start;
+  push(n);
+  return null;
+}
+
+const DEFERRED_HEADS = [
+  /^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:CONSTRAINT\s+)?TRIGGER\b/i,
+  /^\s*COMMENT\s+ON\s+CONSTRAINT\b/i,
+];
+
+/**
+ * A statement that must wait for the data: a foreign key or a trigger, and a
+ * constraint comment, which may name a foreign key that is only restored then.
+ * (The dumps run with --no-comments today; this keeps a comment from failing
+ * if one ever arrives.) Only the statement's start is read, with anchored,
+ * adjacent-token patterns, so the cost does not grow with the statement.
+ */
 export function isDeferredStatement(raw: string): boolean {
-  return (
-    /^\s*ALTER TABLE[\s\S]*ADD CONSTRAINT[\s\S]*FOREIGN KEY/i.test(raw) ||
-    /^\s*CREATE(\s+OR\s+REPLACE)?\s+(CONSTRAINT\s+)?TRIGGER/i.test(raw)
-  );
+  if (foreignKeyName(raw) !== null) return true;
+  const head = statementHead(raw);
+  return DEFERRED_HEADS.some((re) => re.test(head));
 }
 
 export interface ApplySchemaOptions {
@@ -148,6 +235,8 @@ export interface ApplySchemaOptions {
   leaveOut?: { test: (raw: string) => boolean; warning: (count: number) => string };
   /** Narrows the split, cleaned statements before any runs (e.g. to a chosen set of tables). */
   filter?: (statements: string[]) => string[];
+  /** Called with each statement the destination refused (not the ones already in place). */
+  onFailure?: (raw: string) => void;
 }
 
 export interface ApplySchemaResult {
@@ -215,6 +304,7 @@ export async function applySchemaDump(
           continue;
         }
         failed++;
+        opts.onFailure?.(raw);
         if (failures.length < 8) {
           // The statement as the source wrote it, not as it was rewritten to be re-runnable.
           failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
@@ -252,6 +342,7 @@ export async function applyDeferredSchema(
   statements: string[],
   progress: ImportProgress,
   logger: TargetLogger,
+  onFailure?: (raw: string) => void,
 ): Promise<void> {
   if (statements.length === 0) return;
 
@@ -271,6 +362,7 @@ export async function applyDeferredSchema(
           applied++;
           continue;
         }
+        onFailure?.(raw);
         if (failures.length < 8) {
           failures.push(`${raw.slice(0, 70).replace(/\s+/g, ' ')}… — ${err.message}`);
         }

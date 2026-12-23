@@ -27,7 +27,7 @@ function asEndpoint(name, f, extra = {}) {
 const offered = () => Object.entries(site.plans).map(([k, f]) => asEndpoint(k, f));
 const business = { name: "business", isPublic: true, priceMonthly: 10000, maxProjects: 100 };
 
-test("the site offers Free and Pro only, Pro at $20", () => {
+test("the loop plans are Free and Pro, Pro at $20", () => {
   assert.deepEqual(Object.keys(site.plans), ["free", "pro"]);
   assert.equal(site.plans.pro.priceUsdPerMonth, 20);
 });
@@ -47,4 +47,19 @@ test("an unknown public plan is still reported", () => {
 test("a changed number is reported", () => {
   const live = offered().map((p) => (p.name === "pro" ? { ...p, priceMonthly: 4500 } : p));
   assert.deepEqual(comparePlans(site, live), ["pro.priceUsdPerMonth: site has 20, endpoint has 45"]);
+});
+
+const enterprise = (extra = {}) =>
+  asEndpoint("enterprise", { ...site.enterprise.startingLimits, priceUsdPerMonth: site.enterprise.startsAtUsdPerMonth, prioritySupport: true }, extra);
+
+test("passes with a public Enterprise plan at the starting price and limits", () => {
+  assert.deepEqual(comparePlans(site, [...offered(), enterprise()]), []);
+  assert.deepEqual(comparePlans(site, [...offered(), enterprise({ priceMonthly: 60000 })]), []);
+});
+
+test("a public Enterprise plan that differs from the site is reported", () => {
+  assert.deepEqual(comparePlans(site, [...offered(), enterprise({ priceMonthly: 0, maxProjects: null })]), [
+    "enterprise.maxProjects: site has 100, endpoint has null",
+    "enterprise.priceUsdPerMonth: site has 450 or 600, endpoint has 0",
+  ]);
 });

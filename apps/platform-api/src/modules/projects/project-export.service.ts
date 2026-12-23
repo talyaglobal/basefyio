@@ -2,9 +2,12 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  GoneException,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { Readable } from 'stream';
 import { InjectQueue } from '@nestjs/bullmq';
@@ -15,7 +18,7 @@ import { StorageService } from '../storage/storage.service';
 import { ProjectsService } from './projects.service';
 import { ProjectArchiveImportService } from './project-archive-import.service';
 import { EXPORT_QUEUE } from '../queue/queue.module';
-import { grantedByRole } from '../teams/role-permissions';
+import { grantedByRole, requireProjectAdmin } from '../teams/role-permissions';
 import { backupTakenAt } from './backups/backup-taken-at';
 import type {
   ExportJobData,
@@ -31,9 +34,22 @@ import {
   createDecryptStream,
   getBackupKey,
 } from './backups/backup-crypto';
+import { RedisService } from '../redis/redis.service';
+import { acquireRestoreLease, restoreLeaseKey } from './restore-lease';
 
 const EXPORT_BUCKET = 'bf-platform-exports';
 const EXPORT_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Object-store errors that mean "this object is not there (any more)". */
+function isMissingObject(err: unknown): boolean {
+  const e = err as { code?: string; statusCode?: number } | null;
+  return (
+    e?.code === 'NotFound' ||
+    e?.code === 'NoSuchKey' ||
+    e?.code === 'NoSuchBucket' ||
+    e?.statusCode === 404
+  );
+}
 
 /** Daily auto-backups live in their own bucket with a longer retention. */
 const AUTO_BACKUP_BUCKET = 'bf-platform-auto-backups';
@@ -42,7 +58,10 @@ export const AUTO_BACKUP_RETENTION_DAYS = 14;
 @Injectable()
 export class ProjectExportService {
   private readonly logger = new Logger(ProjectExportService.name);
-  /** Backups being restored by this instance: a second click must not start a second copy (#412). */
+  /**
+   * Restores running in this instance (#412), by {@link restoreLeaseKey}. The Redis lease taken
+   * next to it covers the other replicas (#529).
+   */
   private readonly restoresRunning = new Set<string>();
 
   constructor(
@@ -52,6 +71,7 @@ export class ProjectExportService {
     private readonly projectArchiveImport: ProjectArchiveImportService,
     @InjectQueue(EXPORT_QUEUE) private readonly exportQueue: Queue,
     private readonly activity: ProjectActivityService,
+    @Optional() private readonly redis?: RedisService,
   ) {}
 
   async startExport(
@@ -72,7 +92,20 @@ export class ProjectExportService {
       throw new NotFoundException('Project not found');
     }
 
-    await this.projectsService.findOne(projectId, userId);
+    const loaded = await this.projectsService.findOne(projectId, userId);
+    // A whole-project export carries the database, the users and the files: a project-administrator
+    // action like deleting a backup (#635), as far as PROJECT_ADMIN_ACTIONS_ENFORCED reaches (off by default).
+    const membership = await this.prisma.teamMember.findUnique({
+      where: { teamId_userId: { teamId: loaded.teamId, userId } },
+    });
+    if (!membership) throw new ForbiddenException('Not a member of this team');
+    await requireProjectAdmin(this.prisma, this.logger, {
+      teamId: loaded.teamId,
+      userId,
+      role: membership.role,
+      createdBy: (loaded as { createdBy?: string | null }).createdBy ?? null,
+      action: 'Exporting a whole project',
+    });
 
     // Some production Redis/BullMQ setups can keep a queue paused after restarts.
     // Ensure export queue is resumed before enqueueing a new job.
@@ -131,19 +164,37 @@ export class ProjectExportService {
     }
 
     const state = await job.getState();
+    const result = state === 'completed' ? (job.returnvalue as ExportJobResult | undefined) : undefined;
+    // Manual exports are deleted 24 hours after they were made (hourly sweep), while the
+    // job record can outlive the file for a while: say whether the file can still be downloaded.
+    const fileAvailable = result?.bucket && result?.objectKey ? await this.exportFileExists(result) : false;
     return {
       id: job.id,
       state,
       progress: job.progress,
-      result: state === 'completed' ? (job.returnvalue as ExportJobResult) : undefined,
+      result,
+      fileAvailable,
       failedReason: state === 'failed' ? job.failedReason : undefined,
     };
+  }
+
+  private async exportFileExists(result: ExportJobResult): Promise<boolean> {
+    try {
+      const objects = await this.storage.listPlatformObjects(result.bucket, result.objectKey);
+      return objects.some((o) => o.name === result.objectKey);
+    } catch {
+      return false;
+    }
   }
 
   async getExportFile(projectId: string, jobId: string, userId: string) {
     await this.projectsService.findOne(projectId, userId);
     const job = await this.exportQueue.getJob(jobId);
-    if (!job) throw new NotFoundException('Export job not found');
+    if (!job) {
+      throw new NotFoundException(
+        'Export job not found. Manual exports are kept for 24 hours and then removed; start a new export.',
+      );
+    }
 
     const data = job.data as ExportJobData;
     if (data.projectId !== projectId) {
@@ -160,7 +211,19 @@ export class ProjectExportService {
       throw new NotFoundException('Export file not found');
     }
 
-    const file = await this.storage.getPlatformObject(result.bucket, result.objectKey);
+    let file: Awaited<ReturnType<StorageService['getPlatformObject']>>;
+    try {
+      file = await this.storage.getPlatformObject(result.bucket, result.objectKey);
+    } catch (err) {
+      if (isMissingObject(err)) {
+        // The job record outlives the file: the hourly sweep removes manual exports after 24 hours.
+        throw new GoneException(
+          'This export file has expired. Manual exports are kept for 24 hours and then removed; start a new export.',
+        );
+      }
+      this.logger.error(`Export download failed for job ${jobId}: ${(err as Error)?.message}`);
+      throw new ServiceUnavailableException('The export file cannot be read right now. Please try again shortly.');
+    }
     return {
       ...file,
       filename: result.filename,
@@ -291,15 +354,38 @@ export class ProjectExportService {
       throw new ForbiddenException('Backup does not belong to this project');
     }
     const bucket = body.kind === 'auto' ? AUTO_BACKUP_BUCKET : EXPORT_BUCKET;
-    const runKey = `${bucket}/${objectKey}`;
-    if (this.restoresRunning.has(runKey)) {
-      throw new ConflictException(
-        'This backup is already being restored. Wait for it to finish: a restore as a new project appears under Projects when it is done.',
-      );
+    // The target project is authorised (the same check the import runs) before its restore lock is
+    // computed or taken, so the lock of a project the caller cannot reach is never touched.
+    const existingProjectId = body.existingProjectId?.trim();
+    if (existingProjectId) {
+      await this.projectsService.getProjectForSupabaseImport(existingProjectId, userId);
     }
+    // A restore as a new project takes a plan slot in the target team: refuse a full team (402) or a
+    // team the caller may not create in (403) before the archive is read, not after minutes of work.
+    if (!existingProjectId) {
+      const teamId = body.teamId?.trim();
+      if (!teamId) throw new BadRequestException('teamId is required');
+      await this.projectsService.assertCanCreateProjectInTeam(teamId, userId);
+    }
+    const runKey = restoreLeaseKey(bucket, objectKey, body.existingProjectId);
+    const busy = () =>
+      new ConflictException(
+        body.existingProjectId?.trim()
+          ? 'A restore into this project is already running. Wait for it to finish before starting another one.'
+          : 'This backup is already being restored. Wait for it to finish: a restore as a new project appears under Projects when it is done.',
+      );
+    if (this.restoresRunning.has(runKey)) throw busy();
     this.restoresRunning.add(runKey);
     try {
-      return await this.restoreCloudObject(userId, bucket, objectKey, body);
+      const lease = await acquireRestoreLease(this.redis?.getDurableClient() as any, runKey, (err: any) =>
+        this.logger.warn(`Restore lease not available (${err?.message ?? err}); running on the local guard only`),
+      );
+      if (!lease) throw busy();
+      try {
+        return await this.restoreCloudObject(userId, bucket, objectKey, body);
+      } finally {
+        await lease.release();
+      }
     } finally {
       this.restoresRunning.delete(runKey);
     }

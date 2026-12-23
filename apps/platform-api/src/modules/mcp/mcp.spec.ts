@@ -17,6 +17,9 @@ import { ApiTokensService, VerifiedToken } from '../api-tokens/api-tokens.servic
 import { SqlService } from '../sql/sql.service';
 import { McpService } from './mcp.service';
 import { assertToolCatalogue, MCP_TOOLS, McpToolDefinition } from './mcp-tools';
+import { DocsSearch, rank } from './mcp-docs-search';
+import { applyScript, destructiveOperations, migrationSections, rollbackScript } from './mcp-migration-tools';
+import { findForbiddenSqlPattern } from '../sql/sql-guard';
 
 const PROJECT = '11111111-1111-4111-8111-111111111111';
 const ROLE = '22222222-2222-4222-8222-222222222222';
@@ -49,8 +52,15 @@ function harness(members: [string, string][] = [['team-a', 'u1']], tokenRow: any
     auditLog: { create: jest.fn().mockResolvedValue({}) },
     sqlAuditLog: { create: jest.fn().mockResolvedValue({ id: 'a1' }) },
     platformApiToken: { findUnique: jest.fn().mockResolvedValue(tokenRow), update: jest.fn().mockResolvedValue({}) },
+    user: { findUnique: jest.fn().mockResolvedValue({ disabledAt: null, email: 'u1@example.com' }) },
   };
-  const activity = { append: jest.fn().mockResolvedValue(undefined) };
+  const activity = {
+    append: jest.fn().mockResolvedValue(undefined),
+    listForProject: jest.fn().mockResolvedValue({
+      items: [{ id: 'a1', kind: 'table.created', title: 'Created orders', detail: 'x'.repeat(900), metadata: { secret: 1 }, createdAt: new Date('2026-12-01T10:00:00Z'), userId: 'u1', actorName: 'Ada' }],
+      total: 1, page: 1, limit: 50, totalPages: 1,
+    }),
+  };
   const sql = new SqlService(prisma, {} as any, activity as any, { enqueueJob: jest.fn() } as any, {} as any);
   (sql as any).getPool = () => ({ connect: async () => pg });
   const data = { listTables: jest.fn().mockResolvedValue([{ name: 'orders' }]) };
@@ -124,7 +134,7 @@ describe('MCP: scopes decide what a token sees and calls', () => {
     const { svc } = harness();
     const client = await connect(svc, token({ scopes: ['projects:read'] }));
     const names = (await client.listTools()).tools.map((t) => t.name).sort();
-    expect(names).toEqual(['get_project', 'list_projects']);
+    expect(names).toEqual(['get_project', 'list_projects', 'search_docs']);
   });
 
   it('cannot call a tool outside its scopes, through the protocol or directly', async () => {
@@ -204,6 +214,12 @@ describe('MCP: the token is verified on every request', () => {
     await expect(svc.authenticate('Bearer bf_pat_live')).resolves.toMatchObject({ id: 't1', userId: 'u1' });
   });
 
+  it('refuses an active token whose owner was deactivated', async () => {
+    const { svc, prisma } = harness([], row());
+    (prisma as any).user.findUnique.mockResolvedValue({ disabledAt: new Date() });
+    await expect(svc.authenticate('Bearer bf_pat_live')).rejects.toThrow(/Invalid, revoked or expired/);
+  });
+
   it('denies a revoked token', async () => {
     const { svc } = harness([], row({ status: 'revoked' }));
     await expect(svc.authenticate('Bearer bf_pat_revoked')).rejects.toBeInstanceOf(UnauthorizedException);
@@ -227,7 +243,7 @@ describe('MCP: a read-only SQL token cannot write', () => {
   it('sees query_sql and not run_sql', async () => {
     const { svc } = harness();
     const names = (await (await connect(svc, ro)).listTools()).tools.map((t) => t.name);
-    expect(names).toEqual(['query_sql']);
+    expect(names.sort()).toEqual(['list_migrations', 'query_sql']);
   });
 
   it.each([
@@ -419,5 +435,182 @@ describe('MCP: the catalogue refuses a tool that could skip a check', () => {
     expect(() =>
       assertToolCatalogue([{ ...base, name: 'x', input: { projectId: base.input.projectId.optional() } }]),
     ).toThrow(/must be required/);
+  });
+});
+
+describe('MCP: get_project_logs (feedback #221)', () => {
+  it('needs logs:read, is read-only, and is hidden from tokens without the scope', async () => {
+    expect(tool('get_project_logs').scope).toBe('logs:read');
+    expect(tool('get_project_logs').annotations.readOnlyHint).toBe(true);
+    const { svc } = harness();
+    const names = (await (await connect(svc, token({ scopes: ['logs:read'] }))).listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(['get_project_logs']);
+    const none = (await (await connect(svc, token({ scopes: ['data:read'] }))).listTools()).tools.map((t) => t.name);
+    expect(none).not.toContain('get_project_logs');
+  });
+
+  it('passes filters to listForProject as the token owner, caps the limit and answers compactly', async () => {
+    const { svc, activity } = harness();
+    const t = token({ scopes: ['logs:read'] });
+    const r = await svc.invoke(tool('get_project_logs'), { projectId: PROJECT, q: 'orders', kind: 'table.', from: '2026-12-01', to: '2026-12-02', limit: 200 }, t);
+    expect(r.isError).toBeFalsy();
+    const [pid, uid, opts] = activity.listForProject.mock.calls[0];
+    expect([pid, uid]).toEqual([PROJECT, 'u1']);
+    expect(opts).toMatchObject({ q: 'orders', kind: 'table.', limit: 200 });
+    expect(opts.from.toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(opts.to.toISOString()).toBe('2026-12-02T23:59:59.999Z');
+    const body = JSON.parse((r as any).content[0].text);
+    expect(body.items[0]).toEqual({ id: 'a1', kind: 'table.created', title: 'Created orders', detail: `${'x'.repeat(500)}…`, actor: 'Ada', at: '2026-12-01T10:00:00.000Z' });
+  });
+
+  it('refuses a limit above 200 and a bad date', async () => {
+    const { svc, activity } = harness();
+    const c = await connect(svc, token({ scopes: ['logs:read'] }));
+    expect((await call(c, 'get_project_logs', { projectId: PROJECT, limit: 500 })).isError).toBe(true);
+    const badDate = await call(c, 'get_project_logs', { projectId: PROJECT, from: 'not-a-date' });
+    expect(badDate).toEqual({ isError: true, text: 'Invalid date for from: not-a-date' });
+    expect(activity.listForProject).not.toHaveBeenCalled();
+  });
+
+  it("does not reach another team's project", async () => {
+    const { svc, activity } = harness([['team-a', 'someone-else']]);
+    const r = await svc.invoke(tool('get_project_logs'), { projectId: PROJECT }, token({ scopes: ['logs:read'] }));
+    expect(r.isError).toBe(true);
+    expect(activity.listForProject).not.toHaveBeenCalled();
+  });
+});
+
+describe('MCP: migration tools (feedback #221)', () => {
+  const NAME = '20261222093000_add_orders.sql';
+  const run = token({ scopes: ['sql:run'] });
+  const sent = (pg: any): string[] => pg.query.mock.calls.map(([q]: any[]) => (typeof q === 'string' ? q : q.text));
+
+  it('a read-only token lists migrations but neither sees nor can call the tools that change the schema', async () => {
+    const { svc, pg } = harness();
+    const ro = token({ scopes: ['sql:read', 'schema:read', 'schema:write'] });
+    const names = (await (await connect(svc, ro)).listTools()).tools.map((t) => t.name);
+    expect(names).toContain('list_migrations');
+    for (const n of ['apply_migration', 'rollback_migration']) {
+      expect(names).not.toContain(n);
+      const r = await svc.invoke(tool(n), { projectId: PROJECT, name: NAME, sql: 'CREATE TABLE a (id int)', confirm: true }, ro);
+      expect((r.content[0] as any).text).toMatch(/lacks the sql:run scope/);
+      expect(tool(n).annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    }
+    expect(pg.query).not.toHaveBeenCalled();
+  });
+
+  it('list_migrations reads in a read-only transaction and answers an empty list before the first migration', async () => {
+    const { svc, pg } = harness();
+    pg.query.mockResolvedValue({ rows: [[false]], fields: [{ name: 'present', dataTypeID: 16 }], rowCount: 1 });
+    const r = await svc.invoke(tool('list_migrations'), { projectId: PROJECT }, token({ scopes: ['sql:read'] }));
+    expect(JSON.parse((r.content[0] as any).text)).toEqual({ migrations: [], page: 1 });
+    expect(sent(pg)[0]).toBe('BEGIN READ ONLY');
+    expect(sent(pg).some((q) => q.includes('ORDER BY applied_at'))).toBe(false);
+  });
+
+  it('apply_migration sends the record and the SQL as one script and logs it', async () => {
+    const { svc, pg, activity } = harness();
+    const r = await svc.invoke(tool('apply_migration'), { projectId: PROJECT, name: NAME, sql: 'CREATE TABLE orders (id int);' }, run);
+    expect(r.isError).toBeFalsy();
+    expect(JSON.parse((r.content[0] as any).text)).toMatchObject({ applied: NAME });
+    const scripts = sent(pg).filter((q) => q.includes('_bf_migrations'));
+    expect(scripts).toEqual([applyScript(NAME, 'CREATE TABLE orders (id int);')]);
+    expect(activity.append).toHaveBeenCalledWith(PROJECT, expect.objectContaining({ title: `Migration applied: ${NAME}` }));
+  });
+
+  it('refuses a destructive migration, and every rollback, without confirm', async () => {
+    const { svc, pg } = harness();
+    const drop = { projectId: PROJECT, name: NAME, sql: 'DROP TABLE orders' };
+    for (const n of ['apply_migration', 'rollback_migration']) {
+      const refused = await svc.invoke(tool(n), drop, run);
+      expect(refused.isError).toBe(true);
+      expect((refused.content[0] as any).text).toMatch(/Nothing was run.*DROP TABLE.*confirm: true/);
+    }
+    expect(pg.query).not.toHaveBeenCalled();
+    expect((await svc.invoke(tool('apply_migration'), { ...drop, confirm: true }, run)).isError).toBeFalsy();
+    expect((await svc.invoke(tool('rollback_migration'), { ...drop, confirm: true }, run)).isError).toBeFalsy();
+  });
+
+  it('refuses transaction control, a wrong section and a name that is not a plain file name', async () => {
+    const { svc, pg } = harness();
+    const c = await connect(svc, run);
+    const apply = (over: object) => call(c, 'apply_migration', { projectId: PROJECT, name: NAME, sql: 'SELECT 1', ...over });
+    expect((await apply({ sql: 'CREATE TABLE a (id int); COMMIT; DROP TABLE b', confirm: true })).text).toMatch(/Remove COMMIT/);
+    expect((await apply({ sql: '-- down\nDROP TABLE a', confirm: true })).text).toMatch(/no "-- up" section/);
+    expect((await apply({ sql: '-- only a comment' })).text).toMatch(/no SQL to run/);
+    for (const name of ["a'); DROP TABLE x; --.sql", '../a.sql', 'a', 'a$bf$.sql']) expect((await apply({ name })).isError).toBe(true);
+    const back = await call(c, 'rollback_migration', { projectId: PROJECT, name: NAME, sql: '-- up\nCREATE TABLE a (id int)', confirm: true });
+    expect(back.text).toMatch(/no "-- down" section/);
+    expect(pg.query).not.toHaveBeenCalled();
+  });
+
+  it("does not reach another team's project", async () => {
+    const { svc, pg } = harness([['team-a', 'someone-else']]);
+    for (const n of ['apply_migration', 'rollback_migration']) {
+      expect((await svc.invoke(tool(n), { projectId: PROJECT, name: NAME, sql: 'SELECT 1', confirm: true }, run)).isError).toBe(true);
+    }
+    expect(pg.query).not.toHaveBeenCalled();
+  });
+
+  it('reads CLI migration files by section', () => {
+    const file = '-- Migration: x\n\n-- up\nCREATE TABLE a (id int);\n\n-- down\nDROP TABLE a;\n';
+    expect(migrationSections(file)).toEqual({ up: 'CREATE TABLE a (id int);', down: 'DROP TABLE a;' });
+    expect(migrationSections('SELECT 1 -- up to here')).toEqual({ up: 'SELECT 1 -- up to here', down: null });
+  });
+
+  it('names what removes data and leaves additive SQL alone', () => {
+    expect(destructiveOperations("CREATE TABLE a (id int REFERENCES b ON DELETE CASCADE); ALTER TABLE a ALTER COLUMN id DROP NOT NULL; UPDATE a SET n = 'DROP TABLE b' WHERE id = 1")).toEqual([]);
+    expect(destructiveOperations('ALTER TABLE a DROP COLUMN b; TRUNCATE a; DELETE FROM a; UPDATE a SET b = 1; DO $$ BEGIN END $$')).toEqual([
+      'ALTER TABLE ... DROP', 'TRUNCATE', 'DELETE without WHERE', 'UPDATE without WHERE', 'DO block (its contents are not checked)',
+    ]);
+  });
+
+  it('writes scripts the SQL guard accepts from the owner', () => {
+    expect(findForbiddenSqlPattern(applyScript('20261222_copy_grant.sql', 'SELECT 1'), 'owner')).toBeNull();
+    expect(findForbiddenSqlPattern(rollbackScript('20261222_copy_grant.sql', 'SELECT 1'), 'owner')).toBeNull();
+  });
+});
+
+describe('MCP: search_docs (feedback #221)', () => {
+  const records = [
+    { href: '/docs', page: 'Documentation', title: 'Documentation', text: 'Start here.' },
+    { href: '/docs/storage', anchor: 'signed-urls', page: 'Storage', title: 'Signed URLs', text: 'Create a signed link.' },
+    { href: '/docs/auth', page: 'Authentication', title: 'Authentication', text: 'Sign in with a signed token.' },
+  ];
+  const answer = (body: unknown, ok = true) => ({ ok, status: ok ? 200 : 502, text: async () => JSON.stringify(body) });
+
+  it('answers with links on the docs host and never sends the query out', async () => {
+    const fetcher = jest.fn().mockResolvedValue(answer({ records }));
+    const { svc } = harness();
+    (svc as any).deps.docs = new DocsSearch('https://docs.basefyio.com/', fetcher as any);
+    const c = await connect(svc, token({ scopes: ['projects:read'] }));
+    const out = JSON.parse((await call(c, 'search_docs', { query: 'how do signed urls work' })).text).results;
+    expect(out[0]).toEqual({
+      page: 'Storage', title: 'Signed URLs', text: 'Create a signed link.',
+      url: 'https://docs.basefyio.com/storage#signed-urls', markdownUrl: 'https://docs.basefyio.com/storage.md',
+    });
+    await call(c, 'search_docs', { query: 'documentation' });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][0]).toBe('https://docs.basefyio.com/api/docs-search');
+  });
+
+  it('keeps /docs in the links of a site that has no docs host', async () => {
+    const docs = new DocsSearch('https://example.com', jest.fn().mockResolvedValue(answer({ records })) as any);
+    expect((await docs.search('documentation', 1))[0]).toMatchObject({ url: 'https://example.com/docs', markdownUrl: 'https://example.com/docs/index.md' });
+  });
+
+  it('says so when the index is unreachable, and serves the older copy when only a refresh fails', async () => {
+    const down = new DocsSearch('https://docs.example.com', jest.fn().mockRejectedValue(new Error('offline')) as any);
+    await expect(down.search('auth', 3)).rejects.toThrow(/not reachable right now/);
+    const fetcher = jest.fn().mockResolvedValueOnce(answer({ records })).mockResolvedValue(answer({}, false));
+    const docs = new DocsSearch('https://docs.example.com', fetcher as any);
+    await docs.search('auth', 3);
+    (docs as any).refreshAt = 0;
+    expect(await docs.search('authentication', 3)).toHaveLength(1);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('ranks a section holding more of the words first', () => {
+    expect(rank(records, 'signed token').map((r) => r.href)).toEqual(['/docs/auth', '/docs/storage']);
   });
 });

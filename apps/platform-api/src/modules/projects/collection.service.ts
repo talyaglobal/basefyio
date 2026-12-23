@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Pool, PoolClient } from 'pg';
@@ -14,8 +15,9 @@ import {
 } from './nosql-filter.util';
 import { collectionNameClash, tableNameClash } from './name-clash';
 import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy';
-import { collectionGinIndexName, collectionTableStatements } from './collection-ddl';
+import { collectionFieldIndex, collectionGinIndexName, collectionTableStatements } from './collection-ddl';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { TableLink, addForeignKeySql, createTableSql, ensureUniqueSql } from './relational-ddl';
 
 export interface CollectionInfo {
   name: string;
@@ -32,10 +34,6 @@ export interface DocumentResult {
 const NOSQL_SCHEMA = 'nosql';
 const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const VALID_COLLECTION_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
-/** Segments a nested index path may have (`a.b.c`). */
-const MAX_INDEX_PATH_DEPTH = 8;
-/** Postgres cuts identifiers longer than this, which would let two indexes share a name. */
-const MAX_IDENTIFIER_LENGTH = 63;
 
 export interface CollectionIndex {
   name: string;
@@ -138,7 +136,7 @@ export class CollectionService {
 
     try {
       const clash = await collectionNameClash(client, collectionName);
-      if (clash) throw new BadRequestException(clash);
+      if (clash) throw new ConflictException(clash);
 
       await this.ensureNosqlSchema(client);
 
@@ -149,7 +147,7 @@ export class CollectionService {
 
       return { message: `Collection "${collectionName}" created` };
     } catch (err: any) {
-      if (err instanceof BadRequestException) throw err;
+      if (err instanceof BadRequestException || err instanceof ConflictException) throw err;
       if (err.code === '42P07') {
         throw new BadRequestException(
           `Collection "${collectionName}" already exists`,
@@ -174,6 +172,8 @@ export class CollectionService {
     tableName: string,
     columns: Array<{ name: string; type: string; nullable: boolean }>,
     userId?: string,
+    /** One of `columns`; without it the table gets a generated `id` key. */
+    primaryKey?: string,
   ): Promise<{ created: boolean; reason?: string }> {
     this.validateCollectionName(tableName);
     for (const c of columns) this.validateCollectionName(c.name);
@@ -184,17 +184,7 @@ export class CollectionService {
       const clash = await tableNameClash(client, tableName);
       if (clash) return { created: false, reason: clash };
       const qualified = `"public"."${tableName}"`;
-      const colDefs = columns
-        .map((c) => `"${c.name}" ${c.type}${c.nullable ? '' : ' NOT NULL'}`)
-        .join(',\n          ');
-      await client.query(`
-        CREATE TABLE ${qualified} (
-          id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
-          ${colDefs ? colDefs + ',' : ''}
-          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-      `);
+      await client.query(createTableSql(tableName, columns, primaryKey));
       await client.query(
         `GRANT SELECT, INSERT, UPDATE, DELETE ON ${qualified} TO anon, authenticated, service_role`,
       );
@@ -216,16 +206,17 @@ export class CollectionService {
 
   /**
    * Fill freshly generated tables with the rows of the source file and add the
-   * detected foreign keys (the referenced column gets a UNIQUE constraint first).
+   * foreign keys of the model (the referenced column gets a UNIQUE constraint first
+   * unless it already has one). `linked` lists the foreign keys that were added.
    * Each step is independent: a duplicate key or an orphan value is reported in
    * `notes` and never undoes the tables or the other rows.
    */
   async populateGeneratedTables(
     projectId: string,
     tables: Array<{ name: string; columns: string[]; rows: unknown[][] }>,
-    relations: Array<{ fromTable: string; fromColumn: string; toTable: string; toColumn: string }>,
+    relations: TableLink[],
     userId?: string,
-  ): Promise<{ inserted: Record<string, number>; notes: string[] }> {
+  ): Promise<{ inserted: Record<string, number>; linked: TableLink[]; notes: string[] }> {
     for (const t of tables) {
       this.validateCollectionName(t.name);
       for (const c of t.columns) this.validateCollectionName(c);
@@ -236,6 +227,7 @@ export class CollectionService {
     const { pool } = await this.getProjectPool(projectId, userId, { statementTimeoutMs: 120_000 });
     const client = await pool.connect();
     const inserted: Record<string, number> = {};
+    const linked: TableLink[] = [];
     const notes: string[] = [];
     try {
       for (const t of tables) {
@@ -267,17 +259,14 @@ export class CollectionService {
       for (const r of relations) {
         const label = `${r.fromTable}.${r.fromColumn} -> ${r.toTable}.${r.toColumn}`;
         try {
-          await client.query(
-            `ALTER TABLE "public"."${r.toTable}" ADD CONSTRAINT "${`${r.toTable}_${r.toColumn}_key`.slice(0, 63)}" UNIQUE ("${r.toColumn}")`,
-          );
-          await client.query(
-            `ALTER TABLE "public"."${r.fromTable}" ADD CONSTRAINT "${`${r.fromTable}_${r.fromColumn}_fkey`.slice(0, 63)}" FOREIGN KEY ("${r.fromColumn}") REFERENCES "public"."${r.toTable}" ("${r.toColumn}")`,
-          );
+          await client.query(ensureUniqueSql(r.toTable, r.toColumn));
+          await client.query(addForeignKeySql(r));
+          linked.push(r);
         } catch (err: any) {
           notes.push(`Link ${label} was not added (${err.message})`);
         }
       }
-      return { inserted, notes };
+      return { inserted, linked, notes };
     } finally {
       client.release();
       await pool.end();
@@ -774,29 +763,20 @@ export class CollectionService {
           'Check for an existing document before you insert, or use a table with a UNIQUE constraint.',
       );
     }
-    const segments = typeof fieldPath === 'string' ? fieldPath.split('.') : [];
-    if (
-      segments.length === 0 ||
-      segments.length > MAX_INDEX_PATH_DEPTH ||
-      !segments.every((s) => VALID_COLLECTION_RE.test(s))
-    ) {
-      throw new BadRequestException(`Invalid field path: "${fieldPath}"`);
+    // "$" cannot occur in a field name, so "a.b" and "a_b" never share an index name; the same expressions the
+    // filter uses, so the planner can use the index (collection-ddl.ts, shared with migrations).
+    const index = collectionFieldIndex(collectionName, [fieldPath]);
+    if (!index.ok) {
+      throw new BadRequestException(
+        index.reason === 'too-long' ? `Field path "${fieldPath}" is too long to index` : `Invalid field path: "${fieldPath}"`,
+      );
     }
-    // "$" cannot occur in a field name, so "a.b" and "a_b" never share an index name.
-    const indexName = `idx_${collectionName}_${segments.join('$')}`;
-    if (segments.length > 1 && indexName.length > MAX_IDENTIFIER_LENGTH) {
-      throw new BadRequestException(`Field path "${fieldPath}" is too long to index`);
-    }
-    // The same expressions the filter uses, so the planner can use the index.
-    const expression = segments.length === 1 ? `data->>'${segments[0]}'` : `data #>> '{${segments.join(',')}}'`;
 
     const { pool } = await this.getProjectPool(projectId, userId);
     const client = await pool.connect();
 
     try {
-      const qualified = this.qualifiedName(collectionName);
-
-      await client.query(`CREATE INDEX IF NOT EXISTS "${indexName}" ON ${qualified} ((${expression}))`);
+      await client.query(index.sql);
 
       return { message: `Index created on "${collectionName}.${fieldPath}"` };
     } catch (err: any) {

@@ -23,7 +23,7 @@ function Group({ hidden }: { hidden?: boolean }) {
           <a
             href={`https://${p.host}`}
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             tabIndex={hidden ? -1 : undefined}
             aria-label={`${p.name} (${p.host})`}
             className="flex w-72 flex-col items-start gap-0.5 px-8 py-1 text-muted-foreground transition-colors duration-fast ease-site hover:text-foreground md:px-10"
@@ -37,7 +37,7 @@ function Group({ hidden }: { hidden?: boolean }) {
   );
 }
 
-/** A quiet grey strip of the other products, between the hero text and the product window. */
+/** A quiet grey strip of the other products, under the product window. */
 export function Partners() {
   return (
     <Container className="mt-10 md:mt-14">

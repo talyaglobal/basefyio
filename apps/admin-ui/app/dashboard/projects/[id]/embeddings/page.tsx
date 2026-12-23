@@ -1,5 +1,6 @@
 'use client';
 
+import { keyCardLabels } from '@/lib/embedding-key-card';
 import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -39,6 +40,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { PageHeader } from '@/components/ui/page-header';
 
 /** Select value meaning "no project override — follow the platform setting". */
@@ -52,6 +61,9 @@ export default function EmbeddingsPage() {
   const [catalogue, setCatalogue] = useState<EmbeddingProviderCatalogue | null>(null);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
+  // The disable dialog: whether the stored embeddings go too (off by default).
+  const [disableOpen, setDisableOpen] = useState(false);
+  const [dropData, setDropData] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [savingKey, setSavingKey] = useState(false);
   const [showKey, setShowKey] = useState(false);
@@ -62,6 +74,8 @@ export default function EmbeddingsPage() {
   const [baseUrl, setBaseUrl] = useState('');
   const [formSeeded, setFormSeeded] = useState(false);
   const [savingProvider, setSavingProvider] = useState(false);
+  // The provider's rejection (a key it does not accept) stays on the page, next to the buttons, after the toast is gone (#91).
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [reembedding, setReembedding] = useState(false);
   // Public REST base (`<public api>/api/rest/v1`) as the backend reports it —
   // the global `/api` prefix and the production host are only known there.
@@ -141,24 +155,41 @@ export default function EmbeddingsPage() {
   const handleToggle = async (enabled: boolean) => {
     if (!project) return;
     if (!enabled) {
-      const ok = await confirmDialog({
-        title: 'Disable vector search?',
-        description:
-          'Embedding and search requests for this project will be rejected while vector search is off. Your stored embeddings are kept: the kb_embeddings and kb_embeddings_store tables stay in your database and come back when you enable vector search again.',
-        confirmText: 'Disable vector search',
-        destructive: true,
-      });
-      if (!ok) return;
+      setDropData(false);
+      setDisableOpen(true);
+      return;
     }
     setToggling(true);
     try {
-      if (enabled) {
-        await api.embeddings.enable(project.id);
-        toast.success('Vector extension enabled on your project database');
-      } else {
-        await api.embeddings.disable(project.id);
-        toast.success('Vector search disabled');
-      }
+      await api.embeddings.enable(project.id);
+      toast.success('Vector extension enabled on your project database');
+      await fetchStatus();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to toggle vector search');
+    } finally {
+      setToggling(false);
+    }
+  };
+
+  const handleDisable = async () => {
+    if (!project) return;
+    if (dropData) {
+      // A second confirmation: deleted embeddings cannot be brought back.
+      const ok = await confirmDialog({
+        title: 'Delete the stored embeddings?',
+        description:
+          'The kb_embeddings and kb_embeddings_store tables and every vector in them will be deleted from your project database. This cannot be undone. Enabling vector search again creates empty tables.',
+        confirmText: 'Disable and delete embeddings',
+        destructive: true,
+        requireText: 'delete embeddings',
+      });
+      if (!ok) return;
+    }
+    setDisableOpen(false);
+    setToggling(true);
+    try {
+      await api.embeddings.disable(project.id, { dropData });
+      toast.success(dropData ? 'Vector search disabled and stored embeddings deleted' : 'Vector search disabled');
       await fetchStatus();
     } catch (err: any) {
       toast.error(err.message || 'Failed to toggle vector search');
@@ -175,6 +206,7 @@ export default function EmbeddingsPage() {
       return;
     }
     setSavingKey(true);
+    setSaveError(null);
     try {
       await api.embeddings.setApiKey(project.id, apiKey.trim() || null);
       toast.success(apiKey.trim() ? 'API key saved' : 'API key cleared');
@@ -183,6 +215,7 @@ export default function EmbeddingsPage() {
       setTimeout(() => setKeySaved(false), 2000);
       await fetchStatus();
     } catch (err: any) {
+      setSaveError(err.message || 'Failed to save API key');
       toast.error(err.message || 'Failed to save API key');
     } finally {
       setSavingKey(false);
@@ -218,6 +251,7 @@ export default function EmbeddingsPage() {
             ...(pendingKey ? { apiKey: pendingKey } : {}),
           };
     setSavingProvider(true);
+    setSaveError(null);
     try {
       await applyProvider(body);
     } catch (err: any) {
@@ -232,10 +266,12 @@ export default function EmbeddingsPage() {
           try {
             await applyProvider({ ...body, reembed: true });
           } catch (retryErr: any) {
+            setSaveError(retryErr.message || 'Failed to switch provider');
             toast.error(retryErr.message || 'Failed to switch provider');
           }
         }
       } else {
+        setSaveError(err.message || 'Failed to switch provider');
         toast.error(err.message || 'Failed to switch provider');
       }
     } finally {
@@ -280,6 +316,11 @@ export default function EmbeddingsPage() {
 
   const restPath = restUrl.replace(/^https?:\/\/[^/]+/, '');
   const providerName = status?.providerName ?? 'OpenAI';
+  // The key card follows the provider picked in the dropdown (saved or not).
+  const keyCard = keyCardLabels(
+    providerSel !== PLATFORM_DEFAULT && selectedOption ? { id: selectedOption.id, name: selectedOption.name } : null,
+    status,
+  );
   const modelName = status?.model ?? 'text-embedding-3-small';
   const dims = disclosure?.provider.dimensions ?? status?.dimensions ?? null;
   const storedDims = disclosure?.provider.storedDimensions ?? status?.storedDimensions ?? null;
@@ -438,7 +479,13 @@ export default function EmbeddingsPage() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="embedding-provider">Provider</Label>
-            <Select value={providerSel} onValueChange={setProviderSel}>
+            <Select
+              value={providerSel}
+              onValueChange={(v) => {
+                setProviderSel(v);
+                setSaveError(null);
+              }}
+            >
               <SelectTrigger id="embedding-provider">
                 <SelectValue placeholder="Select a provider" />
               </SelectTrigger>
@@ -508,6 +555,11 @@ export default function EmbeddingsPage() {
             <span className="text-xs text-muted-foreground">Provider list unavailable.</span>
           )}
         </div>
+        {saveError && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {saveError}
+          </p>
+        )}
         {status?.pgvectorEnabled && (status.embeddingCount ?? 0) > 0 && (
           <p className="mt-3 text-xs text-muted-foreground">
             Changing the model re-embeds the {status.embeddingCount?.toLocaleString('en-US')} vectors this project
@@ -523,7 +575,7 @@ export default function EmbeddingsPage() {
             <Key className="h-5 w-5 text-warning-text" />
           </div>
           <div className="flex-1">
-            <h2 className="text-base font-semibold">{providerName} API key</h2>
+            <h2 className="text-base font-semibold">{keyCard.name} API key</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {keyRequired
                 ? 'Per-project key for generating embeddings. If not set, the platform-level key is used.'
@@ -556,9 +608,14 @@ export default function EmbeddingsPage() {
               <Input
                 id="embedding-api-key"
                 type={showKey ? 'text' : 'password'}
-                placeholder={status?.provider === 'openai' ? 'sk-...' : `${providerName} API key`}
+                placeholder={keyCard.placeholder}
                 value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
+                onChange={(e) => {
+                  setApiKey(e.target.value);
+                  setSaveError(null);
+                }}
+                aria-invalid={saveError ? true : undefined}
+                aria-describedby={saveError ? 'embedding-save-error' : undefined}
                 className="pr-10"
               />
               <button
@@ -580,6 +637,11 @@ export default function EmbeddingsPage() {
               )}
             </Button>
           </div>
+          {saveError && (
+            <p id="embedding-save-error" className="text-xs text-destructive">
+              {saveError}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Leave empty and click Save to clear the per-project key and fall back to the platform key.
           </p>
@@ -861,6 +923,41 @@ const results = await fetch('${restUrl}/embeddings/search', {
           </div>
         </div>
       )}
+      <Dialog open={disableOpen} onOpenChange={setDisableOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Disable vector search?</DialogTitle>
+            <DialogDescription>
+              Embedding and search requests for this project will be rejected while vector search is off. By default
+              your stored embeddings are kept: the kb_embeddings and kb_embeddings_store tables stay in your database
+              and come back when you enable vector search again.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={dropData}
+              onChange={(e) => setDropData(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+            />
+            <span>
+              Also delete stored embeddings
+              <span className="block text-xs text-muted-foreground">
+                Removes the kb_embeddings and kb_embeddings_store tables and all vectors in them. You will be asked to
+                confirm once more.
+              </span>
+            </span>
+          </label>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => setDisableOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDisable} disabled={toggling}>
+              {dropData ? 'Disable and delete embeddings' : 'Disable vector search'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

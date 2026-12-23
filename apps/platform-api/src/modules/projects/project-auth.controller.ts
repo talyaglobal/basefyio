@@ -43,6 +43,7 @@ import {
 import { assertPolicyBody } from './project-auth-limits';
 import { classifyKeycloakUserError } from './project-signup-validation';
 import { ProjectAuthUsersService } from './project-auth-users.service';
+import { isSwitchedOff, SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV } from './project-sdk-auth.service';
 import { RedisService } from '../redis/redis.service';
 import { RevocationStore, revokeSessions, revokeUser } from '../../common/auth/session-revocation';
 
@@ -208,7 +209,28 @@ export class ProjectAuthController {
 
   private async recordRevocation(write: (store: RevocationStore) => Promise<void>): Promise<void> {
     if (!this.redis) return;
-    await write(this.redis.durable()).catch(() => undefined);
+    // Never fails the request; logged as an error, since the REST API keeps taking those access tokens.
+    await write(this.redis.durable()).catch((err) => logger.error(`Could not record a revoked session: ${err?.message ?? err}`));
+  }
+
+  /**
+   * #585: a password set from the dashboard or with the service key ends every session the user
+   * had (Keycloak's, and their access tokens on the REST API through the revocation record).
+   * None is kept: the caller is an administrator, not one of the user's sessions.
+   * `SESSION_REVOKE_ON_CREDENTIAL_CHANGE=off` keeps them, as for the user's own password change.
+   * Best effort once the password is set: a failure is logged, never reported as a failed reset.
+   */
+  private async setPasswordAndEndSessions(realm: string, userId: string, password: string): Promise<void> {
+    await this.keycloak.resetRealmUserPassword(realm, userId, password);
+    if (isSwitchedOff(this.configService?.get?.<string>(SESSION_REVOKE_ON_CREDENTIAL_CHANGE_ENV))) return;
+    // Tokens issued up to the start of this second, as the user's own reset does.
+    const cutoff = Math.floor(Date.now() / 1000) * 1000 - 1;
+    try {
+      await this.keycloak.logoutAllUserSessions(realm, userId);
+    } catch (err: any) {
+      logger.warn(`Password set, but the sessions of ${userId} in realm "${realm}" could not be ended: ${err?.message ?? err}`);
+    }
+    await this.recordRevocation((store) => revokeUser(store, realm, userId, cutoff));
   }
 
   private usersTable(): ProjectAuthUsersService {
@@ -660,16 +682,32 @@ export class ProjectAuthController {
   async updateUser(
     @Param('projectId') projectId: string,
     @Param('userId') userId: string,
-    @Body() body: { firstName?: string; lastName?: string; email?: string; enabled?: boolean; phoneNumber?: string; phoneVerified?: boolean },
+    @Body()
+    body: {
+      firstName?: string;
+      lastName?: string;
+      email?: string;
+      enabled?: boolean;
+      phoneNumber?: string;
+      phoneVerified?: boolean;
+      password?: string;
+    },
     @CurrentUser() user?: JwtPayload,
   ) {
     const project = await this.projectsService.findOne(projectId, user?.sub);
-    const clean: typeof body = { ...body };
+    const { password, ...clean } = { ...(body ?? {}) };
     if (body.email !== undefined) clean.email = assertEmail(body.email);
     if (body.phoneNumber !== undefined) clean.phoneNumber = normalisePhone(body.phoneNumber) ?? '';
     if (body.firstName !== undefined) clean.firstName = assertName(body.firstName, 'First name');
     if (body.lastName !== undefined) clean.lastName = assertName(body.lastName, 'Last name');
+    // #585: a password sent here used to be dropped without a word while the answer said
+    // "User updated". It is set the way reset-password sets it, sessions included.
+    if (password !== undefined) {
+      const cfg = await this.authConfigService.getOrCreate(projectId);
+      assertPassword(password, cfg.minPasswordLength);
+    }
     await this.keycloak.updateRealmUser(project.keycloakRealm, userId, clean);
+    if (password !== undefined) await this.setPasswordAndEndSessions(project.keycloakRealm, userId, password as string);
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.AUTH_USER_UPDATED,
@@ -689,7 +727,7 @@ export class ProjectAuthController {
     const project = await this.projectsService.findOne(projectId, user?.sub);
     const cfg = await this.authConfigService.getOrCreate(projectId);
     assertPassword(body?.newPassword, cfg.minPasswordLength);
-    await this.keycloak.resetRealmUserPassword(project.keycloakRealm, userId, body.newPassword);
+    await this.setPasswordAndEndSessions(project.keycloakRealm, userId, body.newPassword);
     await this.activity.append(projectId, {
       userId: user?.sub,
       kind: ProjectActivityKind.AUTH_USER_PASSWORD_RESET,

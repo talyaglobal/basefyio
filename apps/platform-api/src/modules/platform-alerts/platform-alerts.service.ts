@@ -140,7 +140,8 @@ export class PlatformAlertsService {
   /**
    * Record an event raised by the API itself. An unacknowledged alert of the
    * same kind from the last hour absorbs repeats, so a retried operation
-   * cannot bury the console in copies.
+   * cannot bury the console in copies. An absorbed repeat that is more severe
+   * or carries different content updates the open alert instead of vanishing.
    *
    * With `eventId` the alert is one distinct event instead: it becomes the row's
    * id, so the same event raised twice (a retry, or two replicas that saw it)
@@ -183,9 +184,31 @@ export class PlatformAlertsService {
           acknowledgedAt: null,
           occurredAt: { gte: new Date(Date.now() - 60 * 60 * 1000) },
         },
-        select: { id: true },
+        orderBy: { occurredAt: 'desc' },
+        select: { id: true, severity: true, title: true, detail: true },
       });
-      if (recent) return 'exists';
+      if (recent) {
+        // The one-hour window still absorbs repeats, but never hides news: a higher
+        // severity (capacity warning, then critical) replaces the open alert and
+        // surfaces again; a changed title or detail (a different project list) is
+        // written into it. A lower severity never downgrades an open alert.
+        const rank = (v: string) => (v === 'critical' ? 2 : 1);
+        const escalated = rank(input.severity) > rank(recent.severity);
+        const changed =
+          input.title.slice(0, 300) !== recent.title || (input.detail ?? null) !== (recent.detail ?? null);
+        if (rank(input.severity) < rank(recent.severity) || (!escalated && !changed)) return 'exists';
+        await this.prisma.platformAlert.updateMany({
+          where: { id: recent.id, acknowledgedAt: null },
+          data: {
+            severity: input.severity,
+            title: input.title.slice(0, 300),
+            detail: input.detail ?? null,
+            metadata: (input.metadata ?? undefined) as Prisma.InputJsonValue | undefined,
+            ...(escalated ? { occurredAt: new Date() } : {}),
+          },
+        });
+        return 'exists';
+      }
       await this.prisma.platformAlert.create({
         data: {
           id: randomUUID(),

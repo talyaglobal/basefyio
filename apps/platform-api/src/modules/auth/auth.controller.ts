@@ -17,7 +17,7 @@ import { TourPreferencesService } from './tour-preferences.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { VerifySignupOtpDto } from './dto/verify-signup-otp.dto';
 import { ResendSignupOtpDto } from './dto/resend-signup-otp.dto';
-import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { JwtAuthGuard, bearerOf } from '../../common/guards/jwt-auth.guard';
 import { RootRoleGuard } from '../../common/guards/root-role.guard';
 import { ManagementPermissionGuard } from '../../common/guards/management-permission.guard';
 import { RequireManagementPermission } from '../../common/decorators/management-permission.decorator';
@@ -54,11 +54,15 @@ export class AuthController {
   }
 
   @Post('signup/verify-otp')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 60) // per IP; the service also caps wrong codes per address
   async verifySignupOtp(@Body() dto: VerifySignupOtpDto) {
-    return this.authService.verifySignupOtp(dto.email, dto.otp);
+    return this.authService.verifySignupOtp(dto.email, dto.otp, dto.password);
   }
 
   @Post('signup/resend-otp')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(5, 60)
   async resendSignupOtp(@Body() dto: ResendSignupOtpDto) {
     return this.authService.resendSignupOtp(dto.email);
   }
@@ -90,14 +94,23 @@ export class AuthController {
     return this.authService.refresh(refreshToken);
   }
 
+  /**
+   * Dashboard sign-out. Not behind JwtAuthGuard on purpose: it must work with an expired access
+   * token or none. The Authorization bearer (verified in the service) and/or the refresh token name
+   * the session; its access tokens are refused from then on (JwtStrategy).
+   */
   @Post('logout')
   async logout(
-    @Body('refreshToken') refreshToken: string,
-    @Body('postLogoutRedirectUri') postLogoutRedirectUri?: string,
-    @Body('idToken') idToken?: string,
+    @Req() req: Request,
+    @Body('refreshToken') refreshToken?: unknown,
+    @Body('postLogoutRedirectUri') postLogoutRedirectUri?: unknown,
+    @Body('idToken') idToken?: unknown,
   ) {
-    if (!refreshToken) return { message: 'Logged out' };
-    return this.authService.logout(refreshToken, postLogoutRedirectUri, idToken);
+    const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+    const bearer = bearerOf(req as any);
+    const refresh = str(refreshToken);
+    if (!refresh && !bearer) return { message: 'Logged out' };
+    return this.authService.logout(refresh, str(postLogoutRedirectUri), str(idToken), bearer || undefined);
   }
 
   @Post('forgot-password')
@@ -162,7 +175,8 @@ export class AuthController {
     return this.tourPreferences.update(user.sub, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
+  @RateLimit(10, 60) // per IP; the service also caps wrong current passwords per account
   @Post('change-password')
   async changePassword(
     @CurrentUser() user: JwtPayload,
@@ -173,6 +187,8 @@ export class AuthController {
       user.email,
       body.newPassword,
       !!body.allowIdentityEdit,
+      user.sid,
+      { currentPassword: body.currentPassword, totp: body.totp },
     );
   }
 
@@ -183,6 +199,14 @@ export class AuthController {
     @Body() body: ChangePasswordDto,
   ) {
     return this.authService.completeForcedPasswordChange(user.sub, body.newPassword);
+  }
+
+  /** Sign out of all devices: every browser session and every CLI session of the account. */
+  @UseGuards(JwtAuthGuard)
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  async logoutAll(@CurrentUser() user: JwtPayload) {
+    return this.authService.signOutEverywhere(user.sub, user.email);
   }
 
   @UseGuards(JwtAuthGuard)

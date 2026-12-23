@@ -9,7 +9,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import type { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 import { randomUUID } from 'crypto';
 import { createWriteStream, mkdirSync } from 'fs';
-import { readdir, stat, unlink } from 'fs/promises';
+import { open, readdir, stat, unlink } from 'fs/promises';
 import { diskStorage } from 'multer';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -89,6 +89,18 @@ export async function removeSpooled(path: string | undefined): Promise<void> {
     await unlink(path);
   } catch (err: any) {
     if (err?.code !== 'ENOENT') throw err;
+  }
+}
+
+/** The first `bytes` of a spooled file (fewer when the file is shorter), for the content-type sniff. */
+export async function readSpooledHead(path: string, bytes = 64): Promise<Buffer> {
+  const file = await open(path, 'r');
+  try {
+    const buf = Buffer.alloc(bytes);
+    const { bytesRead } = await file.read(buf, 0, bytes, 0);
+    return buf.subarray(0, bytesRead);
+  } finally {
+    await file.close();
   }
 }
 

@@ -1,8 +1,13 @@
 import { EventEmitter } from 'events';
 import { PassThrough } from 'stream';
+import { existsSync, mkdtempSync, readdirSync, rmdirSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import {
   dumpSchemaWithChild,
   excludeTableArgs,
+  migrationTmpDir,
+  snapshotArgs,
   pgDumpChildEnabled,
   pgDumpConnInfo,
   type PgDumpTarget,
@@ -73,8 +78,10 @@ describe('dumpSchemaWithChild', () => {
     expect(dbname).toMatch(/sslrootcert='[^']+roots\.pem'/);
     // The password only in the child's environment; nothing else of this process's environment leaks in.
     expect(args.join(' ')).not.toContain(PASSWORD);
-    expect(Object.keys(opts.env).sort()).toEqual(['LANG', 'PATH', 'PGCONNECT_TIMEOUT', 'PGPASSWORD']);
+    expect(Object.keys(opts.env).sort()).toEqual(['LANG', 'PATH', 'PGCONNECT_TIMEOUT', 'PGPASSFILE', 'PGPASSWORD']);
     expect(opts.env.PGPASSWORD).toBe(PASSWORD);
+    // No password file is read: without HOME libpq would fall back to the process owner's ~/.pgpass.
+    expect(opts.env.PGPASSFILE).toBe('/dev/null');
   });
 
   it('leaves out the tables it is told to, each as one quoted --exclude-table argument', async () => {
@@ -156,6 +163,35 @@ describe('MIGRATION_PGDUMP_CHILD', () => {
   });
 });
 
+describe('MIGRATION_TMPDIR', () => {
+  const ORIGINAL = process.env.MIGRATION_TMPDIR;
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.MIGRATION_TMPDIR;
+    else process.env.MIGRATION_TMPDIR = ORIGINAL;
+  });
+
+  it('defaults to the system temp directory, as before', () => {
+    expect(migrationTmpDir({})).toBe(tmpdir());
+    expect(migrationTmpDir({ MIGRATION_TMPDIR: '  ' })).toBe(tmpdir());
+    expect(migrationTmpDir({ MIGRATION_TMPDIR: '/scratch' })).toBe('/scratch');
+  });
+
+  it('puts the CA bundle under MIGRATION_TMPDIR and removes it after the run', async () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'mig-tmp-spec-'));
+    process.env.MIGRATION_TMPDIR = scratch;
+    try {
+      const spawn = fakeSpawn({ stdout: 'CREATE TABLE t ();' });
+      const res = await run(spawn);
+      expect(res.sql).toContain('CREATE TABLE');
+      const dbname = spawn.calls[0].args.find((a) => a.startsWith('--dbname='))!;
+      expect(dbname).toContain(`sslrootcert='${scratch}/pgdump-`);
+      expect(readdirSync(scratch)).toEqual([]);
+    } finally {
+      if (existsSync(scratch)) rmdirSync(scratch);
+    }
+  });
+});
+
 describe('excludeTableArgs', () => {
   it('quotes both halves so pg_dump matches them literally', () => {
     expect(excludeTableArgs(['public.users'])).toEqual(['--exclude-table="public"."users"']);
@@ -168,4 +204,15 @@ describe('excludeTableArgs', () => {
       expect(() => excludeTableArgs([name])).toThrow(/not a schema\.table name/);
     },
   );
+});
+
+describe('snapshotArgs', () => {
+  it('passes an exported snapshot id as one argument', () => {
+    expect(snapshotArgs('00000003-0000001B-1')).toEqual(['--snapshot=00000003-0000001B-1']);
+    expect(snapshotArgs(undefined)).toEqual([]);
+  });
+
+  it.each([['x'], ['00000003-1; rm'], ["1-1' --"], ['-1-1'], ['']])('refuses %p', (id) => {
+    expect(() => snapshotArgs(id)).toThrow(/not a snapshot id/);
+  });
 });

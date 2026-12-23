@@ -3,6 +3,8 @@
 // dashboard storage browser's upload route, bucket create/update bodies,
 // resumable upload sessions, and server-side copy/move into another bucket.
 jest.mock('minio', () => ({ Client: jest.fn() }));
+// The store is a double: the spooled body is never streamed, so no read stream is opened on it.
+jest.mock('fs', () => ({ ...jest.requireActual('fs'), createReadStream: jest.fn(() => ({ destroy: jest.fn() })) }));
 jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../billing/quota.service', () => ({ QuotaService: class {} }));
 jest.mock('./image-transform.service', () => ({ ImageTransformService: class {} }));
@@ -35,6 +37,9 @@ import {
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import * as Minio from 'minio';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { BucketLimitsService } from './bucket-limits.service';
 import { initialBucketMode } from './storage-access.service';
 import { StorageController } from './storage.controller';
@@ -150,7 +155,15 @@ describe('StorageController (dashboard storage browser and REST API)', () => {
   }
   const user = { sub: 'u1' } as any;
   const dashboardReq = { user: { sub: 'u1' } } as any;
-  const file = (size: number, mimetype: string) => ({ path: '/spool/x.part', size, mimetype, originalname: 'x' }) as any;
+  // A real spool file: the route reads the first bytes of the upload for the type sniff (#8).
+  const spoolDir = mkdtempSync(join(tmpdir(), 'bf-limits-spec-'));
+  afterAll(() => rmSync(spoolDir, { recursive: true, force: true }));
+  const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+  const file = (size: number, mimetype: string, head: Buffer = PNG_HEAD) => {
+    const path = join(spoolDir, 'x.part');
+    writeFileSync(path, head);
+    return { path, size, mimetype, originalname: 'x' } as any;
+  };
 
   it('an upload over the size limit is a 413 naming the limit; nothing reaches the store and the spool is removed', async () => {
     const { storage, controller } = build();
@@ -159,7 +172,7 @@ describe('StorageController (dashboard storage browser and REST API)', () => {
       /bucket "avatars" accepts files up to 1 KB/,
     );
     expect(storage.uploadObjectStream).not.toHaveBeenCalled();
-    expect(removeSpooled).toHaveBeenCalledWith('/spool/x.part');
+    expect(removeSpooled).toHaveBeenCalledWith(join(spoolDir, 'x.part'));
   });
 
   it('an upload of a type the bucket does not accept is a 415', async () => {
@@ -174,6 +187,27 @@ describe('StorageController (dashboard storage browser and REST API)', () => {
     const { storage, controller } = build();
     await controller.uploadObject('p1', 'avatars', 'a.png', file(1024, 'image/png'), dashboardReq, user);
     expect(storage.uploadObjectStream).toHaveBeenCalled();
+  });
+
+  // #8: the route the dashboard and the REST API use checks the bytes like storage/v1 does.
+  it('a PNG declared as text/plain to a text/plain-only bucket is a 415; nothing reaches the store', async () => {
+    const { storage, controller } = build([{ projectId: 'p1', bucket: 'notes', fileSizeLimit: null, allowedMimeTypes: ['text/plain'] }]);
+    const err = await controller
+      .uploadObject('p1', 'notes', 'a.txt', file(12, 'text/plain', PNG_HEAD), dashboardReq, user)
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(UnsupportedMediaTypeException);
+    expect(err.message).toMatch(/content is image\/png \(declared as text\/plain\)/);
+    expect(storage.uploadObjectStream).not.toHaveBeenCalled();
+  });
+
+  it('plain text bytes declared as text/plain, and any bytes in a bucket with no type list, go through', async () => {
+    const { storage, controller } = build([
+      { projectId: 'p1', bucket: 'notes', fileSizeLimit: null, allowedMimeTypes: ['text/plain'] },
+      { projectId: 'p1', bucket: 'open', fileSizeLimit: null, allowedMimeTypes: [] },
+    ]);
+    await controller.uploadObject('p1', 'notes', 'a.txt', file(5, 'text/plain', Buffer.from('hello')), dashboardReq, user);
+    await controller.uploadObject('p1', 'open', 'a.txt', file(12, 'text/plain', PNG_HEAD), dashboardReq, user);
+    expect(storage.uploadObjectStream).toHaveBeenCalledTimes(2);
   });
 
   it('createBucket stores the limits and answers with them', async () => {

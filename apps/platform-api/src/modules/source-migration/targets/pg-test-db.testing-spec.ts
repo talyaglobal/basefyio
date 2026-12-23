@@ -7,6 +7,9 @@ import { CollectionService } from '../../projects/collection.service';
 
 export async function freshDatabase(adminUrl: string, name: string): Promise<{ url: string; pool: Pool; drop: () => Promise<void> }> {
   const admin = new Pool({ connectionString: adminUrl, max: 1 });
+  // Dropping a database with FORCE ends every connection still open on it; a pool without an error listener turns
+  // that into an unhandled error and fails the whole suite.
+  admin.on('error', () => undefined);
   await admin.query(`DROP DATABASE IF EXISTS ${name}`);
   await admin.query(`CREATE DATABASE ${name}`);
   for (const role of ['anon', 'authenticated', 'service_role']) {
@@ -15,6 +18,7 @@ export async function freshDatabase(adminUrl: string, name: string): Promise<{ u
   const u = new URL(adminUrl);
   u.pathname = `/${name}`;
   const pool = new Pool({ connectionString: u.toString(), max: 4 });
+  pool.on('error', () => undefined);
   return {
     url: u.toString(),
     pool,
@@ -38,6 +42,6 @@ export function collectionsOn(dbUrl: string): CollectionService {
     dbPassword: decodeURIComponent(u.password),
     dbName: u.pathname.slice(1),
   };
-  const prisma = { project: { findFirst: async () => project } } as any;
+  const prisma = { project: { findFirst: async () => project }, teamMember: { findUnique: async () => ({ id: 'm' }) } } as any;
   return new CollectionService(prisma, {} as any, { publishChange: () => undefined } as any);
 }

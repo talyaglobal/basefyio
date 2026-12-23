@@ -13,16 +13,22 @@ import {
   buildApplicationModel,
   buildBusinessModel,
   buildDataModel,
+  carryOverKeys,
   detectDomain,
+  linkColumnType,
+  linkTypesFit,
 } from './blueprint-builder';
 import {
   AnalyzeBlueprintInput,
   ApplicationModel,
   BlueprintSheet,
   DataModel,
+  DataModelRelation,
   DataModelTable,
   UpdateBlueprintInput,
 } from './blueprint.types';
+import { SYSTEM_KEY, TableLink } from '../projects/relational-ddl';
+import { diffDataModels } from '../migrations/migration-diff';
 
 /** Map inferred logical types to Postgres column types. */
 const PG_TYPE: Record<InferredType, string> = {
@@ -38,6 +44,35 @@ const PG_TYPE: Record<InferredType, string> = {
 };
 
 const IDENT_RE = /^[a-z_][a-z0-9_]{0,62}$/;
+
+/** Every link must join two existing columns of matching types; a column holds one link at most. */
+function sanitizeRelations(input: unknown, tables: DataModelTable[]): DataModelRelation[] {
+  if (input === undefined || input === null) return [];
+  if (!Array.isArray(input)) throw new BadRequestException('relations must be a list');
+  const taken = new Set<string>();
+  return input.map((r) => {
+    const link: DataModelRelation = {
+      fromTable: String(r?.fromTable ?? ''),
+      fromColumn: String(r?.fromColumn ?? ''),
+      toTable: String(r?.toTable ?? ''),
+      toColumn: String(r?.toColumn ?? ''),
+    };
+    const from = `${link.fromTable}.${link.fromColumn}`;
+    const to = `${link.toTable}.${link.toColumn}`;
+    const fromTable = tables.find((t) => t.name === link.fromTable);
+    const fromType = fromTable?.columns.find((c) => c.name === link.fromColumn)?.type;
+    const toType = linkColumnType(tables.find((t) => t.name === link.toTable), link.toColumn);
+    if (!fromType) throw new BadRequestException(`Link ${from} -> ${to}: there is no column "${from}"`);
+    if (!toType) throw new BadRequestException(`Link ${from} -> ${to}: there is no column "${to}"`);
+    if (from === to) throw new BadRequestException(`"${from}" cannot link to itself`);
+    if (!linkTypesFit(fromType, toType)) {
+      throw new BadRequestException(`Link ${from} -> ${to}: the types do not match (${fromType} and ${toType})`);
+    }
+    if (taken.has(from)) throw new BadRequestException(`"${from}" has more than one link`);
+    taken.add(from);
+    return link;
+  });
+}
 
 /** Validate an edited data model (names are SQL identifiers later) and drop any unknown fields. */
 export function sanitizeDataModel(input: unknown): DataModel {
@@ -56,13 +91,17 @@ export function sanitizeDataModel(input: unknown): DataModel {
     if (!Array.isArray(t.columns) || t.columns.length === 0) {
       throw new BadRequestException(`Table "${tname}" needs at least one column`);
     }
+    // `id` without a column of that name is the generated key, the same as no choice at all.
+    const wanted = t.primaryKey ? String(t.primaryKey) : undefined;
+    const primaryKey =
+      wanted === SYSTEM_KEY && !t.columns.some((c) => c?.name === SYSTEM_KEY) ? undefined : wanted;
     const colNames = new Set<string>();
     const columns = t.columns.map((c) => {
       const cname = String(c?.name ?? '');
       if (!IDENT_RE.test(cname)) {
         throw new BadRequestException(`Invalid column name "${cname}" in "${tname}": use lowercase letters, digits and underscores`);
       }
-      if (RESERVED_COLUMNS.has(cname)) {
+      if (RESERVED_COLUMNS.has(cname) && !(cname === SYSTEM_KEY && primaryKey)) {
         throw new BadRequestException(`Column "${cname}" in "${tname}" is added automatically; pick another name`);
       }
       if (colNames.has(cname)) throw new BadRequestException(`Duplicate column "${cname}" in "${tname}"`);
@@ -74,29 +113,44 @@ export function sanitizeDataModel(input: unknown): DataModel {
         name: cname,
         originalName: String(c.originalName ?? cname),
         type: c.type,
-        nullable: c.nullable !== false,
+        nullable: c.nullable !== false && cname !== primaryKey,
         sampleValues: Array.isArray(c.sampleValues) ? c.sampleValues.slice(0, 5).map(String) : [],
       };
     });
-    return { name: tname, label: String(t.label || tname), columns };
+    if (primaryKey) {
+      const key = columns.find((c) => c.name === primaryKey);
+      if (!key) throw new BadRequestException(`Primary key "${primaryKey}" is not a column of "${tname}"`);
+      if (key.type === 'jsonb') {
+        throw new BadRequestException(`"${tname}.${primaryKey}" is jsonb and cannot be the primary key`);
+      }
+    }
+    return { name: tname, label: String(t.label || tname), columns, ...(primaryKey ? { primaryKey } : {}) };
   });
-  // A link survives only while both of its columns still exist under the same names.
-  const hasColumn = (table: string, column: string) =>
-    tables.some((t) => t.name === table && t.columns.some((c) => c.name === column));
-  const relations = ((input as DataModel).relations ?? [])
-    .map((r) => ({
-      fromTable: String(r?.fromTable),
-      fromColumn: String(r?.fromColumn),
-      toTable: String(r?.toTable),
-      toColumn: String(r?.toColumn),
-    }))
-    .filter((r) => hasColumn(r.fromTable, r.fromColumn) && hasColumn(r.toTable, r.toColumn));
+  const relations = sanitizeRelations((input as DataModel).relations, tables);
   const warnings = (input as DataModel).warnings;
   return {
     tables,
     ...(relations.length ? { relations } : {}),
     ...(Array.isArray(warnings) ? { warnings: warnings.map(String) } : {}),
   };
+}
+
+/** "orders: 20000 of 25000 row(s) imported, 5000 not imported" for the notes after Generate. */
+export function importSummary(table: string, imported: number, total: number): string {
+  const left = Math.max(0, total - imported);
+  return left > 0
+    ? `${table}: ${imported} of ${total} row(s) imported, ${left} not imported`
+    : `${table}: ${imported} of ${total} row(s) imported`;
+}
+
+/**
+ * Rows the source file holds for a sheet: the client cuts `rows` to the import limit and sends the real
+ * count as `totalRows`, so the note says "20000 of 25000", not "20000 of 20000" (#628).
+ */
+export function sourceRowCount(sheet: BlueprintSheet): number {
+  const sent = sheet.rows?.length ?? 0;
+  const total = Number(sheet.totalRows);
+  return Number.isFinite(total) && total > sent ? Math.floor(total) : sent;
 }
 
 /** The sheet a table came from (by its label, or by the name the sheet would get). */
@@ -198,6 +252,10 @@ export class BlueprintService {
   }
 
   async list(teamId: string, userId?: string) {
+    // Without a team id Prisma rejects the lookup and the caller saw a 500 (#621).
+    if (!teamId || typeof teamId !== 'string') {
+      throw new BadRequestException('teamId query parameter is required');
+    }
     await this.assertTeam(teamId, userId);
     return this.prisma.blueprint.findMany({
       where: { teamId },
@@ -225,8 +283,8 @@ export class BlueprintService {
   }
 
   /**
-   * Edit the data model by hand (table/column names, types, nullability) and/or
-   * rename the app. The application model is rebuilt from the edited tables, so
+   * Edit the data model by hand (table/column names, types, nullability, columns,
+   * primary keys, links) and/or rename the app. The application model is rebuilt from the edited tables, so
    * a draft must be approved again; a generated blueprint stays migratable.
    */
   async update(id: string, input: UpdateBlueprintInput, userId?: string) {
@@ -334,6 +392,7 @@ export class BlueprintService {
           table.name,
           columns,
           userId,
+          table.primaryKey,
         );
         results.push({ table: table.name, ...res });
       }
@@ -341,6 +400,7 @@ export class BlueprintService {
       const createdNames = new Set(results.filter((r) => r.created).map((r) => r.table));
       const notes: string[] = [];
       const toFill: Array<{ name: string; columns: string[]; rows: unknown[][] }> = [];
+      const sheetRowCounts = new Map<string, number>();
       if (Array.isArray(sheets) && sheets.length > 0) {
         for (const t of dataModel.tables.filter((x) => !createdNames.has(x.name))) {
           notes.push(`${t.name}: the table already existed, so its rows were not imported (an existing table is never written to)`);
@@ -354,15 +414,22 @@ export class BlueprintService {
           const { columns, rows, skipped } = rowsForTable(t, sheet);
           if (skipped) notes.push(`${t.name}: ${skipped} row(s) did not fit the column types and were skipped`);
           toFill.push({ name: t.name, columns, rows });
+          sheetRowCounts.set(t.name, sourceRowCount(sheet));
         }
       }
       const links = (dataModel.relations ?? []).filter(
         (r) => createdNames.has(r.fromTable) && createdNames.has(r.toTable),
       );
       let rowCounts: Record<string, number> = {};
+      let linked: TableLink[] = [];
       if (toFill.length > 0 || links.length > 0) {
         const filled = await this.collections.populateGeneratedTables(targetProjectId, toFill, links, userId);
         rowCounts = filled.inserted;
+        linked = filled.linked;
+        // One plain line per table: how many of the file's rows landed (#611).
+        for (const [name, total] of sheetRowCounts) {
+          notes.push(importSummary(name, filled.inserted[name] ?? 0, total));
+        }
         notes.push(...filled.notes);
       }
       if (createdNames.size > 0) {
@@ -373,18 +440,25 @@ export class BlueprintService {
 
       // The snapshot moves forward only for what was really created. A table that already
       // existed keeps its last generated shape, so "Plan changes" still sees the difference.
-      const previous = (blueprint.generatedDataModel as unknown as DataModel | null)?.tables ?? [];
+      const generated = blueprint.generatedDataModel as unknown as DataModel | null;
+      const previous = generated?.tables ?? [];
       const prior = new Map(previous.map((t) => [t.name, t]));
       const snapshotTables = dataModel.tables.map((t) =>
         createdNames.has(t.name) ? t : (prior.get(t.name) ?? t),
       );
       for (const t of previous) if (!dataModel.tables.some((x) => x.name === t.name)) snapshotTables.push(t);
-      const pendingChanges = JSON.stringify(snapshotTables) !== JSON.stringify(dataModel.tables);
+      // The same goes for links: only those that are really in the database.
+      const snapshotRelations = [
+        ...(generated?.relations ?? []).filter((r) => !createdNames.has(r.fromTable) && !createdNames.has(r.toTable)),
+        ...linked,
+      ];
+      const snapshot: DataModel = { ...dataModel, tables: snapshotTables, relations: snapshotRelations };
+      const pendingChanges = diffDataModels(snapshot, dataModel).changes.length > 0;
       await this.prisma.blueprint.update({
         where: { id: blueprint.id },
         data: {
           status: 'GENERATED',
-          generatedDataModel: { ...dataModel, tables: snapshotTables } as unknown as Prisma.InputJsonValue,
+          generatedDataModel: snapshot as unknown as Prisma.InputJsonValue,
         },
       });
       return {
@@ -419,10 +493,11 @@ export class BlueprintService {
     if (!Array.isArray(input?.sheets) || input.sheets.length === 0) {
       throw new BadRequestException('at least one sheet is required');
     }
-    const dataModel = buildDataModel({ teamId: blueprint.teamId, sheets: input.sheets });
-    if (dataModel.tables.length === 0) {
+    const fromFile = buildDataModel({ teamId: blueprint.teamId, sheets: input.sheets });
+    if (fromFile.tables.length === 0) {
       throw new BadRequestException('no usable tables found in the provided sheets');
     }
+    const dataModel = carryOverKeys(blueprint.dataModel as unknown as DataModel, fromFile);
     const domain = detectDomain(dataModel);
     const businessModel = buildBusinessModel(dataModel, domain);
     const applicationModel = buildApplicationModel(dataModel, domain, input.name || blueprint.name);

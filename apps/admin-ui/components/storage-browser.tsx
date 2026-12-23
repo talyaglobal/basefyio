@@ -29,6 +29,7 @@ import {
   X,
   Link2,
   Lock,
+  Pencil,
   Plus,
   RefreshCw,
   Settings,
@@ -36,6 +37,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { formatDateTime } from '@/lib/format';
+import { checkRename } from '@/lib/storage-rename';
 import {
   SIZE_UNITS,
   SizeUnit,
@@ -47,6 +49,7 @@ import {
   parseMimeList,
   sizeToBytes,
 } from '@/lib/storage-limits';
+import { FormSelect } from '@/components/ui/form-select';
 
 // ── helpers ──────────────────────────────────────────────
 
@@ -59,14 +62,18 @@ const POLICY_LABEL: Record<PolicyChoice, string> = {
   default: 'Default — no rule',
   'public-read': 'Any key can read (explicit)',
   'authenticated-read': 'Signed-in users only',
+  'owner-write': 'Signed-in read, owner write',
   'owner-only': 'Owner only',
 };
 
 const POLICY_HELP: Record<PolicyChoice, string> = {
   default:
-    'No rule: any signed-in user of your app can list, upload, overwrite and delete files in a private bucket, and only the service key reads them. New private buckets start Owner only instead.',
+    "No rule: any signed-in user of your app can list, read and upload files in a private bucket, and overwrite or delete files no other user uploaded. The public key on its own is refused. New private buckets start Owner only instead.",
   'public-read': 'Same as the default, stated explicitly.',
-  'authenticated-read': 'Reads need a signed-in user of your app. The public key on its own is refused.',
+  'authenticated-read':
+    "Reads need a signed-in user of your app; the public key on its own is refused. Any signed-in user can also overwrite and delete every file, including other users' files. To keep that to each file's uploader, pick Signed-in read, owner write.",
+  'owner-write':
+    'Any signed-in user of your app can list and read every file; only the user who uploaded a file can overwrite, move or delete it. The public key on its own is refused.',
   'owner-only': 'Files are readable and deletable only by the signed-in user who uploaded them.',
 };
 
@@ -256,17 +263,18 @@ function BucketList({
             Public
           </label>
           {!newPublic && (
-            <select
+            <FormSelect
               aria-label="Access rule for the new bucket"
               value={newRule}
               onChange={(e) => setNewRule(e.target.value as PolicyChoice)}
-              className="rounded-md border bg-background px-2 py-2 text-sm"
+
               title={POLICY_HELP[newRule]}
-            >
+>
               <option value="owner-only">Owner only (recommended)</option>
               <option value="authenticated-read">Signed-in users only</option>
+              <option value="owner-write">Signed-in read, owner write</option>
               <option value="default">Default — any signed-in user can list and write</option>
-            </select>
+            </FormSelect>
           )}
           <Button size="sm" onClick={handleCreate} disabled={bucketName.length < 3}>
             Create
@@ -632,16 +640,17 @@ function BucketSettings({
                 <p className="text-sm font-medium">Access rule for API keys</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{POLICY_HELP[policyMode]}</p>
               </div>
-              <select aria-label="Access rule for API keys"
+              <FormSelect aria-label="Access rule for API keys"
                 value={policyMode}
                 disabled={policySaving || bucketInfo.public}
                 onChange={(e) => handlePolicyChange(e.target.value as PolicyChoice)}
-                className="h-8 shrink-0 rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
-              >
+                className="h-8 shrink-0"
+>
                 <option value="default">{POLICY_LABEL.default}</option>
                 <option value="authenticated-read">{POLICY_LABEL['authenticated-read']}</option>
+                <option value="owner-write">{POLICY_LABEL['owner-write']}</option>
                 <option value="owner-only">{POLICY_LABEL['owner-only']}</option>
-              </select>
+              </FormSelect>
             </div>
             {bucketInfo.public && (
               <p className="mt-2 text-xs text-muted-foreground">
@@ -731,16 +740,16 @@ function SizeLimitInput({
         aria-describedby={error ? `${id}-error` : undefined}
         className={`w-28 ${error ? 'border-destructive focus-visible:ring-destructive' : ''}`}
       />
-      <select
+      <FormSelect
         aria-label="Size unit"
         value={unit}
         onChange={(e) => onUnit(e.target.value as SizeUnit)}
-        className="h-9 rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-      >
+        className="h-9"
+>
         {SIZE_UNITS.map((u) => (
           <option key={u} value={u}>{u}</option>
         ))}
-      </select>
+      </FormSelect>
     </div>
     {error && (
       <p id={`${id}-error`} role="alert" className="max-w-[16rem] text-xs text-destructive">{error}</p>
@@ -893,6 +902,10 @@ function ObjectBrowser({
   const [moveSources, setMoveSources] = useState<string[] | null>(null);
   const [moveDest, setMoveDest] = useState('');
   const [moving, setMoving] = useState(false);
+  // Rename of one file in its own folder (#89).
+  const [renaming, setRenaming] = useState<{ key: string; name: string } | null>(null);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [renameBusy, setRenameBusy] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [conflict, setConflict] = useState<{ title: string; names: { desired: string; free: string }[]; canReplace?: boolean } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1216,6 +1229,32 @@ function ObjectBrowser({
     }
   }
 
+  function startRename(key: string) {
+    setRenaming({ key, name: key.replace(prefix, '') });
+    setRenameError(null);
+  }
+
+  async function submitRename() {
+    if (!renaming) return;
+    const check = checkRename(renaming.key, renaming.name, objects.map((o) => o.name));
+    if (!check.ok) {
+      setRenameError(check.error);
+      return;
+    }
+    setRenameBusy(true);
+    try {
+      await api.storage.renameObject(projectId, bucketName, renaming.key, check.destination);
+      toast.success(`Renamed to ${check.destination.replace(prefix, '')}`);
+      setRenaming(null);
+      await load();
+    } catch (err: any) {
+      // The server's reason (name taken, no permission) stays visible in the dialog.
+      setRenameError(err?.message || 'The file could not be renamed.');
+    } finally {
+      setRenameBusy(false);
+    }
+  }
+
   async function handleDownload(objectName: string) {
     try {
       const res = await fetch(
@@ -1418,16 +1457,16 @@ function ObjectBrowser({
           aria-label="Search in this folder"
           className="h-8 min-w-[12rem] flex-1 rounded border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         />
-        <select
+        <FormSelect
           aria-label="Sort files by"
           value={sort.key}
           onChange={(e) => setSort((s) => ({ ...s, key: e.target.value as 'name' | 'size' | 'modified' }))}
-          className="h-8 rounded border bg-background px-2 text-sm"
-        >
+          className="h-8"
+>
           <option value="name">Name</option>
           <option value="size">Size</option>
           <option value="modified">Last modified</option>
-        </select>
+        </FormSelect>
         <Button
           type="button"
           variant="outline"
@@ -1472,7 +1511,7 @@ function ObjectBrowser({
           <span className="flex-1">Name</span>
           <span className="w-24 text-right">Size</span>
           <span className="w-44 text-right">Last Modified</span>
-          <span className="w-28" />
+          <span className="w-36" />
         </div>
 
         {loading ? (
@@ -1532,6 +1571,9 @@ function ObjectBrowser({
                       <Button variant="ghost" size="icon" className="h-6 w-6" title="Copy URL" disabled={urlLoading === file.name} onClick={() => handleCopyUrl(file.name)}>
                         <Link2 className="h-3 w-3" />
                       </Button>
+                      <Button variant="ghost" size="icon" className="h-6 w-6" title="Rename" aria-label={`Rename ${fileName}`} onClick={() => startRename(file.name)}>
+                        <Pencil className="h-3 w-3" />
+                      </Button>
                       <Button variant="ghost" size="icon" className="h-6 w-6" title="Download" onClick={() => handleDownload(file.name)}>
                         <Download className="h-3 w-3" />
                       </Button>
@@ -1577,7 +1619,7 @@ function ObjectBrowser({
                 </button>
                 <span className="w-24 text-right text-muted-foreground">—</span>
                 <span className="w-44 text-right text-muted-foreground">—</span>
-                <div className="flex w-28 justify-end gap-1">
+                <div className="flex w-36 justify-end gap-1">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -1625,7 +1667,7 @@ function ObjectBrowser({
                   </button>
                   <span className="w-24 text-right text-muted-foreground">{formatBytes(file.size)}</span>
                   <span className="w-44 text-right text-muted-foreground">{formatDate(file.lastModified)}</span>
-                  <div className="flex w-28 justify-end gap-1">
+                  <div className="flex w-36 justify-end gap-1">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -1639,6 +1681,9 @@ function ObjectBrowser({
                       ) : (
                         <Link2 className="h-3.5 w-3.5" />
                       )}
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" title="Rename" aria-label={`Rename ${fileName}`} onClick={() => startRename(file.name)}>
+                      <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7" title="Download" onClick={() => handleDownload(file.name)}>
                       <Download className="h-3.5 w-3.5" />
@@ -1725,6 +1770,47 @@ function ObjectBrowser({
               </Button>
             </div>
           </div>
+        </div>
+      )}
+
+      {renaming && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bf-scrim p-4" onClick={() => !renameBusy && setRenaming(null)}>
+          <form
+            className="w-full max-w-md rounded-lg border bg-card p-5"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitRename();
+            }}
+          >
+            <h3 className="text-base font-semibold">Rename file</h3>
+            <p className="mt-1 text-xs text-muted-foreground">The file stays in its folder. Use Move to change the folder.</p>
+            <input
+              autoFocus
+              value={renaming.name}
+              onChange={(e) => {
+                setRenaming({ ...renaming, name: e.target.value });
+                setRenameError(null);
+              }}
+              aria-label="New file name"
+              aria-invalid={renameError ? true : undefined}
+              disabled={renameBusy}
+              className="mt-3 h-9 w-full rounded-md border bg-background px-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            {renameError && (
+              <p role="alert" className="mt-2 text-xs text-destructive">
+                {renameError}
+              </p>
+            )}
+            <div className="mt-4 flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(null)} disabled={renameBusy}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={renameBusy}>
+                {renameBusy ? 'Renaming…' : 'Rename'}
+              </Button>
+            </div>
+          </form>
         </div>
       )}
 

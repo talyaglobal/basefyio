@@ -74,6 +74,12 @@ export default () => {
     driver: (process.env.STORAGE_DRIVER || 'minio').toLowerCase(),
     /** Prefix of every physical bucket name. Change only on a fresh install. */
     bucketPrefix: process.env.STORAGE_BUCKET_PREFIX || 'bf-',
+    /**
+     * Host that caches public bucket files (for example https://cdn.basefyio.com). When set, the `public-url` route
+     * answers with that host's download link (which carries Cache-Control) instead of the direct object-store link.
+     * Empty (default) keeps the direct link.
+     */
+    cdnUrl: (process.env.STORAGE_CDN_URL || '').trim().replace(/\/+$/, ''),
     s3: {
       /** URL or host[:port], e.g. https://s3.eu-central-1.amazonaws.com or fsn1.your-objectstorage.com */
       endpoint: process.env.S3_ENDPOINT || '',
@@ -114,6 +120,10 @@ export default () => {
       maxMb: parseInt(process.env.STORAGE_MAX_RESUMABLE_MB || '5120', 10),
       /** Hours before an unfinished session is aborted by the hourly sweep. */
       ttlHours: parseInt(process.env.STORAGE_RESUMABLE_TTL_HOURS || '24', 10),
+      /** Count open sessions' declared bytes against the plan quota when a new one opens (off by default). */
+      reserveQuota: process.env.STORAGE_RESUMABLE_RESERVE === 'true',
+      /** Open resumable uploads per project; 0 = no cap (the default). */
+      maxOpenPerProject: parseInt(process.env.STORAGE_RESUMABLE_MAX_OPEN || '0', 10),
     },
     transform: {
       maxDimension: parseInt(process.env.STORAGE_TRANSFORM_MAX_DIMENSION || '4096', 10),
@@ -183,6 +193,14 @@ export default () => {
      * (the public db.basefyio.com:6432 endpoint on Kubernetes refuses plaintext).
      */
     clientTlsMode: process.env.PGBOUNCER_CLIENT_TLS_MODE === 'require' ? 'require' : 'allow',
+    /**
+     * CA bundle for `server_tls_sslmode = verify-full` (every server: the shared cluster and the reserved
+     * compute instances, as PgBouncer has no per-database setting). Unset (default): no server TLS lines,
+     * as before, and projects on a reserved instance are left out of the pooler.
+     */
+    serverTlsCaFile: process.env.PGBOUNCER_SERVER_TLS_CA_FILE || '',
+    /** Pods that run a pooler; a reserved instance's connections are shared between them. */
+    computePoolerPods: parseInt(process.env.COMPUTE_POOLER_PODS || '4', 10),
     /**
      * Seconds between config reconciliations. 0 (default) = only at boot, as
      * before. With several API replicas, each with its own pooler (Kubernetes),
@@ -697,6 +715,8 @@ export default () => {
     // Exact vector search: most candidates one search may score, and its server-side time limit.
     vectorMaxScan: parseInt(process.env.DATA_ENGINE_VECTOR_MAX_SCAN || '10000', 10),
     vectorTimeoutMs: parseInt(process.env.DATA_ENGINE_VECTOR_TIMEOUT_MS || '5000', 10),
+    // Renaming an entity re-keys its documents; not atomic on MongoDB and CouchDB, so it is off until switched on.
+    entityRename: process.env.DATA_ENGINE_ENTITY_RENAME === 'on',
   },
 
   /**

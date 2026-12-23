@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { setTokens, startProactiveRefresh } from '@/lib/auth';
+import { passwordChangeFollowUp } from '@/lib/session-end';
 import { Button } from '@/components/ui/button';
 import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
@@ -113,6 +114,8 @@ function ResetPasswordForm() {
 
     try {
       const result = await api.auth.resetPassword(token!, password);
+      const { warning } = passwordChangeFollowUp(result);
+      if (warning) toast.warning(warning);
       // Platform reset auto-signs-in: go straight to the dashboard.
       if (result?.accessToken) {
         setTokens(result as any);

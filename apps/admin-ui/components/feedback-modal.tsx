@@ -4,7 +4,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { formatBytes } from '@/lib/format';
-import { MAX_FEEDBACK_FILES, feedbackFileProblem, uploadFeedbackFiles } from '@/lib/feedback-media';
+import {
+  CAPTURE_TIMEOUT_MS,
+  MAX_FEEDBACK_FILES,
+  feedbackFileProblem,
+  startWithTimeoutAndCancel,
+  uploadFeedbackFiles,
+} from '@/lib/feedback-media';
 import {
   Dialog,
   DialogContent,
@@ -37,6 +43,8 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
   const [loading, setLoading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
   const [takingScreenshot, setTakingScreenshot] = useState(false);
+  const captureAbortRef = useRef<AbortController | null>(null);
+  useEffect(() => () => captureAbortRef.current?.abort(), []);
   const [files, setFiles] = useState<File[]>([]);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const [appVersion, setAppVersion] = useState('');
@@ -138,13 +146,24 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
       return;
     }
     setTakingScreenshot(true);
+    const controller = new AbortController();
+    captureAbortRef.current = controller;
     try {
-      // Use the native Screen Capture API for a real pixel-perfect screenshot
-      const stream = await navigator.mediaDevices.getDisplayMedia({
-        video: { displaySurface: 'browser' } as any,
-        audio: false,
-        preferCurrentTab: true,
-      } as any);
+      // Use the native Screen Capture API for a real pixel-perfect screenshot. The picker may never
+      // answer (blocked prompt, embedded browser), so it is bounded by a time limit and a Cancel button.
+      const stream = await startWithTimeoutAndCancel(
+        () =>
+          navigator.mediaDevices.getDisplayMedia({
+            video: { displaySurface: 'browser' } as any,
+            audio: false,
+            preferCurrentTab: true,
+          } as any),
+        {
+          timeoutMs: CAPTURE_TIMEOUT_MS,
+          signal: controller.signal,
+          discardLate: (late) => late.getTracks().forEach((t) => t.stop()),
+        },
+      );
       const track = stream.getVideoTracks()[0];
       // Wait a frame so the capture is stable
       await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -172,13 +191,20 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
         toast.success('Screenshot captured!');
       }
     } catch (err: any) {
-      // User cancelled the screen picker or API not available
-      toast.error(
-        err?.name === 'NotAllowedError'
-          ? 'Screen capture was blocked or cancelled. Allow screen sharing for this site, or use Add image or video instead.'
-          : 'Failed to capture screenshot',
-      );
+      // Cancelled, timed out, blocked, or the API is not available
+      if (err?.name === 'CaptureCancelledError') {
+        // The user pressed Cancel: nothing to report.
+      } else if (err?.name === 'CaptureTimeoutError') {
+        toast.error('Screenshot not captured: no response from the screen picker. Use Add image or video, or paste with Ctrl+V.');
+      } else if (err?.name === 'NotAllowedError') {
+        toast.error('Screen capture was blocked or cancelled. Allow screen sharing for this site, or use Add image or video instead.');
+      } else if (err?.name === 'NotFoundError' || err?.name === 'AbortError') {
+        toast.error('No screen to capture was available. Use Add image or video, or paste with Ctrl+V.');
+      } else {
+        toast.error('Failed to capture screenshot');
+      }
     } finally {
+      captureAbortRef.current = null;
       setTakingScreenshot(false);
     }
   }
@@ -304,6 +330,17 @@ export function FeedbackModal({ open, onOpenChange }: FeedbackModalProps) {
                     <><Camera className="mr-1.5 h-3.5 w-3.5" />Take Screenshot</>
                   )}
                 </Button>
+                {takingScreenshot && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-8"
+                    onClick={() => captureAbortRef.current?.abort()}
+                  >
+                    Cancel
+                  </Button>
+                )}
                 <span className="text-xs text-muted-foreground">{files.length}/{MAX_FILES}</span>
                 <span className="text-xs text-muted-foreground">Tip: paste with Ctrl+V</span>
               </div>

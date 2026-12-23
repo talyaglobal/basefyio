@@ -14,14 +14,15 @@ Automated checks that keep the old visual patterns out of the code. They run in 
 
 ## Lint rules
 
-Each violation has a stable rule id: `gradient`, `clip-text`, `blur`, `shadow`, `radius`, `rounded-full`, `transition-all`, `hover-transform`, `attention-animation`, `scroll-reveal`, `uppercase-tracking`, `arbitrary-text-size`, `small-text`, `heavy-weight`, `mono-outside-code`, `raw-palette`, `raw-hex`, `emoji`, `raw-element`, `banned-copy` (apps/website only) and `disable-reason` (a malformed disable comment).
+Each violation has a stable rule id: `gradient`, `clip-text`, `blur`, `shadow`, `radius`, `rounded-full`, `transition-all`, `hover-transform`, `attention-animation`, `scroll-reveal`, `uppercase-tracking`, `arbitrary-text-size`, `small-text`, `heavy-weight`, `mono-outside-code`, `raw-palette`, `raw-hex`, `emoji`, `raw-element`, `native-select`, `banned-copy` (apps/website only) and `disable-reason` (a malformed disable comment).
 
 Notes on how they match:
 
 - Comments, test files (`*.test.*`, `*.spec.*`, `__tests__/`), generated token files and fenced code blocks in `.mdx` are not scanned.
 - Shadows: only the named tokens pass, as classes (`shadow-none`, `shadow-float`, `shadow-raised`, `shadow-brand`, `shadow-window`, with any variant such as `hover:`) or as `box-shadow: var(--shadow-float|raised|brand|window)`. A colour or opacity suffix (`shadow-brand/40`) and any other value are reported. `animate-spin` is allowed; `font-semibold` is allowed.
 - `rounded-full` and `mono-outside-code` are heuristics (avatars, switches, radios and spinners may be round; code components may be monospace). They never fail a strict path; they are only counted against the baseline. `mono-outside-code` also ignores the primitive folders and `apps/website/src/app/design/` (the type specimens; a primitive may take a `mono` prop and apply `font-bf-mono`).
-- `raw-element` ignores the primitive folders: `apps/website/src/ui`, `apps/website/src/components/ui`, `apps/admin-ui/components/ui`.
+- `native-select` is a literal `<select>` (it is no longer part of `raw-element`). It has zero tolerance in every file outside the primitive folders, with no baseline: use `FormSelect` (`apps/admin-ui/components/ui/form-select.tsx`) or the Radix `Select`.
+- `raw-element` (`<button>`, `<table>`) ignores the primitive folders: `apps/website/src/ui`, `apps/website/src/components/ui`, `apps/admin-ui/components/ui`.
 - `scroll-reveal` reports every `IntersectionObserver` for review. A legitimate one (for example lazy loading) gets a disable comment with the reason.
 
 Useful flags: `--rule <id>`, `--path <glob>` (skips the ratchet comparison, strict paths still fail), `--list` (print every violation, not only the strict ones), `--json`.

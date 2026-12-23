@@ -14,11 +14,21 @@ import {
 } from '@nestjs/common';
 import { NEW_PROJECT_AUTH_CONFIG } from './project-auth-config.service';
 import { roleTimeoutStatements } from './role-timeouts';
+import {
+  conflictingFields,
+  conflictMessage,
+  isStaleVersion,
+  staleVersionError,
+  type ProjectUpdateBase,
+  type UpdatePrecondition,
+} from './project-update-conflict';
 import { isProjectHeld } from '../../common/project-hold';
+import { csvFormulaGuardEnabled, REST_CSV_FORMULA_GUARD_KEY } from '../../common/csv/formula-guard';
 import { postgrestTypesEnabled, REST_POSTGREST_TYPES_KEY } from './postgrest/value-format';
+import { ApiKeyCacheService } from '../../common/guards/api-key-cache.service';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { Pool } from 'pg';
+import { Client, Pool } from 'pg';
 import { randomBytes, randomUUID } from 'crypto';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -34,6 +44,26 @@ import { QuotaService, QuotaExceededException } from '../billing/quota.service';
 import { UsageService } from '../billing/usage.service';
 import { isGrandfatheredPlan } from '../billing/billing-plan-rules';
 import { buildProjectResources, type ProjectResources } from './project-resources';
+import { DEDICATED_ADMIN_SELECT, ProjectHostRef, projectAdminLogin } from './admin-login';
+import { computeClusterOf, takeFinalDump } from './compute-lifecycle';
+import { PlatformAlertsService } from '../platform-alerts/platform-alerts.service';
+import { ComputeAtCapacityError } from '../infrastructure/compute/kubernetes-job-driver';
+
+/** Advisory lock class of compute purges and restores (second key: hashtext(project id)). */
+const COMPUTE_LOCK_CLASS = 257_257_102;
+/** Activity kind of a failed purge attempt of a project on a reserved instance. */
+const COMPUTE_PURGE_FAILED_KIND = 'compute.purge_failed';
+/** Failed attempts of one trash before `compute_purge_failing` is raised. */
+const COMPUTE_PURGE_ALERT_AFTER = 3;
+
+/** The connection holding a compute lock dropped; the step stopped before changing anything. Retryable. */
+class ComputeLockLostError extends Error {
+  constructor(projectId: string) {
+    super(`compute lock of project ${projectId} lost; stopped before changing anything, retried later`);
+    this.name = 'ComputeLockLostError';
+  }
+}
+import { isComputeClusterHost } from '../infrastructure/compute/cnpg-cluster';
 import { InfrastructureService } from '../infrastructure/infrastructure.service';
 import { DataEngineService } from '../data-engine/data-engine.service';
 import { CreateProjectDto, UpdateDataAccessDto } from './dto/create-project.dto';
@@ -41,6 +71,7 @@ import {
   computeOptionsFor,
   computeTierRefusal,
   dedicatedSizeFor,
+  DEDICATED_AT_CAPACITY_MESSAGE,
   DEDICATED_PROVISION_FAILED_CODE,
   DEDICATED_PROVISION_FAILED_MESSAGE,
   DEFAULT_REGION,
@@ -83,6 +114,7 @@ import { S3KeysService } from '../storage/s3-keys.service';
 import { BootTaskService } from '../cluster/boot-task.service';
 import {
   grantedByRole,
+  requireProjectAdmin,
   requireRolePermission,
   roleAllows,
   type PermissionKey,
@@ -109,14 +141,23 @@ import {
   withStep,
   PROVISIONING_DEDUPE_WINDOW_MS,
   PROVISIONING_STUCK_MESSAGE,
+  BRANCH_STUCK_AFTER_MS,
+  BRANCH_STUCK_MESSAGE,
+  BRANCH_LATE_CLEANUP_HOLD_MS,
+  lateCleanupWaitSeconds,
   type ProvisioningStateDoc,
   type ProvisioningStepKey,
   type ProvisioningStepState,
 } from './project-provisioning-state';
 import { LOCK_STATEMENT_STATS_SQL } from './statement-stats-access';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
+import { isMigrationWorkerProcess } from '../source-migration/worker/migration-worker-mode';
+import { DbSizeCache } from './db-size-cache';
 
-type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE';
+type ProjectImportSource = 'MANUAL' | 'SUPABASE' | 'ZIP' | 'BRANCH' | 'FIRESTORE' | 'POSTGRES' | 'MONGODB' | 'MYSQL' | 'MSSQL' | 'COUCHBASE' | 'POCKETBASE' | 'APPWRITE';
+
+/** Longest single statement (or lock wait) of a project's database setup before the server cancels it. */
+const SETUP_STATEMENT_TIMEOUT_MS = 120_000;
 
 /**
  * Set when the new project is a preview branch of another. Branches are free (capped per
@@ -152,8 +193,35 @@ interface ProjectCreatePlan {
   functionsOn?: boolean;
 }
 
-/** A dedicated Postgres container, held until the project row exists. */
+/**
+ * Extra rules for one background setup. A preview branch (#178, #297) sets both: the setup is
+ * failed after `deadlineMs` whatever step hangs, and `onActive` starts the copy from the parent
+ * once the row is ACTIVE.
+ */
+interface BackgroundProvisioningOptions {
+  deadlineMs?: number;
+  onActive?: (projectId: string) => Promise<void>;
+  /** Appended to the failure reason, e.g. where a reset left the previous branch. */
+  failureNote?: string;
+}
+
+/** The setup of a preview branch ran past its deadline; `step` names what was still running. */
+export class ProvisioningDeadlineError extends Error {
+  constructor(
+    readonly deadlineMs: number,
+    readonly runningSteps: string[],
+  ) {
+    super(
+      `Branch setup did not finish within ${Math.round(deadlineMs / 60_000)} minute(s)` +
+        (runningSteps.length ? ` (still running: ${runningSteps.join(', ')})` : '') +
+        '. Its database and auth realm are being removed; retry or delete the branch once the server has finished that (at most 10 minutes).',
+    );
+  }
+}
+
+/** A dedicated Postgres (Docker container or Kubernetes cluster), held until the project row exists. */
 interface DedicatedPgHandle {
+  host: string;
   containerName: string;
   volumeName: string;
   adminUser: string;
@@ -229,10 +297,14 @@ export class ProjectsService implements OnApplicationBootstrap {
     @Optional() private readonly walLifecycle?: WalLifecycleService,
     @Optional() private readonly functionsPlans?: FunctionsPlansService,
     @Optional() private readonly dbCertificates?: DbCertificatesService,
+    @Optional() private readonly keyCache?: ApiKeyCacheService,
+    @Optional() private readonly alerts?: PlatformAlertsService,
   ) {}
 
   /** One replica, once per boot: give the projects that lost their read-only role one. */
   onApplicationBootstrap(): void {
+    // A platform repair: the api does it, the migration worker does not.
+    if (isMigrationWorkerProcess()) return;
     void this.repairMissingReadonlyRoles();
   }
 
@@ -385,6 +457,22 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /**
+   * The checks a create runs first (membership, the "create projects" permission, the plan's project
+   * limit), without creating anything. A restore as a new project calls it before it downloads and
+   * unpacks the archive, so a full team is refused at once with the 402 and its plan message (#9).
+   */
+  async assertCanCreateProjectInTeam(teamId: string, userId: string): Promise<void> {
+    const role = await this.assertTeamMember(teamId, userId);
+    await requireRolePermission(this.prisma, this.logger, {
+      teamId,
+      userId,
+      role,
+      key: 'canCreateProjects',
+    });
+    await this.quota.assertCanCreateProject(teamId);
+  }
+
+  /**
    * Everything cheap that decides whether a create may start: the name, membership and
    * permission, the plan quota, the compute size, the chosen password, the generated names,
    * and Keycloak's health. Nothing is created here.
@@ -444,10 +532,13 @@ export class ProjectsService implements OnApplicationBootstrap {
     const computeTier: ComputeTierId = branch ? 'shared' : (dto.computeTier ?? 'shared');
     if (computeTier !== 'shared') {
       const dedicatedPlan = await this.quota.getTeamPlan(dto.teamId);
+      // The team's own placement, decided here: the client's choice is never trusted.
+      const placement = await this.infra.dedicatedPlacement(dto.teamId);
       const refusal = computeTierRefusal(computeTier, {
         planDedicated: dedicatedPlan?.dedicatedDb === true,
         planDisplayName: dedicatedPlan?.displayName ?? 'Free',
-        regionHasCapacity: this.infra.isDedicatedDbEnabled(),
+        regionHasCapacity: placement.regionHasCapacity,
+        fullTiers: placement.full,
       });
       if (refusal) throw new BadRequestException(refusal);
     }
@@ -521,6 +612,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (dedicatedPg) {
       await this.infra.discardPostgresContainer(dedicatedPg.containerName, dedicatedPg.volumeName);
     }
+    // The namespace quota refused the size (a create raced the capacity check): nothing was made.
+    if (err instanceof ComputeAtCapacityError) throw new BadRequestException(DEDICATED_AT_CAPACITY_MESSAGE);
     throw new ServiceUnavailableException({
       code: DEDICATED_PROVISION_FAILED_CODE,
       message: DEDICATED_PROVISION_FAILED_MESSAGE,
@@ -557,11 +650,13 @@ export class ProjectsService implements OnApplicationBootstrap {
             projectSlug: plan.slug,
             memoryMb,
             cpuMillis,
+            tier: plan.computeTier,
           }),
         );
         actualDbHost = pgResult.host;
         actualDbPort = pgResult.port;
         dedicatedPg = {
+          host: pgResult.host,
           containerName: pgResult.containerName,
           volumeName: pgResult.volumeName,
           adminUser: pgResult.adminUser,
@@ -603,7 +698,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       } else {
         await this.createDatabase(dbName);
         await this.createDatabaseUser(dbUser, dbPassword, dbName);
-        await this.applyRlsBootstrap(dbName, dbUser, dataAccess);
+        await this.applyRlsBootstrap(dbName, dbUser, dataAccess, { setup: true });
       }
       if (plan.importSource === 'MANUAL') {
         // Imports bring their own extension layout (the importer installs into an
@@ -679,12 +774,21 @@ export class ProjectsService implements OnApplicationBootstrap {
   private async dropProvisionedDatabase(
     plan: { dbName: string; dbUser: string },
     companionUser?: string | null,
-  ): Promise<void> {
-    await this.dropDatabase(plan.dbName).catch((err: any) =>
-      this.logger.warn(`Rollback: could not drop database "${plan.dbName}": ${err?.message ?? err}`),
+  ): Promise<boolean> {
+    const dbDropped = await this.dropDatabase(plan.dbName).then(
+      () => true,
+      (err: any) => {
+        this.logger.warn(`Rollback: could not drop database "${plan.dbName}": ${err?.message ?? err}`);
+        return false;
+      },
     );
-    await this.dropDatabaseUser(plan.dbUser).catch(() => undefined);
+    const userDropped = await this.dropDatabaseUser(plan.dbUser).then(
+      () => true,
+      () => false,
+    );
     await this.dropReadonlyRoleQuietly(companionUser ?? readonlyRoleNameFor(plan.dbUser));
+    // True when both are gone (or never existed): only then may the row that names them go.
+    return dbDropped && userDropped;
   }
 
   /** The row fields known before anything is provisioned. */
@@ -904,15 +1008,61 @@ export class ProjectsService implements OnApplicationBootstrap {
     return { project, accepted: true };
   }
 
+  /**
+   * A preview branch, set up like an async create (#178, #297): the cheap checks run now and the
+   * row is saved as PROVISIONING (branch fields included) and returned at once; the database and
+   * realm are set up in the background with a hard deadline. On success the row turns ACTIVE and
+   * `onActive` starts the copy from the parent; on failure or past the deadline the row is FAILED
+   * with the reason (also in `branchSyncStatus`/`branchSyncError`) and everything created for it
+   * is removed. A branch never counts toward the plan, so no usage counter moves.
+   */
+  async createBranchAsync(
+    dto: CreateProjectDto & { teamId: string },
+    userId: string,
+    branch: ProjectBranchOption,
+    opts: { deadlineMs: number; onActive: (projectId: string) => Promise<void>; failureNote?: string },
+  ) {
+    const timer = this.createTimer();
+    let plan: ProjectCreatePlan;
+    try {
+      plan = await this.planProjectCreate(dto, userId, 'BRANCH', { branch }, timer);
+    } catch (err) {
+      this.logger.log(timer.summary('project-create timings (branch, refused)'));
+      throw err;
+    }
+    const state = initialProvisioningState(new Date(), { replica: hostname() });
+    const placeholder = () => `provisioning_${randomBytes(24).toString('hex')}`;
+    const project = await timer.step('project_row', () =>
+      this.prisma.project.create({
+        data: {
+          ...this.projectRowData(plan),
+          status: 'PROVISIONING',
+          anonKey: placeholder(),
+          serviceKey: placeholder(),
+          provisioningState: state as any,
+        },
+      }),
+    );
+    this.publishProjectEvent(project, userId, 'created', { status: 'PROVISIONING' }).catch(() => undefined);
+    this.logger.log(`Preview branch "${project.name}" accepted for async setup (${project.id})`);
+    this.startBackgroundProvisioning(plan, state, timer, opts);
+    return project;
+  }
+
   /** Projects this replica is setting up right now. */
   private readonly provisioningInflight = new Set<string>();
 
   /** Resolves when every background setup of this replica has settled (tests, shutdown). */
   private provisioningRuns = new Map<string, Promise<void>>();
 
-  private startBackgroundProvisioning(plan: ProjectCreatePlan, state: ProvisioningStateDoc, timer: StepTimer): void {
+  private startBackgroundProvisioning(
+    plan: ProjectCreatePlan,
+    state: ProvisioningStateDoc,
+    timer: StepTimer,
+    opts: BackgroundProvisioningOptions = {},
+  ): void {
     this.provisioningInflight.add(plan.projectId);
-    const run = this.runBackgroundProvisioning(plan, state, timer)
+    const run = this.runBackgroundProvisioning(plan, state, timer, opts)
       .catch((err: any) =>
         this.logger.error(`Async setup of ${plan.projectId} ended with an error: ${err?.message ?? err}`, err?.stack),
       )
@@ -933,6 +1083,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     plan: ProjectCreatePlan,
     initial: ProvisioningStateDoc,
     timer: StepTimer,
+    opts: BackgroundProvisioningOptions = {},
   ): Promise<void> {
     const id = plan.projectId;
     let doc = initial;
@@ -957,13 +1108,48 @@ export class ProjectsService implements OnApplicationBootstrap {
     };
 
     let res: ProvisionedResources;
+    const work = this.provisionProjectResources(plan, timer, (step, to) => void save(withStep(doc, step, to, new Date())));
+    let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
-      res = await this.provisionProjectResources(plan, timer, (step, to) => void save(withStep(doc, step, to, new Date())));
+      res = opts.deadlineMs
+        ? await Promise.race([
+            work,
+            new Promise<never>((_, reject) => {
+              deadline = setTimeout(() => {
+                const running = Object.entries(doc.steps)
+                  .filter(([, s]) => s?.state === 'running')
+                  .map(([k]) => k);
+                reject(new ProvisioningDeadlineError(opts.deadlineMs!, running));
+              }, opts.deadlineMs);
+              (deadline as any).unref?.();
+            }),
+          ])
+        : await work;
     } catch (err) {
       // provisionProjectResources removed everything it created before it threw.
       await writes;
-      await this.markProvisioningFailed(plan, doc, err);
+      await this.markProvisioningFailed(plan, doc, err, opts.failureNote);
+      if (err instanceof ProvisioningDeadlineError) {
+        // The finished sub-steps are in the summary; whatever is missing from it is what hung.
+        this.logger.error(`Setup of ${id} passed its deadline: ${err.message}. ${timer.summary('steps finished so far')}`);
+        // Remove what exists now, by the names the row also stores (idempotent), so nothing is
+        // left if this replica goes away. The hung work may still create something later: if it
+        // succeeds it is rolled back; if it fails it rolled itself back. Retry and delete wait
+        // for that (lateCleanupUntil) so attempts never stack.
+        await this.deleteProjectRealm(plan.realmName);
+        await this.dropProvisionedDatabase(plan).catch(() => false);
+        const clearHold = () => this.clearLateCleanupHold(id);
+        void work.then(
+          (late) =>
+            this.rollbackProvisioned(plan, late)
+              .catch((e: any) => this.logger.warn(`Late rollback of ${id} failed: ${e?.message ?? e}`))
+              .then(clearHold),
+          clearHold,
+        );
+      }
       return;
+    } finally {
+      if (deadline) clearTimeout(deadline);
     }
 
     await save(withStep(doc, 'api', 'running', new Date()));
@@ -983,7 +1169,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       flipped = out.count;
     } catch (err) {
       await this.rollbackProvisioned(plan, res);
-      await this.markProvisioningFailed(plan, withStep(doc, 'api', 'failed', new Date()), err);
+      await this.markProvisioningFailed(plan, withStep(doc, 'api', 'failed', new Date()), err, opts.failureNote);
       return;
     }
     if (flipped === 0) {
@@ -1001,6 +1187,13 @@ export class ProjectsService implements OnApplicationBootstrap {
       timer,
       { publishCreated: false },
     );
+
+    if (opts.onActive) {
+      // Not awaited: a branch copy can run for many minutes and is tracked on its own row.
+      void opts.onActive(id).catch((err: any) =>
+        this.logger.error(`After-setup step of ${id} failed: ${err?.message ?? err}`),
+      );
+    }
   }
 
   /** Removes a finished setup that has no row to belong to: the realm, then the database side. */
@@ -1010,29 +1203,143 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async markProvisioningFailed(
-    plan: { projectId: string; teamId: string; userId: string; normalizedName: string; slug: string },
+    plan: {
+      projectId: string;
+      teamId: string;
+      userId: string;
+      normalizedName: string;
+      slug: string;
+      branch?: ProjectBranchOption;
+    },
     doc: ProvisioningStateDoc,
     err: unknown,
+    note?: string,
   ): Promise<void> {
-    const message = provisioningErrorMessage(err);
+    const base =
+      err instanceof ProvisioningDeadlineError ? err.message.slice(0, 300) : provisioningErrorMessage(err);
+    const message = note ? `${base} ${note}`.slice(0, 600) : base;
+    const now = new Date();
+    let failed = failedState(doc, message, now);
+    if (err instanceof ProvisioningDeadlineError) {
+      failed = { ...failed, lateCleanupUntil: new Date(now.getTime() + BRANCH_LATE_CLEANUP_HOLD_MS).toISOString() };
+    }
     this.logger.error(`Async setup of "${plan.normalizedName}" (${plan.projectId}) failed: ${(err as any)?.message ?? err}`);
     const { count } = await this.prisma.project.updateMany({
       where: { id: plan.projectId, status: 'PROVISIONING' },
       data: {
         status: 'FAILED',
         provisioningError: message,
-        provisioningState: failedState(doc, message, new Date()) as any,
+        provisioningState: failed as any,
+        // A branch list reads the copy status: a branch whose setup failed never copies.
+        ...(plan.branch ? { branchSyncStatus: 'failed', branchSyncError: message } : {}),
       },
     });
     if (count === 0) return;
-    // A failed project does not hold a plan slot.
-    this.usageService.decrementProjectCount(plan.teamId).catch(() => {});
+    // A failed project does not hold a plan slot; a branch never held one.
+    if (!plan.branch) this.usageService.decrementProjectCount(plan.teamId).catch(() => {});
     this.publishProjectEvent(
       { id: plan.projectId, name: plan.normalizedName, slug: plan.slug, teamId: plan.teamId },
       plan.userId,
       'updated',
       { status: 'FAILED' },
     ).catch(() => undefined);
+  }
+
+  /**
+   * Refuses (409 with the seconds to wait) while a branch setup that passed its deadline may still
+   * be running on the server (#178): a retry would stack attempts, a delete would free the limit
+   * slot that attempt still uses.
+   */
+  async assertSetupSettled(id: string, now: Date = new Date()): Promise<void> {
+    const row = await this.prisma.project.findFirst({ where: { id }, select: { provisioningState: true } });
+    const wait = lateCleanupWaitSeconds(row?.provisioningState, now);
+    if (wait > 0) {
+      throw new ConflictException({
+        code: 'SETUP_STILL_SETTLING',
+        retryAfterSeconds: wait,
+        message: `The last setup attempt may still be finishing on the server. Try again in ${wait} seconds.`,
+      });
+    }
+  }
+
+  /**
+   * A parent's branches follow it to the trash. A branch still being set up (or failed) is failed
+   * and removed outright, so a setup still running finds no row to activate (#178).
+   */
+  async trashBranchesOf(
+    parentId: string,
+    userId: string,
+    reason?: { reasonCode?: string; reasonLabel?: string; details?: string },
+  ): Promise<void> {
+    const liveBranches = await this.prisma.project.findMany({
+      where: { parentProjectId: parentId, status: { not: 'DELETED' } },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        teamId: true,
+        status: true,
+        keycloakRealm: true,
+        dbName: true,
+        dbUser: true,
+        dbReadonlyUser: true,
+      },
+    });
+    for (const child of liveBranches) {
+      try {
+        // A branch still being set up (or failed) has nothing to keep: it is failed first, so its
+        // setup, if still running, finds no row to activate and removes what it made, and then
+        // removed outright, like a failed setup (#178).
+        if (child.status === 'PROVISIONING' || child.status === 'FAILED') {
+          const message = 'The parent project was deleted while this branch was being set up.';
+          const failed =
+            child.status === 'FAILED'
+              ? { count: 1 }
+              : await this.prisma.project.updateMany({
+                  where: { id: child.id, status: 'PROVISIONING' },
+                  data: { status: 'FAILED', provisioningError: message, branchSyncStatus: 'failed', branchSyncError: message },
+                });
+          if (failed.count > 0) {
+            await this.removeFailedProject(child, userId);
+            continue;
+          }
+          // The setup finished (ACTIVE) or failed between the list and the update: what the row
+          // is now decides; an ACTIVE branch goes to the trash like any other (#178 review).
+          const now = await this.prisma.project.findFirst({ where: { id: child.id }, select: { status: true } });
+          if (now?.status === 'FAILED') {
+            await this.removeFailedProject(child, userId);
+            continue;
+          }
+        }
+        await this.remove(child.id, userId, {
+          reasonCode: reason?.reasonCode || 'parent_deleted',
+          reasonLabel: reason?.reasonLabel || 'Parent project deleted',
+          details: reason?.details,
+        });
+      } catch (err: any) {
+        this.logger.warn(
+          `Preview branch "${child.name}" could not follow its parent to the trash: ${err?.message}`,
+        );
+      }
+    }
+  }
+
+  /** Fails fast when the auth server is down, before anything is removed or created (branch retry/reset). */
+  async assertAuthHealthy(): Promise<void> {
+    await this.keycloak.assertHealthy();
+  }
+
+  /** The hung attempt behind a deadline failure has settled: retry and delete need not wait any more. */
+  private async clearLateCleanupHold(id: string): Promise<void> {
+    try {
+      const row = await this.prisma.project.findFirst({ where: { id, status: 'FAILED' }, select: { provisioningState: true } });
+      const doc = parseProvisioningState(row?.provisioningState);
+      if (!doc?.lateCleanupUntil) return;
+      const { lateCleanupUntil: _done, ...rest } = doc;
+      await this.prisma.project.updateMany({ where: { id, status: 'FAILED' }, data: { provisioningState: rest as any } });
+    } catch (err: any) {
+      this.logger.warn(`Late-cleanup hold of ${id} not cleared (it expires on its own): ${err?.message ?? err}`);
+    }
   }
 
   /**
@@ -1059,6 +1366,7 @@ export class ProjectsService implements OnApplicationBootstrap {
           status: true,
           updatedAt: true,
           provisioningState: true,
+          parentProjectId: true,
         },
         take: 100,
       });
@@ -1068,14 +1376,19 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     let swept = 0;
     for (const row of rows) {
-      if (!isProvisioningStuck(row, now)) continue;
+      // A branch has its own, shorter deadline on the replica that runs it; the sweep only
+      // catches a branch whose replica went away (a restart or a deploy mid-setup).
+      const isBranch = !!row.parentProjectId;
+      if (!isProvisioningStuck(row, now, isBranch ? BRANCH_STUCK_AFTER_MS : undefined)) continue;
       const doc = parseProvisioningState(row.provisioningState) ?? initialProvisioningState(row.updatedAt);
+      const message = isBranch ? BRANCH_STUCK_MESSAGE : PROVISIONING_STUCK_MESSAGE;
       const { count } = await this.prisma.project.updateMany({
         where: { id: row.id, status: 'PROVISIONING' },
         data: {
           status: 'FAILED',
-          provisioningError: PROVISIONING_STUCK_MESSAGE,
-          provisioningState: failedState(doc, PROVISIONING_STUCK_MESSAGE, now) as any,
+          provisioningError: message,
+          provisioningState: failedState(doc, message, now) as any,
+          ...(isBranch ? { branchSyncStatus: 'failed', branchSyncError: message } : {}),
         },
       });
       if (count === 0) continue;
@@ -1083,7 +1396,7 @@ export class ProjectsService implements OnApplicationBootstrap {
       this.logger.warn(`Provisioning sweep: "${row.name}" (${row.id}) was stuck; marked FAILED, removing its resources`);
       await this.deleteProjectRealm(row.keycloakRealm);
       await this.dropProvisionedDatabase(row, row.dbReadonlyUser);
-      this.usageService.decrementProjectCount(row.teamId).catch(() => {});
+      if (!isBranch) this.usageService.decrementProjectCount(row.teamId).catch(() => {});
       if (row.createdBy) {
         this.publishProjectEvent(row, row.createdBy, 'updated', { status: 'FAILED' }).catch(() => undefined);
       }
@@ -1113,6 +1426,14 @@ export class ProjectsService implements OnApplicationBootstrap {
       throw new ConflictException({
         code: 'PROJECT_NOT_FAILED',
         message: row.status === 'PROVISIONING' ? 'The project is still being set up.' : 'Only a project whose setup failed can be retried.',
+      });
+    }
+    // A branch is set up as a branch (its own realm defaults, no plan slot, a copy from the
+    // parent afterwards): this generic path would make it an ordinary empty project.
+    if (row.parentProjectId) {
+      throw new ConflictException({
+        code: 'BRANCH_RETRY_ON_PARENT',
+        message: "Retry a preview branch from its parent project's Branches page.",
       });
     }
     const role = await this.assertTeamMember(row.teamId, userId);
@@ -1181,9 +1502,29 @@ export class ProjectsService implements OnApplicationBootstrap {
     dbUser: string;
     dbReadonlyUser?: string | null;
   }, userId: string) {
+    // Claimed first, guarded by the status: a retry (which reuses the names) or a second delete
+    // running at the same time can no longer take the row, and this one never drops resources
+    // a retry has just created. A claim left behind by a crash is purged with the trash.
+    const claim = await this.prisma.project.updateMany({
+      where: { id: project.id, status: 'FAILED' },
+      data: { status: 'DELETED', deletedAt: new Date() },
+    });
+    if (claim.count === 0) {
+      throw new ConflictException({ code: 'PROJECT_NOT_FAILED', message: 'This project was already removed or is being set up again.' });
+    }
     await this.deleteProjectRealm(project.keycloakRealm);
-    await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
-    await this.prisma.project.delete({ where: { id: project.id } });
+    const cleaned = await this.dropProvisionedDatabase(project, project.dbReadonlyUser);
+    // The row is the only record of the resource names: keep it (FAILED again) until they are gone.
+    if (!cleaned) {
+      await this.prisma.project
+        .updateMany({ where: { id: project.id, status: 'DELETED' }, data: { status: 'FAILED', deletedAt: null } })
+        .catch(() => undefined);
+      throw new ServiceUnavailableException({
+        code: 'FAILED_SETUP_CLEANUP_PENDING',
+        message: 'What the failed setup created could not be removed yet. Try again in a minute.',
+      });
+    }
+    await this.prisma.project.deleteMany({ where: { id: project.id, status: 'DELETED' } });
     this.logger.log(`Failed project "${project.name}" (${project.id}) deleted by user ${userId}`);
     const memberIds = await this.teamMemberUserIds(project.teamId);
     const actorName = await this.resolveActorName(userId);
@@ -1239,16 +1580,16 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
   }
 
-  async findAll(teamId: string, userId: string) {
+  async findAll(teamId: string, userId: string, opts: { sizes?: boolean } = {}) {
     await this.assertTeamMember(teamId, userId);
-    return this.listProjects([teamId], false);
+    return this.listProjects([teamId], false, opts.sizes !== false);
   }
 
   /**
    * Every project of every team the user belongs to, in one query and one size lookup (the "All Teams"
    * view used to ask for each team in turn). Each row carries its `teamId` and `teamName`.
    */
-  async findAllForUser(userId: string) {
+  async findAllForUser(userId: string, opts: { sizes?: boolean } = {}) {
     const memberships = await this.prisma.teamMember.findMany({
       where: { userId },
       select: { teamId: true },
@@ -1257,10 +1598,15 @@ export class ProjectsService implements OnApplicationBootstrap {
     return this.listProjects(
       memberships.map((m) => m.teamId),
       true,
+      opts.sizes !== false,
     );
   }
 
-  private async listProjects(teamIds: string[], withTeam: boolean) {
+  /**
+   * `withSizes` false skips the size lookup and leaves `projectSizeBytes` out of every row:
+   * pg_database_size reads the files of each database, so its cost grows with the project count.
+   */
+  private async listProjects(teamIds: string[], withTeam: boolean, withSizes: boolean) {
     const projects = await this.prisma.project.findMany({
       // Deactivated projects are hidden from the main list; they live in their
       // own "Deactivated" view (like trash) until reactivated or auto-purged.
@@ -1321,34 +1667,17 @@ export class ProjectsService implements OnApplicationBootstrap {
       }),
     );
 
-    const dbSizeByName = new Map<string, number>();
+    let dbSizeByName = new Map<string, number>();
     const dbNames = Array.from(new Set(projects.map((project) => project.dbName)));
-    if (dbNames.length > 0) {
+    if (withSizes && dbNames.length > 0) {
+      const startedAt = Date.now();
       try {
-        const pool = this.getAdminPool();
-        const client = await pool.connect();
-        try {
-          const result = await client.query<{
-            datname: string;
-            size_bytes: string;
-          }>(
-            `
-              SELECT datname, pg_database_size(datname)::bigint AS size_bytes
-              FROM pg_database
-              WHERE datname = ANY($1::text[])
-            `,
-            [dbNames],
-          );
-          for (const row of result.rows) {
-            dbSizeByName.set(row.datname, Number(row.size_bytes));
-          }
-        } finally {
-          client.release();
-          await pool.end();
-        }
+        dbSizeByName = await this.dbSizes.get(dbNames);
       } catch (err: any) {
         this.logger.warn(`Failed to resolve project DB sizes: ${err.message}`);
       }
+      const tookMs = Date.now() - startedAt;
+      if (tookMs >= 1000) this.logger.warn(`Project DB sizes: ${dbNames.length} database(s) measured in ${tookMs}ms`);
     }
 
     return projects.map(({ createdBy, dbName, ...project }) => {
@@ -1358,7 +1687,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         ...(withTeam ? { teamName: team?.name ?? null } : {}),
         createdBy,
         createdByName: createdBy ? creatorById.get(createdBy) ?? null : null,
-        projectSizeBytes: dbSizeByName.get(dbName) ?? null,
+        ...(withSizes ? { projectSizeBytes: dbSizeByName.get(dbName) ?? null } : {}),
       };
     });
   }
@@ -1366,15 +1695,61 @@ export class ProjectsService implements OnApplicationBootstrap {
   async update(
     id: string,
     userId: string,
-    data: { folderId?: string | null; tags?: string[]; name?: string; description?: string },
+    data: { folderId?: string | null; tags?: string[]; name?: string; description?: string; maxRowsPerTable?: number; base?: ProjectUpdateBase },
+    precondition: UpdatePrecondition = {},
   ) {
     const project = await this.prisma.project.findFirst({
       where: { id, status: { not: 'DELETED' } },
     });
     if (!project) throw new NotFoundException('Project not found');
-    await this.assertTeamMember(project.teamId, userId);
+    const role = await this.assertTeamMember(project.teamId, userId);
+    // Renaming and describing a project are project-administrator actions (#634), as far as
+    // PROJECT_ADMIN_ACTIONS_ENFORCED reaches (off by default). Folders and tags stay with every member.
+    if (data.name !== undefined || data.description !== undefined) {
+      await requireProjectAdmin(this.prisma, this.logger, {
+        teamId: project.teamId,
+        userId,
+        role,
+        createdBy: project.createdBy,
+        action: "Changing a project's name or description",
+      });
+    }
+
+    // Whole-record check for clients that sent the updatedAt they loaded (#590); none sent: unchanged behaviour.
+    const guarded = !!(precondition.version || precondition.unmodifiedSince);
+    if (guarded && isStaleVersion(project.updatedAt, precondition)) throw staleVersionError(project.updatedAt);
+
+    // A stale form (another tab, another member) must not silently overwrite a newer save (#73). Only when the
+    // client says what it loaded (`base`); without it the save goes through as before.
+    if (data.base && typeof data.base === 'object') {
+      const currentTags = 'tags' in data.base && data.tags !== undefined
+        ? (await this.prisma.projectTagAssignment.findMany({ where: { projectId: id }, select: { tagId: true } })).map((t) => t.tagId)
+        : [];
+      const clashing = conflictingFields(
+        data,
+        data.base,
+        {
+          name: project.name,
+          description: (project as any).description ?? null,
+          folderId: (project as any).folderId ?? null,
+          tags: currentTags,
+        },
+      );
+      if (clashing.length > 0) {
+        throw new ConflictException({
+          code: 'PROJECT_EDIT_CONFLICT',
+          fields: clashing,
+          message: conflictMessage(clashing),
+        });
+      }
+    }
 
     const updateData: any = {};
+    if (data.maxRowsPerTable !== undefined) {
+      // Same rule as PATCH /:id/max-rows: never accepted and then silently ignored (#627).
+      await this.assertRowLimitAllowed(project.teamId, Number(data.maxRowsPerTable));
+      updateData.maxRowsPerTable = Number(data.maxRowsPerTable);
+    }
     if (data.folderId !== undefined) {
       // A folder and its tags belong to one team; a project may only use its own team's (SEC-1218-17).
       if (data.folderId !== null) {
@@ -1441,7 +1816,18 @@ export class ProjectsService implements OnApplicationBootstrap {
         : [];
 
     const [updatedProject] = await this.prisma.$transaction(async (tx) => {
-      const p = await tx.project.update({ where: { id }, data: updateData });
+      let p;
+      if (guarded) {
+        // The check above can lose a race: only write when the row still carries the version that was checked.
+        const done = await tx.project.updateMany({ where: { id, updatedAt: project.updatedAt }, data: updateData });
+        if (done.count === 0) {
+          const now = await tx.project.findUnique({ where: { id }, select: { updatedAt: true } });
+          throw staleVersionError(now?.updatedAt ?? project.updatedAt);
+        }
+        p = await tx.project.findUniqueOrThrow({ where: { id } });
+      } else {
+        p = await tx.project.update({ where: { id }, data: updateData });
+      }
 
       if (data.tags !== undefined) {
         await tx.projectTagAssignment.deleteMany({ where: { projectId: id } });
@@ -1517,6 +1903,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   ) {
     const project = await this.prisma.project.findFirst({
       where: { id: projectId, status: { not: 'DELETED' } },
+      include: { infrastructure: DEDICATED_ADMIN_SELECT },
     });
     if (!project) throw new NotFoundException('Project not found');
     await this.assertTeamPermission(project.teamId, userId, 'canResetDbPassword');
@@ -1527,7 +1914,8 @@ export class ProjectsService implements OnApplicationBootstrap {
     if (chosen) this.assertStrongDbPassword(chosen);
     const password = chosen || randomBytes(24).toString('base64url');
 
-    const pool = this.getAdminPool();
+    // The role lives on the project's own server: the shared cluster, or its dedicated instance.
+    const pool = this.projectAdminPool(project);
     const client = await pool.connect();
     const sanitizedUser = project.dbUser.replace(/[^a-z0-9_]/g, '');
 
@@ -2345,14 +2733,17 @@ export class ProjectsService implements OnApplicationBootstrap {
     return { autoSleep: enabled };
   }
 
-  async setMaxRowsPerTable(projectId: string, userId: string, value: number) {
-    const project = await this.findOne(projectId, userId);
+  /**
+   * Checks a per-table row limit against the allowed sizes and the team's plan ceiling; throws a
+   * 400 for an unknown size and a 403 naming the plan limit for one above the ceiling (#627).
+   */
+  private async assertRowLimitAllowed(teamId: string, value: number): Promise<number> {
     const ALLOWED = [1000, 10000, 100000];
     if (!ALLOWED.includes(value)) {
-      throw new BadRequestException('Row limit must be 1,000, 10,000, or 100,000');
+      throw new BadRequestException('Page size must be 1,000, 10,000, or 100,000 rows');
     }
     const sub = await this.prisma.subscription.findUnique({
-      where: { teamId: project.teamId },
+      where: { teamId },
       include: { plan: true },
     });
     const planFeatures = (sub?.plan?.features ?? null) as Record<string, unknown> | null;
@@ -2360,11 +2751,18 @@ export class ProjectsService implements OnApplicationBootstrap {
       planFeatures && planFeatures.enterprise === true ? 'enterprise' : (sub?.plan?.name || 'free').toLowerCase();
     const ceiling = ProjectsService.ROW_LIMIT_CEILINGS[planName] ?? 1000;
     if (value > ceiling) {
+      const label = planName.charAt(0).toUpperCase() + planName.slice(1);
       throw new ForbiddenException(
-        `Your current plan allows up to ${ceiling.toLocaleString()} rows per table. ` +
-          `Upgrade your plan to raise this limit.`,
+        `${value.toLocaleString('en-US')} rows per page is above the ${label} plan limit of ` +
+          `${ceiling.toLocaleString('en-US')} rows per page. Upgrade your plan to raise this limit.`,
       );
     }
+    return ceiling;
+  }
+
+  async setMaxRowsPerTable(projectId: string, userId: string, value: number) {
+    const project = await this.findOne(projectId, userId);
+    const ceiling = await this.assertRowLimitAllowed(project.teamId, value);
     await this.prisma.project.update({
       where: { id: projectId },
       data: { maxRowsPerTable: value },
@@ -2380,10 +2778,12 @@ export class ProjectsService implements OnApplicationBootstrap {
   async computeOptions(teamId: string, userId: string): Promise<ComputeOptions> {
     await this.assertTeamMember(teamId, userId);
     const plan = await this.quota.getTeamPlan(teamId);
+    const placement = await this.infra.dedicatedPlacement(teamId);
     return computeOptionsFor({
       planDedicated: plan?.dedicatedDb === true,
       planDisplayName: plan?.displayName ?? 'Free',
-      regionHasCapacity: this.infra.isDedicatedDbEnabled(),
+      regionHasCapacity: placement.regionHasCapacity,
+      fullTiers: placement.full,
     });
   }
 
@@ -2658,10 +3058,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     const before = postgrestTypesEnabled(project.modules);
     if (before !== postgrestTypes) {
-      const modules = { ...((project.modules as Record<string, unknown> | null) ?? {}) };
-      if (postgrestTypes) modules[REST_POSTGREST_TYPES_KEY] = true;
-      else delete modules[REST_POSTGREST_TYPES_KEY];
-      await this.prisma.project.update({ where: { id: project.id }, data: { modules: modules as any } });
+      await this.writeModuleSwitch(project.id, REST_POSTGREST_TYPES_KEY, postgrestTypes);
       await this.activity.append(project.id, {
         userId,
         kind: ProjectActivityKind.PROJECT_UPDATED,
@@ -2669,6 +3066,57 @@ export class ProjectsService implements OnApplicationBootstrap {
       });
     }
     return { postgrestTypes };
+  }
+
+  /**
+   * Turns one boolean switch stored in `Project.modules` on or off. Only this key is written, so a
+   * concurrent change to another switch stored there (channel access rules, functions settings) is
+   * never undone by a stale copy of the whole object.
+   */
+  private async writeModuleSwitch(projectId: string, key: string, on: boolean): Promise<void> {
+    await this.prisma.$executeRawUnsafe(
+      on
+        ? `UPDATE "projects" SET "modules" = jsonb_set(CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" ELSE '{}'::jsonb END, ARRAY[$1::text], 'true'::jsonb, true) WHERE "id" = $2`
+        : `UPDATE "projects" SET "modules" = CASE WHEN jsonb_typeof("modules") = 'object' THEN "modules" - $1::text ELSE "modules" END WHERE "id" = $2`,
+      key,
+      projectId,
+    );
+    // A raw write passes the cache's Prisma hook by: drop the project's keys here.
+    this.keyCache?.invalidateProject(projectId);
+  }
+
+  /** Settings → CSV formula protection: whether REST `Accept: text/csv` neutralises formula cells (#622). */
+  async getRestCsv(projectId: string, userId: string) {
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    await this.assertTeamMember(project.teamId, userId);
+    return { formulaGuard: csvFormulaGuardEnabled(project.modules) };
+  }
+
+  /** Off by default: the guard changes the text a program reads back. Owners and admins only. */
+  async updateRestCsv(projectId: string, userId: string, formulaGuard: unknown) {
+    if (typeof formulaGuard !== 'boolean') throw new BadRequestException('formulaGuard must be true or false');
+    const project = await this.prisma.project.findFirst({
+      where: { id: projectId, status: { not: 'DELETED' } },
+      select: { id: true, teamId: true, modules: true },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    const role = await this.assertTeamMember(project.teamId, userId);
+    if (role !== 'OWNER' && role !== 'ADMIN') {
+      throw new ForbiddenException('Only team owners and admins can change CSV formula protection');
+    }
+    if (csvFormulaGuardEnabled(project.modules) !== formulaGuard) {
+      await this.writeModuleSwitch(project.id, REST_CSV_FORMULA_GUARD_KEY, formulaGuard);
+      await this.activity.append(project.id, {
+        userId,
+        kind: ProjectActivityKind.PROJECT_UPDATED,
+        title: formulaGuard ? 'CSV formula protection turned on' : 'CSV formula protection turned off',
+      });
+    }
+    return { formulaGuard };
   }
 
   async remove(
@@ -2702,7 +3150,10 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
 
     // Async create (#331): a failed setup is removed outright; one still running is refused.
-    if (project.status === 'FAILED') return this.removeFailedProject(project, userId);
+    if (project.status === 'FAILED') {
+      await this.assertSetupSettled(id);
+      return this.removeFailedProject(project, userId);
+    }
     if (project.status === 'PROVISIONING') {
       throw new ConflictException({
         code: 'PROJECT_PROVISIONING',
@@ -2713,24 +3164,32 @@ export class ProjectsService implements OnApplicationBootstrap {
     const deletedName = await this.uniqueDeletedName(project.name);
     const deletedSlug = await this.uniqueDeletedSlug(project.slug);
 
-    // Derive archived resource names (safe for DB identifier length limits)
-    const suffix = `_del${Date.now()}`;
-    const archivedDbName = `${project.dbName}${suffix}`.slice(0, 63);
-    const archivedDbUser = `${project.dbUser}${suffix}`.slice(0, 63);
+    // A project on a reserved compute instance keeps its database and role names (they live on
+    // its own server, so nothing on the shared cluster needs them freed); the instance is
+    // hibernated below instead. Every other project: exactly as before.
+    const computeCluster = computeClusterOf(project);
+    let archivedDbName = project.dbName;
+    let archivedDbUser = project.dbUser;
+    if (!computeCluster) {
+      // Derive archived resource names (safe for DB identifier length limits)
+      const suffix = `_del${Date.now()}`;
+      archivedDbName = `${project.dbName}${suffix}`.slice(0, 63);
+      archivedDbUser = `${project.dbUser}${suffix}`.slice(0, 63);
 
-    // Rename DB + user so the original names are free for re-import immediately.
-    // All data (tables, auth users, storage) remains intact for a potential restore.
-    await this.renameDatabase(project.dbName, archivedDbName, project.id);
+      // Rename DB + user so the original names are free for re-import immediately.
+      // All data (tables, auth users, storage) remains intact for a potential restore.
+      await this.renameDatabase(project.dbName, archivedDbName, project.id);
 
-    const pool = this.getAdminPool();
-    const client = await pool.connect();
-    try {
-      await client.query(`ALTER USER "${project.dbUser.replace(/[^a-z0-9_]/g, '')}" RENAME TO "${archivedDbUser.replace(/[^a-z0-9_]/g, '')}"`);
-    } catch (err: any) {
-      this.logger.warn(`Soft-delete: could not rename db user: ${err.message}`);
-    } finally {
-      client.release();
-      await pool.end();
+      const pool = this.getAdminPool();
+      const client = await pool.connect();
+      try {
+        await client.query(`ALTER USER "${project.dbUser.replace(/[^a-z0-9_]/g, '')}" RENAME TO "${archivedDbUser.replace(/[^a-z0-9_]/g, '')}"`);
+      } catch (err: any) {
+        this.logger.warn(`Soft-delete: could not rename db user: ${err.message}`);
+      } finally {
+        client.release();
+        await pool.end();
+      }
     }
 
     // Keycloak has no realm rename — the realm keeps its original name and is
@@ -2755,27 +3214,17 @@ export class ProjectsService implements OnApplicationBootstrap {
       },
     });
 
+    // CPU and memory of the reserved instance are freed while the project sits in the trash; its
+    // volume stays for a restore. Queued, not waited for: a failure leaves the instance running.
+    if (computeCluster) {
+      await this.infra.hibernateCompute(id, computeCluster).catch((err: any) =>
+        this.logger.warn(`Soft-delete: hibernation of ${computeCluster} not queued: ${err?.message ?? err}`),
+      );
+    }
+
     // A parent's preview branches go to the trash with it. Restoring the
     // parent does not bring them back; they are restored one by one if needed.
-    if (!project.parentProjectId) {
-      const liveBranches = await this.prisma.project.findMany({
-        where: { parentProjectId: id, status: { not: 'DELETED' } },
-        select: { id: true, name: true },
-      });
-      for (const child of liveBranches) {
-        try {
-          await this.remove(child.id, userId, {
-            reasonCode: reason?.reasonCode || 'parent_deleted',
-            reasonLabel: reason?.reasonLabel || 'Parent project deleted',
-            details: reason?.details,
-          });
-        } catch (err: any) {
-          this.logger.warn(
-            `Preview branch "${child.name}" could not follow its parent to the trash: ${err?.message}`,
-          );
-        }
-      }
-    }
+    if (!project.parentProjectId) await this.trashBranchesOf(id, userId, reason);
 
     // Branches are not counted, so there is nothing to give back for one. A deactivated
     // project already gave its slot back (#406): recount instead of counting it twice.
@@ -3091,7 +3540,8 @@ export class ProjectsService implements OnApplicationBootstrap {
    * so the UI can show ownership and gate restore / permanent-delete.
    */
   async findDeleted(teamId: string | undefined, userId: string) {
-    await this.purgeDeletedProjectsPastRetention();
+    // A reserved compute instance's purge (start, dump, remove) takes minutes: left to the hourly run.
+    await this.purgeDeletedProjectsPastRetention({ withCompute: false });
 
     const memberships = await this.prisma.teamMember.findMany({
       where: { userId, ...(teamId ? { teamId } : {}) },
@@ -3222,6 +3672,27 @@ export class ProjectsService implements OnApplicationBootstrap {
   async restore(id: string, userId: string) {
     const project = await this.prisma.project.findUnique({ where: { id } });
     if (!project) throw new NotFoundException('Project not found');
+    if (!computeClusterOf(project)) return this.restoreLoaded(project, userId);
+    // A project on a reserved compute instance: under the purge's lock, with the row read again inside it.
+    const run = await this.withComputeLock(id, async (assertHeld) => {
+      const fresh = await this.prisma.project.findUnique({ where: { id } });
+      if (!fresh) throw new NotFoundException('Project not found');
+      return this.restoreLoaded(fresh, userId, assertHeld);
+    });
+    if (!run.locked) {
+      throw new ConflictException(
+        'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.',
+      );
+    }
+    return run.value;
+  }
+
+  private async restoreLoaded(
+    project: Awaited<ReturnType<PrismaService['project']['findUnique']>> & {},
+    userId: string,
+    assertHeld: () => void = () => undefined,
+  ) {
+    const id = project.id;
     if (project.status !== 'DELETED') {
       throw new ForbiddenException('Project is not deleted');
     }
@@ -3284,22 +3755,37 @@ export class ProjectsService implements OnApplicationBootstrap {
     // strip them all.
     const originalRealm  = project.keycloakRealm.replace(/(_del\d+)+$/, '');
 
-    // Restore database and user names
-    await this.renameDatabase(project.dbName, originalDbName, project.id);
-
-    const pool = this.getAdminPool();
-    const client = await pool.connect();
-    try {
-      const sanitizedCurrent = project.dbUser.replace(/[^a-z0-9_]/g, '');
-      const sanitizedOriginal = originalDbUser.replace(/[^a-z0-9_]/g, '');
-      if (sanitizedCurrent !== sanitizedOriginal) {
-        await client.query(`ALTER USER "${sanitizedCurrent}" RENAME TO "${sanitizedOriginal}"`);
+    const computeCluster = computeClusterOf(project);
+    if (computeCluster) {
+      // Its names were never changed; the hibernated instance is started, and the project only
+      // comes back once its database answers. Nothing is changed when it does not.
+      await this.assertComputeInstanceRestorable(project, computeCluster);
+      try {
+        await this.infra.wakeCompute(id, computeCluster);
+      } catch (err: any) {
+        this.logger.error(`Restore: instance ${computeCluster} did not start: ${err?.message ?? err}`);
+        throw new ServiceUnavailableException(
+          'The database of this project could not be started, so it was not restored; nothing was changed. Try again in a few minutes.',
+        );
       }
-    } catch (err: any) {
-      this.logger.warn(`Restore: could not rename db user back: ${err.message}`);
-    } finally {
-      client.release();
-      await pool.end();
+    } else {
+      // Restore database and user names
+      await this.renameDatabase(project.dbName, originalDbName, project.id);
+
+      const pool = this.getAdminPool();
+      const client = await pool.connect();
+      try {
+        const sanitizedCurrent = project.dbUser.replace(/[^a-z0-9_]/g, '');
+        const sanitizedOriginal = originalDbUser.replace(/[^a-z0-9_]/g, '');
+        if (sanitizedCurrent !== sanitizedOriginal) {
+          await client.query(`ALTER USER "${sanitizedCurrent}" RENAME TO "${sanitizedOriginal}"`);
+        }
+      } catch (err: any) {
+        this.logger.warn(`Restore: could not rename db user back: ${err.message}`);
+      } finally {
+        client.release();
+        await pool.end();
+      }
     }
 
     // Re-enable the Keycloak realm. Keycloak has no rename, so the realm kept
@@ -3325,6 +3811,14 @@ export class ProjectsService implements OnApplicationBootstrap {
       restoredSlug !== originalSlug && !project.storagePrefix
         ? await this.uniqueStoragePrefix(originalSlug, id)
         : undefined;
+    // A project on a reserved instance: only while the restore still holds its lock.
+    try {
+      assertHeld();
+    } catch {
+      throw new ServiceUnavailableException(
+        'The restore was interrupted before the project came back; it is still in the trash. Try again in a minute.',
+      );
+    }
     await this.prisma.project.update({
       where: { id },
       data: {
@@ -3421,12 +3915,20 @@ export class ProjectsService implements OnApplicationBootstrap {
       dbName: string;
       dbUser: string;
       dbReadonlyUser?: string | null;
+      dbHost?: string | null;
+      dbPort?: number | null;
+      dbPassword?: string | null;
     },
     userId?: string,
   ): Promise<void> {
+    // A project on a reserved compute instance has its own purge (lock, final dump, worker).
+    if (computeClusterOf(project)) {
+      await this.purgeComputeProject(project, { actorUserId: userId ?? null, record: true });
+      return;
+    }
     await this.deleteProjectRealm(project.keycloakRealm);
     await this.dropExtraRolesQuietly(project);
-    await this.dropDatabase(project.dbName).catch(() => {});
+    await this.dropDatabaseOrKeepRow(project);
     await this.dropDatabaseUser(project.dbUser).catch(() => {});
     await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
 
@@ -3435,6 +3937,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     // Read before the delete: the activity rows cascade away with the project.
     const reason = await lastTrashReason(this.prisma, project.id);
     await this.prisma.project.delete({ where: { id: project.id } });
+    await this.removeFlows(project.id);
     await recordProjectDeletion(this.prisma, this.logger, {
       kind: 'permanent',
       project,
@@ -3452,6 +3955,261 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /**
+   * The purge of a project on a reserved compute instance, the whole teardown under one lock per
+   * project (`withComputeLock`), which restore takes too, so the two never interleave and only one
+   * replica purges a project:
+   *  1. the row is read again: a project no longer in the trash (restored meanwhile) is left alone;
+   *  2. the instance is started, the final dump streamed to object storage and read back;
+   *  3. the worker removes the instance (or keeps it retained while COMPUTE_DELETE_VOLUMES is off);
+   *  4. realm, Functions data, and the row, the last only while it is still in the trash.
+   * Any failure throws before the realm and the row are touched, so the project stays in the trash
+   * and the hourly purge tries again. Another replica holding the lock: skipped ('busy').
+   */
+  private async purgeComputeProject(
+    project: { id: string; name: string },
+    opts: { actorUserId?: string | null; record: boolean },
+  ): Promise<'purged' | 'busy' | 'not-in-trash'> {
+    let run: { locked: true; value: 'purged' | 'not-in-trash' } | { locked: false };
+    try {
+      run = await this.withComputeLock(project.id, (assertHeld) => this.purgeComputeProjectLocked(project, opts, assertHeld));
+    } catch (err) {
+      await this.notePurgeFailure(project, err);
+      throw err;
+    }
+    if (!run.locked) {
+      this.logger.log(`Purge of "${project.name}" skipped: another process holds it`);
+      return 'busy';
+    }
+    return run.value;
+  }
+
+  private async purgeComputeProjectLocked(
+    project: { id: string },
+    opts: { actorUserId?: string | null; record: boolean },
+    assertHeld: () => void,
+  ): Promise<'purged' | 'not-in-trash'> {
+    {
+      const fresh = await this.prisma.project.findUnique({ where: { id: project.id } });
+      if (!fresh || fresh.status !== 'DELETED') return 'not-in-trash' as const;
+      const cluster = computeClusterOf(fresh);
+      if (!cluster) return 'not-in-trash' as const;
+
+      await this.purgeComputeInstance(fresh, cluster, assertHeld);
+
+      assertHeld();
+      await this.deleteProjectRealm(fresh.keycloakRealm);
+      await this.removeFunctionsData(fresh.id);
+      const reason = await lastTrashReason(this.prisma, fresh.id);
+      assertHeld();
+      // Only while it is still in the trash: never the row of a project that came back.
+      const { count } = await this.prisma.project.deleteMany({ where: { id: fresh.id, status: 'DELETED' } });
+      if (count === 0) {
+        this.logger.warn(`Purge of "${fresh.name}": the row was no longer in the trash; left in place`);
+        return 'not-in-trash' as const;
+      }
+      await this.removeFlows(fresh.id);
+      if (opts.record) {
+        await recordProjectDeletion(this.prisma, this.logger, {
+          kind: 'permanent',
+          project: fresh,
+          actorUserId: opts.actorUserId ?? null,
+          reason,
+        });
+      }
+      this.logger.log(`Project "${fresh.name}" permanently deleted with its compute instance ${cluster}`);
+      this.pgbouncer.regenerateConfig().catch((err) => this.logger.warn(`PgBouncer config update failed: ${err}`));
+      return 'purged' as const;
+    }
+  }
+
+  /**
+   * A failed purge attempt of a project on a reserved instance is recorded on the project; from the
+   * third attempt of the same trash on, a `compute_purge_failing` warning is raised, at most once per
+   * project per day (the event id carries the day). Best effort: never hides the purge's own error.
+   */
+  private async notePurgeFailure(project: { id: string; deletedAt?: Date | null }, err: unknown): Promise<void> {
+    try {
+      const reason = String((err as any)?.message ?? err).slice(0, 300);
+      await this.prisma.projectActivityLog.create({
+        data: {
+          projectId: project.id,
+          kind: COMPUTE_PURGE_FAILED_KIND,
+          title: 'Permanent removal failed; it is retried',
+          detail: reason,
+        },
+      });
+      const attempts = await this.prisma.projectActivityLog.count({
+        where: {
+          projectId: project.id,
+          kind: COMPUTE_PURGE_FAILED_KIND,
+          ...(project.deletedAt ? { createdAt: { gt: project.deletedAt } } : {}),
+        },
+      });
+      if (attempts < COMPUTE_PURGE_ALERT_AFTER) return;
+      const day = new Date().toISOString().slice(0, 10);
+      await this.alerts?.raise({
+        kind: 'compute_purge_failing',
+        severity: 'warning',
+        title: 'The permanent removal of a project on a reserved compute instance keeps failing',
+        detail:
+          `Project ${project.id}: ${attempts} failed attempts. It stays in the trash (and blocks its team's deletion) ` +
+          `until a purge succeeds. Last error: ${reason}`,
+        metadata: { projectId: project.id, attempts },
+        eventId: `compute_purge_failing:${project.id}:${day}`,
+      });
+    } catch (e: any) {
+      this.logger.warn(`Could not record the failed purge of project ${project.id}: ${e?.message ?? e}`);
+    }
+  }
+
+  /** Steps 2 and 3 of purgeComputeProject. Throws on any failure. */
+  private async purgeComputeInstance(
+    project: {
+      id: string;
+      teamId?: string | null;
+      dbName: string;
+      dbHost?: string | null;
+      dbPort?: number | null;
+      dbPassword?: string | null;
+      deletedAt?: Date | null;
+    },
+    cluster: string,
+    assertHeld: () => void = () => undefined,
+  ): Promise<void> {
+    // A purge that already went through for this trash (a later step failed): nothing left to dump.
+    // Only one newer than this trash: after a restore and a new trash, the dump is taken again.
+    if (project.deletedAt) {
+      const purged = await this.prisma.computeJob.findFirst({
+        where: {
+          clusterName: cluster,
+          projectId: project.id,
+          kind: 'delete',
+          status: 'succeeded',
+          payload: { path: ['purge'], equals: true },
+          createdAt: { gt: project.deletedAt },
+        },
+        select: { id: true },
+      });
+      if (purged) return;
+    }
+    if (!this.storage) throw new Error(`final dump of ${project.dbName} needs object storage, which is not available`);
+    const infrastructure = await this.prisma.projectInfrastructure.findUnique({
+      where: { projectId: project.id },
+      ...DEDICATED_ADMIN_SELECT,
+    });
+    const login = projectAdminLogin({ dbHost: project.dbHost, dbPort: project.dbPort, infrastructure }, null);
+    if (!login) throw new Error(`no admin login recorded for ${cluster}; not purged`);
+
+    await this.infra.wakeCompute(project.id, cluster);
+    const dump = await takeFinalDump(this.storage, {
+      projectId: project.id,
+      teamId: project.teamId,
+      dbName: project.dbName,
+      login,
+      secrets: project.dbPassword ? [project.dbPassword] : [],
+    }, undefined, undefined, (msg) => this.logger.warn(msg));
+    this.logger.log(`Final dump of "${project.dbName}" stored: ${dump.bucket}/${dump.key} (${dump.size} bytes)`);
+    assertHeld();
+    const { retained } = await this.infra.purgeCompute(project.id, cluster);
+    this.logger.log(
+      retained
+        ? `Instance ${cluster} kept hibernated with its volume (COMPUTE_DELETE_VOLUMES is off)`
+        : `Instance ${cluster} deleted with its volume`,
+    );
+  }
+
+  /**
+   * Before a restore wakes a reserved instance: a purge of it still queued or running (an earlier
+   * attempt whose API process died) refuses; a purge of this trash that removed the instance
+   * (COMPUTE_DELETE_VOLUMES on, a later step failed) refuses with what really happened, and the
+   * project stays in the trash, never ACTIVE without a database. A retained instance is fine: the
+   * wake clears its retained label.
+   */
+  private async assertComputeInstanceRestorable(
+    project: { id: string; deletedAt?: Date | null },
+    cluster: string,
+  ): Promise<void> {
+    const purges = await this.prisma.computeJob.findMany({
+      where: {
+        clusterName: cluster,
+        projectId: project.id,
+        kind: 'delete',
+        payload: { path: ['purge'], equals: true },
+        ...(project.deletedAt ? { createdAt: { gt: project.deletedAt } } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      select: { status: true, result: true },
+    });
+    if (purges.some((j) => j.status === 'queued' || j.status === 'running')) {
+      throw new ConflictException(
+        'This project is being removed permanently right now, so it cannot be restored. If the removal does not finish, it stays in the trash and can be restored then.',
+      );
+    }
+    const done = purges.find((j) => j.status === 'succeeded');
+    if (done && (done.result as { retained?: boolean } | null)?.retained !== true) {
+      throw new ConflictException(
+        'The database of this project was already removed permanently, so it cannot be restored. A final backup of it was kept: contact support to recover the data.',
+      );
+    }
+  }
+
+  /**
+   * One process at a time per project for the purge and the restore of a project on a reserved
+   * compute instance: a PostgreSQL session advisory lock on the shared cluster, held by a connection
+   * of its own (released when it closes, so a crashed replica never leaves it held). Not the Redis
+   * cron lease: that one runs every replica when Redis is down, and it does not cover a permanent
+   * delete or a restore. Never waits: `{ locked: false }` when another process holds it.
+   */
+  private async withComputeLock<T>(
+    projectId: string,
+    fn: (assertHeld: () => void) => Promise<T>,
+  ): Promise<{ locked: true; value: T } | { locked: false }> {
+    const client = this.computeLockClient();
+    // A dropped connection (primary restart or switchover, terminated backend, network) emits
+    // 'error'; without a listener that would kill the process. It also means the lock is gone, so
+    // every irreversible step checks `assertHeld` first and stops with a retryable error.
+    let lost = false;
+    const markLost = () => {
+      if (lost) return;
+      lost = true;
+      this.logger.warn(`Compute lock of project ${projectId} lost: its connection dropped`);
+    };
+    client.on('error', markLost);
+    client.on('end', markLost);
+    const assertHeld = () => {
+      if (lost) throw new ComputeLockLostError(projectId);
+    };
+    await client.connect();
+    try {
+      const res = await client.query('SELECT pg_try_advisory_lock($1::int, hashtext($2)) AS ok', [COMPUTE_LOCK_CLASS, projectId]);
+      if (!res.rows?.[0]?.ok) return { locked: false };
+      try {
+        return { locked: true, value: await fn(assertHeld) };
+      } finally {
+        await client.query('SELECT pg_advisory_unlock($1::int, hashtext($2))', [COMPUTE_LOCK_CLASS, projectId]).catch(() => undefined);
+      }
+    } finally {
+      // Our own close is not a loss.
+      client.removeListener('end', markLost);
+      await client.end().catch(() => undefined);
+    }
+  }
+
+  /** The connection that holds a compute lock (a seam for tests). */
+  protected computeLockClient(): Pick<Client, 'connect' | 'query' | 'end' | 'on' | 'removeListener'> {
+    const host = this.config.get<string>('database.host');
+    return new Client({
+      host,
+      ssl: platformPgSsl(host),
+      port: this.config.get<number>('database.port'),
+      user: this.config.get<string>('database.user'),
+      password: this.config.get<string>('database.password'),
+      database: 'postgres',
+      connectionTimeoutMillis: 10_000,
+    });
+  }
+
+  /**
    * Functions rows (secrets, functions, versions) have no foreign key to the project and their
    * artefacts live in a platform bucket: remove them before the project row. A project without
    * Functions rows costs three count queries and never reaches object storage. For one with rows,
@@ -3459,6 +4217,18 @@ export class ProjectsService implements OnApplicationBootstrap {
    */
   private async removeFunctionsData(projectId: string): Promise<void> {
     await this.edgeFunctionsCleanup?.removeProjectData(projectId);
+  }
+
+  /**
+   * Flows (webhook secrets, request headers) have no foreign key to the project; their runs go with them. Called once
+   * the project row is gone. Best effort: a flow left behind never runs, the scheduler and the webhook check the project.
+   */
+  private async removeFlows(projectId: string): Promise<void> {
+    try {
+      await this.prisma.flow.deleteMany({ where: { projectId } });
+    } catch (err: any) {
+      this.logger.warn(`Flows of deleted project ${projectId} not removed: ${err?.message ?? err}`);
+    }
   }
 
   /**
@@ -3493,18 +4263,25 @@ export class ProjectsService implements OnApplicationBootstrap {
       .update({ where: { id }, data: { status: 'DELETED', deletedAt: new Date() } })
       .catch(() => undefined);
 
+    // A reserved compute instance: its own purge (final dump first); a failure leaves it in the trash.
+    if (computeClusterOf(project)) {
+      await this.purgeComputeProject(project, { record: false });
+      return;
+    }
+
     // A failure here must not strand the rest of the teardown.
     await this.deleteProjectRealm(project.keycloakRealm).catch((err) =>
       this.logger.warn(`Realm cleanup failed for "${project.name}": ${err.message}`),
     );
 
     await this.dropExtraRolesQuietly(project);
-    await this.dropDatabase(project.dbName).catch(() => {});
+    await this.dropDatabaseOrKeepRow(project);
     await this.dropDatabaseUser(project.dbUser).catch(() => {});
     await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
     await this.removeFunctionsData(id);
 
     await this.prisma.project.delete({ where: { id } });
+    await this.removeFlows(id);
 
     this.logger.log(`Project "${project.name}" force-deleted (cancelled import)`);
 
@@ -3514,10 +4291,10 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   /** Permanently remove soft-deleted projects past the 24-hour retention window. */
-  private async purgeDeletedProjectsPastRetention(): Promise<number> {
+  private async purgeDeletedProjectsPastRetention(opts: { withCompute?: boolean } = {}): Promise<number> {
     const cutoff = new Date(Date.now() - TRASH_RETENTION_MS);
 
-    const expired = await this.prisma.project.findMany({
+    const found = await this.prisma.project.findMany({
       where: {
         status: 'DELETED',
         OR: [
@@ -3526,6 +4303,10 @@ export class ProjectsService implements OnApplicationBootstrap {
         ],
       },
     });
+
+    // Only a project whose row names a compute host is ever held back; every other one as before.
+    const expired =
+      opts.withCompute === false ? found.filter((p) => !isComputeClusterHost((p as { dbHost?: string | null }).dbHost)) : found;
 
     if (expired.length === 0) {
       return 0;
@@ -3537,16 +4318,22 @@ export class ProjectsService implements OnApplicationBootstrap {
 
     for (const project of expired) {
       try {
+        // A reserved compute instance: its own purge (lock, final dump); a failure keeps it in the trash.
+        if (computeClusterOf(project)) {
+          await this.purgeComputeProject(project, { record: true });
+          continue;
+        }
         await this.deleteProjectRealm(project.keycloakRealm);
 
         await this.dropExtraRolesQuietly(project);
-        await this.dropDatabase(project.dbName).catch(() => {});
+        await this.dropDatabaseOrKeepRow(project);
         await this.dropDatabaseUser(project.dbUser).catch(() => {});
         await this.dropReadonlyRoleQuietly(project.dbReadonlyUser);
         await this.removeFunctionsData(project.id);
 
         const reason = await lastTrashReason(this.prisma, project.id);
         await this.prisma.project.delete({ where: { id: project.id } });
+        await this.removeFlows(project.id);
         // No actor: the retention purge did it.
         await recordProjectDeletion(this.prisma, this.logger, { kind: 'permanent', project, reason });
 
@@ -3586,7 +4373,8 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async assertTeamMember(teamId: string, userId: string) {
-    if (!teamId) throw new ForbiddenException('No team specified');
+    // Only a string is an id: `?teamId[not]=x` arrives as an object, which Prisma reads as an operator.
+    if (typeof teamId !== 'string' || !teamId) throw new ForbiddenException('No team specified');
     const m = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
@@ -3661,7 +4449,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async createDatabase(dbName: string) {
-    const pool = this.getAdminPool();
+    const pool = this.getAdminPool({ setup: true });
     const client = await pool.connect();
     try {
       const sanitized = dbName.replace(/[^a-z0-9_]/g, '');
@@ -3684,7 +4472,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   private async createDatabaseUser(username: string, password: string, dbName: string) {
-    const pool = this.getAdminPool();
+    const pool = this.getAdminPool({ setup: true });
     const client = await pool.connect();
     const sanitizedUser = username.replace(/[^a-z0-9_]/g, '');
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
@@ -3713,6 +4501,8 @@ export class ProjectsService implements OnApplicationBootstrap {
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
       database: sanitizedDb,
+      connectionTimeoutMillis: 10_000,
+      statement_timeout: SETUP_STATEMENT_TIMEOUT_MS,
     });
     const projectClient = await projectPool.connect();
     try {
@@ -3730,6 +4520,27 @@ export class ProjectsService implements OnApplicationBootstrap {
     } finally {
       projectClient.release();
       await projectPool.end();
+    }
+  }
+
+  /**
+   * Teardown step: remove the project's database, and let a failure stop the teardown before the
+   * project row is deleted. The row is the only record of which database it owns; deleting it after a
+   * failed removal leaves an orphan database nobody can find (disk guard). The project is already in
+   * the trash (DELETED) at every call site, so it stays there and the hourly purge retries it. A
+   * database that is already gone is not a failure (the statement is IF EXISTS), so it never blocks
+   * deletion.
+   */
+  private async dropDatabaseOrKeepRow(project: { id: string; name: string; dbName: string }): Promise<void> {
+    try {
+      await this.dropDatabase(project.dbName);
+    } catch (err: any) {
+      const reason = err?.message ?? String(err);
+      this.logger.error(
+        `Teardown: could not remove database "${project.dbName}" of project "${project.name}" (${project.id}): ${reason}. ` +
+          'The project row is kept in the trash for the next purge run; the database is not orphaned.',
+      );
+      throw new Error(`could not remove database "${project.dbName}": ${reason}`);
     }
   }
 
@@ -3858,6 +4669,7 @@ export class ProjectsService implements OnApplicationBootstrap {
         dbPort: true,
         dbUser: true,
         dbName: true,
+        infrastructure: DEDICATED_ADMIN_SELECT,
       },
     });
     if (!row) return;
@@ -3866,12 +4678,14 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
     const cfgHost = this.config.get<string>('database.host')!;
     const cfgPort = Number(this.config.get<number>('database.port'));
-    if (row.dbHost !== cfgHost || Number(row.dbPort) !== cfgPort) {
+    const onShared = row.dbHost === cfgHost && Number(row.dbPort) === cfgPort;
+    // A dedicated instance is granted through its own admin login; one without a record is skipped as before.
+    if (!onShared && !(row.infrastructure?.pgAdminUser && row.infrastructure?.pgAdminPassword)) {
       return;
     }
     const sanitizedDb = row.dbName.replace(/[^a-z0-9_]/g, '');
     const sanitizedUser = row.dbUser.replace(/[^a-z0-9_]/g, '');
-    const pool = this.getAdminPool();
+    const pool = this.projectAdminPool(row);
     const client = await pool.connect();
     try {
       await client.query(`GRANT CREATE ON DATABASE "${sanitizedDb}" TO "${sanitizedUser}"`);
@@ -3885,7 +4699,24 @@ export class ProjectsService implements OnApplicationBootstrap {
     }
   }
 
-  private getAdminPool(): Pool {
+  private readonly dbSizes = new DbSizeCache((names) => this.measureDbSizes(names));
+
+  private async measureDbSizes(names: string[]): Promise<Map<string, number>> {
+    const pool = this.getAdminPool();
+    try {
+      const { rows } = await pool.query<{ datname: string; size_bytes: string }>(
+        `SELECT datname, pg_database_size(datname)::bigint AS size_bytes
+           FROM pg_database
+          WHERE datname = ANY($1::text[])`,
+        [names],
+      );
+      return new Map(rows.map((r) => [r.datname, Number(r.size_bytes)]));
+    } finally {
+      await pool.end();
+    }
+  }
+
+  private getAdminPool(opts: { setup?: boolean } = {}): Pool {
     return new Pool({
       host: this.config.get('database.host'),
       ssl: platformPgSsl(this.config.get('database.host')),
@@ -3893,6 +4724,30 @@ export class ProjectsService implements OnApplicationBootstrap {
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
       database: 'postgres',
+      // An unreachable server fails the step instead of holding it until the OS gives up.
+      connectionTimeoutMillis: 10_000,
+      // Setup statements (and lock waits) are cancelled by the server instead of hanging (#178).
+      ...(opts.setup ? { statement_timeout: SETUP_STATEMENT_TIMEOUT_MS } : {}),
+    });
+  }
+
+  /**
+   * An admin pool on the server a project lives on: exactly getAdminPool() on the shared cluster
+   * (and wherever no dedicated admin login is recorded, as before); the dedicated instance's own
+   * admin login otherwise.
+   */
+  private projectAdminPool(project: ProjectHostRef): Pool {
+    const login = projectAdminLogin(project, this.sharedAdminTarget());
+    const shared = this.sharedAdminTarget();
+    if (!login || (login.host === shared.host && Number(login.port) === Number(shared.port))) return this.getAdminPool();
+    return new Pool({
+      host: login.host,
+      ssl: platformPgSsl(login.host),
+      port: login.port,
+      user: login.user,
+      password: login.password,
+      database: 'postgres',
+      connectionTimeoutMillis: 10_000,
     });
   }
 
@@ -4041,6 +4896,7 @@ export class ProjectsService implements OnApplicationBootstrap {
     dbName: string,
     dbUser: string,
     flags: DataAccessFlags = withDataAccessDefaults(),
+    opts: { setup?: boolean } = {},
   ): Promise<void> {
     const sanitizedDb = dbName.replace(/[^a-z0-9_]/g, '');
     const sanitizedUser = dbUser.replace(/[^a-z0-9_]/g, '');
@@ -4052,6 +4908,9 @@ export class ProjectsService implements OnApplicationBootstrap {
       user: this.config.get('database.user'),
       password: this.config.get('database.password'),
       database: sanitizedDb,
+      connectionTimeoutMillis: 10_000,
+      // Only a new project's setup is bounded; re-applying it on an existing database may take longer.
+      ...(opts.setup ? { statement_timeout: SETUP_STATEMENT_TIMEOUT_MS } : {}),
     });
     try {
       await this.runRlsBootstrap(pool, sanitizedUser, flags);

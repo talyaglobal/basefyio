@@ -100,7 +100,7 @@ GET /api/realtime/v1/stream
 | `ticket` | query | A single-use stream ticket from `POST /api/realtime/v1/ticket` (60 s), instead of the token in the URL. Not together with an access token (`400`); a used, expired or foreign ticket is `401`. |
 | `filter` | query, repeatable (≤ 4) | Server-side row filter on data changes: `<column>=eq.<v>`, `neq.<v>` or `in.(a,b)`. All must match; the row checked is `new` (INSERT/UPDATE) or `old` (DELETE); a collection document matches on its field inside `data`. A row that does not carry the column (an event with `partial`, e.g. SQL `DELETE … RETURNING id`) does not match, so write with `RETURNING *` (the SDK builder's default) for filtered subscribers. Filtering happens on the server before the row-level-security check, so the service key receives only the matching rows too. A malformed filter is a `400`. |
 | `channels` | query | Comma list of `table:<name>`, `collection:<name>`, `broadcast:<name>`. Omit for every enabled entity. Anything else is a `400` naming the bad entry. A table/collection whose realtime is off (or that does not exist) is accepted and reported as `inactive` in `ready` plus a `warning` frame; `strict=true` makes it a `404`. |
-| `Last-Event-ID` | header (or `?last_event_id=`) | Resume: replays the data changes and broadcasts after that id (row-level security applied as for live delivery). |
+| `Last-Event-ID` | header (or `?last_event_id=`) | Resume: replays the data changes and broadcasts after that id (row-level security applied as for live delivery), kept for `REALTIME_REPLAY_WINDOW_SEC` (120 s) and at most `REALTIME_REPLAY_MAX_EVENTS` (500) per project. An id outside the window answers a `replay_gap` warning. Broadcast is fire-and-forget: nothing is kept beyond that window. The dashboard's Live events inspector uses its own stream, which does not resume. |
 | `presence` | query | A member key (`^[A-Za-z0-9_.:@-]{1,128}$`) or `auto` for the signed-in user's id. Requires explicit `channels`. |
 | `presence_meta` | query | JSON object (≤ 1 KB) shown to the other members. |
 
@@ -212,15 +212,129 @@ Members whose heartbeats stop are announced as gone after
 A presence key is chosen by the client and proves nothing. For a signed-in
 member the server adds `verified_user_id` (the user id from the verified token)
 to its `meta`, and removes a `verified_user_id` a client sent itself: identify
-users by that field, not by the key. Broadcast messages carry the signed-in
-sender's id as `sender.sub`. Broadcast channels have no per-channel access
-rules: anyone with the anon key can listen and send.
+users by that field, not by the key. A signed-in user may pick any free key,
+including another user's id, and two connections with the same key count as
+one member, so the key must never be shown or trusted as a user identity.
+Self-hosted servers can pin the key with `REALTIME_PRESENCE_KEY_PIN=on` (#604):
+a signed-in member's key is then its user id (`presence=auto`), or
+`<user id>:<key>` for any other key (the `ready` frame names the key in use).
+It is off by default; while it is off the API logs a `would-deny` warning with a
+running count whenever it would have prefixed a key. The anon key alone has no
+user id: its keys stay as sent and carry no `verified_user_id`.
+
+Broadcast messages carry the signed-in sender's id as `sender.sub`. Who may
+listen, send and be a presence member on a channel is set by the project's
+channel access rules (§3a); with them off, anyone with the anon key can listen
+and send.
 
 ```bash
 curl -N "https://api.basefyio.com/api/realtime/v1/stream?apikey=$ANON_KEY&channels=broadcast:room-1&presence=alice&presence_meta=%7B%22color%22%3A%22red%22%7D"
 # event: ready     data: {"subscriptionId":"…","channels":["broadcast:room-1"],"role":"anon","presence":"alice"}
 # event: presence  data: {"type":"sync","channel":"broadcast:room-1","members":[{"key":"alice","meta":{"color":"red"},"lastSeen":…}],"at":"…"}
 ```
+
+---
+
+## 3a. Channel access rules (broadcast and presence)
+
+A per-project switch decides, by channel name, who may:
+
+| Action | Applies to | Checked |
+|--------|------------|---------|
+| `join` | `broadcast:` channels: receive their broadcasts, and their presence frames unless the switch below is on | when the stream opens, and again on open streams every 30 s |
+| `send` | `broadcast:` channels: `POST /realtime/v1/broadcast` | on every message, before the rate limits |
+| `presence` | any channel: be a member with `presence=<key>` | when the stream opens, and again every 30 s |
+
+Who: `service` (the service key), `authenticated` (the anon key with a
+verified access token or stream ticket) and `anon` (the anon key alone).
+Table and collection rows are not affected: they stay governed by row level
+security and the realtime bindings.
+
+**Off** by default: realtime behaves exactly as before. Turn it on per
+project; with no rules the safe default below applies.
+
+With the switch on, a check uses the **first** rule (in list order) whose
+pattern matches the whole channel name, else the stored `default`, else the
+safe default:
+
+```json
+{ "join": ["service", "authenticated", "anon"], "send": ["service", "authenticated"], "presence": ["service", "authenticated"] }
+```
+
+That is: anyone may listen; the anon key alone may neither send broadcasts nor
+be a presence member (so it cannot appear in a "who is online" list).
+
+**Who sees presence frames.** By default every listener of a channel receives
+its presence frames (`join` and `leave`, with each member's key and `meta`,
+including `verified_user_id`), also a listener that may not be a presence
+member itself: under the safe default, the anon key alone sees who is online.
+Self-hosted servers can limit presence frames to listeners the `presence` list
+allows with `REALTIME_PRESENCE_FRAMES_MEMBERS_ONLY=on` (#605); the joiner's own
+`sync` and the dashboard's live inspector are not affected, and with a
+project's rules off every listener still receives them. It is off by default;
+while it is off the API logs a `would-deny` warning with a running count
+whenever a frame reaches a listener it would have left out.
+
+Patterns are not regular expressions. They start with `broadcast:`, `table:` or
+`collection:` (or are `*` alone), use letters, digits and `_ . : -`, and may
+hold up to 3 `*` wildcards (any run of characters, also none). Channel names are
+case-sensitive for delivery (`room-a` and `ROOM-A` are two channels), but a rule
+governs every letter case of the names it matches: `broadcast:private-*` also
+decides for `broadcast:PRIVATE-X`. A check passes only when the first rule matching
+with case and the first rule matching without case both allow it, so a case variant
+never escapes a rule. At most 50 rules, 140 characters per pattern.
+On `table:` and `collection:` channels a rule decides presence only (rows
+follow row level security), and the name is written as a stream names it,
+without a schema: `table:public.orders` is stored as `table:orders`
+(`collection:nosql.posts` as `collection:posts`); another schema, or a
+character a table name cannot hold, is a `400`.
+
+Refused requests answer `403` with code `CHANNEL_FORBIDDEN`, before any stream
+header is written:
+
+```json
+{ "statusCode": 403, "code": "CHANNEL_FORBIDDEN", "channel": "broadcast:private-1", "action": "join",
+  "message": "The anon key without a signed-in user may not listen to broadcast:private-1 (the project's channel access rules)." }
+```
+
+An open stream that a tightened rule no longer admits receives
+`event: closed` with `{ "reason": "channel_forbidden", "channel", "action" }`
+and ends. A signed-in stream still ends at token expiry (`token_expired`); the
+reconnect is checked again with the new token, or as the anon key without one.
+
+Rules are read from the project of the key, so a key or token of project A is
+never judged by, and never reaches, the channels of project B (channel names
+are per project).
+
+### Manage the rules (dashboard API)
+
+Realtime page → **Channel access**, or with a dashboard session / platform
+token (`realtime:read` to read, `realtime:write` to change), as a team member:
+`GET /api/projects/:projectId/realtime-bindings/channel-access` and
+`PUT /api/projects/:projectId/realtime-bindings/channel-access`.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  "https://api.basefyio.com/api/projects/$PROJECT_ID/realtime-bindings/channel-access"
+# → { "enabled": false, "default": null, "effectiveDefault": {…safe default…}, "rules": [], "limits": { "maxRules": 50, … } }
+
+curl -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  "https://api.basefyio.com/api/projects/$PROJECT_ID/realtime-bindings/channel-access" \
+  -d '{
+    "enabled": true,
+    "rules": [
+      { "pattern": "broadcast:public-*", "join": ["service", "authenticated", "anon"], "send": ["service", "authenticated", "anon"], "presence": ["service", "authenticated"] },
+      { "pattern": "broadcast:private-*", "join": ["service", "authenticated"], "send": ["service", "authenticated"], "presence": ["authenticated"] },
+      { "pattern": "broadcast:announcements", "join": ["service", "authenticated", "anon"], "send": ["service"], "presence": [] }
+    ]
+  }'
+```
+
+The PUT replaces the whole document and is validated whole: an unknown role,
+action or field, a duplicate pattern, or a pattern outside the syntax above is a
+`400` and nothing is stored. `"default": { "join": […], "send": […], "presence": […] }`
+replaces the safe default for unmatched channels; omit it to keep the safe one.
+Turning the switch off keeps the rules for later.
 
 ---
 
@@ -243,7 +357,7 @@ id, so the sender does not receive its own message.
 | `400` | bad `channel` (`^[A-Za-z0-9_.:-]{1,128}$`), `event` (`^[A-Za-z0-9_.:-]{1,64}$`) or `from` |
 | `413` | payload above `REALTIME_BROADCAST_MAX_BYTES` (default 64 KB) |
 | `429` | more than `REALTIME_BROADCAST_RATE_PER_MIN` (default 600) from one sender, or `REALTIME_BROADCAST_PROJECT_RATE_PER_MIN` (default 6000) for the project |
-| `403` | the deployment requires a signed-in user (`REALTIME_BROADCAST_REQUIRE_JWT=1`) |
+| `403` | the deployment requires a signed-in user (`REALTIME_BROADCAST_REQUIRE_JWT=1`), or `CHANNEL_FORBIDDEN`: the project's channel access rules (§3a) do not let this sender send on the channel |
 
 A sender is the signed-in user when a token is present, otherwise the client
 address. The service key is exempt from the per-sender limit.
@@ -358,6 +472,6 @@ when there is one — to subscribe and broadcast.
 - Enable an entity only if its rows may reach every subscriber the policy allows:
   a table **without** RLS broadcasts every row to any key holder.
 - Binding **writes** require the service key; reads, subscribe and broadcast
-  accept the anon key.
+  accept the anon key, within the project's channel access rules (§3a).
 - The service key is never accepted from a URL.
 - Bindings are per project and isolated — a key for project A cannot touch project B.

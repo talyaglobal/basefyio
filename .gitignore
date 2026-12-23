@@ -100,3 +100,8 @@ Desktop.ini
 *.kubeconfig
 kubeconfig
 apps/website/scripts/geo-probe/results/
+
+# MCP registry DNS-auth private key (never commit)
+*.pem
+mcp-registry-key*
+.mcpregistry_*

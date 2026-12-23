@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { roleAllows } from '../teams/role-permissions';
+import { roleAllows, roleMayRevealCredentials } from '../teams/role-permissions';
+import { ProjectActivityKind } from './project-activity.service';
 import { generateAnonKey, generateSecretKey, generateServiceKey, hashSecretKey, keyHint, maskKey } from '../../common/utils/secret-keys';
 
 /** At most this many active secret keys per project. */
@@ -70,14 +71,33 @@ export class ProjectApiKeysService {
     };
   }
 
-  /** The full service key, only while no application has used it. */
+  /**
+   * The full service key, only while no application has used it. Same rule as revealing the
+   * connection credentials: owners, admins and roles with the credentials permission, and every
+   * reveal is recorded before the key leaves (no entry, no key).
+   */
   async revealServiceKey(projectId: string, userId: string): Promise<{ serviceKey: string }> {
-    const { project } = await this.access(projectId, userId);
+    const { project, role } = await this.access(projectId, userId);
+    if (!(await roleMayRevealCredentials(this.prisma, project.teamId, role))) {
+      throw new ForbiddenException(
+        'Your role cannot see this project\'s service key. Ask a team owner or admin, or for the "reset database password" permission.',
+      );
+    }
     if (project.serviceKeyLastUsedAt != null) {
       throw new ConflictException(
         'This service key is in use, so it is no longer shown. Rotate it, or create a secret key for the new server.',
       );
     }
+    await this.prisma.projectActivityLog.create({
+      data: {
+        projectId,
+        userId,
+        kind: ProjectActivityKind.PROJECT_SECRETS_REVEALED,
+        title: 'Service key revealed',
+        detail: 'Revealed: serviceKey',
+        metadata: { fields: ['serviceKey'], role },
+      },
+    });
     return { serviceKey: project.serviceKey };
   }
 

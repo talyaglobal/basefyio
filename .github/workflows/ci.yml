@@ -38,9 +38,30 @@ jobs:
       # Fails when a capability the scoreboard credits is removed. The floor rises with `--ratchet`, never by hand.
       - run: node tools/scoreboard/full.mjs --check
 
+  # Non-blocking for now: the job is allowed to fail so a new advisory never
+  # blocks a merge. To make it a gate, delete `continue-on-error: true` below.
+  dependency-audit:
+    name: Dependency audit (npm audit, high+, non-blocking)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [apps/platform-api, apps/admin-ui, apps/website, packages/cli, packages/data-engine, packages/geo, packages/sdk]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm audit ${{ matrix.dir }} (production dependencies, high and critical)
+        working-directory: ${{ matrix.dir }}
+        run: npm audit --omit=dev --audit-level=high
+
   test-api:
     name: Platform API — lint + test
     runs-on: ubuntu-latest
+    timeout-minutes: 25
 
     # The Data Engine vector suite (data-vector.mongo.spec.ts) runs against the
     # MongoDB version production runs; without MONGO_TEST_URL it is skipped.
@@ -64,7 +85,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: apps/platform-api/package-lock.json
 
@@ -118,6 +139,16 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      # Source of the MongoDB migration acceptance spec (copied into the Postgres above).
+      mongo:
+        image: mongo:7.0.35
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -127,7 +158,7 @@ jobs:
         run: |
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "$base" HEAD | grep -qE '^(apps/fn-runtime/|apps/fn-router/|apps/platform-api/src/modules/edge-functions/|apps/platform-api/src/common/net/|apps/platform-api/prisma/migrations/2026122)'; then
+          if git diff --name-only "$base" HEAD | grep -qE '^(apps/fn-runtime/|apps/fn-router/|apps/platform-api/src/modules/edge-functions/|apps/platform-api/src/common/net/|apps/platform-api/src/modules/source-migration/|apps/platform-api/prisma/migrations/2026122)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -160,11 +191,15 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:pw@127.0.0.1:55439/postgres
           FN_PG_TEST_URL: postgresql://postgres:pw@127.0.0.1:55439/postgres
+          # The PostgreSQL migration source copies one database of this server into another (pg_dump from the runner).
+          MIGRATION_PG_TEST_URL: postgresql://postgres:pw@127.0.0.1:55439/postgres
+          # The MongoDB migration source reads this server and writes into the Postgres above.
+          MONGO_TEST_URL: mongodb://127.0.0.1:27017
         run: |
           npm ci
           npx prisma generate
           npx prisma migrate deploy
-          npx jest src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts --no-coverage --forceExit
+          npx jest src/prisma/secret-storage.pg.spec.ts src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/edge-functions/function-triggers.pg.spec.ts src/modules/edge-functions/function-outbox-bounds.pg.spec.ts src/modules/edge-functions/functions-stage18.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts --no-coverage --forceExit
 
   typecheck-admin-ui:
     name: Admin UI — typecheck
@@ -213,7 +248,7 @@ jobs:
       # The guided tours check needs the dashboard's typescript package, so it runs with its tests
       # in the "Admin UI — typecheck" job, which installs the dashboard's dependencies.
       - name: Evidence redaction tests
-        run: node --test scripts/evidence/test/redact.test.mjs
+        run: node --test scripts/evidence/test/redact.test.mjs scripts/evidence/test/sensitive.test.mjs
       - name: Design token contrast (every text pair)
         run: node packages/ui/scripts/check-contrast.mjs
       - name: Design token files are generated from tokens.json
@@ -267,6 +302,20 @@ jobs:
         run: npm run build
       - name: Unit tests
         run: npm test
+
+  test-mcp-bridge:
+    name: basefyio-mcp (stdio bridge) — tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm run build
+      - run: npm test
 
   test-sdk-python:
     name: Python SDK — tests

@@ -85,7 +85,7 @@ export function ChangelogPopup() {
   if (!visible || !entry || activeImport) return null;
 
   return (
-    <div className="fixed bottom-3 left-3 right-3 z-40 sm:bottom-4 sm:left-auto sm:right-4 animate-in slide-in-from-bottom-4 fade-in duration-300">
+    <div className="fixed bottom-[4.75rem] left-3 right-3 z-20 sm:left-auto sm:right-4 md:bottom-4 md:right-[calc(var(--ai-dock-w,0px)+var(--guide-dock-w,0px)+1rem)] md:z-40 animate-in slide-in-from-bottom-4 fade-in duration-300">
       <Link
         href={`/dashboard/changelog/${entry.slug}`}
         onClick={handleClick}

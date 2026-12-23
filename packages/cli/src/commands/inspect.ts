@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { createPool } from '../lib/pg.js';
 import { getProjectConfig, getLocalEnv, NOT_LINKED_MESSAGE } from '../lib/config.js';
 import { error, printHeader, createSpinner } from '../lib/ui.js';
+import { rowCounts } from '../lib/inspect-rows.js';
 
 interface InspectOptions {
   table?: string;
@@ -44,13 +45,15 @@ async function inspectAll(pool: Pool) {
   const { rows } = await pool.query(`
     SELECT
       t.table_name,
-      pg_total_relation_size(quote_ident(t.table_name))  AS total_bytes,
-      pg_size_pretty(pg_total_relation_size(quote_ident(t.table_name))) AS size,
-      (SELECT reltuples::bigint FROM pg_class WHERE relname = t.table_name) AS est_rows
+      pg_total_relation_size(to_regclass(format('public.%I', t.table_name)))  AS total_bytes,
+      pg_size_pretty(pg_total_relation_size(to_regclass(format('public.%I', t.table_name)))) AS size,
+      (SELECT reltuples::bigint FROM pg_class WHERE oid = to_regclass(format('public.%I', t.table_name))) AS est_rows
     FROM information_schema.tables t
     WHERE t.table_schema = 'public' AND t.table_type = 'BASE TABLE'
     ORDER BY total_bytes DESC
   `);
+
+  const counts = rows.length ? await rowCounts(pool, rows) : [];
 
   spinner.stop();
 
@@ -69,8 +72,8 @@ async function inspectAll(pool: Pool) {
   );
   console.log(chalk.gray('  ' + '─'.repeat(nameW + 24)));
 
-  for (const r of rows) {
-    const rowCount = Number(r.est_rows) >= 0 ? Number(r.est_rows).toLocaleString() : '—';
+  for (const [i, r] of rows.entries()) {
+    const rowCount = counts[i];
     console.log(
       `  ${chalk.cyan(r.table_name.padEnd(nameW))}  ${rowCount.padStart(10)}  ${String(r.size).padStart(10)}`,
     );
@@ -127,8 +130,8 @@ async function inspectTable(pool: Pool, tableName: string) {
   // Row count + size
   const { rows: meta } = await pool.query(`
     SELECT
-      pg_size_pretty(pg_total_relation_size(quote_ident($1))) AS size,
-      (SELECT reltuples::bigint FROM pg_class WHERE relname = $1)  AS est_rows
+      pg_size_pretty(pg_total_relation_size(to_regclass(format('public.%I', $1::text)))) AS size,
+      (SELECT reltuples::bigint FROM pg_class WHERE oid = to_regclass(format('public.%I', $1::text)))  AS est_rows
   `, [tableName]);
 
   spinner.stop();
@@ -137,7 +140,8 @@ async function inspectTable(pool: Pool, tableName: string) {
   console.log();
 
   if (meta[0]) {
-    console.log(`  ${chalk.gray('Rows')}   ${Number(meta[0].est_rows).toLocaleString()}`);
+    const [rowCount] = await rowCounts(pool, [{ table_name: tableName, est_rows: meta[0].est_rows }]);
+    console.log(`  ${chalk.gray('Rows')}   ${rowCount}`);
     console.log(`  ${chalk.gray('Size')}   ${meta[0].size}`);
     console.log();
   }

@@ -64,7 +64,7 @@ signed-in user's token (or the service key); status and disclosure accept the an
 | POST | `/api/rest/v1/embeddings/search` | anon + user | semantic search |
 | DELETE | `/api/rest/v1/embeddings` | service | delete by ids |
 | DELETE | `/api/rest/v1/embeddings/namespace` | service | delete a whole namespace |
-| GET | `/api/rest/v1/embeddings/status` | anon | is pgvector enabled, how many vectors |
+| GET | `/api/rest/v1/embeddings/status` | anon | the anon key gets `{ enabled, pgvectorEnabled, dimensions }`; the service key gets the full status (provider, model, key source, vector count, daily tokens, …) |
 | GET | `/api/rest/v1/embeddings/disclosure` | anon | provider, model, vector width, country, retention |
 
 ### Store
@@ -112,7 +112,7 @@ object the dashboard shows, so an application can display it to its own users.
 
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
-| GET | `/api/projects/:projectId/embeddings/status` | session | same as the public status |
+| GET | `/api/projects/:projectId/embeddings/status` | session | the full status, as the service key sees it |
 | POST | `/api/projects/:projectId/embeddings/enable` | session | turn on the managed embeddings store: the `kb_embeddings` tables (and the `vector` extension when it is not on yet). Turning `vector` on from Database → Extensions or with `CREATE EXTENSION` is enough for your own vector columns and does not set `pgvectorEnabled` |
 | DELETE | `/api/projects/:projectId/embeddings/enable` | session | disable pgvector for the managed store. Nothing is deleted by default: `kb_embeddings`, `kb_embeddings_store` and the `vector` extension stay, and enabling again brings the embeddings back. The answer says so: `dataPreserved: true`, `tables`, `extensionKept` and a `note`. Send `?dropData=true` (or `{"dropData": true}`) to remove the two tables as well (cannot be undone; the extension is always kept) |
 | POST | `/api/projects/:projectId/embeddings/api-key` | session | `{ "apiKey": "sk-…" }` or `{ "apiKey": null }` — a per-project key for the selected provider; tried with one small embedding request before it is stored (400 and nothing saved when the provider refuses it) |
