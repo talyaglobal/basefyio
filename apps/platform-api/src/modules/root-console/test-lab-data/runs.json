@@ -1,5 +1,321 @@
 [
  {
+  "id": "3c93a2f8-6286-4e83-936a-218e78ce385a",
+  "label": "v5.22.0 candidate",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.22.0",
+  "commitSha": "cf354233017c",
+  "branch": "wp/sprint-41",
+  "passed": 13660,
+  "failed": 0,
+  "skipped": 166,
+  "startedAt": "2026-12-23T14:32:43.338Z",
+  "finishedAt": "2026-12-23T14:34:04.896Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 17960,
+    "passed": 2132,
+    "failed": 0,
+    "skipped": 49,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 16117,
+    "passed": 628,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 3938,
+    "passed": 578,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 16288,
+    "passed": 2405,
+    "failed": 0,
+    "skipped": 3,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 29866,
+    "passed": 5788,
+    "failed": 0,
+    "skipped": 92,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 3006,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1265,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-projects",
+    "title": "Real PostgreSQL: database users, tables, row-level security, advisors",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 11528,
+    "passed": 96,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-network",
+    "title": "Real PostgreSQL: direct connections through the network gate, TLS to the server",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 18356,
+    "passed": 33,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream, simultaneous agent requests; real Redis: rate counters",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 13118,
+    "passed": 33,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations, file imports that lose their worker",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 20573,
+    "passed": 84,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 45554,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 11697,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 1253,
+    "passed": 244,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 3537,
+    "passed": 1374,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2014,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 1416,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content and live data loader",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 5446,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 1293,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "secret-scan",
+    "title": "Secret scan of the full history (gitleaks)",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 5741,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "script-tests",
+    "title": "Tests of the repository scripts",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 248,
+    "passed": 72,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "repo-checks",
+    "title": "Scoreboard floor, brand names, e2e route list",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 3890,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 22052,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1577,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 1062,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
   "id": "0ebfac12-5fc5-4054-9b62-bafd5094eab8",
   "label": "v5.22.0 candidate",
   "environment": "local",
@@ -11476,360 +11792,6 @@
     "kind": "types",
     "status": "passed",
     "durationMs": 1723,
-    "passed": 1,
-    "failed": 0,
-    "skipped": 0,
-    "failures": [],
-    "flaky": []
-   }
-  ]
- },
- {
-  "id": "864f9467-8376-4ed0-bdb3-079ecf0e451c",
-  "label": "Test servers on loopback, first attempt (fixed afterwards)",
-  "environment": "local",
-  "status": "failed",
-  "version": "5.17.1",
-  "commitSha": "ea99162152f7",
-  "branch": "wp/sprint-6",
-  "passed": 11416,
-  "failed": 87,
-  "skipped": 135,
-  "startedAt": "2026-12-22T22:55:45.579Z",
-  "finishedAt": "2026-12-22T22:56:26.292Z",
-  "suites": [
-   {
-    "id": "api-security",
-    "title": "API: auth, guards, SQL guard, tokens",
-    "kind": "security",
-    "status": "failed",
-    "durationMs": 16983,
-    "passed": 1958,
-    "failed": 13,
-    "skipped": 46,
-    "failures": [
-     {
-      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses an unknown key, and refuses it again from the negative cache",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
-     },
-     {
-      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) serves a known key with one project query for both guards",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
-     },
-     {
-      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses a project deactivated on this replica on the very next request (423)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
-     },
-     {
-      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses a project deactivated on another replica within 5 s (TTL bound)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
-     },
-     {
-      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) refuses a deleted project and a rotated key",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
-     },
-     {
-      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) honours the Data API switch from the same row (403)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
-     },
-     {
-      "name": "src/common/guards/api-key-cache.controller.spec.ts: API key cache behind the guards (HTTP) still refuses the service key in the query string when it is cached",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at get (src/common/guards/api-k"
-     },
-     {
-      "name": "src/modules/api-tokens/platform-token-pipeline.spec.ts: platform token context through the Nest pipeline confines the handler’s membership lookups to the token team",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/api-tokens/platform-token-pipeline.spec.ts: platform token context through the Nest pipeline does not leak one request’s token into the next",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/api-tokens/platform-token-pipeline.spec.ts: platform token context through the Nest pipeline answers 403 to a token without the scope",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/db-certificates/db-certificates-public.controller.spec.ts: GET /api/public/projects/:id/database-ca.crt returns only the CA certificate, as a PEM download named like the connection string says",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/db-certificates/db-certificates-public.controller.spec.ts: GET /api/public/projects/:id/database-ca.crt answers 404 for an unknown project, without a session",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/db-certificates/db-certificates-public.controller.spec.ts: GET /api/public/projects/:id/database-ca.crt is rate limited per client",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     }
-    ],
-    "flaky": []
-   },
-   {
-    "id": "api-functions",
-    "title": "API: Functions gateway, schedules, flows",
-    "kind": "functions",
-    "status": "passed",
-    "durationMs": 17275,
-    "passed": 602,
-    "failed": 0,
-    "skipped": 19,
-    "failures": [],
-    "flaky": []
-   },
-   {
-    "id": "api-billing",
-    "title": "API: billing and payments",
-    "kind": "billing",
-    "status": "passed",
-    "durationMs": 2699,
-    "passed": 465,
-    "failed": 0,
-    "skipped": 0,
-    "failures": [],
-    "flaky": []
-   },
-   {
-    "id": "api-projects",
-    "title": "API: projects, REST, backups",
-    "kind": "api",
-    "status": "passed",
-    "durationMs": 12528,
-    "passed": 2262,
-    "failed": 0,
-    "skipped": 5,
-    "failures": [],
-    "flaky": []
-   },
-   {
-    "id": "api-rest",
-    "title": "API: every other module",
-    "kind": "api",
-    "status": "failed",
-    "durationMs": 22411,
-    "passed": 5147,
-    "failed": 74,
-    "skipped": 64,
-    "failures": [
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 201 with PENDING status when dryRun=false",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 201 with DRY_RUN status when dryRun=true (no execute needed)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 400 when required fields are missing",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations returns 200 on idempotent replay with matching key",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations/:id/execute returns 200 with COMPLETED status for a PENDING operation",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations/:id/execute transitions PENDING → RUNNING → COMPLETED in order",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/operations/:id/execute returns 400 when operation is already COMPLETED",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration dryRun contract dryRun=true operation is DRY_RUN at creation — execute is not needed",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration dryRun contract executor passes dryRun=true to provider.apply when op.dryRun=true",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration rollbackSpec leak guard GET /resources response contains no rollbackSpec field",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration rollbackSpec leak guard GET /operations/:id response contains no rollbackSpec field",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 403 when project.modules.provisioning = false",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 201 when project.modules = {} (default-enabled)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 201 when project.modules.provisioning = true (explicit enable)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 execute endpoint: guard falls through when no projectId in path (ownership check in executor)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration module disabled → 403 returns 403 on GET /resources when module is disabled",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 201 with PENDING when dryRun=false (new project)",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 201 with DRY_RUN when dryRun=true",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 201 idempotent replay when same projectId + same key",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 409 when project already exists with a different idempotencyKey",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 403 when credentialRef belongs to a different team",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 409 when credentialRef is revoked",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/provisioning/provisioning.controller.integration.spec.ts: Provisioning controller — integration POST /v1/provisioning/projects returns 400 when required fields are missing",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/mod"
-     },
-     {
-      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) answers the right token without any JWT",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) refuses a wrong or missing token with 401",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) guards a differently-cased spelling of the path the same way",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) looks like a missing route when the feature is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/integrations/tsmart/tsmart-integration.spec.ts: GET /api/integrations/tsmart/projects (HTTP) is still rate limited by the global throttler",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as get] (node_modules/supertest/index.js:40:18)\n    at Object.<anonymous> (src/modu"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb/validate without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres/validate without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql/validate without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase/validate without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mssql/validate without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mssql without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/pocketbase/validate without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/pocketbase without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/appwrite/validate without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/appwrite without sign-in: 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb/validate signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mongodb signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres/validate signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/postgres signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql/validate signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/mysql signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase/validate signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     },
-     {
-      "name": "src/modules/source-migration/sources/migration-routes-guard-order.spec.ts: optional migration source routes: the switch answers before the sign-in check POST /api/projects/migrate/couchbase signed in: still 404 while the source is off",
-      "message": "TypeError: Cannot read properties of null (reading 'port')\n    at Test.serverAddress (node_modules/supertest/lib/test.js:67:31)\n    at new Test (node_modules/supertest/lib/test.js:49:14)\n    at Object.obj.<computed> [as post] (node_modules/supertest/index.js:40:18)\n    at src/modules/source-migratio"
-     }
-    ],
-    "flaky": []
-   },
-   {
-    "id": "dashboard-unit",
-    "title": "Dashboard unit tests",
-    "kind": "ui",
-    "status": "passed",
-    "durationMs": 2894,
-    "passed": 981,
-    "failed": 0,
-    "skipped": 1,
-    "failures": [],
-    "flaky": []
-   },
-   {
-    "id": "types-api",
-    "title": "API types",
-    "kind": "types",
-    "status": "passed",
-    "durationMs": 6741,
     "passed": 1,
     "failed": 0,
     "skipped": 0,
