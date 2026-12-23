@@ -42,8 +42,18 @@ final _textSearchOp =
 /// Render one operand the way the data API reads it.
 String formatValue(Object? v) {
   if (v == null) return 'null';
-  if (v is DateTime) return v.toIso8601String();
+  if (v is DateTime) return _formatDateTime(v);
   return '$v';
+}
+
+/// ISO 8601 with the offset of a local time: without it the server reads the time as UTC.
+String _formatDateTime(DateTime v) {
+  final s = v.toIso8601String();
+  if (v.isUtc) return s;
+  final offset = v.timeZoneOffset;
+  final minutes = offset.inMinutes.abs();
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '$s${offset.isNegative ? '-' : '+'}${two(minutes ~/ 60)}:${two(minutes % 60)}';
 }
 
 String _formatListItem(Object? v) {
@@ -88,15 +98,18 @@ class QueryBuilder {
   Object? _body;
   String? _prefer;
 
+  /// Read rows. After [insert], [update] or [delete] it does not turn the write into a read: it names the
+  /// columns the write returns.
   QueryBuilder select([String columns = '*']) {
-    _op = 'select';
     _select = columns.trim().isEmpty ? '*' : columns.trim();
+    if (_op != 'select') _prefer = 'return=representation';
     return this;
   }
 
   /// Insert one row (a map) or several (a list of maps).
   QueryBuilder insert(Object rows, {bool returning = true}) {
     _op = 'insert';
+    _select = '*';
     _body = rows;
     _prefer = returning ? 'return=representation' : null;
     return this;
@@ -105,6 +118,7 @@ class QueryBuilder {
   /// Update the rows selected by the filters. The data API refuses an update without a filter.
   QueryBuilder update(Map<String, Object?> values, {bool returning = true}) {
     _op = 'update';
+    _select = '*';
     _body = values;
     _prefer = returning ? 'return=representation' : null;
     return this;
@@ -113,6 +127,7 @@ class QueryBuilder {
   /// Delete the rows selected by the filters. The data API refuses a delete without a filter.
   QueryBuilder delete({bool returning = true}) {
     _op = 'delete';
+    _select = '*';
     _prefer = returning ? 'return=representation' : null;
     return this;
   }
@@ -221,8 +236,10 @@ class QueryBuilder {
   /// The query string as (key, value) pairs, in the order they are sent.
   List<MapEntry<String, String>> toParams() {
     final out = <MapEntry<String, String>>[];
-    if (_op == 'select') out.add(MapEntry('select', _select));
-    out.addAll(_filters);
+    if (_op == 'select' || _select != '*') {
+      out.add(MapEntry('select', _select));
+    }
+    if (_op != 'insert') out.addAll(_filters);
     if (_op == 'select') {
       if (_order.isNotEmpty) out.add(MapEntry('order', _order.join(',')));
       if (_limit != null) out.add(MapEntry('limit', '$_limit'));
@@ -233,15 +250,24 @@ class QueryBuilder {
 
   Future<QueryResult> execute() async {
     final path = '/rest/v1/${Uri.encodeComponent(_table)}';
-    final query = <String, String>{for (final e in toParams()) e.key: e.value};
+    if ((_op == 'update' || _op == 'delete') &&
+        (_offset != null || (_limit != null && !_single))) {
+      throw BasefyioException(
+          'limit, offset and range do not apply to $_op(): it changes every row the filters match');
+    }
+    // A key can occur more than once: two filters on one column are both sent.
+    final query = <String, List<String>>{};
+    for (final e in toParams()) {
+      (query[e.key] ??= []).add(e.value);
+    }
     final headers = _prefer != null ? {'Prefer': _prefer!} : null;
     final Object? raw;
     switch (_op) {
       case 'select':
         raw = await _http.json('GET', path, query: query);
       case 'insert':
-        raw =
-            await _http.json('POST', path, json: _body, extraHeaders: headers);
+        raw = await _http.json('POST', path,
+            query: query, json: _body, extraHeaders: headers);
       case 'update':
         raw = await _http.json('PATCH', path,
             query: query, json: _body, extraHeaders: headers);

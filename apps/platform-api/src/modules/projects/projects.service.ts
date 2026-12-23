@@ -2649,6 +2649,7 @@ export class ProjectsService implements OnApplicationBootstrap {
   }
 
   async moveToTeam(projectId: string, targetTeamId: string, userId: string) {
+    if (typeof targetTeamId !== 'string' || !targetTeamId) throw new BadRequestException('teamId is required');
     // Load project and verify caller is a member of source team
     const project = await this.findOne(projectId, userId);
 

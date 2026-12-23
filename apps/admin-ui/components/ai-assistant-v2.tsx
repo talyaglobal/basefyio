@@ -20,6 +20,7 @@ import {
 } from '@/lib/basefyio-ai-events';
 import { dispatchbasefyioNotification } from '@/lib/notifications-context';
 import { useActiveTeam } from '@/lib/dashboard-context';
+import { answerProject, mentionedProject, otherProjectNotice, savedProject, type AnswerProject } from '@/lib/ai-project';
 import { cn } from '@/lib/utils';
 import { aiErrorText, availabilityAfterError } from '@/lib/ai-availability';
 import { AiUnavailableNotice, AiUpgradeCard, useAiAvailability } from '@/components/ai-availability-notice';
@@ -94,6 +95,8 @@ interface Message {
   /** Agent mode: the request and the model's plan, kept so an approval can finish the answer. */
   agentRequest?: string;
   agentPlan?: string;
+  /** The project the answer was written for; its SQL runs on no other. */
+  project?: AnswerProject;
   /** The reply is still streaming in; it is not saved to the server until it settles. */
   streaming?: boolean;
 }
@@ -158,8 +161,9 @@ const MODES_SET = new Set<AiMode>(['ask', 'plan', 'agent']);
 
 /** The structured extras of a turn, as saved with it (#161). Kept small: previews are cut. */
 function messageMetadata(m: Message): Record<string, unknown> | null {
-  if (!m.agentSteps?.length && !m.agentRequest) return null;
+  if (!m.agentSteps?.length && !m.agentRequest && !m.project) return null;
   return {
+    ...(m.project ? { project: m.project } : {}),
     ...(m.agentSteps?.length
       ? {
           agentSteps: m.agentSteps.slice(0, 10).map((st) => ({
@@ -192,6 +196,8 @@ function fromServerMessage(m: { id: string; role: string; content: string; mode?
         st.status === 'pending' ? { ...st, status: 'cancelled' as const, restored: true } : st,
       );
   }
+  const project = savedProject(meta?.project);
+  if (project) out.project = project;
   if (meta && typeof meta.agentRequest === 'string') out.agentRequest = meta.agentRequest;
   if (meta && typeof meta.agentPlan === 'string') out.agentPlan = meta.agentPlan;
   return out;
@@ -750,10 +756,10 @@ export function AiAssistantV2() {
 
   // Smart project context from mention
   const loadProjectContext = useCallback(async (text: string): Promise<AiContext> => {
-    if (context.projectId) return context;
-    const projects = context.allProjects ?? [];
-    const found = projects.find((p) => text.toLowerCase().includes(p.name.toLowerCase()));
-    if (!found) return context;
+    // On a project's page that project is meant. On the list, the one named last stays until another is named.
+    if (context.projectId && context.page !== 'projects') return context;
+    const found = mentionedProject(text, context.allProjects ?? []);
+    if (!found || found.id === context.projectId) return context;
     setContextLoading(true);
     try {
       const [project, tables] = await Promise.all([
@@ -872,6 +878,11 @@ export function AiAssistantV2() {
     const msg = messagesRef.current.find((m) => m.id === messageId);
     const ctx = context;
     if (!msg?.agentSteps || !ctx.projectId || loading) return;
+    const elsewhere = otherProjectNotice(msg.project, ctx.projectId);
+    if (elsewhere) {
+      toast.error(elsewhere);
+      return;
+    }
     const steps = msg.agentSteps.map((st) => ({ ...st }));
     const pending = steps.filter((st) => st.status === 'pending');
     if (pending.length === 0) return;
@@ -913,7 +924,7 @@ export function AiAssistantV2() {
       setAgentStatus('Analyzing results…');
       const history = messagesRef.current.slice(-12).map((m) => ({ role: m.role, content: m.content }));
       const final = await summarizeAgentRun(msg.agentRequest ?? '', msg.agentPlan ?? msg.content, steps, ctx, history);
-      setMessages((p) => [...p, { id: genId(), role: 'assistant', content: final, mode: 'agent' }]);
+      setMessages((p) => [...p, { id: genId(), role: 'assistant', content: final, mode: 'agent', ...answerProject(ctx) }]);
     } catch (err: any) {
       if (!(err instanceof StoppedError)) toast.error('AI error: ' + (err?.message ?? err));
     } finally {
@@ -982,14 +993,14 @@ export function AiAssistantV2() {
             'These are the SQL blocks of the plan above. Reads ran on their own; the changes below wait for your approval.')
           : await runAgentLoop(trimmed, ctx, history);
         setMessages((p) => [...p, {
-          id: genId(), role: 'assistant', content, mode, agentSteps,
+          id: genId(), role: 'assistant', content, mode, agentSteps, ...answerProject(ctx),
           ...(awaiting ? { agentRequest: handoff?.sql.length ? handoff.request : trimmed, agentPlan: planReply } : {}),
         }]);
         setAnnouncement(awaiting ? 'Agent is waiting for your approval' : 'Reply ready');
         notify();
       } else {
         // One bubble that fills in as the reply streams; it is saved once it settles.
-        setMessages((p) => [...p, { id: replyId, role: 'assistant', content: '', mode, streaming: true }]);
+        setMessages((p) => [...p, { id: replyId, role: 'assistant', content: '', mode, streaming: true, ...answerProject(ctx) }]);
         // At most one render per frame while text streams in: each render re-parses the whole reply.
         let pending: string | null = null;
         const flushDelta = () => {
@@ -1057,12 +1068,17 @@ export function AiAssistantV2() {
       return;
     }
     const plan = turns.find((m) => m.id === messageId)!;
+    const elsewhere = otherProjectNotice(plan.project, contextProjectId);
+    if (elsewhere) {
+      toast.error(elsewhere);
+      return;
+    }
     changeMode('agent');
     void sendMessageRef.current(prepared.text, {
       mode: 'agent',
       handoff: prepared.sql.length ? { plan: plan.content, sql: prepared.sql, request: prepared.request } : undefined,
     });
-  }, [aiLocked, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aiLocked, contextProjectId, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKbAiSend = (e: Event) => {
@@ -1109,7 +1125,10 @@ export function AiAssistantV2() {
       // "read" the server refuses as a change (`SELECT wipe_data()`). Same in Ask and Plan.
       const result = await runPanelSql(sql, {
         execute: (q, readOnly) => api.sql.execute(projectId, q, readOnly ? { readOnly: true } : undefined),
-        confirm: (c) => confirmDialog(c),
+        confirm: (c) => confirmDialog({
+          ...c,
+          description: context.projectName ? `${c.description} It runs on "${context.projectName}".` : c.description,
+        }),
       });
       if (!result) return;
       const rows = result.rowCount ?? 0;
@@ -1120,7 +1139,7 @@ export function AiAssistantV2() {
         : 'Query ran successfully.';
       setMessages((p) => [
         ...p,
-        { id: genId(), role: 'assistant', content: `**Result** (${rows} row${rows === 1 ? '' : 's'}):\n\n${preview}`, mode },
+        { id: genId(), role: 'assistant', content: `**Result** (${rows} row${rows === 1 ? '' : 's'}):\n\n${preview}`, mode, ...answerProject(context) },
       ]);
     } catch (err: any) {
       const errMsg = (err?.message ?? String(err)).trim();
@@ -1141,7 +1160,7 @@ export function AiAssistantV2() {
       });
     }
     finally { setRunningSQL(null); }
-  }, [context.projectId, mode, setMessages]);
+  }, [context, mode, setMessages]);
 
   const currentMode = MODES.find((m) => m.id === mode)!;
   const suggestions = getSuggestions(mode, context.page, (context.tables?.length ?? 0) > 0);
@@ -1313,15 +1332,16 @@ export function AiAssistantV2() {
               <MessageBubble
                 key={msg.id}
                 message={msg}
-                canRunSQL={hasProject && msg.mode !== 'agent'}
+                canRunSQL={hasProject && msg.mode !== 'agent' && !otherProjectNotice(msg.project, context.projectId)}
                 runningSQL={runningSQL}
                 onRunSQL={runSQL}
                 onResend={sendMessage}
                 agentBusy={loading}
                 onApproveAgent={() => void approveAgentSteps(msg.id)}
                 onCancelAgent={() => cancelAgentSteps(msg.id)}
-                onHandOff={hasProject && !aiLocked && canHandOffPlan(msg) ? () => handOffPlan(msg.id) : undefined}
-                projectId={context.projectId}
+                onHandOff={hasProject && !aiLocked && !otherProjectNotice(msg.project, context.projectId) && canHandOffPlan(msg) ? () => handOffPlan(msg.id) : undefined}
+                projectId={otherProjectNotice(msg.project, context.projectId) ? undefined : context.projectId}
+                openProjectId={context.projectId}
                 autoCheckSql={idx === messages.length - 1 && msg.role === 'assistant'}
                 onAskFix={(sql, error) => void sendMessage(buildSqlValidationFixPrompt(sql, error))}
               />
@@ -1479,11 +1499,16 @@ function AgentTrace({
   busy = false,
   onApprove,
   onCancel,
+  project,
+  elsewhere,
 }: {
   steps: AgentStep[];
   busy?: boolean;
   onApprove?: () => void;
   onCancel?: () => void;
+  project?: AnswerProject;
+  /** Set when another project is open: why the statements cannot run here. */
+  elsewhere?: string | null;
 }) {
   const counts = stepCounts(steps);
   const awaiting = counts.pending > 0;
@@ -1552,7 +1577,7 @@ function AgentTrace({
         <div className="flex flex-wrap items-center gap-2 border-t px-3 py-2">
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || !!elsewhere}
             onClick={onApprove}
             className="inline-flex items-center gap-1 rounded bg-warning px-2.5 py-1 text-xs font-medium text-warning-foreground hover:bg-warning/90 disabled:opacity-50"
           >
@@ -1566,7 +1591,9 @@ function AgentTrace({
           >
             Cancel
           </button>
-          <span className="text-xs text-muted-foreground">Nothing has changed yet. They run in order and stop at the first error.</span>
+          <span className="text-xs text-muted-foreground">
+            {elsewhere ?? `Nothing has changed yet. They run${project?.name ? ` on "${project.name}"` : ''} in order and stop at the first error.`}
+          </span>
         </div>
       )}
     </div>
@@ -1591,6 +1618,7 @@ function MessageBubble({
   onCancelAgent,
   onHandOff,
   projectId,
+  openProjectId,
   autoCheckSql = false,
   onAskFix,
 }: {
@@ -1604,8 +1632,10 @@ function MessageBubble({
   onCancelAgent?: () => void;
   /** A finished plan: hand it to Agent mode. */
   onHandOff?: () => void;
-  /** Open project: its SQL blocks can be checked against its database. */
+  /** Open project, when the message was written for it: its SQL blocks can be checked against its database. */
   projectId?: string;
+  /** The project that is open, whichever the message was written for. */
+  openProjectId?: string;
   /** Check this message's SQL blocks as soon as they show (the latest answer only). */
   autoCheckSql?: boolean;
   onAskFix?: (sql: string, error: string) => void;
@@ -1714,7 +1744,12 @@ function MessageBubble({
             busy={agentBusy}
             onApprove={onApproveAgent}
             onCancel={onCancelAgent}
+            project={message.project}
+            elsewhere={otherProjectNotice(message.project, openProjectId)}
           />
+        )}
+        {!message.agentSteps?.length && /```sql/i.test(message.content) && otherProjectNotice(message.project, openProjectId) && (
+          <p className="text-xs text-muted-foreground">{otherProjectNotice(message.project, openProjectId)}</p>
         )}
         {/* An empty streaming reply shows the "Preparing reply…" row instead. */}
         {!!message.content && (

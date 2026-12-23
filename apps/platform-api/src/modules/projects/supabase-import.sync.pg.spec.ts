@@ -3,6 +3,8 @@ jest.mock('../auth/keycloak-admin.service', () => ({ KeycloakAdminService: class
 
 import { Logger } from '@nestjs/common';
 import { Pool } from 'pg';
+// `drop database … with (force)` can still meet a connection that is closing; the API runs with this guard too.
+import '../../common/pg/install-pg-idle-error-guard';
 import { SupabaseImportService } from './supabase-import.service';
 
 /** A repeat import ("sync") against two real databases: the source has gained rows, the destination must get exactly those. */

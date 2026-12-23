@@ -3,6 +3,7 @@ jest.mock('../auth/keycloak-admin.service', () => ({ KeycloakAdminService: class
 
 import { Logger } from '@nestjs/common';
 import { of } from 'rxjs';
+import { BucketNameInUseException } from '../storage/storage.service';
 import { SupabaseImportService } from './supabase-import.service';
 
 /** The file half of a repeat import: only missing files, and one bad bucket or a full plan never hides the rest. */
@@ -59,6 +60,14 @@ describe('runStorageSync', () => {
     await t.run();
     expect(t.progress.warnings).toEqual(['Bucket "a": not every missing file was copied: Storage limit exceeded.']);
     expect(t.svc.copySourceObject.mock.calls.length).toBeLessThan(50);
+  });
+
+  it('never copies files into a bucket of another name that shares the storage name', async () => {
+    const t = setup({ files: { user_files: ['1'], ok: ['2'] } });
+    t.svc.storage.createBucket.mockRejectedValueOnce(new BucketNameInUseException('user_files', 'user-files'));
+    await t.run();
+    expect(t.copied).toEqual(['ok/2']);
+    expect(t.progress.warnings).toEqual([expect.stringContaining('already used by the bucket "user-files"')]);
   });
 
   it('one bad file does not stop the others', async () => {

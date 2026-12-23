@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, HttpException, PayloadTooLargeException } from '@nestjs/common';
+import { BucketNameInUseException } from '../storage/storage.service';
 import { QuotaExceededException } from '../billing/quota.service';
 import AdmZip = require('adm-zip');
 import { ProjectArchiveImportService } from './project-archive-import.service';
@@ -301,6 +302,13 @@ describe('ProjectArchiveImportService restore (#318, #299)', () => {
         ['b.PNG', 'image/png', undefined],
         ['c.unknown', 'application/octet-stream', undefined],
       ]);
+    });
+
+    it('never restores files into a bucket of another name that shares the storage name', async () => {
+      store.createBucket.mockRejectedValueOnce(new BucketNameInUseException('user_files', 'user-files'));
+      const res = await restore({ 'storage/buckets.json': [{ name: 'user_files' }], 'storage/user_files/a.txt': 'x' });
+      expect(files).toEqual([]);
+      expect(res.warnings).toContainEqual(expect.stringContaining('already used by the bucket "user-files"'));
     });
 
     it('a bucket that was already there keeps its limits, and a refused file says why', async () => {

@@ -34,6 +34,49 @@ func TestBaseURLGetsAPIPrefix(t *testing.T) {
 	}
 }
 
+func TestFloatsAreSentWithoutAnExponent(t *testing.T) {
+	for v, want := range map[any]string{float64(1234567): "1234567", 1e21: "1000000000000000000000", 0.5: "0.5", float32(0.1): "0.1", 7: "7"} {
+		if got := FormatValue(v); got != want {
+			t.Errorf("%v -> %q, want %q", v, got, want)
+		}
+	}
+}
+
+func TestSelectAfterAWriteNamesTheColumnsItReturns(t *testing.T) {
+	var seen []string
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.Method+" "+r.URL.RawQuery+" "+r.Header.Get("Prefer"))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`[]`))
+	})
+	for _, q := range []*Query{
+		c.From("t").Insert(Row{"a": 1}).Returning(ReturningMinimal).Select("id"),
+		c.From("t").Update(Row{"a": 1}).Eq("id", 7).Select("id"),
+		c.From("t").Delete().Eq("id", 7).Select(""),
+	} {
+		if _, err := q.Execute(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := []string{"POST select=id return=representation", "PATCH id=eq.7&select=id return=representation", "DELETE id=eq.7 return=representation"}
+	if strings.Join(seen, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got %q", seen)
+	}
+}
+
+func TestALimitOnAnUpdateOrDeleteIsRefused(t *testing.T) {
+	n := 0
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) { n++; w.WriteHeader(204) })
+	for _, q := range []*Query{c.From("t").Delete().Eq("a", 1).Limit(1), c.From("t").Update(Row{"a": 1}).Eq("a", 1).Range(0, 1)} {
+		if _, err := q.Execute(); err == nil {
+			t.Error("expected an error")
+		}
+	}
+	if _, err := c.From("t").Update(Row{"a": 1}).Eq("id", 1).Single().Execute(); err != nil || n != 1 {
+		t.Fatal(err, n)
+	}
+}
+
 func TestMissingKeyFails(t *testing.T) {
 	t.Setenv("BASEFYIO_ANON_KEY", "")
 	if _, err := NewClient(Options{URL: "https://x"}); err == nil {

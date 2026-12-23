@@ -10,10 +10,18 @@ export class NotificationsService {
     if (before && Number.isNaN(Date.parse(before))) throw new BadRequestException('"before" must be an ISO date');
     const where = { userId, ...(before ? { createdAt: { lt: new Date(before) } } : {}) };
     const [items, unreadCount] = await Promise.all([
-      this.prisma.notification.findMany({ where, orderBy: { createdAt: 'desc' }, take }),
+      this.prisma.notification.findMany({ where, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take }),
       this.prisma.notification.count({ where: { userId, readAt: null } }),
     ]);
-    return { items, unreadCount, nextBefore: items.length === take ? items[take - 1].createdAt : null };
+    if (items.length < take) return { items, unreadCount, nextBefore: null };
+    // The next page starts before this moment, so the rest written in the same one belongs to this page.
+    const last = items[take - 1];
+    const sameMoment = await this.prisma.notification.findMany({
+      where: { userId, createdAt: last.createdAt, id: { lt: last.id } },
+      orderBy: { id: 'desc' },
+      take: 100,
+    });
+    return { items: [...items, ...sameMoment], unreadCount, nextBefore: last.createdAt };
   }
 
   async markRead(userId: string, id: string) {

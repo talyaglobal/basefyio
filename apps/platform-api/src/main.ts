@@ -28,6 +28,7 @@ import {
   rewriteSupabasePaths,
 } from './common/middleware/supabase-paths.middleware';
 import { drainBudgetMs } from './modules/edge-functions/functions-gateway.service';
+import { cloudflareClientIp } from './common/middleware/cloudflare-client-ip.middleware';
 import { apiCompression } from './common/middleware/compression.middleware';
 import { bodyParseErrorHandler } from './common/middleware/body-parse-error.middleware';
 import { CORS_EXPOSED_HEADERS } from './common/middleware/cors-exposed-headers';
@@ -45,6 +46,8 @@ async function bootstrap() {
   // `req.ip` from the right-most X-Forwarded-For hop a trusted proxy did not
   // add, which is what the rate limiters, sign-in audit and realtime keys use.
   app.set('trust proxy', trustedProxyHops());
+  // A host behind Cloudflare: the visitor's address instead of the edge's, before anything reads `req.ip`.
+  app.use(cloudflareClientIp);
 
   // Security headers and CORS come first, before anything that can answer early: an
   // error raised by a body parser (malformed JSON) must still carry

@@ -1569,6 +1569,8 @@ export class KeycloakAdminService implements OnModuleInit, OnModuleDestroy {
         ? {
             app_metadata: { ...DEFAULT_APP_METADATA, ...KeycloakAdminService.readJsonAttribute(u, 'app_metadata') },
             user_metadata: KeycloakAdminService.readJsonAttribute(u, 'user_metadata'),
+            // The end of a timed ban, so a restored user is let in again when it is over.
+            ...((u.attributes as any)?.banned_until?.[0] ? { bannedUntil: (u.attributes as any).banned_until[0] } : {}),
           }
         : {}),
     }));

@@ -78,7 +78,7 @@ import {
 } from '../auth/keycloak-admin.service';
 import { AuthBanExpiryService, banEnd } from './auth-ban-expiry.service';
 import { ImportedPasswordService, type PasswordHashEntry } from './imported-password.service';
-import { StorageService } from '../storage/storage.service';
+import { BucketNameInUseException, StorageService } from '../storage/storage.service';
 import {
   DESTINATION_UID_RETURN_SQL,
   DEST_UPSERT_BUCKET_SQL,
@@ -1980,8 +1980,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       try {
         await this.storage.createBucket(project.id, undefined, logicalBucketName, bucket.public);
         progress.storage.buckets++;
-      } catch {
-        // Already there from the first import, which is the normal case here.
+      } catch (err: any) {
+        // Already there from the first import is the normal case here. A bucket of another name is not this one.
+        if (err instanceof BucketNameInUseException || err instanceof BadRequestException) {
+          progress.warnings.push(`Bucket "${logicalBucketName}" was not synced: ${err.message}`);
+          continue;
+        }
       }
 
       const supabaseBucketId = bucket.id || bucket.name;
@@ -5055,10 +5059,12 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
         );
         progress.storage.buckets++;
       } catch (err: any) {
+        // A bucket of another name under the same storage name is not this one: its files must not be mixed in.
         const isConflict =
-          err?.status === 409 ||
-          err?.response?.statusCode === 409 ||
-          (err?.message || '').toLowerCase().includes('already exists');
+          !(err instanceof BucketNameInUseException) &&
+          (err?.status === 409 ||
+            err?.response?.statusCode === 409 ||
+            (err?.message || '').toLowerCase().includes('already exists'));
 
         if (isConflict) {
           // Bucket already exists — that's fine, proceed to import objects

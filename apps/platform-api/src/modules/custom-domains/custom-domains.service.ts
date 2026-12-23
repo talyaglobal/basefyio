@@ -109,6 +109,9 @@ export const VERIFY_COOLDOWN_MS = 10_000;
 /** A cluster object younger than this is never swept: its row may be committing right now. */
 export const ORPHAN_MIN_AGE_MS = 10 * 60_000;
 
+/** Domains read at once by the background pass. */
+const RECONCILE_PAGE = 200;
+
 @Injectable()
 export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CustomDomainsService.name);
@@ -383,12 +386,28 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
 
   /** Background pass over every domain that is still moving (CUSTOM_DOMAINS_RECONCILE_SECONDS). */
   async reconcileAll(): Promise<void> {
-    const rows = (await this.prisma.projectCustomDomain.findMany({
-      where: { status: { in: ['pending_dns', 'verified', 'issuing'] } },
-      take: 200,
-      orderBy: { updatedAt: 'asc' },
-      include: { project: { select: { teamId: true } } },
-    })) as Array<Row & { project: { teamId: string | null } }>;
+    // Page by page over all of them: a domain that waits for an operator never changes, so a fixed number of
+    // the least recently changed ones would be the same rows on every pass and newer domains would never be checked.
+    let after = '';
+    for (;;) {
+      const rows = (await this.prisma.projectCustomDomain.findMany({
+        where: { status: { in: ['pending_dns', 'verified', 'issuing'] }, id: { gt: after } },
+        take: RECONCILE_PAGE,
+        orderBy: { id: 'asc' },
+        include: { project: { select: { teamId: true } } },
+      })) as Array<Row & { project: { teamId: string | null } }>;
+      await this.advanceAll(rows);
+      if (rows.length < RECONCILE_PAGE) break;
+      after = rows[rows.length - 1].id;
+    }
+    try {
+      await this.sweepOrphans();
+    } catch (err: any) {
+      this.logger.warn(`custom domain orphan sweep skipped: ${err?.message ?? err}`);
+    }
+  }
+
+  private async advanceAll(rows: Array<Row & { project: { teamId: string | null } }>): Promise<void> {
     for (const r of rows) {
       try {
         const before = r.status;
@@ -399,11 +418,6 @@ export class CustomDomainsService implements OnModuleInit, OnModuleDestroy {
       } catch (err: any) {
         this.logger.warn(`custom domain ${r.hostname} not advanced: ${err?.message ?? err}`);
       }
-    }
-    try {
-      await this.sweepOrphans();
-    } catch (err: any) {
-      this.logger.warn(`custom domain orphan sweep skipped: ${err?.message ?? err}`);
     }
   }
 

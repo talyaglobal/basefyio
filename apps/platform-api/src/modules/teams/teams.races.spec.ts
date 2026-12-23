@@ -67,6 +67,34 @@ describe('a team always has exactly one owner', () => {
     expect(owners()).toEqual(['a']);
   });
 
+  it('a role change hands out ADMIN and MEMBER, never a second OWNER', async () => {
+    const { svc, rows, owners } = build({ a: 'OWNER', b: 'MEMBER' });
+    for (const role of ['OWNER', 'admin', undefined, { set: 'OWNER' }]) {
+      await expect(svc.updateMemberRole('t1', 'a', 'b', role as any)).rejects.toMatchObject({ status: 400 });
+    }
+    expect(owners()).toEqual(['a']);
+    await svc.updateMemberRole('t1', 'a', 'b', 'ADMIN');
+    expect(rows.get('b')).toBe('ADMIN');
+  });
+
+  it('a missing or mistyped field is a 400, not a server error', async () => {
+    const { svc } = build({ a: 'OWNER', b: 'MEMBER' });
+    const calls: Array<[string, () => Promise<unknown>]> = [
+      ['create without a name', () => svc.create(undefined as any, 'a')],
+      ['create with a number', () => svc.create(5 as any, 'a')],
+      ['rename to one letter', () => svc.updateTeamName('t1', 'a', 'x')],
+      ['choose no team', () => svc.setActiveTeam('a', undefined as any)],
+      ['transfer to an object', () => svc.transferOwnership('t1', 'a', { not: 'a' } as any)],
+      ['permissions of an unknown role', () => svc.updateRolePermissions('t1', 'a', 'OWNER' as any, {})],
+      ['a permission that is a text', () => svc.updateRolePermissions('t1', 'a', 'ADMIN', { canRenameTeam: 'yes' } as any)],
+      ['no permissions', () => svc.updateRolePermissions('t1', 'a', 'ADMIN', undefined as any)],
+    ];
+    for (const [what, call] of calls) {
+      const status = await call().then(() => 'accepted', (e) => e.status);
+      expect([what, status]).toEqual([what, 400]);
+    }
+  });
+
   it('a normal transfer moves the role', async () => {
     const { svc, rows } = build({ a: 'OWNER', b: 'ADMIN' });
     await svc.transferOwnership('t1', 'a', 'b');

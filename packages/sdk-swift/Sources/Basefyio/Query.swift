@@ -15,12 +15,24 @@ private let filterOperators: Set<String> = [
 ]
 private let textSearchOp = try! NSRegularExpression(pattern: "^(fts|plfts|phfts|wfts)\\([A-Za-z_][A-Za-z0-9_]*\\)$")
 
+/// The value when it really is a Bool. `as? Bool` alone also accepts the numbers 0 and 1 of a decoded JSON row, so a
+/// filter on `row["id"]` would send `true` for row 1.
+private func boolValue(_ v: Any) -> Bool? {
+    if type(of: v) == Bool.self { return v as? Bool }
+    if type(of: v) == Int8.self { return nil }
+    guard let n = v as? NSNumber, String(cString: n.objCType) == "c" else { return nil }
+    return n.boolValue
+}
+
 /// Render one operand the way the data API reads it.
 public func formatValue(_ v: Any?) -> String {
     switch v {
     case nil: return "null"
-    case let b as Bool: return b ? "true" : "false"
-    case let d as Date: return ISO8601DateFormatter().string(from: d)
+    case let v? where boolValue(v) != nil: return boolValue(v)! ? "true" : "false"
+    case let d as Date:
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.string(from: d)
     case let s as String: return s
     case let v?: return "\(v)"
     }
@@ -67,8 +79,10 @@ public final class Query {
 
     private func fail(_ m: String) { if failure == nil { failure = BasefyioError(m) } }
 
+    /// Read rows. After `insert`, `update` or `delete` it does not turn the write into a read: it names the columns the
+    /// write returns.
     @discardableResult public func select(_ columns: String = "*") -> Query {
-        op = "select"
+        if op != "select" { prefer = "return=representation" }
         let c = columns.trimmingCharacters(in: .whitespaces)
         cols = c.isEmpty ? "*" : c
         return self
@@ -76,19 +90,19 @@ public final class Query {
 
     /// Insert one row (a dictionary) or several (an array of dictionaries).
     @discardableResult public func insert(_ rows: Any, returning: Bool = true) -> Query {
-        op = "insert"; body = rows; prefer = returning ? "return=representation" : nil
+        op = "insert"; cols = "*"; body = rows; prefer = returning ? "return=representation" : nil
         return self
     }
 
     /// Update the rows selected by the filters. The data API refuses an update without a filter.
     @discardableResult public func update(_ values: JSON, returning: Bool = true) -> Query {
-        op = "update"; body = values; prefer = returning ? "return=representation" : nil
+        op = "update"; cols = "*"; body = values; prefer = returning ? "return=representation" : nil
         return self
     }
 
     /// Delete the rows selected by the filters. The data API refuses a delete without a filter.
     @discardableResult public func delete(returning: Bool = true) -> Query {
-        op = "delete"; prefer = returning ? "return=representation" : nil
+        op = "delete"; cols = "*"; prefer = returning ? "return=representation" : nil
         return self
     }
 
@@ -120,7 +134,7 @@ public final class Query {
     @discardableResult public func isValue(_ c: String, _ value: Any?) -> Query {
         switch value {
         case nil: filters.append((c, "is.null"))
-        case let b as Bool: filters.append((c, "is.\(b)"))
+        case let v? where boolValue(v) != nil: filters.append((c, "is.\(boolValue(v)!)"))
         case let s as String where s == "unknown": filters.append((c, "is.unknown"))
         default: fail("isValue() expects nil, a Bool or \"unknown\"")
         }
@@ -175,8 +189,8 @@ public final class Query {
     /// The query string as (key, value) pairs, in the order they are sent.
     public var params: [(String, String)] {
         var out: [(String, String)] = []
-        if op == "select" { out.append(("select", cols)) }
-        out += filters
+        if op == "select" || cols != "*" { out.append(("select", cols)) }
+        if op != "insert" { out += filters }
         if op == "select" {
             if !orderBy.isEmpty { out.append(("order", orderBy.joined(separator: ","))) }
             if let limitN { out.append(("limit", String(limitN))) }
@@ -188,12 +202,15 @@ public final class Query {
     @discardableResult
     public func execute() async throws -> QueryResult {
         if let failure { throw failure }
+        if op == "update" || op == "delete", offsetN != nil || (limitN != nil && !singleRow) {
+            throw BasefyioError("limit, offset and range do not apply to \(op)(): it changes every row the filters match")
+        }
         let path = "/rest/v1/\(encode(table))"
         let headers = prefer.map { ["Prefer": $0] } ?? [:]
         let raw: Any?
         switch op {
         case "select": raw = try await http.json("GET", path, query: params)
-        case "insert": raw = try await http.json("POST", path, body: .init(json: body), extraHeaders: headers)
+        case "insert": raw = try await http.json("POST", path, query: params, body: .init(json: body), extraHeaders: headers)
         case "update": raw = try await http.json("PATCH", path, query: params, body: .init(json: body), extraHeaders: headers)
         default: raw = try await http.json("DELETE", path, query: params, extraHeaders: headers)
         }

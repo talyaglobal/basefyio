@@ -79,6 +79,9 @@ import { FormSelect } from '@/components/ui/form-select';
 import { useProject } from '@/contexts/project-context';
 import { DEFAULT_PAGE_SIZE, clampPageSize, pageSizeOptions } from '@/lib/page-size';
 import { deleteEach } from '@/lib/bulk-delete';
+import { TABLE_EXPORT_MAX, collectTableRows } from '@/lib/table-export';
+import { lastFilledPage } from '@/lib/latest-request';
+import { followSelection, itemToOpen } from '@/lib/grid-selection';
 import { readPreference, savePreference } from '@/lib/preferences';
 
 interface TableEditorProps {
@@ -764,9 +767,21 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   /** SQL table name currently driving the grid — set only for kind 'sql'. */
   const [selected, setSelected] = useState<string | null>(null);
+  // The list also loads from live events and after dialogs; it must see what is open now, not
+  // what was open when the call began.
+  const selectedKeyRef = useRef<string | null>(null);
+  selectedKeyRef.current = selectedKey;
+  const selectedRef = useRef<string | null>(null);
+  selectedRef.current = selected;
+  /** Only the answer to the newest request is shown: a late one may belong to another table. */
+  const rowsRequestRef = useRef(0);
+  const columnsRequestRef = useRef(0);
+  const restoredForRef = useRef<string | null>(null);
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [columns, setColumns] = useState<ColumnInfo[]>([]);
   const [data, setData] = useState<TableRows | null>(null);
+  const dataRef = useRef<TableRows | null>(null);
+  dataRef.current = data;
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -1028,7 +1043,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       const deepLinkKey =
         deepLinkRaw && validKey(normalize(deepLinkRaw)) ? normalize(deepLinkRaw) : null;
 
-      if (restoredTabs.length > 0) {
+      // Only the first load of a project restores. Later ones keep what this tab shows: the stored
+      // state is shared, and another browser tab may have a different table open.
+      const firstLoad = restoredForRef.current !== projectId;
+      restoredForRef.current = projectId;
+      const current = firstLoad ? null : selectedKeyRef.current;
+
+      if (firstLoad && restoredTabs.length > 0) {
         setOpenTabs(restoredTabs);
       } else {
         setOpenTabs((prev) => prev.map(normalize).filter(validKey));
@@ -1047,18 +1068,20 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
       // The open table was dropped elsewhere (SQL editor, another tab): say so
       // instead of silently switching to another table (#149).
-      if (selectedKey && !validKey(selectedKey) && droppedHereRef.current !== selectedKey) {
-        toast.message(`"${parseKey(selectedKey).name}" no longer exists; it was dropped or renamed.`);
+      if (current && !validKey(current) && droppedHereRef.current !== current) {
+        toast.message(`"${parseKey(current).name}" no longer exists; it was dropped or renamed.`);
       }
-      const target =
-        deepLinkKey ??
-        restoredSelected ??
-        (selectedKey && validKey(selectedKey) ? selectedKey : firstAvailable);
+      const target = itemToOpen({
+        deepLink: deepLinkKey,
+        current: current && validKey(current) ? current : null,
+        remembered: restoredSelected,
+        first: firstAvailable,
+      });
 
       if (target) {
         // Re-selecting the open table would reset its page, filter and sort, and
         // leave the grid showing one page while the state says another.
-        if (!(target === selectedKey && selected)) openItem(target);
+        if (target !== current || (!selectedRef.current && parseKey(target).kind === 'sql')) openItem(target);
       } else {
         setSelectedKey(null);
         setSelected(null);
@@ -1091,6 +1114,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
       // Non-SQL items render their own panel; clear the SQL grid state so
       // the SQL rows effect stays dormant (it bails when `selected` is null).
       setSelected(null);
+      rowsRequestRef.current++;
+      columnsRequestRef.current++;
       setColumns([]);
       setData(null);
       setEditingCell(null);
@@ -1134,11 +1159,14 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     // Only load columns here — rows are fetched by the `[appliedFilter, selected]`
     // effect below, which is the single source of truth for the data set.
     // Loading both here would cause a redundant fetch when the effect fires.
+    // The columns say which key a row is saved and deleted by, so those of the previous table go at once.
+    if (name !== selectedRef.current) setColumns([]);
+    const request = ++columnsRequestRef.current;
     try {
       const cols = await api.projects.columns(projectId, nameOf(name), schemaFor(name));
-      setColumns(cols);
+      if (request === columnsRequestRef.current) setColumns(cols);
     } catch (err: any) {
-      toast.error(err.message);
+      if (request === columnsRequestRef.current) toast.error(err.message);
     }
   }
 
@@ -1178,23 +1206,47 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     }
   }
 
+  /**
+   * Loads one page of the open table, and its columns when asked. An answer that is no longer the
+   * newest (another table, page or filter was chosen meanwhile) is dropped, its error too.
+   */
+  async function fetchRows(p: number, { quiet = false, withColumns = false } = {}) {
+    // Called by a dialog or a delete that ended after another table was opened: that one is loaded already.
+    if (!selected || selected !== selectedRef.current) return;
+    const table = selected;
+    const request = ++rowsRequestRef.current;
+    if (withColumns) columnsRequestRef.current++;
+    if (!quiet) setDataLoading(true);
+    try {
+      const [rows, cols] = await Promise.all([
+        api.projects.rows(projectId, nameOf(table), p, pageSize, schemaFor(table), appliedFilter, sortBy ?? undefined, sortDir),
+        withColumns ? api.projects.columns(projectId, nameOf(table), schemaFor(table)) : null,
+      ]);
+      if (request !== rowsRequestRef.current) return;
+      const back = rows.totalIsApprox ? null : lastFilledPage(p - 1, rows.rows.length, rows.total, rows.limit);
+      if (back !== null) {
+        // The last row of the last page was deleted.
+        setPage(back + 1);
+        void fetchRows(back + 1, { withColumns });
+        return;
+      }
+      if (cols) setColumns(cols);
+      const before = dataRef.current?.rows ?? [];
+      setSelectedRows((prev) => (prev.size ? followSelection(prev, before, rows.rows, getRowMatch) : prev));
+      setData(rows);
+      if (!appliedFilter) syncSidebarCount(table, rows.total);
+    } catch (err: any) {
+      if (request === rowsRequestRef.current) toast.error(err.message);
+    } finally {
+      // The newest request ends the spinner, whichever of them started it.
+      if (request === rowsRequestRef.current) setDataLoading(false);
+    }
+  }
+
   async function reloadTableData() {
     if (!selected) return;
     setRlsReload((n) => n + 1);
-    setDataLoading(true);
-    try {
-      const [cols, rows] = await Promise.all([
-        api.projects.columns(projectId, nameOf(selected), schemaFor(selected)),
-        api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
-      ]);
-      setColumns(cols);
-      setData(rows);
-      if (!appliedFilter) syncSidebarCount(selected, rows.total);
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setDataLoading(false);
-    }
+    await fetchRows(page, { withColumns: true });
   }
 
   /** Update the cached table list with the exact row count we just observed. */
@@ -1213,24 +1265,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     setSelectedRows(new Set());
     setEditingCell(null);
     setPage(1);
-    let cancelled = false;
-    setDataLoading(true);
-    api.projects
-      .rows(projectId, nameOf(selected), 1, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir)
-      .then((rows) => {
-        if (cancelled) return;
-        setData(rows);
-        if (!appliedFilter) syncSidebarCount(selected, rows.total);
-      })
-      .catch((err: any) => {
-        if (!cancelled) toast.error(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setDataLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    void fetchRows(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appliedFilter, selected, sortBy, sortDir, pageSize]);
 
@@ -1254,17 +1289,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
 
   /** `quiet` keeps the grid on screen while the rows reload, so focus stays on its cell. */
   async function reloadRows({ quiet = false } = {}) {
-    if (!selected) return;
-    if (!quiet) setDataLoading(true);
-    try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), page, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
-      setData(rows);
-      if (!appliedFilter) syncSidebarCount(selected, rows.total);
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      if (!quiet) setDataLoading(false);
-    }
+    await fetchRows(page, { quiet });
   }
 
   async function loadPage(p: number) {
@@ -1272,16 +1297,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
     setPage(p);
     setEditingCell(null);
     setSelectedRows(new Set());
-    setDataLoading(true);
-    try {
-      const rows = await api.projects.rows(projectId, nameOf(selected), p, pageSize, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
-      setData(rows);
-      if (!appliedFilter) syncSidebarCount(selected, rows.total);
-    } catch (err: any) {
-      toast.error(err.message);
-    } finally {
-      setDataLoading(false);
-    }
+    await fetchRows(p);
   }
 
   async function handleDropTable(name: string, rowCount: number | null = null) {
@@ -1639,19 +1655,13 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
   /** Export every row that matches the current filter and sort (capped), not just the page on screen. */
   async function exportTable(format: 'csv' | 'json') {
     if (!selected || exporting) return;
-    const EXPORT_MAX = 100_000;
     setExporting(true);
     const toastId = toast.loading(`Exporting ${selected}...`);
     try {
-      const all: Record<string, unknown>[] = [];
-      let names: string[] = [];
-      for (let p = 1; ; p++) {
-        const res = await api.projects.rows(projectId, nameOf(selected), p, 1000, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir);
-        names = res.fields.map((f) => f.name).filter((n) => n !== '_bf_ctid');
-        all.push(...res.rows);
-        if (p >= res.totalPages || all.length >= EXPORT_MAX) break;
-      }
-      const rows = all.slice(0, EXPORT_MAX).map((r) => Object.fromEntries(names.map((n) => [n, r[n] ?? null])));
+      const { rows: all, fields: names, truncated } = await collectTableRows((p) =>
+        api.projects.rows(projectId, nameOf(selected), p, 1000, schemaFor(selected), appliedFilter, sortBy ?? undefined, sortDir),
+      );
+      const rows = all.map((r) => Object.fromEntries(names.map((n) => [n, r[n] ?? null])));
       if (format === 'json') {
         saveBlob(JSON.stringify(rows, null, 2), 'application/json', `${selected}.json`);
       } else {
@@ -1660,8 +1670,8 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
         saveBlob('\uFEFF' + lines.join('\r\n') + '\r\n', 'text/csv;charset=utf-8', `${selected}.csv`);
       }
       toast.success(
-        all.length > EXPORT_MAX
-          ? `Exported the first ${formatCount(EXPORT_MAX)} rows of ${selected}`
+        truncated
+          ? `Exported the first ${formatCount(TABLE_EXPORT_MAX)} rows of ${selected}; it holds more`
           : `Exported ${countOf(rows.length, 'row')} from ${selected}`,
         { id: toastId },
       );
@@ -2553,7 +2563,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                           {formatCount(data.total)}
                           {data.totalIsApprox ? '+' : ''} {data.total === 1 ? 'row' : 'rows'}
                           {appliedFilter ? ` matching "${appliedFilter}"` : ''} — page{' '}
-                          {formatCount(data.page)}/{formatCount(data.totalPages)}
+                          {formatCount(data.page)}/{formatCount(Math.max(data.page, data.totalPages))}{data.totalIsApprox ? '+' : ''}
                         </span>
                         <div className="flex items-center gap-1">
                           {pageSizeOptions(pageSizeCap).length > 1 && (
@@ -2585,7 +2595,7 @@ export function TableEditor({ projectId, initialOpen = null, initialFilter = nul
                             variant="outline"
                             size="icon"
                             className="h-8 w-8 max-md:h-11 max-md:w-11"
-                            disabled={page >= (data.totalPages || 1)}
+                            disabled={data.totalIsApprox ? data.rows.length < data.limit : page >= (data.totalPages || 1)}
                             onClick={() => loadPage(page + 1)}
                           >
                             <ChevronRight className="h-4 w-4" />

@@ -137,9 +137,13 @@ class QueryBuilder:
 
     def select(self, columns: str = "*") -> "QueryBuilder":
         """Read rows. ``columns`` is passed through verbatim, so embedded
-        relations such as ``"id,author:users(name)"`` work as the data API defines them."""
-        self._op = "select"
+        relations such as ``"id,author:users(name)"`` work as the data API defines them.
+
+        After ``insert()``, ``update()`` or ``delete()`` it does not turn the write into a
+        read: it names the columns the write returns."""
         self._select = columns.strip() or "*"
+        if self._op != "select":
+            self._prefer = _prefer_for("representation")
         return self
 
     def insert(
@@ -154,6 +158,7 @@ class QueryBuilder:
         back in ``data``; with ``"minimal"`` only ``count`` is set.
         """
         self._op = "insert"
+        self._select = "*"
         self._body = rows
         self._prefer = _prefer_for(returning)
         return self
@@ -161,6 +166,7 @@ class QueryBuilder:
     def update(self, values: Row, *, returning: str = "representation") -> "QueryBuilder":
         """Update the rows selected by the filters. The data API refuses an update without a filter."""
         self._op = "update"
+        self._select = "*"
         self._body = values
         self._prefer = _prefer_for(returning)
         return self
@@ -168,6 +174,7 @@ class QueryBuilder:
     def delete(self, *, returning: str = "representation") -> "QueryBuilder":
         """Delete the rows selected by the filters. The data API refuses a delete without a filter."""
         self._op = "delete"
+        self._select = "*"
         self._prefer = _prefer_for(returning)
         return self
 
@@ -316,9 +323,10 @@ class QueryBuilder:
     def to_params(self) -> List[Tuple[str, str]]:
         """The query string as (key, value) pairs, in the order they are sent."""
         params: List[Tuple[str, str]] = []
-        if self._op == "select":
+        if self._op == "select" or self._select != "*":
             params.append(("select", self._select))
-        params.extend(self._filters)
+        if self._op != "insert":
+            params.extend(self._filters)
         if self._op == "select":
             if self._order:
                 params.append(("order", ",".join(self._order)))
@@ -343,9 +351,16 @@ class QueryBuilder:
                     return self._rows(body.get("data") or [], body.get("count"))
                 return self._rows(body or [], None)
 
+            limited = self._offset is not None or (self._limit is not None and not self._single)
+            if self._op != "insert" and limited:
+                raise BasefyioError(
+                    f"limit, offset and range do not apply to {self._op}(): it changes every row the filters match"
+                )
             headers = {"Prefer": self._prefer} if self._prefer else None
             if self._op == "insert":
-                body = self._http.json("POST", self.path, json=self._body, headers=headers)
+                body = self._http.json(
+                    "POST", self.path, params=self.to_params() or None, json=self._body, headers=headers
+                )
             elif self._op == "update":
                 body = self._http.json(
                     "PATCH", self.path, params=self.to_params(), json=self._body, headers=headers

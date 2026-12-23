@@ -696,6 +696,19 @@ function TeamSettingsContent() {
     }
   }
 
+  // The people, the name and the rights of the organization shown before must not stay under
+  // this one while its own are loading, or when they cannot be loaded.
+  useEffect(() => {
+    setMembers([]);
+    setPendingInvites([]);
+    setMemberQuota(null);
+    setTeamProjects([]);
+    setRolePermissions(null);
+    setDraftPermissions(null);
+    setTransferTarget(null);
+    setEditingName(false);
+  }, [activeTeamId]);
+
   useEffect(() => {
     loadAll();
   }, [activeTeamId, refreshKey]);
@@ -718,10 +731,11 @@ function TeamSettingsContent() {
 
   async function handleDeleteTeam() {
     if (!activeTeamId) return;
+    const name = allTeams.find((t) => t.id === activeTeamId)?.name;
     if (
       !(await confirmDialog({
         title: `Delete ${lower}`,
-        description: `Delete this ${lower}? It must not have projects. This action cannot be undone.`,
+        description: `Delete ${name ? `"${name}"` : `this ${lower}`}? It must not have projects. This action cannot be undone.`,
         confirmText: `Delete ${lower}`,
         destructive: true,
       }))
@@ -1395,6 +1409,7 @@ function TeamSettingsContent() {
       {/* Integrations Section */}
       {activeTeamId && (
         <TeamIntegrationsSection
+          key={activeTeamId}
           teamId={activeTeamId}
           canManage={canManageIntegrations(currentUserRole, rolePermissions)}
           pageReady={!loading}

@@ -4,6 +4,7 @@ import { useLiveArea } from '@/lib/use-live-refresh';
 import { PageHeader } from '@/components/ui/page-header';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { latestRequest } from '@/lib/latest-request';
 import { api } from '@/lib/api';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import type { Flow, FlowAction, FlowRun, FlowActionType, FlowTriggerType } from '@/lib/types';
@@ -121,15 +122,21 @@ export function ProjectFlows({ projectId }: { projectId: string }) {
   const [restUrl, setRestUrl] = useState<string | null>(null);
   const [secret, setSecret] = useState<{ flowId: string; secret: string } | null>(null);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loads] = useState(latestRequest);
   const load = useCallback(async () => {
+    const isNewest = loads.next();
     try {
-      setFlows(await api.flows.list(projectId));
+      const list = await api.flows.list(projectId);
+      if (!isNewest()) return;
+      setFlows(list);
+      setLoadError(null);
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to load flows');
+      if (isNewest()) setLoadError(e?.message || 'Failed to load flows');
     } finally {
-      setLoading(false);
+      if (isNewest()) setLoading(false);
     }
-  }, [projectId]);
+  }, [projectId, loads]);
   useLiveArea({ project: projectId }, ['flows'], load);
 
   useEffect(() => {
@@ -152,11 +159,18 @@ export function ProjectFlows({ projectId }: { projectId: string }) {
         }
       />
 
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-subtle p-4 text-sm text-danger-text">
+          <span>The flows could not be loaded: {loadError}</span>
+          <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+        </div>
+      )}
+
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…
         </div>
-      ) : flows.length === 0 ? (
+      ) : loadError && flows.length === 0 ? null : flows.length === 0 ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground" data-tour="project-flows-list">
           No flows yet. Create your first automation.
         </div>
@@ -273,14 +287,14 @@ function FlowCard({
   const triggerType = (flow.trigger?.type ?? 'manual') as FlowTriggerType;
   const nextRunAt = (flow as Flow & { nextRunAt?: string | null }).nextRunAt ?? null;
 
-  const loadRuns = useCallback(async () => {
+  const loadRuns = useCallback(async (quiet = false) => {
     try {
       const list = await api.flows.runs(projectId, flow.id);
       setRuns(list);
       setHasOlder(list.length === RUNS_PAGE);
       return list;
     } catch (e: any) {
-      toast.error(e?.message || 'Failed to load runs');
+      if (!quiet) toast.error(e?.message || 'Failed to load runs');
       return null;
     }
   }, [projectId, flow.id]);
@@ -322,7 +336,7 @@ function FlowCard({
       let finished: FlowRun | undefined;
       for (let i = 0; runId && i < 15; i++) {
         await new Promise((r) => setTimeout(r, 1000));
-        const list = await loadRuns();
+        const list = await loadRuns(true);
         finished = list?.find((r) => r.id === runId && (r.status === 'success' || r.status === 'failed'));
         if (finished) break;
       }
@@ -747,7 +761,8 @@ function FlowDialog({
         name: name.trim(),
         trigger: triggerType === 'schedule' ? { type: triggerType, cron: cron.trim() } : { type: triggerType },
         actions: actions.map((a) => withParsedBody(a, flow?.actions ?? [])),
-        enabled: flow?.enabled ?? true,
+        // An edit says nothing about the switch: the flow may have been switched off since this opened.
+        ...(flow ? {} : { enabled: true }),
       };
       const saved = flow ? await api.flows.update(projectId, flow.id, body) : await api.flows.create(projectId, body);
       toast.success(flow ? 'Flow saved' : 'Flow created');

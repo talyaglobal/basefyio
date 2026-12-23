@@ -12,7 +12,7 @@ or add it to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  basefyio: ^0.2.0
+  basefyio: ^0.2.2
 ```
 
 To use the code in this repository instead, point a git dependency at it:

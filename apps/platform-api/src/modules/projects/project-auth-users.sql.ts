@@ -1,3 +1,5 @@
+import { banEnd } from './ban-end';
+
 /**
  * SQL and row mapping for the `auth.users` mirror table (#328).
  *
@@ -196,6 +198,12 @@ export interface KeycloakUserLike {
   attributes?: Record<string, unknown>;
 }
 
+/** A ban with an end shows that end; an account disabled without one is banned for good, as Supabase writes it. */
+function bannedUntil(user: KeycloakUserLike, now: Date): string {
+  const end = banEnd(attr(user, 'banned_until'), now.getTime());
+  return end !== null && Number.isFinite(end) ? new Date(end).toISOString() : 'infinity';
+}
+
 /**
  * The `auth.users` row for one Keycloak user, as parameters in
  * `UPSERT_COLUMNS` order; null for a user whose id is not a uuid (the column
@@ -224,7 +232,7 @@ export function authUserRow(user: KeycloakUserLike, now: Date = new Date()): unk
     email_confirmed_at: confirmed,
     phone_confirmed_at: phoneConfirmed,
     confirmed_at: confirmed ?? phoneConfirmed,
-    banned_until: user.enabled === false ? 'infinity' : null,
+    banned_until: user.enabled === false ? bannedUntil(user, now) : null,
     deleted_at: null,
     is_sso_user: false,
     is_anonymous: anonymous,

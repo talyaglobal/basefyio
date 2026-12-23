@@ -310,4 +310,17 @@ describe('CustomDomainsService', () => {
       await expect(manual.svc.sweepOrphans()).resolves.toEqual([]);
     });
   });
+
+  it('the background pass reaches every waiting domain, however many wait for an operator', async () => {
+    const existing = Array.from({ length: 401 }, (_, i) => ({
+      id: `d${String(i).padStart(4, '0')}`, projectId: 'p1', hostname: `h${i}.example.com`, kind: 'custom', status: 'verified',
+      createdAt: new Date(), project: { teamId: 't1' },
+    }));
+    const { svc, prisma, provisioner } = make({ existing });
+    prisma.projectCustomDomain.findMany.mockImplementation(async ({ where, take }: any) =>
+      existing.filter((r) => !where?.id || r.id > where.id.gt).slice(0, take ?? existing.length),
+    );
+    await svc.reconcileAll();
+    expect(provisioner.apply).toHaveBeenCalledTimes(401);
+  });
 });

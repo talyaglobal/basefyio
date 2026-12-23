@@ -301,9 +301,9 @@ describe('object paths the store refuses answer 400, not 500 (#552)', () => {
 });
 
 describe('createBucket', () => {
-  it('refuses names that are too short, too long, or start/end with a hyphen or hold other characters', async () => {
+  it('refuses names that are empty, too long, or start/end with a separator or hold other characters', async () => {
     const { svc, client } = build();
-    for (const name of ['', 'ab', '-abc', 'abc-', 'a b', 'a_b_c', 'x'.repeat(64)]) {
+    for (const name of ['', '_abc', '-abc', 'abc-', 'a/b', 'a:b', 'x'.repeat(64)]) {
       await expect(svc.createBucket('p1', undefined, name)).rejects.toBeInstanceOf(BadRequestException);
     }
     expect(client.bucketExists).not.toHaveBeenCalled();
@@ -394,7 +394,7 @@ describe('bucket namespaces and S3 key hooks (feedback #225)', () => {
     });
     await svc.createBucket('p1', undefined, 'docs');
     // The owner row is claimed before the bucket is made: it is the lock against a concurrent create.
-    expect(prisma.storageBucketOwner.create).toHaveBeenCalledWith({ data: { physicalName: BUCKET, projectId: 'p1' } });
+    expect(prisma.storageBucketOwner.create).toHaveBeenCalledWith({ data: { physicalName: BUCKET, projectId: 'p1', name: 'docs' } });
     expect(prisma.storageBucketOwner.create.mock.invocationCallOrder[0]).toBeLessThan(
       client.makeBucket.mock.invocationCallOrder[0],
     );

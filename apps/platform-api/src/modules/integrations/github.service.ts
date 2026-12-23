@@ -1,4 +1,4 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { BadGatewayException, Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { allGitHubBranches, isProviderRateLimit } from './provider-lists';
@@ -83,13 +83,25 @@ export class GitHubService {
     let page = 1;
 
     while (page <= 5) {
-      const { data } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/user/repos`, {
-          headers: this.headers(token),
-          params: { per_page: 100, page, sort: 'updated', direction: 'desc' },
-          timeout: 15000,
-        }),
-      );
+      let data: any;
+      try {
+        ({ data } = await firstValueFrom(
+          this.http.get(`${this.baseUrl}/user/repos`, {
+            headers: this.headers(token),
+            params: { per_page: 100, page, sort: 'updated', direction: 'desc' },
+            timeout: 15000,
+          }),
+        ));
+      } catch (err: any) {
+        // A later page that cannot be read: the repositories read so far are better than none.
+        if (page > 1) break;
+        this.logger.warn(`GitHub repository list failed: ${err?.message}`);
+        throw new BadGatewayException(
+          isProviderRateLimit(err)
+            ? 'GitHub is limiting requests for this connection. Try again in a few minutes.'
+            : 'Could not read the repositories from GitHub. Try again in a moment.',
+        );
+      }
 
       if (!Array.isArray(data) || data.length === 0) break;
 

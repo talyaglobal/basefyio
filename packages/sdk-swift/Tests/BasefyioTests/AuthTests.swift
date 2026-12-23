@@ -91,6 +91,34 @@ final class AuthTests: XCTestCase {
         XCTAssertNil(c.auth.session)
     }
 
+    func testATokenSetOverASessionIsNotRefreshedBackToTheOldUser() async throws {
+        let c = try makeClient { req, _ in
+            req.url!.path.hasSuffix("/signin") ? jsonReply(["accessToken": "a", "refreshToken": "r", "expiresIn": 0]) : jsonReply([])
+        }
+        try await c.auth.signIn(email: "a@b.co", password: "pw")
+        c.auth.setAccessToken("ext")
+        _ = try await c.from("t").execute()
+        XCTAssertEqual(lastRequest().value(forHTTPHeaderField: "Authorization"), "Bearer ext")
+        XCTAssertEqual(MockProtocol.requests.count, 2)
+    }
+
+    func testRequestsMadeDuringARefreshShareIt() async throws {
+        let c = try makeClient { req, _ in
+            if req.url!.path.hasSuffix("/signin") { return jsonReply(["accessToken": "old", "refreshToken": "r", "expiresIn": 0]) }
+            if req.url!.path.hasSuffix("/refresh") { return jsonReply(["accessToken": "new", "refreshToken": "r2", "expiresIn": 3600]) }
+            return jsonReply([])
+        }
+        try await c.auth.signIn(email: "a@b.co", password: "pw")
+        async let a = c.from("t").execute()
+        async let b = c.from("t").execute()
+        _ = try await (a, b)
+        let paths = MockProtocol.requests.map { $0.request.url!.path }
+        XCTAssertEqual(paths.filter { $0.hasSuffix("/refresh") }.count, 1)
+        for r in MockProtocol.requests where r.request.url!.path.hasSuffix("/t") {
+            XCTAssertEqual(r.request.value(forHTTPHeaderField: "Authorization"), "Bearer new")
+        }
+    }
+
     func testATokenSetFromOutsideIsNeverRefreshed() async throws {
         let c = try makeClient { _, _ in jsonReply([]) }
         c.auth.setAccessToken("ext")

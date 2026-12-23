@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { createdByThisRequest } from '@/lib/created-project';
+import { latestRequest } from '@/lib/latest-request';
 import { api, type EventStreamHandle } from '@/lib/api';
 import { useImportProgress } from '@/lib/import-progress-context';
 import { Button } from '@/components/ui/button';
@@ -656,6 +658,9 @@ export function CreateProjectDialog({
   const [importName, setImportName] = useState('');
   const [importNameManual, setImportNameManual] = useState(false);
   const [validating, setValidating] = useState(false);
+  /** A test answers for the connection it was started with; one that was edited meanwhile gets no tables from it. */
+  const [sourceTests] = useState(latestRequest);
+  const dropSourceTest = () => { sourceTests.next(); setValidating(false); };
 
   const keyInfo = useMemo(() => inspectSupabaseKey(serviceRoleKey), [serviceRoleKey]);
   const urlRef = useMemo(() => {
@@ -871,6 +876,7 @@ export function CreateProjectDialog({
 
   /** The source changed: the validated listing and the pick no longer describe it. */
   function invalidateSource() {
+    dropSourceTest();
     setValidated(false);
     setSourceTables(null);
     setSelectedTables(new Set());
@@ -951,6 +957,7 @@ export function CreateProjectDialog({
 
   /** The MongoDB connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateMongo() {
+    dropSourceTest();
     setSourceFailure('');
     setMongoSource(null);
     setSelectedUnits(new Set());
@@ -967,6 +974,7 @@ export function CreateProjectDialog({
 
   /** The Couchbase connection changed (or the source type): the collections, the pick and the approval no longer apply. */
   function invalidateCouchbase() {
+    dropSourceTest();
     setSourceFailure('');
     setCouchbaseSource(null);
     setSelectedUnits(new Set());
@@ -983,6 +991,7 @@ export function CreateProjectDialog({
 
   /** A new key file (or none): the collections, the pick and the approval belong to the old one. */
   function invalidateFirestore() {
+    dropSourceTest();
     setFirestoreSource(null);
     setSelectedUnits(new Set());
     setProposalApproved(false);
@@ -1130,8 +1139,17 @@ export function CreateProjectDialog({
     };
   }, [stopEtaAnimation]);
 
+  // The form is prepared once for each opening: the progress of an import that runs meanwhile must
+  // not empty what was typed, and its end must not replace the result with an empty form.
+  const preparedFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!open || !reimportTarget) return;
+    if (!open || !reimportTarget) {
+      preparedFor.current = null;
+      return;
+    }
+    const opening = `${reimportTarget.projectId}:${reimportSource}`;
+    const prepared = preparedFor.current === opening;
+    preparedFor.current = opening;
 
     const runningSameProject =
       activeImport?.status === 'running' &&
@@ -1144,6 +1162,7 @@ export function CreateProjectDialog({
       if (activeImport.strategy) setImportStrategy(activeImport.strategy);
       return;
     }
+    if (prepared) return;
 
     if (reimportSource === 'zip') {
       setView('import-zip');
@@ -1295,7 +1314,7 @@ export function CreateProjectDialog({
     setDatabasePassword('');
     setImportName('');
     setImportNameManual(false);
-    setValidating(false);
+    dropSourceTest();
     setValidated(false);
     setTableCount(0);
     setSourceTables(null);
@@ -1363,8 +1382,9 @@ export function CreateProjectDialog({
     if (!supabaseUrl.trim() || !serviceRoleKey.trim()) return;
     const host = sourceHost(supabaseUrl);
     const passwordGiven = databasePassword.trim() !== '';
-    setValidating(true);
     invalidateSource();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1378,6 +1398,7 @@ export function CreateProjectDialog({
         serviceRoleKey,
         databasePassword,
       );
+      if (!isCurrent()) return;
       setValidated(true);
       setTableCount(result.tableCount);
       if (Array.isArray(result.tables)) {
@@ -1392,25 +1413,28 @@ export function CreateProjectDialog({
       log(validationLines(result, host, passwordGiven));
       toast.success(`Connected. Found ${result.tableCount} tables.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setValidated(false);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidateFirestore() {
     if (!keyFile || !keyText) return;
-    setValidating(true);
     invalidateFirestore();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       { level: 'info', text: `Connecting to Firestore (project ${keyFile.projectId}) as ${keyFile.clientEmail}` },
     ]);
     try {
       const result = await api.projects.validateFirestore(keyText, targetTeamId);
+      if (!isCurrent()) return;
       setFirestoreSource(result);
       // Default: everything, so nothing is left behind unless someone unticks it.
       setSelectedUnits(new Set(result.collections.map((c) => unitKey(c.unit))));
@@ -1418,11 +1442,12 @@ export function CreateProjectDialog({
       log(firestoreValidationLines(result.collections, result.sourceProjectId));
       toast.success(`Connected. Found ${result.collections.length} collection${result.collections.length === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1531,8 +1556,9 @@ export function CreateProjectDialog({
     const form = formArg ?? pgForm;
     if (connectionProblem(form)) return;
     const display = connectionDisplay(form);
-    setValidating(true);
     invalidatePostgres();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1542,6 +1568,7 @@ export function CreateProjectDialog({
     ]);
     try {
       const result = await api.projects.validatePostgres(connectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('postgres', 'PostgreSQL', result);
         return;
@@ -1556,12 +1583,13 @@ export function CreateProjectDialog({
       log(postgresValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setSourceFailure(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1569,8 +1597,9 @@ export function CreateProjectDialog({
     const form = formArg ?? mysqlForm;
     if (mysqlConnectionProblem(form)) return;
     const display = mysqlConnectionDisplay(form);
-    setValidating(true);
     invalidateMysql();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1580,6 +1609,7 @@ export function CreateProjectDialog({
     ]);
     try {
       const result = await api.projects.validateMysql(mysqlConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('mysql', 'MySQL', result);
         return;
@@ -1594,12 +1624,13 @@ export function CreateProjectDialog({
       log(mysqlValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setSourceFailure(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1607,8 +1638,9 @@ export function CreateProjectDialog({
     const form = formArg ?? mssqlForm;
     if (mssqlConnectionProblem(form)) return;
     const display = mssqlConnectionDisplay(form);
-    setValidating(true);
     invalidateMssql();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1618,6 +1650,7 @@ export function CreateProjectDialog({
     ]);
     try {
       const result = await api.projects.validateMssql(mssqlConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('mssql', 'SQL Server', result);
         return;
@@ -1632,20 +1665,22 @@ export function CreateProjectDialog({
       log(mssqlValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} table${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setSourceFailure(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
   async function handleValidatePocketbase() {
     if (pocketbaseProblem) return;
     const display = pocketbaseConnectionDisplay(pocketbaseForm);
-    setValidating(true);
     invalidatePocketbase();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1655,6 +1690,7 @@ export function CreateProjectDialog({
     ]);
     try {
       const result = await api.projects.validatePocketbase(pocketbaseConnectionInput(pocketbaseForm), targetTeamId);
+      if (!isCurrent()) return;
       setPocketbaseSource(result);
       setValidated(true);
       setTableCount(result.tableCount);
@@ -1665,12 +1701,13 @@ export function CreateProjectDialog({
       log(pocketbaseValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} collection${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setSourceFailure(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1678,8 +1715,9 @@ export function CreateProjectDialog({
     const form = formArg ?? appwriteForm;
     if (appwriteConnectionProblem(form)) return;
     const display = appwriteConnectionDisplay(form);
-    setValidating(true);
     invalidateAppwrite();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1689,6 +1727,7 @@ export function CreateProjectDialog({
     ]);
     try {
       const result = await api.projects.validateAppwrite(appwriteConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       setAppwriteSource(result);
       // Tested without a database ID (every database is copied): its databases are offered to pick one instead.
       if (!form.databaseId.trim()) setDbChoice(appwriteChoice(result));
@@ -1701,12 +1740,13 @@ export function CreateProjectDialog({
       log(appwriteValidationLines(result));
       toast.success(`Connected. Found ${result.tableCount} collection${result.tableCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setSourceFailure(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1714,8 +1754,9 @@ export function CreateProjectDialog({
     const form = formArg ?? mongoForm;
     if (mongoConnectionProblem(form)) return;
     const display = mongoConnectionDisplay(form);
-    setValidating(true);
     invalidateMongo();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1725,6 +1766,7 @@ export function CreateProjectDialog({
     ]);
     try {
       const result = await api.projects.validateMongo(mongoConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('mongodb', 'MongoDB', result);
         return;
@@ -1736,12 +1778,13 @@ export function CreateProjectDialog({
       log(mongoValidationLines(result));
       toast.success(`Connected. Found ${result.collectionCount} collection${result.collectionCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setSourceFailure(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1749,8 +1792,9 @@ export function CreateProjectDialog({
     const form = formArg ?? couchbaseForm;
     if (couchbaseConnectionProblem(form)) return;
     const display = couchbaseConnectionDisplay(form);
-    setValidating(true);
     invalidateCouchbase();
+    const isCurrent = sourceTests.next();
+    setValidating(true);
     log([
       { level: 'step', text: 'Source' },
       {
@@ -1760,6 +1804,7 @@ export function CreateProjectDialog({
     ]);
     try {
       const result = await api.projects.validateCouchbase(couchbaseConnectionInput(form), targetTeamId);
+      if (!isCurrent()) return;
       if (isDatabaseList(result)) {
         showDatabaseList('couchbase', 'Couchbase', result);
         return;
@@ -1771,12 +1816,13 @@ export function CreateProjectDialog({
       log(couchbaseValidationLines(result));
       toast.success(`Connected. Found ${result.collectionCount} collection${result.collectionCount === 1 ? '' : 's'}.`);
     } catch (err: any) {
+      if (!isCurrent()) return;
       const message = redact(err?.message || 'Connection failed');
       log([{ level: 'error', text: `Validation failed: ${message}` }]);
       toast.error(message);
       setSourceFailure(message);
     } finally {
-      setValidating(false);
+      if (isCurrent()) setValidating(false);
     }
   }
 
@@ -1845,6 +1891,7 @@ export function CreateProjectDialog({
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
+    const startedAt = Date.now();
     try {
       const relational = (databaseType ?? 'RELATIONAL') === 'RELATIONAL';
       const project = await api.projects.create({
@@ -1880,7 +1927,7 @@ export function CreateProjectDialog({
         {
           for (let i = 0; i < 48; i++) {
             try {
-              const existing = (await api.projects.list(targetTeamId)).find((p) => p.name === name);
+              const existing = (await api.projects.list(targetTeamId)).find((p) => createdByThisRequest(p, name, startedAt));
               if (existing) {
                 // A PROVISIONING project is opened at once: its page polls the setup status.
                 toast.success(
@@ -4125,6 +4172,7 @@ export function CreateProjectDialog({
                             const next = value as MigrationSourceId;
 
                                 if (next === migrationSource) return;
+                                dropSourceTest();
                                 // The tested listing and the pick belong to one source; PostgreSQL has its own.
                                 if (next === 'postgresql' || migrationSource === 'postgresql') invalidatePostgres();
                                 if (next === 'mysql' || next === 'mariadb' || isMysql) invalidateMysql();

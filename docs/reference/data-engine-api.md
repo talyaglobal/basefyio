@@ -148,7 +148,8 @@ those data paths, at most 50, comma-separated, dot paths for nested fields (arra
 updated with `If-Match`. A path the record lacks is left out.
 
 Counting: `GET data/:entity/count?filter={...}` answers `{ "count": n }` for live records (soft-deleted ones are
-not counted). A list call's `total` gives the same number for its filter.
+not counted). A list call's `total` gives the same number for its filter. On MongoDB both stop counting at 100,000; `hasMore` and `nextCursor`
+stay right beyond that. A list or count that runs longer than 30 seconds (15 on PostgreSQL) is a `400`.
 
 Querying `GET data/:entity` takes JSON-encoded parameters `filter` (an object matched against
 the document), `sort` (an object `{ "createdAt": -1 }` (1, -1, `"asc"` or `"desc"`) or an array `[{ "path": "_createdAt", "direction": "desc" }]`, at most 5 fields), `limit` (1 to 1000), `offset` or `cursor` (the `nextCursor` of the previous page; not both), and
@@ -353,7 +354,7 @@ as `capabilities.vector`: `{ embeddings, hybridSearch, strategy, maxDimensions, 
 | Method | Path | Tier | Purpose |
 |---|---|---|---|
 | POST | `/api/v1/projects/:projectId/data-query/js` | service | `{ source, page?, limit? }` — run a JavaScript query against the store |
-| POST | `/api/v1/projects/:projectId/data-query/aggregation` | service | `{ entity, pipeline }` — an aggregation pipeline |
+| POST | `/api/v1/projects/:projectId/data-query/aggregation` | service | `{ entity, pipeline }` — an aggregation pipeline; at most 32 MB of rows and 30 seconds, else a `400` |
 | GET | `/api/v1/projects/:projectId/data-query/capabilities` | service | what the configured provider supports |
 | GET | `/api/v1/projects/:projectId/data-query/saved` | service | saved queries |
 | POST | `/api/v1/projects/:projectId/data-query/saved` | service | `{ name, source, entity?, mode?: 'js' \| 'aggregation' }` |

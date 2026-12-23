@@ -60,6 +60,28 @@ export function sameBucketName(a: string, b: string): boolean {
   return a === b || sanitise(a) === sanitise(b);
 }
 
+/** 1-63 letters, digits, `_`, `.`, spaces and hyphens, with a letter or digit at both ends. */
+export const BUCKET_NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9_. -]{0,61}[A-Za-z0-9])?$/;
+export const BUCKET_NAME_RULE =
+  'Bucket name must be 1-63 characters: letters, digits, hyphens, underscores, dots and spaces, starting and ending with a letter or digit';
+
+/** The longest physical name an S3 store accepts. */
+export const MAX_PHYSICAL_NAME = 63;
+
+/** The name a project sees for a bucket it owns: the recorded one, else what the physical name says. */
+export function displayBucketName(physical: string, prefix: string, recordedName?: string | null): string {
+  return recordedName || physical.slice(prefix.length);
+}
+
+/**
+ * Whether an existing bucket is the one `requested` means. `user_files` and `user-files` share a physical name but are
+ * two buckets at their source: writing one into the other would mix their files. A bucket without a recorded name was
+ * made when only letters, digits and hyphens were allowed, and only the case of its name was lost.
+ */
+export function isSameBucketAs(requested: string, displayName: string, recordedName?: string | null): boolean {
+  return recordedName ? recordedName === requested : displayName === requested.toLowerCase();
+}
+
 /** The project's namespace inside the store, trailing hyphen included: `bf-acme-x1y2z3-`. */
 export function physicalPrefix(bucketPrefix: string, projectPrefix: string): string {
   return sanitise(`${bucketPrefix}${projectPrefix}-`);

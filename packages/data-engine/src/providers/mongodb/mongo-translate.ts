@@ -70,8 +70,9 @@ const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
 export function likeToRegexSource(pattern: string): string {
   let out = '^';
   for (const ch of pattern) {
-    if (ch === '%') out += '.*';
-    else if (ch === '_') out += '.';
+    // Not `.`, which stops at a line break: LIKE does not.
+    if (ch === '%') out += '[\\s\\S]*';
+    else if (ch === '_') out += '[\\s\\S]';
     else out += ch.replace(REGEX_SPECIALS, '\\$&');
   }
   return `${out}$`;

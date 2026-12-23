@@ -6,6 +6,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
+import { latestRequest, uniqueById } from '@/lib/latest-request';
 import { api } from '@/lib/api';
 import { useLiveProjectRefresh } from '@/lib/use-live-refresh';
 import type { RealmInfo, RealmUser, RealmUserDetail, RealmSession, RealmSessionFull, MfaUser, RealmPolicies, ProjectAuthConfig, AuthUsersTableStatus } from '@/lib/types';
@@ -340,8 +341,16 @@ function UsersTab({
   const [loadingMore, setLoadingMore] = useState(false);
   const [anonOnly, setAnonOnly] = useState(false);
   const term = query.trim();
+  // Raised after an edit, so that the search is asked again.
+  const [revision, setRevision] = useState(0);
+  const [morePages] = useState(latestRequest);
+  const [lastPageFull, setLastPageFull] = useState(true);
 
   useEffect(() => {
+    // An answer for the next page of the old list must not end up under the new one.
+    morePages.next();
+    setLoadingMore(false);
+    setLastPageFull(true);
     setMore([]);
     if (!term) {
       setResults(null);
@@ -352,7 +361,11 @@ function UsersTab({
     const timer = setTimeout(() => {
       api.projects
         .realmUsers(projectId, { search: term, max: USERS_PAGE })
-        .then((r) => !cancelled && setResults(r))
+        .then((r) => {
+          if (cancelled) return;
+          setResults(r);
+          setLastPageFull(r.length >= USERS_PAGE);
+        })
         .catch((err: any) => !cancelled && toast.error(err?.message || 'Search failed'))
         .finally(() => !cancelled && setSearching(false));
     }, 300);
@@ -360,15 +373,19 @@ function UsersTab({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [term, projectId]);
+  }, [term, projectId, revision, morePages]);
 
   const base = term ? results ?? [] : firstPage;
-  const all = [...base, ...more];
+  const all = uniqueById([...base, ...more]);
   const users = anonOnly ? all.filter((u) => u.isAnonymous) : all;
-  const fullPage = base.length > 0 && (base.length + more.length) % USERS_PAGE === 0;
-  const hasMore = term ? fullPage : fullPage && (total == null || all.length < total);
+  const hasMore = term
+    ? base.length > 0 && lastPageFull
+    : total == null
+      ? firstPage.length >= USERS_PAGE && lastPageFull
+      : lastPageFull && all.length < total;
 
   async function loadMore() {
+    const isNewest = morePages.next();
     setLoadingMore(true);
     try {
       const next = await api.projects.realmUsers(projectId, {
@@ -376,11 +393,13 @@ function UsersTab({
         first: all.length,
         max: USERS_PAGE,
       });
+      if (!isNewest()) return;
       setMore((m) => [...m, ...next]);
+      setLastPageFull(next.length >= USERS_PAGE);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not load more users');
+      if (isNewest()) toast.error(err?.message || 'Could not load more users');
     } finally {
-      setLoadingMore(false);
+      if (isNewest()) setLoadingMore(false);
     }
   }
 
@@ -389,12 +408,20 @@ function UsersTab({
   const [viewingUser, setViewingUser] = useState<RealmUser | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  /** Takes a deleted user out of the search results and the further pages; the first page is loaded again. */
+  function dropUser(userId: string) {
+    const others = (list: RealmUser[]) => list.filter((u) => u.id !== userId);
+    setResults((list) => list && others(list));
+    setMore(others);
+    onRefresh();
+  }
+
   async function handleDelete(userId: string, email: string) {
     if (!(await confirmDialog({ title: 'Delete user', description: `Delete user "${email}"?`, destructive: true }))) return;
     try {
       await api.projects.deleteRealmUser(projectId, userId);
       toast.success('User deleted');
-      onRefresh();
+      dropUser(userId);
     } catch (err: any) {
       toast.error(err.message);
     }
@@ -549,7 +576,7 @@ function UsersTab({
           onClose={() => setViewingUser(null)}
           onEdit={() => { setEditingUser(viewingUser); setViewingUser(null); }}
           onReset={() => { setResetingUser(viewingUser); setViewingUser(null); }}
-          onDeleted={() => { setViewingUser(null); onRefresh(); }}
+          onDeleted={() => { setViewingUser(null); dropUser(viewingUser.id); }}
         />
       )}
 
@@ -559,7 +586,7 @@ function UsersTab({
           user={editingUser}
           projectId={projectId}
           onOpenChange={(o) => { if (!o) setEditingUser(null); }}
-          onSaved={() => { setEditingUser(null); onRefresh(); }}
+          onSaved={() => { setEditingUser(null); setRevision((n) => n + 1); onRefresh(); }}
         />
       )}
 
