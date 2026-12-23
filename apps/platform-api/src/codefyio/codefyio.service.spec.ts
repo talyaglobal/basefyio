@@ -28,7 +28,7 @@ const signCodefyio = (secret = 'test-secret') =>
 function makeService() {
   const prisma = {
     user: { findUnique: jest.fn().mockResolvedValue({ id: 'u1', activeTeamId: 't1' }) },
-    teamMember: { findFirst: jest.fn().mockResolvedValue({ teamId: 't1' }) },
+    teamMember: { findUnique: jest.fn().mockResolvedValue({ teamId: 't1' }), findFirst: jest.fn().mockResolvedValue({ teamId: 't1' }) },
     $queryRaw: jest.fn().mockResolvedValue([{ ok: 1 }]),
   } as any;
   const projects = {

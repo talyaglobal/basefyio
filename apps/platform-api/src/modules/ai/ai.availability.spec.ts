@@ -4,7 +4,7 @@ import { AI_PLAN_MESSAGE, EntitlementService } from '../entitlement/entitlement.
 /** #301 / #352: the panel learns before the first message whether the assistant answers here. */
 function make(opts: { canUseAi: boolean; platformKey?: boolean; byok?: unknown }) {
   const prisma = {
-    user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 'team-active' }) },
+    teamMember: { findUnique: jest.fn(async ({ where }: any) => ({ teamId: where.teamId_userId.teamId })) }, user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 'team-active' }) },
     project: { findFirst: jest.fn().mockResolvedValue({ teamId: 'team-of-project' }) },
   };
   const entitlements = { teamCanUseAi: jest.fn().mockResolvedValue(opts.canUseAi) };

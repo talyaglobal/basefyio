@@ -4,6 +4,7 @@ import OpenAI from 'openai';
 import { completeChat, completeChatDetailed, estimateTokens, redactSecrets, streamChat } from './ai-provider';
 import { AiUsageService } from './ai-usage.service';
 import { AiRuntimeConfig, ProjectAiConfigService } from './project-ai-config.service';
+import { activeTeamOf } from '../teams/active-team';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RagService } from './rag.service';
 import { AI_PLAN_MESSAGE, EntitlementService } from '../entitlement/entitlement.service';
@@ -246,8 +247,7 @@ export class AiService {
     if (!this.openai && !this.platformClaude()) {
       return { available: false, code: 'AI_NOT_CONFIGURED', message: 'The AI assistant is not configured on this platform.' };
     }
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { activeTeamId: true } });
-    let billingTeamId = user?.activeTeamId || null;
+    let billingTeamId = await activeTeamOf(this.prisma, userId);
     if (projectId) {
       const openProject = await this.prisma.project.findFirst({
         where: { id: projectId, status: { not: 'DELETED' }, team: { members: { some: { userId } } } },
@@ -352,11 +352,7 @@ export class AiService {
       };
     }
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { activeTeamId: true },
-    });
-    const activeTeamId = user?.activeTeamId || null;
+    const activeTeamId = await activeTeamOf(this.prisma, userId);
 
     // Paid-model feature: Pro and above. The plan that counts is the team of
     // the project the caller has open (when they belong to it), otherwise the

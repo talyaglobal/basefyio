@@ -177,7 +177,7 @@ describe('TeamsService.listTeamInvites / leaveTeam', () => {
   it('lets a member leave, but not the owner', async () => {
     const member = makeService('MEMBER');
     await expect(member.service.leaveTeam('t1', 'u2')).resolves.toEqual({ message: 'You left the team' });
-    expect(member.prisma.teamMember.deleteMany).toHaveBeenCalledWith({ where: { teamId: 't1', userId: 'u2' } });
+    expect(member.prisma.teamMember.deleteMany).toHaveBeenCalledWith({ where: { teamId: 't1', userId: 'u2', role: { not: 'OWNER' } } });
 
     const owner = makeService('OWNER');
     await expect(owner.service.leaveTeam('t1', 'u1')).rejects.toThrow('Transfer ownership');

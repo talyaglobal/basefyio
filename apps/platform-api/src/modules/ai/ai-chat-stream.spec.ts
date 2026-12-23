@@ -478,7 +478,7 @@ describe('AiService.prepareChat — project key', () => {
     const own = { provider: 'claude', apiKey: 'k', model: null };
     const entitlements = { assertTeamCanUseAi: jest.fn(async () => { throw new ForbiddenException('Pro plan and above'); }) };
     const prisma = {
-      user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
+      teamMember: { findUnique: jest.fn(async ({ where }: any) => ({ teamId: where.teamId_userId.teamId })) }, user: { findUnique: jest.fn().mockResolvedValue({ activeTeamId: 't1' }) },
       project: { findFirst: jest.fn().mockResolvedValue({ teamId: 't1', id: 'p1' }), findMany: jest.fn().mockResolvedValue([{ id: 'p1', name: 'shop' }]) },
     };
     const rag = { retrieveContext: jest.fn().mockResolvedValue('') };

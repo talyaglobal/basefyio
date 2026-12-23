@@ -9,6 +9,7 @@ import {
   ConflictException,
   OnModuleInit,
 } from '@nestjs/common';
+import { activeTeamOf } from '../teams/active-team';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StripeService } from '../stripe/stripe.service';
 import { RealtimeEventsService } from '../../common/realtime/realtime-events.service';
@@ -1204,12 +1205,9 @@ export class BillingService implements OnModuleInit {
 
   /** Get user's active team ID */
   async getUserActiveTeamId(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { activeTeamId: true },
-    });
-    if (!user?.activeTeamId) throw new NotFoundException('No active team');
-    return user.activeTeamId;
+    const teamId = await activeTeamOf(this.prisma, userId);
+    if (!teamId) throw new NotFoundException('No active team');
+    return teamId;
   }
 
   /** Get subscription with membership check */
