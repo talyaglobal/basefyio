@@ -162,7 +162,9 @@ A `fetch` from an open page gets the same language as the page, so a client-side
 
 A crawler sends neither a cookie nor `Accept-Language`, so search engines see English only. The canonical is the one address, and there is no hreflang and no second sitemap entry. Analytics events and the Google page view carry `page_language`, since the address does not tell.
 
-**Caching.** Pages are `private, no-cache, must-revalidate`. That is what keeps them out of shared caches: Next.js overwrites the `Vary: Accept-Language, Cookie` of the middleware on rendered pages, so a cache cannot tell the languages apart. Do not put a shared cache in front of them.
+**Caching.** Pages are `private, no-cache, must-revalidate`. That is what keeps them out of shared caches: Next.js overwrites the `Vary: Accept-Language, Cookie` of the middleware on rendered pages, so a cache cannot tell the languages apart. Do not put a shared cache in front of them. `scripts/cache-policy.test.mjs` fails when a page loses that header.
+
+A browser's history does not ask the server: after a change of language, Back could show a page in the old one. `components/i18n/restored-language.tsx` loads such a page again, once. It acts only on a page restored from history, never on the document after a reload, so it cannot loop (`src/lib/i18n/restored-page.ts`).
 
 **Prefixed mode.** With `ADDRESS_MODE = "prefixed"` every language but English has the registry's prefix (`/tr/pricing`, `docs.<apex>/tr/auth`, `status.<apex>/tr`). A page load without a prefix is redirected (307) to the negotiated language, a prefix is never redirected for language, and pages get hreflang links and one sitemap entry per language. Search engines can only list a translated page that has its own address, so this mode is kept and tested for the day translated pages should rank. It is a constant because the browser bundle and the server need the same answer. There is no `[locale]` folder: the prefix is taken off before rendering.
 
