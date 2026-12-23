@@ -60,5 +60,7 @@
   "faq.title": "Section heading over the frequently asked questions.",
   "faq.items.getStarted.answer": "{sdkInstall} and {cliInstall} are shell commands; keep the doubled apostrophes around them (ICU prints one). 'anon' and 'service' are key names.",
   "faq.items.cost.answer": "{...Price} arguments are dollar amounts; {...Gb} are sizes in gigabytes.",
-  "faq.items.migrate.answer": "'Migration from other databases' is the name of the option in the dashboard."
+  "faq.items.migrate.answer": "'Migration from other databases' is the name of the option in the dashboard.",
+  "hosting.selfHosted.needsValue": "Software versions required on the server.",
+  "snippets.keptDays": "Value beside snippets.nightlyKept: how many days a nightly backup stays."
 }
