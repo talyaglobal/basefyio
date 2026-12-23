@@ -1,0 +1,48 @@
+name: Mobile (Android)
+
+on:
+  push:
+    branches: ['wp/mobile-**', main, development]
+    paths:
+      - 'apps/mobile/android/**'
+      - '.github/workflows/mobile-android.yml'
+  pull_request:
+    paths:
+      - 'apps/mobile/android/**'
+      - '.github/workflows/mobile-android.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test, lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+      - name: Assemble, unit tests, lint
+        run: ./gradlew :app:assembleDebug testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest --stacktrace
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reports
+          path: apps/mobile/android/**/build/reports/
+          retention-days: 7
