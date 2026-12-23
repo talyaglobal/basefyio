@@ -14,6 +14,10 @@ export const SKIP = [
 export const STAFF_ONLY =
   /^(admin|root|metrics|observability|auth\/management|billing\/management|features\/management)(\/|$)|^(health\/details|platform-status\/console|projects\/deletion-reasons)$/;
 
+/** Routes that answer without a sign-in on purpose. A new public route is added here by hand. */
+export const PUBLIC =
+  /^(auth\/config|auth\/captcha|billing\/(launch-pricing|plans|rates)|careers\/postings|features|health|health\/ready|platform-status\/(history|public))$/;
+
 export function routesOf(source) {
   const out = [];
   for (const part of source.split('@Controller(').slice(1)) {
@@ -49,5 +53,12 @@ export function judge({ staff }, { status, code }) {
   if (status === 503 && code === 'FEATURE_NOT_AVAILABLE') return ['SKIP', 'not switched on here'];
   if (!status || status >= 500) return ['FAIL', status ? `answered ${status}` : 'no answer'];
   if (staff && status !== 401 && status !== 403 && status !== 404) return ['FAIL', `a normal account got ${status} on a staff route`];
+  return ['PASS', ''];
+}
+
+/** The same without any credentials: only a route on the public list may answer. */
+export function judgeAnonymous({ route }, { status }) {
+  if (!status || status >= 500) return ['FAIL', status ? `answered ${status}` : 'no answer'];
+  if (status < 400 && !PUBLIC.test(route)) return ['FAIL', `answered ${status} without a sign-in`];
   return ['PASS', ''];
 }

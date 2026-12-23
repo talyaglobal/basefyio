@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { judge, plan, routesOf } from './routes.mjs';
+import { judge, judgeAnonymous, plan, routesOf } from './routes.mjs';
 
 const src = fileURLToPath(new URL('../../apps/platform-api/src', import.meta.url));
 const calls = plan(src, { projectId: 'PID', teamId: 'TID' });
@@ -37,4 +37,13 @@ test('fails on 5xx, on no answer and on a staff route that lets a normal account
   assert.equal(judge({ staff: false }, { status: 400 })[0], 'PASS');
   assert.equal(judge({ staff: false }, { status: 503, code: 'FEATURE_NOT_AVAILABLE' })[0], 'SKIP');
   assert.equal(judge({ staff: false }, { status: 503 })[0], 'FAIL');
+});
+
+test('without a sign-in only a route on the public list may answer', () => {
+  assert.equal(judgeAnonymous({ route: 'projects/:id' }, { status: 200 })[0], 'FAIL');
+  assert.equal(judgeAnonymous({ route: 'projects/:id' }, { status: 302 })[0], 'FAIL');
+  assert.equal(judgeAnonymous({ route: 'projects/:id' }, { status: 401 })[0], 'PASS');
+  assert.equal(judgeAnonymous({ route: 'billing/plans' }, { status: 200 })[0], 'PASS');
+  assert.equal(judgeAnonymous({ route: 'billing/plans/x' }, { status: 200 })[0], 'FAIL');
+  assert.equal(judgeAnonymous({ route: 'health' }, { status: 500 })[0], 'FAIL');
 });

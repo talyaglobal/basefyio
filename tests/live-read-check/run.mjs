@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Reads every GET route of the API once with a normal account and its own project: nothing may answer 5xx,
- * and staff routes must refuse. One call at a time with a pause, reads only, bodies are never printed.
+ * staff routes must refuse, and without a sign-in only the public ones may answer. One call at a time with a pause, reads only, bodies are never printed.
  *
  *   E2E_EMAIL=… E2E_PASSWORD=… node tests/live-read-check/run.mjs [--json <file>]
  *   API_URL (default https://api.basefyio.com/api), PROJECT (name, default e2e-nav-v2)
@@ -10,7 +10,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { judge, plan } from './routes.mjs';
+import { judge, judgeAnonymous, plan } from './routes.mjs';
 
 const API = (process.env.API_URL || 'https://api.basefyio.com/api').replace(/\/+$/, '');
 const PROJECT = process.env.PROJECT || 'e2e-nav-v2';
@@ -25,10 +25,10 @@ const login = await fetch(`${API}/auth/login`, {
 if (!login.ok) throw new Error(`login failed (${login.status})`);
 const headers = { authorization: `Bearer ${(await login.json()).accessToken}` };
 
-async function get(path) {
+async function get(path, sent = headers) {
   const t = performance.now();
   try {
-    const r = await fetch(`${API}/${path}`, { headers, redirect: 'manual', signal: AbortSignal.timeout(20_000) });
+    const r = await fetch(`${API}/${path}`, { headers: sent, redirect: 'manual', signal: AbortSignal.timeout(20_000) });
     const text = await r.text();
     let json;
     try { json = JSON.parse(text); } catch { /* not JSON */ }
@@ -57,6 +57,12 @@ for (const call of plan(src, own)) {
   const [status, note] = judge(call, answer);
   rows.push({ ...row, status, note, ms: answer.ms });
   if (status !== 'PASS') console.log(`${status}  ${call.route}  ${note}`);
+  await new Promise((r) => setTimeout(r, PAUSE_MS));
+
+  const open = await get(call.path, {});
+  const [openStatus, openNote] = judgeAnonymous(call, open);
+  rows.push({ suite: 'closed without a sign-in', id: 'GET', name: call.route, ms: open.ms, status: openStatus, note: openNote });
+  if (openStatus !== 'PASS') console.log(`${openStatus}  without a sign-in: ${call.route}  ${openNote}`);
   await new Promise((r) => setTimeout(r, PAUSE_MS));
 }
 
