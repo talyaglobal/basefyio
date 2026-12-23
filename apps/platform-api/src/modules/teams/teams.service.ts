@@ -65,6 +65,26 @@ function inviteRaceToConflict(message: string) {
   };
 }
 
+/** Request bodies reach this service as they were sent: a missing or mistyped field is a 400 naming it, not a 500. */
+export function teamNameOf(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim() : '';
+  if (name.length < 2 || name.length > 60) throw new BadRequestException('name must be a text of 2 to 60 characters');
+  return name;
+}
+
+function idOf(value: unknown, field: string): string {
+  if (typeof value !== 'string' || !value) throw new BadRequestException(`${field} is required`);
+  return value;
+}
+
+/** The two roles an owner hands out. OWNER moves only with a transfer: a second owner could never be removed again. */
+function memberRoleOf(value: unknown): 'ADMIN' | 'MEMBER' {
+  if (value !== 'ADMIN' && value !== 'MEMBER') {
+    throw new BadRequestException('role must be ADMIN or MEMBER; ownership is handed over with transfer-ownership');
+  }
+  return value;
+}
+
 @Injectable()
 export class TeamsService {
   private readonly logger = new Logger(TeamsService.name);
@@ -99,6 +119,7 @@ export class TeamsService {
     userId: string,
     options: { kind?: OrganizationKind; suffixOnCollision?: boolean; paidCheckoutFollows?: boolean } = {},
   ) {
+    name = teamNameOf(name);
     // One free organization per person: a user who already owns an organization that is not on a
     // paid plan cannot open another one for free (it would multiply the free allowance). A further
     // organization that goes straight to a paid checkout is allowed; an abandoned checkout leaves
@@ -218,6 +239,7 @@ export class TeamsService {
   }
 
   async setActiveTeam(userId: string, teamId: string) {
+    idOf(teamId, 'teamId');
     const membership = await this.prisma.teamMember.findUnique({
       where: { teamId_userId: { teamId, userId } },
     });
@@ -250,13 +272,7 @@ export class TeamsService {
   async updateTeamName(teamId: string, userId: string, name: string) {
     await this.assertPermission(teamId, userId, 'canRenameTeam');
 
-    const trimmed = name.trim();
-    if (!trimmed || trimmed.length < 2) {
-      throw new ForbiddenException('Team name must be at least 2 characters');
-    }
-    if (trimmed.length > 60) {
-      throw new ForbiddenException('Team name must be 60 characters or less');
-    }
+    const trimmed = teamNameOf(name);
 
     const updated = await this.prisma.team.update({
       where: { id: teamId },
@@ -747,6 +763,7 @@ export class TeamsService {
 
   async transferOwnership(teamId: string, currentOwnerId: string, newOwnerId: string) {
     await this.assertOwner(teamId, currentOwnerId);
+    idOf(newOwnerId, 'userId');
 
     if (currentOwnerId === newOwnerId) {
       throw new ForbiddenException('You are already the owner');
@@ -986,10 +1003,14 @@ export class TeamsService {
     permissions: Record<string, boolean>,
   ) {
     await this.assertOwner(teamId, ownerUserId);
+    memberRoleOf(role);
+    if (!permissions || typeof permissions !== 'object') throw new BadRequestException('Send the permissions to change as a JSON object');
     const defaults = role === 'ADMIN' ? TeamsService.ADMIN_DEFAULTS : TeamsService.MEMBER_DEFAULTS;
     const safePerms: Record<string, boolean> = {};
     for (const key of TeamsService.PERM_KEYS) {
-      if (key in permissions) safePerms[key] = permissions[key];
+      if (!(key in permissions)) continue;
+      if (typeof permissions[key] !== 'boolean') throw new BadRequestException(`${key} must be true or false`);
+      safePerms[key] = permissions[key];
     }
     const updated = await this.prisma.teamRolePermission.upsert({
       where: { teamId_role: { teamId, role } },
@@ -1012,6 +1033,7 @@ export class TeamsService {
     newRole: 'ADMIN' | 'MEMBER',
   ) {
     await this.assertOwner(teamId, ownerUserId);
+    memberRoleOf(newRole);
 
     if (targetUserId === ownerUserId) {
       throw new ForbiddenException('Cannot change your own role');
