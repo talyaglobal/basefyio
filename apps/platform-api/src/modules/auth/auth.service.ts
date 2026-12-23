@@ -334,16 +334,18 @@ export class AuthService {
    * Counts one failed sign-in. The increment is done by the database in one
    * statement (#419): a read-then-write let parallel guesses overwrite each
    * other's count, so a burst of wrong passwords counted as one and never
-   * reached the challenge or the lock.
+   * reached the challenge or the lock. An account without a row (it never failed
+   * a sign-in, and `login()` never saw it) gets one with this failure counted.
    */
   async registerFailedLogin(email: string): Promise<{
     failedAttempts: number;
     consecutiveFailed: number;
     locked: boolean;
   }> {
-    const state = await this.prisma.loginSecurityState.update({
+    const state = await this.prisma.loginSecurityState.upsert({
       where: { email },
-      data: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
+      create: { email, failedAttempts: 1, consecutiveFailed: 1 },
+      update: { failedAttempts: { increment: 1 }, consecutiveFailed: { increment: 1 } },
       select: { failedAttempts: true, consecutiveFailed: true },
     });
     const failedAttempts = state?.failedAttempts ?? 0;

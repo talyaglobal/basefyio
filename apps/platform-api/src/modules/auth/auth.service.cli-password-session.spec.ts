@@ -89,6 +89,7 @@ function build(
         lockedUntil: opts.locked ? new Date(Date.now() + 60_000) : null,
       })),
       update: jest.fn(async () => ({})),
+      upsert: jest.fn(async () => ({ failedAttempts: 1, consecutiveFailed: 1 })),
     },
   };
   const mfa = {
@@ -215,7 +216,7 @@ describe('CLI login: optional password confirmation for a separate session', () 
       redirectUrl: loopback(exchangeCode),
       session: 'shared',
     });
-    expect(prisma.loginSecurityState.update).toHaveBeenCalledTimes(3);
+    expect(prisma.loginSecurityState.upsert).toHaveBeenCalledTimes(3);
     expect((await svc.exchangeCliCode(exchangeCode, 'n1')).refreshToken).toBe(DASH_REFRESH);
   });
 
@@ -255,7 +256,7 @@ describe('CLI login: optional password confirmation for a separate session', () 
     const { next, exchangeCode } = await reachPasswordStep(svc, redis);
     const id = new URL(next).searchParams.get('cli_password')!;
     expect(await svc.confirmCliPassword(id, 'u1', PASSWORD)).toEqual({ redirectUrl: loopback(exchangeCode), session: 'shared' });
-    expect(prisma.loginSecurityState.update).not.toHaveBeenCalled();
+    expect(prisma.loginSecurityState.upsert).not.toHaveBeenCalled();
   });
 
   it('no offline token (admin-cli lacks offline_access) or another user: shared session, and the new session is ended', async () => {
