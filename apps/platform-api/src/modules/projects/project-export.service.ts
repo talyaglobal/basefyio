@@ -29,7 +29,6 @@ import {
   ProjectActivityService,
 } from './project-activity.service';
 import {
-  BackupDecryptError,
   ENCRYPTED_SUFFIX,
   createDecryptStream,
   getBackupKey,
@@ -413,19 +412,7 @@ export class ProjectExportService {
       decrypt.once('close', () => stream.destroy());
       source = stream.pipe(decrypt);
     }
-    const chunks: Buffer[] = [];
-    try {
-      for await (const chunk of source) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-    } catch (err) {
-      if (err instanceof BackupDecryptError) {
-        throw new BadRequestException(`This backup could not be decrypted: ${err.message}`);
-      }
-      throw err;
-    }
-    const zipBuffer = Buffer.concat(chunks);
-    return this.projectArchiveImport.importArchiveBuffer(zipBuffer, userId, {
+    return this.projectArchiveImport.importArchiveStream(source, userId, {
       teamId: body.teamId,
       nameMode: body.nameMode || 'existing',
       newProjectName: body.newProjectName,

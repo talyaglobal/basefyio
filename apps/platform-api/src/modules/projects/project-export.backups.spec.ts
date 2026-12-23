@@ -123,7 +123,7 @@ describe('ProjectExportService restore (#412)', () => {
   it('refuses a second restore of the same backup while the first runs, and allows it after', async () => {
     let finish!: () => void;
     const importer = {
-      importArchiveBuffer: jest.fn(
+      importArchiveStream: jest.fn(
         () => new Promise((resolve) => (finish = () => resolve({ project: { id: 'p2', name: 'copy' } }))),
       ),
     };
@@ -149,7 +149,7 @@ describe('ProjectExportService restore as a new project into a full team (#9)', 
   it('answers 402 with the plan message before it reads the archive, and never starts the import', async () => {
     const message = 'You have reached the maximum of 2 projects on the Free plan. Please upgrade to create more projects.';
     const storage = { getPlatformObject: jest.fn() };
-    const importer = { importArchiveBuffer: jest.fn() };
+    const importer = { importArchiveStream: jest.fn() };
     const projects = {
       findOne: jest.fn(async () => ({ id: 'p1' })),
       assertCanCreateProjectInTeam: jest.fn(async () => {
@@ -165,12 +165,12 @@ describe('ProjectExportService restore as a new project into a full team (#9)', 
     expect(err.getResponse()).toMatchObject({ message });
     expect(projects.assertCanCreateProjectInTeam).toHaveBeenCalledWith('full-team', 'u1');
     expect(storage.getPlatformObject).not.toHaveBeenCalled();
-    expect(importer.importArchiveBuffer).not.toHaveBeenCalled();
+    expect(importer.importArchiveStream).not.toHaveBeenCalled();
   });
 
   it('an overwrite of an existing project does not take a plan slot, so no limit check', async () => {
     const storage = { getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })) };
-    const importer = { importArchiveBuffer: jest.fn(async () => ({ ok: true })) };
+    const importer = { importArchiveStream: jest.fn(async () => ({ ok: true })) };
     const projects = {
       findOne: jest.fn(async () => ({ id: 'p1' })),
       getProjectForSupabaseImport: jest.fn(async (id: string) => ({ id, teamId: 't1' })),
@@ -205,7 +205,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
   function replica(redis: unknown) {
     const gate: { finish?: () => void } = {};
     const importer = {
-      importArchiveBuffer: jest.fn(
+      importArchiveStream: jest.fn(
         () => new Promise((resolve) => (gate.finish = () => resolve({ project: { id: 'p1', name: 'p' } }))),
       ),
     };
@@ -230,7 +230,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
     await expect(b.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-1511.zip'))).rejects.toBeInstanceOf(ConflictException);
     // Another backup into the same project waits its turn too: one restore writes into a project at a time.
     await expect(b.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-9.zip'))).rejects.toBeInstanceOf(ConflictException);
-    expect(b.importer.importArchiveBuffer).not.toHaveBeenCalled();
+    expect(b.importer.importArchiveStream).not.toHaveBeenCalled();
     a.gate.finish!();
     await first;
     expect(redis.client.keys.size).toBe(0);
@@ -257,7 +257,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(redis.client.set).not.toHaveBeenCalled();
     expect(redis.client.keys.size).toBe(0);
-    expect(a.importer.importArchiveBuffer).not.toHaveBeenCalled();
+    expect(a.importer.importArchiveStream).not.toHaveBeenCalled();
 
     // The owner of that project is not locked out by the refused attempts.
     const b = replica(redis.service);
@@ -273,7 +273,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
   it('frees the lease when the restore fails', async () => {
     const redis = sharedRedis();
     const a = replica(redis.service);
-    a.importer.importArchiveBuffer.mockImplementationOnce(() => Promise.reject(new Error('boom')));
+    a.importer.importArchiveStream.mockImplementationOnce(() => Promise.reject(new Error('boom')));
     await expect(a.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/x.zip'))).rejects.toThrow('boom');
     expect(redis.client.keys.size).toBe(0);
   });

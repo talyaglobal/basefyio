@@ -14,7 +14,7 @@ import { tmpdir } from 'os';
 import { join, relative, resolve, sep } from 'path';
 import { promisify } from 'util';
 import { execFile } from 'child_process';
-import AdmZip = require('adm-zip');
+import { Readable } from 'stream';
 import { Client } from 'pg';
 import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
@@ -35,6 +35,8 @@ import {
   renderRestorePreamble,
   scanDumpFile,
 } from './backups/archive-restore-sql';
+import { ArchiveTooLargeError, NotAnArchiveError, extractArchive, packDump, saveArchive } from './backups/archive-files';
+import { BackupDecryptError } from './backups/backup-crypto';
 import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
@@ -148,7 +150,21 @@ export class ProjectArchiveImportService {
     if (!zipBuffer?.length) {
       throw new BadRequestException('ZIP file is required');
     }
-      if (!body.teamId?.trim() && !body.existingProjectId?.trim()) {
+    return this.importArchiveStream(Readable.from([zipBuffer]), userId, body);
+  }
+
+  /** Same as {@link importArchiveBuffer} for an archive of any size: it goes to disk, never into memory. */
+  async importArchiveStream(
+    source: Readable,
+    userId: string,
+    body: {
+      teamId?: string;
+      nameMode?: ZipImportMode;
+      newProjectName?: string;
+      existingProjectId?: string;
+    },
+  ) {
+    if (!body.teamId?.trim() && !body.existingProjectId?.trim()) {
       throw new BadRequestException('teamId is required');
     }
 
@@ -157,20 +173,22 @@ export class ProjectArchiveImportService {
     await mkdir(extractDir, { recursive: true });
 
     try {
-      let zip: AdmZip;
+      const archivePath = join(tmpRoot, 'archive.zip');
       try {
-        zip = new AdmZip(zipBuffer);
-      } catch {
-        throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
+        await saveArchive(source, archivePath);
+        await extractArchive(archivePath, extractDir);
+      } catch (err) {
+        if (err instanceof BackupDecryptError) {
+          throw new BadRequestException(`This backup could not be decrypted: ${err.message}`);
+        }
+        if (err instanceof ArchiveTooLargeError) throw new BadRequestException(err.message);
+        if (err instanceof NotAnArchiveError) {
+          throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
+        }
+        throw err;
       }
-      // A small archive can inflate to gigabytes: refuse by the sizes its headers declare, before extracting.
-      const entries = zip.getEntries();
-      let declared = 0;
-      for (const e of entries) declared += e.header.size;
-      if (entries.length > 50_000 || declared > 4 * 1024 * 1024 * 1024) {
-        throw new BadRequestException('The archive is too large to import.');
-      }
-      zip.extractAllTo(extractDir, true);
+      // Unpacked: the disk space is needed for the copy an overwrite saves first.
+      await rm(archivePath, { force: true });
 
       if (!EXPORT_MARKERS.some((m) => existsSync(join(extractDir, m)))) {
         throw new BadRequestException(NOT_AN_EXPORT);
@@ -414,22 +432,15 @@ export class ProjectArchiveImportService {
         `A copy of the current database could not be saved before the restore, so nothing was changed (${dumpFailureReason(err, [login.password, project.dbPassword])}).`,
       );
     }
-    const zip = new AdmZip();
-    zip.addLocalFile(dumpOut, 'database');
-    zip.addFile(
-      'manifest.json',
-      Buffer.from(
-        JSON.stringify(
-          { formatVersion: 1, exportedAt: new Date().toISOString(), projectId: project.id, databaseAcl: true, rollbackCopy: true },
-          null,
-          2,
-        ),
-      ),
-    );
     const zipPath = join(dir, 'rollback.zip');
-    zip.writeZip(zipPath);
+    await packDump(
+      dumpOut,
+      { formatVersion: 1, exportedAt: new Date().toISOString(), projectId: project.id, databaseAcl: true, rollbackCopy: true },
+      zipPath,
+    );
     const key = `${project.id}/pre-restore-${project.slug || 'project'}-${stamp}.zip`;
     await this.storage.uploadPlatformFileFromPath(ROLLBACK_BUCKET, key, zipPath, 'application/zip');
+    await rm(dir, { recursive: true, force: true });
     return key;
   }
 
