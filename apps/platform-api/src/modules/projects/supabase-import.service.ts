@@ -303,6 +303,15 @@ export async function readSourceMajorVersion(pool: {
   return { major: Number.isFinite(major) ? major : null, raw };
 }
 
+/** The plan's storage is used up, as opposed to a problem with one file. */
+function isStorageLimit(err: any): boolean {
+  return err?.status === 402 || err?.response?.statusCode === 402 || /quota|storage limit/i.test(err?.message || '');
+}
+
+/** A sync compares this many primary keys at a time, and reads at most this many missing rows at once. */
+const SYNC_KEY_PAGE = 5000;
+const SYNC_ROW_PAGE = 1000;
+
 @Injectable()
 export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SupabaseImportService.name);
@@ -1506,7 +1515,18 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       };
 
       const level = async (name: string): Promise<void> => {
-        const { copied, sourceRows, destinationRows, skippedRows } = await this.syncTable(sourcePool, pool, name);
+        // A large table takes longer than the queue's no-progress window: report while it is being copied.
+        let lastReport = Date.now();
+        const working = async (rows: number) => {
+          if (!onProgress || Date.now() - lastReport < 5_000) return;
+          lastReport = Date.now();
+          await onProgress(
+            `Comparing "${name}" (${examined}/${tables.length}), ${rows} row(s) copied`,
+            5 + Math.round((examined / Math.max(tables.length, 1)) * 70),
+            'Direct SQL',
+          );
+        };
+        const { copied, sourceRows, destinationRows, skippedRows } = await this.syncTable(sourcePool, pool, name, working);
         if (skippedRows) {
           progress.warnings.push(
             `Table "${name}": ${skippedRows} row(s) larger than ${formatLimit(sourceMaxRowBytes())} were not copied.`,
@@ -1644,122 +1664,182 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
   /**
    * Bring one table level with the source.
    *
-   * The row counts are compared first because that single question settles most
-   * tables for the price of two counts — nothing to do, move on. Only where
-   * they differ does anything get read.
+   * A row is missing when its primary key is not here, and nothing else decides it: not the row counts (the source
+   * may have lost as many rows as it gained, or the app here added its own) and not a timestamp (a row skipped or
+   * interrupted earlier is older than the newest one here). One fingerprint of the keys on each side settles a
+   * table that is already level. Otherwise the source's keys are read page by page, the destination says which of
+   * them it lacks, and only those rows are read.
    *
-   * How the difference is found depends on what the table offers. A timestamp
-   * that records when a row last changed makes it cheap: ask only for rows
-   * newer than the newest one here. Without one, the rows are read in key order
-   * and offered to an insert that ignores keys already present, which is slower
-   * but always correct.
+   * Every value travels as its text form, both ways: the driver would hand back a Date without microseconds, a
+   * jsonb array it later writes as a Postgres array, or a number without its last digits.
    */
   private async syncTable(
     sourcePool: Pool,
     pool: Pool,
     table: string,
+    working?: (copied: number) => Promise<void>,
   ): Promise<{ copied: number; sourceRows: number; destinationRows: number; skippedRows?: number }> {
-    const ident = `"public"."${table.replace(/"/g, '""')}"`;
+    const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
+    const ident = `"public".${quote(table)}`;
 
+    const { rows: keyCols } = await pool.query<{ name: string; type: string }>(
+      `select a.attname as name, format_type(a.atttypid, a.atttypmod) as type
+         from pg_index i
+         join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
+        where i.indrelid = $1::regclass and i.indisprimary
+        order by array_position(i.indkey::int2[], a.attnum)`,
+      [ident],
+    );
+    const keys = keyCols.map((k) => quote(k.name));
+
+    const countRows = `select count(*) as n from ${ident}`;
     const [{ rows: srcCount }, { rows: dstCount }] = await Promise.all([
-      sourcePool.query<{ n: string }>(`select count(*) as n from ${ident}`),
-      pool.query<{ n: string }>(`select count(*) as n from ${ident}`),
+      sourcePool.query<{ n: string }>(countRows),
+      pool.query<{ n: string }>(countRows),
     ]);
     const source = Number(srcCount[0]?.n ?? 0);
     const destination = Number(dstCount[0]?.n ?? 0);
-    if (source <= destination) {
-      return { copied: 0, sourceRows: source, destinationRows: destination };
-    }
-
-    const { rows: keyCols } = await pool.query<{ column_name: string }>(
-      `select a.attname as column_name
-         from pg_index i
-         join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any(i.indkey)
-        where i.indrelid = $1::regclass and i.indisprimary`,
-      [ident],
-    );
+    const level = { copied: 0, sourceRows: source, destinationRows: destination };
+    if (source === 0) return level;
     if (keyCols.length === 0) {
+      if (source <= destination) return level;
       throw new Error(
         `no primary key, so new rows cannot be told from existing ones (source has ${source - destination} more). ` +
           `Enable "Add missing primary keys" on the sync, or run the repair from the import log`,
       );
     }
-    const keys = keyCols.map((k) => `"${k.column_name.replace(/"/g, '""')}"`);
-
-    const { rows: cols } = await pool.query<{ column_name: string }>(
-      `select column_name from information_schema.columns
-        where table_schema = 'public' and table_name = $1
-        order by ordinal_position`,
-      [table],
-    );
-    const columns = cols.map((c) => `"${c.column_name.replace(/"/g, '""')}"`);
-    const names = cols.map((c) => c.column_name);
-
-    // A column that records when the row last changed turns this into a tail
-    // read instead of a full scan.
-    const watermark = ['updated_at', 'modified_at', 'created_at', 'inserted_at'].find((w) =>
-      names.includes(w),
-    );
-
-    let where = '';
-    const params: unknown[] = [];
-    if (watermark) {
-      const { rows } = await pool.query<{ m: string | null }>(
-        `select max("${watermark}") as m from ${ident}`,
-      );
-      if (rows[0]?.m) {
-        where = `where "${watermark}" > $1`;
-        params.push(rows[0].m);
-      }
+    if (source === destination && (await this.sameKeys(sourcePool, pool, ident, keys))) {
+      await this.advanceSequences(pool, ident);
+      return level;
     }
 
-    const conflict = keys.join(', ');
+    // Generated columns are computed here; a column only one side has cannot be copied.
+    const { rows: cols } = await pool.query<{ name: string }>(
+      `select attname as name from pg_attribute
+        where attrelid = $1::regclass and attnum > 0 and not attisdropped and attgenerated = ''
+        order by attnum`,
+      [ident],
+    );
+    const { rows: srcCols } = await sourcePool.query<{ name: string }>(
+      `select attname as name from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped`,
+      [ident],
+    );
+    const atSource = new Set(srcCols.map((c) => c.name));
+    const names = cols.map((c) => c.name).filter((n) => atSource.has(n));
+    const columns = names.map(quote);
+
+    const keyList = keys.join(', ');
+    const keyAlias = keys.map((_, i) => `_sync_key_${i}`);
+    const typed = keyCols.map((k, i) => `_wanted.v${i}::${k.type}`);
+    const wanted = `unnest(${keys.map((_, i) => `$${i + 1}::text[]`).join(', ')})`;
+    const wantedCols = keys.map((_, i) => `v${i}`).join(', ');
+    const sameRow = keys.map((k, i) => `_here.${k} = ${typed[i]}`).join(' and ');
+    const missingHere =
+      `select _wanted.i::int as i from ${wanted} with ordinality as _wanted(${wantedCols}, i)
+        where not exists (select 1 from ${ident} _here where ${sameRow})
+        order by _wanted.i`;
+    const keySelect = keys.map((k, i) => `${k}::text as ${keyAlias[i]}`).join(', ');
+    const keyParams = keyCols.map((k, i) => `$${i + 1}::${k.type}`).join(', ');
+    const firstKeys = `select ${keySelect} from ${ident} order by ${keyList} limit ${SYNC_KEY_PAGE}`;
+    const nextKeys = `select ${keySelect} from ${ident} where (${keyList}) > (${keyParams}) order by ${keyList} limit ${SYNC_KEY_PAGE}`;
+
+    // One statement binds at most 65,535 values.
+    const rowsPerInsert = Math.max(1, Math.floor(65_535 / columns.length));
     let copied = 0;
     let skippedRows = 0;
-    const pageSize = 1000;
-    let offset = 0;
+    let after: string[] | null = null;
 
     while (true) {
-      // Measured before it is read (SEC-65): a row above the cap stays at the source, a large page is read in batches.
-      const page = await this.readMeasuredPage(sourcePool, {
-        from: ident,
-        select: columns.join(', '),
-        width: rowWidthSql(columns),
-        where,
-        params,
-        orderBy: conflict,
-        limit: pageSize,
-        offset,
-      });
-      skippedRows += page.skipped + page.missing;
-      const rows = page.rows;
-      if (page.measured === 0) break;
-      if (rows.length === 0) {
-        if (page.measured < pageSize) break;
-        offset += pageSize;
-        continue;
+      const found: { rows: Record<string, string>[] } = await sourcePool.query(after ? nextKeys : firstKeys, after ?? []);
+      const page = found.rows;
+      if (page.length === 0) break;
+      const { rows: missing } = await pool.query<{ i: number }>(
+        missingHere,
+        keyAlias.map((a) => page.map((r) => r[a])),
+      );
+
+      for (let from = 0; from < missing.length; from += SYNC_ROW_PAGE) {
+        const batch = missing.slice(from, from + SYNC_ROW_PAGE).map((m) => page[m.i - 1]);
+        // Measured before it is read (SEC-65): a row above the cap stays at the source, a large page is read in batches.
+        const read = await this.readMeasuredPage(sourcePool, {
+          from: ident,
+          select: columns.map((c) => `${c}::text as ${c}`).join(', '),
+          width: rowWidthSql(columns),
+          where: `where (${keyList}) in (select ${typed.join(', ')} from ${wanted} as _wanted(${wantedCols}))`,
+          params: keyAlias.map((a) => batch.map((r) => r[a])),
+          orderBy: keyList,
+          limit: batch.length,
+          offset: 0,
+        });
+        skippedRows += read.skipped + read.missing;
+
+        for (let at = 0; at < read.rows.length; at += rowsPerInsert) {
+          const rows = read.rows.slice(at, at + rowsPerInsert);
+          const values = rows
+            .map((_, r) => `(${columns.map((__, c) => `$${r * columns.length + c + 1}`).join(', ')})`)
+            .join(', ');
+          // OVERRIDING SYSTEM VALUE keeps the source's ids in GENERATED ALWAYS AS IDENTITY columns.
+          const result = await pool.query(
+            `insert into ${ident} (${columns.join(', ')}) overriding system value values ${values}
+             on conflict (${keyList}) do nothing`,
+            rows.flatMap((row: any) => names.map((n) => row[n] ?? null)),
+          );
+          copied += result.rowCount ?? 0;
+        }
+        await working?.(copied);
       }
 
-      const values = rows
-        .map(
-          (_, r) =>
-            `(${columns.map((__, c) => `$${r * columns.length + c + 1}`).join(', ')})`,
-        )
-        .join(', ');
-      const flat = rows.flatMap((row: any) => names.map((n) => row[n] ?? null));
-
-      const result = await pool.query(
-        `insert into ${ident} (${columns.join(', ')}) values ${values}
-         on conflict (${conflict}) do nothing`,
-        flat,
-      );
-      copied += result.rowCount ?? 0;
-
-      if (page.measured < pageSize) break;
-      offset += pageSize;
+      await working?.(copied);
+      if (page.length < SYNC_KEY_PAGE) break;
+      const last = page[page.length - 1];
+      after = keyAlias.map((a) => last[a]);
     }
 
-    return { copied, sourceRows: source, destinationRows: destination, ...(skippedRows ? { skippedRows } : {}) };
+    await this.advanceSequences(pool, ident);
+    return { ...level, copied, ...(skippedRows ? { skippedRows } : {}) };
+  }
+
+  /** Whether both sides hold the same primary keys. False when it cannot be told: the keys are then compared one by one. */
+  private async sameKeys(sourcePool: Pool, pool: Pool, ident: string, keys: string[]): Promise<boolean> {
+    const parts = keys.map((k) => `${k}::text`).join(', ');
+    const sql = `select sum(hashtextextended(jsonb_build_array(${parts})::text, 0)::numeric)::text as h from ${ident}`;
+    try {
+      const [{ rows: a }, { rows: b }] = await Promise.all([sourcePool.query(sql), pool.query(sql)]);
+      return a[0]?.h != null && a[0].h === b[0]?.h;
+    } catch (err: any) {
+      this.logger.warn(`Sync: keys of ${ident} not fingerprinted (${err?.message ?? err}); comparing them one by one`);
+      return false;
+    }
+  }
+
+  /**
+   * Move the counters behind a table's id columns past its largest id, or the app's next insert would take an id a
+   * copied row already has. Never back: the app here may have moved on. Best effort, the rows are in place.
+   */
+  private async advanceSequences(pool: Pool, ident: string): Promise<void> {
+    try {
+      const { rows } = await pool.query<{ seq: string; col: string }>(
+        `select quote_ident(n.nspname) || '.' || quote_ident(c.relname) as seq, quote_ident(a.attname) as col
+           from pg_depend d
+           join pg_class c on c.oid = d.objid and c.relkind = 'S'
+           join pg_sequence s on s.seqrelid = c.oid and s.seqincrement > 0
+           join pg_namespace n on n.oid = c.relnamespace
+           join pg_attribute a on a.attrelid = d.refobjid and a.attnum = d.refobjsubid
+          where d.classid = 'pg_class'::regclass and d.refclassid = 'pg_class'::regclass
+            and d.refobjid = $1::regclass and d.deptype in ('a', 'i')`,
+        [ident],
+      );
+      for (const { seq, col } of rows) {
+        await pool.query(
+          `select setval($1::regclass, m.top, true)
+             from (select max(${col})::bigint as top from ${ident}) m, ${seq} s
+            where m.top > s.last_value or (m.top = s.last_value and not s.is_called)`,
+          [seq],
+        );
+      }
+    } catch (err: any) {
+      this.logger.warn(`Sync: id counters of ${ident} not advanced: ${err?.message ?? err}`);
+    }
   }
 
   /**
@@ -1852,7 +1932,15 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       }
 
       const supabaseBucketId = bucket.id || bucket.name;
-      const objects = await this.listSupabaseObjects(baseUrl, headers, supabaseBucketId);
+      let objects: SupabaseStorageObject[];
+      try {
+        objects = await this.listSupabaseObjects(baseUrl, headers, supabaseBucketId);
+      } catch (err: any) {
+        // One unreadable bucket does not cost the others their files.
+        this.logger.warn(`Sync: could not list "${logicalBucketName}" at the source: ${err.message}`);
+        progress.warnings.push(`Bucket "${logicalBucketName}" could not be compared: ${err.message}`);
+        continue;
+      }
 
       const here = new Set<string>();
       try {
@@ -1865,25 +1953,46 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
       const missing = objects.filter((o) => !here.has(o.name));
       progress.storage.expectedObjects = (progress.storage.expectedObjects ?? 0) + objects.length;
 
-      if (onProgress) {
+      let done = 0;
+      let lastReport = 0;
+      // Copying can take longer than the queue's no-progress window, so it reports as it goes.
+      const report = async () => {
+        if (!onProgress || Date.now() - lastReport < 5_000) return;
+        lastReport = Date.now();
+        const share = missing.length ? done / missing.length : 1;
         await onProgress(
-          `"${logicalBucketName}": ${missing.length} of ${objects.length} file(s) missing (bucket ${b + 1}/${buckets.length})`,
-          78 + Math.round(((b + 1) / Math.max(buckets.length, 1)) * 17),
+          `"${logicalBucketName}": ${done} of ${missing.length} missing file(s) copied, ${objects.length} in all (bucket ${b + 1}/${buckets.length})`,
+          78 + Math.round(((b + share) / Math.max(buckets.length, 1)) * 17),
         );
-      }
+      };
+      await report();
 
-      for (const obj of missing) {
-        if (this.isJobCancelled(jobId)) return;
-        try {
-          await this.copySourceObject(
-            baseUrl, headers, project, supabaseBucketId, logicalBucketName, obj, budget,
-            ownerMetaFor(sourceCatalog?.objects.get(`${supabaseBucketId}/${obj.name}`)),
-          );
-          progress.storage.objects++;
-        } catch (err: any) {
-          this.logger.warn(`Sync: "${logicalBucketName}/${obj.name}" failed: ${err.message}`);
-          progress.warnings.push(this.objectFailure(logicalBucketName, obj.name, err));
+      const queue = [...missing];
+      let storageFull: string | null = null;
+      const copyNext = async () => {
+        for (let obj = queue.shift(); obj; obj = queue.shift()) {
+          if (this.isJobCancelled(jobId) || storageFull) return;
+          try {
+            await this.copySourceObject(
+              baseUrl, headers, project, supabaseBucketId, logicalBucketName, obj, budget,
+              ownerMetaFor(sourceCatalog?.objects.get(`${supabaseBucketId}/${obj.name}`)),
+            );
+            progress.storage.objects++;
+          } catch (err: any) {
+            this.logger.warn(`Sync: "${logicalBucketName}/${obj.name}" failed: ${err.message}`);
+            // The plan's storage is full: every remaining file would fail the same way, so say it once.
+            if (isStorageLimit(err)) storageFull ??= String(err.message);
+            else progress.warnings.push(this.objectFailure(logicalBucketName, obj.name, err));
+          }
+          done++;
+          await report();
         }
+      };
+      await Promise.all(
+        Array.from({ length: Math.min(SupabaseImportService.STORAGE_CONCURRENCY, missing.length) }, copyNext),
+      );
+      if (storageFull) {
+        progress.warnings.push(`Bucket "${logicalBucketName}": not every missing file was copied: ${storageFull}`);
       }
     }
 
@@ -4907,11 +5016,7 @@ export class SupabaseImportService implements OnModuleInit, OnModuleDestroy {
             // file will fail identically. Skipping them one by one would end in
             // a "successful" import that is quietly missing data, so stop here
             // and let the operator raise the plan and re-run.
-            const quotaHit =
-              err?.status === 402 ||
-              err?.response?.statusCode === 402 ||
-              /quota|storage limit/i.test(err?.message || '');
-            if (quotaHit) throw err;
+            if (isStorageLimit(err)) throw err;
 
             this.logger.warn(
               `Failed to import object "${obj.name}" from bucket "${logicalBucketName}": ${err.message}`,
