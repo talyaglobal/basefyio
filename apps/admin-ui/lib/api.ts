@@ -864,6 +864,12 @@ export type FeedbackListItem = {
   createdAt: string;
 };
 
+/**
+ * Asks for table values without rounding (microseconds, NaN, large numbers in json), so an edit never
+ * writes back something other than what was stored. An older server ignores the header.
+ */
+const EXACT_VALUES = { 'x-basefyio-values': 'exact' };
+
 export const api = {
   auth: {
     publicConfig() {
@@ -2212,6 +2218,7 @@ export const api = {
         : '';
       return request<TableRows>(
         `/projects/${projectId}/tables/${tableName}/rows?page=${page}&limit=${limit}${schemaQs}${searchQs}${sortQs}`,
+        { headers: EXACT_VALUES },
       ).then((res) => ({
         ...res,
         // `_bf_ctid` is the internal row address: each row carries it so edit and delete can find
@@ -3490,6 +3497,7 @@ export const api = {
       const send = (withRunId: boolean) =>
         request<SqlResult>('/sql/execute', {
           method: 'POST',
+          headers: EXACT_VALUES,
           body: JSON.stringify({
             projectId,
             query,

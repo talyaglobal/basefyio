@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { Pool, QueryResult } from 'pg';
 import { PrismaService } from '../../prisma/prisma.service';
+import { exactValueTypes } from '../../common/pg/exact-values';
 import {
   ProjectActivityKind,
   ProjectActivityService,
@@ -310,6 +311,8 @@ export class SqlService implements OnModuleDestroy {
       separateStatements?: boolean;
       /** Client-made id that lets the dashboard cancel this run (#41); owner access only. */
       runId?: string;
+      /** Values without the driver's losses (see common/pg/exact-values.ts). */
+      exactValues?: boolean;
     },
   ) {
     // Containment switch (security report 2026-12-02): when SQL_PUBLIC_KEYS_BLOCKED=on a
@@ -410,7 +413,7 @@ export class SqlService implements OnModuleDestroy {
     const values = opts?.params?.length ? opts.params : undefined;
 
     if (separate) {
-      return this.executeSeparately(project, projectId, query, userId, leadNotices, runId);
+      return this.executeSeparately(project, projectId, query, userId, leadNotices, runId, opts?.exactValues);
     }
 
     const trimmed = query.replace(/--[^\r\n]*/g, '').trim();
@@ -475,7 +478,12 @@ export class SqlService implements OnModuleDestroy {
       // Result rows come back as arrays: pg builds an object row by column name,
       // so two columns of one name would collapse into one (see objectRows).
       const send = (client: import('pg').PoolClient, text: string, asArrays = false) => {
-        const config = { text, values, ...(asArrays ? { rowMode: 'array' } : {}) };
+        const config = {
+          text,
+          values,
+          ...(asArrays ? { rowMode: 'array' } : {}),
+          ...(opts?.exactValues ? { types: exactValueTypes } : {}),
+        };
         return readOnly
           ? client.query({ ...config, queryMode: 'extended' } as import('pg').QueryConfig)
           : client.query(config as import('pg').QueryConfig);
@@ -717,6 +725,7 @@ export class SqlService implements OnModuleDestroy {
     userId?: string,
     leadNotices: SqlNotice[] = [],
     runId?: string,
+    exactValues = false,
   ) {
     const plan = planSeparateRun(query);
     const statements = plan.entries.map((e) => e.statement);
@@ -785,7 +794,11 @@ export class SqlService implements OnModuleDestroy {
           const started = Date.now();
           try {
             const r = this.objectRows(
-              (await client.query({ text, rowMode: 'array' } as import('pg').QueryConfig)) as QueryResult,
+              (await client.query({
+                text,
+                rowMode: 'array',
+                ...(exactValues ? { types: exactValueTypes } : {}),
+              } as import('pg').QueryConfig)) as QueryResult,
             );
             for (const view of rewrite?.views ?? []) {
               if (notices.length < MAX_NOTICES) notices.push(viewInvokerAppliedNotice(view));

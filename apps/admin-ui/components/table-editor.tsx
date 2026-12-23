@@ -121,6 +121,8 @@ function cellTypeError(type: string, raw: string): string | null {
     return /^[+-]?\d+$/.test(v) ? null : 'must be a whole number';
   }
   if (/^(numeric|decimal|real|float4|float8|double precision)/.test(t)) {
+    // Postgres stores these too, and shows them as text.
+    if (/^(nan|[+-]?inf(inity)?)$/i.test(v)) return null;
     return Number.isFinite(Number(v)) ? null : 'must be a number';
   }
   return null;
