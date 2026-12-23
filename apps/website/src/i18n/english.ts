@@ -7,9 +7,10 @@ import enterprise from "../../messages/en/enterprise.json";
 import errors from "../../messages/en/errors.json";
 import home from "../../messages/en/home.json";
 import language from "../../messages/en/language.json";
+import llms from "../../messages/en/llms.json";
 import meta from "../../messages/en/meta.json";
 import pricing from "../../messages/en/pricing.json";
 import shell from "../../messages/en/shell.json";
 import ui from "../../messages/en/ui.json";
 
-export const ENGLISH = { enterprise, errors, home, language, meta, pricing, shell, ui };
+export const ENGLISH = { enterprise, errors, home, language, llms, meta, pricing, shell, ui };

@@ -8,6 +8,7 @@
  */
 import type { GeoProfile } from "@basefyio/geo";
 import type { Translator } from "@/i18n/translator";
+import { englishTranslator } from "@/i18n/english-translator";
 import { getAllPosts } from "@/lib/content/blog";
 import { COMPARISONS } from "@/lib/content/comparisons";
 import { USE_CASES } from "@/lib/content/use-cases";
@@ -26,16 +27,16 @@ import { SELF_HOST_COMMAND } from "@/components/site/nav";
  * point at the docs, hiding the bulk of the site from engines like ChatGPT and
  * Perplexity that fetch the manifest first.
  */
-function contentSections(t: Translator<"home">): NonNullable<GeoProfile["sections"]> {
+function contentSections(llms: Translator<"llms">): NonNullable<GeoProfile["sections"]> {
   const sections: NonNullable<GeoProfile["sections"]> = [];
 
   const posts = getAllPosts();
   if (posts.length > 0) {
     sections.push({
-      title: t("profile.sections.blog.title"),
-      description: t("profile.sections.blog.description"),
+      title: llms("sections.blog.title"),
+      description: llms("sections.blog.description"),
       links: [
-        { title: t("profile.sections.blog.indexTitle"), url: "/blog", note: t("profile.sections.blog.indexNote") },
+        { title: llms("sections.blog.indexTitle"), url: "/blog", note: llms("sections.blog.indexNote") },
         ...posts.map((p) => ({
           title: p.title,
           url: `/blog/${p.slug}`,
@@ -47,12 +48,12 @@ function contentSections(t: Translator<"home">): NonNullable<GeoProfile["section
 
   if (COMPARISONS.length > 0) {
     sections.push({
-      title: t("profile.sections.comparisons.title"),
-      description: t("profile.sections.comparisons.description"),
+      title: llms("sections.comparisons.title"),
+      description: llms("sections.comparisons.description"),
       links: [
-        { title: t("profile.sections.comparisons.indexTitle"), url: "/compare", note: t("profile.sections.comparisons.indexNote") },
+        { title: llms("sections.comparisons.indexTitle"), url: "/compare", note: llms("sections.comparisons.indexNote") },
         ...COMPARISONS.map((c) => ({
-          title: t("profile.sections.comparisons.entry", { competitor: c.competitor }),
+          title: llms("sections.comparisons.entry", { competitor: c.competitor }),
           url: `/compare/${c.slug}`,
           note: c.description,
         })),
@@ -62,10 +63,10 @@ function contentSections(t: Translator<"home">): NonNullable<GeoProfile["section
 
   if (USE_CASES.length > 0) {
     sections.push({
-      title: t("profile.sections.useCases.title"),
-      description: t("profile.sections.useCases.description"),
+      title: llms("sections.useCases.title"),
+      description: llms("sections.useCases.description"),
       links: [
-        { title: t("profile.sections.useCases.indexTitle"), url: "/use-cases", note: t("profile.sections.useCases.indexNote") },
+        { title: llms("sections.useCases.indexTitle"), url: "/use-cases", note: llms("sections.useCases.indexNote") },
         ...USE_CASES.map((u) => ({
           title: u.title,
           url: `/use-cases/${u.slug}`,
@@ -77,10 +78,10 @@ function contentSections(t: Translator<"home">): NonNullable<GeoProfile["section
 
   if (INTEGRATIONS.length > 0) {
     sections.push({
-      title: t("profile.sections.integrations.title"),
-      description: t("profile.sections.integrations.description"),
+      title: llms("sections.integrations.title"),
+      description: llms("sections.integrations.description"),
       links: [
-        { title: t("profile.sections.integrations.indexTitle"), url: "/integrations", note: t("profile.sections.integrations.indexNote") },
+        { title: llms("sections.integrations.indexTitle"), url: "/integrations", note: llms("sections.integrations.indexNote") },
         ...INTEGRATIONS.map((i) => ({
           title: i.title,
           url: `/integrations/${i.slug}`,
@@ -92,10 +93,10 @@ function contentSections(t: Translator<"home">): NonNullable<GeoProfile["section
 
   if (GLOSSARY.length > 0) {
     sections.push({
-      title: t("profile.sections.learn.title"),
-      description: t("profile.sections.learn.description"),
+      title: llms("sections.learn.title"),
+      description: llms("sections.learn.description"),
       links: [
-        { title: t("profile.sections.learn.indexTitle"), url: "/learn", note: t("profile.sections.learn.indexNote") },
+        { title: llms("sections.learn.indexTitle"), url: "/learn", note: llms("sections.learn.indexNote") },
         ...GLOSSARY.map((g) => ({
           title: g.aka ? `${g.term} (${g.aka})` : g.term,
           url: `/learn/${g.slug}`,
@@ -116,13 +117,16 @@ const CLI_INSTALL = "npm install -g basefyio-cli";
 const usd = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 
 /**
- * Build the profile against a resolved site origin (no trailing slash), in the language of `t`, a
- * translator of "home". The FAQ on the home page takes the request's; llms.txt takes English.
+ * Build the profile against a resolved site origin (no trailing slash). The questions and answers
+ * are in the language of `t`, a translator of "home": the home page passes the request's, llms.txt
+ * English. Everything else is read by llms.txt and llms-full.txt only and comes from the
+ * source-only "llms" catalog, which is never translated.
  */
 export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoProfile {
   const url = siteUrl.replace(/\/$/, "");
   const { free, pro } = PLAN_DATA.plans;
-  const p = (key: Parameters<Translator<"home.profile">>[0]) => t(`profile.${key}`);
+  const llms = englishTranslator("llms");
+  const p = (key: Parameters<Translator<"llms">>[0]) => llms(key);
   const feature = (["database", "restApi", "auth", "storage", "sdk", "cli", "selfHosted"] as const);
   const facts = (["category", "database", "auth", "storage", "api", "clients", "hosting", "pricing"] as const);
   const question = (id: "whatIs" | "database" | "auth" | "migrate" | "run" | "quality" | "startups" | "tracking") => ({
@@ -149,7 +153,7 @@ export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoPro
     sections: [
       {
         title: p("sections.documentation.title"),
-        description: t("profile.sections.documentation.description", { extension: ".md", homeFile: "index.md" }),
+        description: llms("sections.documentation.description", { extension: ".md", homeFile: "index.md" }),
         links: DOCS_PAGES.map((page) => ({ title: `${page.group}: ${page.heading}`, url: docsUrl(page.href), note: page.description })),
       },
       {
@@ -166,7 +170,7 @@ export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoPro
           { title: p("sections.company.careersTitle"), url: "/careers", note: p("sections.company.careersNote") },
         ],
       },
-      ...contentSections(t),
+      ...contentSections(llms),
       {
         title: p("sections.product.title"),
         links: [
@@ -227,10 +231,10 @@ export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoPro
         name: p("howto.name"),
         description: p("howto.description"),
         steps: [
-          { name: p("howto.steps.install.name"), text: t("profile.howto.steps.install.text", { cliInstall: CLI_INSTALL }) },
+          { name: p("howto.steps.install.name"), text: llms("howto.steps.install.text", { cliInstall: CLI_INSTALL }) },
           {
             name: p("howto.steps.signIn.name"),
-            text: t("profile.howto.steps.signIn.text", { login: "basefyio login", loginSelfHosted: "basefyio login --api-url" }),
+            text: llms("howto.steps.signIn.text", { login: "basefyio login", loginSelfHosted: "basefyio login --api-url" }),
             url: "/docs/self-hosting",
           },
           { name: p("howto.steps.createProject.name"), text: p("howto.steps.createProject.text"), url: "/docs" },
@@ -238,6 +242,6 @@ export function createGeoProfile(siteUrl: string, t: Translator<"home">): GeoPro
         ],
       },
     ],
-    notes: [p("notes.category"), t("profile.notes.full", { path: "/llms-full.txt" })],
+    notes: [p("notes.category"), llms("notes.full", { path: "/llms-full.txt" })],
   };
 }

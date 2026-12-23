@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // i18n-verify: checks the translated catalogs against the English ones. Node 20+, no dependencies.
 //   apps/{admin-ui,website}/messages/<locale>/<namespace>.json, English in messages/en
+//   apps/{admin-ui,website}/messages/source-only.json, namespaces that are never translated (optional)
 //   apps/{admin-ui,website}/messages-notes/<namespace>.json, notes for translators (optional)
 //   node scripts/i18n-verify.mjs [--locales tr,es] [--app website] [--structure-only] [--json]
 //   node scripts/i18n-verify.mjs --missing [--json] [--locales tr]   keys to translate (missing or stale)
@@ -12,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { longestReading, parseIcu, visibleText } from './i18n/icu.mjs';
+import { SOURCE_ONLY_FILE, sourceOnlyFiles } from './i18n/source-only.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -258,11 +260,22 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
   }
 
   const notes = readNotes(app, root, english, problems);
+  let sourceOnly = [];
+  try {
+    sourceOnly = sourceOnlyFiles(dir);
+    for (const name of sourceOnly) if (!english[name]) report('error', SOURCE_ONLY_FILE, null, `there is no English catalog ${name}`);
+  } catch (e) {
+    report('error', SOURCE_ONLY_FILE, null, e.message);
+  }
+  const translatable = names.filter((n) => !sourceOnly.includes(n));
 
   const wanted = (locales ?? present).filter((l) => l !== SOURCE && LOCALES.includes(l));
   for (const locale of wanted) {
-    for (const name of jsonIn(locale)) if (!english[name]) report('error', `${locale}/${name}`, null, 'there is no English catalog of this name');
-    for (const name of names) {
+    for (const name of jsonIn(locale)) {
+      if (!english[name]) report('error', `${locale}/${name}`, null, 'there is no English catalog of this name');
+      else if (sourceOnly.includes(name)) report('error', `${locale}/${name}`, null, `this namespace is not translated (${SOURCE_ONLY_FILE})`);
+    }
+    for (const name of translatable) {
       const file = `${locale}/${name}`;
       const source = english[name];
       const target = load(file) ?? {};
@@ -322,8 +335,9 @@ export function writeLocks(app, { root = REPO, locales = null, acceptUnchanged =
   let written = 0;
   const stillStale = [];
   const present = fs.readdirSync(dir).filter((l) => l !== SOURCE && l !== PSEUDO && LOCALES.includes(l));
+  const sourceOnly = sourceOnlyFiles(dir);
   for (const locale of present.filter((l) => !locales || locales.includes(l))) {
-    for (const name of fs.readdirSync(path.join(dir, locale)).filter((n) => n.endsWith('.json') && fs.existsSync(path.join(dir, SOURCE, n)))) {
+    for (const name of fs.readdirSync(path.join(dir, locale)).filter((n) => n.endsWith('.json') && !sourceOnly.includes(n) && fs.existsSync(path.join(dir, SOURCE, n)))) {
       const source = flatten(readJson(path.join(dir, SOURCE, name)));
       const target = flatten(readJson(path.join(dir, locale, name)));
       const old = readLock(dir, locale, name) ?? {};

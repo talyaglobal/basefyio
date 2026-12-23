@@ -133,6 +133,7 @@ function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   let out = [];
   return {
+    root,
     run(...argv) {
       out = [];
       return main(argv, { root, log: (s) => out.push(s), err: (s) => out.push(s) });
@@ -179,4 +180,30 @@ test('--missing --json hands over the notes of the listed keys and of their grou
   assert.deepEqual(todo[0].notes, { 'hero.title': 'Headline.', menu: 'A narrow column.', 'menu.run': 'Verb.' });
   assert.deepEqual(todo[0].keys[0], { key: 'hero.title', reason: 'missing', source: 'Projects' });
   assert.equal(Object.hasOwn(todo[1], 'notes'), false, 'no notes, no field');
+});
+
+test('a source-only namespace is never missing or stale, and must not be translated', (t) => {
+  const f = fixture(t);
+  f.put('messages/en/home.json', { title: 'Projects' });
+  f.put('messages/en/llms.json', { summary: 'A backend' });
+  f.put('messages/source-only.json', ['llms']);
+  assert.equal(f.run(), 0, f.output());
+  assert.equal(f.run('--missing', '--json', '--locales', 'tr,de'), 0);
+  assert.deepEqual(JSON.parse(f.output()).todo.map((x) => `${x.locale}/${x.namespace}`), ['tr/home', 'de/home']);
+
+  f.put('messages/tr/home.json', { title: 'Projeler' });
+  f.run('--lock');
+  assert.equal(f.run(), 0, f.output());
+  f.put('messages/tr/llms.json', { summary: 'Bir arka uç' });
+  assert.equal(f.run('--structure-only'), 1);
+  assert.match(f.output(), /messages\/tr\/llms\.json {2}this namespace is not translated/);
+  f.run('--lock');
+  assert.equal(fs.existsSync(path.join(f.root, 'apps/website/messages/.lock/tr/llms.json')), false);
+  f.remove('messages/tr/llms.json');
+
+  f.put('messages/source-only.json', ['llms', 'gone']);
+  assert.equal(f.run(), 1);
+  assert.match(f.output(), /no English catalog gone\.json/);
+  f.put('messages/source-only.json', { llms: true });
+  assert.equal(f.run('--structure-only'), 1);
 });

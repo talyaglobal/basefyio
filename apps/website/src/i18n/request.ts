@@ -1,10 +1,11 @@
 import { getRequestConfig } from "next-intl/server";
 import { getSiteLocale } from "@/lib/i18n/server";
 import { englishFallback, mergeMessages, type Messages } from "@/lib/i18n/messages";
+import SOURCE_ONLY from "../../messages/source-only.json";
 import { ENGLISH } from "./english";
 
 async function translated(locale: string, namespace: string): Promise<Messages | undefined> {
-  if (locale === "en") return undefined;
+  if (locale === "en" || SOURCE_ONLY.includes(namespace)) return undefined;
   try {
     return (await import(`../../messages/${locale}/${namespace}.json`)).default;
   } catch {
