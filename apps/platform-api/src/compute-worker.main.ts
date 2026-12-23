@@ -1,7 +1,12 @@
+// An idle PostgreSQL connection whose server restarts must log, not end the process (as in main.ts).
+import './common/pg/install-pg-idle-error-guard';
+import { installProcessErrorHandlers } from './common/process-error-handlers';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { drainState } from './common/utils/drain-state';
 import { ComputeWorkerAppModule } from './modules/infrastructure/compute/compute-worker-app.module';
+
+installProcessErrorHandlers();
 
 /**
  * Start a COMPUTE_WORKER=only process: the compute worker and `/api/health`, on PORT. Started
