@@ -1,5 +1,309 @@
 [
  {
+  "id": "baf0243c-c0cf-41dc-8062-880044776311",
+  "label": "v5.19.2 candidate",
+  "environment": "local",
+  "status": "passed",
+  "version": "5.19.2",
+  "commitSha": "1f001c46b0a9",
+  "branch": "wp/sprint-27",
+  "passed": 12784,
+  "failed": 0,
+  "skipped": 188,
+  "startedAt": "2026-12-23T07:59:36.727Z",
+  "finishedAt": "2026-12-23T08:01:23.306Z",
+  "suites": [
+   {
+    "id": "api-security",
+    "title": "API: auth, guards, SQL guard, tokens",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 20119,
+    "passed": 2040,
+    "failed": 0,
+    "skipped": 50,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-functions",
+    "title": "API: Functions gateway, schedules, flows",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 21919,
+    "passed": 619,
+    "failed": 0,
+    "skipped": 19,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-billing",
+    "title": "API: billing and payments",
+    "kind": "billing",
+    "status": "passed",
+    "durationMs": 4413,
+    "passed": 506,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-projects",
+    "title": "API: projects, REST, backups",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 15542,
+    "passed": 2297,
+    "failed": 0,
+    "skipped": 13,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "api-rest",
+    "title": "API: every other module",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 36955,
+    "passed": 5547,
+    "failed": 0,
+    "skipped": 104,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-functions",
+    "title": "Real PostgreSQL: Functions triggers, schedules, history",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 4608,
+    "passed": 19,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-secrets",
+    "title": "Real PostgreSQL: secrets at rest",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 1678,
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-projects",
+    "title": "Real PostgreSQL: database users, tables, row-level security, advisors",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 4948,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-realtime",
+    "title": "Real PostgreSQL: realtime log stream, simultaneous agent requests; real Redis: rate counters",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 16013,
+    "passed": 33,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "db-migrations",
+    "title": "Real databases: source migrations, file imports that lose their worker",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 37200,
+    "passed": 60,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-runtime",
+    "title": "Functions runtime (Deno)",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 64260,
+    "passed": 65,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "fn-router",
+    "title": "Functions router and egress proxy",
+    "kind": "functions",
+    "status": "passed",
+    "durationMs": 12649,
+    "passed": 91,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "data-engine",
+    "title": "Data engine package",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 2147,
+    "passed": 244,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-unit",
+    "title": "Dashboard unit tests",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 5022,
+    "passed": 1162,
+    "failed": 0,
+    "skipped": 1,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "dashboard-guards",
+    "title": "Dashboard guards (language, tours, a11y, contrast)",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2572,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "design-lint",
+    "title": "Design lint and token contrast",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 2210,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "docs-content",
+    "title": "Website docs content and live data loader",
+    "kind": "ui",
+    "status": "passed",
+    "durationMs": 5987,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "mcp-bridge",
+    "title": "MCP bridge package",
+    "kind": "sdk",
+    "status": "passed",
+    "durationMs": 2299,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "secret-scan",
+    "title": "Secret scan of the full history (gitleaks)",
+    "kind": "security",
+    "status": "passed",
+    "durationMs": 6773,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "script-tests",
+    "title": "Tests of the repository scripts",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 416,
+    "passed": 72,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "repo-checks",
+    "title": "Scoreboard floor, brand names, e2e route list",
+    "kind": "api",
+    "status": "passed",
+    "durationMs": 7048,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-api",
+    "title": "API types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 29995,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-dashboard",
+    "title": "Dashboard types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 2452,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   },
+   {
+    "id": "types-website",
+    "title": "Website types",
+    "kind": "types",
+    "status": "passed",
+    "durationMs": 3378,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "failures": [],
+    "flaky": []
+   }
+  ]
+ },
+ {
   "id": "647dfbce-6b4a-444d-8c0c-20c3519e4e5a",
   "label": "v5.18.17 live read check",
   "environment": "production",
@@ -10421,284 +10725,6 @@
     "kind": "types",
     "status": "passed",
     "durationMs": 1828,
-    "passed": 1,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   }
-  ],
-  "environment": "local",
-  "commitSha": "b3a6b5f952c1"
- },
- {
-  "id": "be28b609-6592-4c75-bc98-59dcc00df855",
-  "label": "Full run: production Node version, real databases",
-  "status": "failed",
-  "version": "5.16.0",
-  "branch": "wp/night-quality",
-  "passed": 11830,
-  "failed": 10,
-  "skipped": 157,
-  "startedAt": "2026-12-22T21:29:36.918Z",
-  "finishedAt": "2026-12-22T21:31:08.686Z",
-  "suites": [
-   {
-    "id": "api-security",
-    "title": "API: auth, guards, SQL guard, tokens",
-    "kind": "security",
-    "status": "passed",
-    "durationMs": 17898,
-    "passed": 1942,
-    "failed": 0,
-    "skipped": 46,
-    "failures": []
-   },
-   {
-    "id": "api-functions",
-    "title": "API: Functions gateway, schedules, flows",
-    "kind": "functions",
-    "status": "passed",
-    "durationMs": 16816,
-    "passed": 570,
-    "failed": 0,
-    "skipped": 40,
-    "failures": []
-   },
-   {
-    "id": "api-billing",
-    "title": "API: billing and payments",
-    "kind": "billing",
-    "status": "passed",
-    "durationMs": 3703,
-    "passed": 449,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "api-projects",
-    "title": "API: projects, REST, backups",
-    "kind": "api",
-    "status": "passed",
-    "durationMs": 12544,
-    "passed": 2257,
-    "failed": 0,
-    "skipped": 5,
-    "failures": []
-   },
-   {
-    "id": "api-rest",
-    "title": "API: every other module",
-    "kind": "api",
-    "status": "passed",
-    "durationMs": 22943,
-    "passed": 5144,
-    "failed": 0,
-    "skipped": 64,
-    "failures": []
-   },
-   {
-    "id": "db-functions",
-    "title": "Real PostgreSQL: Functions triggers, schedules, history",
-    "kind": "functions",
-    "status": "passed",
-    "durationMs": 4080,
-    "passed": 19,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "db-realtime",
-    "title": "Real PostgreSQL: realtime log stream",
-    "kind": "api",
-    "status": "passed",
-    "durationMs": 10943,
-    "passed": 20,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "db-migrations",
-    "title": "Real databases: source migrations, backups",
-    "kind": "api",
-    "status": "failed",
-    "durationMs": 43494,
-    "passed": 46,
-    "failed": 1,
-    "skipped": 0,
-    "failures": [
-     {
-      "name": "src/modules/docstore-backup/docstore-backup.mongo.spec.ts: Document-store backup on a real MongoDB writes a backup mongorestore can read, identical to the source",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     }
-    ]
-   },
-   {
-    "id": "db-vectors",
-    "title": "Real MongoDB: document vectors",
-    "kind": "api",
-    "status": "failed",
-    "durationMs": 31792,
-    "passed": 0,
-    "failed": 9,
-    "skipped": 0,
-    "failures": [
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB creates the partial vector index next to idx_scope",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB round-trips a vector as BinData subtype 9 float32, outside the record and without a version bump",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB platform vectors (Stage 2) round-trips source, model and hash; vectorSources returns only the requested paths and no vector",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB platform vectors (Stage 2) counts pending and failed against a model",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB platform vectors (Stage 2) the worker skips an unchanged record by its hash and re-embeds a changed one",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB platform vectors (Stage 2) the worker cannot write a vector to a record of another project or entity, even given its id",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB 10000 x 1536 finds the exact match first over the full 10 000, and prints the timing",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB 10000 x 1536 refuses one record above the scan limit instead of returning a partial result",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     },
-     {
-      "name": "src/modules/data-engine/data-vector.mongo.spec.ts: Data Engine vectors on a real MongoDB 10000 x 1536 honours maxTimeMS as VECTOR_SEARCH_TIMEOUT",
-      "message": "MongoServerSelectionError: Missing required sub-document 'driver' in the client metadata document\n    at Topology.selectServer (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:646:30)\n    at Topology._connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:474:22)\n    at Topology.connect (apps/platform-api/node_modules/mongodb/src/sdam/topology.ts:410:7)\n    at topologyCon"
-     }
-    ]
-   },
-   {
-    "id": "fn-runtime",
-    "title": "Functions runtime (Deno)",
-    "kind": "functions",
-    "status": "passed",
-    "durationMs": 47783,
-    "passed": 65,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "fn-router",
-    "title": "Functions router and egress proxy",
-    "kind": "functions",
-    "status": "passed",
-    "durationMs": 11665,
-    "passed": 91,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "data-engine",
-    "title": "Data engine package",
-    "kind": "api",
-    "status": "passed",
-    "durationMs": 1514,
-    "passed": 238,
-    "failed": 0,
-    "skipped": 1,
-    "failures": []
-   },
-   {
-    "id": "dashboard-unit",
-    "title": "Dashboard unit tests",
-    "kind": "ui",
-    "status": "passed",
-    "durationMs": 3176,
-    "passed": 977,
-    "failed": 0,
-    "skipped": 1,
-    "failures": []
-   },
-   {
-    "id": "dashboard-guards",
-    "title": "Dashboard guards (language, tours, a11y, contrast)",
-    "kind": "ui",
-    "status": "passed",
-    "durationMs": 1580,
-    "passed": 1,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "design-lint",
-    "title": "Design lint and token contrast",
-    "kind": "ui",
-    "status": "passed",
-    "durationMs": 1225,
-    "passed": 1,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "docs-content",
-    "title": "Website docs content",
-    "kind": "ui",
-    "status": "passed",
-    "durationMs": 696,
-    "passed": 1,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "mcp-bridge",
-    "title": "MCP bridge package",
-    "kind": "sdk",
-    "status": "passed",
-    "durationMs": 1218,
-    "passed": 6,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "types-api",
-    "title": "API types",
-    "kind": "types",
-    "status": "passed",
-    "durationMs": 16849,
-    "passed": 1,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "types-dashboard",
-    "title": "Dashboard types",
-    "kind": "types",
-    "status": "passed",
-    "durationMs": 1913,
-    "passed": 1,
-    "failed": 0,
-    "skipped": 0,
-    "failures": []
-   },
-   {
-    "id": "types-website",
-    "title": "Website types",
-    "kind": "types",
-    "status": "passed",
-    "durationMs": 1286,
     "passed": 1,
     "failed": 0,
     "skipped": 0,
