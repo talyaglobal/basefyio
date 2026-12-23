@@ -58,7 +58,7 @@ import {
   Plug,
 } from 'lucide-react';
 import { FeedbackModal } from '@/components/feedback-modal';
-import { LanguageMenuItem } from '@/components/language-switcher';
+import { HeaderLanguageSwitcher, LanguageMenuItem } from '@/components/language-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { NotificationsBell } from '@/components/notifications-bell';
 import { RootAlertsIndicator } from '@/components/root-alerts-indicator';
@@ -740,7 +740,9 @@ export function Header({ user, activeTeamId, onTeamChange, refreshKey = 0, profi
         {profile?.role === 'ROOT' && <RootAlertsIndicator />}
         <NotificationsBell />
 
-        <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
+        <HeaderLanguageSwitcher>
+          <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
+        </HeaderLanguageSwitcher>
 
         <UserMenu
           user={user}
