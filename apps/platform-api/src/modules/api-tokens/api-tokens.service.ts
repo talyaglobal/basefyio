@@ -3,7 +3,9 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ALL_SCOPES } from './api-tokens.constants';
@@ -25,10 +27,12 @@ export interface VerifiedToken {
 
 @Injectable()
 export class ApiTokensService {
+  private readonly logger = new Logger(ApiTokensService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   private validate(input: CreateTokenInput): { scopes: string[]; expiresAt: Date | null } {
-    if (!input?.name?.trim()) throw new BadRequestException('name is required');
+    if (typeof input?.name !== 'string' || !input.name.trim()) throw new BadRequestException('name is required');
     if (!Array.isArray(input.scopes) || input.scopes.length === 0) {
       throw new BadRequestException('at least one scope is required');
     }
@@ -121,7 +125,7 @@ export class ApiTokensService {
     const data: { name?: string; scopes?: string[]; expiresAt?: Date | null } = {};
 
     if (input.name !== undefined) {
-      if (!input.name.trim()) throw new BadRequestException('name is required');
+      if (typeof input.name !== 'string' || !input.name.trim()) throw new BadRequestException('name is required');
       data.name = input.name.trim();
     }
     if (input.scopes !== undefined) {
@@ -180,18 +184,35 @@ export class ApiTokensService {
     return { ...row, token };
   }
 
-  /** Verify a raw token; returns the owner + scopes, or throws. Bumps lastUsedAt. */
+  /** A read that fails says nothing about the token: 503 (try again), never "invalid token". */
+  private async readForVerify<T>(read: () => Promise<T>): Promise<T> {
+    try {
+      return await read();
+    } catch (err: any) {
+      this.logger.warn(`API token could not be checked: ${err?.message ?? err}`);
+      throw new ServiceUnavailableException('The API token could not be checked right now. Try again in a moment.');
+    }
+  }
+
+  /**
+   * Verify a raw token; returns the owner + scopes, or throws: a ServiceUnavailableException when
+   * it could not be checked, any other error when it is not valid. Bumps lastUsedAt.
+   */
   async verify(rawToken: string): Promise<VerifiedToken> {
     const hash = hashToken(rawToken);
-    const t = await this.prisma.platformApiToken.findUnique({
-      where: { tokenHash: hash },
-      select: { id: true, userId: true, teamId: true, scopes: true, status: true, expiresAt: true, lastUsedAt: true },
-    });
+    const t = await this.readForVerify(() =>
+      this.prisma.platformApiToken.findUnique({
+        where: { tokenHash: hash },
+        select: { id: true, userId: true, teamId: true, scopes: true, status: true, expiresAt: true, lastUsedAt: true },
+      }),
+    );
     if (!t || t.status !== 'active') throw new Error('invalid token');
     if (t.expiresAt && t.expiresAt.getTime() <= Date.now()) throw new Error('expired token');
     // The owner's account must still exist and be active: a token outlives neither a deleted
     // account nor a ROOT deactivation. Fails closed: no users row, no access.
-    const owner = await this.prisma.user.findUnique({ where: { id: t.userId }, select: { disabledAt: true } });
+    const owner = await this.readForVerify(() =>
+      this.prisma.user.findUnique({ where: { id: t.userId }, select: { disabledAt: true } }),
+    );
     if (!owner) throw new Error('token owner not found');
     if (owner.disabledAt) throw new Error('token owner deactivated');
     // Throttle lastUsedAt writes to at most once per minute.

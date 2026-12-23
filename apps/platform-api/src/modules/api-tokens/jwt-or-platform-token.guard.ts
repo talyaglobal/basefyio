@@ -1,4 +1,10 @@
-import { ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import { JwtAuthGuard, bearerOf } from '../../common/guards/jwt-auth.guard';
@@ -42,7 +48,8 @@ export class JwtOrPlatformTokenGuard extends JwtAuthGuard {
     let verified;
     try {
       verified = await this.tokens.verify(bearer);
-    } catch {
+    } catch (err) {
+      if (err instanceof ServiceUnavailableException) throw err;
       throw new UnauthorizedException('Invalid or expired API token');
     }
 
@@ -73,7 +80,8 @@ function pathOf(target: object): string {
 }
 
 function strings(...values: unknown[]): string[] {
-  return values.filter((v): v is string => typeof v === 'string' && v.length > 0);
+  // `?teamId=a&teamId=b` arrives as an array: every value is checked.
+  return values.flat().filter((v): v is string => typeof v === 'string' && v.length > 0);
 }
 
 /** The projects and teams a request names, read from the route template, params, query and body. */
