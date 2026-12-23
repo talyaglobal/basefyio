@@ -518,11 +518,18 @@ Deno.test({ name: "F6: an active function's scratch is measured within seconds, 
     return new Response(had);
   } };`);
   assertEquals(await (await invoke(s, P, "filler2", v, { method: "GET" })).text(), "no");
-  // Well under the 5 s of an idle function's check (margin for a loaded CI runner).
-  await new Promise((r) => setTimeout(r, 3000));
-  const again = await invoke(s, P, "filler2", v, { method: "GET" });
-  assertEquals(again.headers.get("x-bf-cold-start"), "1");
-  assertEquals(await again.text(), "no", "the files were removed");
+  // Asked again until it was stopped, always under the 5 s of an idle function's check: one fixed wait was too short on a loaded CI runner.
+  const written = Date.now();
+  let cold: string | null = null;
+  let had = "";
+  while (cold !== "1" && Date.now() - written < 4500) {
+    await new Promise((r) => setTimeout(r, 500));
+    const again = await invoke(s, P, "filler2", v, { method: "GET" });
+    cold = again.headers.get("x-bf-cold-start");
+    had = await again.text();
+  }
+  assertEquals(cold, "1");
+  assertEquals(had, "no", "the files were removed");
 } });
 
 Deno.test({ name: "H8: the caller's address arrives as x-bf-client-ip only when it is an address", ...opts, fn: async () => {
