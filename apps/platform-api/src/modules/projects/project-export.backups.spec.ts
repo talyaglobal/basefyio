@@ -83,13 +83,47 @@ describe('ProjectExportService cloud backups', () => {
     expect(storage.removePlatformObject).toHaveBeenCalledTimes(1);
     expect(storage.removePlatformObject).toHaveBeenCalledWith('bf-platform-auto-backups', old);
   });
+
+  it('retention never drops the last backup of a project that still exists', async () => {
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().replace(/[:.]/g, '-');
+    const names = [
+      `failing/1-auto-backup-a-${day(20)}.zip`,
+      `failing/2-auto-backup-a-${day(18)}.zip`,
+      `deleted/3-auto-backup-b-${day(18)}.zip`,
+      `healthy/4-auto-backup-c-${day(18)}.zip`,
+      `healthy/5-auto-backup-c-${day(1)}.zip`,
+    ];
+    const { svc, storage } = build('MEMBER');
+    (storage as any).ensurePlatformBucket = jest.fn(async () => undefined);
+    storage.listPlatformObjects.mockImplementation((async () =>
+      names.map((name) => ({ name, size: 1, lastModified: new Date() }))) as any);
+    const findMany = jest.fn(async () => [{ id: 'failing' }]);
+    (svc as any).prisma.project = { findMany };
+    await svc.cleanupOldAutoBackups();
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: { in: ['failing', 'deleted'] } }) }),
+    );
+    const removed = (storage.removePlatformObject.mock.calls as any[]).map((c) => c[1]);
+    expect(removed.sort()).toEqual([names[2], names[0], names[3]].sort());
+  });
+
+  it('retention removes nothing when it cannot tell which projects still exist', async () => {
+    const { svc, storage } = build('MEMBER');
+    (storage as any).ensurePlatformBucket = jest.fn(async () => undefined);
+    storage.listPlatformObjects.mockImplementation((async () => [
+      { name: 'p1/1-auto-backup-a-2026-01-01T03-00-00-000Z.zip', size: 1, lastModified: new Date() },
+    ]) as any);
+    (svc as any).prisma.project = { findMany: jest.fn().mockRejectedValue(new Error('db down')) };
+    await expect(svc.cleanupOldAutoBackups()).rejects.toThrow('db down');
+    expect(storage.removePlatformObject).not.toHaveBeenCalled();
+  });
 });
 
 describe('ProjectExportService restore (#412)', () => {
   it('refuses a second restore of the same backup while the first runs, and allows it after', async () => {
     let finish!: () => void;
     const importer = {
-      importArchiveBuffer: jest.fn(
+      importArchiveStream: jest.fn(
         () => new Promise((resolve) => (finish = () => resolve({ project: { id: 'p2', name: 'copy' } }))),
       ),
     };
@@ -115,7 +149,7 @@ describe('ProjectExportService restore as a new project into a full team (#9)', 
   it('answers 402 with the plan message before it reads the archive, and never starts the import', async () => {
     const message = 'You have reached the maximum of 2 projects on the Free plan. Please upgrade to create more projects.';
     const storage = { getPlatformObject: jest.fn() };
-    const importer = { importArchiveBuffer: jest.fn() };
+    const importer = { importArchiveStream: jest.fn() };
     const projects = {
       findOne: jest.fn(async () => ({ id: 'p1' })),
       assertCanCreateProjectInTeam: jest.fn(async () => {
@@ -131,12 +165,12 @@ describe('ProjectExportService restore as a new project into a full team (#9)', 
     expect(err.getResponse()).toMatchObject({ message });
     expect(projects.assertCanCreateProjectInTeam).toHaveBeenCalledWith('full-team', 'u1');
     expect(storage.getPlatformObject).not.toHaveBeenCalled();
-    expect(importer.importArchiveBuffer).not.toHaveBeenCalled();
+    expect(importer.importArchiveStream).not.toHaveBeenCalled();
   });
 
   it('an overwrite of an existing project does not take a plan slot, so no limit check', async () => {
     const storage = { getPlatformObject: jest.fn(async () => ({ stream: Readable.from([Buffer.from('zip')]), stat: { size: 3 } })) };
-    const importer = { importArchiveBuffer: jest.fn(async () => ({ ok: true })) };
+    const importer = { importArchiveStream: jest.fn(async () => ({ ok: true })) };
     const projects = {
       findOne: jest.fn(async () => ({ id: 'p1' })),
       getProjectForSupabaseImport: jest.fn(async (id: string) => ({ id, teamId: 't1' })),
@@ -171,7 +205,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
   function replica(redis: unknown) {
     const gate: { finish?: () => void } = {};
     const importer = {
-      importArchiveBuffer: jest.fn(
+      importArchiveStream: jest.fn(
         () => new Promise((resolve) => (gate.finish = () => resolve({ project: { id: 'p1', name: 'p' } }))),
       ),
     };
@@ -196,7 +230,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
     await expect(b.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-1511.zip'))).rejects.toBeInstanceOf(ConflictException);
     // Another backup into the same project waits its turn too: one restore writes into a project at a time.
     await expect(b.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/export-9.zip'))).rejects.toBeInstanceOf(ConflictException);
-    expect(b.importer.importArchiveBuffer).not.toHaveBeenCalled();
+    expect(b.importer.importArchiveStream).not.toHaveBeenCalled();
     a.gate.finish!();
     await first;
     expect(redis.client.keys.size).toBe(0);
@@ -223,7 +257,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(redis.client.set).not.toHaveBeenCalled();
     expect(redis.client.keys.size).toBe(0);
-    expect(a.importer.importArchiveBuffer).not.toHaveBeenCalled();
+    expect(a.importer.importArchiveStream).not.toHaveBeenCalled();
 
     // The owner of that project is not locked out by the refused attempts.
     const b = replica(redis.service);
@@ -239,7 +273,7 @@ describe('ProjectExportService restore across replicas (#529)', () => {
   it('frees the lease when the restore fails', async () => {
     const redis = sharedRedis();
     const a = replica(redis.service);
-    a.importer.importArchiveBuffer.mockImplementationOnce(() => Promise.reject(new Error('boom')));
+    a.importer.importArchiveStream.mockImplementationOnce(() => Promise.reject(new Error('boom')));
     await expect(a.svc.restoreCloudBackup('p1', 'u1', overwrite('p1/x.zip'))).rejects.toThrow('boom');
     expect(redis.client.keys.size).toBe(0);
   });

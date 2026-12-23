@@ -3,10 +3,10 @@ import { AllExceptionsFilter } from './all-exceptions.filter';
 
 jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 
-function answer(exception: unknown, sent: Partial<{ headersSent: boolean; writableEnded: boolean }> = {}) {
+function answer(exception: unknown, sent: Partial<{ headersSent: boolean; writableEnded: boolean }> = {}, method = 'GET') {
   const res: any = { headersSent: false, writableEnded: false, ...sent, setHeader: jest.fn(), destroy: jest.fn(), json: jest.fn() };
   res.status = jest.fn(() => res);
-  new AllExceptionsFilter().catch(exception, { switchToHttp: () => ({ getResponse: () => res }) } as any);
+  new AllExceptionsFilter().catch(exception, { switchToHttp: () => ({ getResponse: () => res, getRequest: () => ({ method }) }) } as any);
   return { res, status: res.status.mock.calls[0]?.[0], body: res.json.mock.calls[0]?.[0] };
 }
 const prismaError = (code: string | undefined, message = 'Invalid `prisma.flow.update()` invocation: secret_table') =>
@@ -25,8 +25,20 @@ describe('AllExceptionsFilter', () => {
   });
 
   it('keeps every other failure a plain 500', () => {
-    for (const err of [prismaError('P1001'), new Error('boom'), Object.assign(new Error('x'), { code: 'P2002' }), 'text']) {
+    for (const err of [prismaError('P2010'), new Error('boom'), Object.assign(new Error('x'), { code: 'P2002' }), 'text']) {
       expect(answer(err)).toMatchObject({ status: 500, body: { message: 'Internal server error' } });
+    }
+  });
+
+  it('answers 503 while the database is away; only a read is told when to come back', () => {
+    for (const err of [prismaError('P1001'), Object.assign(new Error('shutting down'), { code: '57P01' }), new Error('Connection terminated unexpectedly')]) {
+      const read = answer(err);
+      expect(read).toMatchObject({ status: 503, body: { code: 'database_unavailable' } });
+      expect(read.res.setHeader).toHaveBeenCalledWith('Retry-After', '5');
+      const write = answer(err, {}, 'POST');
+      expect(write).toMatchObject({ status: 503, body: { message: expect.stringMatching(/Check whether the change was saved/) } });
+      expect(write.res.setHeader).not.toHaveBeenCalled();
+      expect(JSON.stringify([read.body, write.body])).not.toMatch(/prisma|secret_table|terminated|shutting/);
     }
   });
 

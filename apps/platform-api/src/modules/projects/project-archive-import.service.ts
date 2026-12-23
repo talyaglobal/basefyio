@@ -8,18 +8,19 @@ import {
   Logger,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { existsSync } from 'fs';
+import { createReadStream, existsSync } from 'fs';
 import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join, relative, resolve, sep } from 'path';
 import { promisify } from 'util';
 import { execFile } from 'child_process';
-import AdmZip = require('adm-zip');
+import { Readable } from 'stream';
 import { Client } from 'pg';
 import { ProjectsService } from './projects.service';
 import { ProjectActivityKind, ProjectActivityService } from './project-activity.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { StorageService } from '../storage/storage.service';
+import { parseAllowedMimeTypes, parseFileSizeLimit } from '../storage/bucket-limits';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   renderDefaultGrantsSql,
@@ -35,6 +36,9 @@ import {
   renderRestorePreamble,
   scanDumpFile,
 } from './backups/archive-restore-sql';
+import { ArchiveTooLargeError, NotAnArchiveError, extractArchive, packDump, saveArchive } from './backups/archive-files';
+import { FILE_DETAILS, restoredFiles } from './backups/archive-storage';
+import { BackupDecryptError } from './backups/backup-crypto';
 import { replayDump } from './backups/dump-replay';
 import { installAllowedExtensions } from './project-extension-install';
 import { adminLoginFromEnv, dumpFailureReason, resolveDumpLogin } from './backups/dump-login';
@@ -148,7 +152,21 @@ export class ProjectArchiveImportService {
     if (!zipBuffer?.length) {
       throw new BadRequestException('ZIP file is required');
     }
-      if (!body.teamId?.trim() && !body.existingProjectId?.trim()) {
+    return this.importArchiveStream(Readable.from([zipBuffer]), userId, body);
+  }
+
+  /** Same as {@link importArchiveBuffer} for an archive of any size: it goes to disk, never into memory. */
+  async importArchiveStream(
+    source: Readable,
+    userId: string,
+    body: {
+      teamId?: string;
+      nameMode?: ZipImportMode;
+      newProjectName?: string;
+      existingProjectId?: string;
+    },
+  ) {
+    if (!body.teamId?.trim() && !body.existingProjectId?.trim()) {
       throw new BadRequestException('teamId is required');
     }
 
@@ -157,20 +175,22 @@ export class ProjectArchiveImportService {
     await mkdir(extractDir, { recursive: true });
 
     try {
-      let zip: AdmZip;
+      const archivePath = join(tmpRoot, 'archive.zip');
       try {
-        zip = new AdmZip(zipBuffer);
-      } catch {
-        throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
+        await saveArchive(source, archivePath);
+        await extractArchive(archivePath, extractDir);
+      } catch (err) {
+        if (err instanceof BackupDecryptError) {
+          throw new BadRequestException(`This backup could not be decrypted: ${err.message}`);
+        }
+        if (err instanceof ArchiveTooLargeError) throw new BadRequestException(err.message);
+        if (err instanceof NotAnArchiveError) {
+          throw new BadRequestException('The uploaded file is not a valid ZIP archive.');
+        }
+        throw err;
       }
-      // A small archive can inflate to gigabytes: refuse by the sizes its headers declare, before extracting.
-      const entries = zip.getEntries();
-      let declared = 0;
-      for (const e of entries) declared += e.header.size;
-      if (entries.length > 50_000 || declared > 4 * 1024 * 1024 * 1024) {
-        throw new BadRequestException('The archive is too large to import.');
-      }
-      zip.extractAllTo(extractDir, true);
+      // Unpacked: the disk space is needed for the copy an overwrite saves first.
+      await rm(archivePath, { force: true });
 
       if (!EXPORT_MARKERS.some((m) => existsSync(join(extractDir, m)))) {
         throw new BadRequestException(NOT_AN_EXPORT);
@@ -414,22 +434,15 @@ export class ProjectArchiveImportService {
         `A copy of the current database could not be saved before the restore, so nothing was changed (${dumpFailureReason(err, [login.password, project.dbPassword])}).`,
       );
     }
-    const zip = new AdmZip();
-    zip.addLocalFile(dumpOut, 'database');
-    zip.addFile(
-      'manifest.json',
-      Buffer.from(
-        JSON.stringify(
-          { formatVersion: 1, exportedAt: new Date().toISOString(), projectId: project.id, databaseAcl: true, rollbackCopy: true },
-          null,
-          2,
-        ),
-      ),
-    );
     const zipPath = join(dir, 'rollback.zip');
-    zip.writeZip(zipPath);
+    await packDump(
+      dumpOut,
+      { formatVersion: 1, exportedAt: new Date().toISOString(), projectId: project.id, databaseAcl: true, rollbackCopy: true },
+      zipPath,
+    );
     const key = `${project.id}/pre-restore-${project.slug || 'project'}-${stamp}.zip`;
     await this.storage.uploadPlatformFileFromPath(ROLLBACK_BUCKET, key, zipPath, 'application/zip');
+    await rm(dir, { recursive: true, force: true });
     return key;
   }
 
@@ -502,14 +515,23 @@ export class ProjectArchiveImportService {
     warnings: string[],
   ) {
     const raw = await readFile(bucketsPath, 'utf8');
-    const buckets = JSON.parse(raw) as Array<{ name?: string; public?: boolean }>;
+    const buckets = JSON.parse(raw) as Array<{
+      name?: string;
+      public?: boolean;
+      fileSizeLimit?: unknown;
+      allowedMimeTypes?: unknown;
+    }>;
     if (!Array.isArray(buckets)) return;
+    const details = await readFile(join(storageRoot, FILE_DETAILS), 'utf8').then(JSON.parse).catch(() => null);
+    const restored = restoredFiles(details);
 
     for (const bucket of buckets) {
       const bucketName = bucket.name?.trim();
       if (!bucketName) continue;
+      let created = false;
       try {
         await this.storage.createBucket(projectId, undefined, bucketName, !!bucket.public);
+        created = true;
       } catch {
         // Bucket may already exist.
       }
@@ -526,22 +548,40 @@ export class ProjectArchiveImportService {
         warnings.push(`Storage bucket skipped: "${bucketName}" resolves outside the archive`);
         continue;
       }
-      if (!existsSync(bucketDir)) continue;
-      const files = await this.listFiles(bucketDir);
+      const files = existsSync(bucketDir) ? await this.listFiles(bucketDir) : [];
       for (const filePath of files) {
         const objectPath = relative(bucketDir, filePath).replace(/\\/g, '/');
+        const file = restored(bucketName, objectPath);
         try {
-          const fileBuffer = await readFile(filePath);
-          await this.storage.uploadObject(
+          const { size } = await stat(filePath);
+          await this.storage.uploadObjectStream(
             projectId,
             undefined,
             bucketName,
             objectPath,
-            fileBuffer,
-            'application/octet-stream',
+            createReadStream(filePath),
+            size,
+            file.contentType,
+            file.headers,
+            true,
+            file.userMetadata,
           );
+        } catch (err) {
+          // Only answers written for users are passed on (a limit, the plan), never an internal error.
+          const reason = err instanceof HttpException && err.getStatus() < 500 ? `: ${err.message}` : '';
+          warnings.push(`Storage object skipped: ${bucketName}/${objectPath}${reason}`);
+        }
+      }
+
+      // A new bucket gets its limits back; after its files, which were accepted under them or before them.
+      if (created) {
+        try {
+          await this.storage.setBucketLimits(projectId, bucketName, {
+            fileSizeLimit: parseFileSizeLimit(bucket.fileSizeLimit ?? null),
+            allowedMimeTypes: parseAllowedMimeTypes(bucket.allowedMimeTypes ?? null),
+          });
         } catch {
-          warnings.push(`Storage object skipped: ${bucketName}/${objectPath}`);
+          warnings.push(`The file size and type limits of bucket "${bucketName}" were not restored; set them again under Storage.`);
         }
       }
     }

@@ -13,6 +13,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { pipeline } from 'stream/promises';
 import archiver = require('archiver');
+import { FILE_DETAILS, fileDetails, type StoredFileDetails } from '../projects/backups/archive-storage';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
@@ -511,6 +512,8 @@ export class ExportProcessor extends WorkerHost {
     let byteCount = 0;
     // A file that cannot be written into the archive is listed in it; it does not cost the project its other files.
     const missing: Array<{ bucket: string; name: string; reason: string }> = [];
+    // What a file on disk cannot carry: its type, cache time and own metadata. A restore reads it back.
+    const details: StoredFileDetails[] = [];
     let failedInARow = 0;
     const buckets = await this.storage.listBuckets(projectId, undefined);
     await writeFile(
@@ -537,7 +540,7 @@ export class ExportProcessor extends WorkerHost {
         try {
           if (relative(bucketDir, outPath).startsWith('..')) throw new Error('the name points outside its bucket');
           await mkdir(dirname(outPath), { recursive: true });
-          const { stream } = await this.storage.getObject(projectId, undefined, bucket.name, object.name);
+          const { stream, stat } = await this.storage.getObject(projectId, undefined, bucket.name, object.name);
           // 'wx': two names that are one path on disk ("a//b" and "a/b") never overwrite each other.
           const file = createWriteStream(outPath, { flags: 'wx' });
           let opened = false;
@@ -548,6 +551,7 @@ export class ExportProcessor extends WorkerHost {
             if (opened) await rm(outPath, { force: true });
             throw err;
           }
+          details.push(fileDetails(bucket.name, object.name, stat?.metaData));
           objectCount += 1;
           byteCount += object.size || 0;
           failedInARow = 0;
@@ -557,6 +561,7 @@ export class ExportProcessor extends WorkerHost {
         }
       }
     }
+    await writeFile(join(storageDir, FILE_DETAILS), JSON.stringify(details), 'utf8');
     if (missing.length) {
       this.logger.warn(`Storage export of project ${projectId}: ${missing.length} file(s) not included`);
       await writeFile(join(storageDir, 'not-exported.json'), JSON.stringify(missing, null, 2), 'utf8');

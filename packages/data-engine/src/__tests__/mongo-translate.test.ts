@@ -156,6 +156,16 @@ describe('selectToMongo', () => {
       ]),
     ).toEqual({ envelope: 1, 'data.name': 1, 'data.customer.city': 1 });
   });
+
+  it('never names a path together with its parent', () => {
+    const ref = (path: string) => ({ path, isArrayPath: false });
+    expect(selectToMongo(['customer.city', 'customer', '_status', '_id', 'customers'].map(ref))).toEqual({
+      envelope: 1,
+      'data.customer': 1,
+      _id: 1,
+      'data.customers': 1,
+    });
+  });
 });
 
 describe('aggregationToMongoPipeline', () => {
@@ -235,6 +245,34 @@ describe('aggregationToMongoPipeline', () => {
         n: { $sum: 1 },
       },
     });
+  });
+
+  it('keeps two group keys that end in the same name apart', () => {
+    const agg = validateAggregation('orders', [
+      { $group: { _id: ['customer.name', 'product.name'], n: { $count: null } } },
+    ]);
+    const { pipeline } = aggregationToMongoPipeline(agg, scope);
+    expect((pipeline[2].$group as Record<string, unknown>)._id).toEqual({
+      name: '$data.customer.name',
+      product_name: '$data.product.name',
+    });
+  });
+
+  it('leaves fields out without changing the document layout', () => {
+    const agg = validateAggregation('orders', [
+      { $project: { secret: 0, _createdBy: 0 } },
+      { $sort: { total: 'asc' } },
+    ]);
+    const { pipeline, reshaped } = aggregationToMongoPipeline(agg, scope);
+    expect(reshaped).toBe(false);
+    expect(pipeline[2]).toEqual({ $project: { 'data.secret': 0, 'envelope.createdBy': 0 } });
+    expect(pipeline[3]).toEqual({ $sort: { 'data.total': 1 } });
+  });
+
+  it('drops exclusions next to included fields, except _id', () => {
+    const agg = validateAggregation('orders', [{ $project: { name: 1, secret: 0, _id: 0 } }]);
+    const { pipeline } = aggregationToMongoPipeline(agg, scope);
+    expect(pipeline[2]).toEqual({ $project: { name: '$data.name', _id: 0 } });
   });
 
   it('translates $project inclusion and aliases, flipping reshape', () => {

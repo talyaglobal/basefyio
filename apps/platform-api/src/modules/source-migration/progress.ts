@@ -114,3 +114,10 @@ export function recordNotMigrated(progress: ImportProgress, entry: NotMigratedEn
     list.push({ ...entry, ...(entry.ids ? { ids: entry.ids.slice(0, NOT_MIGRATED_ID_SAMPLE) } : {}) });
   }
 }
+
+/** The warning for tables whose foreign keys the source did not list: they were copied, but without those keys. */
+export function foreignKeysUnreadWarning(tables: readonly string[] | undefined): string | null {
+  if (!tables?.length) return null;
+  const more = tables.length > 10 ? ', …' : '';
+  return `The source did not list the foreign keys of ${tables.length} table(s), so none were created for them: ${tables.slice(0, 10).join(', ')}${more}. Add them by hand, or run the import again.`;
+}

@@ -615,6 +615,7 @@ The dashboard's Stripe publishable key is a build argument of the UI image — s
 | `DATA_ENGINE_MAX_ARRAY_ITEMS` | `1000` | yes / yes | Longest array. |
 | `DATA_ENGINE_VECTOR_MAX_SCAN` | `10000` | yes / yes | Most vectors one Data Engine vector search compares; above it the search answers `422 VECTOR_SCAN_LIMIT`. |
 | `DATA_ENGINE_VECTOR_TIMEOUT_MS` | `5000` | yes / yes | Server-side time limit of one Data Engine vector search. |
+| `DATA_IMPORT_DOCUMENT_HEAP_MB` | `1024` | no / no | Memory limit in MB of the process that reads an Excel or JSON import. A file that needs more ends the import with the advice to use CSV; the API is not affected. |
 | `DATA_ENGINE_ENTITY_RENAME` | `off` | no / no | `on` enables `POST /entities/:entity/rename`; `off` answers `403 Entity rename is not enabled for this installation yet.` and writes nothing. Off by default because the rename re-keys documents and is not atomic on MongoDB and CouchDB. |
 
 The dev file starts the Couchbase `nosql` and `nosql-init` containers by default even though

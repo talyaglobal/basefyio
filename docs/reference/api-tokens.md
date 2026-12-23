@@ -190,6 +190,8 @@ team restriction only that team's projects.
 - **Roll** — generates a new secret and invalidates the old one (use if a token leaked).
 - **Revoke** — disables the token immediately; requests with it then return `401`.
 - **Expiry** — an expired token returns `401`; create a new one to continue.
+- **Not checked** — when the platform cannot look the token up for a moment the answer is `503`, never
+  `401`: the token is still valid, send the request again.
 
 ### Managing tokens over the API
 

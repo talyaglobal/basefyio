@@ -628,15 +628,17 @@ The answer is
 
 | Rule | Category | Severity | Finds |
 |---|---|---|---|
-| `rls_disabled` | security | `error` when `anon` or `authenticated` may insert, update or delete, else `warn` | a table with row-level security off |
+| `rls_disabled` | security | `error` when `anon` or `authenticated` may insert, update or delete, else `warn` | a table with row-level security off. The detail says when the table has policies: they are not applied until row-level security is turned on |
 | `rls_enabled_no_policy` | security | `info` | a table with row-level security on and no policy (the data API sees no rows) |
 | `security_definer_view` | security | `error` when `anon` may select from the view, `warn` when only `authenticated` may, `info` when neither may yet (one grant would expose every row) | a view over a table with row-level security that was not created `WITH (security_invoker = true)`: it reads the table with its owner's rights, so the table's policies do not apply to its readers. Fix: `ALTER VIEW … SET (security_invoker = true);` (PostgreSQL 15+; older servers get a `REVOKE SELECT … FROM anon, authenticated` instead). The dashboard's Advisors panel can apply this fix with one click |
 | `security_definer_view_chain` | security | same scale as above, by who may select from the outer view | a view that reads a row-level-security table through another view that runs with its owner's rights: the outer view can have `security_invoker = true` and still leak, because the inner view skips the policies. Reported on the outer view; the fix is `ALTER VIEW … SET (security_invoker = true);` on every owner-rights view in the chain (copy and review it; the panel does not apply it in one click) |
+| `materialized_view_exposed` | security | `error` when `anon` may read it, else `warn` | a materialized view that stores rows of a table with row-level security (directly or through other views) and that the API roles may read: it has no policies, so every stored row is returned. Fix: `REVOKE SELECT … FROM PUBLIC, anon, authenticated;` |
 | `private_bucket_no_rule` | security | `warn` | a private storage bucket with no access rule: any signed-in end user can list, upload, overwrite and delete every file in it. Read from the platform, not the database. The finding carries `action: { kind: "storage_policy", bucket, choices: ["owner-only", "authenticated-read"] }`; the Advisors panel sets the chosen rule with one click. New private buckets start `owner-only`; existing ones are never changed without this choice |
 | `security_definer_search_path` | security | `warn` | a `SECURITY DEFINER` function without `SET search_path` |
 | `security_definer_exposed` | security | `warn` | a `SECURITY DEFINER` function (not a trigger function) that `anon` or `authenticated` may execute. New functions are executable by both by default; the API refuses anon-key calls to `SECURITY DEFINER` functions, but any signed-in user can call one through `/rpc`. Fix: `REVOKE EXECUTE … FROM PUBLIC, anon, authenticated; GRANT EXECUTE … TO service_role;` |
 | `extension_relation_exposed` | security | `error` when `anon` may read it, else `warn` | a table or view that an extension created in one of your schemas (for example `pg_stat_statements` installed in `public`) and that `anon` or `authenticated` may read, so the data API serves it. PostGIS reference tables are left out. Fix: `REVOKE SELECT … FROM PUBLIC, anon, authenticated;` when your role owns it; objects owned by the platform are closed by the platform |
 | `auth_brute_force_disabled` | security | `warn` | the project's sign-in has brute-force protection off, so failed sign-ins never lock an account. Read from the platform, not the database. Turn it on in Authentication → Policies (new projects start with it on) |
+| `duplicate_index` | performance | `warn` | an index that covers the same columns in the same order as another one on its table (same method, operator classes and condition). The primary key, constraint and unique indexes are kept. Fix: `DROP INDEX` |
 | `unindexed_foreign_key` | performance | `warn` | a foreign key whose columns do not lead any index |
 | `unused_index` | performance | `info` | a non-unique, non-constraint index with no scan since statistics began; tables under 1 MB, statistics younger than 7 days and indexes that cover a foreign key are ignored |
 | `no_primary_key` | performance | `info` | a table without a primary key |
@@ -1737,6 +1739,9 @@ exported); they sign in after a password reset. Flows, webhooks and secrets are 
 are listed in `warnings`.
 
 ### Data import (CSV, XLSX, JSON)
+
+CSV files are read piece by piece and have no size limit of their own. Excel and JSON files are read in one
+piece and are limited to 200 MB; save larger ones as CSV.
 
 The job answers `{ rowsRead, rowsInserted, rowsUpdated, rowsSkippedConflict, rowsBad, errorKey }`; a row that cannot be
 read or does not fit its column type is counted in `rowsBad` and listed in the `/errors` CSV with the reason. The dashboard

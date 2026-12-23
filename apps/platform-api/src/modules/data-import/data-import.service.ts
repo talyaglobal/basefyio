@@ -17,7 +17,7 @@ import {
   samplePreview,
   DEFAULT_PREVIEW_ROWS,
   ImportFileError,
-  MAX_JSON_BYTES,
+  assertDocumentSize,
   type FileFormat,
   type ParsePreview,
 } from './lib/file-parser';
@@ -255,10 +255,10 @@ export class DataImportService {
         'Staged file not found. Did the presigned upload complete?',
       );
     }
-    if (format === 'json' && totalSize > MAX_JSON_BYTES) {
-      throw new BadRequestException(
-        `JSON files are limited to ${Math.round(MAX_JSON_BYTES / 1024 / 1024)} MB. Split the file, or convert it to CSV for larger imports.`,
-      );
+    try {
+      assertDocumentSize(format, totalSize);
+    } catch (err: any) {
+      throw new BadRequestException(err.message);
     }
 
     // CSV: range-fetch the first 16 MB — enough for 1000 preview rows on

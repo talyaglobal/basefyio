@@ -33,6 +33,8 @@ export interface EmbedRecordJob {
   projectId: string;
   entity: string;
   id: string;
+  /** Which retry this is, after the provider could not be reached (absent: the first run). */
+  retry?: number;
 }
 
 export interface ReembedEntityJob {
@@ -46,6 +48,11 @@ export const REEMBED_PAGE = 100;
 const MAX_FAILED_PAGES = 3;
 /** Wait before an embed-record job runs, so a burst of writes to one record collapses into one job. */
 const EMBED_RECORD_DELAY_MS = 1_000;
+/**
+ * A record whose embedding failed for a passing reason (provider unreachable or over its rate, database
+ * briefly away) is tried again this much later. Few and far apart: each try is a paid provider call.
+ */
+export const EMBED_RETRY_DELAYS_MS = [2 * 60_000, 30 * 60_000];
 /** Attempts at reading a record that keeps changing while it is embedded. */
 const MAX_RECORD_ATTEMPTS = 3;
 /** Longest error kept in progress state. */
@@ -91,8 +98,21 @@ function digest(...parts: string[]): string {
   return crypto.createHash('sha1').update(parts.join('\u0000')).digest('hex');
 }
 
-export function embedRecordJobId(projectId: string, entity: string, id: string): string {
-  return `rec-${digest(projectId, entity, id)}`;
+/**
+ * One job per record and second. BullMQ ignores a job whose id is still in use, running jobs included, so
+ * with one id per record a write that landed while the record's job was finishing never got its vector. The
+ * job of a second starts EMBED_RECORD_DELAY_MS after its first write, so later writes of that second are
+ * always in before it reads the record.
+ */
+export function embedRecordJobId(projectId: string, entity: string, id: string, at = Date.now()): string {
+  return `rec-${digest(projectId, entity, id)}-${Math.floor(at / EMBED_RECORD_DELAY_MS)}`;
+}
+
+/** Whether a failed embedding may work later: not a refused input (400) or anything else about the request itself. */
+function passing(err: unknown): boolean {
+  if (!(err instanceof HttpException)) return true;
+  const status = err.getStatus();
+  return status === 429 || status >= 500;
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -135,6 +155,8 @@ interface BatchResult {
   fatal: boolean;
   /** The plan, the daily budget or the AI switch refused (no record was marked). */
   refused?: boolean;
+  /** The failure may pass (see `passing`); a single record is tried again. */
+  retryable?: boolean;
 }
 
 /**
@@ -177,7 +199,7 @@ export class DataVectorEmbedderService {
         EMBED_RECORD_JOB,
         { projectId, entity, id } satisfies EmbedRecordJob,
         {
-          // One waiting job per record: a burst of writes collapses into one embedding.
+          // A burst of writes collapses into one embedding per second.
           jobId: embedRecordJobId(projectId, entity, id),
           delay: EMBED_RECORD_DELAY_MS,
           attempts: 1,
@@ -283,7 +305,10 @@ export class DataVectorEmbedderService {
           if (r.embedded) return 'embedded';
           if (r.empty) return 'empty';
           if (r.unchanged) return 'unchanged';
-          if (r.failed) return 'failed';
+          if (r.failed) {
+            if (r.retryable) await this.retryLater(job);
+            return 'failed';
+          }
           return 'missing';
         }
         // The record changed while it was embedded: read it again.
@@ -291,8 +316,25 @@ export class DataVectorEmbedderService {
       return 'changed';
     } catch (err) {
       this.logger.warn(`Vector of ${entity}/${id} (project ${projectId}) not computed: ${safeError(err)}`);
+      if (passing(err)) await this.retryLater(job);
       return 'failed';
     }
+  }
+
+  /** Queues the record's next try, while there are any left. A newer write that embeds it first makes the retry a no-op. */
+  private async retryLater(job: EmbedRecordJob): Promise<void> {
+    const n = job.retry ?? 0;
+    if (n >= EMBED_RETRY_DELAYS_MS.length) return;
+    const { projectId, entity, id } = job;
+    await this.queue
+      .add(EMBED_RECORD_JOB, { projectId, entity, id, retry: n + 1 } satisfies EmbedRecordJob, {
+        jobId: `rec-${digest(projectId, entity, id)}-retry${n + 1}`,
+        delay: EMBED_RETRY_DELAYS_MS[n],
+        attempts: 1,
+        removeOnComplete: true,
+        removeOnFail: true,
+      })
+      .catch((err) => this.logger.warn(`Could not queue a retry for the vector of ${entity}/${id} (project ${projectId}): ${safeError(err)}`));
   }
 
   /**
@@ -482,6 +524,7 @@ export class DataVectorEmbedderService {
         return out;
       }
       out.lastError = safeError(err);
+      out.retryable = passing(err);
       // Budget or quota used up, AI switched off, key rejected or provider unreachable:
       // every further page would fail the same way, so a re-embed stops here.
       // (A rejected input, 400, is about this record only.)
@@ -513,6 +556,7 @@ export class DataVectorEmbedderService {
           // Deleted meanwhile: it left search with its record.
         } else {
           out.lastError = safeError(err);
+          out.retryable = passing(err);
           await col
             .setVectorMarker(t.row.id, { kind: 'failed', model: ctx.tag, hash: t.hash, error: out.lastError }, { ifVersion: t.row.version })
             .catch(() => false);

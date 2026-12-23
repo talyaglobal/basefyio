@@ -325,7 +325,21 @@ export class FunctionSchedulesService {
         }
         // The next slot after now, at least the plan's minimum away.
         const floor = new Date(now.getTime() + (minMinutes.get(s.projectId)! - 1) * 60_000);
-        const next = nextRun(s.cron, floor, s.timezone);
+        let next: Date;
+        try {
+          next = nextRun(s.cron, floor, s.timezone);
+        } catch (err) {
+          // Its timetable cannot be read any more: this one schedule stops with a reason. Thrown on, it would end the
+          // tick for every project after it, again every minute.
+          this.logger.warn(`Schedule ${s.id} has no next run ("${s.cron}", ${s.timezone}): ${(err as Error)?.message ?? err}`);
+          await this.prisma.edgeFunctionSchedule
+            .updateMany({
+              where: { id: s.id, nextRunAt: s.nextRunAt },
+              data: { nextRunAt: null, retryAt: null, attempt: 0, lastStatus: 'error', lastError: 'The next run could not be worked out from this timetable. Save the schedule again to restart it.' },
+            })
+            .catch(() => undefined);
+          continue;
+        }
         if (used >= SCHEDULES_PER_PROJECT_PER_TICK) {
           await this.prisma.edgeFunctionSchedule
             .updateMany({ where: { id: s.id, nextRunAt: s.nextRunAt }, data: { nextRunAt: next, lastStatus: 'deferred' } })

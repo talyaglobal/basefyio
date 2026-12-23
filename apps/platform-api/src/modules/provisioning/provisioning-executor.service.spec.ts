@@ -940,6 +940,37 @@ describe('ProvisioningExecutorService — Phase 10d: PARTIAL_FAILED semantics', 
     expect(result.status).toBe('FAILED');
   });
 
+  it('records deletions when they are all that succeeded', async () => {
+    const prisma = makePrisma();
+    prisma.provisioningOperation.findUnique.mockResolvedValue(stubOp('PENDING'));
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+    prisma.provisioningOperation.update.mockImplementation(async ({ data }: any) => data);
+    const provider = makeProvider();
+    (provider.apply as jest.Mock).mockRejectedValue(
+      new PartialApplyError([], ['ext-1'], [{ resourceType: 'server', resourceName: 'web-2', action: 'DELETE', error: 'boom' }]),
+    );
+    const projection = makeProjection();
+    const result = await new ProvisioningExecutorService(prisma, makeRegistry(provider), projection as any).executeOperation(USER_ID, OP_ID);
+    expect(result.status).toBe('PARTIAL_FAILED');
+    expect(projection.project).toHaveBeenCalledWith(expect.objectContaining({ deletedExternalIds: ['ext-1'] }));
+  });
+
+  it.each([[{}], [{ resources: [] }], [{ resources: [{ type: 'server', name: 'web-1' }, { type: 'server' }] }]])(
+    'refuses an operation whose list %j would delete running servers',
+    async (input) => {
+      const prisma = makePrisma();
+      prisma.provisioningOperation.findUnique.mockResolvedValue(stubOp('PENDING', OP_ID, { type: 'UPDATE', input }));
+      prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+      prisma.provisioningResource.findMany.mockResolvedValue([
+        { id: 'r1', kind: 'SERVER', name: 'web-1', status: 'ACTIVE', desiredSpec: {}, actualSpec: {}, externalId: 'ext-1' },
+      ]);
+      const provider = makeProvider();
+      await expect(makeSvc(prisma, makeRegistry(provider)).executeOperation(USER_ID, OP_ID)).rejects.toThrow('must list every resource');
+      expect(provider.apply).not.toHaveBeenCalled();
+      expect(prisma.provisioningOperation.update).not.toHaveBeenCalled();
+    },
+  );
+
   it('calls projection for successfully applied resources on partial failure', async () => {
     const { prisma, provider } = setupPartial(2, 1);
     const projection = makeProjection();

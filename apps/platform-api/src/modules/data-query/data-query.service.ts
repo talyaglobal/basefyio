@@ -17,6 +17,7 @@ import {
   ProjectActivityKind,
   ProjectActivityService,
 } from '../projects/project-activity.service';
+import { databaseCallFailed, isDatabaseUnavailable } from '../../common/pg/database-unavailable';
 import { DataEngineService } from '../data-engine/data-engine.service';
 import { CollectionService } from '../projects/collection.service';
 import {
@@ -320,11 +321,8 @@ export class DataQueryService {
     try {
       col = await this.dataEngine.getEntityCollection(projectId, parsed.entity);
     } catch (err: any) {
-      throw new BadRequestException(
-        err?.message === 'Data Engine not available'
-          ? ENGINE_UNAVAILABLE_MESSAGE
-          : `Query error: ${err?.message ?? 'Failed to resolve entity collection'}`,
-      );
+      if (err?.message === 'Data Engine not available') throw new BadRequestException(ENGINE_UNAVAILABLE_MESSAGE);
+      throw this.toHttpError(err);
     }
 
     if (parsed.action === 'count') {
@@ -524,9 +522,9 @@ export class DataQueryService {
     if (this.isQueryValidationError(err)) {
       return new BadRequestException(err.message);
     }
-    return new BadRequestException(
-      `Query error: ${err?.message ?? 'Unknown error'}`,
-    );
+    // A failure of the platform's own tables says nothing about the query, and its text is not for the caller.
+    if (String(err?.name).startsWith('PrismaClient') && !isDatabaseUnavailable(err)) return err;
+    return databaseCallFailed('Query error', err);
   }
 
   private preview(source: string): string {

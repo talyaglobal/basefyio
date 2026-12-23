@@ -191,7 +191,7 @@
         "direct"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "branches": {
       "title": "Branches",
@@ -228,7 +228,7 @@
         "undo"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "advisors": {
       "title": "Advisors",
@@ -248,10 +248,12 @@
         "security definer",
         "security invoker",
         "view",
+        "materialized view",
+        "duplicate index",
         "primary key"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-21"
+      "updated": "2026-12-23"
     },
     "data-engine": {
       "title": "Data Engine",
@@ -268,7 +270,7 @@
         "sql"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "document-stores": {
       "title": "Collections vs Entities",
@@ -310,7 +312,7 @@
         "session"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "storage": {
       "title": "Storage",
@@ -332,7 +334,7 @@
         "assets"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "realtime": {
       "title": "Realtime",
@@ -351,7 +353,7 @@
         "sse"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "ai": {
       "title": "AI / Embeddings",
@@ -376,7 +378,7 @@
         "namespace"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "flows": {
       "title": "Flows",
@@ -420,7 +422,7 @@
         "rollback"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "functions-quickstart": {
       "title": "Functions quickstart",
@@ -445,7 +447,7 @@
         "basefyio-js"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "functions-compatibility": {
       "title": "Functions: compatibility",
@@ -494,7 +496,7 @@
         "status"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "functions-limits": {
       "title": "Functions: limits",
@@ -579,7 +581,7 @@
         "raw body"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "functions-push-notifications": {
       "title": "Functions: push notifications",
@@ -703,7 +705,7 @@
         "webhook"
       ],
       "appliesTo": "Hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "functions-account-deletion": {
       "title": "Functions: account deletion",
@@ -826,7 +828,7 @@
         "repository"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-19"
+      "updated": "2026-12-23"
     },
     "api-tokens": {
       "title": "API Tokens",
@@ -845,7 +847,7 @@
         "team restriction"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "pricing-and-limits": {
       "title": "Pricing & Limits",
@@ -897,7 +899,7 @@
         "api keys"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "account-data-export": {
       "title": "Download my data",
@@ -980,7 +982,7 @@
         "storage"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "kotlin": {
       "title": "Kotlin client",
@@ -1001,7 +1003,7 @@
         "stream"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "cli": {
       "title": "CLI Reference",
@@ -1018,7 +1020,7 @@
         "login"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "mcp": {
       "title": "MCP Server",
@@ -1037,7 +1039,7 @@
         "bf_pat"
       ],
       "appliesTo": "Hosted and self-hosted",
-      "updated": "2026-12-22"
+      "updated": "2026-12-23"
     },
     "self-hosting": {
       "title": "Self-Hosting Guide",

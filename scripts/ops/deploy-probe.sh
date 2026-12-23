@@ -5,6 +5,9 @@
 #   scripts/ops/deploy-probe.sh start <logfile> [seconds]   run it in the background BEFORE pushing to production
 #   scripts/ops/deploy-probe.sh report <logfile>            count the answers; list every failure and slow answer, and where it was lost
 #
+# Set E2E_EMAIL and E2E_PASSWORD (our own test account) to measure a signed-in request too: during a roll those can
+# fail while every public address answers.
+#
 # The uptime target is 99.99% (docs/ops/zero-downtime-deploys.md): any answer in the report is an
 # incident to explain. Hosts default to basefyio.com; set DOMAIN for another install.
 set -uo pipefail
@@ -20,6 +23,10 @@ case "${1:-}" in
         at=$(date +%s); r=$(curl -s -o /dev/null -m 10 -w '%{http_code} %{time_connect} %{time_total}' "$CONTROL" 2>/dev/null); rc=$?
         set -- ${r:-000 0 0}; echo "$at $1 control $2 $3 $rc" >> "$out"; sleep 1
       done ) &
+    # With the test account's E2E_EMAIL and E2E_PASSWORD set, a signed-in request as well.
+    if [ -n "${E2E_EMAIL:-}" ] && [ -n "${E2E_PASSWORD:-}" ]; then
+      node "$(dirname "$0")/signed-in-probe.mjs" "$out" "$secs" &
+    fi
     while [ "$SECONDS" -lt "$end" ]; do
       for t in "app https://app.$DOMAIN/login" "dash https://app.$DOMAIN/dashboard" "api https://api.$DOMAIN/api/health" "site https://$DOMAIN/"; do
         set -- $t
@@ -46,7 +53,7 @@ t = lambda e: datetime.datetime.fromtimestamp(int(e), datetime.timezone.utc).str
 print(f"{len(rows)} requests, {t(rows[0][0])} to {t(rows[-1][0])} UTC")
 c = collections.Counter((r[2], r[1]) for r in rows)
 for k in sorted(c):
-    print(f"  {k[0]:5} {k[1]} x{c[k]}")
+    print(f"  {k[0]:6} {k[1]} x{c[k]}")
 
 def span(r):
     return int(r[0]), int(r[0]) + float(r[4])

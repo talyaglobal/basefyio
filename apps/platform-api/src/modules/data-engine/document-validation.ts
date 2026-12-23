@@ -1,5 +1,6 @@
 import { BadRequestException, PayloadTooLargeException, UnprocessableEntityException } from '@nestjs/common';
 import { RESERVED_FIELDS } from '@basefyio/data-engine';
+import { PatternTimeoutError, testPattern } from './pattern-test';
 
 export const MAX_DOCUMENT_BYTES = 1024 * 1024;
 export const MAX_ARRAY_ITEMS = 1000;
@@ -32,6 +33,23 @@ export function enforcesRules(def: { createdAt?: Date | string | null } | null |
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[0-9\s\-().]+$/;
 
+/** Longer than any address that can receive mail; also keeps the check below fast. */
+const MAX_EMAIL_LENGTH = 320;
+
+/** `testPattern`, with a pattern that does not finish refused at once: the next document would hang on it too. */
+function matches(path: string, pattern: string, value: string): boolean | null {
+  try {
+    return testPattern(pattern, value);
+  } catch (err) {
+    if (err instanceof PatternTimeoutError) {
+      throw new BadRequestException(
+        `The pattern of "${path}" took too long to check this value. Simplify the pattern: repeated groups such as (a+)+ are slow.`,
+      );
+    }
+    throw err;
+  }
+}
+
 /** Errors of one value against its field's rules; rules that do not fit the value's type are skipped. */
 function checkRules(path: string, v: unknown, rules: Rule[] | undefined, errors: string[]): void {
   if (!Array.isArray(rules)) return;
@@ -54,29 +72,16 @@ function checkRules(path: string, v: unknown, rules: Rule[] | undefined, errors:
         break;
       case 'regex':
         if (typeof v === 'string' && typeof c.pattern === 'string') {
-          let re: RegExp | null = null;
-          try {
-            re = new RegExp(c.pattern, 'u');
-          } catch {
-            re = null;
-          }
-          if (re && !re.test(v)) failed = `"${path}" does not match the required pattern`;
+          if (matches(path, c.pattern, v) === false) failed = `"${path}" does not match the required pattern`;
         }
         break;
       case 'email':
-        if (typeof v === 'string' && !EMAIL_RE.test(v)) failed = `"${path}" must be an email address`;
+        if (typeof v === 'string' && (v.length > MAX_EMAIL_LENGTH || !EMAIL_RE.test(v))) failed = `"${path}" must be an email address`;
         break;
       case 'phone':
         if (typeof v === 'string') {
-          let re = PHONE_RE;
-          if (typeof c.pattern === 'string') {
-            try {
-              re = new RegExp(c.pattern, 'u');
-            } catch {
-              re = PHONE_RE;
-            }
-          }
-          if (!re.test(v)) failed = `"${path}" must be a phone number`;
+          const own = typeof c.pattern === 'string' ? matches(path, c.pattern, v) : null;
+          if (!(own ?? PHONE_RE.test(v))) failed = `"${path}" must be a phone number`;
         }
         break;
     }

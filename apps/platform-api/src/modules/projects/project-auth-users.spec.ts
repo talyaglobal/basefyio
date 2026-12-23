@@ -8,7 +8,7 @@ import {
   AUTH_USERS_KIND_SQL,
   AUTH_USERS_STATE_SQL,
 } from './project-auth-users.sql';
-import { ProjectAuthUsersService } from './project-auth-users.service';
+import { ProjectAuthUsersService, rowRefused } from './project-auth-users.service';
 
 const ID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 const ID2 = '7f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4c';
@@ -243,6 +243,27 @@ describe('ProjectAuthUsersService (#328)', () => {
     expect(prisma.project.update).toHaveBeenCalledWith({ where: { id: 'p1' }, data: { authUsersSyncedAt: expect.any(Date) } });
   });
 
+  it('one user the database refuses does not keep the others out; every one refused is an error', async () => {
+    const { svc, query, prisma } = make({ enabledFor: 'p1' });
+    const base = query.getMockImplementation()!;
+    let refuse: (params: unknown[]) => boolean = (params) => params.includes(ID2);
+    query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.startsWith('INSERT INTO auth.users') && refuse(params ?? [])) throw Object.assign(new Error('name is required'), { code: 'P0001' });
+      return base(sql, params);
+    });
+    await expect(svc.backfill('p1')).resolves.toEqual({ users: 3, written: 1, skipped: 2 });
+    prisma.project.update.mockClear();
+    refuse = () => true;
+    await expect(svc.setEnabled('p1', true)).rejects.toThrow(/refused every user: name is required/);
+    expect(prisma.project.update).not.toHaveBeenCalled();
+  });
+
+  it('a lost connection or a missing table is not a refused row', () => {
+    expect(rowRefused({ code: '23505' })).toBe(true);
+    expect(rowRefused({ code: '42P01', where: 'PL/pgSQL function public.handle_new_user() line 1 at SQL statement' })).toBe(true);
+    for (const err of [{ code: '42P01' }, { code: '57014' }, { code: '08006' }, { code: 'ECONNRESET' }, new Error('x')]) expect(rowRefused(err)).toBe(false);
+  });
+
   it('turning it on backfills before saving the switch; off drops nothing', async () => {
     const { svc, prisma, query, client } = make({ enabledFor: 'p1' });
     const on = await svc.setEnabled('p1', true);
@@ -320,6 +341,26 @@ const PG = process.env.AUTH_USERS_TEST_PG;
       `SELECT grantee, privilege_type FROM information_schema.role_table_grants WHERE table_schema = 'auth' AND table_name = 'users' AND grantee IN ('anon','authenticated','service_role')`,
     );
     expect(grants.rows).toEqual([{ grantee: 'service_role', privilege_type: 'SELECT' }]);
+  });
+
+  it('a sign-up trigger that fails for one user leaves the other users written (backfill)', async () => {
+    await pool.query('TRUNCATE auth.users CASCADE');
+    await pool.query('ALTER TABLE public.profiles ALTER COLUMN full_name SET NOT NULL');
+    const users = [
+      { id: ID, email: 'a@b.co', firstName: 'Ada', enabled: true },
+      { id: ID2, email: 'noname@d.e', enabled: true },
+      { id: '8f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4d', email: 'e@f.g', firstName: 'Eda', enabled: true },
+    ];
+    const prisma = { project: { findUnique: async () => ({ id: 'p1', keycloakRealm: 'r', status: 'ACTIVE' }), update: async () => ({}) } };
+    const keycloak = { listRealmUsersPage: async (_r: string, first: number) => ({ users: first === 0 ? users : [] }) };
+    const svc = new ProjectAuthUsersService(prisma as any, keycloak as any, { getPool: async () => pool } as any);
+    await expect(svc.backfill('p1')).resolves.toEqual({ users: 3, written: 2, skipped: 1 });
+    expect((await pool.query('SELECT email FROM auth.users ORDER BY email')).rows.map((r) => r.email)).toEqual(['a@b.co', 'e@f.g']);
+    // A trigger that writes to a table that is gone refuses every user: the reason is told, nothing is half on.
+    await pool.query('TRUNCATE auth.users CASCADE');
+    await pool.query('ALTER TABLE public.profiles RENAME TO profiles_old');
+    await expect(svc.backfill('p1')).rejects.toThrow(/refused every user: relation "public.profiles" does not exist/);
+    await pool.query('ALTER TABLE public.profiles_old RENAME TO profiles');
   });
 
   it('completes an imported stub that lacks columns', async () => {

@@ -100,7 +100,8 @@ describe('files after the access token has run out', () => {
     it('goes on from the same chunk when the connection is back', async () => {
       const patches = network((method, n) => (n <= 3 ? null : json({ offset: method === 'PATCH' ? 6 : 3 })));
       expect(await upload()).toEqual({ name: 'big.bin' });
-      expect(patches).toEqual(['0', '3', '3', '3']);
+      // The question where the server is gets asked again by itself, so one send of the chunk is enough.
+      expect(patches).toEqual(['0', '3', '3']);
     });
 
     it('says that the server cannot be reached when it stays away', async () => {

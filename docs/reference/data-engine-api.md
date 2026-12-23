@@ -263,7 +263,8 @@ GET /api/v1/projects/:projectId/entities/articles/vector-status
 - `pending` — live records still waiting for a vector of the current model (new or changed
   records whose job has not run yet, records of an older model). `failed` — records whose last
   embedding failed (the provider rejected their text, for example); they are tried again on their
-  next write or re-embed. Both are `null` in client mode.
+  next write or re-embed. When the provider could not be reached or was over its rate limit, a
+  written record is also tried again by itself, 2 and 30 minutes later. Both are `null` in client mode.
 - `reembed` — the last run: `QUEUED`, `RUNNING`, `COMPLETED` or `FAILED`, records done out of
   `total`, how many failed, and the last error (never a key). A run reads 100 records at a time,
   skips records whose text and model did not change, and counts a record that fails without

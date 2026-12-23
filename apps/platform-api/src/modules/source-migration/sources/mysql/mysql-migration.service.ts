@@ -38,7 +38,7 @@ import { CONNECT_FAILURE_MS, connectFailureReason, openWithUniformFailure } from
 import { MIGRATION_TEAM_BUSY } from '../../job/team-lock';
 import { importCancelKey } from '../../job/cancel-flags';
 import { MIGRATIONS_UNAVAILABLE, SourceProbeClient, usesRemoteProbe } from '../../job/remote-probe';
-import { recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
+import { foreignKeysUnreadWarning, recordNotMigrated, NOT_MIGRATED_ID_SAMPLE, type ImportProgress, type TableReconciliation } from '../../progress';
 import { redactSecrets } from '../../redact';
 import { SourceError } from '../../source';
 import { CHOOSE_DATABASE, databaseListAnswer, TRUSTED_CERTIFICATE_WARNING, type DatabaseListAnswer } from '../../database-list';
@@ -801,6 +801,8 @@ export class MysqlMigrationService {
       // Schema: read the picked tables' columns, keys and indexes, and write the PostgreSQL schema for them.
       await report('Reading the source schema...', 4);
       const catalog = await session.catalog(picked.map((t) => t.name));
+      const unread = foreignKeysUnreadWarning(session.foreignKeysUnread);
+      if (unread && d.includeForeignKeys) progress.warnings.push(unread);
       checkCancelled();
       await report('Checking boolean columns...', 6);
       const booleans = new Map<string, Set<string>>();

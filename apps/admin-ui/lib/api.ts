@@ -3,6 +3,7 @@ import type { TestLabOverview, TestRunDetail } from './test-lab';
 import type { TechDocPage, TechDocSummary } from '@/lib/techdocs-types';
 import { toast } from 'sonner';
 import { isNetworkError, NETWORK_ERROR_MESSAGE, nonJsonErrorMessage } from './network-error';
+import { retryTransientRead } from './transient-read';
 import { createSseParser } from './sse-parser';
 import { readAiChatStream, type AiChatStreamResult } from './ai-chat-stream';
 import { isUnknownRunIdError } from './sql-workbench';
@@ -261,7 +262,7 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const key = `${getAccessToken() ?? ''}|${JSON.stringify(options.headers ?? {})}|${path}`;
   let pending = inflightGets.get(key) as Promise<T> | undefined;
   if (!pending) {
-    pending = requestOnce<T>(path, options).finally(() => inflightGets.delete(key));
+    pending = retryTransientRead(() => requestOnce<T>(path, options)).finally(() => inflightGets.delete(key));
     inflightGets.set(key, pending);
   }
   // Each caller gets its own copy, so one caller mutating the result cannot affect another.

@@ -365,6 +365,59 @@ describe('BackupOffsiteService', () => {
     expect(prisma.backupOffsiteCopy.deleteMany).toHaveBeenCalledTimes(1);
   });
 
+  describe('tells the operator when the nightly copy did not complete', () => {
+    const run = async (arrange: (storage: ReturnType<typeof fakes>['storage']) => void) => {
+      setEnv({ ...S3, BACKUP_ENC_KEY: KEY_HEX });
+      const { prisma, storage } = fakes();
+      storage.listPlatformObjects.mockImplementation(async (bucket: string) =>
+        bucket === AUTO_BACKUP_BUCKET ? [{ name: 'p1/a.zip', size: 10, lastModified: new Date() }] : [],
+      );
+      storage.getPlatformObject.mockImplementation(async () => ({ stream: Readable.from([PLAIN]), stat: { size: PLAIN.length } }));
+      listObjectsV2.mockImplementation(() => listing([]));
+      const alerts = { raise: jest.fn().mockResolvedValue('created'), resolve: jest.fn().mockResolvedValue(undefined) };
+      arrange(storage);
+      const report = await new BackupOffsiteService(prisma as any, storage as any, alerts as any).reconcile();
+      return { report, alerts };
+    };
+
+    it('clears the alert after a complete run', async () => {
+      const { report, alerts } = await run(() => undefined);
+      expect(report).toMatchObject({ copied: 1, failed: 0 });
+      expect(alerts.resolve).toHaveBeenCalledWith('backup_offsite_failed');
+      expect(alerts.raise).not.toHaveBeenCalled();
+    });
+
+    it('raises it when a file could not be copied', async () => {
+      const { alerts } = await run(() => putObject.mockRejectedValue(new Error('access denied')));
+      expect(alerts.raise).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'backup_offsite_failed', severity: 'critical', detail: expect.stringContaining('1 of 1') }),
+      );
+      expect(alerts.resolve).not.toHaveBeenCalled();
+    });
+
+    it('raises it when the remote or the local side cannot be listed, instead of finding nothing to copy', async () => {
+      const remote = await run(() =>
+        listObjectsV2.mockImplementation(() => {
+          const e = new EventEmitter();
+          setImmediate(() => e.emit('error', new Error('remote down')));
+          return e;
+        }),
+      );
+      expect(remote.alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ detail: expect.stringContaining('remote down') }));
+      const local = await run((storage) => storage.listPlatformObjects.mockRejectedValue(new Error('store down')));
+      expect(local.alerts.raise).toHaveBeenCalledWith(expect.objectContaining({ detail: expect.stringContaining('store down') }));
+      expect(local.alerts.resolve).not.toHaveBeenCalled();
+    });
+
+    it('does not count a file that retention removed meanwhile', async () => {
+      const { report, alerts } = await run((storage) =>
+        storage.getPlatformObject.mockRejectedValue(Object.assign(new Error('Not Found'), { code: 'NotFound' })),
+      );
+      expect(report).toMatchObject({ copied: 0, failed: 0 });
+      expect(alerts.raise).not.toHaveBeenCalled();
+    });
+  });
+
   it('does not run two reconciles at once', async () => {
     setEnv({ ...S3, BACKUP_ENC_KEY: KEY_HEX });
     const { prisma, storage } = fakes();

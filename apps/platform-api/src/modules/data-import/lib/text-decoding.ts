@@ -12,6 +12,9 @@
  * runtime's ICU data, which slim Node builds may not ship.
  */
 
+import { StringDecoder } from 'node:string_decoder';
+import { pieces, type RowSource } from './row-source';
+
 export const IMPORT_ENCODINGS = [
   'utf-8',
   'utf-16le',
@@ -241,6 +244,69 @@ export function decodeText(
     if (text.charCodeAt(i) === 0xfffd) replacementChars++;
   }
   return { text, encoding: chosen, detected: encoding === 'auto', replacementChars };
+}
+
+/** Bytes that decide BOM, UTF-16 and binary checks. */
+const HEAD_BYTES = 64 * 1024;
+
+/**
+ * {@link detectEncoding} for a file that is read piece by piece: same answers, constant memory.
+ * `head` is returned for the checks that look at the start of the file.
+ */
+export async function detectSourceEncoding(
+  source: RowSource,
+  encoding: ImportEncoding | 'auto',
+): Promise<{ encoding: ImportEncoding; bomLength: number; head: Buffer }> {
+  const head = await source.read(0, Math.min(HEAD_BYTES, source.size));
+  if (encoding !== 'auto') return { encoding, bomLength: bomLengthFor(head, encoding), head };
+  const d = detectEncoding(head, { mayBeTruncated: source.size > head.length });
+  // Only "valid UTF-8 so far" can still change further down the file.
+  if (d.encoding !== 'utf-8' || d.bomLength > 0 || source.size <= head.length) {
+    return { encoding: d.encoding, bomLength: d.bomLength, head };
+  }
+  const strict = new TextDecoder('utf-8', { fatal: true });
+  try {
+    for await (const piece of pieces(source, 0, 8 * 1024 * 1024)) strict.decode(piece, { stream: true });
+    strict.decode();
+  } catch (err: any) {
+    // A failed read must not pass for "not UTF-8".
+    if (err?.code !== 'ERR_ENCODING_INVALID_ENCODED_DATA') throw err;
+    return { encoding: 'windows-1254', bomLength: 0, head };
+  }
+  return { encoding: 'utf-8', bomLength: 0, head };
+}
+
+/** The text of a file, piece by piece; characters cut by a piece boundary are put back together. */
+export async function* decodePieces(
+  source: RowSource,
+  encoding: ImportEncoding,
+  bomLength: number,
+  pieceBytes?: number,
+): AsyncGenerator<string> {
+  const joined = encoding === 'utf-8' ? new StringDecoder('utf8') : encoding === 'utf-16le' || encoding === 'utf-16be' ? new StringDecoder('utf16le') : null;
+  let carry: Buffer = Buffer.alloc(0);
+  let first = true;
+  for await (const piece of pieces(source, bomLength, pieceBytes)) {
+    let text: string;
+    if (encoding === 'utf-16be') {
+      const all = carry.length ? Buffer.concat([carry, piece]) : piece;
+      const even = Buffer.from(all.subarray(0, all.length & ~1));
+      carry = Buffer.from(all.subarray(even.length));
+      text = joined!.write(even.swap16());
+    } else if (joined) {
+      text = joined.write(piece);
+    } else {
+      text = decodeSingleByte(piece, encoding as 'windows-1254' | 'windows-1252' | 'iso-8859-9');
+    }
+    if (first && text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    if (text) {
+      first = false;
+      yield text;
+    }
+  }
+  // A character cut off by the end of the file; UTF-16 drops half a unit, as decodeText does.
+  const rest = encoding === 'utf-8' ? joined!.end() : '';
+  if (rest) yield rest;
 }
 
 /**

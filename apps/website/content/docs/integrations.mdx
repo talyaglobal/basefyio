@@ -116,7 +116,7 @@ curl -s -X POST {{API_URL}}/api/projects/$PROJECT_ID/integrations/github/migrati
 ## Notes
 
 - Connecting needs a token with access to the repository or Vercel project, or a team connection that already has one.
-- Linking a project to Vercel or Buildfyio needs the **manage integrations** permission (owners and admins by default).
+- Linking a project to Vercel or Buildfyio, and unlinking it, needs the **manage integrations** permission (owners and admins by default).
 - A team GitHub, Vercel or Buildfyio connection is completed by the person who pressed **Connect**: after the provider's screen you return to the dashboard, which finishes the connection with your session.
 - Syncing writes your **service key** into Vercel or Buildfyio; only link a project you trust with it.
 - Integrations are managed from the dashboard session; they are not available with a project API key.

@@ -397,7 +397,8 @@ describe('SupabaseImportService.runSyncImport', () => {
 
   function syncing(opts: { tables: string[]; perTable: Record<string, { copied: number; sourceRows: number; destinationRows: number }> }) {
     const svc = service();
-    const destination = { query: jest.fn(), end: jest.fn(async () => undefined), connect: jest.fn() };
+    const repairClient = { query: jest.fn(), release: jest.fn() };
+    const destination = { query: jest.fn(), end: jest.fn(async () => undefined), connect: jest.fn(async () => repairClient) };
     (Pool as unknown as jest.Mock).mockImplementation(() => destination);
     const sourcePool = { query: jest.fn(), end: jest.fn(async () => undefined) };
 
@@ -411,7 +412,7 @@ describe('SupabaseImportService.runSyncImport', () => {
       dryRun: false, examined: 1, added: 1, wouldAdd: 0, skipped: 0, failed: 0, pending: 0,
       results: [{ table: 'bare', columns: ['id'], status: 'added' }],
     }));
-    return { svc, destination, sourcePool };
+    return { svc, destination, sourcePool, repairClient };
   }
 
   it('records what each table held on both sides and never repairs keys unasked', async () => {
@@ -444,7 +445,7 @@ describe('SupabaseImportService.runSyncImport', () => {
   });
 
   it('repairs keys first when asked, and marks the repaired table', async () => {
-    const { svc, destination } = syncing({
+    const { svc, repairClient } = syncing({
       tables: ['bare'],
       perTable: { bare: { copied: 2, sourceRows: 4, destinationRows: 2 } },
     });
@@ -467,7 +468,8 @@ describe('SupabaseImportService.runSyncImport', () => {
     });
 
     expect(order).toEqual(['repair', 'sync']);
-    expect(svc.keys.repairPrimaryKeys).toHaveBeenCalledWith(destination, expect.any(Map), { budgetMs: 600_000 });
+    expect(svc.keys.repairPrimaryKeys).toHaveBeenCalledWith(repairClient, expect.any(Map), { budgetMs: 600_000 });
+    expect(repairClient.release).toHaveBeenCalledTimes(1);
     expect(progress.tables?.[0]).toMatchObject({ table: 'bare', primaryKey: 'added', importedRows: 2 });
   });
 

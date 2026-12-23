@@ -4,6 +4,7 @@ import {
   HttpStatus,
   Injectable,
   Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
@@ -96,7 +97,8 @@ export class McpService {
     let token: VerifiedToken;
     try {
       token = await this.tokens.verify(bearer);
-    } catch {
+    } catch (err) {
+      if (err instanceof ServiceUnavailableException) throw err;
       throw new UnauthorizedException('Invalid, revoked or expired API token');
     }
     if (!token.userId) throw new UnauthorizedException('Invalid API token');

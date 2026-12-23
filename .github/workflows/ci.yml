@@ -151,6 +151,16 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      # The message bus: retries return to their queue, a closed channel is opened again.
+      rabbitmq:
+        image: rabbitmq:4.4.0-management-alpine
+        ports:
+          - 56720:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
       # Source of the MongoDB migration acceptance spec (copied into the Postgres above).
       mongo:
         image: mongo:7.0.35
@@ -170,7 +180,7 @@ jobs:
         run: |
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "$base" HEAD | grep -qE '^(apps/fn-runtime/|apps/fn-router/|apps/platform-api/src/modules/edge-functions/|apps/platform-api/src/common/net/|apps/platform-api/src/modules/source-migration/|apps/platform-api/src/modules/projects/|apps/platform-api/src/modules/data-import/|apps/platform-api/src/modules/embedding/|apps/platform-api/src/modules/tenant-embedding/|apps/platform-api/prisma/migrations/2026122)'; then
+          if git diff --name-only "$base" HEAD | grep -qE '^(apps/fn-runtime/|apps/fn-router/|apps/platform-api/src/modules/edge-functions/|apps/platform-api/src/common/net/|apps/platform-api/src/modules/source-migration/|apps/platform-api/src/modules/projects/|apps/platform-api/src/modules/data-import/|apps/platform-api/src/modules/embedding/|apps/platform-api/src/modules/tenant-embedding/|apps/platform-api/src/modules/message-bus/|apps/platform-api/prisma/migrations/2026122)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -210,12 +220,13 @@ jobs:
           # The MongoDB migration source reads this server and writes into the Postgres above.
           MONGO_TEST_URL: mongodb://127.0.0.1:27017
           REDIS_TEST_URL: redis://127.0.0.1:56379
+          BUS_TEST_URL: amqp://guest:guest@127.0.0.1:56720
         run: |
           npm ci
           npx prisma generate
           npx prisma migrate deploy
           PGPASSWORD=pw psql -h 127.0.0.1 -p 55439 -U postgres -c 'CREATE DATABASE vector_scan_test'
-          npx jest src/prisma/secret-storage.pg.spec.ts src/modules/agent/agent-creation.pg.spec.ts src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/edge-functions/function-triggers.pg.spec.ts src/modules/edge-functions/function-outbox-bounds.pg.spec.ts src/modules/edge-functions/functions-stage18.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts src/modules/projects/project-extra-role.pg.spec.ts src/modules/projects/project-mfa.pg.spec.ts src/modules/projects/project-readonly-role.pg.spec.ts src/modules/projects/collection-create.pg.spec.ts src/modules/data-import/data-import.resume.pg.spec.ts src/modules/embedding/vector-scan.pg.spec.ts src/modules/redis/redis-hit.redis.spec.ts --no-coverage --forceExit
+          npx jest src/prisma/secret-storage.pg.spec.ts src/modules/agent/agent-creation.pg.spec.ts src/modules/edge-functions/functions-gateway.e2e.spec.ts src/modules/edge-functions/function-invocations.pg.spec.ts src/modules/edge-functions/function-schedules.pg.spec.ts src/modules/edge-functions/function-triggers.pg.spec.ts src/modules/edge-functions/function-outbox-bounds.pg.spec.ts src/modules/edge-functions/functions-stage18.pg.spec.ts src/modules/source-migration/sources/postgres/postgres-migration.pg.spec.ts src/modules/source-migration/sources/mongodb/mongodb-migration.pg.spec.ts src/modules/projects/project-extra-role.pg.spec.ts src/modules/projects/project-mfa.pg.spec.ts src/modules/projects/project-readonly-role.pg.spec.ts src/modules/projects/collection-create.pg.spec.ts src/modules/data-import/data-import.resume.pg.spec.ts src/modules/embedding/vector-scan.pg.spec.ts src/modules/advisors/advisor-rules.pg.spec.ts src/common/pg/database-unavailable.pg.spec.ts src/modules/redis/redis-hit.redis.spec.ts src/modules/message-bus/amqp-message-bus.broker.spec.ts --no-coverage --forceExit
 
   typecheck-admin-ui:
     name: Admin UI — typecheck

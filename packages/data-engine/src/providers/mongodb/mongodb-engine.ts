@@ -291,10 +291,18 @@ export class MongoDataEngine implements DataEngine {
       const { MongoClient } = this.loadDriver();
       const uri = this.config.connectionString || 'mongodb://localhost:27017';
       const client = new MongoClient(uri);
-      this.connecting = client.connect().then(() => {
-        this.client = client;
-        return client;
-      });
+      this.connecting = client.connect().then(
+        () => {
+          this.client = client;
+          return client;
+        },
+        async (err) => {
+          // Forget the failed attempt: the next call connects afresh instead of failing until a restart.
+          this.connecting = null;
+          await client.close().catch(() => undefined);
+          throw err;
+        },
+      );
     }
     return this.connecting;
   }
@@ -566,10 +574,6 @@ class MongoEntityCollection implements EntityCollection {
     this.checkDocSize(patch);
     const col = await this.engine._records();
 
-    if (opts?.ifMatch !== undefined) {
-      await this.assertVersion(id, opts.ifMatch);
-    }
-
     const set: Record<string, unknown> = {
       'envelope.updatedAt': new Date().toISOString(),
     };
@@ -578,14 +582,14 @@ class MongoEntityCollection implements EntityCollection {
     }
 
     const updated = await col.findOneAndUpdate(
-      this.scope({ _id: id }),
+      this.recordScope(id, opts?.ifMatch),
       {
         $set: set,
         $inc: { 'envelope.version': 1, 'envelope.eventSequence': 1 },
       },
       { returnDocument: 'after', projection: NO_VECTORS },
     );
-    if (!updated) throw new DocumentNotFoundError(this.entity, id);
+    if (!updated) throw await this.missOf(id, opts?.ifMatch);
     return flattenStored(updated as unknown as StoredDoc);
   }
 
@@ -593,19 +597,15 @@ class MongoEntityCollection implements EntityCollection {
     this.checkDocSize(doc);
     const col = await this.engine._records();
 
-    if (opts?.ifMatch !== undefined) {
-      await this.assertVersion(id, opts.ifMatch);
-    }
-
     const updated = await col.findOneAndUpdate(
-      this.scope({ _id: id }),
+      this.recordScope(id, opts?.ifMatch),
       {
         $set: { data: doc, 'envelope.updatedAt': new Date().toISOString() },
         $inc: { 'envelope.version': 1, 'envelope.eventSequence': 1 },
       },
       { returnDocument: 'after', projection: NO_VECTORS },
     );
-    if (!updated) throw new DocumentNotFoundError(this.entity, id);
+    if (!updated) throw await this.missOf(id, opts?.ifMatch);
     return flattenStored(updated as unknown as StoredDoc);
   }
 
@@ -780,20 +780,7 @@ class MongoEntityCollection implements EntityCollection {
     const col = await this.engine._records();
     const stored = this.storedVector(vec, opts);
     const res = await col.updateOne(this.recordScope(id, opts?.ifVersion), this.vectorUpdate(stored));
-    if (!res.matchedCount) {
-      if (opts?.ifVersion !== undefined) {
-        const current = await col.findOne(this.scope({ _id: id }), { projection: { envelope: 1 } });
-        if (current) {
-          throw new ConcurrencyError(
-            this.entity,
-            id,
-            opts.ifVersion,
-            (current as unknown as StoredDoc).envelope.version,
-          );
-        }
-      }
-      throw new DocumentNotFoundError(this.entity, id);
-    }
+    if (!res.matchedCount) throw await this.missOf(id, opts?.ifVersion);
     return this.toInfo(id, stored) as VectorInfo;
   }
 
@@ -1024,13 +1011,16 @@ class MongoEntityCollection implements EntityCollection {
     }
   }
 
-  private async assertVersion(id: string, expected: number): Promise<void> {
-    const col = await this.engine._records();
-    const current = await col.findOne(this.scope({ _id: id }), { projection: { envelope: 1 } });
-    if (!current) throw new DocumentNotFoundError(this.entity, id);
-    const actual = (current as unknown as StoredDoc).envelope.version;
-    if (actual !== expected) {
-      throw new ConcurrencyError(this.entity, id, expected, actual);
+  /** Why a write pinned to a version matched nothing: the record moved on, or it is not there. */
+  private async missOf(id: string, expected?: number): Promise<Error> {
+    if (expected !== undefined) {
+      const col = await this.engine._records();
+      const current = await col.findOne(this.scope({ _id: id }), { projection: { envelope: 1 } });
+      if (current) {
+        const actual = (current as unknown as StoredDoc).envelope.version;
+        return new ConcurrencyError(this.entity, id, expected, actual);
+      }
     }
+    return new DocumentNotFoundError(this.entity, id);
   }
 }

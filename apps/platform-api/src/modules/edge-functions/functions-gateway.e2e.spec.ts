@@ -482,6 +482,9 @@ d('Functions gateway, end to end (real router and deno runtime)', () => {
     const row = prisma.edgeFunction.rows.find((x: any) => x.slug === 'limited');
     row.invokeOptions = { rateLimit: { perMinute: 2 } };
     const call = () => fetch(`${base}/api/p/proj-a/functions/v1/limited`);
+    // The count starts again with each clock minute: do not begin in the last seconds of one.
+    const left = 60_000 - (Date.now() % 60_000);
+    if (left < 4_000) await new Promise((r) => setTimeout(r, left + 50));
     for (let i = 0; i < 2; i++) {
       const r = await call();
       expect(r.status).toBe(200);

@@ -31,6 +31,7 @@ API never leaks a stack trace or a database error it did not choose to surface.
 | 413 | body too large | JSON bodies above 10 MB (`code` `payload_too_large`); uploads above the storage limit are reported as 400 by the file validator |
 | 429 | rate limit | 300 requests per minute per IP on non-data routes (`ThrottlerException: Too Many Requests`) |
 | 500 | unexpected | `Internal server error` |
+| 503 | `database_unavailable`: the database cannot be reached, or the connection was lost during the request | `The database cannot be reached right now. Please try again shortly.` A read carries `Retry-After`. A write does not: it may have been saved, so check before you send it again |
 | 503 | a dependency is down or a module is off | `Data Engine is temporarily unavailable …`; `Codefyio adapter is not configured` |
 
 ## Malformed JSON

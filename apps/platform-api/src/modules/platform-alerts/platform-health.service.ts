@@ -27,6 +27,8 @@ import { isComputeClusterHost } from '../infrastructure/compute/cnpg-cluster';
 const BACKUP_FAILURE_STREAK = 3;
 /** How far back to read the activity log when judging that streak. */
 const BACKUP_WINDOW_DAYS = 10;
+/** One night plus slack: the 03:00 job has written at least one outcome by the 06:00 check. */
+const BACKUP_NIGHT_HOURS = 27;
 /** Projects named in an alert body before it switches to a count. */
 const NAMES_IN_ALERT = 12;
 /** Fewer in the title: the console's alert bar shows it on one line. */
@@ -56,6 +58,7 @@ interface LiveProject {
   dbPort: number;
   keycloakRealm: string;
   status: string;
+  createdAt?: Date;
   /** The dedicated instance's admin login; null on the shared cluster. */
   infrastructure?: { pgAdminUser: string | null; pgAdminPassword: string | null } | null;
 }
@@ -92,6 +95,7 @@ export class PlatformHealthService {
           dbPort: true,
           keycloakRealm: true,
           status: true,
+          createdAt: true,
           infrastructure: { select: { pgAdminUser: true, pgAdminPassword: true } },
         },
       })) as LiveProject[];
@@ -101,6 +105,7 @@ export class PlatformHealthService {
       await this.checkDedicatedDatabases(projects);
       await this.checkRealms(projects);
       await this.checkBackups(projects);
+      await this.checkBackupRun(projects);
     } catch (err: any) {
       // The check exists to report problems; it must never become one.
       this.logger.error(`Platform health check failed: ${err.message}`, err?.stack);
@@ -299,6 +304,32 @@ export class PlatformHealthService {
       metadata: {
         projects: broken.map((b) => ({ id: b.project.id, name: b.project.name, slug: b.project.slug, nights: b.nights })),
       },
+    });
+  }
+
+  /**
+   * The night the job never ran leaves no failure behind, so the streak above cannot see it: with
+   * ACTIVE projects a day old there must be at least one outcome, good or bad, since yesterday.
+   */
+  private async checkBackupRun(projects: LiveProject[]): Promise<void> {
+    const since = new Date(Date.now() - BACKUP_NIGHT_HOURS * 60 * 60 * 1000);
+    const due = projects.filter((p) => p.status === 'ACTIVE' && p.createdAt && p.createdAt < since);
+    if (due.length === 0) return;
+    const outcomes = await this.prisma.projectActivityLog.count({
+      where: { createdAt: { gte: since }, title: { in: [AUTO_BACKUP_FAILED, AUTO_BACKUP_DONE] } },
+    });
+    if (outcomes > 0) {
+      await this.alerts.resolve('nightly_backup_not_run');
+      return;
+    }
+    await this.alerts.raise({
+      kind: 'nightly_backup_not_run',
+      severity: 'critical',
+      title: `The nightly backup did not run: no result for any of ${due.length} project${due.length === 1 ? '' : 's'}`,
+      detail:
+        `The 03:00 UTC job recorded neither a success nor a failure in the last ${BACKUP_NIGHT_HOURS} hours. ` +
+        'Check that a replica held the scheduler role at that time and that the export queue is being worked.',
+      metadata: { projects: due.length },
     });
   }
 }

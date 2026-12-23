@@ -18,6 +18,7 @@ import { assertSafeKeys, collectionEnforcesKeys } from './collection-key-policy'
 import { collectionFieldIndex, collectionGinIndexName, collectionTableStatements } from './collection-ddl';
 import { platformPgSsl } from '../../common/pg/pg-ssl';
 import { TableLink, addForeignKeySql, createTableSql, ensureUniqueSql } from './relational-ddl';
+import { databaseCallFailed } from '../../common/pg/database-unavailable';
 
 export interface CollectionInfo {
   name: string;
@@ -163,9 +164,7 @@ export class CollectionService {
           `Collection "${collectionName}" already exists`,
         );
       }
-      throw new BadRequestException(
-        `Failed to create collection: ${err.message}`,
-      );
+      throw databaseCallFailed('Failed to create collection', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -203,9 +202,7 @@ export class CollectionService {
       return { created: true };
     } catch (err: any) {
       if (err.code === '42P07') return { created: false, reason: 'exists' };
-      throw new BadRequestException(
-        `Failed to create table "${tableName}": ${err.message}`,
-      );
+      throw databaseCallFailed(`Failed to create table "${tableName}"`, err, true);
     } finally {
       client.release();
       await pool.end();
@@ -307,7 +304,7 @@ export class CollectionService {
       return { applied };
     } catch (err: any) {
       await client.query('ROLLBACK').catch(() => undefined);
-      throw new BadRequestException(`Migration failed: ${err.message}`);
+      throw databaseCallFailed('Migration failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -424,7 +421,7 @@ export class CollectionService {
           `Collection "${collectionName}" not found`,
         );
       }
-      throw new BadRequestException(`Insert failed: ${err.message}`);
+      throw databaseCallFailed('Insert failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -495,7 +492,7 @@ export class CollectionService {
           `Collection "${collectionName}" not found`,
         );
       }
-      throw new BadRequestException(`Query failed: ${err.message}`);
+      throw databaseCallFailed('Query failed', err);
     } finally {
       client.release();
       await pool.end();
@@ -532,7 +529,7 @@ export class CollectionService {
           `Collection "${collectionName}" not found`,
         );
       }
-      throw new BadRequestException(`Query failed: ${err.message}`);
+      throw databaseCallFailed('Query failed', err);
     } finally {
       client.release();
       await pool.end();
@@ -579,7 +576,7 @@ export class CollectionService {
           `Collection "${collectionName}" not found`,
         );
       }
-      throw new BadRequestException(`Update failed: ${err.message}`);
+      throw databaseCallFailed('Update failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -632,7 +629,7 @@ export class CollectionService {
           `Collection "${collectionName}" not found`,
         );
       }
-      throw new BadRequestException(`Replace failed: ${err.message}`);
+      throw databaseCallFailed('Replace failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -667,7 +664,7 @@ export class CollectionService {
       return { message: 'Document deleted' };
     } catch (err: any) {
       if (err instanceof NotFoundException) throw err;
-      throw new BadRequestException(`Delete failed: ${err.message}`);
+      throw databaseCallFailed('Delete failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -715,7 +712,7 @@ export class CollectionService {
           `Collection "${collectionName}" not found`,
         );
       }
-      throw new BadRequestException(`Bulk delete failed: ${err.message}`);
+      throw databaseCallFailed('Bulk delete failed', err, true);
     } finally {
       client.release();
       await pool.end();
@@ -748,7 +745,7 @@ export class CollectionService {
           `Collection "${collectionName}" not found`,
         );
       }
-      throw new BadRequestException(`Count failed: ${err.message}`);
+      throw databaseCallFailed('Count failed', err);
     } finally {
       client.release();
       await pool.end();
@@ -788,9 +785,7 @@ export class CollectionService {
 
       return { message: `Index created on "${collectionName}.${fieldPath}"` };
     } catch (err: any) {
-      throw new BadRequestException(
-        `Failed to create index: ${err.message}`,
-      );
+      throw databaseCallFailed('Failed to create index', err, true);
     } finally {
       client.release();
       await pool.end();

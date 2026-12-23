@@ -297,6 +297,8 @@ export class MysqlSession implements SourceSession {
   private meter: WireMeter | null = null;
   private closed = false;
   private tableInfo = new Map<string, MysqlTableInfo>();
+  /** Picked tables whose foreign keys the server did not list, also not on a second try; the report names them. */
+  readonly foreignKeysUnread: string[] = [];
   private version: ReturnType<typeof parseVersion> | null = null;
   private readonly limits: MysqlWireLimits;
   /** All reads share one consistent snapshot (false: the server refused it, or a reconnect started a new one). */
@@ -673,7 +675,12 @@ export class MysqlSession implements SourceSession {
         ix.columns.push({ name: col && r.expr == null ? col : null, subPart: num(r.sub_part), desc: str(r.coll).toUpperCase() === 'D' });
       }
       const fks = new Map<string, MysqlForeignKey>();
-      for (const r of await this.run<Record<string, unknown>>(foreignKeysSql(db, chunk)).catch(() => [] as Record<string, unknown>[])) {
+      const readKeys = () => this.run<Record<string, unknown>>(foreignKeysSql(db, chunk));
+      const keyRows = await readKeys().catch(readKeys).catch(() => {
+        this.foreignKeysUnread.push(...chunk);
+        return [] as Record<string, unknown>[];
+      });
+      for (const r of keyRows) {
         const t = out.get(str(r.t));
         const name = str(r.name);
         if (!t || !plausibleName(name)) continue;

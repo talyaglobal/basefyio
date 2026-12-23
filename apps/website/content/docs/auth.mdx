@@ -371,6 +371,7 @@ Your users live in the project's auth service, so a new project has no `auth.use
 - Treat it as read-only: create, edit and delete users in the dashboard or through the SDK.
 - The `anon` and `authenticated` roles cannot read it; `service_role` can.
 - Turning it off stops the updates and keeps the table and its rows.
+- A sign-up trigger or a constraint of yours that fails for one user leaves only that user out; the others are still copied, and the user is tried again every hour. If your database refuses every user, turning it on answers with the reason.
 
 The same switch in the REST API, with your service key:
 

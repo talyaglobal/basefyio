@@ -89,6 +89,9 @@ type BackupMongoClient = Pick<MongoClient, 'connect' | 'db' | 'startSession' | '
  * lease also covers manual runs and a Redis-down fallback where both replicas
  * run their jobs.
  */
+/** MongoDB's answer for a collection that does not exist (any more). */
+const NAMESPACE_NOT_FOUND = 26;
+
 @Injectable()
 export class DocstoreBackupService {
   private readonly logger = new Logger(DocstoreBackupService.name);
@@ -391,7 +394,15 @@ export class DocstoreBackupService {
       const name = String(info.name);
       const { key, metadataKey } = collectionKeys(runId, database, name);
       const written = await this.snapshotGuard(session, () => this.dumpCollection(db, name, key, session));
-      await this.writeMetadata(db, info, metadataKey);
+      try {
+        await this.writeMetadata(db, info, metadataKey);
+      } catch (err: any) {
+        // Deleted while the run was going on (an entity or a project was removed): the rest is still backed up.
+        if (err?.code !== NAMESPACE_NOT_FOUND) throw err;
+        this.logger.warn(`Collection ${name} was deleted during the backup; it is left out`);
+        await this.storage.removePlatformObject(DOCSTORE_BACKUP_BUCKET, key).catch(() => undefined);
+        continue;
+      }
       out.push({ name, documents: written.documents, bytes: written.bytes, sha256: written.sha256, key, metadataKey });
     }
     return out;
