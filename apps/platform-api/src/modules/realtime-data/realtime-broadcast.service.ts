@@ -152,10 +152,7 @@ export class RealtimeBroadcastService {
     if (limit <= 0) return false;
     if (this.redis.isReady()) {
       try {
-        const client = this.redis.getClient();
-        const n = await client.incr(key);
-        if (n === 1) await client.expire(key, 60);
-        return n <= limit;
+        return (await this.redis.hit(key, 60)) <= limit;
       } catch (err: any) {
         this.logger.debug(`rate counter failed, using local counter: ${err?.message}`);
       }
