@@ -1,0 +1,119 @@
+{
+  "homeLink": "basefyioホーム",
+  "beta": "ベータ",
+  "nav": {
+    "main": "メイン",
+    "groups": {
+      "product": "製品",
+      "developers": "開発者",
+      "resources": "リソース",
+      "company": "会社情報",
+      "legal": "法的情報"
+    },
+    "items": {
+      "database": { "label": "データベース", "description": "プロジェクトごとの専用SQLデータベース" },
+      "auth": { "label": "Auth", "description": "アプリのユーザー向けログイン" },
+      "storage": { "label": "Storage", "description": "バケット、フォルダー、署名付きURL" },
+      "realtime": { "label": "Realtime", "description": "行の変更、ブロードキャスト、プレゼンス" },
+      "functions": { "label": "Functions", "description": "サーバーで動く独自のTypeScript" },
+      "documents": { "label": "ドキュメントストア", "description": "JSONドキュメントのコレクション" },
+      "vectors": { "label": "AIとベクトル", "description": "埋め込みとベクトル検索" },
+      "flows": { "label": "Flows", "description": "定期実行とWebhook実行" },
+      "backups": { "label": "バックアップ", "description": "毎晩実行し、14日間保管" },
+      "limits": { "label": "全機能と上限" },
+      "compare": { "label": "比較", "description": "basefyioと他のバックエンドプラットフォームの比較" },
+      "useCases": { "label": "ユースケース", "description": "アプリの種類別の開発事例" },
+      "integrations": { "label": "連携", "description": "フレームワーク別の設定ガイド" },
+      "guides": { "label": "ガイド", "description": "詳しい手順解説と判断の指針" },
+      "glossary": { "label": "用語集", "description": "バックエンドとデータベースの用語" },
+      "docs": { "label": "ドキュメント", "description": "全機能のガイドとリファレンス" },
+      "restApi": { "label": "REST API", "description": "HTTPでテーブルにクエリ" },
+      "sdk": { "label": "JavaScript SDK", "description": "basefyio-jsとその他のクライアント" },
+      "cli": { "label": "CLI", "description": "プロジェクト、マイグレーション、型" },
+      "mcp": { "label": "MCPサーバー", "description": "トークンでAIエージェントを接続" },
+      "selfHosting": { "label": "セルフホスト", "description": "自社サーバーで運用" },
+      "status": { "label": "ステータス", "description": "ライブチェックと稼働率" },
+      "changelog": { "label": "変更履歴", "description": "全リリースとリリースノート" },
+      "github": { "label": "GitHub", "description": "ソース、Issue、リリース" },
+      "about": { "label": "概要", "description": "basefyioの開発元と開発体制" },
+      "blog": { "label": "ブログ", "description": "リリース、意思決定、技術ノート" },
+      "careers": { "label": "採用情報", "description": "募集中のポジションと採用の進め方" },
+      "contact": { "label": "お問い合わせ" },
+      "pricing": { "label": "料金", "description": "プラン、上限、使用量の料金レート" },
+      "signIn": { "label": "ログイン" },
+      "start": { "label": "プロジェクトを始める" },
+      "dashboard": { "label": "ダッシュボード" },
+      "privacy": { "label": "プライバシー" },
+      "terms": { "label": "利用規約" },
+      "kvkk": { "label": "KVKK通知" },
+      "subprocessors": { "label": "サブプロセッサー" }
+    }
+  },
+  "header": {
+    "github": "GitHubのbasefyio"
+  },
+  "desktopNav": {
+    "platform": "プラットフォーム",
+    "buildMore": "さらに開発",
+    "explore": "詳しく見る",
+    "build": "開発",
+    "run": "運用",
+    "learn": "学ぶ",
+    "latestRelease": "最新リリース",
+    "readChangelog": "変更履歴を読む",
+    "selfHostTitle": "コマンド1つでセルフホスト",
+    "selfHostWhere": "クローンしたリポジトリ内で実行します。",
+    "selfHostGuide": "セルフホストガイド"
+  },
+  "mobileMenu": {
+    "open": "メニューを開く",
+    "title": "メニュー",
+    "close": "メニューを閉じる"
+  },
+  "hiring": "採用中",
+  "status": {
+    "operational": "全システム正常",
+    "degraded": "一部システムで機能低下",
+    "outage": "サービス障害"
+  },
+  "closing": {
+    "title": "まずは1つのプロジェクトから",
+    "freePlan": "Freeプラン：{price}、プロジェクト{projects, plural, other {#件}}、データベース{database}。カード不要。",
+    "freePlanUnknown": "Freeプランはカード不要です。",
+    "docs": "ドキュメントを読む"
+  },
+  "footer": {
+    "tagline": "すべてのプロジェクトに専用のSQLデータベース。その上に認証、ストレージ、リアルタイム、ベクトル検索。",
+    "source": "GitHubのソースコード",
+    "status": "ステータス",
+    "licences": "サーバーはAGPL-3.0、クライアントはMIT",
+    "sendFeedback": "フィードバックを送る",
+    "cookieSettings": "Cookie設定",
+    "regionalPrivacy": {
+      "eu": "GDPR",
+      "us": "米国のプライバシー権",
+      "other": "地域別プライバシー"
+    }
+  },
+  "theme": {
+    "label": "テーマ",
+    "system": "システム",
+    "light": "ライト",
+    "dark": "ダーク"
+  },
+  "cookies": {
+    "label": "Cookie設定",
+    "body": "アクセス測定のために、分析用Cookie（Google AnalyticsとDataFast）を使用します。",
+    "gpc": "ブラウザーがGlobal Privacy Controlシグナルを送信しているため、アクセス解析はオフのままです。",
+    "policy": "プライバシーポリシー",
+    "kvkkNotice": "プライバシー通知（KVKK）",
+    "accept": "同意する",
+    "reject": "拒否する",
+    "close": "閉じる"
+  },
+  "newVersion": {
+    "message": "新しいバージョンがあります。",
+    "reload": "再読み込み",
+    "dismiss": "閉じる"
+  }
+}

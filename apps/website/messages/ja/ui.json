@@ -1,0 +1,103 @@
+{
+  "skipLink": "本文へスキップ",
+  "breadcrumb": {
+    "label": "パンくずリスト"
+  },
+  "copy": {
+    "copy": "コピー<hidden>：{subject}</hidden>",
+    "copied": "コピーしました<hidden>：{subject}</hidden>",
+    "failed": "コピー失敗<hidden>：{subject}</hidden>",
+    "copiedStatus": "クリップボードにコピーしました。",
+    "failedStatus": "コピーできませんでした。ここではクリップボードを利用できません。テキストを選択してコピーしてください。"
+  },
+  "commandPill": {
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "failed": "コピー失敗",
+    "copyCommand": "コマンド {command} をコピー",
+    "copiedCommand": "コマンド {command} をコピーしました",
+    "failedCommand": "コピー失敗：コマンド {command}"
+  },
+  "code": {
+    "terminal": "ターミナル",
+    "text": "テキスト",
+    "files": "ファイル",
+    "request": "リクエスト",
+    "response": "レスポンス",
+    "responseStatus": "レスポンス <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "前へ",
+    "next": "次へ"
+  },
+  "callout": {
+    "note": "注",
+    "warning": "警告",
+    "danger": "危険"
+  },
+  "statusLabel": {
+    "preview": "プレビュー",
+    "optIn": "オプトイン",
+    "planBound": "プラン限定",
+    "planBoundTo": "プラン限定<names>：{plans}</names>"
+  },
+  "sourceLine": {
+    "source": "出典：<link>{source}</link>",
+    "asOf": "<time>{date}</time>時点",
+    "read": "参照日 <time>{date}</time>",
+    "recorded": "記録日 <time>{date}</time>",
+    "written": "執筆日 <time>{date}</time>",
+    "lastReviewed": "最終確認日 <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "バージョン <link>{version}</link>",
+    "updated": "更新日 <time>{date}</time>",
+    "released": "リリース日 <time>{date}</time>",
+    "licence": "ライセンス <link>{licence}</link>",
+    "region": "リージョン {region}",
+    "appliesToBoth": "ホスティング版とセルフホスト版の両方が対象",
+    "hostedOnly": "ホスティング版のみ",
+    "selfHostedOnly": "セルフホスト版のみ",
+    "since": "{version}以降",
+    "markdown": "Markdownで表示",
+    "edit": "GitHubでこのページを編集"
+  },
+  "fact": {
+    "source": "（出典）",
+    "sourceNamed": "出典：{source}"
+  },
+  "limitsTable": {
+    "capability": "機能",
+    "limit": "上限",
+    "plan": "プラン",
+    "docs": "ドキュメント",
+    "docsLink": "詳細",
+    "docsLinkFor": "{capability}：ドキュメント",
+    "notIncluded": "含まれません"
+  },
+  "dataGrid": {
+    "row": "行"
+  },
+  "proseTable": "表",
+  "field": {
+    "required": "（必須）"
+  },
+  "input": {
+    "prefix": "<hidden>先頭の固定文字列：</hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>文字数：</hidden>{count, number}（{min, number}以上）",
+    "count": "<hidden>文字数：</hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, other {続行するには#件の項目を修正してください}}"
+  },
+  "fileDrop": {
+    "prompt": "ファイルをここにドロップするか、<choose>ファイルを選択</choose>",
+    "release": "ドロップしてファイルを追加",
+    "replace": "差し替え<hidden>：{name}</hidden>",
+    "remove": "削除<hidden>：{name}</hidden>",
+    "unknownType": "ファイル",
+    "bytes": "{count, plural, other {{size}バイト}}"
+  }
+}
