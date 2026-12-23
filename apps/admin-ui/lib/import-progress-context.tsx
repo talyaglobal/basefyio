@@ -13,7 +13,7 @@ import {
 import { saveProjectSupabaseImportLog } from './import-log-storage';
 import { toast } from 'sonner';
 
-const STORAGE_KEY = 'basefyio_active_import';
+import { ACTIVE_IMPORT_KEY as STORAGE_KEY } from '@/lib/saved-exports';
 
 export interface ActiveImport {
   jobId: string;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EXPORT_KEPT_MS, forgetExport, readSavedExports, saveExport } from '../saved-exports';
+import { EXPORT_KEPT_MS, forgetExport, forgetSavedJobs, readSavedExports, saveExport } from '../saved-exports';
 
 const KEY = 'basefyio_active_exports';
 const NOW = 1_800_000_000_000;
@@ -33,6 +33,14 @@ describe('exports remembered in the browser', () => {
     saveExport(item('recent', NOW - 1000));
     expect(readSavedExports(NOW)).toEqual([item('recent', NOW - 1000)]);
     expect(JSON.parse(store.get(KEY)!)).toHaveLength(1);
+  });
+
+  it('leaves nothing for the next person after a sign-out', () => {
+    saveExport(item('a'));
+    store.set('basefyio_active_import', '{}');
+    store.set('theme', 'dark');
+    forgetSavedJobs();
+    expect([...store.keys()]).toEqual(['theme']);
   });
 
   it('survives broken or blocked storage', () => {
