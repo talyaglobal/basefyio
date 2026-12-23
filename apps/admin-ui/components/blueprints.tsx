@@ -44,6 +44,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { formatDate } from '@/lib/format';
+import { latestRequest } from '@/lib/latest-request';
 import { FormSelect } from '@/components/ui/form-select';
 
 const MAX_SAMPLE_ROWS = 200;
@@ -159,14 +160,24 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
   const [analyzing, setAnalyzing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  // The list belongs to one organization: a late answer of the previous one is dropped.
+  const loads = useRef(latestRequest());
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
+    const newest = loads.current.next();
+    setList([]);
+    setLoadFailed(false);
     if (!teamId) return;
+    setLoading(true);
     try {
-      setList(await api.blueprints.list(teamId));
+      const found = await api.blueprints.list(teamId);
+      if (newest()) setList(found);
     } catch (e: any) {
+      if (!newest()) return;
+      setLoadFailed(true);
       toast.error(e?.message || 'Failed to load blueprints');
     } finally {
-      setLoading(false);
+      if (newest()) setLoading(false);
     }
   }, [teamId]);
 
@@ -259,6 +270,11 @@ export function Blueprints({ teamId }: { teamId: string | null }) {
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…
         </div>
+      ) : loadFailed ? (
+        <div role="alert" className="space-y-3 rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
+          <p>The blueprints could not be loaded.</p>
+          <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+        </div>
       ) : list.length === 0 ? (
         <div data-tour="blueprints-list" className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
           No blueprints yet. Upload an Excel file to get started.
@@ -312,12 +328,15 @@ export function BlueprintDetailView({
   const [notes, setNotes] = useState<string[]>([]);
   const dataRef = useRef<HTMLInputElement>(null);
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
+    setLoadFailed(false);
     try {
       const detail = await api.blueprints.get(id);
       setBp(detail);
       setTargetProject((prev) => prev || detail.projectId || '');
     } catch (e: any) {
+      setLoadFailed(true);
       toast.error(e?.message || 'Failed to load blueprint');
     }
   }, [id]);
@@ -453,7 +472,7 @@ export function BlueprintDetailView({
     }
     const ok = await confirmDialog({
       title: 'Generate tables',
-      description: `Create ${bp?.dataModel.tables.length ?? 0} table(s) in the selected project's database${importData ? ' and import the rows of the chosen file' : ''}? Existing tables with the same name are left as they are; use "Plan changes" to change those.`,
+      description: `Create ${bp?.dataModel.tables.length ?? 0} table(s) in the database of "${projects.find((p) => p.id === targetProject)?.name ?? 'the selected project'}"${importData ? ' and import the rows of the chosen file' : ''}? Existing tables with the same name are left as they are; use "Plan changes" to change those.`,
       confirmText: 'Generate',
     });
     if (!ok) return;
@@ -496,6 +515,18 @@ export function BlueprintDetailView({
     }
   };
 
+  if (!bp && loadFailed) {
+    return (
+      <div role="alert" className="space-y-3 p-6 text-sm text-muted-foreground">
+        <p>This blueprint could not be loaded.</p>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={() => void load()}>Try again</Button>
+          <Button size="sm" variant="ghost" onClick={onBack}>Back to the list</Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!bp) {
     return (
       <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
@@ -526,7 +557,7 @@ export function BlueprintDetailView({
         }
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={() => resyncRef.current?.click()} disabled={busy} data-tour="blueprint-detail-sync">
+            <Button variant="outline" size="sm" onClick={() => resyncRef.current?.click()} disabled={busy || !!draft} title={draft ? 'Save or cancel your edits first' : undefined} data-tour="blueprint-detail-sync">
               <Upload className="mr-1 h-3.5 w-3.5" /> Sync from Excel
             </Button>
             <Button aria-label="Delete blueprint" variant="ghost" size="sm" onClick={remove}>
@@ -717,7 +748,7 @@ export function BlueprintDetailView({
                 searchPlaceholder="Search projects…"
               />
             </span>
-            <Button onClick={generate} disabled={busy || !targetProject || (importData && !dataSheets)} data-tour="blueprint-detail-generate">
+            <Button onClick={generate} disabled={busy || !!draft || !targetProject || (importData && !dataSheets)} title={draft ? 'Save or cancel your edits first' : undefined} data-tour="blueprint-detail-generate">
               {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
               <Database className="mr-1 h-4 w-4" />
               {bp.generatedDataModel ? 'Re-generate' : 'Generate tables'}
@@ -759,7 +790,7 @@ export function BlueprintDetailView({
         <div className="space-y-3 rounded-lg border bg-card p-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-medium">Schema migrations</h2>
-            <Button size="sm" variant="outline" onClick={planMigration} disabled={busy} data-tour="blueprint-detail-plan">
+            <Button size="sm" variant="outline" onClick={planMigration} disabled={busy || !!draft} data-tour="blueprint-detail-plan">
               {busy && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
               Plan changes
             </Button>

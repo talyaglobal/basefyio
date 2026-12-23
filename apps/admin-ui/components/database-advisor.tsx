@@ -235,9 +235,9 @@ export function buildRecommendation(answers: Record<string, Option>): AdvisorRec
     );
 
   const scaleAnswer = answers.scale?.label ?? '';
-  const scalability = /100 million/i.test(scaleAnswer)
+  const scalability = /more than 100 million/i.test(scaleAnswer)
     ? 'Every project has its own database. At this volume plan indexes, partitioning or archiving, and check your plan\'s storage limits.'
-    : /1 . 100 million|1 – 100 million/i.test(scaleAnswer)
+    : /^1 – 100 million/i.test(scaleAnswer)
       ? 'This volume is comfortably handled by your project\'s own database with proper indexes.'
       : 'This volume is well within a single project, no special scaling needed to start.';
 
