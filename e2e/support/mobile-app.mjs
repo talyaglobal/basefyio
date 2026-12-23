@@ -85,8 +85,8 @@ async function fillSignIn(page, { email, password }) {
 
 /**
  * The user's part, in `context`: sign in when asked, Allow (or Deny), then the confirmation that makes the device's
- * session. `totp`: a function that returns a fresh authenticator code. `onProvider(page)`: signs in at the provider;
- * with it the "Use … instead" button is pressed when the page also offers a password.
+ * session. `totp`: a function that returns a fresh authenticator code. `onProvider(page)`: signs in at the provider,
+ * for an account that has one linked (it is never asked for a password).
  * Resolves with the callback's parameters and `way`: 'password', 'provider', 'denied' or 'expired'.
  */
 export async function answerInBrowser(context, { authorizeUrl, appUrl, email, password, decision = 'allow', totp, onProvider, timeout = 60_000 }) {
@@ -127,7 +127,7 @@ export async function answerInBrowser(context, { authorizeUrl, appUrl, email, pa
         confirm.waitFor({ timeout }).then(() => 'password', () => 'none'),
       ]);
       if (first === 'callback') return null;
-      if (first === 'password' && !onProvider) {
+      if (first === 'password') {
         way = 'password';
         await confirm.fill(password);
         if (totp) await page.locator('#mobile-totp').fill(await totp());
@@ -135,7 +135,6 @@ export async function answerInBrowser(context, { authorizeUrl, appUrl, email, pa
         return null;
       }
       way = 'provider';
-      if (first === 'password') await page.getByRole('button', { name: /^Use .+ instead$/ }).click();
       await onProvider?.(page);
       return null;
     })();

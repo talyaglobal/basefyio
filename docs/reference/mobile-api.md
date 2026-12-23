@@ -55,10 +55,13 @@ the app never sees a password. No token appears in a URL.
 1. The app makes a nonce of 32 random bytes (lower-case hex), keeps it, and calls `POST /api/auth/mobile/start` with it,
    `platform`, `deviceName` and `appVersion`. The answer has `state` and `authorizeUrl`; the request lives 15 minutes.
 2. The app opens `authorizeUrl` (`https://<dashboard>/mobile-authorize?state=…`). The user signs in and chooses Allow or Deny.
-3. After Allow the user proves once more who they are. This makes the session of the phone:
-   - an account with a password enters it, and the authenticator code when it has one (three tries), or uses its linked
-     Google or GitHub account instead;
-   - an account without a password goes to Google or GitHub.
+3. After Allow the user proves once more who they are, in the one way the dashboard's own sign-in accepts for the
+   account. This makes the session of the phone:
+   - an account with a linked Google or GitHub account goes there. It is never asked for a password, also when it has
+     one: the dashboard does not accept it either;
+   - any other account enters its password, and the authenticator code when it has one (three tries). After four failed
+     sign-ins in a row, here or on the dashboard, the page asks for the same human check as the sign-in page first
+     (Turnstile, or a small sum without it).
 4. The browser ends at `https://<dashboard>/mobile-callback?code=…`, or `?error=…`. That address is fixed; a caller
    cannot choose it. The app receives it as an associated domain (iOS) or App Link (Android).
 5. The app calls `POST /api/auth/mobile/exchange` with `code` and `nonce`. A code works once, for 2 minutes, and a wrong
@@ -75,10 +78,10 @@ the app never sees a password. No token appears in a URL.
 | `error` in the callback | Meaning |
 |---|---|
 | `access_denied` | The user chose Deny, or cancelled at Google or GitHub |
-| `account_locked` | Too many failed sign-ins; the account is locked for a while |
+| `account_locked` | Ten failed sign-ins; the account is locked for 30 minutes. Only an account that signs in by password can be |
 | `too_many_attempts` | Three wrong passwords in this sign-in |
 | `wrong_account` | Google or GitHub answered with another account than the one on the dashboard |
-| `no_sign_in_method` | The account has no password and no linked provider that is switched on. Set a password first |
+| `no_sign_in_method` | The account has no password, or its linked providers are switched off on this installation |
 | `session_not_created` | Keycloak gave no session that is the phone's alone. Start again |
 
 `exchange` also takes an optional `device` (`id`, `model`, `osVersion`, `locale`, `timezone`) and answers with `deviceId`.
@@ -112,9 +115,9 @@ devices" pressed elsewhere does not reach that token.
   ([configuration](configuration.md#admin-ui)) adds an "Open the app" button to `basefyio://auth/callback`, for simulators
   and local work. Any app can claim that scheme: keep it off in production.
 - `start` does not prove that the real app calls it. App Attest (iOS) and Play Integrity (Android) could, and are not built.
-- Script running on the dashboard (XSS) could start and allow a request itself. An account with a password is protected
-  by the password step, unless the user types it into that page. An account with Google or GitHub only is not: the
-  provider may answer without asking again. Such a device is in the device list and can be signed out there.
+- Script running on the dashboard (XSS) could start and allow a request itself. An account that signs in by password is
+  protected by the password step, unless the user types it into that page. An account with a linked Google or GitHub
+  account is not, also when it has a password: the provider may answer without asking again. Such a device is in the device list and can be signed out there.
 - A code that is never exchanged leaves a session nobody holds. It ends after 30 idle days, or with "Sign out of all
   devices". It is not in the device list.
 

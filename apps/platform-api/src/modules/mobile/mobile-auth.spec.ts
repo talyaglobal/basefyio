@@ -1,13 +1,13 @@
 /**
- * Mobile sign-in over HTTP: the real MobileLoginService, KeycloakSsoResetService and controller against an in-memory
- * Redis and a fake Keycloak. That real Keycloak behaves like the fake one: test/keycloak-compat.test.mjs and
+ * Mobile sign-in over HTTP: the real MobileLoginService, AuthService, KeycloakSsoResetService and controller against an
+ * in-memory Redis and login_security_states and a fake Keycloak. That real Keycloak behaves like the fake one: test/keycloak-compat.test.mjs and
  * e2e/scripts/mobile-signin-probe.mjs.
  */
 jest.mock('minio', () => ({ Client: jest.fn().mockImplementation(() => ({})) }));
 
 import { randomBytes } from 'crypto';
 import { HttpService } from '@nestjs/axios';
-import { Logger } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as jwt from 'jsonwebtoken';
 import { of, throwError } from 'rxjs';
@@ -17,7 +17,8 @@ import { AuthService } from '../auth/auth.service';
 import { KeycloakAdminService } from '../auth/keycloak-admin.service';
 import { KeycloakSsoResetService } from '../auth/keycloak-sso-reset.service';
 import { MobileLoginService, isMobileLoginTripState } from '../auth/mobile-login.service';
-import { RedisService } from '../redis/redis.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { COUNT_HIT, RedisService } from '../redis/redis.service';
 import { displayText } from './dto/display-text';
 import { MobileAuthController } from './mobile-auth.controller';
 import { MobileDevicesService } from './mobile-devices.service';
@@ -39,23 +40,57 @@ function memoryRedis() {
   const store = new Map<string, string>();
   const ttl = new Map<string, number>();
   const hits = new Map<string, number>();
+  const client = {
+    // The per-email guard of a password check: SET NX, and the release that deletes only its own key.
+    set: async (k: string, v: string): Promise<string | null> => (store.has(k) ? null : (store.set(k, v), 'OK')),
+    eval: async (script: string, _n: number, k: string, v: string) =>
+      script === COUNT_HIT ? count(k) : store.get(k) === v ? Number(store.delete(k)) : 0,
+  };
+  const count = (k: string, n = 1) => hits.set(k, (hits.get(k) ?? 0) + n).get(k)!;
   return {
     store,
     ttl,
     set: async (k: string, v: string, s: number) => void (store.set(k, v), ttl.set(k, s)),
     get: async (k: string) => store.get(k) ?? null,
     del: async (k: string) => void store.delete(k),
+    hit: async (k: string) => count(k),
+    incrby: async (k: string, n: number) => count(k, n),
     getdel: async (k: string) => {
       const v = store.get(k) ?? null;
       store.delete(k);
       return v;
     },
     durable: () => ({ get: async () => null }),
-    getClient: () => ({
-      eval: async (_script: string, _n: number, key: string) => {
-        hits.set(key, (hits.get(key) ?? 0) + 1);
-        return hits.get(key);
-      },
+    getClient: () => client,
+  };
+}
+
+/** login_security_states, one row per email. */
+function securityTable() {
+  const rows = new Map<string, Record<string, any>>();
+  const apply = (row: Record<string, any>, data: Record<string, any>) => {
+    for (const [k, v] of Object.entries(data)) row[k] = v && typeof v === 'object' && 'increment' in v ? row[k] + v.increment : v;
+    return { ...row };
+  };
+  const blank = { failedAttempts: 0, consecutiveFailed: 0, lockedUntil: null, captchaQuestion: null, captchaAnswer: null, captchaExpiresAt: null };
+  return {
+    rows,
+    set: (data: Record<string, any>, email = 'ada@example.test') => void rows.set(email, { ...blank, email, ...data }),
+    findUnique: jest.fn(async ({ where }: any) => (rows.has(where.email) ? { ...rows.get(where.email) } : null)),
+    upsert: jest.fn(async ({ where, create, update }: any) => {
+      if (rows.has(where.email)) return apply(rows.get(where.email)!, update);
+      rows.set(where.email, { ...blank, ...create });
+      return { ...rows.get(where.email) };
+    }),
+    update: jest.fn(async ({ where, data }: any) => {
+      if (!rows.has(where.email)) throw new Error('No record was found for an update');
+      return apply(rows.get(where.email)!, data);
+    }),
+    updateMany: jest.fn(async ({ where, data }: any) => {
+      const row = rows.get(where.email);
+      const hit = !!row && (!('captchaAnswer' in where) || (row.captchaAnswer === where.captchaAnswer && row.captchaExpiresAt > where.captchaExpiresAt.gt));
+      if (hit) apply(row!, data);
+      return { count: hit ? 1 : 0 };
     }),
   };
 }
@@ -69,16 +104,18 @@ describe('mobile sign-in', () => {
   let http: { post: jest.Mock };
   let logged: string[];
   let devices: { register: jest.Mock };
-  let auth: { ensureUserProfile: jest.Mock; registerFailedLogin: jest.Mock };
+  let ensureUserProfile: jest.Mock;
   let keycloak: Record<string, jest.Mock>;
-  let security: { lockedUntil: Date | null; consecutiveFailed: number } | null;
+  let security: ReturnType<typeof securityTable>;
+  let turnstile: { enabled: boolean; siteKey: string | null; assertHuman: jest.Mock };
   const nonce = randomBytes(32).toString('hex');
   const device = { nonce, platform: 'ios', deviceName: "Ada's iPhone", appVersion: '1.0.0' };
 
   async function start(config: Record<string, unknown> = {}) {
     redis = memoryRedis();
     tokens = DEVICE;
-    security = null;
+    security = securityTable();
+    turnstile = { enabled: true, siteKey: 'site-key', assertHuman: jest.fn(async () => undefined) };
     http = {
       post: jest.fn((url: string) => {
         if (url.endsWith('/logout')) return of({ data: {} });
@@ -86,11 +123,11 @@ describe('mobile sign-in', () => {
       }),
     };
     devices = { register: jest.fn(async () => 'device-1') };
-    auth = { ensureUserProfile: jest.fn(async () => ({})), registerFailedLogin: jest.fn(async () => ({})) };
+    ensureUserProfile = jest.fn(async () => ({}));
     keycloak = {
       getPlatformOAuthClientId: jest.fn(() => 'basefyio-platform'),
       getEnabledPlatformProviders: jest.fn(() => ['google', 'github']),
-      getPlatformUserSignInMethodsById: jest.fn(async () => ({ hasPasswordAuth: true, linkedProviders: [] })),
+      getPlatformUserSignInMethodsById: jest.fn(async () => ({ signOnMethod: 'local', hasPasswordAuth: true, linkedProviders: [] })),
       userHasOtpCredential: jest.fn(async () => false),
       separatePlatformOfflineSession: jest.fn(async () => true),
     };
@@ -102,12 +139,20 @@ describe('mobile sign-in', () => {
         { provide: RedisService, useValue: redis },
         { provide: HttpService, useValue: http },
         { provide: MobileDevicesService, useValue: devices },
-        { provide: AuthService, useValue: auth },
+        {
+          provide: AuthService,
+          inject: [ConfigService, PrismaService],
+          useFactory: (config: ConfigService, prisma: PrismaService) =>
+            Object.assign(
+              new AuthService(config, http as any, keycloak as any, prisma, {} as any, {} as any, redis as any, {} as any, undefined, turnstile as any),
+              { ensureUserProfile, onApplicationBootstrap: () => undefined },
+            ),
+        },
         { provide: KeycloakAdminService, useValue: keycloak },
       ],
       prisma: {
         user: { findUnique: jest.fn(async ({ where }: any) => ({ id: where.id, email: 'Ada@Example.test' })) },
-        loginSecurityState: { findUnique: jest.fn(async () => security), update: jest.fn(async () => ({})) },
+        loginSecurityState: security,
       },
       config: {
         appUrl: `${APP}/`,
@@ -120,7 +165,7 @@ describe('mobile sign-in', () => {
     login = h.app.get(MobileLoginService);
   }
   const socialOnly = () =>
-    keycloak.getPlatformUserSignInMethodsById.mockResolvedValue({ hasPasswordAuth: false, linkedProviders: ['google'] });
+    keycloak.getPlatformUserSignInMethodsById.mockResolvedValue({ signOnMethod: 'google', hasPasswordAuth: false, linkedProviders: ['google'] });
 
   beforeEach(() => {
     logged = [];
@@ -170,7 +215,7 @@ describe('mobile sign-in', () => {
     expect(Math.abs(Date.parse(asked.body.startedAt) - Date.now())).toBeLessThan(5_000);
 
     const step = (await post('authorize', { state }, web()).expect(200)).body;
-    expect(step).toEqual({ next: 'password', confirmId: expect.stringMatching(/^[0-9a-f]{32}$/), totp: false, provider: null });
+    expect(step).toEqual({ next: 'password', confirmId: expect.stringMatching(/^[0-9a-f]{32}$/), totp: false, challenge: null });
     expect(http.post).not.toHaveBeenCalled();
 
     const { redirectUrl } = (await confirm(step.confirmId).expect(200)).body;
@@ -184,7 +229,7 @@ describe('mobile sign-in', () => {
     expect(redis.ttl.get(`platform_mobile_login_exchange:${codeOf(redirectUrl)}`)).toBe(120);
 
     const res = await post('exchange', { code: codeOf(redirectUrl), nonce }).expect(200);
-    expect(auth.ensureUserProfile).toHaveBeenCalledWith('u1', 'u1@example.test', expect.anything());
+    expect(ensureUserProfile).toHaveBeenCalledWith('u1', 'u1@example.test', expect.anything());
     expect(devices.register).toHaveBeenCalledWith(
       { userId: 'u1', keycloakUserId: 'u1', platform: 'ios', deviceName: "Ada's iPhone", appVersion: '1.0.0', sessionId: 'device-session' },
       undefined,
@@ -281,7 +326,8 @@ describe('mobile sign-in', () => {
       expect((await confirm(confirmId, 'nope').expect(200)).body.redirectUrl).toBe(failed('too_many_attempts'));
       tokens = DEVICE;
       await confirm(confirmId).expect(404);
-      expect(auth.registerFailedLogin.mock.calls).toEqual([['ada@example.test'], ['ada@example.test'], ['ada@example.test']]);
+      // The account never failed a sign-in before, so it had no row to count in.
+      expect(security.rows.get('ada@example.test')).toMatchObject({ failedAttempts: 3, consecutiveFailed: 3 });
     });
 
     it('belongs to the user who allowed it', async () => {
@@ -289,39 +335,143 @@ describe('mobile sign-in', () => {
       const { confirmId } = await allow();
       const foreign = await confirm(confirmId, PASSWORD, {}, 'u2').expect(404);
       expect(foreign.body.code).toBe('login_request_expired');
-      await post('use-provider', { id: confirmId }, web('u2')).expect(404);
       expect(http.post).not.toHaveBeenCalled();
       await confirm(confirmId).expect(200);
     });
 
-    it('pressed twice: the second session is ended', async () => {
+    // Not over HTTP: both must be past the first look at the request before either finishes.
+    const press = (id: string, password = PASSWORD) => login.confirmPassword(id, 'u1', password);
+
+    it('pressed twice: one waits for the other, and only one session is made', async () => {
       await start();
       const { confirmId } = await allow();
-      // Not over HTTP: both must be past the first look at the request before either finishes.
-      const press = () => login.confirmPassword(confirmId, 'u1', PASSWORD);
-      const both = await Promise.allSettled([press(), press()]);
+      const both = await Promise.allSettled([press(confirmId), press(confirmId)]);
+      expect(both.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
+      expect(posted('/token')).toHaveLength(1);
+      expect(ended()).toEqual([]);
+    });
+
+    it('pressed twice while the guard is away: the second session is ended', async () => {
+      await start();
+      const { confirmId } = await allow();
+      redis.getClient().set = () => Promise.reject(new Error('no Redis'));
+      const both = await Promise.allSettled([press(confirmId), press(confirmId)]);
       expect(both.map((r) => r.status)).toEqual(['fulfilled', 'rejected']);
       expect(posted('/token')).toHaveLength(2);
       expect(ended()).toEqual([DEVICE.refresh_token]);
     });
 
-    it.each([
-      ['locked', { lockedUntil: new Date(Date.now() + 60_000), consecutiveFailed: 0 }],
-      ['at the point where the dashboard asks for a human check', { lockedUntil: null, consecutiveFailed: 4 }],
-    ])('an account that is %s cannot sign in a phone', async (_why, state) => {
+    it('simultaneous guesses share no try: at most three reach Keycloak, also while the guard is away', async () => {
       await start();
       const { confirmId } = await allow();
-      security = state;
+      tokens = { fails: WRONG_PASSWORD };
+      redis.getClient().set = () => Promise.reject(new Error('no Redis'));
+      await Promise.allSettled(Array.from({ length: 8 }, () => press(confirmId, 'nope')));
+      expect(posted('/token')).toHaveLength(3);
+      await confirm(confirmId).expect(404);
+    });
+
+    it('a locked account cannot sign in a phone', async () => {
+      await start();
+      const { confirmId } = await allow();
+      security.set({ lockedUntil: new Date(Date.now() + 60_000) });
       expect((await confirm(confirmId).expect(200)).body.redirectUrl).toBe(failed('account_locked'));
       expect(await allow()).toEqual({ next: 'redirect', url: failed('account_locked') });
       expect(http.post).not.toHaveBeenCalled();
+    });
+
+    it('the failure that locks the account ends the request', async () => {
+      await start();
+      security.set({ failedAttempts: 9, consecutiveFailed: 2 });
+      const { confirmId } = await allow();
+      tokens = { fails: WRONG_PASSWORD };
+      expect((await confirm(confirmId, 'nope').expect(200)).body.redirectUrl).toBe(failed('account_locked'));
+      expect(security.rows.get('ada@example.test')!.lockedUntil).toBeInstanceOf(Date);
+    });
+
+    describe('where the dashboard would ask for a human check', () => {
+      const widget = { provider: 'turnstile', siteKey: 'site-key' };
+
+      it("someone else's four wrong passwords do not lock the phone out: the check comes first, then the password counts", async () => {
+        await start();
+        security.set({ failedAttempts: 4, consecutiveFailed: 4 });
+        const step = await allow();
+        expect(step).toMatchObject({ next: 'password', challenge: widget });
+
+        const without = await confirm(step.confirmId).expect(400);
+        expect(without.body).toMatchObject({ code: 'human_check_required', details: { challenge: widget } });
+        expect(http.post).not.toHaveBeenCalled();
+
+        const { redirectUrl } = (await confirm(step.confirmId, PASSWORD, { turnstileToken: 'human' }).expect(200)).body;
+        expect(codeOf(redirectUrl)).toMatch(/^[a-f0-9]{64}$/);
+        expect(turnstile.assertHuman.mock.calls).toEqual([['human', expect.any(String), 'sign-in']]);
+        expect(security.rows.get('ada@example.test')).toMatchObject({ failedAttempts: 0, consecutiveFailed: 0 });
+      });
+
+      it('a refused check never reaches the password, costs no try and is not a failed sign-in', async () => {
+        await start();
+        security.set({ failedAttempts: 4, consecutiveFailed: 4 });
+        const { confirmId } = await allow();
+        turnstile.assertHuman.mockRejectedValue(new BadRequestException({ code: 'captcha_expired', message: 'expired' }));
+        for (let i = 0; i < 4; i++) {
+          const res = await confirm(confirmId, PASSWORD, { turnstileToken: 'old' }).expect(400);
+          expect(res.body).toMatchObject({ code: 'human_check_failed', details: { challenge: widget } });
+        }
+        expect(http.post).not.toHaveBeenCalled();
+        expect(security.rows.get('ada@example.test')).toMatchObject({ failedAttempts: 4 });
+        turnstile.assertHuman.mockResolvedValue(undefined);
+        await confirm(confirmId, PASSWORD, { turnstileToken: 'human' }).expect(200);
+      });
+
+      it('it becomes due in the middle: the wrong password that reaches the limit brings the check along', async () => {
+        await start();
+        security.set({ failedAttempts: 3, consecutiveFailed: 3 });
+        const step = await allow();
+        expect(step.challenge).toBeNull();
+        tokens = { fails: WRONG_PASSWORD };
+        const res = await confirm(step.confirmId, 'nope').expect(400);
+        expect(res.body).toMatchObject({ code: 'password_invalid', details: { triesLeft: 2, challenge: widget } });
+        tokens = DEVICE;
+        await confirm(step.confirmId).expect(400);
+        expect(posted('/token')).toHaveLength(1);
+      });
+
+      it('it becomes due while this press waits for another one: asked for, nothing checked', async () => {
+        await start();
+        const { confirmId } = await allow();
+        security.findUnique.mockResolvedValueOnce({ consecutiveFailed: 3, lockedUntil: null });
+        security.set({ failedAttempts: 4, consecutiveFailed: 4 });
+        expect((await confirm(confirmId).expect(400)).body.code).toBe('human_check_required');
+        expect(http.post).not.toHaveBeenCalled();
+        // The guard was given back.
+        await confirm(confirmId, PASSWORD, { turnstileToken: 'human' }).expect(200);
+      });
+
+      it('without Turnstile it is the question of the sign-in page, and an answer works once', async () => {
+        await start();
+        Object.assign(turnstile, { enabled: false, siteKey: null });
+        security.set({ failedAttempts: 4, consecutiveFailed: 4 });
+        const { confirmId, challenge } = await allow();
+        expect(challenge).toEqual({ provider: 'question', question: expect.stringMatching(/^\d \+ \d = \?$/) });
+        const wrong = await confirm(confirmId, PASSWORD, { captchaAnswer: '99' }).expect(400);
+        expect(wrong.body).toMatchObject({ code: 'human_check_failed', details: { challenge: { provider: 'question' } } });
+
+        const answer = security.rows.get('ada@example.test')!.captchaAnswer;
+        tokens = { fails: WRONG_PASSWORD };
+        expect((await confirm(confirmId, 'nope', { captchaAnswer: answer }).expect(400)).body.code).toBe('password_invalid');
+        tokens = DEVICE;
+        security.rows.get('ada@example.test')!.captchaAnswer = 'another';
+        expect((await confirm(confirmId, PASSWORD, { captchaAnswer: answer }).expect(400)).body.code).toBe('human_check_failed');
+        expect(posted('/token')).toHaveLength(1);
+      });
     });
 
     it('Keycloak does not answer: an error, and the request stays open', async () => {
       await start();
       const { confirmId } = await allow();
       tokens = { fails: { status: 503 } };
-      expect((await confirm(confirmId)).status).toBe(503);
+      // Not a try: the password was never looked at.
+      for (let i = 0; i < 4; i++) expect((await confirm(confirmId)).status).toBe(503);
       tokens = DEVICE;
       await confirm(confirmId).expect(200);
     });
@@ -331,7 +481,7 @@ describe('mobile sign-in', () => {
       const { confirmId } = await allow();
       tokens = { fails: { status: 400, data: { error: 'invalid_grant', error_description: 'Account is not fully set up' } } };
       expect((await confirm(confirmId).expect(200)).body.redirectUrl).toBe(failed('session_not_created'));
-      expect(auth.registerFailedLogin).not.toHaveBeenCalled();
+      expect(security.rows.size).toBe(0);
     });
 
     it('is limited to 10 a minute per user', async () => {
@@ -372,14 +522,34 @@ describe('mobile sign-in', () => {
       expect(before - notBefore).toBeLessThanOrEqual(5_000);
     });
 
-    it('can be chosen instead of the password', async () => {
+    it.each([
+      ['google', ['google'], 'google'],
+      ['github', ['github'], 'github'],
+      // Both linked, Google switched off on this installation.
+      ['google', ['google', 'github'], 'github'],
+    ] as const)('an account linked to %s %j that also has a password: the provider only, as on the dashboard', async (signOnMethod, linkedProviders, hint) => {
       await start();
-      keycloak.getPlatformUserSignInMethodsById.mockResolvedValue({ hasPasswordAuth: true, linkedProviders: ['github'] });
-      const { confirmId, provider } = await allow();
-      expect(provider).toBe('github');
-      const { redirectUrl } = (await post('use-provider', { id: confirmId }, web()).expect(200)).body;
-      expect((await trip(redirectUrl)).next.searchParams.get('kc_idp_hint')).toBe('github');
-      await confirm(confirmId).expect(404);
+      keycloak.getPlatformUserSignInMethodsById.mockResolvedValue({ signOnMethod, hasPasswordAuth: true, linkedProviders });
+      if (hint !== signOnMethod) keycloak.getEnabledPlatformProviders.mockReturnValue([hint]);
+      // Failed passwords and their lock are not about this account's way in.
+      security.set({ failedAttempts: 10, consecutiveFailed: 10, lockedUntil: new Date(Date.now() + 60_000) });
+      const step = await allow();
+      expect(step).toEqual({ next: 'redirect', url: expect.any(String) });
+      expect((await trip(step.url)).next.searchParams.get('kc_idp_hint')).toBe(hint);
+      expect([...redis.store.keys()].filter((k) => k.includes('confirm'))).toEqual([]);
+    });
+
+    it('an account that signs in by password is not offered a provider', async () => {
+      await start();
+      expect(Object.keys(await allow()).sort()).toEqual(['challenge', 'confirmId', 'next', 'totp']);
+      await post('use-provider', { id: 'a'.repeat(32) }, web()).expect(404);
+    });
+
+    it('its provider is switched off: no way around it with the password', async () => {
+      await start();
+      keycloak.getPlatformUserSignInMethodsById.mockResolvedValue({ signOnMethod: 'google', hasPasswordAuth: true, linkedProviders: ['google'] });
+      keycloak.getEnabledPlatformProviders.mockReturnValue([]);
+      expect(await allow()).toEqual({ next: 'redirect', url: failed('no_sign_in_method') });
     });
 
     it.each([
@@ -446,7 +616,7 @@ describe('mobile sign-in', () => {
     await start();
     const { state } = await begin();
     const id = 'a'.repeat(32);
-    for (const [path, body] of [['authorize', { state }], ['deny', { state }], ['confirm', { id, password: 'x' }], ['use-provider', { id }]] as const) {
+    for (const [path, body] of [['authorize', { state }], ['deny', { state }], ['confirm', { id, password: 'x' }]] as const) {
       await post(path, body).expect(401);
       await post(path, body, `bf_pat_${'a'.repeat(40)}`).expect(403);
     }
@@ -483,7 +653,7 @@ describe('mobile sign-in', () => {
   it('switched off: every route answers 404 as if it did not exist', async () => {
     await start({ 'mobile.apiEnabled': false });
     expect(login.enabled).toBe(false);
-    for (const path of ['start', 'authorize', 'deny', 'confirm', 'use-provider', 'exchange']) {
+    for (const path of ['start', 'authorize', 'deny', 'confirm', 'exchange']) {
       const res = await post(path, {}, web()).expect(404);
       expect(res.body.message).toBe(`Cannot POST /api/auth/mobile/${path}`);
     }

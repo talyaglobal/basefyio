@@ -2924,3 +2924,6 @@ export interface QuickbooksRetryResult {
   salesReceiptId: string;
   url: string;
 }
+
+/** The human check a password needs after repeated failed sign-ins (mobile sign-in). */
+export type LoginChallenge = { provider: 'turnstile'; siteKey: string } | { provider: 'question'; question: string };

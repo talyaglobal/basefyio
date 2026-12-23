@@ -98,6 +98,14 @@ type RolePermissionKey =
 
 type RolePermissionMatrix = Record<RolePermissionKey, boolean>;
 
+/** The human check an account has to pass before its next password is looked at. */
+export type LoginChallenge = { provider: 'turnstile'; siteKey: string } | { provider: 'question'; question: string };
+export interface LoginChallengeAnswer {
+  captchaAnswer?: string;
+  turnstileToken?: string;
+  ip?: string;
+}
+
 /** Shape of the CLI login nonce: 32 random bytes, hex. */
 export const CLI_NONCE_RE = /^[a-f0-9]{64}$/;
 
@@ -514,6 +522,54 @@ return 0
       }
       await new Promise((r) => setTimeout(r, 80 + randomInt(0, 120)));
     }
+  }
+
+  /**
+   * Admits one password check outside `login()`, under the same rules: refused while the account is locked, a human
+   * check once `login()` would ask for one, and one check per email at a time. `open`: check the password, count the
+   * outcome, then call `release`. `challenge`: no answer was given (nothing is counted). A wrong or expired answer
+   * throws, as in `login()`.
+   */
+  async openPasswordCheck(
+    email: string,
+    answer: LoginChallengeAnswer,
+  ): Promise<{ state: 'open'; release: () => void } | { state: 'locked' } | { state: 'challenge' }> {
+    const read = async () => {
+      const s = await this.prisma.loginSecurityState.findUnique({ where: { email } });
+      return {
+        row: s,
+        locked: !!s?.lockedUntil && s.lockedUntil > new Date(),
+        due: (s?.consecutiveFailed ?? 0) >= AuthService.CAPTCHA_AFTER_CONSECUTIVE_FAILED,
+      };
+    };
+    const before = await read();
+    if (before.locked) return { state: 'locked' };
+    if (before.due) {
+      try {
+        this.assertLoginChallengePresent(before.row ?? {}, answer.captchaAnswer, answer.turnstileToken);
+      } catch {
+        return { state: 'challenge' };
+      }
+      await this.verifyLoginChallenge(email, answer.captchaAnswer, answer.turnstileToken, answer.ip);
+    }
+    const release = (await this.acquireLoginGuard(email)) ?? (() => undefined);
+    try {
+      // Decided again on what the check before this one left behind.
+      const now = await read();
+      if (!now.locked && (!now.due || before.due)) return { state: 'open', release };
+      release();
+      return { state: now.locked ? 'locked' : 'challenge' };
+    } catch (err) {
+      release();
+      throw err;
+    }
+  }
+
+  /** The human check that is due for this email, or null. A question replaces the one before it. */
+  async loginChallenge(email: string): Promise<LoginChallenge | null> {
+    const c = await this.getLoginCaptcha(email);
+    if (!c.required) return null;
+    return c.provider === 'turnstile' ? { provider: 'turnstile', siteKey: c.siteKey! } : { provider: 'question', question: c.question! };
   }
 
   async getLoginCaptcha(email: string | undefined): Promise<{

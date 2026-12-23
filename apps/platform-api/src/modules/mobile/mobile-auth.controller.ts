@@ -8,7 +8,6 @@ import { MobileLoginService } from '../auth/mobile-login.service';
 import {
   ConfirmMobileLoginDto,
   ExchangeMobileCodeDto,
-  MobileLoginConfirmIdDto,
   MobileLoginStartedDto,
   MobileLoginStateDto,
   MobileSessionDto,
@@ -24,8 +23,8 @@ import { MobileApiEnabledGuard } from './mobile.guards';
  * travels in a URL.
  *
  * 1. `start` (app): stores the app's nonce, answers with the dashboard page to open.
- * 2. `request`, `authorize`, `deny`, `confirm`, `use-provider` (dashboard page /mobile-authorize, signed in): the user
- *    decides, and proves once more who they are, which makes the device's own session.
+ * 2. `request`, `authorize`, `deny`, `confirm` (dashboard page /mobile-authorize, signed in): the user decides, and
+ *    proves once more who they are, which makes the device's own session.
  * 3. `exchange` (app): one-time code + nonce for the tokens.
  */
 @ApiTags('Sign-in')
@@ -92,16 +91,9 @@ export class MobileAuthController {
   @UseGuards(JwtAuthGuard, RateLimitGuard)
   @RateLimit(10, 60, 'user')
   @ApiExcludeEndpoint()
-  confirmMobileLogin(@Body() dto: ConfirmMobileLoginDto, @CurrentUser() user: JwtPayload) {
-    return this.login.confirmPassword(dto.id, user.sub, dto.password, dto.totp);
-  }
-
-  @Post('use-provider')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(JwtAuthGuard)
-  @ApiExcludeEndpoint()
-  useMobileLoginProvider(@Body() dto: MobileLoginConfirmIdDto, @CurrentUser() user: JwtPayload) {
-    return this.login.useProvider(dto.id, user.sub);
+  confirmMobileLogin(@Body() dto: ConfirmMobileLoginDto, @CurrentUser() user: JwtPayload, @Req() req: { ip?: string }) {
+    const { id, password, totp, captchaAnswer, turnstileToken } = dto;
+    return this.login.confirmPassword(id, user.sub, password, { totp, captchaAnswer, turnstileToken, ip: req.ip });
   }
 
   @Post('exchange')
