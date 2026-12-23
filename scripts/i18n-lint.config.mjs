@@ -159,6 +159,7 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/database-advisor.tsx', 'apps/admin-ui/components/project-advisor-section.tsx',
   'apps/admin-ui/app/dashboard/projects/[id]/api-explorer/**', 'apps/admin-ui/app/dashboard/projects/[id]/logs/**',
   'apps/admin-ui/components/sql-editor.tsx', 'apps/admin-ui/components/query-editor.tsx', 'apps/admin-ui/lib/sql-file.ts', 'apps/admin-ui/lib/sql-separate-run.ts', 'apps/admin-ui/app/dashboard/projects/[id]/sql/**',
+  'apps/admin-ui/components/project-flows.tsx', 'apps/admin-ui/lib/flow-headers.ts', 'apps/admin-ui/lib/flow-body.ts', 'apps/admin-ui/lib/flow-input.ts', 'apps/admin-ui/app/dashboard/projects/[id]/flows/layout.tsx',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
