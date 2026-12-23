@@ -30,4 +30,7 @@ paths = [
   '''apps/website/src/content/blog/.*\.mdx$''',
   '''apps/website/src/lib/(seo|geo)/[a-z-]+\.ts$''',
   '''apps/website/src/app/guides/[a-z-]+/page\.tsx$''',
+  # The same copy, now read from the site's catalogs (English and its translations). Interface text only;
+  # the rules for real key formats still apply to these files.
+  '''apps/website/messages/[A-Za-z-]+/[A-Za-z-]+\.json$''',
 ]
