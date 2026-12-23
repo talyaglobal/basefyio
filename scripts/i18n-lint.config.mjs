@@ -152,6 +152,7 @@ export const STRICT_PATHS = [
   'apps/admin-ui/components/functions/template-picker.tsx', 'apps/admin-ui/components/functions/test-request-editor.tsx', 'apps/admin-ui/components/functions/versions-tab.tsx', 'apps/admin-ui/components/functions/use-functions-capability.ts',
   'apps/admin-ui/components/functions/functions-settings-card.tsx', 'apps/admin-ui/components/functions/functions-usage-card.tsx',
   'apps/admin-ui/lib/function-templates.ts',
+  'apps/admin-ui/components/project-advisors-panel.tsx', 'apps/admin-ui/components/project-slow-queries-panel.tsx', 'apps/admin-ui/app/dashboard/projects/\\[id\\]/advisors/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */

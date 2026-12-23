@@ -1,6 +1,7 @@
 import type { AnyLocaleCode } from '@basefyio/i18n';
 import { overEnglish } from '@/lib/i18n/over-english';
 import account from '../../messages/en/account.json';
+import advisors from '../../messages/en/advisors.json';
 import assistant from '../../messages/en/assistant.json';
 import auth from '../../messages/en/auth.json';
 import billing from '../../messages/en/billing.json';
@@ -42,6 +43,7 @@ import usageMeter from '../../messages/en/usageMeter.json';
  */
 const ENGLISH = {
   account,
+  advisors,
   assistant,
   auth,
   billing,

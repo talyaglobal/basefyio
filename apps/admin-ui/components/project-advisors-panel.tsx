@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
 import { CheckCircle2, Copy, Gauge, Lightbulb, Loader2, RefreshCw, Shield } from 'lucide-react';
 import { api } from '@/lib/api';
 import {
@@ -20,42 +21,47 @@ import { PageHeader } from '@/components/ui/page-header';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { errorText } from '@/lib/i18n/error-text';
 
-const CATEGORIES: { key: AdvisorCategory; label: string; icon: typeof Shield }[] = [
-  { key: 'security', label: 'Security', icon: Shield },
-  { key: 'performance', label: 'Performance', icon: Gauge },
+const CATEGORIES: { key: AdvisorCategory; icon: typeof Shield }[] = [
+  { key: 'security', icon: Shield },
+  { key: 'performance', icon: Gauge },
 ];
 
-const SEVERITY_STYLE: Record<AdvisorSeverity, { label: string; className: string }> = {
-  error: { label: 'Error', className: 'border-danger/40 bg-danger/10 text-danger-text' },
-  warn: { label: 'Warning', className: 'border-warning/40 bg-warning/10 text-warning-text' },
-  info: { label: 'Info', className: 'border-info/40 bg-info/10 text-info-text' },
+const SEVERITY_STYLE: Record<AdvisorSeverity, string> = {
+  error: 'border-danger/40 bg-danger/10 text-danger-text',
+  warn: 'border-warning/40 bg-warning/10 text-warning-text',
+  info: 'border-info/40 bg-info/10 text-info-text',
 };
 
 function SeverityBadge({ severity }: { severity: AdvisorSeverity }) {
-  const s = SEVERITY_STYLE[severity];
+  const t = useTranslations('advisors.severity');
   return (
-    <span className={cn('inline-flex shrink-0 items-center rounded-xs border px-2 py-0.5 text-xs font-medium', s.className)}>
-      {s.label}
+    <span className={cn('inline-flex shrink-0 items-center rounded-xs border px-2 py-0.5 text-xs font-medium', SEVERITY_STYLE[severity])}>
+      {t(severity)}
     </span>
   );
 }
 
-const STORAGE_RULE_LABEL: Record<string, string> = {
-  'owner-only': 'Owner only',
-  'authenticated-read': 'Signed-in users only',
-  'owner-write': 'Signed-in read, owner write',
-};
+const STORAGE_RULES = ['owner-only', 'authenticated-read', 'owner-write'] as const;
 
 function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: (f: AdvisorFinding, choice?: string) => Promise<void> }) {
+  const t = useTranslations('advisors.finding');
+  const tRules = useTranslations('advisors.storageRule');
+  const tCopy = useTranslations('common.copy');
   const [applying, setApplying] = useState(false);
+  // A rule a newer API offers has no words here yet: it is shown as the API writes it.
+  const ruleLabel = (choice: string) => {
+    const rule = STORAGE_RULES.find((r) => r === choice);
+    return rule ? tRules(rule) : choice;
+  };
   const applicable = !!onApply && canApplyFix(finding);
 
   async function apply() {
     if (!onApply) return;
     const ok = await confirmDialog({
-      title: 'Apply this fix?',
-      description: `Runs ${finding.fixSql} in the project database. Readers of the view then see only the rows the tables' policies allow them.`,
+      title: t('applyTitle'),
+      description: t('applyDescription', { sql: finding.fixSql }),
     });
     if (!ok) return;
     setApplying(true);
@@ -69,11 +75,8 @@ function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: 
   async function applyChoice(choice: string) {
     if (!onApply || finding.action?.kind !== 'storage_policy') return;
     const ok = await confirmDialog({
-      title: `Set "${STORAGE_RULE_LABEL[choice] ?? choice}" on ${finding.action.bucket}?`,
-      description:
-        choice === 'owner-only'
-          ? 'Each file becomes readable, replaceable and deletable only by the signed-in user who uploaded it. Files uploaded with only a key have no owner and become reachable with the service key only.'
-          : 'Files stay shared between signed-in users; the public key alone is refused.',
+      title: t('setRuleTitle', { rule: ruleLabel(choice), bucket: finding.action.bucket }),
+      description: choice === 'owner-only' ? t('ownerOnlyDescription') : t('sharedDescription'),
     });
     if (!ok) return;
     setApplying(true);
@@ -87,9 +90,9 @@ function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: 
   async function copy() {
     try {
       await navigator.clipboard.writeText(finding.fixSql);
-      toast.success('Fix SQL copied');
+      toast.success(t('sqlCopied'));
     } catch {
-      toast.error('Could not copy to the clipboard');
+      toast.error(tCopy('failedClipboard'));
     }
   }
 
@@ -105,7 +108,7 @@ function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: 
       <p className="text-sm text-muted-foreground">{finding.detail}</p>
       {onApply && finding.action?.kind === 'storage_policy' && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-muted-foreground">Set an access rule:</span>
+          <span className="text-xs font-medium text-muted-foreground">{t('setRule')}</span>
           {finding.action.choices.map((choice) => (
             <Button
               key={choice}
@@ -116,22 +119,22 @@ function FindingCard({ finding, onApply }: { finding: AdvisorFinding; onApply?: 
               onClick={() => void applyChoice(choice)}
             >
               {applying ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Shield className="mr-1.5 h-3.5 w-3.5" />}
-              {STORAGE_RULE_LABEL[choice] ?? choice}
+              {ruleLabel(choice)}
             </Button>
           ))}
         </div>
       )}
       <div className="rounded-md border bg-muted/40">
         <div className="flex items-center justify-between gap-2 border-b px-3 py-1.5">
-          <span className="text-xs font-medium text-muted-foreground">Suggested fix (review before running)</span>
+          <span className="text-xs font-medium text-muted-foreground">{t('suggested')}</span>
           <div className="flex items-center gap-1">
             {applicable && (
               <Button variant="outline" size="sm" className="h-7 px-2" onClick={apply} disabled={applying}>
-                {applying ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Shield className="mr-1.5 h-3.5 w-3.5" />} Apply fix
+                {applying ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Shield className="mr-1.5 h-3.5 w-3.5" />} {t('apply')}
               </Button>
             )}
             <Button variant="ghost" size="sm" className="h-7 px-2" onClick={copy}>
-              <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy
+              <Copy className="mr-1.5 h-3.5 w-3.5" /> {t('copy')}
             </Button>
           </div>
         </div>
@@ -151,6 +154,8 @@ function RuleGroup({
   filter: string;
   onApply?: (f: AdvisorFinding, choice?: string) => Promise<void>;
 }) {
+  const t = useTranslations('advisors.group');
+  const tCopy = useTranslations('common.copy');
   const q = filter.trim().toLowerCase();
   const shown = q
     ? group.findings.filter((f) => `${f.entity} ${f.detail}`.toLowerCase().includes(q))
@@ -161,9 +166,9 @@ function RuleGroup({
   async function copyAll() {
     try {
       await navigator.clipboard.writeText(shown.map((f) => f.fixSql).join('\n\n'));
-      toast.success(`Copied fix SQL for ${shown.length} finding${shown.length === 1 ? '' : 's'}`);
+      toast.success(t('copiedAll', { count: shown.length }));
     } catch {
-      toast.error('Could not copy to the clipboard');
+      toast.error(tCopy('failedClipboard'));
     }
   }
 
@@ -173,18 +178,17 @@ function RuleGroup({
         <SeverityBadge severity={group.severity} />
         <span className="min-w-0 flex-1">{group.title}</span>
         <span className="rounded-xs bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
-          {q ? `${shown.length} of ${countLabel}` : countLabel}
+          {q ? t('shownOf', { shown: shown.length, total: countLabel }) : countLabel}
         </span>
       </summary>
       <div className="space-y-3 border-t p-4">
         {group.capped && (
           <p className="text-xs text-warning-text">
-            Showing the first {ADVISOR_RULE_LIMIT} findings for this check; your database may have more. Fix these and
-            refresh to see the rest.
+            {t('capped', { limit: ADVISOR_RULE_LIMIT })}
           </p>
         )}
         <Button variant="outline" size="sm" className="h-7" onClick={copyAll}>
-          <Copy className="mr-1.5 h-3.5 w-3.5" /> Copy all fix SQL ({shown.length})
+          <Copy className="mr-1.5 h-3.5 w-3.5" /> {t('copyAll', { count: shown.length })}
         </Button>
         <ul className="space-y-3">
           {shown.map((f) => (
@@ -202,11 +206,13 @@ function RuleGroup({
  * (a single statement that tightens access) can also be run from here, after a confirmation.
  */
 export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
+  const t = useTranslations('advisors');
+  const tErrors = useTranslations('errors');
   const { project } = useProject();
   const [report, setReport] = useState<AdvisorReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ failure: unknown } | null>(null);
   const [filter, setFilter] = useState('');
   const groupsByCategory = useMemo(() => {
     const out: Record<string, AdvisorFindingGroup[]> = {};
@@ -224,8 +230,8 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
       setError(null);
       try {
         setReport(await api.projects.advisors(projectId, { refresh }));
-      } catch (err: any) {
-        setError(err?.message || 'Could not scan the database');
+      } catch (err) {
+        setError({ failure: err });
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -233,6 +239,10 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
     },
     [projectId],
   );
+
+  // The translators are read through a ref, so that a new one does not remake the callbacks below.
+  const text = useRef({ t, tErrors });
+  text.current = { t, tErrors };
 
   // One-click fixes (canApplyFix): run the single statement, then scan again so the finding goes away.
   const applyFix = useCallback(
@@ -242,14 +252,14 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
           // #320: a private bucket without a rule gets the rule the user picked.
           if (choice !== 'owner-only' && choice !== 'owner-write' && choice !== 'authenticated-read') return;
           await api.storage.setPolicy(projectId, finding.action.bucket, choice);
-          toast.success(`Access rule set on ${finding.action.bucket}`);
+          toast.success(text.current.t('finding.ruleSet', { bucket: finding.action.bucket }));
         } else {
           await api.sql.execute(projectId, finding.fixSql);
-          toast.success(`Fixed ${finding.entity}`);
+          toast.success(text.current.t('finding.fixed', { entity: finding.entity }));
         }
         await load(true);
-      } catch (err: any) {
-        toast.error(err?.message || 'The fix did not run');
+      } catch (err) {
+        toast.error(errorText(err, text.current.tErrors, { fallback: text.current.t('finding.notRun') }));
       }
     },
     [projectId, load],
@@ -266,47 +276,46 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
   return (
     <>
     <PageHeader
-      title="Advisors"
+      title={t('title')}
       description={
         <>
           <p>
-            Checks your database schema for security and performance problems. The scan only reads the catalog; each
-            finding comes with SQL you can review and run yourself in the SQL editor.
+            {t('intro')}
           </p>
-          {report && <p className="mt-1 text-caption font-normal">Last scanned {formatDateTime(report.generatedAt)}</p>}
+          {report && <p className="mt-1 text-caption font-normal">{t('lastScanned', { time: formatDateTime(report.generatedAt) })}</p>}
         </>
       }
       actions={
         !isNoSql && (
           <Button size="sm" variant="outline" onClick={() => load(true)} disabled={loading || refreshing}>
             {refreshing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
-            Refresh
+            {t('refresh')}
           </Button>
         )
       }
     />
-    <section className="space-y-4 rounded-md border bg-card p-4 sm:p-6" aria-label="Advisor findings">
+    <section className="space-y-4 rounded-md border bg-card p-4 sm:p-6" aria-label={t('findingsLabel')}>
 
       {isNoSql ? (
         <p className="rounded-lg border p-4 text-sm text-muted-foreground">
-          Advisors check relational databases. This project uses a document database.
+          {t('documentDatabase')}
         </p>
       ) : loading ? (
         <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Scanning the database…
+          <Loader2 className="h-4 w-4 animate-spin" /> {t('scanning')}
         </div>
       ) : error ? (
         <div className="space-y-3 rounded-lg border border-destructive/40 p-4 text-sm">
-          <p className="text-destructive">{error}</p>
+          <p className="text-destructive">{errorText(error.failure, tErrors, { fallback: t('scanFailed') })}</p>
           <Button size="sm" variant="outline" onClick={() => load(true)}>
-            Try again
+            {t('tryAgain')}
           </Button>
         </div>
       ) : report && report.findings.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border py-10 text-center">
           <CheckCircle2 className="h-6 w-6 text-success-text" />
-          <p className="text-sm font-medium">No issues found</p>
-          <p className="text-xs text-muted-foreground">Your schema passes every security and performance check.</p>
+          <p className="text-sm font-medium">{t('noIssues')}</p>
+          <p className="text-xs text-muted-foreground">{t('noIssuesHint')}</p>
         </div>
       ) : report ? (
         <div className="space-y-6">
@@ -314,22 +323,22 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
             type="search"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Filter findings by table, index or text"
-            aria-label="Filter findings"
+            placeholder={t('filterPlaceholder')}
+            aria-label={t('filterLabel')}
             className="h-9 w-full rounded-md border bg-background px-3 text-sm"
           />
-          {CATEGORIES.map(({ key, label, icon: Icon }) => {
+          {CATEGORIES.map(({ key, icon: Icon }) => {
             const items = report.findings.filter((f) => f.category === key);
             return (
               <div key={key} className="space-y-3">
                 <h3 className="flex items-center gap-2 text-sm font-semibold">
-                  <Icon className="h-4 w-4" /> {label}
+                  <Icon className="h-4 w-4" /> {t(`category.${key}`)}
                   <span className="rounded-xs bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
                     {groupsByCategory[key].some((g) => g.capped) ? `${items.length}+` : items.length}
                   </span>
                 </h3>
                 {items.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">No {label.toLowerCase()} issues found.</p>
+                  <p className="text-xs text-muted-foreground">{t('noCategoryIssues', { category: key })}</p>
                 ) : (
                   <div className="space-y-3">
                     {groupsByCategory[key].map((g) => (
@@ -345,7 +354,7 @@ export function ProjectAdvisorsPanel({ projectId }: { projectId: string }) {
 
       {report && report.skippedRules.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Some checks could not run: {report.skippedRules.map((s) => `${s.ruleId} (${s.reason})`).join(', ')}.
+          {t('skipped', { checks: report.skippedRules.map((s) => `${s.ruleId} (${s.reason})`).join(', ') })}
         </p>
       )}
     </section>
