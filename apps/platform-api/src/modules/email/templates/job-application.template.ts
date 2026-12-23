@@ -1,5 +1,6 @@
 import { baseLayout, ctaButton } from './base.template';
 import { escapeHtml } from '../html-to-text';
+import { mailText } from '../i18n/mail-text';
 
 /**
  * Careers mails. Everything an applicant typed is untrusted: every value goes through
@@ -29,13 +30,6 @@ export interface JobApplicationReceivedData {
   /** Applicant privacy notice (trusted, built by the server). */
   privacyUrl: string;
 }
-
-/** The three lines the form shows under "What happens next"; the mail repeats them. */
-export const WHAT_HAPPENS_NEXT: readonly string[] = [
-  'A person on the team reads your application. Nothing is screened out automatically.',
-  'If it fits, we invite you to a conversation with someone you would work with.',
-  'Either way, we write to you with our answer.',
-];
 
 /** A value fit for a subject line: no line breaks, no control characters, bounded. */
 export function oneLine(value: string, max = 120): string {
@@ -87,25 +81,25 @@ export function jobApplicationNotificationTemplate(d: JobApplicationNotification
   return baseLayout(content);
 }
 
-export function jobApplicationReceivedTemplate(d: JobApplicationReceivedData): string {
-  const next = WHAT_HAPPENS_NEXT.map((l) => `<li style="margin-bottom: 6px;">${escapeHtml(l)}</li>`).join('');
+export function jobApplicationReceivedTemplate(d: JobApplicationReceivedData, locale = 'en'): string {
+  const t = mailText(locale, 'careers.received');
+  const next = ['read', 'talk', 'answer'].map((step) => `<li style="margin-bottom: 6px;">${t(`next.${step}`)}</li>`).join('');
   const content = `
       <div class="body">
-        <h1 class="greeting">Application received</h1>
+        <h1 class="greeting">${t('title')}</h1>
         <p class="text">
-          Hi <strong>${escapeHtml(d.fullName)}</strong>, thank you for applying for
-          <strong>${escapeHtml(d.role)}</strong> at basefyio. This is your copy; you do not need to reply to it.
+          ${t('intro', { name: d.fullName, role: d.role })}
         </p>
-        ${row('Your reference', `<span style="font-family: monospace;">${escapeHtml(d.reference)}</span>`)}
+        ${row(t('reference'), `<span style="font-family: monospace;">${escapeHtml(d.reference)}</span>`)}
         <div class="info-card">
-          <div class="info-card-title">What happens next</div>
+          <div class="info-card-title">${mailText(locale, 'common')('whatNext')}</div>
           <ol style="margin: 0; padding-left: 18px; font-size: 14px; color: #475569;">${next}</ol>
         </div>
         <p class="text" style="font-size: 13px; color: #64748b;">
-          How we handle your data, how long we keep it and how to ask us to delete it:
-          <a href="${escapeHtml(d.privacyUrl)}" target="_blank" rel="noopener noreferrer">applicant privacy notice</a>.
-          Quote your reference when you write to us.
+          ${t('privacy', {
+            link: (words) => `<a href="${escapeHtml(d.privacyUrl)}" target="_blank" rel="noopener noreferrer">${words}</a>`,
+          })}
         </p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

@@ -1,0 +1,9 @@
+{
+  "invite": "Invitation to join an organization. {inviter} and {team} are names people chose; nothing is known about gender.",
+  "invite.organization": "Small heading above the name.",
+  "invite.member": "For somebody who has an account.",
+  "invite.newcomer": "For somebody without an account.",
+  "invite.member.accept": "Button. Keep the arrow, pointing in the reading direction.",
+  "invite.newcomer.accept": "Button. Keep the arrow, pointing in the reading direction.",
+  "invite.member.link": "Small print under the button."
+}

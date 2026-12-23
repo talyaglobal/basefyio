@@ -25,7 +25,14 @@ function world(o: { redisDown?: boolean } = {}) {
     }),
     expire: jest.fn(async () => 1),
   };
-  const email: any = { sendRawHtml: jest.fn(async () => undefined) };
+  const sendRawHtml = jest.fn(async (..._args: any[]) => undefined);
+  const email: any = {
+    sendRawHtml,
+    sendRendered: jest.fn(async (to: string, _r: unknown, render: (l: string) => { subject: string; html: string }) => {
+      const m = render('en');
+      return sendRawHtml(to, m.subject, m.html);
+    }),
+  };
   const service = new StatusSubscriptionsService(prisma, { getClient: () => client } as any, email);
   const incident: any = {
     id: 'i1', title: '<img src=x onerror=1>', status: 'INVESTIGATING', impact: 'MAJOR', components: ['api'],
@@ -84,3 +91,24 @@ it.each([undefined, '', 'unknown', ['a', 'b'], { x: 1 }])('token %j is not found
 
 it.each([null, '', 'a@b', 'a b@c.io', 'x@y.z', 'a@b@c.io', `${'a'.repeat(320)}@b.io`, { a: 1 }])('refuses the address %j', (v) =>
   expect(normalizeEmail(v)).toBeNull());
+
+it('keeps the language of the page: the confirmation states it, incident mails read it from the row', async () => {
+  const w = world();
+  await w.service.subscribe(mail, 'tr');
+  expect(w.rows[0].locale).toBe('tr');
+  expect(w.email.sendRendered.mock.calls[0][1]).toEqual({ locale: 'tr', storedLocale: undefined });
+  // Asked again from a page that states none: the stored language stays.
+  await w.service.subscribe(mail);
+  expect(w.rows[0].locale).toBe('tr');
+  await w.service.confirm(w.rows[0].token);
+  await w.notify();
+  expect(w.email.sendRendered.mock.calls.at(-1)[1]).toEqual({ storedLocale: 'tr' });
+});
+
+it('refuses an unknown language before anything is stored or sent', async () => {
+  const w = world();
+  await expect(w.service.subscribe(mail, 'xx')).rejects.toMatchObject({ status: 400 });
+  await expect(w.service.subscribe(mail, ['tr'])).rejects.toMatchObject({ status: 400 });
+  expect(w.rows).toHaveLength(0);
+  expect(w.email.sendRendered).not.toHaveBeenCalled();
+});

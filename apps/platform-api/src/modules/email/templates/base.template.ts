@@ -1,4 +1,7 @@
+import { getLocale } from '@basefyio/i18n';
 import { isBeta, RELEASE_LABEL } from '../../../common/utils/release-stage';
+import { langAttributes, mirrorStyles } from '../i18n/mail-locale';
+import { mailText } from '../i18n/mail-text';
 
 /** The "beta" pill next to the mark while the product is in beta; nothing afterwards. */
 function betaBadge(): string {
@@ -30,11 +33,21 @@ export function ctaButton(url: string, label: string): string {
       </table>`;
 }
 
-/** `footerExtra`: trusted HTML added under the copyright line (e.g. an unsubscribe link). */
-export function baseLayout(content: string, footerExtra = ''): string {
-  return `
+/**
+ * `footerExtra`: trusted HTML added under the copyright line (e.g. an unsubscribe link). `locale` is the
+ * language `content` is written in; mails that exist in English only leave it out.
+ */
+export function baseLayout(content: string, footerExtra = '', locale = 'en'): string {
+  const t = mailText(locale, 'common.layout');
+  // The slogan stays out of the translated mails: its wording is one the glossary does not allow (`i18n-verify`).
+  const tagline = locale === 'en'
+    ? `        <div class="badge" style="display: inline-block; background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%); color: #1e40af; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 100px; letter-spacing: 0.3px; margin-top: 12px;">Next-gen database</div>
+`
+    : '';
+  // Some mail clients drop the attributes of <html>, so the outermost <div> repeats them.
+  const html = `
 <!DOCTYPE html>
-<html lang="en">
+<html${langAttributes(locale) || ' lang="en"'}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -202,18 +215,17 @@ export function baseLayout(content: string, footerExtra = ''): string {
   </style>
 </head>
 <body>
-  <div class="wrapper">
+  <div class="wrapper"${langAttributes(locale)}>
     <div class="container">
       <div class="header" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 32px 40px; text-align: center;">
         <div class="logo-wrap" style="display: inline-block; padding: 10px 22px; border-radius: 999px; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); border: 1px solid #cbd5e1; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7); margin-bottom: 12px;">
           <div class="logo" style="font-size: 28px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px;">base<span class="logo-accent" style="color: #3b82f6;">fyio</span>${betaBadge()}</div>
         </div>
-        <div class="badge" style="display: inline-block; background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%); color: #1e40af; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 100px; letter-spacing: 0.3px; margin-top: 12px;">Next-gen database</div>
-      </div>
+${tagline}      </div>
       ${content}
       <div class="footer">
         <p class="footer-text">
-          &copy; ${new Date().getFullYear()} basefyio. All rights reserved.<br />
+          ${t('rights', { year: String(new Date().getFullYear()) })}<br />
           <a href="https://basefyio.com" class="footer-link">basefyio.com</a>
         </p>${footerExtra}
       </div>
@@ -221,4 +233,5 @@ export function baseLayout(content: string, footerExtra = ''): string {
   </div>
 </body>
 </html>`.trim();
+  return getLocale(locale)?.dir === 'rtl' ? mirrorStyles(html) : html;
 }

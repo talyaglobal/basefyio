@@ -36,7 +36,7 @@ function build() {
   };
   const mailed: string[] = [];
   const email = {
-    sendSignupVerifyEmail: jest.fn(async (_to: string, otp: string) => void mailed.push(otp)),
+    sendSignupVerifyEmail: jest.fn(async (_to: string, otp: string, _name?: string, _recipient?: unknown) => void mailed.push(otp)),
     sendWelcome: jest.fn(async () => undefined),
   };
   const keycloak = {
@@ -54,7 +54,7 @@ function build() {
   const lastCode = () => mailed[mailed.length - 1];
   // The per-address 60 s request limit is not what these tests are about.
   const clearRequestLimit = () => store.delete(`platform_signup_rate:${EMAIL}`);
-  return { svc, store, keycloak, lastCode, clearRequestLimit };
+  return { svc, store, keycloak, email, prisma, lastCode, clearRequestLimit };
 }
 
 const wrongCode = (code: string) => (code === '111111' ? '222222' : '111111');
@@ -151,5 +151,26 @@ describe('sign-up code routes', () => {
     const ctrl = new AuthController(authService as any, {} as any, {} as any, {} as any, {} as any);
     await ctrl.verifySignupOtp({ email: EMAIL, otp: '123456', password: OWNER_PW } as any);
     expect(authService.verifySignupOtp).toHaveBeenCalledWith(EMAIL, '123456', OWNER_PW);
+  });
+});
+
+describe('the language of the sign-up page', () => {
+  it('writes the mails and starts the account', async () => {
+    const { svc, lastCode, clearRequestLimit, email, prisma } = build();
+    await svc.initiateSignup({ email: EMAIL, password: OWNER_PW, acceptedTerms: true, locale: 'tr' });
+    expect(email.sendSignupVerifyEmail.mock.calls[0][3]).toEqual({ locale: 'tr' });
+    clearRequestLimit();
+    await svc.resendSignupOtp(EMAIL);
+    expect(email.sendSignupVerifyEmail.mock.calls[1][3]).toEqual({ locale: 'tr' });
+    await svc.verifySignupOtp(EMAIL, lastCode(), OWNER_PW);
+    expect((prisma.user.create.mock.calls[0] as any)[0].data.locale).toBe('tr');
+    expect(email.sendWelcome).toHaveBeenCalledWith(EMAIL, expect.any(String), { userLocale: 'tr' });
+  });
+
+  it('left out (an older dashboard, or a sign-up an older API stored): no language is written', async () => {
+    const { svc, lastCode, prisma } = build();
+    await svc.initiateSignup({ email: EMAIL, password: OWNER_PW, acceptedTerms: true });
+    await svc.verifySignupOtp(EMAIL, lastCode(), OWNER_PW);
+    expect((prisma.user.create.mock.calls[0] as any)[0].data).not.toHaveProperty('locale');
   });
 });

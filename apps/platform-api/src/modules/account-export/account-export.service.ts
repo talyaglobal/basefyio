@@ -324,7 +324,7 @@ export class AccountExportService {
   async sendEmailCode(userId: string): Promise<{ sent: true; expiresInSeconds: number }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, firstName: true },
+      select: { email: true, firstName: true, locale: true },
     });
     if (!user) throw new NotFoundException('User not found');
     if ((await this.reauthMethod(userId, user.email)) !== 'email_code') {
@@ -339,7 +339,7 @@ export class AccountExportService {
     }
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await this.kv().set(keys.emailCode(userId), sha256(code).toString('hex'), 'EX', EMAIL_CODE_TTL_S);
-    await this.email.sendAccountExportCode(user.email, user.firstName || user.email, code);
+    await this.email.sendAccountExportCode(user.email, user.firstName || user.email, code, { userLocale: user.locale });
     return { sent: true, expiresInSeconds: EMAIL_CODE_TTL_S };
   }
 

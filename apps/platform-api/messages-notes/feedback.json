@@ -1,0 +1,7 @@
+{
+  "update": "Mail to a person who reported a problem or an idea. {title} is their own text.",
+  "update.comment": "Heading above a comment of the team.",
+  "update.open": "Link.",
+  "update.commented": "{name} is a person of the team or basefyio.",
+  "update.statusChanged": "The states are the ones shown on the feedback page: use the same words as there."
+}

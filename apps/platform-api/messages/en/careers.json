@@ -1,0 +1,14 @@
+{
+  "received": {
+    "subject": "We received your application ({reference})",
+    "title": "Application received",
+    "intro": "Hi <b>{name}</b>, thank you for applying for <b>{role}</b> at basefyio. This is your copy; you do not need to reply to it.",
+    "reference": "Your reference",
+    "next": {
+      "read": "A person on the team reads your application. Nothing is screened out automatically.",
+      "talk": "If it fits, we invite you to a conversation with someone you would work with.",
+      "answer": "Either way, we write to you with our answer."
+    },
+    "privacy": "How we handle your data, how long we keep it and how to ask us to delete it: <link>applicant privacy notice</link>. Quote your reference when you write to us."
+  }
+}

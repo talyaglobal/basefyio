@@ -18,6 +18,7 @@
   "scripts": {
     "prebuild": "prisma generate",
     "build": "nest build",
+    "postbuild": "node scripts/check-mail-catalogs.mjs",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",

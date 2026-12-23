@@ -1,7 +1,9 @@
+import { LOCALE_CODES } from '@basefyio/i18n';
 import {
   Equals,
   IsBoolean,
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -49,6 +51,11 @@ export class SignupDto {
   @IsBoolean()
   @IsOptional()
   marketingConsent?: boolean;
+
+  /** The language of the sign-up page: the mails are written in it and the account starts with it. */
+  @IsOptional()
+  @IsIn(LOCALE_CODES as string[])
+  locale?: string | null;
 
   @Equals(true, { message: 'You must accept the Terms of Use, the Privacy Policy and the Data Notice' })
   acceptedTerms!: true;

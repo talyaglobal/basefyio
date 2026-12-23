@@ -6,7 +6,7 @@ import { createHmac, randomBytes } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { EmailService } from '../email/email.service';
-import { escapeHtml } from '../email/html-to-text';
+import { functionAlertMail, type FunctionAlertMail } from '../email/templates/function-alert.template';
 import { decryptRequired, encryptRequired, isEncryptionEnabled } from '../../common/crypto/field-crypto';
 import { pinnedLookup, resolveSafeUrl } from '../flows/flow-url-guard';
 import { EdgeFunctionsGatesService } from './edge-functions-gates.service';
@@ -69,9 +69,8 @@ export interface AlertEvent {
   type: FunctionAlertType;
   projectId: string;
   fn: string | null;
-  subject: string;
-  /** Plain sentences for the mail; each is escaped. */
-  lines: string[];
+  /** The facts the mail is written from, in the language of each recipient. */
+  mail: FunctionAlertMail;
   details: Record<string, unknown>;
 }
 
@@ -276,8 +275,7 @@ export class FunctionAlertsService {
         type: 'test',
         projectId,
         fn: null,
-        subject: 'Test alert from basefyio Functions',
-        lines: ['This is a test of the alert settings of this project. Nothing is wrong.'],
+        mail: { kind: 'test' },
         details: {},
       },
       settings,
@@ -324,12 +322,15 @@ export class FunctionAlertsService {
               type: 'function.error_rate',
               projectId,
               fn: slug,
-              subject: `Function ${slug} is failing: ${pct}% errors`,
-              lines: [
-                `${w?.serverErrors ?? 0} of ${w?.calls ?? 0} calls to the function ${slug} failed in the last ${ERROR_WINDOW_MINUTES} minutes (${pct}%; the alert threshold is ${s.errorRatePct}%).`,
-                'Failures are 5xx answers, timeouts and crashes. The function page shows its logs, calls and metrics.',
-                'You get one more message when the error rate falls again.',
-              ],
+              mail: {
+                kind: 'errorRate',
+                fn: slug,
+                failed: w?.serverErrors ?? 0,
+                calls: w?.calls ?? 0,
+                minutes: ERROR_WINDOW_MINUTES,
+                ratePct: pct,
+                thresholdPct: s.errorRatePct,
+              },
               details: { calls: w?.calls ?? 0, serverErrors: w?.serverErrors ?? 0, errorRatePct: pct, thresholdPct: s.errorRatePct, windowMinutes: ERROR_WINDOW_MINUTES },
             },
             s,
@@ -343,8 +344,14 @@ export class FunctionAlertsService {
                 type: 'function.error_rate_resolved',
                 projectId,
                 fn: slug,
-                subject: `Function ${slug} recovered`,
-                lines: [`The error rate of the function ${slug} is back below ${s.errorRatePct / 2}% over the last ${ERROR_WINDOW_MINUTES} minutes (${w?.serverErrors ?? 0} of ${w?.calls ?? 0} calls failed).`],
+                mail: {
+                  kind: 'recovered',
+                  fn: slug,
+                  failed: w?.serverErrors ?? 0,
+                  calls: w?.calls ?? 0,
+                  minutes: ERROR_WINDOW_MINUTES,
+                  thresholdPct: s.errorRatePct / 2,
+                },
                 details: { calls: w?.calls ?? 0, serverErrors: w?.serverErrors ?? 0, thresholdPct: s.errorRatePct, windowMinutes: ERROR_WINDOW_MINUTES },
               },
               s,
@@ -373,11 +380,7 @@ export class FunctionAlertsService {
         type: 'function.schedule_failed',
         projectId: e.projectId,
         fn: slug,
-        subject: `Scheduled run of ${slug} failed`,
-        lines: [
-          `The schedule ${when} of the function ${slug} failed after ${e.attempts} attempt${e.attempts === 1 ? '' : 's'}: ${e.error ?? e.status}.`,
-          'Further failures of this schedule within the hour are not mailed again. The schedule keeps running at its next slot.',
-        ],
+        mail: { kind: 'scheduleFailed', fn: slug, schedule: when, attempts: e.attempts, error: e.error ?? e.status },
         details: { scheduleId: e.scheduleId, status: e.status, httpStatus: e.httpStatus, error: e.error, attempts: e.attempts },
       },
       s,
@@ -397,13 +400,7 @@ export class FunctionAlertsService {
         type: 'function.quota',
         projectId,
         fn: null,
-        subject: threshold >= 100 ? 'Function calls stopped: monthly limit reached' : 'Function calls at 80% of the monthly limit',
-        lines: [
-          `This project has used ${Math.min(used, limit).toLocaleString('en-US')} of its ${limit.toLocaleString('en-US')} function calls this month (${threshold}%).`,
-          threshold >= 100
-            ? 'Calls are refused (HTTP 429, quota_exceeded) until the counter resets on the 1st of next month (UTC) or the plan is upgraded. Nothing is billed for Functions.'
-            : 'Nothing changes yet. At 100%, calls are refused until the counter resets on the 1st of next month (UTC).',
-        ],
+        mail: { kind: 'quota', threshold, used: Math.min(used, limit), limit },
         details: { threshold, used, limit },
       },
       { ...s, notifyOwners: false },
@@ -436,10 +433,10 @@ export class FunctionAlertsService {
     if (s.notifyOwners && project?.teamId) for (const o of await this.owners(project.teamId)) to.add(o);
     let emails = 0;
     if (this.email && to.size) {
-      const html = this.mailHtml(event, projectName);
+      const link = this.functionLink(event);
       for (const address of to) {
         try {
-          await this.email.sendRawHtml(address, `[${projectName}] ${event.subject}`, html);
+          await this.email.sendRendered(address, {}, (locale) => functionAlertMail(event.mail, projectName, link, locale));
           emails++;
         } catch (err: any) {
           this.logger.warn(`Function alert mail failed: ${err?.message ?? err}`);
@@ -459,16 +456,9 @@ export class FunctionAlertsService {
     return { emails, webhook };
   }
 
-  private mailHtml(event: AlertEvent, projectName: string): string {
+  private functionLink(event: AlertEvent): string {
     const appUrl = String(this.config?.get<string>('appUrl') ?? '').replace(/\/+$/, '');
-    const link = appUrl ? `${appUrl}/dashboard/projects/${encodeURIComponent(event.projectId)}/functions${event.fn ? `/${encodeURIComponent(event.fn)}` : ''}` : '';
-    return [
-      `<p><strong>${escapeHtml(event.subject)}</strong></p>`,
-      `<p>Project: ${escapeHtml(projectName)}</p>`,
-      ...event.lines.map((l) => `<p>${escapeHtml(l)}</p>`),
-      link ? `<p><a href="${escapeHtml(link)}">Open the function in the dashboard</a></p>` : '',
-      '<p style="color:#666">You get this because of the alert settings on the Functions page of the project.</p>',
-    ].join('');
+    return appUrl ? `${appUrl}/dashboard/projects/${encodeURIComponent(event.projectId)}/functions${event.fn ? `/${encodeURIComponent(event.fn)}` : ''}` : '';
   }
 
   /** POST the event, signed; the address is checked and pinned, redirects are not followed, no retry. */

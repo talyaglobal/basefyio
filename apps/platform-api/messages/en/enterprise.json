@@ -1,0 +1,10 @@
+{
+  "received": {
+    "subject": "We received your Enterprise request ({reference})",
+    "title": "Request received",
+    "intro": "Thank you. We received your request for a basefyio Enterprise assessment. This is your copy; you do not need to reply to it.",
+    "reference": "Your reference",
+    "next": "A person on our team reads your request and replies by e-mail, with questions about your workload or with a quote.",
+    "ignore": "If you did not send this request, you can ignore this mail. Quote your reference when you write to us."
+  }
+}

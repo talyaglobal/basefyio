@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { mailText } from '../i18n/mail-text';
 
 function escapeHtmlAttr(s: string): string {
   return s
@@ -85,20 +86,21 @@ export function feedbackUpdateTemplate(data: {
   lines: string[];
   comment?: string;
   link: string;
-}): string {
+}, locale = 'en'): string {
+  const t = mailText(locale, 'feedback.update');
   const content = `
       <div class="body">
-        <h1 class="greeting">Update on your feedback</h1>
+        <h1 class="greeting">${t('title')}</h1>
         <div class="info-card">
           <div class="info-card-title">${escapeHtml(data.title)}</div>
           ${data.lines.map((l) => `<p class="info-card-value">${escapeHtml(l)}</p>`).join('')}
         </div>
         ${data.comment ? `
         <div class="info-card">
-          <div class="info-card-title">Comment</div>
+          <div class="info-card-title">${t('comment')}</div>
           <p style="font-size: 14px; color: #475569; line-height: 1.6; margin: 0; white-space: pre-wrap;">${escapeHtml(data.comment)}</p>
         </div>` : ''}
-        <p class="text" style="text-align: center;"><a href="${escapeHtmlAttr(data.link)}">Open your feedback</a></p>
+        <p class="text" style="text-align: center;"><a href="${escapeHtmlAttr(data.link)}">${t('open')}</a></p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

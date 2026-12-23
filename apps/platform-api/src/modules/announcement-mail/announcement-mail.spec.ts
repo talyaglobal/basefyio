@@ -141,7 +141,7 @@ function makeService(settings: Record<string, unknown>, users: U[], log: { userI
       }),
     },
   };
-  const email = { sendAnnouncement: jest.fn(async () => ({ id: 'msg-1' })) };
+  const email = { sendAnnouncement: jest.fn(async () => ({ id: 'msg-1' })), languageFor: jest.fn(async () => 'en') };
   const values: Record<string, unknown> = {
     appUrl: 'https://app.basefyio.com',
     publicApiUrl: 'https://api.basefyio.com',

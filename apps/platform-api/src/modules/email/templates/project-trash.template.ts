@@ -1,4 +1,5 @@
 import { baseLayout } from './base.template';
+import { mailText, raw } from '../i18n/mail-text';
 
 const BUTTON =
   "display: inline-block; background-color: #2563eb; color: #ffffff; text-decoration: none; " +
@@ -14,47 +15,41 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
-export function hoursText(n: number): string {
-  return `${n} ${n === 1 ? 'hour' : 'hours'}`;
-}
-
 /** The last notice before a project in the trash is deleted for good (#262). */
 export function projectPurgeWarningTemplate(data: {
   projectName: string;
   hoursLeft: number;
   trashUrl: string;
-}): string {
-  const name = escapeHtml(data.projectName);
+}, locale = 'en'): string {
+  const t = mailText(locale, 'projects.purge');
   const content = `
       <div class="body">
         <div style="text-align: center;">
           <div class="icon-circle icon-purple">&#9888;</div>
         </div>
-        <h1 class="greeting">${name} will be deleted permanently</h1>
+        <h1 class="greeting">${t('title', { project: raw(escapeHtml(data.projectName)) })}</h1>
         <p class="text">
-          This project is in the trash. When the trash period ends, its database,
-          files, users and keys are deleted and cannot be recovered.
+          ${t('intro')}
         </p>
 
         <div class="info-card">
-          <div class="info-card-title">Permanent deletion in about</div>
-          <div class="info-card-value">${hoursText(data.hoursLeft)}</div>
+          <div class="info-card-title">${t('deadline')}</div>
+          <div class="info-card-value">${t('hoursLeft', { hours: data.hoursLeft })}</div>
         </div>
 
         <p class="text">
-          To keep it, open the trash and restore the project before then. If you
-          deleted it on purpose, you do not need to do anything.
+          ${t('keep')}
         </p>
 
         <div style="text-align: center; margin: 28px 0;">
-          <a href="${escapeHtml(data.trashUrl)}" target="_blank" style="${BUTTON}">Open the trash</a>
+          <a href="${escapeHtml(data.trashUrl)}" target="_blank" style="${BUTTON}">${t('open')}</a>
         </div>
 
         <div class="divider"></div>
 
         <p class="text" style="font-size: 13px; color: #94a3b8;">
-          You are getting this because you created this project or own the organization it belongs to on basefyio.
+          ${t('reason')}
         </p>
       </div>`;
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

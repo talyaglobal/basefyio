@@ -617,7 +617,7 @@ export class BillingService implements OnModuleInit {
     // A new code starts a fresh attempt budget.
     await this.redis.del(`${this.studentOtpKey(teamId, clean)}:fails`);
     await this.redis.set(rateKey, '1', 60);
-    await this.email.sendStudentVerifyEmail(clean, otp).catch((err) => {
+    await this.email.sendStudentVerifyEmail(clean, otp, { userId }).catch((err) => {
       this.logger.error(`Failed to send student OTP to ${clean}: ${err.message}`);
     });
 

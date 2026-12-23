@@ -1,4 +1,5 @@
 import { baseLayout, ctaButton } from './base.template';
+import { mailText, raw } from '../i18n/mail-text';
 
 interface SocialAccountResetData {
   /** Already HTML-escaped. */
@@ -8,25 +9,25 @@ interface SocialAccountResetData {
 }
 
 /** Answer to "forgot password" for an account that signs in with Google or GitHub (#311). */
-export function socialAccountResetTemplate(data: SocialAccountResetData): string {
+export function socialAccountResetTemplate(data: SocialAccountResetData, locale = 'en'): string {
+  const t = mailText(locale, 'account.socialReset');
+  const provider = data.providerName;
   const content = `
     <div class="body">
-      <h1 class="greeting">Your account signs in with ${data.providerName}</h1>
+      <h1 class="greeting">${t('title', { provider })}</h1>
       <p class="text">
-        Hi <strong>${data.displayName}</strong>, we received a request to reset the password of your basefyio account.
-        Your account was created with ${data.providerName} and has no basefyio password, so there is nothing to reset:
-        sign in with the "Continue with ${data.providerName}" button instead.
+        ${t('intro', { name: raw(data.displayName), provider })}
       </p>
 
-      ${ctaButton(data.loginUrl, `Sign in with ${data.providerName}`)}
+      ${ctaButton(data.loginUrl, t('submit', { provider }))}
 
       <div class="info-card">
-        <div class="info-card-title">Did not ask for this?</div>
+        <div class="info-card-title">${mailText(locale, 'common')('notYou')}</div>
         <p style="font-size: 14px; color: #475569; margin: 0;">
-          You can safely ignore this email; nothing on your account has changed.
+          ${t('ignore')}
         </p>
       </div>
     </div>`;
 
-  return baseLayout(content);
+  return baseLayout(content, '', locale);
 }

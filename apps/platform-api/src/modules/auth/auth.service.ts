@@ -569,6 +569,7 @@ return 0
     planName?: string;
     acceptedTerms?: boolean;
     marketingConsent?: boolean;
+    locale?: string | null;
   }) {
     this.ensureStrongPassword(data.password);
     // Reject a genuinely registered email BEFORE sending any OTP. Our DB is the
@@ -610,7 +611,7 @@ return 0
     await this.redis.set(`${this.SIGNUP_OTP_PREFIX}:${data.email}`, otp, this.SIGNUP_OTP_TTL);
     await this.redis.set(rateKey, '1', this.SIGNUP_RATE_TTL);
 
-    this.email.sendSignupVerifyEmail(data.email, otp, data.firstName).catch(() => {});
+    this.email.sendSignupVerifyEmail(data.email, otp, data.firstName, { locale: data.locale }).catch(() => {});
 
     return { message: 'Verification code sent to your email' };
   }
@@ -660,6 +661,7 @@ return 0
       planName?: string;
       acceptedTerms?: boolean;
       marketingConsent?: boolean;
+      locale?: string | null;
       contested?: boolean;
     };
 
@@ -726,6 +728,7 @@ return 0
           id: keycloakId,
           email: data.email,
           role: 'USER',
+          ...(data.locale ? { locale: data.locale } : {}),
           // Marketing consent is recorded only when the separate, unticked box was ticked.
           ...(data.marketingConsent === true
             ? { marketingConsentAt: new Date(), marketingConsentSource: 'signup_form' }
@@ -760,7 +763,7 @@ return 0
     await this.redis.del(`${this.SIGNUP_RATE_PREFIX}:${email}`);
     await this.redis.del(attemptsKey);
 
-    this.email.sendWelcome(data.email, displayName).catch(() => {});
+    this.email.sendWelcome(data.email, displayName, { userLocale: data.locale ?? null }).catch(() => {});
 
     const linkedCount = await this.linkEmailInvitesToUser(data.email, user.id);
 
@@ -782,7 +785,7 @@ return 0
       throw new BadRequestException('Please wait before requesting a new code');
     }
 
-    const data = JSON.parse(signupDataStr) as { firstName?: string };
+    const data = JSON.parse(signupDataStr) as { firstName?: string; locale?: string | null };
     const otp = this.generateOtp();
 
     // Overwrite OTP and refresh data TTL
@@ -790,7 +793,7 @@ return 0
     await this.redis.set(`${this.SIGNUP_DATA_PREFIX}:${email}`, signupDataStr, this.SIGNUP_OTP_TTL);
     await this.redis.set(rateKey, '1', this.SIGNUP_RATE_TTL);
 
-    this.email.sendSignupVerifyEmail(email, otp, data.firstName).catch(() => {});
+    this.email.sendSignupVerifyEmail(email, otp, data.firstName, { locale: data.locale }).catch(() => {});
 
     return { message: 'New verification code sent' };
   }
@@ -1097,6 +1100,7 @@ return 0
           notifySignIn: true,
           notifySignInNewDevice: true,
           lastLoginFingerprint: true,
+          locale: true,
         },
       });
       const loginFingerprint = this.buildLoginFingerprint(meta);
@@ -1110,7 +1114,7 @@ return 0
           .sendSignInNotification(user.email, getDisplayName(user), {
             ...meta,
             isNewDevice,
-          } as { ipAddress?: string; userAgent?: string })
+          } as { ipAddress?: string; userAgent?: string }, { userLocale: user.locale })
           .catch(() => {});
       }
       if (user?.id) {
@@ -2275,11 +2279,11 @@ return 0
         // comes (#311).
         const dbUser = await this.prisma.user.findUnique({
           where: { email: emailNorm },
-          select: { firstName: true, lastName: true, email: true },
+          select: { firstName: true, lastName: true, email: true, locale: true },
         });
         const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
         const sent = await this.email
-          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod)
+          .sendSocialAccountResetNotice(emailNorm, displayName, methods.signOnMethod, { userLocale: dbUser?.locale ?? null })
           .catch(() => null);
         if (sent) {
           this.logger.log(`[FORGOT_PASSWORD] ${emailNorm} signs in with ${methods.signOnMethod}: sign-in notice sent`);
@@ -2311,7 +2315,7 @@ return 0
     // Use the user's display name for the password reset email
     const dbUser = await this.prisma.user.findUnique({
       where: { email: emailNorm },
-      select: { firstName: true, lastName: true, email: true },
+      select: { firstName: true, lastName: true, email: true, locale: true },
     });
     const displayName = dbUser ? getDisplayName(dbUser) : emailNorm.split('@')[0];
 
@@ -2321,6 +2325,7 @@ return 0
         displayName,
         token,
         expiresInMinutes,
+        { userLocale: dbUser?.locale ?? null },
       );
       
       if (!emailResult) {
