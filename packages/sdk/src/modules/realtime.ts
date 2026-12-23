@@ -150,6 +150,40 @@ const FRAME_EVENTS = ['ready', 'data_change', 'broadcast', 'presence', 'warning'
 
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 15_000;
+/** The server sends a ping every 25 s; a stream silent for three of them is dead, even if no error arrived. */
+const SILENCE_LIMIT_MS = 75_000;
+
+/**
+ * Runs an app's handler. An error in it belongs to the app: it is reported on the console and
+ * neither hides behind a "malformed frame" nor takes the connection down.
+ */
+function deliver<T>(cb: (value: T) => void, value: T): void {
+  try {
+    cb(value);
+  } catch (err) {
+    console.error('basefyio: a realtime handler threw an error', err);
+  }
+}
+
+function parseFrame(data: string): any {
+  try {
+    return JSON.parse(data);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Calls `onSilence` once when `heard` has not been called for {@link SILENCE_LIMIT_MS}. */
+function silenceWatch(onSilence: () => void): { heard: () => void; stop: () => void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stop = () => clearTimeout(timer);
+  const heard = () => {
+    stop();
+    timer = setTimeout(onSilence, SILENCE_LIMIT_MS);
+  };
+  heard();
+  return { heard, stop };
+}
 
 /**
  * Incremental parser for a `text/event-stream` body: feed it text as it
@@ -224,22 +258,14 @@ export class RealtimeClient {
 
     const handle = this.openStream({ channels, ...(filters?.length ? { filters } : {}) }, (event, data) => {
       if (event === 'warning') {
-        if (!options.onWarning) return;
-        try {
-          options.onWarning(JSON.parse(data) as RealtimeWarning);
-        } catch {
-          // Malformed frame — skip.
-        }
+        const warning = parseFrame(data) as RealtimeWarning | undefined;
+        if (options.onWarning && warning) deliver(options.onWarning, warning);
         return;
       }
       if (event !== 'data_change') return;
-      try {
-        const change = JSON.parse(data) as RealtimeChangePayload<T>;
-        if (wantedEvent !== '*' && change.type !== wantedEvent) return;
-        callback(change);
-      } catch {
-        // Malformed frame — skip.
-      }
+      const change = parseFrame(data) as RealtimeChangePayload<T> | undefined;
+      if (!change || (wantedEvent !== '*' && change.type !== wantedEvent)) return;
+      deliver(callback, change);
     });
 
     return { unsubscribe: () => handle.close() };
@@ -413,17 +439,21 @@ export class RealtimeClient {
 
     const run = async () => {
       while (!disposed) {
-        controller = new AbortController();
+        const attempt = new AbortController();
+        controller = attempt;
+        const watch = silenceWatch(() => attempt.abort());
         try {
           const headers: Record<string, string> = { apikey: this.apiKey, Accept: 'text/event-stream' };
           const token = this.tokenAccessor();
           if (token) headers['Authorization'] = `Bearer ${token}`;
-          const res = await fetchImpl(url, { headers, signal: controller.signal });
+          const res = await fetchImpl(url, { headers, signal: attempt.signal });
           if (!res.ok || !res.body) throw new Error(`stream failed with status ${res.status}`);
           retryMs = RETRY_MIN_MS;
-          await this.readSse(res.body, onFrame);
+          await this.readSse(res.body, onFrame, watch.heard);
         } catch {
-          // Connection lost or refused — fall through to the retry wait.
+          // Connection lost, silent or refused — fall through to the retry wait.
+        } finally {
+          watch.stop();
         }
         if (disposed) return;
         await new Promise<void>((resolve) => {
@@ -445,7 +475,7 @@ export class RealtimeClient {
     };
   }
 
-  private async readSse(body: ReadableStream<Uint8Array>, onFrame: FrameHandler): Promise<void> {
+  private async readSse(body: ReadableStream<Uint8Array>, onFrame: FrameHandler, heard: () => void): Promise<void> {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     const parser = new SseParser();
@@ -453,6 +483,7 @@ export class RealtimeClient {
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
+        heard();
         for (const frame of parser.feed(decoder.decode(value, { stream: true }))) {
           onFrame(frame.event, frame.data);
         }
@@ -626,12 +657,8 @@ export class RealtimeChannel {
   }
 
   private onFrame(event: string, data: string): void {
-    let parsed: any;
-    try {
-      parsed = JSON.parse(data);
-    } catch {
-      return;
-    }
+    const parsed = parseFrame(data);
+    if (parsed === undefined) return;
     switch (event) {
       case 'ready': {
         this.subscriptionId = typeof parsed?.subscriptionId === 'string' ? parsed.subscriptionId : null;
@@ -645,13 +672,13 @@ export class RealtimeChannel {
         return;
       }
       case 'warning': {
-        for (const cb of this.warningListeners) cb(parsed as RealtimeWarning);
+        for (const cb of this.warningListeners) deliver(cb, parsed as RealtimeWarning);
         return;
       }
       case 'broadcast': {
         const msg = parsed as RealtimeBroadcastMessage;
         if (msg.channel !== this.name) return;
-        for (const l of this.broadcastListeners) if (!l.event || l.event === msg.event) l.cb(msg);
+        for (const l of this.broadcastListeners) if (!l.event || l.event === msg.event) deliver(l.cb, msg);
         return;
       }
       case 'presence': {
@@ -659,14 +686,14 @@ export class RealtimeChannel {
         // Presence is kept per wire channel; this object's room is its broadcast channel.
         if (ev.channel !== `broadcast:${this.name}`) return;
         this.reducePresence(ev);
-        for (const l of this.presenceListeners) if (l.event === ev.type) l.cb(ev);
+        for (const l of this.presenceListeners) if (l.event === ev.type) deliver(l.cb, ev);
         return;
       }
       case 'data_change': {
         const change = parsed as RealtimeChangePayload;
         const channel = `${change.kind}:${change.entity}`;
         for (const l of this.changeListeners) {
-          if (l.channel === channel && (l.event === '*' || l.event === change.type)) l.cb(change);
+          if (l.channel === channel && (l.event === '*' || l.event === change.type)) deliver(l.cb, change);
         }
         return;
       }
