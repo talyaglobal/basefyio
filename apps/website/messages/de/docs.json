@@ -63,6 +63,6 @@
     "yes": "Ja",
     "no": "Nein",
     "noSecrets": "Diese Vorlage benötigt keine Secrets.",
-    "authMode": "Auth-Modus: <code>{mode}</code>. Aus der Vorlage erstellen, erforderliche Secrets setzen und deployen:"
+    "authMode": "Anmeldemodus: <code>{mode}</code>. Aus der Vorlage erstellen, erforderliche Secrets setzen und deployen:"
   }
 }

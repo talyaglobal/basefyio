@@ -16,19 +16,19 @@
         "description": "每个项目独立的 SQL 数据库"
       },
       "auth": {
-        "label": "Auth",
+        "label": "认证",
         "description": "为你应用的用户提供登录"
       },
       "storage": {
-        "label": "Storage",
+        "label": "存储",
         "description": "存储桶、文件夹和签名 URL"
       },
       "realtime": {
-        "label": "Realtime",
+        "label": "实时",
         "description": "行变更、广播、在线状态"
       },
       "functions": {
-        "label": "Functions",
+        "label": "函数",
         "description": "在服务端运行你自己的 TypeScript"
       },
       "documents": {
@@ -40,7 +40,7 @@
         "description": "向量嵌入和向量搜索"
       },
       "flows": {
-        "label": "Flows",
+        "label": "流程",
         "description": "定时和 webhook 触发运行"
       },
       "backups": {

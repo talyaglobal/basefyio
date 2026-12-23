@@ -1,7 +1,7 @@
 {
   "meta": {
     "ogTitle": "basefyio — La plataforma de bases de datos de código abierto",
-    "description": "Backend como servicio para desarrolladores: base de datos SQL propia, auth, almacenamiento, API REST automática, SDK de JS y CLI en cada proyecto."
+    "description": "Backend como servicio para desarrolladores: base de datos SQL propia, autenticación, almacenamiento, API REST automática, SDK de JS y CLI en cada proyecto."
   },
   "common": {
     "start": "Crear un proyecto"
@@ -43,22 +43,22 @@
         "text": "Cada tabla se puede leer y escribir por REST desde el momento en que la creas. Nada que programar ni desplegar."
       },
       "auth": {
-        "label": "Auth",
+        "label": "Autenticación",
         "alt": "La página de proveedores de inicio de sesión del proyecto de ejemplo todo-app, con Google, Microsoft, Apple, GitHub y GitLab.",
         "title": "Inicio de sesión integrado",
         "text": "Cada proyecto incluye usuarios, sesiones y proveedores sociales. Activa un proveedor y tu app podrá usarlo."
       },
       "storage": {
-        "label": "Storage",
+        "label": "Almacenamiento",
         "alt": "Un bucket de almacenamiento del proyecto de ejemplo todo-app con tres archivos subidos.",
         "title": "Archivos junto a tus datos",
         "text": "Guarda las subidas en buckets, privados o públicos, y comparte un archivo con un enlace cuando lo necesites."
       },
       "realtime": {
-        "label": "Realtime",
+        "label": "Tiempo real",
         "alt": "La página de tiempo real del proyecto de ejemplo todo-app, con la tabla todos activada y la vista de eventos en vivo.",
         "title": "Los cambios, al momento",
-        "text": "Activa Realtime en una tabla y tu app se entera de cada inserción, actualización y eliminación, con la seguridad a nivel de fila aplicada."
+        "text": "Activa el tiempo real en una tabla y tu app se entera de cada inserción, actualización y eliminación, con la seguridad a nivel de fila aplicada."
       },
       "backup": {
         "label": "Copias",
@@ -67,10 +67,10 @@
         "text": "Las copias nocturnas se guardan fuera del servidor, y puedes exportar tu base de datos, usuarios y archivos cuando quieras."
       },
       "advisors": {
-        "label": "Advisors",
-        "alt": "La página Advisors del proyecto de ejemplo todo-app, con un hallazgo de seguridad y la corrección propuesta.",
+        "label": "Asesores",
+        "alt": "La página Asesores del proyecto de ejemplo todo-app, con un hallazgo de seguridad y la corrección propuesta.",
         "title": "Revisiones antes de que haya problemas",
-        "text": "Advisors revisa tu esquema en busca de problemas de seguridad y rendimiento y te da el SQL para corregir cada uno."
+        "text": "Los asesores revisan tu esquema en busca de problemas de seguridad y rendimiento y te dan el SQL para corregir cada uno."
       }
     }
   },
@@ -78,10 +78,10 @@
     "menu": {
       "data": "Datos",
       "sqlEditor": "Editor SQL",
-      "auth": "Auth",
-      "storage": "Storage",
-      "realtime": "Realtime",
-      "flows": "Flows",
+      "auth": "Autenticación",
+      "storage": "Almacenamiento",
+      "realtime": "Tiempo real",
+      "flows": "Flujos",
       "backupExport": "Copias y exportación"
     },
     "sampleProject": "Proyecto de ejemplo",
@@ -103,7 +103,7 @@
       "buildfyio": "Lleva cualquier repo a producción",
       "nfyio": "Nube para desarrolladores de SaaS",
       "payfyio": "API de pagos unificada",
-      "authfyio": "Auth con passkeys y MFA",
+      "authfyio": "Autenticación con passkeys y MFA",
       "envfyio": "Gestor de secretos autoalojado",
       "gitfyio": "Alojamiento Git para equipos",
       "codefyio": "Editor de código nativo de IA",
@@ -141,22 +141,22 @@
         "worthKnowing": "Como máximo 1000 filas por solicitud. Solo JSON. Aún sin descripción OpenAPI."
       },
       "auth": {
-        "name": "Auth",
+        "name": "Autenticación",
         "does": "Correo y contraseña, enlace mágico, inicio de sesión anónimo, 8 proveedores OAuth, passkeys, TOTP como segundo factor.",
         "worthKnowing": "Cada proveedor OAuth y las passkeys se activan por proyecto."
       },
       "functions": {
-        "name": "Functions",
+        "name": "Funciones",
         "does": "Tu propio TypeScript en el servidor: webhooks, tareas programadas, triggers y llamadas que necesitan una clave secreta.",
         "worthKnowing": "Se está activando proyecto a proyecto. Incluido en todos los planes, hasta sus límites."
       },
       "storage": {
-        "name": "Storage",
+        "name": "Almacenamiento",
         "does": "Buckets públicos y privados, URL firmadas, transformación de imágenes, subidas reanudables.",
         "worthKnowing": "Las URL de descarga firmadas duran de 60 s a 7 días."
       },
       "realtime": {
-        "name": "Realtime",
+        "name": "Tiempo real",
         "does": "Cambios en la base de datos, broadcast y presencia mediante eventos enviados por el servidor (SSE).",
         "worthKnowing": "La presencia lista hasta 1000 miembros; 4 filtros por suscripción."
       },
@@ -171,7 +171,7 @@
         "worthKnowing": "Tú aportas la clave del proveedor."
       },
       "flows": {
-        "name": "Flows",
+        "name": "Flujos",
         "does": "Ejecuciones programadas y activadas por webhook.",
         "worthKnowing": "Acciones actuales: registro (log), solicitud HTTP, SQL de solo lectura."
       },

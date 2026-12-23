@@ -9,7 +9,7 @@
 
 ## Terms
 
-Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. Postpositions after a placeholder are used only where the form does not depend on the value.
+Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. Postpositions after a placeholder are used only where the form does not depend on the value. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: प्रमाणीकरण, स्टोरेज, रीयलटाइम, सुझाव, फ़्लो, फ़ंक्शन.
 
 - project → प्रोजेक्ट
 - table, row, column → टेबल, रो, कॉलम (what developers say; "पंक्ति", "स्तंभ" read as textbook)

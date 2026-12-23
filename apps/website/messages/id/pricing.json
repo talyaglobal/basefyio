@@ -2,7 +2,7 @@
   "meta": {
     "title": "Harga",
     "description": "Paket dan batas basefyio, dibaca langsung dari endpoint paket: apa yang dihitung tiap batas, apa yang terjadi saat tercapai, tarif penggunaan, dan penagihan.",
-    "productDescription": "Platform backend: database SQL tersendiri per proyek, auth, penyimpanan, realtime, dan REST API.",
+    "productDescription": "Platform backend: database SQL tersendiri per proyek, autentikasi, penyimpanan, waktu nyata, dan REST API.",
     "enterpriseOffer": "Harga awal. Mencakup {maxProjects, plural, other {# proyek}}, database {databaseGb, number} GB, penyimpanan file {fileStorageGb, number} GB, bandwidth {egressGbPerMonth, number} GB per bulan, {apiRequestsPerMonth, plural, other {# request API}} per bulan; batas lebih tinggi diberikan lewat penawaran harga.",
     "enterprisePriceName": "Harga awal per bulan"
   },
@@ -31,7 +31,7 @@
       "enterprise": "Untuk beban kerja yang butuh batas lebih tinggi."
     },
     "includes": {
-      "free": "Seluruh backend: database SQL, REST API, auth, penyimpanan file, dan realtime.",
+      "free": "Seluruh backend: database SQL, REST API, autentikasi, penyimpanan file, dan waktu nyata.",
       "pro": "Semua yang ada di paket Free, plus asisten AI dan embedding dengan key milik platform.",
       "enterprise": "Semua yang ada di paket Pro, plus dukungan prioritas."
     },
@@ -53,10 +53,10 @@
     "title": "Yang tersedia di setiap paket",
     "backend": {
       "title": "Seluruh backend",
-      "text": "Database SQL, REST API, auth, penyimpanan file, dan realtime di setiap proyek."
+      "text": "Database SQL, REST API, autentikasi, penyimpanan file, dan waktu nyata di setiap proyek."
     },
     "functions": {
-      "title": "Functions",
+      "title": "Fungsi",
       "text": "Kode server buatan Anda, sampai batas paket. Sedang dibuka proyek demi proyek."
     },
     "backups": {

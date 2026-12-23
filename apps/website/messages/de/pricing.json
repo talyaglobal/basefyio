@@ -2,7 +2,7 @@
   "meta": {
     "title": "Preise",
     "description": "Tarife und Limits von basefyio, live vom Tarif-Endpunkt: was jedes Limit zählt, was beim Erreichen passiert, Nutzungssätze und Abrechnung.",
-    "productDescription": "Backend-Plattform: eigene SQL-Datenbank je Projekt, Auth, Speicher, Echtzeit und eine REST-API.",
+    "productDescription": "Backend-Plattform: eigene SQL-Datenbank je Projekt, Anmeldung, Speicher, Echtzeit und eine REST-API.",
     "enterpriseOffer": "Einstiegspreis. Enthält {maxProjects, plural, one {# Projekt} other {# Projekte}}, {databaseGb, number} GB Datenbank, {fileStorageGb, number} GB Dateispeicher, {egressGbPerMonth, number} GB Bandbreite pro Monat, {apiRequestsPerMonth, plural, one {# API-Anfrage} other {# API-Anfragen}} pro Monat; für höhere Limits gibt es ein Angebot.",
     "enterprisePriceName": "Einstiegspreis pro Monat"
   },
@@ -31,7 +31,7 @@
       "enterprise": "Für Workloads, die höhere Limits brauchen."
     },
     "includes": {
-      "free": "Das ganze Backend: SQL-Datenbank, REST-API, Auth, Dateispeicher und Echtzeit.",
+      "free": "Das ganze Backend: SQL-Datenbank, REST-API, Anmeldung, Dateispeicher und Echtzeit.",
       "pro": "Alles aus dem Free-Tarif, dazu der KI-Assistent und Embeddings über den Schlüssel der Plattform.",
       "enterprise": "Alles aus dem Pro-Tarif, dazu Prioritätssupport."
     },
@@ -53,10 +53,10 @@
     "title": "Was jeder Tarif enthält",
     "backend": {
       "title": "Das ganze Backend",
-      "text": "SQL-Datenbank, REST-API, Auth, Dateispeicher und Echtzeit in jedem Projekt."
+      "text": "SQL-Datenbank, REST-API, Anmeldung, Dateispeicher und Echtzeit in jedem Projekt."
     },
     "functions": {
-      "title": "Functions",
+      "title": "Funktionen",
       "text": "Ihr eigener Servercode, bis zu den Limits des Tarifs. Wird Projekt für Projekt freigeschaltet."
     },
     "backups": {

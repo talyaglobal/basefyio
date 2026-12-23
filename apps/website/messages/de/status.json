@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "basefyio-Status",
-    "description": "Live-Verfügbarkeit von basefyio: API, Dashboard, Auth, Datenbank-Endpunkt, Speicher und Echtzeit, alle 30 s gemessen, mit Monatsverlauf und Störungen."
+    "description": "Live-Verfügbarkeit von basefyio: API, Dashboard, Anmeldung, Datenbank-Endpunkt, Speicher und Echtzeit, alle 30 s gemessen, mit Monatsverlauf und Störungen."
   },
   "header": {
     "eyebrow": "basefyio-Status",
@@ -127,7 +127,7 @@
     "hoursMinutes": "{hours} Std. {minutes} Min."
   },
   "footer": {
-    "method": "Alle 30 Sekunden aus dem Netzwerk der Plattform heraus gemessen, nicht aus dem öffentlichen Internet; eine Minute zählt als Ausfall, wenn die Prüfung an der Mehrheit der Messpunkte fehlschlägt. Ziele pro Kalendermonat: 99,97 % für API, Auth und den Datenbank-Endpunkt; 99,9 % für Dashboard, Speicher und Echtzeit. Angekündigte Wartungen sind ausgenommen, Deployments nicht. Jeder Monat wird zum Monatsende festgehalten und bleibt hier stehen.",
+    "method": "Alle 30 Sekunden aus dem Netzwerk der Plattform heraus gemessen, nicht aus dem öffentlichen Internet; eine Minute zählt als Ausfall, wenn die Prüfung an der Mehrheit der Messpunkte fehlschlägt. Ziele pro Kalendermonat: 99,97 % für API, Anmeldung und den Datenbank-Endpunkt; 99,9 % für Dashboard, Speicher und Echtzeit. Angekündigte Wartungen sind ausgenommen, Deployments nicht. Jeder Monat wird zum Monatsende festgehalten und bleibt hier stehen.",
     "wrong": "Stimmt etwas nicht, das diese Seite nicht zeigt? <link>Problem melden</link>."
   },
   "subscribe": {

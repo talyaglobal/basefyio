@@ -63,6 +63,6 @@
     "yes": "Ya",
     "no": "Tidak",
     "noSecrets": "Template ini tidak memerlukan secret.",
-    "authMode": "Mode Auth: <code>{mode}</code>. Buat dari template, atur secret yang wajib, lalu deploy:"
+    "authMode": "Mode autentikasi: <code>{mode}</code>. Buat dari template, atur secret yang wajib, lalu deploy:"
   }
 }

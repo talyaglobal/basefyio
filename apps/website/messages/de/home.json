@@ -1,7 +1,7 @@
 {
   "meta": {
     "ogTitle": "basefyio — Die Open-Source-Datenbankplattform",
-    "description": "Backend-as-a-Service für Entwickler: eigene SQL-Datenbank, Auth, Speicher, automatische REST-API, JS-SDK und CLI für jedes Projekt."
+    "description": "Backend-as-a-Service für Entwickler: eigene SQL-Datenbank, Anmeldung, Speicher, automatische REST-API, JS-SDK und CLI für jedes Projekt."
   },
   "common": {
     "start": "Projekt starten"
@@ -43,22 +43,22 @@
         "text": "Jede Tabelle ist ab dem Moment ihrer Erstellung per REST lesbar und beschreibbar. Nichts zu bauen oder zu deployen."
       },
       "auth": {
-        "label": "Auth",
+        "label": "Anmeldung",
         "alt": "Die Seite mit den Anmeldeanbietern des Beispielprojekts todo-app mit Google, Microsoft, Apple, GitHub und GitLab.",
         "title": "Anmeldung eingebaut",
         "text": "Nutzer, Sitzungen und Social-Login-Anbieter gehören zu jedem Projekt. Anbieter einschalten, und Ihre App kann ihn nutzen."
       },
       "storage": {
-        "label": "Storage",
-        "alt": "Ein Storage-Bucket des Beispielprojekts todo-app mit drei hochgeladenen Dateien.",
+        "label": "Speicher",
+        "alt": "Ein Speicher-Bucket des Beispielprojekts todo-app mit drei hochgeladenen Dateien.",
         "title": "Dateien direkt bei den Daten",
         "text": "Uploads in Buckets ablegen, privat oder öffentlich, und eine Datei bei Bedarf per Link teilen."
       },
       "realtime": {
-        "label": "Realtime",
-        "alt": "Die Realtime-Seite des Beispielprojekts todo-app mit eingeschalteter Tabelle todos und der Live-Ereignisansicht.",
+        "label": "Echtzeit",
+        "alt": "Die Seite „Echtzeit“ des Beispielprojekts todo-app mit eingeschalteter Tabelle todos und der Live-Ereignisansicht.",
         "title": "Änderungen, sobald sie passieren",
-        "text": "Realtime für eine Tabelle einschalten, und Ihre App erfährt von jedem Insert, Update und Delete. Row Level Security gilt dabei."
+        "text": "Echtzeit für eine Tabelle einschalten, und Ihre App erfährt von jedem Insert, Update und Delete. Row Level Security gilt dabei."
       },
       "backup": {
         "label": "Backups",
@@ -67,10 +67,10 @@
         "text": "Nächtliche Backups werden vom Server weg kopiert, und Sie können Datenbank, Nutzer und Dateien jederzeit exportieren."
       },
       "advisors": {
-        "label": "Advisors",
-        "alt": "Die Advisors-Seite des Beispielprojekts todo-app mit einem Sicherheitsbefund und dem vorgeschlagenen Fix.",
+        "label": "Empfehlungen",
+        "alt": "Die Seite „Empfehlungen“ des Beispielprojekts todo-app mit einem Sicherheitsbefund und dem vorgeschlagenen Fix.",
         "title": "Prüfen, bevor es Probleme gibt",
-        "text": "Advisors prüfen Ihr Schema auf Sicherheits- und Geschwindigkeitsprobleme und liefern Ihnen das SQL, um jedes zu beheben."
+        "text": "Die Empfehlungen prüfen Ihr Schema auf Sicherheits- und Geschwindigkeitsprobleme und liefern Ihnen das SQL, um jedes zu beheben."
       }
     }
   },
@@ -78,10 +78,10 @@
     "menu": {
       "data": "Daten",
       "sqlEditor": "SQL-Editor",
-      "auth": "Auth",
-      "storage": "Storage",
-      "realtime": "Realtime",
-      "flows": "Flows",
+      "auth": "Anmeldung",
+      "storage": "Speicher",
+      "realtime": "Echtzeit",
+      "flows": "Abläufe",
       "backupExport": "Backup & Export"
     },
     "sampleProject": "Beispielprojekt",
@@ -103,7 +103,7 @@
       "buildfyio": "Jedes Repo in Produktion bringen",
       "nfyio": "Entwickler-Cloud für SaaS",
       "payfyio": "Einheitliche Payments-API",
-      "authfyio": "Auth mit Passkeys und MFA",
+      "authfyio": "Anmeldung mit Passkeys und MFA",
       "envfyio": "Selbst gehosteter Secrets-Manager",
       "gitfyio": "Git-Hosting für Teams",
       "codefyio": "KI-nativer Code-Editor",
@@ -141,22 +141,22 @@
         "worthKnowing": "Höchstens 1.000 Zeilen pro Anfrage. Nur JSON. Noch keine OpenAPI-Beschreibung."
       },
       "auth": {
-        "name": "Auth",
+        "name": "Anmeldung",
         "does": "E-Mail und Passwort, Magic Link, anonyme Anmeldung, 8 OAuth-Anbieter, Passkeys, TOTP als zweiter Faktor.",
         "worthKnowing": "Jeder OAuth-Anbieter und Passkeys werden je Projekt eingeschaltet."
       },
       "functions": {
-        "name": "Functions",
+        "name": "Funktionen",
         "does": "Ihr eigenes TypeScript auf dem Server: Webhooks, geplante Jobs, Trigger und Aufrufe, die einen geheimen Schlüssel brauchen.",
         "worthKnowing": "Wird Projekt für Projekt freigeschaltet. In jedem Tarif enthalten, bis zu dessen Limits."
       },
       "storage": {
-        "name": "Storage",
+        "name": "Speicher",
         "does": "Öffentliche und private Buckets, signierte URLs, Bildtransformationen, fortsetzbare Uploads.",
         "worthKnowing": "Signierte Download-URLs gelten 60 s bis 7 Tage."
       },
       "realtime": {
-        "name": "Realtime",
+        "name": "Echtzeit",
         "does": "Datenbankänderungen, Broadcast und Presence über Server-Sent Events.",
         "worthKnowing": "Presence listet bis zu 1.000 Mitglieder; 4 Filter pro Abonnement."
       },
@@ -171,7 +171,7 @@
         "worthKnowing": "Den Anbieterschlüssel bringen Sie mit."
       },
       "flows": {
-        "name": "Flows",
+        "name": "Abläufe",
         "does": "Geplante und per Webhook ausgelöste Läufe.",
         "worthKnowing": "Aktionen derzeit: Log, HTTP-Anfrage, nur lesendes SQL."
       },
@@ -209,7 +209,7 @@
     "resultEmail": "E-Mail-Adresse Ihres Kontos ändern…",
     "resultTwoFactor": "Zwei-Faktor-Anmeldung aktivieren…",
     "distance": "Distanz {value}",
-    "flowLabel": "Ein Beispiel-Flow und sein letzter Lauf",
+    "flowLabel": "Ein Beispielablauf und sein letzter Lauf",
     "trigger": "Auslöser",
     "action": "Aktion {number, number}",
     "backupsLabel": "Vierzehn nächtliche Backups; eines ist als Wiederherstellungspunkt ausgewählt",

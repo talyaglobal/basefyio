@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Sobre o basefyio",
-    "description": "basefyio: plataforma de backend open source da Talya Smart: banco SQL próprio, auth, armazenamento e API REST por projeto. Para quem é e como nos contatar."
+    "description": "basefyio: plataforma de backend open source da Talya Smart: banco SQL próprio, autenticação, armazenamento e API REST por projeto. Para quem é e como nos contatar."
   },
   "page": {
     "breadcrumbHome": "Início",

@@ -8,7 +8,7 @@
 
 ## Terms
 
-Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated. basefyio takes the masculine article ("o basefyio", "no basefyio").
+Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. basefyio takes the masculine article ("o basefyio", "no basefyio"). The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Autenticação, Armazenamento, Tempo real, Recomendações, Fluxos, Funções.
 
 - project → projeto
 - table, row, column → tabela, linha, coluna
@@ -28,7 +28,7 @@ Use these everywhere. basefyio, plan and module names (Free, Pro, Enterprise, Da
 - price, pricing → preço, "Preços"
 - launch price, regular price → preço de lançamento, preço normal
 - sign in, sign up → entrar ("Entrar"), criar conta; sign-in as a feature → login
-- authentication → autenticação (also lowercase "auth" in running text; "auth" only where a meta description has no room)
+- authentication → autenticação (also where English writes "auth")
 - session → sessão
 - OAuth provider → provedor OAuth
 - magic link, passkey → link mágico, passkey

@@ -31,7 +31,7 @@
   "hero": {
     "badge": "Lowongan",
     "title": "Bangun platform yang diandalkan para builder lain",
-    "lead": "basefyio adalah platform backend open source: database SQL untuk setiap proyek, lengkap dengan login, penyimpanan, dan realtime. Platform ini dibangun oleh tim kecil di Talya Smart, secara terbuka: changelog, halaman status, dan kode sumbernya publik.",
+    "lead": "basefyio adalah platform backend open source: database SQL untuk setiap proyek, lengkap dengan login, penyimpanan, dan waktu nyata. Platform ini dibangun oleh tim kecil di Talya Smart, secara terbuka: changelog, halaman status, dan kode sumbernya publik.",
     "factsLabel": "basefyio dalam angka"
   },
   "window": {

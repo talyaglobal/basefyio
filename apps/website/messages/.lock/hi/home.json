@@ -117,7 +117,7 @@
   ],
   "capabilities.items.auth.name": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "3adaeb6f10c7"
   ],
   "capabilities.items.auth.worthKnowing": [
     "8d816818124c",
@@ -165,7 +165,7 @@
   ],
   "capabilities.items.flows.name": [
     "53544e3114f2",
-    "53544e3114f2"
+    "cd4ffdfe450a"
   ],
   "capabilities.items.flows.worthKnowing": [
     "56c0700457d2",
@@ -177,7 +177,7 @@
   ],
   "capabilities.items.functions.name": [
     "75e942e5b366",
-    "75e942e5b366"
+    "0fd09cc0a903"
   ],
   "capabilities.items.functions.worthKnowing": [
     "a702b559aed3",
@@ -189,7 +189,7 @@
   ],
   "capabilities.items.realtime.name": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "119d11357387"
   ],
   "capabilities.items.realtime.worthKnowing": [
     "1d370e954f51",
@@ -213,7 +213,7 @@
   ],
   "capabilities.items.storage.name": [
     "a69c4dece144",
-    "a69c4dece144"
+    "1b8e7b23c117"
   ],
   "capabilities.items.storage.worthKnowing": [
     "35c7c32a26e3",
@@ -273,7 +273,7 @@
   ],
   "editor.menu.auth": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "3adaeb6f10c7"
   ],
   "editor.menu.backupExport": [
     "27fbc04773ba",
@@ -285,11 +285,11 @@
   ],
   "editor.menu.flows": [
     "53544e3114f2",
-    "53544e3114f2"
+    "cd4ffdfe450a"
   ],
   "editor.menu.realtime": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "119d11357387"
   ],
   "editor.menu.sqlEditor": [
     "69b6be7cc63b",
@@ -297,7 +297,7 @@
   ],
   "editor.menu.storage": [
     "a69c4dece144",
-    "a69c4dece144"
+    "1b8e7b23c117"
   ],
   "editor.queryLabel": [
     "7dc3753a06b4",
@@ -469,15 +469,15 @@
   ],
   "hero.slides.advisors.alt": [
     "fcf3f8205d0d",
-    "9e70a3c5c4bf"
+    "df8d7fd2e18c"
   ],
   "hero.slides.advisors.label": [
     "10b24db652db",
-    "10b24db652db"
+    "f772bc6c26ba"
   ],
   "hero.slides.advisors.text": [
     "b91fb61ccd15",
-    "3bdb5645bff9"
+    "090ab7b80f61"
   ],
   "hero.slides.advisors.title": [
     "dc49c3d355fb",
@@ -489,7 +489,7 @@
   ],
   "hero.slides.auth.label": [
     "8eb3ea9bbde6",
-    "8eb3ea9bbde6"
+    "3adaeb6f10c7"
   ],
   "hero.slides.auth.text": [
     "b25813df8c51",
@@ -521,7 +521,7 @@
   ],
   "hero.slides.realtime.label": [
     "c8cdbd2d94cf",
-    "c8cdbd2d94cf"
+    "119d11357387"
   ],
   "hero.slides.realtime.text": [
     "8adda897ad68",
@@ -561,7 +561,7 @@
   ],
   "hero.slides.storage.label": [
     "a69c4dece144",
-    "a69c4dece144"
+    "1b8e7b23c117"
   ],
   "hero.slides.storage.text": [
     "5b57eb99e00d",

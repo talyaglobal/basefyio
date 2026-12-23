@@ -16,19 +16,19 @@
         "description": "हर प्रोजेक्ट का अपना SQL डेटाबेस"
       },
       "auth": {
-        "label": "Auth",
+        "label": "प्रमाणीकरण",
         "description": "आपके ऐप के यूज़र्स के लिए साइन-इन"
       },
       "storage": {
-        "label": "Storage",
+        "label": "स्टोरेज",
         "description": "बकेट, फ़ोल्डर और साइन किए गए URL"
       },
       "realtime": {
-        "label": "Realtime",
+        "label": "रीयलटाइम",
         "description": "रो में बदलाव, ब्रॉडकास्ट, presence"
       },
       "functions": {
-        "label": "Functions",
+        "label": "फ़ंक्शन",
         "description": "सर्वर पर आपका अपना TypeScript"
       },
       "documents": {
@@ -40,7 +40,7 @@
         "description": "एम्बेडिंग और वेक्टर सर्च"
       },
       "flows": {
-        "label": "Flows",
+        "label": "फ़्लो",
         "description": "शेड्यूल और वेबहुक से चलने वाले रन"
       },
       "backups": {

@@ -9,7 +9,7 @@
 
 ## Terms
 
-Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Functions, Flows, Realtime, Auth, Storage, Blueprints, Advisors) stay in English when the text names the plan or module; the ordinary word is translated.
+Use these everywhere. Product, plan and module names (basefyio, Free, Pro, Enterprise, Data Engine, Blueprints) stay in English when the text names the plan or module; the ordinary word is translated. The feature names Auth, Storage, Realtime, Advisors, Flows and Functions are translated (owner, 2026-12-23), in labels and in prose: Anmeldung, Speicher, Echtzeit, Empfehlungen, Abläufe, Funktionen.
 
 - project → Projekt
 - table, row, column → Tabelle, Zeile, Spalte

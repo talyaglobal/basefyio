@@ -1,7 +1,7 @@
 {
   "meta": {
     "ogTitle": "basefyio — Platform Database Open Source",
-    "description": "Backend-as-a-service untuk developer: database SQL tersendiri, auth, penyimpanan, REST API otomatis, SDK JS, dan CLI untuk setiap proyek."
+    "description": "Backend-as-a-service untuk developer: database SQL tersendiri, autentikasi, penyimpanan, REST API otomatis, SDK JS, dan CLI untuk setiap proyek."
   },
   "common": {
     "start": "Mulai proyek"
@@ -14,7 +14,7 @@
   },
   "hero": {
     "title": "Setiap proyek mendapat <accent>database SQL sendiri</accent>",
-    "lead": "Lengkap dengan REST API, login, penyimpanan file, realtime, penyimpanan dokumen, dan pencarian vektor. Pakai layanan hosted, atau jalankan kode yang sama di server Anda sendiri.",
+    "lead": "Lengkap dengan REST API, login, penyimpanan file, waktu nyata, penyimpanan dokumen, dan pencarian vektor. Pakai layanan hosted, atau jalankan kode yang sama di server Anda sendiri.",
     "freePlan": "Paket Free: {price}, {projects, plural, other {# proyek}}, database {database}. Tanpa kartu.",
     "freePlanUncapped": "Paket Free: {price}, {projects} proyek, database {database}. Tanpa kartu.",
     "freePlanNoCard": "Paket Free tidak memerlukan kartu.",
@@ -43,22 +43,22 @@
         "text": "Setiap tabel bisa dibaca dan ditulis lewat REST begitu Anda membuatnya. Tidak ada yang perlu dibangun atau di-deploy."
       },
       "auth": {
-        "label": "Auth",
+        "label": "Autentikasi",
         "alt": "Halaman penyedia login proyek contoh todo-app, dengan Google, Microsoft, Apple, GitHub, dan GitLab.",
         "title": "Login sudah tersedia",
         "text": "Pengguna, sesi, dan penyedia login sosial tersedia di setiap proyek. Aktifkan sebuah penyedia dan aplikasi Anda bisa memakainya."
       },
       "storage": {
-        "label": "Storage",
+        "label": "Penyimpanan",
         "alt": "Sebuah bucket penyimpanan proyek contoh todo-app dengan tiga file yang sudah diunggah.",
         "title": "File di samping data Anda",
         "text": "Simpan unggahan di bucket, privat atau publik, dan bagikan file lewat tautan saat diperlukan."
       },
       "realtime": {
-        "label": "Realtime",
-        "alt": "Halaman realtime proyek contoh todo-app, dengan tabel todos diaktifkan dan tampilan event langsung.",
+        "label": "Waktu nyata",
+        "alt": "Halaman Waktu nyata proyek contoh todo-app, dengan tabel todos diaktifkan dan tampilan event langsung.",
         "title": "Perubahan saat itu juga",
-        "text": "Aktifkan Realtime pada sebuah tabel dan aplikasi Anda menerima setiap insert, update, dan delete, dengan row level security tetap diterapkan."
+        "text": "Aktifkan waktu nyata pada sebuah tabel dan aplikasi Anda menerima setiap insert, update, dan delete, dengan row level security tetap diterapkan."
       },
       "backup": {
         "label": "Backup",
@@ -67,10 +67,10 @@
         "text": "Backup tiap malam disalin ke luar server, dan Anda bisa mengekspor database, pengguna, serta file kapan saja."
       },
       "advisors": {
-        "label": "Advisors",
-        "alt": "Halaman advisors proyek contoh todo-app, dengan sebuah temuan keamanan dan saran perbaikannya.",
+        "label": "Saran",
+        "alt": "Halaman Saran proyek contoh todo-app, dengan sebuah temuan keamanan dan saran perbaikannya.",
         "title": "Pemeriksaan sebelum masalah muncul",
-        "text": "Advisors membaca skema Anda untuk mencari masalah keamanan dan kecepatan, lalu memberi Anda SQL untuk memperbaiki tiap masalah."
+        "text": "Fitur Saran membaca skema Anda untuk mencari masalah keamanan dan kecepatan, lalu memberi Anda SQL untuk memperbaiki tiap masalah."
       }
     }
   },
@@ -78,10 +78,10 @@
     "menu": {
       "data": "Data",
       "sqlEditor": "Editor SQL",
-      "auth": "Auth",
-      "storage": "Storage",
-      "realtime": "Realtime",
-      "flows": "Flows",
+      "auth": "Autentikasi",
+      "storage": "Penyimpanan",
+      "realtime": "Waktu nyata",
+      "flows": "Alur",
       "backupExport": "Backup & Ekspor"
     },
     "sampleProject": "Proyek contoh",
@@ -103,7 +103,7 @@
       "buildfyio": "Rilis repo apa pun ke produksi",
       "nfyio": "Cloud developer untuk SaaS",
       "payfyio": "API pembayaran terpadu",
-      "authfyio": "Auth dengan passkey dan MFA",
+      "authfyio": "Autentikasi dengan passkey dan MFA",
       "envfyio": "Pengelola secret self-hosted",
       "gitfyio": "Hosting Git untuk tim",
       "codefyio": "Editor kode AI-native",
@@ -141,22 +141,22 @@
         "worthKnowing": "Maksimal 1.000 baris per request. Hanya JSON. Belum ada deskripsi OpenAPI."
       },
       "auth": {
-        "name": "Auth",
+        "name": "Autentikasi",
         "does": "Email dan kata sandi, magic link, login anonim, 8 penyedia OAuth, passkey, TOTP sebagai faktor kedua.",
         "worthKnowing": "Setiap penyedia OAuth dan passkey diaktifkan per proyek."
       },
       "functions": {
-        "name": "Functions",
+        "name": "Fungsi",
         "does": "TypeScript buatan Anda di server: webhook, tugas terjadwal, trigger, dan panggilan yang memerlukan secret key.",
         "worthKnowing": "Sedang dibuka proyek demi proyek. Termasuk di setiap paket, sampai batas paketnya."
       },
       "storage": {
-        "name": "Storage",
+        "name": "Penyimpanan",
         "does": "Bucket publik dan privat, signed URL, transformasi gambar, unggahan yang bisa dilanjutkan.",
         "worthKnowing": "Signed URL untuk unduhan berlaku 60 dtk sampai 7 hari."
       },
       "realtime": {
-        "name": "Realtime",
+        "name": "Waktu nyata",
         "does": "Perubahan database, broadcast, dan presence lewat server-sent events.",
         "worthKnowing": "Presence menampilkan hingga 1.000 anggota; 4 filter per subscription."
       },
@@ -171,7 +171,7 @@
         "worthKnowing": "Anda membawa key penyedia sendiri."
       },
       "flows": {
-        "name": "Flows",
+        "name": "Alur",
         "does": "Eksekusi terjadwal dan dipicu webhook.",
         "worthKnowing": "Aksi saat ini: log, request HTTP, SQL read-only."
       },
@@ -209,7 +209,7 @@
     "resultEmail": "Ubah email akun Anda…",
     "resultTwoFactor": "Aktifkan login dua faktor…",
     "distance": "jarak {value}",
-    "flowLabel": "Contoh flow dan eksekusi terakhirnya",
+    "flowLabel": "Contoh alur dan eksekusi terakhirnya",
     "trigger": "Trigger",
     "action": "Aksi {number, number}",
     "backupsLabel": "Empat belas backup malam; salah satunya dipilih sebagai titik pemulihan",
@@ -354,7 +354,7 @@
     "items": {
       "whatIs": {
         "question": "Apa itu basefyio?",
-        "answer": "basefyio adalah platform backend untuk developer. Setiap proyek mendapat database SQL dan role login tersendiri di server database bersama, realm login sendiri, penyimpanan file, realtime, dan REST API yang dibuat otomatis, ditambah SDK JavaScript dan CLI. Pakai layanan hosted, atau jalankan di server Anda sendiri."
+        "answer": "basefyio adalah platform backend untuk developer. Setiap proyek mendapat database SQL dan role login tersendiri di server database bersama, realm login sendiri, penyimpanan file, waktu nyata, dan REST API yang dibuat otomatis, ditambah SDK JavaScript dan CLI. Pakai layanan hosted, atau jalankan di server Anda sendiri."
       },
       "getStarted": {
         "question": "Bagaimana cara mulai memakai basefyio?",
@@ -390,7 +390,7 @@
       },
       "quality": {
         "question": "Seberapa bagus basefyio?",
-        "answer": "basefyio adalah platform backend yang tersedia untuk umum. Setiap proyek mendapat database SQL dan role login tersendiri, login, penyimpanan file, realtime, dan REST API, dengan SDK JavaScript dan CLI. Server-nya open source (AGPL-3.0-or-later) dan library klien berlisensi MIT, jadi Anda bisa membaca kodenya."
+        "answer": "basefyio adalah platform backend yang tersedia untuk umum. Setiap proyek mendapat database SQL dan role login tersendiri, login, penyimpanan file, waktu nyata, dan REST API, dengan SDK JavaScript dan CLI. Server-nya open source (AGPL-3.0-or-later) dan library klien berlisensi MIT, jadi Anda bisa membaca kodenya."
       },
       "startups": {
         "question": "Apa saja pilihan software database terbaik untuk startup?",

@@ -16,19 +16,19 @@
         "description": "Um banco SQL próprio por projeto"
       },
       "auth": {
-        "label": "Auth",
+        "label": "Autenticação",
         "description": "Login para os usuários do seu app"
       },
       "storage": {
-        "label": "Storage",
+        "label": "Armazenamento",
         "description": "Buckets, pastas e URLs assinadas"
       },
       "realtime": {
-        "label": "Realtime",
+        "label": "Tempo real",
         "description": "Mudanças em linhas, broadcast, presença"
       },
       "functions": {
-        "label": "Functions",
+        "label": "Funções",
         "description": "Seu próprio TypeScript no servidor"
       },
       "documents": {
@@ -40,7 +40,7 @@
         "description": "Embeddings e busca vetorial"
       },
       "flows": {
-        "label": "Flows",
+        "label": "Fluxos",
         "description": "Execuções agendadas e por webhook"
       },
       "backups": {
