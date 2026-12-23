@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Container } from "@/ui/container";
 import { Section } from "@/ui/section";
 import { SectionHeading } from "@/ui/section-heading";
@@ -19,11 +20,12 @@ export interface Testimonial {
 const TESTIMONIALS: Testimonial[] = [];
 
 export function Testimonials() {
+  const translate = useTranslations("home.testimonials");
   if (TESTIMONIALS.length === 0) return null;
   return (
     <Section spacing="spacious" aria-labelledby="testimonials-title" data-home-section="testimonials">
       <Container className="flex flex-col gap-10 md:gap-12">
-        <SectionHeading id="testimonials-title" title="What people building on basefyio say" />
+        <SectionHeading id="testimonials-title" title={translate("title")} />
         <ul className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-10">
           {TESTIMONIALS.map((t) => (
             <li key={t.name}>

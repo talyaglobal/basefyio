@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { externalLinkProps } from "@/lib/external-link";
 import { GITHUB_URL } from "@/components/site/nav";
 import { docsUrl, statusUrl } from "@/lib/public-hosts";
@@ -30,7 +31,8 @@ const SELF_HOST = "git clone https://github.com/talyaglobal/basefyio.git\ncd bas
  * endpoint becomes one sentence when the endpoint does not answer.
  */
 export function Hosting({ status, npm }: HostingProps) {
-  const live = serviceState(status);
+  const t = useTranslations("home.hosting");
+  const live = serviceState(status, useTranslations("home.status"));
 
   const clients = [
     {
@@ -38,6 +40,7 @@ export function Hosting({ status, npm }: HostingProps) {
       pkg: "basefyio-js",
       where: (
         <>
+          {/* i18n-lint-disable-next-line -- name of the package registry */}
           <Link href="https://www.npmjs.com/package/basefyio-js">npm</Link>
           {npm.js ? <span className="tabular-nums text-muted-foreground"> {npm.js}</span> : null}
         </>
@@ -48,17 +51,18 @@ export function Hosting({ status, npm }: HostingProps) {
       pkg: "basefyio-cli",
       where: (
         <>
+          {/* i18n-lint-disable-next-line -- name of the package registry */}
           <Link href="https://www.npmjs.com/package/basefyio-cli">npm</Link>
           {npm.cli ? <span className="tabular-nums text-muted-foreground"> {npm.cli}</span> : null}
         </>
       ),
     },
     {
-      name: "MCP server",
+      name: t("clients.mcp"),
       pkg: "POST /api/mcp",
       where: (
         <>
-          Part of the platform API. <Link href={docsUrl("/docs/mcp")}>Docs</Link>
+          {t.rich("clients.platformApi", { link: (words) => <Link href={docsUrl("/docs/mcp")}>{words}</Link> })}
         </>
       ),
     },
@@ -70,15 +74,16 @@ export function Hosting({ status, npm }: HostingProps) {
     {
       name: "Kotlin",
       pkg: "com.basefyio:basefyio-kotlin",
+      // i18n-lint-disable-next-line -- name of the package registry
       where: <Link href="https://central.sonatype.com/artifact/com.basefyio/basefyio-kotlin">Maven Central</Link>,
     },
-    { name: "Python, Go, Swift", pkg: null, where: <>In the repository, not published to a registry yet.</> },
+    { name: "Python, Go, Swift", pkg: null, where: <>{t("clients.unpublished")}</> },
   ];
 
   return (
     <Section id="operations" spacing="spacious" className="pt-20 md:pt-32" rule={false} aria-labelledby="hosting-title" data-home-section="hosting">
       <Container className="flex flex-col gap-12">
-        <SectionHeading id="hosting-title" title="Hosted by us, or on your own servers" />
+        <SectionHeading id="hosting-title" title={t("title")} />
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Hosted */}
@@ -86,16 +91,16 @@ export function Hosting({ status, npm }: HostingProps) {
             <div className="flex flex-col gap-2 border-b border-border p-5 md:p-6">
               <div className="flex items-center gap-2.5">
                 <Glyph name="status" size={20} className="text-brand-text" />
-                <h3 className="text-title-sm text-foreground">Hosted</h3>
+                <h3 className="text-title-sm text-foreground">{t("hosted.title")}</h3>
               </div>
-              <p className="text-body text-muted-foreground">We run the servers, the updates and the backups.</p>
+              <p className="text-body text-muted-foreground">{t("hosted.text")}</p>
             </div>
             <div className="flex flex-1 flex-col gap-4 p-5 md:p-6">
               <dl className="flex flex-col divide-y divide-border border-y border-border">
                 {[
-                  { term: "Start", value: "Create a project in the dashboard. The Free plan needs no card." },
-                  { term: "Backups", value: "Every active project, each night, kept 14 days" },
-                  { term: "Bill", value: "A flat monthly price. Usage beyond a limit is never added." },
+                  { term: t("hosted.start"), value: t("hosted.startValue") },
+                  { term: t("hosted.backups"), value: t("hosted.backupsValue") },
+                  { term: t("hosted.bill"), value: t("hosted.billValue") },
                 ].map((row) => (
                   <div key={row.term} className="flex flex-col gap-0.5 py-2.5 text-body sm:grid sm:grid-cols-[6rem_minmax(0,1fr)] sm:gap-4">
                     <dt className="text-foreground">{row.term}</dt>
@@ -105,7 +110,7 @@ export function Hosting({ status, npm }: HostingProps) {
               </dl>
               <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-body">
                 <StatusPill state={live.state} label={live.label} href={statusUrl()} />
-                <Link href={statusUrl()} variant="quiet">Live status and history</Link>
+                <Link href={statusUrl()} variant="quiet">{t("hosted.statusLink")}</Link>
               </div>
             </div>
           </div>
@@ -115,24 +120,24 @@ export function Hosting({ status, npm }: HostingProps) {
             <div className="flex flex-col gap-2 border-b border-border p-5 md:p-6">
               <div className="flex items-center gap-2.5">
                 <Glyph name="self-hosting" size={20} className="text-brand-text" />
-                <h3 className="text-title-sm text-foreground">Self-hosted</h3>
+                <h3 className="text-title-sm text-foreground">{t("selfHosted.title")}</h3>
               </div>
-              <p className="text-body text-muted-foreground">Run the same code on your own servers.</p>
+              <p className="text-body text-muted-foreground">{t("selfHosted.text")}</p>
             </div>
             <div className="flex flex-1 flex-col gap-4 p-5 md:p-6">
               <Window
                 tone="terminal"
-                title="Install on your server"
-                toolbar={<CopyButton text={SELF_HOST} subject="install command" />}
+                title={t("selfHosted.install")}
+                toolbar={<CopyButton text={SELF_HOST} subject={t("selfHosted.copySubject")} />}
                 flat
               >
                 <CodeBlock code={SELF_HOST} lang="bash" bare frame={false} />
               </Window>
               <dl className="flex flex-col divide-y divide-border border-y border-border">
                 {[
-                  { term: "Needs", value: "Docker Engine with Compose 2.24 or newer, git and bash 4 or newer" },
-                  { term: "Server and dashboard", value: "AGPL-3.0-or-later" },
-                  { term: "SDK, CLI and other clients", value: "MIT" },
+                  { term: t("selfHosted.needs"), value: t("selfHosted.needsValue") },
+                  { term: t("selfHosted.server"), value: "AGPL-3.0-or-later" },
+                  { term: t("selfHosted.clients"), value: "MIT" },
                 ].map((row) => (
                   <div key={row.term} className="flex flex-col gap-0.5 py-2.5 text-body sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
                     <dt className="text-foreground">{row.term}</dt>
@@ -141,7 +146,7 @@ export function Hosting({ status, npm }: HostingProps) {
                 ))}
               </dl>
               <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-body">
-                <Link href={docsUrl("/docs/self-hosting")} variant="quiet">Self-hosting docs</Link>
+                <Link href={docsUrl("/docs/self-hosting")} variant="quiet">{t("selfHosted.docs")}</Link>
                 <a
                   href={GITHUB_URL}
                   {...externalLinkProps(GITHUB_URL)}
@@ -158,9 +163,9 @@ export function Hosting({ status, npm }: HostingProps) {
         {/* Clients */}
         <div className="flex flex-col gap-4">
           <div className="flex items-baseline justify-between gap-4">
-            <h3 className="text-title-sm text-foreground">Clients</h3>
+            <h3 className="text-title-sm text-foreground">{t("clients.title")}</h3>
             <Link href={docsUrl("/docs/sdk")} variant="quiet" className="text-body-sm">
-              SDK docs
+              {t("clients.sdkDocs")}
             </Link>
           </div>
           <ul className="grid grid-cols-1 border-t border-border md:grid-cols-2 md:gap-x-10">

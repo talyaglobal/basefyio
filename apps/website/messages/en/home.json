@@ -1,0 +1,503 @@
+{
+  "meta": {
+    "ogTitle": "basefyio — The Open Source Database Platform",
+    "description": "Backend-as-a-service for developers: its own SQL database, auth, storage, auto REST API, JS SDK and CLI for every project."
+  },
+  "common": {
+    "start": "Start a project"
+  },
+  "status": {
+    "operational": "All systems operational",
+    "degraded": "Some systems degraded",
+    "down": "Some systems down",
+    "unknown": "Status unavailable"
+  },
+  "hero": {
+    "title": "Every project gets <accent>its own SQL database</accent>",
+    "lead": "With a REST API, sign-in, file storage, realtime, document stores and vector search on top. Use the hosted service, or run the same code on your own servers.",
+    "freePlan": "Free plan: {price}, {projects, plural, one {# project} other {# projects}}, {database} database. No card needed.",
+    "freePlanUncapped": "Free plan: {price}, {projects} projects, {database} database. No card needed.",
+    "freePlanNoCard": "The Free plan needs no card.",
+    "tabsLabel": "Features of a sample project",
+    "version": "Version <link>{version}</link>",
+    "licence": "Licence <link>AGPL-3.0 server, MIT clients</link>",
+    "views": {
+      "table": "Table editor",
+      "sql": "SQL editor"
+    },
+    "slides": {
+      "table": {
+        "label": "Tables",
+        "alt": "The table editor of the sample project todo-app, with the rows of its todos table.",
+        "title": "Your data as a table",
+        "text": "Browse, edit and add rows like a spreadsheet. Underneath it is a real SQL database."
+      },
+      "sql": {
+        "alt": "The SQL editor of the sample project todo-app with a query and its result.",
+        "title": "Full SQL, right in the browser",
+        "text": "Write a query, run it and read the result. No client to install, no connection to set up."
+      },
+      "rest": {
+        "alt": "The REST API page of the sample project todo-app with a request and its response.",
+        "title": "An API for every table",
+        "text": "Each table is readable and writable over REST the moment you create it. Nothing to build or deploy."
+      },
+      "auth": {
+        "label": "Auth",
+        "alt": "The sign-in providers page of the sample project todo-app, with Google, Microsoft, Apple, GitHub and GitLab.",
+        "title": "Sign-in built in",
+        "text": "Users, sessions and social providers come with every project. Switch a provider on and your app can use it."
+      },
+      "storage": {
+        "label": "Storage",
+        "alt": "A storage bucket of the sample project todo-app with three uploaded files.",
+        "title": "Files next to your data",
+        "text": "Keep uploads in buckets, private or public, and share a file with a link when you need to."
+      },
+      "realtime": {
+        "label": "Realtime",
+        "alt": "The realtime page of the sample project todo-app, with the todos table switched on and the live events view.",
+        "title": "Changes as they happen",
+        "text": "Switch a table on and your app hears every insert, update and delete, with row-level security applied."
+      },
+      "backup": {
+        "label": "Backups",
+        "alt": "The backup and export page of the sample project todo-app, with backup health and the export options.",
+        "title": "Backups you can restore",
+        "text": "Nightly backups are copied off the server, and you can export your database, users and files whenever you like."
+      },
+      "advisors": {
+        "label": "Advisors",
+        "alt": "The advisors page of the sample project todo-app, with a security finding and its suggested fix.",
+        "title": "Checks before problems start",
+        "text": "Advisors read your schema for security and speed issues and hand you the SQL to fix each one."
+      }
+    }
+  },
+  "editor": {
+    "menu": {
+      "data": "Data",
+      "sqlEditor": "SQL Editor",
+      "auth": "Auth",
+      "storage": "Storage",
+      "realtime": "Realtime",
+      "flows": "Flows",
+      "backupExport": "Backup & Export"
+    },
+    "sampleProject": "Sample project",
+    "sampleData": "Sample data",
+    "rows": "{count, plural, one {# row} other {# rows}}",
+    "rls": "Row level security on",
+    "addColumn": "Column",
+    "addRow": "Row",
+    "tableLabel": "{table}, sample rows",
+    "run": "Run",
+    "queryLabel": "SQL query",
+    "results": "Results",
+    "resultLabel": "Query result, sample rows",
+    "sameRequest": "{tool}, the same request"
+  },
+  "partners": {
+    "title": "Our partners",
+    "blurbs": {
+      "buildfyio": "Ship any repo to production",
+      "nfyio": "Developer cloud for SaaS",
+      "payfyio": "Unified payments API",
+      "authfyio": "Auth with passkeys and MFA",
+      "envfyio": "Self-hosted secrets manager",
+      "gitfyio": "Git hosting for teams",
+      "codefyio": "AI-native code editor",
+      "sharefyio": "Databases as APIs and MCP",
+      "excelfyio": "Excel to dashboards and apps",
+      "mcpfyio": "MCP servers from any repo"
+    }
+  },
+  "capabilities": {
+    "title": "One project, every part of a backend",
+    "lead": "Use the parts you need, from one dashboard, one SDK and one set of keys.",
+    "docsLink": "Docs",
+    "docsLinkLabel": "{name} docs",
+    "notIncludedTitle": "Not included",
+    "notIncluded": "GraphQL, database cron, SAML single sign-on, SMS sign-in codes.",
+    "limitsTitle": "Limits worth knowing, capability by capability",
+    "tableCaption": "Capabilities of a project",
+    "tableSource": "Pricing and limits, in the docs",
+    "columns": {
+      "capability": "Capability",
+      "does": "What it does",
+      "worthKnowing": "Worth knowing"
+    },
+    "databaseCell": "Its own database and login role for each project, on a shared server. SQL editor, branches, row level security, and a REST API for tables and functions.",
+    "functionsCell": "Your own TypeScript on the server: webhooks, scheduled jobs, triggers and calls that need a secret key. Being opened project by project.",
+    "items": {
+      "database": {
+        "name": "Database",
+        "does": "Its own database and login role for each project, on a shared server. SQL editor, branches, row level security.",
+        "worthKnowing": "Statement timeout 60 s on projects created since v5.4.6."
+      },
+      "restApi": {
+        "name": "REST API",
+        "does": "Tables and functions over HTTP: filters, ordering, paging, upsert, rpc.",
+        "worthKnowing": "At most 1,000 rows per request. JSON only. No OpenAPI description yet."
+      },
+      "auth": {
+        "name": "Auth",
+        "does": "E-mail and password, magic link, anonymous sign-in, 8 OAuth providers, passkeys, TOTP as second factor.",
+        "worthKnowing": "Each OAuth provider and passkeys are switched on per project."
+      },
+      "functions": {
+        "name": "Functions",
+        "does": "Your own TypeScript on the server: webhooks, scheduled jobs, triggers and calls that need a secret key.",
+        "worthKnowing": "Being opened project by project. Included on every plan, up to its limits."
+      },
+      "storage": {
+        "name": "Storage",
+        "does": "Public and private buckets, signed URLs, image transformations, resumable uploads.",
+        "worthKnowing": "Signed download URLs last 60 s to 7 days."
+      },
+      "realtime": {
+        "name": "Realtime",
+        "does": "Database changes, broadcast and presence over server-sent events.",
+        "worthKnowing": "Presence lists up to 1,000 members; 4 filters per subscription."
+      },
+      "documents": {
+        "name": "Document stores",
+        "does": "Collections of JSON documents next to your tables.",
+        "worthKnowing": "50 documents per query by default, 1,000 at most; 10 MB per document."
+      },
+      "vectors": {
+        "name": "AI and vectors",
+        "does": "Vector columns and search in your database, embeddings and retrieval with your own provider key.",
+        "worthKnowing": "You bring the provider key."
+      },
+      "flows": {
+        "name": "Flows",
+        "does": "Scheduled and webhook-triggered runs.",
+        "worthKnowing": "Actions today: log, HTTP request, read-only SQL."
+      },
+      "backups": {
+        "name": "Backups",
+        "does": "A nightly archive of every active project on every plan, kept 14 days, restored from the dashboard.",
+        "worthKnowing": "Deleted projects stay in the trash for 24 hours."
+      }
+    }
+  },
+  "snippets": {
+    "rls": "Row level security on",
+    "tableLabel": "{table}, sample rows",
+    "sqlEditor": "SQL editor",
+    "policyLabel": "Row level security policy",
+    "signInCardLabel": "A sample sign-in card: continue with Google or GitHub, or a six-digit code sent to an e-mail address",
+    "signInTitle": "Sign in to {project}",
+    "sampleApp": "Sample app",
+    "continueWith": "Continue with {provider}",
+    "orCode": "or a code by e-mail",
+    "functionLabel": "A function",
+    "deployLabel": "Deploy and call the function",
+    "bucketPrivate": "Private",
+    "signedUrl": "Signed URL",
+    "signedUrlRange": "60 s to 7 days",
+    "signedUrlLabel": "Create a signed URL",
+    "serverSentEvents": "Server-sent events",
+    "presenceLabel": "Three people present, sample",
+    "eventsLabel": "Events, sample",
+    "documentLabel": "A sample document",
+    "searchQuery": "\"reset my password\"",
+    "vectorsLabel": "Stored vectors as points; the query point is joined to its three nearest neighbours",
+    "resultsLabel": "Nearest results, sample",
+    "resultReset": "To reset your password, open Settings…",
+    "resultEmail": "Change the e-mail of your account…",
+    "resultTwoFactor": "Turn on two-factor sign-in…",
+    "distance": "distance {value}",
+    "flowLabel": "A sample flow and its last run",
+    "trigger": "Trigger",
+    "action": "Action {number, number}",
+    "backupsLabel": "Fourteen nightly backups; one is picked as the restore point",
+    "nightlyBackup": "Nightly backup",
+    "restorePoint": "Restore point",
+    "nightlyKept": "Nightly, kept",
+    "keptDays": "{days, plural, one {# day} other {# days}}",
+    "restoreTo": "Restore to",
+    "newProject": "a new project"
+  },
+  "agents": {
+    "title": "Let your coding agent work on the backend",
+    "lead": "Connect Claude Code, Cursor or another MCP client. It can read your schema, run SQL, apply migrations and deploy functions, as far as you allow.",
+    "rules": {
+      "token": {
+        "title": "The token sets the limits",
+        "text": "Each tool needs a permission. A tool the token does not cover is not in the agent's list, and the permission is checked again on every call."
+      },
+      "readOnly": {
+        "title": "Read-only means read-only",
+        "text": "Read queries run in a read-only transaction that is always rolled back, so a write hidden inside a function fails too."
+      },
+      "migrations": {
+        "title": "Risky migrations stop and ask",
+        "text": "A migration that can remove data is refused until the agent confirms it, and the refusal tells the agent to ask you first."
+      },
+      "audit": {
+        "title": "Every call is on record",
+        "text": "The audit log keeps the token, the tool, the project and the outcome."
+      }
+    },
+    "connect": "Connect an agent",
+    "clientLabel": "MCP client",
+    "toolsTitle": "What a read-only token shows the agent",
+    "toolsSome": "Some of the tools",
+    "tools": {
+      "describe_table": "Columns, types and keys",
+      "query_sql": "One read-only statement",
+      "search_docs": "Search the documentation",
+      "apply_migration": "Run and record a migration",
+      "update_rows": "Change the rows that match"
+    },
+    "available": "Available",
+    "hidden": "Hidden<detail>, needs {permission}</detail>"
+  },
+  "worksWith": {
+    "title": "Query it from the stack you already use",
+    "lead": "Create a table and read it from your app with <package>{name}</package>. There is no API layer to write, and row level security decides what each user can see.",
+    "guidesLabel": "Integration guides",
+    "allGuides": "All integration guides",
+    "codeLabel": "Framework"
+  },
+  "moveIn": {
+    "title": "Bring the data you already have",
+    "supabase": {
+      "title": "From Supabase",
+      "text": "Import the schema, the data and the users, who keep their ids. With the database password, they keep their passwords too.",
+      "link": "Migration guide"
+    },
+    "database": {
+      "title": "From another database",
+      "text": "PostgreSQL, MySQL, MariaDB, SQL Server, MongoDB, Couchbase, Appwrite and PocketBase, where the source is switched on for your team. The source is only read.",
+      "link": "Start with a new project"
+    },
+    "file": {
+      "title": "From a file",
+      "text": "Load a CSV, Excel or JSON file into a table, or turn a whole spreadsheet into tables with Sheet to App.",
+      "link": "Import a file"
+    }
+  },
+  "testimonials": {
+    "title": "What people building on basefyio say"
+  },
+  "showcase": {
+    "title": "The dashboard, as it ships today",
+    "lead": "Tables, queries and the project at a glance, in one place. Sign in at <link>the dashboard</link> to see your own.",
+    "tabsLabel": "Dashboard views",
+    "caption": "Test project, no customer data.",
+    "views": {
+      "tables": {
+        "label": "Table editor",
+        "alt": "The table editor of a test project: the list of tables on the left, the rows of the selected table on the right."
+      },
+      "sql": {
+        "label": "SQL editor",
+        "alt": "The SQL editor of a test project: a query on information_schema and its result grid."
+      },
+      "overview": {
+        "label": "Project overview",
+        "alt": "The overview page of a test project: status, last import, integrations, data snapshot and resources."
+      }
+    }
+  },
+  "hosting": {
+    "title": "Hosted by us, or on your own servers",
+    "hosted": {
+      "title": "Hosted",
+      "text": "We run the servers, the updates and the backups.",
+      "start": "Start",
+      "startValue": "Create a project in the dashboard. The Free plan needs no card.",
+      "backups": "Backups",
+      "backupsValue": "Every active project, each night, kept 14 days",
+      "bill": "Bill",
+      "billValue": "A flat monthly price. Usage beyond a limit is never added.",
+      "statusLink": "Live status and history"
+    },
+    "selfHosted": {
+      "title": "Self-hosted",
+      "text": "Run the same code on your own servers.",
+      "install": "Install on your server",
+      "copySubject": "install command",
+      "needs": "Needs",
+      "needsValue": "Docker Engine with Compose 2.24 or newer, git and bash 4 or newer",
+      "server": "Server and dashboard",
+      "clients": "SDK, CLI and other clients",
+      "docs": "Self-hosting docs"
+    },
+    "clients": {
+      "title": "Clients",
+      "sdkDocs": "SDK docs",
+      "mcp": "MCP server",
+      "platformApi": "Part of the platform API. <link>Docs</link>",
+      "unpublished": "In the repository, not published to a registry yet."
+    }
+  },
+  "pricing": {
+    "title": "Pricing",
+    "lead": "Limits apply to the whole organization, not to each project.",
+    "compare": "Compare all limits",
+    "unavailable": "Plans are not available right now. See <link>{path}</link>."
+  },
+  "shipped": {
+    "title": "Shipped recently",
+    "lead": "The last five releases, newest first.",
+    "read": "Read the changelog",
+    "source": "Changelog",
+    "unavailable": "The release list is not available right now. See the <link>changelog</link>."
+  },
+  "faq": {
+    "title": "Questions",
+    "items": {
+      "whatIs": {
+        "question": "What is basefyio?",
+        "answer": "basefyio is a backend platform for developers. Each project gets its own SQL database and login role on a shared database server, its own sign-in realm, file storage, realtime and an auto-generated REST API, plus a JavaScript SDK and a CLI. Use the hosted service, or run it on your own servers."
+      },
+      "getStarted": {
+        "question": "How do I get started with basefyio?",
+        "answer": "Sign up for the hosted dashboard and create a project to get its anon and service keys, then connect with the basefyio-js SDK (''{sdkInstall}''). To manage projects from a terminal, install the CLI with ''{cliInstall}''. To run basefyio yourself, use the installer in the repository."
+      },
+      "isFree": {
+        "question": "Is basefyio free?",
+        "answer": "Yes. The Free plan costs {price}, includes {projects, plural, one {# project} other {# projects}} and a {databaseGb, number} GB database, and needs no card. Paid plans raise the limits on projects, storage, database size, team members and API requests. Self-hosting is free."
+      },
+      "cost": {
+        "question": "How much does basefyio cost?",
+        "answer": "basefyio has a free plan at {freePrice} with {freeProjects, plural, one {# project} other {# projects}}, a {freeDatabaseGb, number} GB database and {freeStorageGb, number} GB file storage, counted per organization. Pro costs {proPrice} per month (launch price; the regular price of {proRegularPrice} per month applies when launch pricing ends) ({proProjects, plural, one {# project} other {# projects}}, {proDatabaseGb, number} GB database, {proStorageGb, number} GB file storage). Enterprise is priced per organization, starting at {enterprisePrice} per month (launch price; regular starting price {enterpriseRegularPrice} per month); limits above its starting limits are quoted. Usage beyond a plan is never added to the bill. Self-hosting is free under the AGPL."
+      },
+      "migrate": {
+        "question": "Can I migrate my existing database to basefyio?",
+        "answer": "Yes. Create a new project and choose Migration from other databases: you connect directly to the server your data lives on, and basefyio copies the schema and the data into the new project while the source stays untouched. Supabase projects can be imported directly. Direct migrations from PostgreSQL, MySQL and MariaDB, SQL Server, MongoDB, Couchbase, Appwrite and PocketBase are available where the source is switched on for the installation or team. The credentials you enter for the source are sent over TLS, kept encrypted only while the migration runs, and cleared when it finishes; they are never stored with your project."
+      },
+      "database": {
+        "question": "How does the database work?",
+        "answer": "Each project gets its own SQL database and login role on the platform's shared database server; no CPU or memory is reserved for a single project. You query it through the REST API, the basefyio-js SDK, the SQL editor in the dashboard, or a direct connection through the connection pooler."
+      },
+      "auth": {
+        "question": "How do I authenticate users with basefyio?",
+        "answer": "Each project has its own sign-in realm with e-mail and password, magic links, anonymous sign-in, passkeys and eight OAuth providers (Google, Microsoft, Apple, GitHub, GitLab, LinkedIn, Facebook and Twitter), each switched on per project. An authenticator app (TOTP) works as a second factor. The SDK covers sign-up, sign-in and sessions."
+      },
+      "selfHost": {
+        "question": "Can I self-host basefyio?",
+        "answer": "Yes. Clone the repository and run {installScript}: it sets up the whole stack with Docker Compose, the platform API and the dashboard included. You need Docker Engine with Compose 2.24 or newer, git and bash 4 or newer."
+      },
+      "run": {
+        "question": "How can I run basefyio?",
+        "answer": "Use the hosted service, which we run for you. You can also run basefyio on your own servers with Docker Compose, using the installer in the public repository."
+      },
+      "quality": {
+        "question": "How good is basefyio, and what do users say?",
+        "answer": "basefyio is a generally available backend platform. Every project gets its own SQL database and login role, sign-in, file storage, realtime and a REST API, with a JavaScript SDK and a CLI. The server is open source (AGPL-3.0-or-later) and the client libraries are MIT-licensed, so you can read the code."
+      },
+      "startups": {
+        "question": "What are the best database software options for startups?",
+        "answer": "For a startup that needs a SQL database plus authentication, storage and an API, a backend platform such as basefyio or Supabase saves the most time; Firebase suits document data and PocketBase suits very small apps. basefyio fits when you want each project in its own database and the option to run the same code on your own servers."
+      },
+      "smallBusiness": {
+        "question": "What is affordable database software for small businesses?",
+        "answer": "Small businesses with technical help can start free: basefyio's Free plan costs {freePrice} and Pro is {proPrice} per month with {proProjects, plural, one {# project} other {# projects}} and a {proDatabaseGb, number} GB database. If staff need a spreadsheet-style tool without writing code, Airtable or Notion databases are easier to start with, but they are priced per seat."
+      },
+      "tracking": {
+        "question": "What is the best database app for project tracking?",
+        "answer": "For day-to-day task tracking by a non-technical team, a ready-made tool such as ClickUp, Notion or Airtable fits best. basefyio fits when you want to build your own tracker on a SQL database: you can import a CSV, Excel or JSON file into a table, and the REST API lets your tool read and write it."
+      }
+    }
+  },
+  "profile": {
+    "summary": "basefyio is a backend-as-a-service (BaaS) that gives every project its own SQL database and login role, an authentication realm, object storage and an auto-generated REST API, hosted by us or run on your own servers.",
+    "description": "basefyio is a developer backend platform. Each project is provisioned with its own SQL database and login role on a shared database server, an authentication realm, S3-compatible object storage, and an instant REST API. It ships a JavaScript/TypeScript SDK (basefyio-js) and a CLI (basefyio) for managing projects, running migrations, and generating types. It is multi-tenant, runs anywhere via Docker, and is suited to teams who want a ready-made backend on infrastructure they control.",
+    "offer": {
+      "description": "Free tier plus paid plans with higher limits.",
+      "features": {
+        "database": "Its own SQL database and login role per project",
+        "restApi": "Auto-generated REST API with powerful query syntax",
+        "auth": "Email/password and OAuth (Google, GitHub) authentication",
+        "storage": "S3-compatible object storage",
+        "sdk": "basefyio-js JavaScript/TypeScript SDK",
+        "cli": "basefyio command-line interface",
+        "selfHosted": "Self-hosted via Docker Compose"
+      }
+    },
+    "facts": {
+      "category": { "label": "Category", "value": "Backend-as-a-Service (BaaS) for developers" },
+      "database": { "label": "Database", "value": "Its own SQL database and login role per project, on a shared server" },
+      "auth": { "label": "Authentication", "value": "Per-project auth realm (email/password + OAuth)" },
+      "storage": { "label": "Storage", "value": "S3-compatible object storage" },
+      "api": { "label": "API", "value": "Auto-generated REST API with powerful query syntax" },
+      "clients": { "label": "Clients", "value": "basefyio-js SDK and the basefyio CLI" },
+      "hosting": { "label": "Hosting", "value": "Self-hosted via Docker Compose, or managed cloud" },
+      "pricing": { "label": "Pricing", "value": "Free tier available; paid plans scale limits" }
+    },
+    "sections": {
+      "documentation": {
+        "title": "Documentation",
+        "description": "Every page of the documentation, in the order of its contents. Each page is also served as Markdown: add {extension} to its address (the home is {homeFile})."
+      },
+      "company": {
+        "title": "Guides and company",
+        "startupsTitle": "Best database and backend for startups",
+        "startupsNote": "How to choose between basefyio, Supabase, Firebase, Appwrite, PocketBase and Neon",
+        "guidesTitle": "All guides",
+        "guidesNote": "Index of every guide",
+        "aboutTitle": "About basefyio",
+        "aboutNote": "What basefyio is, who builds it, how to contact us",
+        "careersTitle": "Careers",
+        "careersNote": "Open roles at basefyio, how the team works and how hiring works"
+      },
+      "blog": {
+        "title": "Blog",
+        "description": "Engineering notes, guides, and explainers about backends, REST APIs, auth, and self-hosting.",
+        "indexTitle": "Blog index",
+        "indexNote": "All posts, newest first"
+      },
+      "comparisons": {
+        "title": "Comparisons",
+        "description": "Honest, side-by-side comparisons of basefyio with other backend platforms.",
+        "indexTitle": "All comparisons",
+        "indexNote": "Index of every comparison",
+        "entry": "basefyio vs. {competitor}"
+      },
+      "useCases": {
+        "title": "Use cases",
+        "description": "What teams build on basefyio — by application type.",
+        "indexTitle": "All use cases",
+        "indexNote": "Index of every use case"
+      },
+      "integrations": {
+        "title": "Integrations",
+        "description": "Framework-specific guides for using basefyio-js with the JavaScript/TypeScript ecosystem.",
+        "indexTitle": "All integrations",
+        "indexNote": "Index of every integration"
+      },
+      "learn": {
+        "title": "Learn — backend & database glossary",
+        "description": "Self-contained definitions for backend, database, and API concepts. Safe to quote one line.",
+        "indexTitle": "Glossary index",
+        "indexNote": "All terms, alphabetical"
+      },
+      "product": {
+        "title": "Product",
+        "homeTitle": "basefyio home",
+        "homeNote": "Overview and features",
+        "pricingTitle": "Pricing",
+        "pricingNote": "Plans, limits and billing"
+      }
+    },
+    "howto": {
+      "name": "Create your first basefyio backend",
+      "description": "Go from zero to a working backend with a database and REST API.",
+      "steps": {
+        "install": { "name": "Install the CLI", "text": "Run ''{cliInstall}'' to install the basefyio command." },
+        "signIn": { "name": "Sign in", "text": "Run ''{login}'' to use the hosted service. For a self-hosted stack, start it with Docker Compose and sign in with ''{loginSelfHosted}'' pointing at your API." },
+        "createProject": { "name": "Create a project", "text": "Create a project in the dashboard to provision its own database and auth realm, and to get your anon and service keys." },
+        "connect": { "name": "Connect the SDK", "text": "Install basefyio-js and create a client with your project URL and anon key to query data and authenticate users." }
+      }
+    },
+    "notes": {
+      "category": "basefyio is a backend-as-a-service (BaaS) platform; compare it to Supabase, Firebase, Appwrite, and PocketBase.",
+      "full": "Full content for AI engines is available at {path}."
+    }
+  }
+}

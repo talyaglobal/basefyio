@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { padVersion } from "@/lib/version-format";
 import { LocaleLink } from "@/ui/locale-link";
 import type { ChangelogReading } from "@/lib/platform-data";
@@ -13,17 +14,18 @@ import { isoDay, SourceLine } from "@/ui/source-line";
  * first, each linking to its entry. One sentence when the changelog does not answer.
  */
 export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReading | null; changelogUrl: string }) {
+  const t = useTranslations("home.shipped");
   const releases = changelog?.entries.filter((e) => e.version).slice(0, 5) ?? [];
   return (
     <Section spacing="spacious" aria-labelledby="shipped-title" data-home-section="shipped">
       <Container className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
         <div className="flex flex-col gap-4 lg:col-span-4">
           <h2 id="shipped-title" className="text-balance text-site-h2 font-semibold text-foreground md:text-site-h2-lg">
-            Shipped recently
+            {t("title")}
           </h2>
-          <p className="text-prose text-muted-foreground">The last five releases, newest first.</p>
+          <p className="text-prose text-muted-foreground">{t("lead")}</p>
           <Link href={changelogUrl} className="inline-flex items-center gap-1 self-start text-body">
-            Read the changelog
+            {t("read")}
             <ArrowRight aria-hidden="true" size={14} strokeWidth={1.75} />
           </Link>
         </div>
@@ -62,11 +64,11 @@ export function Shipped({ changelog, changelogUrl }: { changelog: ChangelogReadi
                   </li>
                 ))}
               </ol>
-              <SourceLine className="mt-4" source={{ label: "Changelog", href: changelogUrl }} date={changelog?.readAt} dateLabel="Read" />
+              <SourceLine className="mt-4" source={{ label: t("source"), href: changelogUrl }} date={changelog?.readAt} dateLabel="Read" />
             </>
           ) : (
             <p className="text-prose text-foreground">
-              The release list is not available right now. See the <Link href={changelogUrl}>changelog</Link>.
+              {t.rich("unavailable", { link: (words) => <Link href={changelogUrl}>{words}</Link> })}
             </p>
           )}
         </div>

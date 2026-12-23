@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Agents } from "@/components/home/agents";
 import { Capabilities } from "@/components/home/capabilities";
 import { Hero } from "@/components/home/hero";
@@ -24,11 +25,10 @@ import {
 } from "@/lib/platform-data";
 import { getAppSignupUrl } from "@/lib/site-url";
 
-const ogTitle = "basefyio — The Open Source Database Platform";
-const pageDescription =
-  "Backend-as-a-service for developers: its own SQL database, auth, storage, auto REST API, JS SDK and CLI for every project.";
-
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("home.meta");
+  const ogTitle = t("ogTitle");
+  const pageDescription = t("description");
   return withAbsoluteSiteUrls("/", {
     description: pageDescription,
     twitter: { title: ogTitle, description: pageDescription },

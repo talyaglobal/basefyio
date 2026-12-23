@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { getTranslations } from "next-intl/server";
 import { docsUrl } from "@/lib/public-hosts";
 import { Accordion } from "@/ui/accordion";
 import { Container } from "@/ui/container";
@@ -20,10 +21,9 @@ import {
   VectorSnippet,
 } from "./capability-snippets";
 
+/** A row of the capability table: its words are home.capabilities.items.<id>. */
 interface Capability {
-  name: string;
-  does: string;
-  worthKnowing: string;
+  id: "database" | "restApi" | "auth" | "functions" | "storage" | "realtime" | "documents" | "vectors" | "flows" | "backups";
   docs: string;
 }
 
@@ -33,80 +33,26 @@ interface Capability {
  * does not list as confirmed or corrected.
  */
 const CAPABILITIES: Capability[] = [
-  {
-    name: "Database",
-    does: "Its own database and login role for each project, on a shared server. SQL editor, branches, row level security.",
-    worthKnowing: "Statement timeout 60 s on projects created since v5.4.6.",
-    docs: "/docs/connect",
-  }, // isolation.db.shared-default, limits.role-timeouts, hosting.single-region
-  {
-    name: "REST API",
-    does: "Tables and functions over HTTP: filters, ordering, paging, upsert, rpc.",
-    worthKnowing: "At most 1,000 rows per request. JSON only. No OpenAPI description yet.",
-    docs: "/docs/api",
-  }, // rest.routes, rest.max-rows, rest.formats, rest.no-openapi
-  {
-    name: "Auth",
-    does: "E-mail and password, magic link, anonymous sign-in, 8 OAuth providers, passkeys, TOTP as second factor.",
-    worthKnowing: "Each OAuth provider and passkeys are switched on per project.",
-    docs: "/docs/auth",
-  }, // auth.methods-list, auth.oauth-providers, auth.passkeys, auth.mfa
-  {
-    name: "Functions",
-    does: "Your own TypeScript on the server: webhooks, scheduled jobs, triggers and calls that need a secret key.",
-    worthKnowing: "Being opened project by project. Included on every plan, up to its limits.",
-    docs: "/docs/functions",
-  }, // content/docs/functions.mdx
-  {
-    name: "Storage",
-    does: "Public and private buckets, signed URLs, image transformations, resumable uploads.",
-    worthKnowing: "Signed download URLs last 60 s to 7 days.",
-    docs: "/docs/storage",
-  }, // sto.model, sto.transform, sto.resumable, sto.signed-url
-  {
-    name: "Realtime",
-    does: "Database changes, broadcast and presence over server-sent events.",
-    worthKnowing: "Presence lists up to 1,000 members; 4 filters per subscription.",
-    docs: "/docs/realtime",
-  }, // rt.what, limits.realtime.other
-  {
-    name: "Document stores",
-    does: "Collections of JSON documents next to your tables.",
-    worthKnowing: "50 documents per query by default, 1,000 at most; 10 MB per document.",
-    docs: "/docs/document-stores",
-  }, // col.what, col.limits
-  {
-    name: "AI and vectors",
-    does: "Vector columns and search in your database, embeddings and retrieval with your own provider key.",
-    worthKnowing: "You bring the provider key.",
-    docs: "/docs/ai",
-  }, // ai.pgvector-store, ai.byo-key, ai.rag
-  {
-    name: "Flows",
-    does: "Scheduled and webhook-triggered runs.",
-    worthKnowing: "Actions today: log, HTTP request, read-only SQL.",
-    docs: "/docs/flows",
-  }, // flows.model
-  {
-    name: "Backups",
-    does: "A nightly archive of every active project on every plan, kept 14 days, restored from the dashboard.",
-    worthKnowing: "Deleted projects stay in the trash for 24 hours.",
-    docs: "/docs/backups",
-  }, // backups.auto, backup.restore-self-service, backups.trash
+  { id: "database", docs: "/docs/connect" }, // isolation.db.shared-default, limits.role-timeouts, hosting.single-region
+  { id: "restApi", docs: "/docs/api" }, // rest.routes, rest.max-rows, rest.formats, rest.no-openapi
+  { id: "auth", docs: "/docs/auth" }, // auth.methods-list, auth.oauth-providers, auth.passkeys, auth.mfa
+  { id: "functions", docs: "/docs/functions" }, // content/docs/functions.mdx
+  { id: "storage", docs: "/docs/storage" }, // sto.model, sto.transform, sto.resumable, sto.signed-url
+  { id: "realtime", docs: "/docs/realtime" }, // rt.what, limits.realtime.other
+  { id: "documents", docs: "/docs/document-stores" }, // col.what, col.limits
+  { id: "vectors", docs: "/docs/ai" }, // ai.pgvector-store, ai.byo-key, ai.rag
+  { id: "flows", docs: "/docs/flows" }, // flows.model
+  { id: "backups", docs: "/docs/backups" }, // backups.auto, backup.restore-self-service, backups.trash
 ];
 
-/** abs.graphql-cron, auth (no SAML), auth (no SMS codes). */
-const NOT_INCLUDED = "GraphQL, database cron, SAML single sign-on, SMS sign-in codes.";
-
-
-const byName = (name: string) => {
-  const c = CAPABILITIES.find((x) => x.name === name);
-  if (!c) throw new Error(`No capability named ${name}`);
-  return c;
+const docsOf = (id: Capability["id"]) => {
+  const c = CAPABILITIES.find((x) => x.id === id);
+  if (!c) throw new Error(`No capability named ${id}`);
+  return c.docs;
 };
 
 interface Cell {
-  name: string;
+  id: Capability["id"];
   glyph: GlyphName;
   /** One line under the name: the capability table's "What it does". */
   text: string;
@@ -124,84 +70,85 @@ interface Cell {
  * rest vary in width. Below lg the cells go two by two, then one by one, each keeping its height.
  */
 export async function Capabilities() {
+  const t = await getTranslations("home.capabilities");
   const cells: Cell[] = [
     {
-      name: "Database",
+      id: "database",
       glyph: "database",
-      text: "Its own database and login role for each project, on a shared server. SQL editor, branches, row level security, and a REST API for tables and functions.",
-      docs: byName("Database").docs,
+      text: t("databaseCell"),
+      docs: docsOf("database"),
       span: "lg:col-span-7",
       art: "min-h-[25rem]",
       artefact: await DatabaseSnippet(),
     },
     {
-      name: "Auth",
+      id: "auth",
       glyph: "auth",
-      text: byName("Auth").does,
-      docs: byName("Auth").docs,
+      text: t("items.auth.does"),
+      docs: docsOf("auth"),
       span: "lg:col-span-5",
       art: "min-h-[25rem]",
       artefact: <AuthSnippet />,
     },
     {
-      name: "Functions",
+      id: "functions",
       glyph: "functions",
-      text: `${byName("Functions").does} Being opened project by project.`,
-      docs: byName("Functions").docs,
+      text: t("functionsCell"),
+      docs: docsOf("functions"),
       span: "lg:col-span-7",
       art: "min-h-[17rem]",
       artefact: await FunctionSnippet(),
     },
     {
-      name: "Storage",
+      id: "storage",
       glyph: "storage",
-      text: byName("Storage").does,
-      docs: byName("Storage").docs,
+      text: t("items.storage.does"),
+      docs: docsOf("storage"),
       span: "lg:col-span-5",
       art: "min-h-[17rem]",
       artefact: await StorageSnippet(),
     },
     {
-      name: "Realtime",
+      id: "realtime",
       glyph: "realtime",
-      text: byName("Realtime").does,
-      docs: byName("Realtime").docs,
+      text: t("items.realtime.does"),
+      docs: docsOf("realtime"),
       span: "lg:col-span-4",
       art: "min-h-[15rem]",
       artefact: <RealtimeSnippet />,
     },
     {
-      name: "Document stores",
+      id: "documents",
       glyph: "documents",
-      text: byName("Document stores").does,
-      docs: byName("Document stores").docs,
+      text: t("items.documents.does"),
+      docs: docsOf("documents"),
       span: "lg:col-span-4",
       art: "min-h-[15rem]",
       artefact: await DocumentSnippet(),
     },
     {
-      name: "Backups",
+      id: "backups",
       glyph: "backups",
-      text: byName("Backups").does,
-      docs: byName("Backups").docs,
+      text: t("items.backups.does"),
+      docs: docsOf("backups"),
       span: "lg:col-span-4",
       art: "min-h-[15rem]",
       artefact: <BackupSnippet />,
     },
     {
-      name: "AI and vectors",
+      id: "vectors",
       glyph: "vectors",
-      text: byName("AI and vectors").does,
-      docs: byName("AI and vectors").docs,
+      text: t("items.vectors.does"),
+      docs: docsOf("vectors"),
       span: "lg:col-span-7",
       art: "min-h-[14rem]",
       artefact: <VectorSnippet />,
     },
     {
-      name: "Flows",
+      id: "flows",
       glyph: "flows",
-      text: byName("Flows").does,
-      docs: byName("Flows").docs,
+      text: t("items.flows.does"),
+      docs: docsOf("flows"),
       span: "lg:col-span-5",
       art: "min-h-[14rem]",
       artefact: <FlowSnippet />,
@@ -220,14 +167,14 @@ export async function Capabilities() {
         <SectionHeading
           id="included-title"
           layout="split"
-          title="One project, every part of a backend"
-          lead="Use the parts you need, from one dashboard, one SDK and one set of keys."
+          title={t("title")}
+          lead={t("lead")}
         />
 
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12 lg:gap-5">
           {cells.map((cell) => (
             <li
-              key={cell.name}
+              key={cell.id}
               className={cx(
                 "flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-background shadow-soft-sm",
                 cell.span,
@@ -236,9 +183,9 @@ export async function Capabilities() {
               <div className="flex flex-col gap-2 p-5 md:p-6">
                 <div className="flex items-center gap-2.5">
                   <Glyph name={cell.glyph} size={20} className="text-brand-text" />
-                  <h3 className="text-title-sm text-foreground">{cell.name}</h3>
-                  <Link href={docsUrl(cell.docs)} variant="quiet" className="ml-auto text-body-sm" aria-label={`${cell.name} docs`}>
-                    Docs
+                  <h3 className="text-title-sm text-foreground">{t(`items.${cell.id}.name`)}</h3>
+                  <Link href={docsUrl(cell.docs)} variant="quiet" className="ml-auto text-body-sm" aria-label={t("docsLinkLabel", { name: t(`items.${cell.id}.name`) })}>
+                    {t("docsLink")}
                   </Link>
                 </div>
                 <p className="max-w-[38rem] text-body text-muted-foreground">{cell.text}</p>
@@ -250,8 +197,8 @@ export async function Capabilities() {
 
         <div className="flex flex-col gap-6">
           <p className="flex flex-col gap-1 border-l-2 border-border-strong pl-4 md:flex-row md:items-baseline md:gap-3">
-            <span className="shrink-0 text-title-sm text-foreground">Not included</span>
-            <span className="text-prose text-muted-foreground">{NOT_INCLUDED}</span>
+            <span className="shrink-0 text-title-sm text-foreground">{t("notIncludedTitle")}</span>
+            <span className="text-prose text-muted-foreground">{t("notIncluded")}</span>
           </p>
 
           {/* The accordion caps its content at 44rem for prose; the table needs the full width. */}
@@ -260,29 +207,29 @@ export async function Capabilities() {
             items={[
               {
                 id: "limits-by-capability",
-                title: "Limits worth knowing, capability by capability",
+                title: t("limitsTitle"),
                 content: (
                   <Table
-                    caption="Capabilities of a project"
+                    caption={t("tableCaption")}
                     density="default"
                     className="[&_td]:align-top [&_th]:align-top"
-                    source={{ label: "Pricing and limits, in the docs", href: docsUrl("/docs/pricing-and-limits") }}
+                    source={{ label: t("tableSource"), href: docsUrl("/docs/pricing-and-limits") }}
                   >
                     <THead>
                       <Tr>
-                        <Th>Capability</Th>
-                        <Th>What it does</Th>
-                        <Th>Worth knowing</Th>
+                        <Th>{t("columns.capability")}</Th>
+                        <Th>{t("columns.does")}</Th>
+                        <Th>{t("columns.worthKnowing")}</Th>
                       </Tr>
                     </THead>
                     <TBody>
                       {CAPABILITIES.map((c) => (
-                        <Tr key={c.name}>
+                        <Tr key={c.id}>
                           <Th scope="row" className="whitespace-nowrap">
-                            <Link href={docsUrl(c.docs)} variant="quiet">{c.name}</Link>
+                            <Link href={docsUrl(c.docs)} variant="quiet">{t(`items.${c.id}.name`)}</Link>
                           </Th>
-                          <Td>{c.does}</Td>
-                          <Td>{c.worthKnowing}</Td>
+                          <Td>{t(`items.${c.id}.does`)}</Td>
+                          <Td>{t(`items.${c.id}.worthKnowing`)}</Td>
                         </Tr>
                       ))}
                     </TBody>
