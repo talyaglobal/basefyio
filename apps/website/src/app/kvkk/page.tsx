@@ -10,7 +10,7 @@ import { Prose } from "@/ui/prose";
 const TITLE = "KVKK Aydınlatma Metni";
 const DESCRIPTION =
   "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında basefyio tarafından işlenen kişisel verilere ilişkin aydınlatma metni.";
-const UPDATED = "17 Aralık 2026";
+const UPDATED = "23 Aralık 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata({ path: "/kvkk", title: TITLE, description: DESCRIPTION });
@@ -65,9 +65,11 @@ export default function KvkkPage() {
           <p>
             Verileriniz, hizmetin sağlanması amacıyla sınırlı olarak altyapı ve hizmet
             sağlayıcılarımızla (ödeme kuruluşları: Stripe, PayPal ve payfyio; kayıt formunda
-            insan doğrulaması için Cloudflare Turnstile; Google veya GitHub ile oturum açmayı
-            seçtiğinizde Google ve GitHub; e-posta sağlayıcımız tsmartSend; barındırma
-            sağlayıcısı Hetzner; web sitesi analitiği için Google Analytics ve DataFast; yapay
+            insan doğrulaması için Cloudflare Turnstile; web sitesine ve panele gelen
+            isteklerin iletilmesi ve korunması için Cloudflare; Google veya GitHub ile oturum
+            açmayı seçtiğinizde Google ve GitHub; e-posta sağlayıcımız tsmartSend; barındırma
+            sağlayıcısı Hetzner; veritabanı yedeklerinin saklanması için Cloudflare R2; web
+            sitesi analitiği için Google Analytics ve DataFast; yapay
             zekâ özelliklerini kullandığınızda Anthropic, OpenAI veya Google Gemini gibi model
             sağlayıcıları) ve yasal olarak yetkili kamu kurum/kuruluşlarıyla, KVKK m.8 ve
             m.9&apos;a uygun şekilde paylaşılabilir. Güncel liste: <a href="/subprocessors">alt
