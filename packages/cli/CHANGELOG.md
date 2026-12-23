@@ -25,6 +25,9 @@ All notable changes to `basefyio-cli` are documented here.
   SQL runs on the project.
 - `db execute` printed `json` values as `[object Object]` and cut a result at 100 rows without saying so. It prints up to 1,000
   rows, says when there may be more, and shows values as they are stored.
+- `secrets list` printed the password inside `DATABASE_URL`. It is hidden now.
+- A quoted value in `.env`, as Prisma writes `DATABASE_URL`, was read with its quotes, so commands that connect to the
+  database failed.
 - `migration down --step -1` rolled back every migration but one, and `--step abc` answered "Already up to date". A step
   that is not a whole number of at least 1 is refused.
 - `migration down` skipped a migration without a `-- down` section and went on with older ones, and `migration up`
