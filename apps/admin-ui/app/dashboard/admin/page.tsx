@@ -410,12 +410,8 @@ export default function ManagementPage() {
           setStripeData({ configured: false, error: e.message || 'Failed to fetch Stripe data' });
         }
       } else if (tab === 'emailReports' && (managementPermissions?.canManagePlans || isRoot)) {
-        try {
-          const data = await api.billing.managementEmailReports();
-          setEmailReportsConfig(data);
-        } catch {
-          setEmailReportsConfig({ schedule: {}, content: {} });
-        }
+        // A failed read goes to the tab's error line: an empty form would show every report as switched off.
+        setEmailReportsConfig(await api.billing.managementEmailReports());
       }
       setLoadedTabs((prev) => new Set(prev).add(tab));
     } catch (err: any) {
@@ -1724,25 +1720,27 @@ export default function ManagementPage() {
             const content = emailReportsConfig.content || {};
 
             const updateSchedule = async (key: string, val: boolean) => {
-              const next = { ...emailReportsConfig, schedule: { ...schedule, [key]: val } };
-              setEmailReportsConfig(next);
+              const before = schedule[key];
+              setEmailReportsConfig((c: any) => ({ ...c, schedule: { ...c?.schedule, [key]: val } }));
               try {
                 await api.billing.updateManagementEmailReports({ schedule: { [key]: val } });
                 toast.success(`${key.charAt(0).toUpperCase() + key.slice(1)} report ${val ? 'enabled' : 'disabled'}`);
               } catch {
-                setEmailReportsConfig(emailReportsConfig);
+                // Only this box goes back: another one may have been saved meanwhile.
+                setEmailReportsConfig((c: any) => ({ ...c, schedule: { ...c?.schedule, [key]: before } }));
                 toast.error('Failed to update');
               }
             };
 
             const updateContent = async (key: string, val: boolean) => {
-              const next = { ...emailReportsConfig, content: { ...content, [key]: val } };
-              setEmailReportsConfig(next);
+              const before = content[key];
+              setEmailReportsConfig((c: any) => ({ ...c, content: { ...c?.content, [key]: val } }));
               try {
                 await api.billing.updateManagementEmailReports({ content: { [key]: val } });
                 toast.success('Report content saved');
               } catch {
-                setEmailReportsConfig(emailReportsConfig);
+                // Only this box goes back: another one may have been saved meanwhile.
+                setEmailReportsConfig((c: any) => ({ ...c, content: { ...c?.content, [key]: before } }));
                 toast.error('Failed to update');
               }
             };
@@ -1809,7 +1807,7 @@ export default function ManagementPage() {
                       <label
                         key={item.key}
                         className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
-                          content[item.key] ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/50'
+                          content[item.key] !== false ? 'border-primary/40 bg-primary/5' : 'hover:bg-muted/50'
                         }`}
                       >
                         <input

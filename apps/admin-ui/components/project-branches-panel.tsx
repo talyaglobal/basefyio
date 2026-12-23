@@ -92,6 +92,7 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   const { project } = useProject();
   const [branches, setBranches] = useState<PreviewBranchListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [name, setName] = useState('');
   const [dataMode, setDataMode] = useState<'schema' | 'full'>('schema');
@@ -113,8 +114,10 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
   const load = useCallback(async () => {
     try {
       setBranches(await api.projects.listBranches(projectId));
+      setLoadError(null);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not load preview branches');
+      // Said in the panel, not as a toast: this runs every five seconds while a branch is set up.
+      setLoadError(err?.message || 'Could not load preview branches');
     } finally {
       setLoading(false);
     }
@@ -172,15 +175,20 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
       }
       // No answer: the server may still have created the row. Close the dialog and say what the list shows.
       resetDialog();
-      let found = false;
+      let found: boolean | null = null;
       try {
         const list = await api.projects.listBranches(projectId);
         setBranches(list);
+        setLoadError(null);
         found = list.some((b) => b.branchName === branchName);
       } catch {
-        /* the error below covers it */
+        /* the list is unknown: the message below must not claim the branch is missing */
       }
       if (found) toast.success(`Preview branch "${branchName}" was accepted; its progress is shown in the list.`);
+      else if (found === null)
+        toast.error(
+          `The server did not answer while creating "${branchName}". It may exist already: check the list here before you try again.`,
+        );
       else
         toast.error(
           `The server did not answer while creating "${branchName}" (${err?.message || 'no response'}). It is not in the list; try again.`,
@@ -289,11 +297,25 @@ export function ProjectBranchesPanel({ projectId }: { projectId: string }) {
 
       {!unavailable && (
         <>
+          {!loading && loadError && (
+            <div
+              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger-border bg-danger-subtle p-3 text-sm text-danger-text"
+              role="alert"
+            >
+              <p>
+                {branches.length > 0 ? 'The list below may be out of date. ' : 'The preview branches could not be loaded. '}
+                {loadError}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void load()}>
+                <RefreshCw className="mr-2 h-3.5 w-3.5" /> Try again
+              </Button>
+            </div>
+          )}
           {loading ? (
             <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Loading branches…
             </div>
-          ) : branches.length === 0 ? (
+          ) : branches.length === 0 && loadError ? null : branches.length === 0 ? (
             <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground" data-tour="project-branches-list">
               No preview branches yet.
             </p>
