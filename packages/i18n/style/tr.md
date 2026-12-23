@@ -57,7 +57,7 @@ Use these everywhere. Product and plan names (basefyio, Free, Pro, Enterprise, D
 - outage, disruption → kesinti
 - degraded → aksıyor
 - impact minor / major / critical → düşük / yüksek / kritik etki
-- enforce (a limit) / enforcement setting → yaptırım modu / yaptırım ayarı
+- enforce (a limit) → limiti uygulamak; describe the setting ("limitin uygulanıp uygulanmayacağını belirleyen ayar"), never "yaptırım" (means sanction)
 - registry (package) → registry (not "kayıt defteri")
 - maintenance → bakım
 - status, status page → durum, durum sayfası
