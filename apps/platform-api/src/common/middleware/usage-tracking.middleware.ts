@@ -65,7 +65,7 @@ interface ResolvedOwner {
 export class UsageTrackingMiddleware implements NestMiddleware {
   private readonly logger = new Logger(UsageTrackingMiddleware.name);
 
-  private static readonly CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+  private static readonly CACHE_TTL_MS = 60 * 1000; // a moved project counts for its new team, a revoked key for nobody, within a minute
   private static readonly MAX_CACHE_SIZE = 500;
   private static readonly EVICTION_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
   private static readonly TSMART_FEED_PREFIX = '/api/integrations/tsmart/';
