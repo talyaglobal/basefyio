@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { CreditCard } from 'lucide-react';
 import { parseJwt, getAccessToken, hasSession, setRootMarker, startProactiveRefresh, stopProactiveRefresh } from '@/lib/auth';
 import { api } from '@/lib/api';
-import { resolveDashboardTeam } from '@/lib/dashboard-boot';
+import { resolveDashboardTeam, withRetry } from '@/lib/dashboard-boot';
 import type { UserInfo, UserProfile, Team, FeatureFlags } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { suspendedRedirect } from '@/lib/suspended-routes';
@@ -271,8 +271,9 @@ export default function DashboardLayout({
       }
 
       try {
-        const { teamId, teams: list } = await resolveDashboardTeam(api, cachedTeam, () =>
-          Cookies.remove('basefyio_active_team'),
+        const { teamId, teams: list } = await withRetry(
+          () => resolveDashboardTeam(api, cachedTeam, () => Cookies.remove('basefyio_active_team')),
+          () => cancelled,
         );
         if (cancelled) return;
         if (list) {
