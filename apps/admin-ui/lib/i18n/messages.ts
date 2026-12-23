@@ -10,6 +10,7 @@ import errors from '../../messages/en/errors.json';
 import feedbackComposer from '../../messages/en/feedbackComposer.json';
 import feedbacks from '../../messages/en/feedbacks.json';
 import globalError from '../../messages/en/globalError.json';
+import org from '../../messages/en/org.json';
 import organizations from '../../messages/en/organizations.json';
 import pageGuide from '../../messages/en/pageGuide.json';
 import profile from '../../messages/en/profile.json';
@@ -32,6 +33,7 @@ const ENGLISH = {
   feedbackComposer,
   feedbacks,
   globalError,
+  org,
   organizations,
   pageGuide,
   profile,

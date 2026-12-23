@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { errorText } from '@/lib/i18n/error-text';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api } from '@/lib/api';
 import { PageHeader } from '@/components/ui/page-header';
@@ -19,7 +20,7 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 
-const STEPS = ['Name', 'Type', 'Plan'] as const;
+const STEPS = ['name', 'type', 'plan'] as const;
 
 /**
  * /dashboard/org/new — name → type → plan. The organization is created on
@@ -28,6 +29,8 @@ const STEPS = ['Name', 'Type', 'Plan'] as const;
  */
 export default function NewOrganizationPage() {
   const tKind = useTranslations('organizations.kind');
+  const t = useTranslations('org.new');
+  const tErrors = useTranslations('errors');
   const router = useRouter();
   const { features, featuresLoaded, setActiveTeamId, refreshTeams, teams } = useDashboard();
   // The server refuses a second free organization; this only tells the person before they try.
@@ -90,10 +93,10 @@ export default function NewOrganizationPage() {
         window.location.assign(result.checkoutUrl);
         return;
       }
-      toast.success(`Organization "${org.name}" created`);
+      toast.success(t('created', { name: org.name }));
       router.push(orgPath({ id: org.id, publicId: org.publicId }));
     } catch (err: any) {
-      toast.error(err?.message || 'Could not create the organization');
+      toast.error(errorText(err, tErrors, { fallback: t('createFailed') }));
       setSubmitting(false);
     }
   }
@@ -101,9 +104,9 @@ export default function NewOrganizationPage() {
   return (
     // The wizard's fields keep a readable column, left-aligned on the page grid.
     <div className="max-w-3xl space-y-6">
-      <PageHeader title="New organization" description="A separate space with its own projects, members, roles and plan." />
+      <PageHeader title={t('title')} description={t('description')} />
 
-      <ol className="flex items-center gap-2 text-xs" aria-label="Steps" data-tour="org-new-steps">
+      <ol className="flex items-center gap-2 text-xs" aria-label={t('steps')} data-tour="org-new-steps">
         {STEPS.map((label, i) => (
           <li key={label} className="flex items-center gap-2">
             <span
@@ -116,7 +119,7 @@ export default function NewOrganizationPage() {
             >
               {i < step ? <Check className="h-3 w-3" /> : i + 1}
             </span>
-            <span className={cn(i === step ? 'font-medium' : 'text-muted-foreground')}>{label}</span>
+            <span className={cn(i === step ? 'font-medium' : 'text-muted-foreground')}>{t(`step.${label}`)}</span>
             {i < STEPS.length - 1 && <span className="mx-1 h-px w-6 bg-border" />}
           </li>
         ))}
@@ -125,7 +128,7 @@ export default function NewOrganizationPage() {
       {step === 0 && (
         <section className="space-y-4 rounded-md border p-5">
           <div className="space-y-1.5" data-tour="org-new-name">
-            <Label htmlFor="org-new-name">Name</Label>
+            <Label htmlFor="org-new-name">{t('name')}</Label>
             <Input
               id="org-new-name"
               autoFocus
@@ -134,14 +137,16 @@ export default function NewOrganizationPage() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && nameOk) setStep(1);
               }}
+              // i18n-lint-disable-next-line -- a sample company name
               placeholder="Acme"
               maxLength={60}
             />
-            <p className="text-xs text-muted-foreground">2–60 characters. You can rename it later; its address never changes.</p>
+            <p className="text-xs text-muted-foreground">{t('nameHint')}</p>
           </div>
           <div className="flex justify-end">
             <Button onClick={() => setStep(1)} disabled={!nameOk} data-tour="org-new-next">
-              Next <ArrowRight className="ml-1 h-4 w-4" />
+              {t('next')}{' '}
+              <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
           </div>
         </section>
@@ -150,10 +155,10 @@ export default function NewOrganizationPage() {
       {step === 1 && (
         <section className="space-y-4 rounded-md border p-5">
           <div>
-            <h2 className="font-semibold">What kind of organization is it?</h2>
-            <p className="text-xs text-muted-foreground">This only labels it; nothing is locked by the choice.</p>
+            <h2 className="font-semibold">{t('kindTitle')}</h2>
+            <p className="text-xs text-muted-foreground">{t('kindHint')}</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Organization type">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label={t('kindGroup')}>
             {SELECTABLE_ORGANIZATION_KINDS.map((k) => (
               <button
                 key={k.value}
@@ -176,10 +181,11 @@ export default function NewOrganizationPage() {
           </div>
           <div className="flex justify-between">
             <Button variant="ghost" onClick={() => setStep(0)}>
-              <ArrowLeft className="mr-1 h-4 w-4" /> Back
+              <ArrowLeft className="mr-1 h-4 w-4" /> {t('back')}
             </Button>
             <Button onClick={() => setStep(2)}>
-              Next <ArrowRight className="ml-1 h-4 w-4" />
+              {t('next')}{' '}
+              <ArrowRight className="ml-1 h-4 w-4" />
             </Button>
           </div>
         </section>
@@ -188,30 +194,30 @@ export default function NewOrganizationPage() {
       {step === 2 && (
         <section className="space-y-4 rounded-md border p-5">
           <div>
-            <h2 className="font-semibold">Pick a plan</h2>
+            <h2 className="font-semibold">{t('planTitle')}</h2>
             <p className="text-xs text-muted-foreground">
               {ownsFreeOrg
-                ? 'You already have a free organization, so a new one starts on a paid plan. It applies as soon as the payment succeeds.'
-                : 'Free is selected. A paid plan takes you to checkout and applies as soon as the payment succeeds.'}
+                ? t('planHintOwnsFree')
+                : t('planHint')}
             </p>
           </div>
           {plans === null ? (
             <div className="h-28 rounded-lg bg-muted/30" />
           ) : plans.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Plans are not available right now; the organization starts on Free.</p>
+            <p className="text-sm text-muted-foreground">{t('noPlans')}</p>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Plan">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label={t('planGroup')}>
               {plans.map((p) => (
-                <PlanOption key={p.name} plan={p} launch={launch} selected={planName === p.name} onSelect={() => setPlanName(p.name)} disabledNote={ownsFreeOrg && p.priceMonthly <= 0 ? 'You already have a free organization. Pick a paid plan for another one.' : undefined} />
+                <PlanOption key={p.name} plan={p} launch={launch} selected={planName === p.name} onSelect={() => setPlanName(p.name)} disabledNote={ownsFreeOrg && p.priceMonthly <= 0 ? t('freeTaken') : undefined} />
               ))}
             </div>
           )}
           <div className="flex justify-between">
             <Button variant="ghost" onClick={() => setStep(1)} disabled={submitting}>
-              <ArrowLeft className="mr-1 h-4 w-4" /> Back
+              <ArrowLeft className="mr-1 h-4 w-4" /> {t('back')}
             </Button>
             <Button onClick={create} disabled={submitting || !nameOk || (ownsFreeOrg && !paid)}>
-              {submitting ? 'Creating…' : paid ? 'Create and continue to checkout' : 'Create organization'}
+              {submitting ? t('creating') : paid ? t('createPaid') : t('create')}
             </Button>
           </div>
         </section>

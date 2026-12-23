@@ -128,6 +128,8 @@ export const STRICT_PATHS = [
   'apps/admin-ui/app/dashboard/account/page.tsx', 'apps/admin-ui/app/dashboard/account/layout.tsx', 'apps/admin-ui/app/dashboard/profile/**', 'apps/admin-ui/components/download-my-data.tsx',
   // The feedbacks page.
   'apps/admin-ui/app/dashboard/feedbacks/**',
+  // The organization pages.
+  'apps/admin-ui/app/dashboard/org/**',
 ];
 
 /** Names that hold user-visible text, both as JSX attributes and as object fields. */
