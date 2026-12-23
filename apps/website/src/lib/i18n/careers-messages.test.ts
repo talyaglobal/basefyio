@@ -33,6 +33,8 @@ test("the wait of a 429, in each of its sentences", () => {
   assert.equal(wait(89), sentence("89 seconds"));
   assert.equal(wait(90), sentence("2 minutes"));
   assert.equal(wait(5400), sentence("1 hour 30 minutes"));
+  assert.equal(wait(5460), sentence("1 hour 31 minutes"));
+  assert.equal(wait(7260), sentence("2 hours 1 minute"));
   assert.equal(wait(7200), sentence("2 hours"));
 });
 
@@ -53,4 +55,9 @@ test("every failure has a heading and a sentence in the catalog; the server's ow
   }
   const sent = describeFailure({ kind: "response", status: 409, body: { message: "From the server {x}." } }, "");
   assert.equal(say(sent.body), "From the server {x}.");
+});
+
+test("the releases figure agrees with its number", () => {
+  const facts = createTranslator({ locale: "en", messages: careers, namespace: "facts" as never }) as unknown as typeof t;
+  assert.deepEqual([0, 1, 2].map((count) => `${count} ${facts("releases.unit", { count })}`), ["0 releases", "1 release", "2 releases"]);
 });
