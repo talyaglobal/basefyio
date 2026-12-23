@@ -354,6 +354,10 @@ export class UploadSessionService {
   ): Promise<CompletedUpload> {
     const project = await this.storage.resolveProject(projectId, dashboardUserId);
     const row = await this.loadOwned(projectId, bucket, sessionId, caller);
+    if (row.status === 'completed') {
+      const done = await this.assembled(row, await this.storage.resolveProjectBucket(project, bucket));
+      if (done) return done;
+    }
     this.assertActive(row);
 
     const uploaded = Number(row.uploadedSize);
@@ -386,7 +390,15 @@ export class UploadSessionService {
     try {
       await this.quota.assertCanUploadStorage(project.teamId, total);
       const replaced = await this.storage.statObjectIn(minioBucket, row.objectKey);
-      await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
+      try {
+        await this.storage.finishMultipart(minioBucket, row.objectKey, row.uploadId, parts);
+      } catch (err: any) {
+        // An earlier complete of this session assembled the file and was cut off before it could say so.
+        const done = err?.code === 'NoSuchUpload' ? await this.assembled(row, minioBucket) : null;
+        if (!done) throw err;
+        await this.prisma.storageUploadSession.update({ where: { id: row.id }, data: { status: 'completed' } });
+        return done;
+      }
 
       stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
       if (!stat) throw new InternalServerErrorException('The assembled object could not be read back');
@@ -409,6 +421,23 @@ export class UploadSessionService {
       stat.metaData?.['content-type'] || row.contentType,
       row.ownerSub ? { 'x-amz-meta-owner': row.ownerSub } : undefined,
     );
+    return {
+      name: row.objectKey,
+      size: stat.size,
+      contentType: stat.metaData?.['content-type'] || row.contentType,
+      lastModified: stat.lastModified,
+      etag: stat.etag,
+      sessionId: row.id,
+    };
+  }
+
+  /**
+   * The file an earlier complete of this session made, or null when it is not there any more (or
+   * another file took its name). A client that lost the answer asks again and must get it, not an error.
+   */
+  private async assembled(row: StorageUploadSession, minioBucket: string): Promise<CompletedUpload | null> {
+    const stat = await this.storage.statObjectIn(minioBucket, row.objectKey);
+    if (!stat || stat.size !== Number(row.totalSize) || stat.lastModified < row.createdAt) return null;
     return {
       name: row.objectKey,
       size: stat.size,
