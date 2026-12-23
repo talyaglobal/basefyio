@@ -1,0 +1,123 @@
+{
+  "meta": {
+    "title": "Enterprise",
+    "description": "basefyio Enterprise: 바로 선택할 수 있는 시작가에 더 높은 한도와 우선 지원을 제공합니다. 더 필요하면 평가를 요청하세요. 견적을 드립니다.",
+    "schemaName": "basefyio Enterprise"
+  },
+  "page": {
+    "breadcrumbHome": "홈",
+    "lead": "Pro 플랜보다 높은 한도가 필요한 조직을 위한 플랜입니다. 월 {price}부터 시작합니다."
+  },
+  "includes": {
+    "title": "Enterprise 포함 항목",
+    "limit": "{name}: {value}",
+    "everythingPro": "AI 어시스턴트와 플랫폼 키를 사용하는 임베딩을 포함한 Pro 플랜의 모든 기능",
+    "support": "우선 지원",
+    "note": "조직 전체에 적용되는 시작 한도입니다. 다른 플랜과 마찬가지로 모든 프로젝트는 플랫폼의 공유 데이터베이스 서버에서 실행됩니다."
+  },
+  "price": {
+    "title": "가격 책정 방식",
+    "starts": "Enterprise는 월 {price}부터 시작합니다.",
+    "startsLaunch": "Enterprise는 월 {price}부터 시작합니다. 이는 출시 기념 특가이며, 출시 특가가 끝나면 정상 시작가(월 {regular})가 적용됩니다.",
+    "higher": "사용량이 시작 한도를 넘으면 플랜 가격이 더 높게 책정될 수 있습니다. 운영 중인 시스템과 예상 규모를 알려 주시면 평가한 뒤 차액 견적을 드립니다. 청구 금액에 자동으로 추가되는 것은 없습니다.",
+    "currency": "가격은 미국 달러 기준이며 해당 세금은 별도입니다. 다른 플랜과 비교하려면 <link>요금</link>을 확인하세요."
+  },
+  "assessment": {
+    "title": "평가 요청"
+  },
+  "modal": {
+    "button": "평가 요청",
+    "title": "Enterprise 평가 요청",
+    "intro": "Enterprise에는 Pro의 모든 기능과 더 높은 한도, 우선 지원이 포함됩니다. 운영 중인 시스템을 알려 주시면 시작 한도를 넘어 필요한 부분의 견적을 드립니다.",
+    "close": "닫기",
+    "loading": "양식을 불러오는 중…"
+  },
+  "form": {
+    "intro": "필수로 표시된 항목은 꼭 입력해야 하며, 나머지는 견적 규모를 산정하는 데 도움이 됩니다.",
+    "humanCheck": "사람 확인",
+    "about": "신청자 정보",
+    "name": "성명",
+    "email": "업무용 이메일",
+    "company": "회사 또는 단체",
+    "system": "시스템 정보",
+    "building": "무엇을 만들고 계신가요?",
+    "buildingHint": "어떤 제품인지, 누가 사용하는지, 백엔드에 무엇이 필요한지 적어 주세요.",
+    "stack": "현재 기술 스택",
+    "stackHint": "현재 사용 중인 데이터베이스, 호스팅, 프레임워크.",
+    "scale": "예상 규모",
+    "projects": "프로젝트",
+    "databaseSize": "데이터베이스 크기",
+    "apiRequests": "월간 API 요청 수",
+    "monthlyActiveUsers": "월간 활성 사용자",
+    "startWhen": "언제 시작하고 싶으신가요?",
+    "compliance": "규정 준수 또는 리전 요구 사항",
+    "complianceHint": "예: 데이터 상주 요건이나 고객이 요구하는 인증.",
+    "chooseOne": "선택하세요",
+    "choices": {
+      "projects": {
+        "1-5": "1~5개",
+        "6-20": "6~20개",
+        "21-100": "21~100개",
+        "100+": "100개 초과",
+        "unsure": "아직 모름"
+      },
+      "databaseSize": {
+        "under-10gb": "10 GB 미만",
+        "10-100gb": "10~100 GB",
+        "100gb-1tb": "100 GB~1 TB",
+        "over-1tb": "1 TB 초과",
+        "unsure": "아직 모름"
+      },
+      "apiRequests": {
+        "under-1m": "1,000,000건 미만",
+        "1m-10m": "1,000,000~10,000,000건",
+        "10m-100m": "10,000,000~100,000,000건",
+        "over-100m": "100,000,000건 초과",
+        "unsure": "아직 모름"
+      },
+      "monthlyActiveUsers": {
+        "under-10k": "10,000명 미만",
+        "10k-100k": "10,000~100,000명",
+        "100k-1m": "100,000~1,000,000명",
+        "over-1m": "1,000,000명 초과",
+        "unsure": "아직 모름"
+      },
+      "startWhen": {
+        "now": "가능한 한 빨리",
+        "1-3-months": "1~3개월 후",
+        "3-6-months": "3~6개월 후",
+        "later": "그 이후",
+        "exploring": "지금은 알아보는 중"
+      }
+    },
+    "errors": {
+      "name": "성명을 입력하세요.",
+      "tooLong": "{max, plural, other {#자}} 이내로 입력하세요.",
+      "email": "업무용 이메일 주소를 입력하세요.",
+      "emailFormat": "name@company.com 형식의 이메일 주소를 입력하세요.",
+      "company": "회사 또는 단체명을 입력하세요.",
+      "tooShort": "조금 더 자세히 알려 주세요. {min, plural, other {#자}} 이상 입력하세요."
+    },
+    "banner": {
+      "captchaNeededTitle": "사람 확인을 완료하세요",
+      "captchaNeeded": "버튼 위의 확인란에 체크한 다음 다시 보내세요.",
+      "unreachableTitle": "서버에 연결할 수 없습니다",
+      "unreachable": "연결을 확인하고 다시 보내세요. 입력한 내용은 이 페이지에 유지됩니다.",
+      "rateTitle": "요청이 너무 많습니다",
+      "rate": "나중에 다시 시도해 주세요.",
+      "captchaFailedTitle": "사람 확인을 통과하지 못했습니다",
+      "captchaFailed": "확인을 다시 완료한 후 보내세요.",
+      "failedTitle": "요청이 전송되지 않았습니다",
+      "failed": "저희 쪽에서 문제가 발생했습니다. 입력한 내용은 이 페이지에 유지됩니다. 몇 분 후 다시 시도하거나 다음 주소로 메일을 보내세요: {email}"
+    },
+    "captchaBroken": "사람 확인을 불러오지 못했습니다. 페이지를 새로고침하거나 다음 주소로 메일을 보내세요: {email}",
+    "privacy": "입력하신 내용은 요청을 평가하고 회신하는 데에만 사용합니다.",
+    "sending": "보내는 중…",
+    "submit": "평가 요청",
+    "done": {
+      "title": "감사합니다. 요청이 접수되었습니다",
+      "body": "접수 번호는 <strong>{reference}</strong>입니다. 저희 팀의 담당자가 직접 읽고, 시스템에 관한 질문이나 견적을 이메일로 보내 드립니다. 입력하신 주소로 간단한 접수 확인 메일도 보냈습니다.",
+      "close": "닫기"
+    }
+  }
+}
