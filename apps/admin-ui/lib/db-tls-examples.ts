@@ -61,7 +61,7 @@ export function dbTlsClients(args: { uri: string; mode: DbTlsMode; rootCertFile:
     },
     {
       id: 'node-postgres',
-      label: 'Node.js (node-postgres)',
+      label: 'Node.js (node-postgres)', // i18n-lint-disable-line -- a product name
       language: 'javascript',
       code: `import pg from 'pg';
 
@@ -71,7 +71,7 @@ const { rows } = await pool.query('select now()');`,
     },
     {
       id: 'postgres-js',
-      label: 'Node.js (postgres.js)',
+      label: 'Node.js (postgres.js)', // i18n-lint-disable-line -- a product name
       language: 'javascript',
       code: `import { readFileSync } from 'node:fs';
 import postgres from 'postgres';
@@ -83,7 +83,7 @@ const sql = postgres(process.env.DATABASE_URL, {
     },
     {
       id: 'prisma',
-      label: 'Prisma',
+      label: 'Prisma', // i18n-lint-disable-line -- a product name
       language: 'prisma',
       code: `# .env — a relative sslcert path is read from the folder of schema.prisma
 ${pooled ? 'DATABASE_URL' : 'DIRECT_URL'}="${prismaUri(uri, rootCertFile)}"
@@ -97,7 +97,7 @@ ${pooled ? '  url       = env("DATABASE_URL")' : '  url       = env("DIRECT_URL"
     },
     {
       id: 'psycopg',
-      label: 'Python (psycopg)',
+      label: 'Python (psycopg)', // i18n-lint-disable-line -- a product name
       language: 'python',
       code: `import os
 import psycopg
@@ -108,7 +108,7 @@ with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
     },
     {
       id: 'pgx',
-      label: 'Go (pgx)',
+      label: 'Go (pgx)', // i18n-lint-disable-line -- a product name
       language: 'go',
       code: `conn, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
 if err != nil {
@@ -119,7 +119,7 @@ defer conn.Close(ctx)
     },
     {
       id: 'jdbc',
-      label: 'JDBC (Java)',
+      label: 'JDBC (Java)', // i18n-lint-disable-line -- a product name
       language: 'java',
       code: `String url = "jdbc:postgresql://${p?.host ?? 'HOST'}:${p?.port ?? 'PORT'}/${p?.database ?? 'DATABASE'}"
     + "?sslmode=verify-full&sslrootcert=${rootCertFile}";

@@ -1065,8 +1065,8 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="nextjs">Next.js</SelectItem>
-                <SelectItem value="vite">Vite</SelectItem>
-                <SelectItem value="react-native">React Native (Expo)</SelectItem>
+                <SelectItem value="vite">Vite</SelectItem>{/* i18n-lint-disable-line -- a name */}
+                <SelectItem value="react-native">React Native (Expo)</SelectItem>{/* i18n-lint-disable-line -- a name */}
                 <SelectItem value="node">Node.js</SelectItem>
               </SelectContent>
             </Select>
@@ -1081,7 +1081,7 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
                     : 'text-muted-foreground',
                 )}
               >
-                ENV
+                ENV{/* i18n-lint-disable-line -- a name */}
               </button>
               <button
                 type="button"
@@ -1311,10 +1311,10 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)`;
             </div>
           </DialogContent>
         </Dialog>
-        <CodeExample label="Prisma" language="prisma" code={prismaExample} />
-        <CodeExample label="Drizzle" language="typescript" code={drizzleExample} />
-        <CodeExample label="TypeORM" language="typescript" code={typeormExample} />
-        <CodeExample label="SQLAlchemy" language="python" code={sqlalchemyExample} />
+        <CodeExample label="Prisma" language="prisma" code={prismaExample} />{/* i18n-lint-disable-line -- a name */}
+        <CodeExample label="Drizzle" language="typescript" code={drizzleExample} />{/* i18n-lint-disable-line -- a name */}
+        <CodeExample label="TypeORM" language="typescript" code={typeormExample} />{/* i18n-lint-disable-line -- a name */}
+        <CodeExample label="SQLAlchemy" language="python" code={sqlalchemyExample} />{/* i18n-lint-disable-line -- a name */}
       </section>
 
       {/* Read-only access */}

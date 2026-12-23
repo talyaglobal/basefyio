@@ -172,7 +172,7 @@
     "label": "Label",
     "labelPlaceholder": "e.g. Academy Worker",
     "name": "Name (optional): {role}",
-    "namePart": "<name>",
+    "namePart": "'<name>'",
     "namePlaceholder": "e.g. app",
     "memberOf": "Member of",
     "none": "None (direct grants only)",
