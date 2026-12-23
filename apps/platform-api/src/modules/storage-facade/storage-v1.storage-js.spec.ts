@@ -1270,6 +1270,24 @@ describe('rls mode', () => {
     expect(store.catalog.get('docs/c.txt')?.owner_id).toBe('bob');
   });
 
+  it('a move onto the same name keeps the file', async () => {
+    await user('alice').from('docs').upload('a.txt', 'x');
+    expect((await user('alice').from('docs').move('a.txt', 'a.txt')).error).toBeNull();
+    expect(store.buckets.get('docs')!.objects.has('a.txt')).toBe(true);
+    expect(await text((await user('alice').from('docs').download('a.txt')).data)).toBe('x');
+  });
+
+  it('a move whose transaction fails at the end keeps the original file', async () => {
+    await user('alice').from('docs').upload('a.txt', 'x');
+    const run = runner.runRlsTransaction.getMockImplementation()!;
+    runner.runRlsTransaction.mockImplementationOnce(async (...args: any[]) => {
+      await (run as any)(...args);
+      throw Object.assign(new Error('Connection terminated unexpectedly'), { code: '08006' });
+    });
+    expect((await user('alice').from('docs').move('a.txt', 'b.txt')).error).not.toBeNull();
+    expect(store.buckets.get('docs')!.objects.has('a.txt')).toBe(true);
+  });
+
   it('buckets are read from storage.buckets under the role', async () => {
     const { data } = await anon().listBuckets();
     expect(data?.map((b) => b.name)).toEqual(['docs', 'public-docs']);
