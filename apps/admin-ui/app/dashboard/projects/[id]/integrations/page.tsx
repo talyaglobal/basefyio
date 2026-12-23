@@ -148,6 +148,12 @@ function useOpenTeamIntegrations(teamId: string | null) {
 
 // ── GitHub Card ──────────────────────────────────
 
+/** The connection could not be read: say so, or "not connected" would invite to connect it a second time. */
+function statusUnread(service: string, setStatus: (status: { connected: false }) => void) {
+  setStatus({ connected: false });
+  toast.error(`The ${service} connection could not be read. Reload the page before you connect again.`);
+}
+
 function GitHubCard({
   projectId,
   teamId,
@@ -228,15 +234,16 @@ function GitHubCard({
       const s = await api.integrations.getGitHub(projectId);
       setStatus(s);
       if (s.connected) {
-        const [c, b] = await Promise.all([
+        // GitHub may refuse a list (a rate limit, for example) while the connection itself is fine.
+        const [c, b] = await Promise.allSettled([
           api.integrations.getGitHubCommits(projectId),
           api.integrations.getGitHubBranches(projectId),
         ]);
-        setCommits(c);
-        setBranches(b);
+        if (c.status === 'fulfilled') setCommits(c.value);
+        if (b.status === 'fulfilled') setBranches(b.value);
       }
     } catch {
-      setStatus({ connected: false });
+      if (!silent) statusUnread('GitHub', setStatus);
     } finally {
       setLoading(false);
     }
@@ -626,11 +633,11 @@ function VercelCard({
       const s = await api.integrations.getVercel(projectId);
       setStatus(s);
       if (s.connected) {
-        const d = await api.integrations.getVercelDeployments(projectId);
-        setDeployments(d);
+        const d = await api.integrations.getVercelDeployments(projectId).catch(() => null);
+        if (d) setDeployments(d);
       }
     } catch {
-      setStatus({ connected: false });
+      if (!silent) statusUnread('Vercel', setStatus);
     } finally {
       setLoading(false);
     }
@@ -1031,11 +1038,11 @@ function BuildfyioCard({
       const s = await api.integrations.getBuildfyio(projectId);
       setStatus(s);
       if (s.connected) {
-        const d = await api.integrations.getBuildfyioDeployments(projectId);
-        setDeployments(d);
+        const d = await api.integrations.getBuildfyioDeployments(projectId).catch(() => null);
+        if (d) setDeployments(d);
       }
     } catch {
-      setStatus({ connected: false });
+      if (!silent) statusUnread('Buildfyio', setStatus);
     } finally {
       setLoading(false);
     }
