@@ -1,11 +1,11 @@
 /**
  * Imports of files that do not fit in memory: CSV is read piece by piece, Excel and JSON are
- * parsed in a thread with a memory limit. Both must give exactly the rows a whole read gives.
+ * parsed in a process with a memory limit. Both must give exactly the rows a whole read gives.
  */
 import * as Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { assertDocumentSize, ImportFileError, streamRows } from './file-parser';
-import { bufferSource, FIRST_PIECE_BYTES, readAll, type RowSource } from './row-source';
+import { bufferSource, FIRST_PIECE_BYTES, type RowSource } from './row-source';
 import { decodePieces, decodeText, detectSourceEncoding, type ImportEncoding } from './text-decoding';
 
 /** Serves at most `max` bytes per read, so every boundary falls inside characters, quotes and line ends. */
@@ -156,12 +156,15 @@ describe('CSV read piece by piece', () => {
   });
 });
 
-describe('Excel and JSON in a thread of their own', () => {
+describe('Excel and JSON in a process of their own', () => {
   jest.setTimeout(60_000);
 
-  it('a storage read of any size gives the whole file', async () => {
-    const buf = Buffer.from('0123456789');
-    expect(Buffer.from(await readAll(choppy(buf, 3))).toString()).toBe('0123456789');
+  it('a storage read of any size gives the whole file, and a storage failure is passed on', async () => {
+    const json = Buffer.from(JSON.stringify(Array.from({ length: 9000 }, (_, i) => ({ a: i, b: `ş${i}` }))));
+    expect((await collect(choppy(json, 9000), {}, 'json')).totalRows).toBe(9000);
+    const gone: RowSource = { size: json.length, read: async (at, n) => { if (at) throw new Error('storage gone'); return json.subarray(at, Math.min(n, 5000)); } };
+    await expect(collect(gone, {}, 'json')).rejects.toThrow('storage gone');
+    await expect(collect({ size: json.length + 5, read: async (at, n) => json.subarray(at, at + n) }, {}, 'json')).rejects.toThrow('ended earlier');
   });
 
   it('gives an Excel file in batches, with its headers', async () => {
@@ -186,14 +189,19 @@ describe('Excel and JSON in a thread of their own', () => {
     expect(() => assertDocumentSize('csv', 5e9)).not.toThrow();
   });
 
-  it('a file that needs more memory than the thread has ends in advice, not in a crash', async () => {
+  it('a file that needs more memory than the process has ends in advice, not in a crash', async () => {
     // 90 MB of small records become several hundred MB of objects... far above a 48 MB heap.
     const json = Buffer.from(`[${'{"a":1,"b":"x"},'.repeat(1_500_000)}{"a":1}]`);
+    // The API is started with a limit of its own (NODE_OPTIONS), which must not replace the reader's.
+    const options = process.env.NODE_OPTIONS;
+    process.env.NODE_OPTIONS = '--max-old-space-size=4096';
     process.env.DATA_IMPORT_DOCUMENT_HEAP_MB = '48';
     try {
       await expect(collect(json, {}, 'json')).rejects.toThrow(/too large to be read in one piece.*CSV/s);
     } finally {
       delete process.env.DATA_IMPORT_DOCUMENT_HEAP_MB;
+      if (options === undefined) delete process.env.NODE_OPTIONS;
+      else process.env.NODE_OPTIONS = options;
     }
   });
 });

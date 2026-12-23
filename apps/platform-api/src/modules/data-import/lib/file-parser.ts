@@ -7,7 +7,7 @@
  *   * `streamRows(file, onChunk)` — async chunked iteration over the full
  *     file for the import worker. CSV is read and parsed piece by piece, so
  *     its size does not matter; XLSX and JSON cannot be, and are parsed in a
- *     thread with a memory limit (document-worker.ts).
+ *     process with a memory limit (document-child.ts).
  *
  * Both return a consistent `{ headers: string[], rows: unknown[][] }` shape
  * so downstream code (type inference, validation, insert) doesn't branch on
@@ -29,7 +29,8 @@
 import * as Papa from 'papaparse';
 import * as XLSX from 'xlsx';
 import { extname, join } from 'node:path';
-import { Worker } from 'node:worker_threads';
+import { fork, type ChildProcess } from 'node:child_process';
+import { pipeline } from 'node:stream/promises';
 import { parseJsonExact, RawJson } from '../../../common/pg/exact-values';
 import {
   decodePieces,
@@ -39,8 +40,8 @@ import {
   looksLikeZip,
   type ImportEncoding,
 } from './text-decoding';
-import { bufferSource, readAll, type RowSource } from './row-source';
-import type { DocumentMessage } from './document-worker';
+import { bufferSource, pieces, type RowSource } from './row-source';
+import type { DocumentMessage } from './document-child';
 
 export type FileFormat = 'csv' | 'xlsx' | 'json';
 
@@ -637,17 +638,31 @@ async function streamRowsCsv(
   return { totalRows, encoding };
 }
 
-/** What document-worker.ts is started with. */
+/** What document-child.ts is started with. */
 export interface DocumentRequest {
-  bytes: Uint8Array;
+  /** Bytes that will come on standard input. */
+  size: number;
   format: 'xlsx' | 'json';
   firstRowIsHeader: boolean;
   encoding: ImportEncoding | 'auto';
   chunkSize: number;
 }
 
-/** Heap of the thread that parses an Excel or JSON file; the API's own memory is not part of it. */
+/** Heap of the process that parses an Excel or JSON file; the API's own memory is not part of it. */
 const documentHeapMb = () => Number(process.env.DATA_IMPORT_DOCUMENT_HEAP_MB) || 1024;
+
+function startDocumentChild(request: DocumentRequest): ChildProcess {
+  const ext = extname(__filename); // .js in the build, .ts under the test runner
+  const env: NodeJS.ProcessEnv = {};
+  // Nothing else: no secrets, and no NODE_OPTIONS with the API's own memory limit.
+  for (const k of ['PATH', 'NODE_ENV', 'TZ']) if (process.env[k] !== undefined) env[k] = process.env[k];
+  return fork(join(__dirname, `document-child${ext}`), [JSON.stringify(request)], {
+    env,
+    execArgv: [`--max-old-space-size=${documentHeapMb()}`, ...(ext === '.ts' ? ['-r', 'ts-node/register/transpile-only'] : [])],
+    stdio: ['pipe', 'ignore', 'ignore', 'ipc'],
+    serialization: 'advanced', // dates and undefined arrive as they are
+  });
+}
 
 async function streamRowsDocument(
   source: RowSource,
@@ -658,17 +673,10 @@ async function streamRowsDocument(
   encoding: ImportEncoding | 'auto',
 ): Promise<{ totalRows: number; encoding?: ImportEncoding }> {
   assertDocumentSize(format, source.size);
-  const bytes = await readAll(source);
-  const request: DocumentRequest = { bytes, format, firstRowIsHeader, encoding, chunkSize };
-  const ext = extname(__filename); // .js in the build, .ts under the test runner
-  const worker = new Worker(join(__dirname, `document-worker${ext}`), {
-    workerData: request,
-    transferList: [bytes.buffer],
-    resourceLimits: { maxOldGenerationSizeMb: documentHeapMb() },
-    ...(ext === '.ts' ? { execArgv: ['-r', 'ts-node/register/transpile-only'] } : {}),
-  });
-  // A thread that is being stopped may still report something; nobody waits for it then.
-  worker.on('error', () => undefined);
+  const child = startDocumentChild({ size: source.size, format, firstRowIsHeader, encoding, chunkSize });
+  // A process that is being stopped may still report something; nobody waits for it then.
+  child.on('error', () => undefined);
+  const exited = new Promise<void>((resolve) => void child.once('exit', () => resolve()).once('error', () => resolve()));
   const answer = () =>
     new Promise<DocumentMessage>((resolve, reject) => {
       const onMessage = (m: DocumentMessage) => {
@@ -676,41 +684,58 @@ async function streamRowsDocument(
         if (m.kind !== 'error') resolve(m);
         else reject(m.fileProblem ? new ImportFileError(m.message) : new Error(m.message));
       };
-      const onError = (err: NodeJS.ErrnoException) => {
+      const onError = (err: Error) => {
         settle();
+        reject(err);
+      };
+      const onExit = (code: number | null, signal: string | null) => {
+        settle();
+        // Node ends itself with SIGABRT at its heap limit; the system uses SIGKILL.
         reject(
-          err.code === 'ERR_WORKER_OUT_OF_MEMORY'
+          signal === 'SIGABRT' || signal === 'SIGKILL'
             ? new ImportFileError(
                 `This ${format === 'xlsx' ? 'spreadsheet' : 'JSON file'} is too large to be read in one piece. ` +
                   'Save it as CSV and import that: CSV files are read piece by piece and may be much larger.',
               )
-            : err,
+            : new Error(`The file reader stopped unexpectedly (${signal ?? `exit code ${code}`}).`),
         );
       };
-      const onExit = (code: number) => {
-        settle();
-        reject(new Error(`The file reader stopped unexpectedly (exit code ${code}).`));
-      };
-      const settle = () => void worker.off('message', onMessage).off('error', onError).off('exit', onExit);
-      worker.on('message', onMessage).on('error', onError).on('exit', onExit);
+      const settle = () => void child.off('message', onMessage).off('error', onError).off('exit', onExit);
+      child.on('message', onMessage).on('error', onError).on('exit', onExit);
     });
+
+  let readError: unknown;
+  const file = async function* () {
+    try {
+      yield* pieces(source);
+    } catch (err) {
+      readError = err ?? new Error('The import file could not be read.');
+      throw err;
+    }
+  };
   try {
-    const ready = await answer();
+    const first = answer();
+    // A storage failure ends the process, which ends the wait below; a process that ended says why itself.
+    pipeline(file, child.stdin!).catch(() => readError && child.kill('SIGKILL'));
+    const ready = await first.catch((err) => {
+      throw readError ?? err;
+    });
     if (ready.kind !== 'ready') throw new Error('The file reader answered out of order.');
     for (let sent = 0; sent < ready.total; sent += chunkSize) {
       const next = answer();
-      worker.postMessage('next');
+      child.send('next', () => undefined); // a failed send is a process that ended: `next` rejects
       const m = await next;
       if (m.kind !== 'rows') throw new Error('The file reader answered out of order.');
       await onChunk(ready.headers, m.rows);
     }
     return { totalRows: ready.total, encoding: ready.encoding as ImportEncoding | undefined };
   } finally {
-    await worker.terminate();
+    child.kill('SIGKILL');
+    await exited;
   }
 }
 
-/** Every row of an Excel or JSON file. Runs in document-worker.ts. */
+/** Every row of an Excel or JSON file. Runs in document-child.ts. */
 export function readDocument(
   buffer: Buffer,
   format: 'xlsx' | 'json',

@@ -32,14 +32,3 @@ export async function* pieces(source: RowSource, from = 0, pieceBytes = READ_PIE
     yield parts.length === 1 ? parts[0] : Buffer.concat(parts);
   }
 }
-
-/** The whole file in memory of its own, so it can be handed to another thread without a copy. */
-export async function readAll(source: RowSource): Promise<Uint8Array<ArrayBuffer>> {
-  const all = new Uint8Array(new ArrayBuffer(source.size));
-  let at = 0;
-  for await (const piece of pieces(source)) {
-    all.set(piece, at);
-    at += piece.length;
-  }
-  return all;
-}
