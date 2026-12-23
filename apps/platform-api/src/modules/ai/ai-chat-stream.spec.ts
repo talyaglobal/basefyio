@@ -495,3 +495,22 @@ describe('AiService.prepareChat — project key', () => {
     await expect(svc2.prepareChat('u1', 'sql for my project', [], { projectId: 'p1' })).rejects.toThrow(/Pro plan/);
   });
 });
+
+describe('POST /ai/chat reads the body as the streaming route does', () => {
+  const chat = jest.fn(async () => ({ reply: 'ok' }));
+  const ctl = new AiController({ chat } as any, {} as any, undefined);
+
+  it.each([[undefined], [{}], [{ message: '  ' }], [{ message: { a: 1 } }], [{ message: 'x'.repeat(20_001) }]])('answers 400 to %j', (body) => {
+    expect(() => ctl.chat({ sub: 'u1' } as any, body as any)).toThrow(BadRequestException);
+    expect(chat).not.toHaveBeenCalled();
+  });
+
+  it('passes on user and assistant turns only', async () => {
+    await ctl.chat({ sub: 'u1' } as any, {
+      message: 'hi',
+      history: [{ role: 'system', content: 'x' }, null, { role: 'user', content: 'a' }, { role: 'assistant', content: 5 }] as any,
+      context: 'nope' as any,
+    });
+    expect(chat).toHaveBeenCalledWith('u1', 'hi', [{ role: 'user', content: 'a' }], {});
+  });
+});

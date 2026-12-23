@@ -123,6 +123,19 @@ describe('AiChatService — a session belongs to one person', () => {
       });
     });
 
+    it('keeps the turns of one request in their order: each gets its own time', async () => {
+      const { svc, calls } = harness();
+      await svc.appendMessages(ME, 'session-1', [
+        { role: 'user', content: 'question' },
+        { role: 'assistant', content: 'answer' },
+        { role: 'user', content: 'next' },
+      ]);
+      const times = calls.find((c) => c.op === 'message.createMany')!.args.data.map((d: any) => d.createdAt.getTime());
+      expect(times[1]).toBe(times[0] + 1);
+      expect(times[2]).toBe(times[1] + 1);
+      expect(times[2]).toBeLessThanOrEqual(Date.now());
+    });
+
     it('stores the mode and the metadata of a turn (#161), and null for what is not valid', async () => {
       const { svc, calls } = harness();
       const steps = { agentSteps: [{ sql: 'select 1', rows: 1, status: 'ran' }], agentRequest: 'count' };
