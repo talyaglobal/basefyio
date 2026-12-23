@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // i18n-verify: checks the translated catalogs against the English ones. Node 20+, no dependencies.
 //   apps/{admin-ui,website}/messages/<locale>/<namespace>.json, English in messages/en
+//   apps/{admin-ui,website}/messages-notes/<namespace>.json, notes for translators (optional)
 //   node scripts/i18n-verify.mjs [--locales tr,es] [--app website] [--structure-only] [--json]
 //   node scripts/i18n-verify.mjs --missing [--json] [--locales tr]   keys to translate (missing or stale)
 //   node scripts/i18n-verify.mjs --lock [--accept-unchanged]         record what was translated from what
@@ -35,6 +36,49 @@ export function flatten(value, problems = [], prefix = '', out = {}) {
     else problems.push(`${key}: must be a string or an object`);
   }
   return out;
+}
+
+// ---------- notes ----------
+// apps/<app>/messages-notes/<namespace>.json: { "key.path": "one line for the translator" }. The path is a
+// message or a group of messages, inside the namespace.
+
+/** The keys of a flat catalog and every group above them. */
+function paths(flat) {
+  return new Set(Object.keys(flat).flatMap((key) => key.split('.').map((_, i, parts) => parts.slice(0, i + 1).join('.'))));
+}
+
+/** The notes of one app by namespace. A note that points at nothing is reported. */
+function readNotes(app, root, english, problems) {
+  const dir = path.join(root, 'apps', app, 'messages-notes');
+  const notes = {};
+  for (const name of fs.existsSync(dir) ? fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort() : []) {
+    const report = (key, message) => problems.push({ level: 'error', file: `apps/${app}/messages-notes/${name}`, key, message });
+    if (!english[name]) {
+      report(null, 'there is no English catalog of this name');
+      continue;
+    }
+    let value;
+    try {
+      value = readJson(path.join(dir, name));
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('the notes file must be an object');
+    } catch (e) {
+      report(null, e.message);
+      continue;
+    }
+    const known = paths(english[name]);
+    for (const [key, note] of Object.entries(value)) {
+      if (typeof note !== 'string' || !note.trim()) report(key, 'a note is one line of text');
+      else if (!known.has(key)) report(key, 'no message or group of this name in the English catalog');
+    }
+    notes[name] = value;
+  }
+  return notes;
+}
+
+/** The notes that concern these keys: their own and those of the groups they are in. */
+function notesFor(notes, keys) {
+  const wanted = paths(Object.fromEntries(keys.map((k) => [k.key, ''])));
+  return Object.fromEntries(Object.entries(notes).filter(([path]) => wanted.has(path)));
 }
 
 // ---------- structure ----------
@@ -195,6 +239,7 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
   const present = fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name) : [];
   for (const l of present) if (!LOCALES.includes(l)) report('error', l, null, 'not a locale of packages/i18n');
   if (!names.length) {
+    readNotes(app, root, {}, problems);
     for (const l of present) if (l !== SOURCE && LOCALES.includes(l) && jsonIn(l).length) report('error', l, null, 'there is no English catalog');
     return { problems, todo };
   }
@@ -211,6 +256,8 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
       }
     }
   }
+
+  const notes = readNotes(app, root, english, problems);
 
   const wanted = (locales ?? present).filter((l) => l !== SOURCE && LOCALES.includes(l));
   for (const locale of wanted) {
@@ -249,7 +296,10 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
         for (const m of [...checkWording(to), ...terms.errors]) report('error', file, key, m);
         for (const m of [...terms.warnings, ...checkLength(text, value, locale)]) report('warning', file, key, m);
       }
-      if (keys.length) todo.push({ app, locale, namespace: name.replace(/\.json$/, ''), keys });
+      if (keys.length) {
+        const about = notesFor(notes[name] ?? {}, keys);
+        todo.push({ app, locale, namespace: name.replace(/\.json$/, ''), keys, ...(Object.keys(about).length ? { notes: about } : {}) });
+      }
     }
   }
   return { problems, todo };

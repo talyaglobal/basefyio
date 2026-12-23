@@ -83,10 +83,12 @@ It favours precision, so zero does not prove that nothing is left. It does not s
 
 Errors: a key that English does not have, an empty value, invalid ICU syntax, different arguments, tags or `select` branches, a plural branch the language needs and lacks, a wrongly written product name, a banned phrasing, a lost never-translate term. Warnings: unusual length, a lost product term that is also an ordinary word, plural branches that only matter for large numbers.
 
+**Notes for translators** live in `apps/<app>/messages-notes/<namespace>.json`: a flat object from a key path inside the namespace (a message or a group) to one line. Write one when the English text does not say enough: what a placeholder stands for, verb or noun, where a label sits, how much room it has. A note whose path does not exist in the English catalog, or a notes file without a catalog of that name, is an error. `--missing --json` puts the notes of the listed keys and of their groups on each entry, as `notes: { "<path>": "<note>" }`.
+
 Missing and stale translations fail the run unless `--structure-only` is given. A missing key falls back to English on screen.
 
 - `--locales tr,de` checks those languages only, also when they have no catalog yet.
-- `--missing --json` prints `{ todo: [{ app, locale, namespace, keys: [{ key, reason, source, current? }] }] }`, with `reason` `missing` or `stale`.
+- `--missing --json` prints `{ todo: [{ app, locale, namespace, keys: [{ key, reason, source, current? }], notes? }] }`, with `reason` `missing` or `stale`.
 - `--lock` runs after translating. It records in `messages/.lock/<locale>/<namespace>.json` which English text each translation belongs to. A key whose English text changed while its translation did not stays stale; `--lock --accept-unchanged` confirms that the old translation is still right.
 
 ### Limits
@@ -167,7 +169,7 @@ Only page loads are redirected for language. A `fetch` from an open page is not,
 ## Website: writing text
 
 The English text lives only in `apps/website/messages/en/`. Code holds keys.
-Notes for translators are in `apps/website/messages-notes/<namespace>.json`: key path inside the namespace to one line.
+Notes for translators are in `apps/website/messages-notes/<namespace>.json` (see "Catalogs").
 
 ### Namespaces
 

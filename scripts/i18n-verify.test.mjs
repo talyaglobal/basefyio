@@ -127,3 +127,56 @@ test('command line with fixtures: missing, lock, stale, accept, extra, broken', 
   assert.equal(run('--locales', 'nope'), 1);
   assert.equal(run('--app', 'nope'), 1);
 });
+
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-verify-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  let out = [];
+  return {
+    run(...argv) {
+      out = [];
+      return main(argv, { root, log: (s) => out.push(s), err: (s) => out.push(s) });
+    },
+    output: () => out.join('\n'),
+    put(file, value, app = 'website') {
+      const at = path.join(root, 'apps', app, file);
+      fs.mkdirSync(path.dirname(at), { recursive: true });
+      fs.writeFileSync(at, typeof value === 'string' ? value : JSON.stringify(value));
+    },
+    remove: (file, app = 'website') => fs.rmSync(path.join(root, 'apps', app, file), { recursive: true }),
+  };
+}
+
+test('translator notes: a note names a message or a group of an English catalog', (t) => {
+  const f = fixture(t);
+  f.put('messages/en/home.json', { hero: { title: 'Projects' }, menu: { data: 'Data', run: 'Run' } });
+  f.put('messages/en/common.json', { save: 'Save' }, 'admin-ui'); // no messages-notes folder: fine
+  f.put('messages-notes/home.json', { 'hero.title': 'Headline.', menu: 'A narrow column.' });
+  assert.equal(f.run(), 0, f.output());
+
+  f.put('messages-notes/home.json', { 'hero.titel': 'Headline.', 'hero.title.more': 'x', 'menu.run': '' });
+  assert.equal(f.run('--structure-only'), 1);
+  for (const re of [/messages-notes\/home\.json {2}hero\.titel {2}no message or group/, /hero\.title\.more {2}no message or group/, /menu\.run {2}a note is one line/]) assert.match(f.output(), re);
+
+  f.put('messages-notes/home.json', {});
+  f.put('messages-notes/pricing.json', { title: 'x' });
+  assert.equal(f.run(), 1);
+  assert.match(f.output(), /messages-notes\/pricing\.json {2}there is no English catalog/);
+  f.put('messages-notes/pricing.json', '[');
+  f.put('messages/en/pricing.json', { title: 'Pricing' });
+  assert.equal(f.run(), 1, 'a broken notes file');
+});
+
+test('--missing --json hands over the notes of the listed keys and of their groups', (t) => {
+  const f = fixture(t);
+  f.put('messages/en/home.json', { hero: { title: 'Projects' }, menu: { data: 'Data', run: 'Run' }, done: 'Done' });
+  f.put('messages/en/meta.json', { title: 'Title' });
+  f.put('messages-notes/home.json', { 'hero.title': 'Headline.', menu: 'A narrow column.', 'menu.run': 'Verb.', done: 'Already translated.' });
+  f.put('messages/tr/home.json', { done: 'Bitti' });
+  f.run('--lock');
+  assert.equal(f.run('--missing', '--json'), 0);
+  const todo = JSON.parse(f.output()).todo;
+  assert.deepEqual(todo[0].notes, { 'hero.title': 'Headline.', menu: 'A narrow column.', 'menu.run': 'Verb.' });
+  assert.deepEqual(todo[0].keys[0], { key: 'hero.title', reason: 'missing', source: 'Projects' });
+  assert.equal(Object.hasOwn(todo[1], 'notes'), false, 'no notes, no field');
+});
