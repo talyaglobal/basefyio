@@ -152,7 +152,7 @@ function Limits({ rows }: { rows: readonly LimitRow[] }) {
       {rows.map(([name, value]) => (
         <div key={name} className="flex items-baseline justify-between gap-4 border-b border-border py-2.5">
           <dt className="text-body text-muted-foreground">{t(name)}</dt>
-          <dd className="text-body font-medium tabular-nums text-foreground">{value}</dd>
+          <dd className="whitespace-nowrap text-body font-medium tabular-nums text-foreground">{value}</dd>
         </div>
       ))}
     </dl>

@@ -23,7 +23,8 @@ export async function DatabaseSnippet() {
   return (
     <div className="flex h-full flex-col gap-4">
       <div className="overflow-hidden rounded-[10px] border border-border bg-background shadow-soft-sm">
-        <div className="flex h-9 items-center gap-2 border-b border-border px-3">
+        {/* The badge takes a second line when its words do not fit beside the table name. */}
+        <div className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border px-3 py-1">
           <Glyph name="database" size={16} className="text-brand-text" />
           {/* i18n-lint-disable-next-line -- table name */}
           <span className="font-bf-mono text-body-sm font-medium text-foreground">todos</span>
@@ -306,7 +307,7 @@ export function VectorSnippet() {
         <ol className="flex flex-col divide-y divide-border text-body-sm" aria-label={t("resultsLabel")}>
           {results.map((r) => (
             <li key={r.distance} className="flex flex-1 flex-col justify-center gap-0.5 px-3 py-2">
-              <span className="line-clamp-1 text-foreground">{r.content}</span>
+              <span className="line-clamp-1 text-foreground [html:not([lang=en])_&]:line-clamp-2">{r.content}</span>
               <span className="font-bf-mono text-caption tabular-nums text-muted-foreground">{t("distance", { value: r.distance })}</span>
             </li>
           ))}
