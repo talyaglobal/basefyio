@@ -174,6 +174,25 @@ export function compareMessages(source, target, locale) {
   return { errors, warnings };
 }
 
+// ---------- apostrophes ----------
+
+/**
+ * In ICU an apostrophe next to a brace quotes it: '{name}' prints "{name}", not the value. A single one
+ * directly before "{" or directly after "}" is an error; '' prints an apostrophe. One that a letter
+ * follows after "}" is a suffix or a possessive ({name}'nin, {team}'s) and prints as written.
+ */
+export function quoteTraps(message) {
+  const traps = [];
+  for (const m of message.matchAll(/'+/g)) {
+    if (m[0].length % 2 === 0) continue;
+    const next = message[m.index + m[0].length] ?? '';
+    if (next === '{' || (message[m.index - 1] === '}' && !/\p{L}/u.test(next))) {
+      traps.push(`a single apostrophe next to a brace starts ICU quoting; write '' or ’: ${message.slice(Math.max(0, m.index - 12), m.index + 13)}`);
+    }
+  }
+  return traps;
+}
+
 // ---------- glossary and length ----------
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -251,6 +270,7 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
     for (const [key, text] of Object.entries(flat)) {
       const file = `${SOURCE}/${name}`;
       if (!text.trim()) report('error', file, key, 'empty value');
+      for (const m of quoteTraps(text)) report('error', file, key, m);
       try {
         for (const m of checkWording(visibleText(parseIcu(text)))) report('error', file, key, m);
       } catch (e) {
@@ -294,7 +314,7 @@ export function verifyApp(app, { root = REPO, locales = null } = {}) {
         }
         if (lock && lock[key]?.[0] !== hash(text)) keys.push({ key, reason: 'stale', source: text, current: value });
         const cmp = compareMessages(text, value, locale);
-        for (const m of cmp.errors) report('error', file, key, m);
+        for (const m of [...cmp.errors, ...quoteTraps(value)]) report('error', file, key, m);
         for (const m of cmp.warnings) report('warning', file, key, m);
         if (locale === PSEUDO) continue;
         let from;

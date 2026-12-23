@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkLength, checkTerms, checkWording, compareMessages, flatten, main } from './i18n-verify.mjs';
+import { checkLength, checkTerms, checkWording, compareMessages, flatten, main, quoteTraps } from './i18n-verify.mjs';
 
 const same = (a, b, locale = 'tr') => assert.deepEqual(compareMessages(a, b, locale).errors, [], b);
 const differs = (a, b, re, locale = 'tr') => assert.match(compareMessages(a, b, locale).errors.join('\n'), re, b);
@@ -206,4 +206,18 @@ test('a source-only namespace is never missing or stale, and must not be transla
   assert.match(f.output(), /no English catalog gone\.json/);
   f.put('messages/source-only.json', { llms: true });
   assert.equal(f.run('--structure-only'), 1);
+});
+
+test('a single apostrophe next to a brace is an error, ordinary apostrophes are not', (t) => {
+  for (const bad of ["Run '{command}' now", "L'{name}", "{count} '{unit}'", "see {name}' here", "{name}'", "'''{name}'''x{a}'."]) assert.notDeepEqual(quoteTraps(bad), [], bad);
+  for (const ok of ["Run ''{command}'' now", "don't stop", "basefyio's {name}", "{team}'s projects", "{name}'nin projeleri", "{count}'ü seçildi", "L’{name}", "L''{name}", "l'équipe de {name}", "İstanbul'da {n} proje", "'{name}'".replaceAll("'", "''")]) assert.deepEqual(quoteTraps(ok), [], ok);
+
+  const f = fixture(t);
+  f.put('messages/en/common.json', { run: "Run '{command}'" }, 'admin-ui');
+  assert.equal(f.run('--structure-only'), 1);
+  assert.match(f.output(), /admin-ui\/messages\/en\/common\.json {2}run {2}a single apostrophe/);
+  f.put('messages/en/common.json', { run: "Run ''{command}''" }, 'admin-ui');
+  f.put('messages/tr/common.json', { run: "'{command}' komutunu çalıştır" }, 'admin-ui');
+  assert.equal(f.run('--structure-only'), 1);
+  assert.match(f.output(), /messages\/tr\/common\.json {2}run {2}a single apostrophe/);
 });

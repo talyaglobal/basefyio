@@ -206,6 +206,7 @@ One message is one whole sentence. Links, emphasis, code and screen-reader-only 
 t.rich("source", { source: label, link: (words) => <Link href={href}>{words}</Link> })
 ```
 
+- A single apostrophe next to a brace quotes it: `'{name}'` prints `{name}`. Write `''{name}''` for quote marks around a value, or use `’`. `i18n-verify` rejects the single one.
 - A tag and an argument need different names: both are looked up in the same object.
 - The spaces around a tag belong to the message. `Copy<hidden> {subject}</hidden>` lets a translator put the subject first.
 - Counts are ICU plurals, and `#` or `{n, number}` prints the number in the reader's format:
