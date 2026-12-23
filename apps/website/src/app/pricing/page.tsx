@@ -63,6 +63,7 @@ const BILLING_TERMS = ["advance", "upgrade", "cancel", "card", "trial", "failed"
 
 function pricingFaqs(
   t: Translator<"pricing.faq">,
+  pricing: Translator<"pricing">,
   reading: PlansReading | null,
   launch: LaunchView,
 ): Array<{ question: string; answer: string }> {
@@ -76,9 +77,9 @@ function pricingFaqs(
         free: free ? "listed" : "unlisted",
         freePrice: free ? formatPlanPrice(free.priceMonthly) : "$0",
         count: free?.maxProjects ?? 0,
-        projects: free ? formatPlanCount(free.maxProjects) : "",
-        database: free ? formatPlanBytes(free.maxDbSizeBytes) : "",
-        storage: free ? formatPlanBytes(free.maxStorageBytes) : "",
+        projects: free ? formatPlanCount(free.maxProjects, pricing) : "",
+        database: free ? formatPlanBytes(free.maxDbSizeBytes, pricing) : "",
+        storage: free ? formatPlanBytes(free.maxStorageBytes, pricing) : "",
         pro: pro ? (launch.active ? "launch" : "regular") : "unlisted",
         proPrice: pro ? usd(pro.priceMonthly / 100) : "",
         proRegular: usd(launch.proRegularUsd),
@@ -184,7 +185,7 @@ export default async function PricingPage() {
     getTranslations("pricing.cards"),
     getTranslations("pricing.reach"),
   ]);
-  const faqs = pricingFaqs(faq, plans, launch);
+  const faqs = pricingFaqs(faq, t, plans, launch);
   const free = plans?.plans.find((p) => p.name === "free");
   const freeProjects = free && free.maxProjects ? free.maxProjects : null;
   const ratesSource = {

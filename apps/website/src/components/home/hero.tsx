@@ -87,10 +87,10 @@ function SlideView({ slide, t }: { slide: Slide; t: Translator<"home.hero"> }) {
 }
 
 /** The Free plan in a sentence. A plan without a project limit cannot be counted, so it has its own message. */
-function freePlanLine(plan: PublicPlan, t: Translator<"home.hero">): string {
+function freePlanLine(plan: PublicPlan, t: Translator<"home.hero">, pricing: Translator<"pricing">): string {
   const price = formatPlanPrice(plan.priceMonthly);
-  const database = formatPlanBytes(plan.maxDbSizeBytes);
-  const projects = formatPlanCount(plan.maxProjects);
+  const database = formatPlanBytes(plan.maxDbSizeBytes, pricing);
+  const projects = formatPlanCount(plan.maxProjects, pricing);
   const count = cappedCount(projects, plan.maxProjects);
   return count === null
     ? t("freePlanUncapped", { price, projects, database })
@@ -113,6 +113,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
   const versionHref = release ? `${changelogUrl}/${release.slug}` : changelogUrl;
   const t = await getTranslations("home.hero");
   const common = await getTranslations("home.common");
+  const pricing = await getTranslations("pricing");
   const live = serviceState(status, await getTranslations("home.status"));
 
   const views = heroShotsReady()
@@ -160,7 +161,7 @@ export async function Hero({ release, changelogUrl, freePlan, status, signupUrl 
               </Button>
             </div>
             <p className="text-body text-muted-foreground">
-              {freePlan ? freePlanLine(freePlan, t) : t("freePlanNoCard")}
+              {freePlan ? freePlanLine(freePlan, t, pricing) : t("freePlanNoCard")}
             </p>
           </div>
         </div>

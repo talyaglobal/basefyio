@@ -7,6 +7,7 @@
  * answers in time. Callers then drop the block to one plain sentence; no loader ever falls
  * back to typed-in numbers.
  */
+import type { Translator } from "@/i18n/translator";
 import planFacts from "@/lib/content/plan-facts.json";
 import { offeredPlans } from "@/lib/offered-plans";
 import { fetchFirstJson } from "@/lib/upstream-json";
@@ -93,24 +94,27 @@ function toNumber(v: number | string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** The plans' words come from the `pricing` messages; the figures and their units are formatted here. */
+type PlanTranslator = Translator<"pricing">;
+
 /** A null, zero or negative limit is not enforced: it reads "No limit". */
 function isCapped(n: number | null): n is number {
   return n !== null && n > 0;
 }
 
 /** Binary gigabytes, as the plans are defined (1 GB = 1024 MB); whole numbers. */
-export function formatPlanBytes(v: number | string | null | undefined): string {
+export function formatPlanBytes(v: number | string | null | undefined, t: PlanTranslator): string {
   const n = toNumber(v);
-  if (!isCapped(n)) return "No limit";
+  if (!isCapped(n)) return t("planValues.noLimit");
   const gb = n / 1024 ** 3;
   if (gb >= 1024 && Number.isInteger(gb / 1024)) return `${(gb / 1024).toLocaleString("en-US")} TB`;
   const rounded = gb >= 10 ? Math.round(gb) : Math.round(gb * 10) / 10;
   return `${rounded.toLocaleString("en-US")} GB`;
 }
 
-export function formatPlanCount(v: number | null | undefined): string {
+export function formatPlanCount(v: number | null | undefined, t: PlanTranslator): string {
   const n = toNumber(v);
-  return isCapped(n) ? n.toLocaleString("en-US") : "No limit";
+  return isCapped(n) ? n.toLocaleString("en-US") : t("planValues.noLimit");
 }
 
 export function formatPlanPrice(cents: number): string {
@@ -123,7 +127,7 @@ export function hasPrioritySupport(plan: PublicPlan): boolean {
 }
 
 /** The rows of the plan table: label, then one cell per plan, in plan order. */
-export function planTableRows(plans: PublicPlan[]): Array<{ label: string; cells: string[] }> {
+export function planTableRows(plans: PublicPlan[], t: PlanTranslator): Array<{ label: string; cells: string[] }> {
   const fl = plans.map((p) => p.functionLimits);
   const withFunctions = fl.every((f) => !!f);
   const fnRow = (label: string, cell: (f: NonNullable<PublicPlan["functionLimits"]>) => string) => ({
@@ -132,35 +136,35 @@ export function planTableRows(plans: PublicPlan[]): Array<{ label: string; cells
   });
   const functionRows = withFunctions
     ? [
-        fnRow("Functions per project", (f) => formatPlanCount(f.functionsPerProject)),
-        fnRow("Function calls per month", (f) => formatPlanCount(f.callsPerMonth)),
-        fnRow("Longest function call", (f) => `${f.wallClockSeconds} s`),
-        fnRow("Function memory", (f) => `${f.memoryMb} MB`),
-        fnRow("Parallel function calls", (f) => formatPlanCount(f.concurrency)),
-        fnRow("Shortest cron interval", (f) => `${f.scheduleMinMinutes} min`),
+        fnRow(t("planRows.functionsPerProject"), (f) => formatPlanCount(f.functionsPerProject, t)),
+        fnRow(t("planRows.functionCalls"), (f) => formatPlanCount(f.callsPerMonth, t)),
+        fnRow(t("planRows.functionDuration"), (f) => `${f.wallClockSeconds} s`),
+        fnRow(t("planRows.functionMemory"), (f) => `${f.memoryMb} MB`),
+        fnRow(t("planRows.functionConcurrency"), (f) => formatPlanCount(f.concurrency, t)),
+        fnRow(t("planRows.cronInterval"), (f) => `${f.scheduleMinMinutes} min`),
       ]
     : [];
   const embeddingRows =
     plans.length > 0 && plans.every((p) => typeof p.embeddingsWithPlatformKey === "boolean")
       ? [
           {
-            label: "Embeddings with the platform key",
-            cells: plans.map((p) => (p.embeddingsWithPlatformKey ? "Included" : "\u2014")),
+            label: t("planRows.embeddings"),
+            cells: plans.map((p) => (p.embeddingsWithPlatformKey ? t("planValues.included") : "\u2014")),
           },
         ]
       : [];
   return [
-    { label: "Price per month", cells: plans.map((p) => formatPlanPrice(p.priceMonthly)) },
-    { label: "Projects", cells: plans.map((p) => formatPlanCount(p.maxProjects)) },
-    { label: "Database size", cells: plans.map((p) => formatPlanBytes(p.maxDbSizeBytes)) },
-    { label: "File storage", cells: plans.map((p) => formatPlanBytes(p.maxStorageBytes)) },
-    { label: "API requests per month", cells: plans.map((p) => formatPlanCount(p.maxApiRequests)) },
-    { label: "Bandwidth per month", cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes)) },
-    { label: "Monthly active users", cells: plans.map((p) => formatPlanCount(p.maxMau)) },
-    { label: "Team members", cells: plans.map((p) => formatPlanCount(p.maxTeamMembers)) },
+    { label: t("planRows.price"), cells: plans.map((p) => formatPlanPrice(p.priceMonthly)) },
+    { label: t("limitNames.projects"), cells: plans.map((p) => formatPlanCount(p.maxProjects, t)) },
+    { label: t("limitNames.databaseSize"), cells: plans.map((p) => formatPlanBytes(p.maxDbSizeBytes, t)) },
+    { label: t("limitNames.fileStorage"), cells: plans.map((p) => formatPlanBytes(p.maxStorageBytes, t)) },
+    { label: t("limitNames.apiRequests"), cells: plans.map((p) => formatPlanCount(p.maxApiRequests, t)) },
+    { label: t("limitNames.bandwidth"), cells: plans.map((p) => formatPlanBytes(p.maxBandwidthBytes, t)) },
+    { label: t("limitNames.activeUsers"), cells: plans.map((p) => formatPlanCount(p.maxMau, t)) },
+    { label: t("planRows.members"), cells: plans.map((p) => formatPlanCount(p.maxTeamMembers, t)) },
     ...functionRows,
     ...embeddingRows,
-    { label: "Support", cells: plans.map((p) => (hasPrioritySupport(p) ? "Priority" : "—")) },
+    { label: t("planRows.support"), cells: plans.map((p) => (hasPrioritySupport(p) ? t("planValues.priority") : "—")) },
   ];
 }
 
