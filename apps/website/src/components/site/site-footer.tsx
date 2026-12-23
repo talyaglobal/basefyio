@@ -94,7 +94,7 @@ export async function SiteFooter({ onApex = true, openRoles = 0 }: SiteFooterPro
                 {col.group === "legal" ? (
                   <>
                     <li>
-                      <RegionalPrivacyLink className={itemClass} />
+                      <RegionalPrivacyLink className={itemClass} leavesHost={!onApex} />
                     </li>
                     <li>
                       <CookieSettingsButton className={itemClass} />

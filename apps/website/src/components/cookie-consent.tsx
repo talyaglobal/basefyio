@@ -11,7 +11,8 @@ import {
   type ConsentChoice,
 } from "@/lib/consent";
 import { Button } from "@/ui/button";
-import { Link } from "@/ui/link";
+import { linkClass } from "@/ui/link";
+import { LocaleAnchor, LocaleLink } from "@/ui/locale-link";
 import { regionForTimeZone, type PrivacyRegion } from "@/lib/privacy-region";
 
 /** In the reader's language (shell.cookies). */
@@ -72,6 +73,10 @@ export function CookieConsent({ text }: { text: CookieConsentText }) {
   // Visitors in Türkiye get the KVKK notice, the one Turkish page the law asks for, whatever the interface language.
   const notice = state.region === "tr" ? { href: "/kvkk", label: text.kvkkNotice } : { href: "/privacy", label: text.policy };
 
+  // The docs and status hosts redirect the notice's address to the apex (lib/i18n/routing.ts): no next/link
+  // there, its prefetch would cross origins. The banner only renders in the browser, so the host is known.
+  const NoticeLink = /^(docs|status)\./.test(window.location.hostname) ? LocaleAnchor : LocaleLink;
+
   const choose = (choice: ConsentChoice) => {
     try {
       window.localStorage.setItem(CONSENT_KEY, choice);
@@ -104,7 +109,9 @@ export function CookieConsent({ text }: { text: CookieConsentText }) {
         >
           <p className="flex-1 text-body text-muted-foreground">
             {state.gpc ? text.gpc : text.body}{" "}
-            <Link href={notice.href}>{notice.label}</Link>
+            <NoticeLink href={notice.href} className={linkClass}>
+              {notice.label}
+            </NoticeLink>
           </p>
           <div className="flex gap-2">
             {state.gpc ? (
