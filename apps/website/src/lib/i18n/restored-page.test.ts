@@ -7,7 +7,7 @@ const page: RestoredPage = { chosen: "en", enabled: ["en", "tr"], shown: "tr", s
 const RESTORED: PageArrival[] = [{ persisted: true }, { navigationType: "back_forward" }];
 
 test("a page from history in the language the reader has left is loaded again", () => {
-  for (const arrival of RESTORED) for (const source of ["cookie", "accept-language", "time-zone", "default"]) {
+  for (const arrival of RESTORED) for (const source of ["cookie", "accept-language", "country", "default"]) {
     assert.equal(mustReloadRestored(arrival, { ...page, source }), true, JSON.stringify([arrival, source]));
   }
 });
