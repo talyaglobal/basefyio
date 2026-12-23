@@ -12,6 +12,7 @@ jest.mock('../organizations/organizations-core.service', () => ({ OrganizationsC
 
 import 'reflect-metadata';
 import { ExecutionContext, Type } from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
 import { of } from 'rxjs';
 import { PASSWORD_RULES } from '../../common/errors/auth-errors';
 import { AllExceptionsFilter } from '../../common/filters/all-exceptions.filter';
@@ -20,6 +21,8 @@ import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { CodedValidationPipe } from '../../common/pipes/coded-validation.pipe';
 import { AnnouncementMailController } from '../announcement-mail/announcement-mail.controller';
 import { PostgrestCompatFilter } from '../projects/postgrest/compat.filter';
+import { GoTrueExceptionFilter } from '../projects/supabase-auth-compat.filter';
+import { SupabaseStorageExceptionFilter } from '../storage-facade/storage-facade.errors';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
@@ -242,6 +245,26 @@ describe('rate limits: one code, the seconds when they are known', () => {
     const { status, body } = (new PostgrestCompatFilter() as any).render(error);
     expect({ status, message: body.message }).toEqual({ status: 429, message: 'ThrottlerException: Too Many Requests' });
     expect(body.code).not.toBe('RATE_LIMITED');
+  });
+
+  it('leaves the auth-compatible API and the storage API as they were', async () => {
+    const reply = (filter: { catch(e: unknown, host: any): void }, error: unknown) => {
+      let sent: any;
+      const res: any = { headersSent: false, setHeader: () => undefined, type: () => res, send: (b: any) => void (sent.body = b), json: (b: any) => void (sent.body = b) };
+      res.status = (status: number) => ((sent = { status }), res);
+      filter.catch(error, { switchToHttp: () => ({ getResponse: () => res }) });
+      return sent;
+    };
+    const now = await throttled().catch((e: unknown) => e);
+    const message = 'ThrottlerException: Too Many Requests';
+    const code = 'over_request_rate_limit';
+    const auth = { status: 429, body: { code, error_code: code, msg: message, message } };
+    const storage = { status: 429, body: { statusCode: '429', error: 'TooManyRequests', message } };
+    // `ThrottlerException` is what the guard threw before it had a code.
+    for (const error of [new ThrottlerException(), now]) {
+      expect(reply(new GoTrueExceptionFilter(), error)).toEqual(auth);
+      expect(reply(new SupabaseStorageExceptionFilter(), error)).toEqual(storage);
+    }
   });
 
   it('CLI password confirmation', async () => {
