@@ -106,7 +106,7 @@ It compares structure and wording rules, not meaning. The ICU parser is our own 
 
 ## Dashboard
 
-`apps/admin-ui` uses `next-intl` without language URLs. `lib/i18n/request-locale.ts` picks the language of a request (cookie, `Accept-Language`, time zone hint) from the list of its surface: `I18N_CONSOLE_LOCALES` for the operator console (`admin.<domain>`, or `/console` on a single host), `I18N_APP_LOCALES` for the rest. The lists are read at run time. With neither set there is only English and no language menu.
+`apps/admin-ui` uses `next-intl` without language URLs. `lib/i18n/request-locale.ts` picks the language of a request (cookie, `Accept-Language`, time zone hint; its hosts are not behind Cloudflare, so there is no country) from the list of its surface: `I18N_CONSOLE_LOCALES` for the operator console (`admin.<domain>`, or `/console` on a single host), `I18N_APP_LOCALES` for the rest. The lists are read at run time. With neither set there is only English and no language menu.
 
 ### Adding a string
 
@@ -147,20 +147,22 @@ Run `npm run i18n:pseudo` again after changing an English catalog. The pseudo-lo
 
 ## Website
 
-`apps/website` serves three hosts and all of its languages from one build. `I18N_SITE_LOCALES` (for example `en,tr`) is read when the server starts; without it only English is on and nothing below is visible. Set all four `I18N_*_LOCALES` lists to the same values on every deployment: the time zone hint cookie is shared by all hosts.
+`apps/website` serves three hosts and all of its languages from one build. `I18N_SITE_LOCALES` (for example `en,tr`) is read when the server starts; without it only English is on and nothing below is visible. Set all four `I18N_*_LOCALES` lists to the same values on every deployment: the language cookie is shared by all hosts, and so is the time zone hint of the dashboard and the console.
 
 **Addresses.** Every language is served at the same address; the reader's preference decides, never the address. `ADDRESS_MODE` in `src/lib/i18n/href.ts` says so: it is `"plain"`. `src/lib/i18n/routing.ts` makes the decision and applies the host rules; `src/middleware.ts` turns it into a response and passes the language on in `x-bf-locale` and `x-bf-locale-source`.
 
 | Request | Answer |
 | --- | --- |
-| Any page | Rendered in place in the negotiated language: `bf_locale` cookie, `Accept-Language`, time zone hint, English |
+| Any page | Rendered in place in the negotiated language: `bf_locale` cookie, country, `Accept-Language`, English |
 | `/en/…` | 308 to the address without a prefix |
 | Prefix of any other language (`/tr/…`), switched on or not | 307 to the address without a prefix |
 | `/design`, `/kvkk` | One language, never negotiated |
 
 A `fetch` from an open page gets the same language as the page, so a client-side navigation stays in it. The language menu writes `bf_locale` and loads the current address again: the root layout holds `<html lang>`, so a new language needs a new document. From a page in one language it goes to the home page.
 
-A crawler sends neither a cookie nor `Accept-Language`, so search engines see English only. The canonical is the one address, and there is no hreflang and no second sitemap entry. Analytics events and the Google page view carry `page_language`, since the address does not tell.
+**Country.** The three hosts are behind Cloudflare, which sends the visitor's country in `CF-IPCountry`. `localeForCountry()` of `@basefyio/i18n/countries` knows the language of a country, from the same table as the time zones, plus a short list of countries that lead to English. The country wins over the browser's language: a reader in Turkey with an English browser gets Turkish, one in the United States with a Turkish browser gets English, and the language menu overrides both for good. `XX` (unknown), `T1` (Tor), a country whose language is off and a country without one dominant language of ours (Canada, India, Switzerland) give none; then `Accept-Language` decides. The header is trusted for the language of the page and for nothing else: whoever reaches the server without Cloudflare can send any value, so never base access, prices, tax or consent on it. The dashboard and the console are not behind Cloudflare and use the browser's time zone instead (see "Dashboard"); the site neither reads nor writes `bf_tz_locale`.
+
+**Crawlers.** The country counts only when the request names at least one language in `Accept-Language`, as every browser does. A crawler or a monitor sends no `Accept-Language` (or `*`) and no cookie, so it gets English from any country: all languages share one address, and the English page is the one to index. The canonical is the one address, and there is no hreflang and no second sitemap entry. Analytics events and the Google page view carry `page_language`, since the address does not tell.
 
 **Caching.** Pages are `private, no-cache, must-revalidate`. That is what keeps them out of shared caches: Next.js overwrites the `Vary: Accept-Language, Cookie` of the middleware on rendered pages, so a cache cannot tell the languages apart. Do not put a shared cache in front of them. `scripts/cache-policy.test.mjs` fails when a page loses that header.
 
@@ -184,7 +186,7 @@ A browser's history does not ask the server: after a change of language, Back co
 
 **Text an API delivers** (incident titles, updates and postmortems, the names of the status page's components, job postings) stays as delivered: people write it in English. Put `lang="en" dir="ltr"` on the element that holds it, only on another language, and not on a container that also holds translated text (`components/careers/api-text.ts`).
 
-**Never** delete or expire `bf_tz_locale` on the server (it is the reload guard), and show native language names only in an open menu: a visible "Русский" makes every reader download the Cyrillic font.
+**Never** delete or expire `bf_tz_locale` on the server (it is the reload guard of the dashboard, on the same cookie domain). Show native language names only in an open menu: a visible "Русский" makes every reader download the Cyrillic font.
 
 ## Website: writing text
 

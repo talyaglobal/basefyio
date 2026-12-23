@@ -8,7 +8,7 @@ import { getDocsOrigin, getSiteUrl, getStatusOrigin } from "../public-hosts.ts";
  * How a language shows in an address.
  *
  * "plain": it does not. Every language is served at the same address ("/pricing"), and the reader's
- * preference alone decides: the bf_locale cookie, Accept-Language, the time zone hint, English.
+ * preference alone decides: the bf_locale cookie, the country, Accept-Language, English.
  *
  * "prefixed": English has no prefix ("/pricing"), every other language has the one of the registry
  * ("/tr/pricing", "docs.<apex>/tr/auth"). Search engines can only list a translated page that has an

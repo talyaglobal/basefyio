@@ -46,7 +46,7 @@ export declare function enabledLocales(
   options?: LocaleListOptions,
 ): AnyLocaleCode[];
 
-export type LocaleSource = 'prefix' | 'cookie' | 'user' | 'accept-language' | 'time-zone' | 'default';
+export type LocaleSource = 'prefix' | 'cookie' | 'user' | 'country' | 'accept-language' | 'time-zone' | 'default';
 export interface NegotiateInput {
   /** First path segment of the URL, without slashes. */
   prefix?: string | null;
@@ -56,6 +56,11 @@ export interface NegotiateInput {
   userLocale?: string | null;
   /** The raw Accept-Language header. */
   acceptLanguage?: string | null;
+  /**
+   * What localeForCountry() of ./countries returned for the visitor's country. It wins over
+   * Accept-Language, but only when that header names at least one language (a crawler names none).
+   */
+  countryLocale?: string | null;
   /** What parseZoneHint() returned; used only when nothing above it gives an enabled locale. */
   zoneLocale?: string | null;
   enabled: ReadonlyArray<string>;
