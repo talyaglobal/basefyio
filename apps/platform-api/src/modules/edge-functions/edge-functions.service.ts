@@ -33,7 +33,7 @@ import {
 } from './edge-functions.constants';
 import { ArchiveError, validateFunctionArchive } from './function-archive';
 import { FUNCTION_RUNTIME, FunctionRuntime } from './function-runtime';
-import { DeployGuard } from './deploy-guard';
+import { DEPLOY_SLOT_TTL_MS, DeployGuard } from './deploy-guard';
 import { FunctionLimitsService } from './function-limits';
 import { auditFunctions } from './functions-audit';
 import { FunctionCorsOptions, FunctionRateLimitOptions, invokeOptionsOf, parseCorsOptions, parseRateLimitOptions, parseRedirectSchemes } from './function-invoke-options';
@@ -206,10 +206,12 @@ export class EdgeFunctionsService {
   }
 
   private versionView(v: VersionRow, activeVersionId: string | null): EdgeFunctionVersionView {
+    // A deploy ends within its slot's lifetime; a build still open after that was cut off (the API restarted).
+    const interrupted = v.status === VERSION_STATUS.BUILDING && Date.now() - v.createdAt.getTime() > DEPLOY_SLOT_TTL_MS;
     return {
       id: v.id,
       number: v.number,
-      status: v.status,
+      status: interrupted ? VERSION_STATUS.FAILED : v.status,
       active: v.id === activeVersionId,
       sourceSha256: v.sourceSha256,
       sourceSize: v.sourceSize,
@@ -217,7 +219,7 @@ export class EdgeFunctionsService {
       unpackedSize: v.unpackedSize,
       entrypoint: v.entrypoint,
       bundleSha256: v.bundleSha256,
-      buildLog: v.buildLog,
+      buildLog: interrupted ? 'The build was interrupted; deploy again.' : v.buildLog,
       createdAt: v.createdAt,
       builtAt: v.builtAt,
     };
@@ -269,7 +271,8 @@ export class EdgeFunctionsService {
     if (existing) {
       return (await this.prisma.edgeFunction.update({
         where: { id: existing.id },
-        data: { name, authMode, enabled: true, activeVersionId: null, deletedAt: null, createdBy: userId ?? null },
+        // A new function with the slug starts empty: not with the CORS, rate limit and redirects of the deleted one.
+        data: { name, authMode, enabled: true, activeVersionId: null, deletedAt: null, invokeOptions: Prisma.DbNull, createdBy: userId ?? null },
       })) as FunctionRow;
     }
     try {

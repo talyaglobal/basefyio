@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { gunzipSync, gzipSync } from 'zlib';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, NotFoundException } from '@nestjs/common';
@@ -322,6 +323,25 @@ describe('EdgeFunctionsService', () => {
       const again = await svc.create('proj-a', { slug: 'hello' }, 'owner-a');
       expect(again).toMatchObject({ slug: 'hello', authMode: 'key', enabled: true, activeVersion: null });
       expect(prisma.edgeFunction.rows).toHaveLength(1);
+    });
+
+    it('a function created again does not keep the options of the deleted one', async () => {
+      const { svc, prisma } = setup();
+      await svc.create('proj-a', { slug: 'hello', authMode: 'public' }, 'owner-a');
+      await svc.update('proj-a', 'hello', { rateLimit: { perMinute: 5 } }, 'owner-a');
+      await svc.remove('proj-a', 'hello', 'owner-a');
+      await svc.create('proj-a', { slug: 'hello' }, 'owner-a');
+      expect(prisma.edgeFunction.rows[0].invokeOptions).toBe(Prisma.DbNull);
+    });
+
+    it('a build cut off by a restart reads as failed, a running one as building', async () => {
+      const { svc, prisma } = setup();
+      await svc.deploy('proj-a', 'hello', HELLO, {}, 'owner-a');
+      const row = prisma.edgeFunctionVersion.rows[0];
+      Object.assign(row, { status: 'BUILDING', buildLog: null, createdAt: new Date(Date.now() - 60_000) });
+      expect((await svc.versions('proj-a', 'hello', 'owner-a'))[0].status).toBe('BUILDING');
+      row.createdAt = new Date(Date.now() - 6 * 60_000);
+      expect((await svc.versions('proj-a', 'hello', 'owner-a'))[0]).toMatchObject({ status: 'FAILED', buildLog: 'The build was interrupted; deploy again.' });
     });
 
     it.each(['', 'Hello', '-x', 'a/b', 'a'.repeat(64), 'capability', 'secrets', '../x'])('refuses the slug %j', async (slug) => {
