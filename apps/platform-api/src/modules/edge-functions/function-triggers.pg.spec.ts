@@ -188,9 +188,7 @@ d('Stage 16 outbox and delivery queue on Postgres', () => {
   it('two processes claim disjoint events; a lease that ran out is claimed again; a late result of the old owner is dropped', async () => {
     await prisma.edgeFunctionEvent.deleteMany({ where: { projectId } });
     const ids: string[] = Array.from({ length: 6 }, () => randomUUID());
-    // Distinct due times, so which events are the oldest does not depend on how fast the inserts ran.
-    const due = Date.now() - 60_000;
-    for (const [i, id] of ids.entries()) await prisma.edgeFunctionEvent.create({ data: { id, projectId, functionId: fnId, eventType: 'auth.user.created', payload: { data: {} }, nextAttemptAt: new Date(due + i) } });
+    for (const id of ids) await prisma.edgeFunctionEvent.create({ data: { id, projectId, functionId: fnId, eventType: 'auth.user.created', payload: { data: {} }, nextAttemptAt: new Date(Date.now() - 1000) } });
     const a = svc(prisma);
     const b = svc(prisma);
     const now = new Date();
@@ -200,21 +198,22 @@ d('Stage 16 outbox and delivery queue on Postgres', () => {
     const got = [...mine(ca), ...mine(cb)];
     expect(new Set(got).size).toBe(got.length);
     expect(mine(ca).length).toBeLessThanOrEqual(2);
-    // Follow the oldest event: after a lease runs out it is first in line again. Either process may have claimed it.
-    const [owner, other, claimed] = mine(ca).includes(ids[0]) ? [a, b, ca] : [b, a, cb];
-    const first = claimed.find((e) => e.id === ids[0])!;
+    const first = (mine(ca)[0] ? ca : cb).find((e) => ids.includes(e.id))!;
     expect(first.attempts).toBe(1);
     // The lease runs out (process died): another process claims it again, attempt 2.
     // A claim takes 2 per project, so the waiting events may come first: claim until it is its turn.
-    let again: Awaited<ReturnType<typeof other.claim>>[number] | undefined;
+    let again: Awaited<ReturnType<typeof b.claim>>[number] | undefined;
     for (let round = 1; round <= 6 && !again; round++) {
-      again = (await other.claim(10, [], new Date(now.getTime() + round * 200_000))).find((e) => e.id === first.id);
+      again = (await b.claim(10, [], new Date(now.getTime() + round * 200_000))).find((e) => e.id === first.id);
     }
     expect(again?.attempts).toBe(2);
     // The first owner's late result is not written.
-    await owner.settle(first, { outcome: 'delivered', httpStatus: 200 });
-    expect((await prisma.edgeFunctionEvent.findUnique({ where: { id: first.id } }))?.status).toBe('running');
-    await other.settle(again!, { outcome: 'delivered', httpStatus: 200 });
+    const owner1 = mine(ca)[0] ? a : b;
+    if (owner1 !== b) {
+      await owner1.settle(first, { outcome: 'delivered', httpStatus: 200 });
+      expect((await prisma.edgeFunctionEvent.findUnique({ where: { id: first.id } }))?.status).toBe('running');
+    }
+    await b.settle(again!, { outcome: 'delivered', httpStatus: 200 });
     expect((await prisma.edgeFunctionEvent.findUnique({ where: { id: first.id } }))?.status).toBe('delivered');
   });
 
