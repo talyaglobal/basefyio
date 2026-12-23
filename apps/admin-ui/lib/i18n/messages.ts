@@ -17,6 +17,7 @@ import connectPage from '../../messages/en/connectPage.json';
 import consoleAlerts from '../../messages/en/consoleAlerts.json';
 import consoleGuide from '../../messages/en/consoleGuide.json';
 import contextHelp from '../../messages/en/contextHelp.json';
+import dataAccess from '../../messages/en/dataAccess.json';
 import database from '../../messages/en/database.json';
 import documents from '../../messages/en/documents.json';
 import embeddings from '../../messages/en/embeddings.json';
@@ -47,6 +48,7 @@ import profile from '../../messages/en/profile.json';
 import projectAuth from '../../messages/en/projectAuth.json';
 import projectLogs from '../../messages/en/projectLogs.json';
 import projectShell from '../../messages/en/projectShell.json';
+import projectSettings from '../../messages/en/projectSettings.json';
 import projects from '../../messages/en/projects.json';
 import projectsOverview from '../../messages/en/projectsOverview.json';
 import projectsPlan from '../../messages/en/projectsPlan.json';
@@ -83,6 +85,7 @@ const ENGLISH = {
   consoleAlerts,
   consoleGuide,
   contextHelp,
+  dataAccess,
   database,
   documents,
   embeddings,
@@ -113,6 +116,7 @@ const ENGLISH = {
   projectAuth,
   projectLogs,
   projectShell,
+  projectSettings,
   projects,
   projectsOverview,
   projectsPlan,

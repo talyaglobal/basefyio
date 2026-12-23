@@ -1,0 +1,15 @@
+{
+  "dataApi": {
+    "label": "Enable the Data API",
+    "help": "Serve the tables in the public schema over REST with the project API keys. When it is off, the REST endpoints answer 403; the dashboard, the SQL editor, auth and storage keep working."
+  },
+  "autoGrantNewTables": {
+    "label": "Grant API access to new tables automatically",
+    "help": "New tables in the public schema are granted to the anon role (read only) and the authenticated role (read and write), so the API keys can reach them (row-level security still applies). Tables that already exist keep their grants.",
+    "recommendation": "We recommend turning this off to control access manually."
+  },
+  "rlsOnNewTables": {
+    "label": "Enable row-level security on new tables",
+    "help": "Every new table in the public schema starts with row-level security on, so no row is readable through the API keys until you add a policy."
+  }
+}

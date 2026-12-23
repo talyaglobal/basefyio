@@ -4,6 +4,9 @@ import { useLiveArea } from '@/lib/use-live-refresh';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { useTranslations } from 'next-intl';
+import { errorText } from '@/lib/i18n/error-text';
+import type { Translator } from '@/lib/i18n/translator';
 import { Copy, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api';
 import type { CustomDomain, CustomDomainStatus, CustomDomainsOverview } from '@/lib/types';
@@ -14,39 +17,28 @@ import { Label } from '@/components/ui/label';
 import { confirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDateTime } from '@/lib/format';
 
-const STATUS: Record<CustomDomainStatus, { label: string; variant: 'success' | 'warning' | 'danger' | 'info' | 'neutral' }> = {
-  pending_dns: { label: 'Waiting for DNS', variant: 'warning' },
-  verified: { label: 'Verified', variant: 'info' },
-  issuing: { label: 'Issuing certificate', variant: 'info' },
-  active: { label: 'Active', variant: 'success' },
-  failed: { label: 'Failed', variant: 'danger' },
+const STATUS: Record<CustomDomainStatus, 'success' | 'warning' | 'danger' | 'info' | 'neutral'> = {
+  pending_dns: 'warning',
+  verified: 'info',
+  issuing: 'info',
+  active: 'success',
+  failed: 'danger',
 };
 
 /** What the status means for the customer, in one sentence. */
-function statusHelp(d: CustomDomain, overview: CustomDomainsOverview): string {
+function statusHelp(d: CustomDomain, overview: CustomDomainsOverview, t: Translator<'projectSettings.customDomains'>): string {
   switch (d.status) {
     case 'pending_dns':
-      return d.kind === 'platform'
-        ? 'The platform is checking that the name resolves. Press Verify to check again.'
-        : 'Set the records below at your DNS provider, then press Verify. Changes can take a few minutes to an hour to appear.';
+      return d.kind === 'platform' ? t('help.platform') : t('help.records');
     case 'verified':
-      return overview.provisioner === 'manual'
-        ? 'Ownership is confirmed. The platform team issues the certificate next; the domain becomes active when it is ready.'
-        : 'Ownership is confirmed. The certificate is requested next.';
+      return overview.provisioner === 'manual' ? t('help.manual') : t('help.verified');
     case 'issuing':
-      return 'The certificate is being issued. This usually takes a minute or two. Press Verify to refresh.';
+      return t('help.issuing');
     case 'active':
-      return `The API answers on https://${d.hostname} with its own certificate.`;
+      return t('help.active', { hostname: d.hostname });
     case 'failed':
-      return 'Check the records below and press Verify to try again.';
+      return t('help.failed');
   }
-}
-
-function copy(text: string) {
-  void navigator.clipboard.writeText(text).then(
-    () => toast.success('Copied'),
-    () => toast.error('Could not copy'),
-  );
 }
 
 /**
@@ -54,6 +46,8 @@ function copy(text: string) {
  * deployment does not offer custom domains.
  */
 export function CustomDomainsCard({ projectId }: { projectId: string }) {
+  const t = useTranslations('projectSettings.customDomains');
+  const tErrors = useTranslations('errors');
   const [overview, setOverview] = useState<CustomDomainsOverview | null>(null);
   const [hostname, setHostname] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -71,6 +65,13 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
 
   if (!overview || !overview.enabled) return null;
 
+  function copy(text: string) {
+    void navigator.clipboard.writeText(text).then(
+      () => toast.success(t('copied')),
+      () => toast.error(t('copyFailed')),
+    );
+  }
+
   const replace = (d: CustomDomain) =>
     setOverview((o) => (o ? { ...o, domains: o.domains.map((x) => (x.id === d.id ? d : x)) } : o));
 
@@ -80,9 +81,9 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
       const d = await api.customDomains.add(projectId, hostname.trim());
       setOverview((o) => (o ? { ...o, domains: [...o.domains.filter((x) => x.id !== d.id), d] } : o));
       setHostname('');
-      toast.success(`${d.hostname} added. Set its DNS records next.`);
+      toast.success(t('added', { hostname: d.hostname }));
     } catch (err: any) {
-      toast.error(err?.message || 'Could not add the domain');
+      toast.error(errorText(err, tErrors, { fallback: t('addFailed') }));
     } finally {
       setBusy(null);
     }
@@ -95,7 +96,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
       replace(next);
       if (next.status === d.status && next.lastError) toast.message(next.lastError);
     } catch (err: any) {
-      toast.error(err?.message || 'Could not check the domain');
+      toast.error(errorText(err, tErrors, { fallback: t('checkFailed') }));
     } finally {
       setBusy(null);
     }
@@ -103,12 +104,9 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
 
   async function remove(d: CustomDomain) {
     const ok = await confirmDialog({
-      title: `Remove ${d.hostname}?`,
-      description:
-        d.status === 'active'
-          ? 'The API stops answering on this hostname and its certificate is deleted. Applications that use it will fail until they switch to another URL.'
-          : 'The domain and its verification token are deleted.',
-      confirmText: 'Remove domain',
+      title: t('removeTitle', { hostname: d.hostname }),
+      description: d.status === 'active' ? t('removeActive') : t('removeOther'),
+      confirmText: t('removeConfirm'),
       destructive: true,
     });
     if (!ok) return;
@@ -116,9 +114,9 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
     try {
       await api.customDomains.remove(projectId, d.id);
       setOverview((o) => (o ? { ...o, domains: o.domains.filter((x) => x.id !== d.id) } : o));
-      toast.success(`${d.hostname} removed`);
+      toast.success(t('removed', { hostname: d.hostname }));
     } catch (err: any) {
-      toast.error(err?.message || 'Could not remove the domain');
+      toast.error(errorText(err, tErrors, { fallback: t('removeFailed') }));
     } finally {
       setBusy(null);
     }
@@ -126,18 +124,16 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
 
   const atLimit = overview.domains.length >= overview.maxPerProject;
   const canAdd = overview.planAllows && overview.canManage && !atLimit;
-  const example = overview.platformSuffix ? `api.example.com or yourname.${overview.platformSuffix}` : 'api.example.com';
+  const example = overview.platformSuffix ? t('exampleWithSuffix', { suffix: overview.platformSuffix }) : 'api.example.com';
 
   return (
     <section className="space-y-4 rounded-md border bg-card p-6" data-tour="project-settings-domains">
       <div>
-        <h2 className="text-lg font-semibold">Custom domains</h2>
+        <h2 className="text-lg font-semibold">{t('title')}</h2>
         <p className="text-sm text-muted-foreground">
-          Serve this project&apos;s API on a hostname of your own, with its own TLS certificate. You prove that you
-          control the hostname with a DNS record before any certificate is requested. Up to {overview.maxPerProject}{' '}
-          domains per project.
+          {t('intro', { max: String(overview.maxPerProject) })}
           {overview.priceMonthlyCents != null && (
-            <> Each domain costs ${(overview.priceMonthlyCents / 100).toFixed(2)} per month.</>
+            <> {t('price', { price: (overview.priceMonthlyCents / 100).toFixed(2) })}</>
           )}
         </p>
       </div>
@@ -146,7 +142,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
         <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
           {overview.planMessage}{' '}
           <Link href="/dashboard/feedbacks" className="underline underline-offset-2">
-            Send a request
+            {t('sendRequest')}
           </Link>
         </p>
       )}
@@ -154,29 +150,29 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
       {overview.domains.length > 0 && (
         <ul className="space-y-3">
           {overview.domains.map((d) => {
-            const s = STATUS[d.status];
+            const variant = STATUS[d.status];
             return (
               <li key={d.id} className="space-y-3 rounded-lg border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate font-mono text-sm">{d.hostname}</span>
-                    <Badge variant={s.variant}>{s.label}</Badge>
+                    <Badge variant={variant}>{t(`status.${d.status}`)}</Badge>
                   </div>
                   {overview.canManage && (
                     <div className="flex gap-2">
                       {d.status !== 'active' && (
                         <Button size="sm" variant="outline" onClick={() => void verify(d)} disabled={busy !== null}>
                           {busy === d.id ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-1.5 h-3.5 w-3.5" />}
-                          Verify
+                          {t('verify')}
                         </Button>
                       )}
-                      <Button size="sm" variant="outline" onClick={() => void remove(d)} disabled={busy !== null} aria-label={`Remove ${d.hostname}`}>
+                      <Button size="sm" variant="outline" onClick={() => void remove(d)} disabled={busy !== null} aria-label={t('removeLabel', { hostname: d.hostname })}>
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">{statusHelp(d, overview)}</p>
+                <p className="text-sm text-muted-foreground">{statusHelp(d, overview, t)}</p>
                 {d.lastError && d.status !== 'active' && (
                   <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs">{d.lastError}</p>
                 )}
@@ -185,11 +181,11 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
                     <table className="w-full text-left text-xs">
                       <thead className="text-muted-foreground">
                         <tr>
-                          <th className="py-1 pr-3 font-medium">Type</th>
-                          <th className="py-1 pr-3 font-medium">Name</th>
-                          <th className="py-1 pr-3 font-medium">Value</th>
+                          <th className="py-1 pr-3 font-medium">{t('column.type')}</th>
+                          <th className="py-1 pr-3 font-medium">{t('column.name')}</th>
+                          <th className="py-1 pr-3 font-medium">{t('column.value')}</th>
                           <th className="py-1 font-medium">
-                            <span className="sr-only">Copy</span>
+                            <span className="sr-only">{t('column.copy')}</span>
                           </th>
                         </tr>
                       </thead>
@@ -200,12 +196,12 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
                             <tr key={r.type} className="border-t align-top" title={r.purpose}>
                               <td className="py-1.5 pr-3 font-mono">
                                 {r.type}
-                                {d.lastCheck && <span className="ml-1 text-muted-foreground">{found ? '(found)' : '(not found)'}</span>}
+                                {d.lastCheck && <span className="ml-1 text-muted-foreground">{found ? t('found') : t('notFound')}</span>}
                               </td>
                               <td className="break-all py-1.5 pr-3 font-mono">{r.name}</td>
                               <td className="break-all py-1.5 pr-3 font-mono">{r.value}</td>
                               <td className="py-1.5">
-                                <Button size="sm" variant="ghost" onClick={() => copy(r.value)} aria-label={`Copy the ${r.type} value`}>
+                                <Button size="sm" variant="ghost" onClick={() => copy(r.value)} aria-label={t('copyValue', { type: r.type })}>
                                   <Copy className="h-3.5 w-3.5" />
                                 </Button>
                               </td>
@@ -215,13 +211,12 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
                       </tbody>
                     </table>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      If your DNS provider proxies records (for example an orange cloud), set the CNAME to DNS only.
-                      Keep the TXT record while the domain is in use.
+                      {t('proxyNote')}
                     </p>
                   </div>
                 )}
                 {d.lastCheckedAt && (
-                  <p className="text-xs text-muted-foreground">Last checked {formatDateTime(d.lastCheckedAt)}</p>
+                  <p className="text-xs text-muted-foreground">{t('lastChecked', { date: formatDateTime(d.lastCheckedAt) })}</p>
                 )}
               </li>
             );
@@ -238,7 +233,7 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
           }}
         >
           <div className="flex-1 space-y-1.5">
-            <Label htmlFor="custom-domain-host">Hostname</Label>
+            <Label htmlFor="custom-domain-host">{t('hostname')}</Label>
             <Input
               id="custom-domain-host"
               value={hostname}
@@ -251,15 +246,15 @@ export function CustomDomainsCard({ projectId }: { projectId: string }) {
           </div>
           <Button type="submit" disabled={busy !== null || !hostname.trim() || !canAdd}>
             {busy === 'add' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-            Add domain
+            {t('add')}
           </Button>
         </form>
       )}
       {atLimit && overview.planAllows && (
-        <p className="text-xs text-muted-foreground">This project has the most domains it can have. Remove one to add another.</p>
+        <p className="text-xs text-muted-foreground">{t('atLimit')}</p>
       )}
       {!overview.canManage && overview.planAllows && (
-        <p className="text-xs text-muted-foreground">Your role can see these domains but not change them.</p>
+        <p className="text-xs text-muted-foreground">{t('readOnly')}</p>
       )}
     </section>
   );
