@@ -130,7 +130,8 @@ describe('SqlService.execute — values travel apart from the statement', () => 
       countTotal: true,
     });
 
-    expect(client.query).toHaveBeenCalledTimes(2);
+    // The statement, its count, and the reset before the connection goes back.
+    expect(client.query).toHaveBeenCalledTimes(3);
     const { text: countText, values: countValues } = sent(client, 1);
     expect(countText).toContain('COUNT(*)');
     expect(countValues).toEqual(['v']);
@@ -340,10 +341,10 @@ describe('SqlService.execute — runs under the caller role', () => {
     expect(SqlService.SESSION_RESET_SQL).not.toContain('DISCARD ALL');
   });
 
-  it('leaves the owner path without a reset', async () => {
+  it('puts the connection of an owner run back to how it logged in', async () => {
     const { svc, calls } = roleHarness();
     await svc.execute('p1', 'SELECT 1', 'u1');
-    expect(calls.some((c) => c.includes('RESET ALL'))).toBe(false);
+    expect(calls[calls.length - 1]).toMatch(/^ROLLBACK; .*RESET ALL/);
   });
 });
 

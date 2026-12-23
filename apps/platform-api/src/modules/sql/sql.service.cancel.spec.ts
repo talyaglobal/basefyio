@@ -84,7 +84,7 @@ describe('SqlService.execute with a runId', () => {
     expect(err).toBeInstanceOf(BadRequestException);
     expect((err.getResponse() as any).message).toBe('Query cancelled.');
     expect((err.getResponse() as any).details).toEqual({ cancelled: true });
-    expect(texts()).toContain('RESET application_name');
+    expect(texts().at(-1)).toContain('RESET ALL'); // takes the run's tag off as well
   });
 
   it('stops a separate-statements script at the cancel and runs nothing after it', async () => {
@@ -103,7 +103,7 @@ describe('SqlService.execute with a runId', () => {
     expect(r.statements.map((s: any) => s.ok)).toEqual([true, false, false]);
     expect(r.statements[2].error).toMatch(/cancelled/);
     expect(texts().some((x) => x.trim() === 'SELECT 3')).toBe(false);
-    expect(texts()).toContain('RESET application_name');
+    expect(texts().at(-1)).toContain('RESET ALL'); // takes the run's tag off as well
   });
 });
 

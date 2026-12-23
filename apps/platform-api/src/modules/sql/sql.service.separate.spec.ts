@@ -51,7 +51,7 @@ describe('SqlService.execute separateStatements (#325)', () => {
       'create table qa_a(id int)',
       'select * from no_such_tbl',
       'select 1 as x',
-      'ROLLBACK',
+      'ROLLBACK; SET SESSION AUTHORIZATION DEFAULT; RESET ALL; DISCARD TEMP; SELECT pg_advisory_unlock_all()',
     ]);
     expect(res.mode).toBe('separate');
     expect(res.succeeded).toBe(2);
@@ -125,7 +125,11 @@ describe('SqlService.execute separateStatements skips what the SQL guard refuses
     const { svc, client, prisma, activity } = harness();
     const res: any = await svc.execute('p1', bundle, 'u1', { separateStatements: true });
     // Nothing refused reaches the database.
-    expect(texts(client)).toEqual(['create table qa_g(id int)', 'select 1 as x', 'ROLLBACK']);
+    expect(texts(client)).toEqual([
+      'create table qa_g(id int)',
+      'select 1 as x',
+      'ROLLBACK; SET SESSION AUTHORIZATION DEFAULT; RESET ALL; DISCARD TEMP; SELECT pg_advisory_unlock_all()',
+    ]);
     expect(res.succeeded).toBe(2);
     expect(res.failed).toBe(0);
     expect(res.skipped).toBe(4);

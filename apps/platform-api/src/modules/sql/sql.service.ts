@@ -523,6 +523,7 @@ export class SqlService implements OnModuleDestroy {
             client.removeListener('notice', onNotice);
           }
           const dur = Date.now() - t0;
+          if (!opts?.rls && !readOnly) await this.refuseOpenTransaction(client, query);
           let count: QueryResult | null = null;
           if (countSql) {
             try {
@@ -834,10 +835,15 @@ export class SqlService implements OnModuleDestroy {
         }
       } finally {
         client.removeListener('notice', onNotice);
-        // An open transaction (a BEGIN with no COMMIT, or one a failed statement aborted).
-        await client.query('ROLLBACK').catch(() => undefined);
-        if (runId) await client.query('RESET application_name').catch(() => undefined);
       }
+      // A BEGIN with no COMMIT, or one a failed statement aborted: runWithRole rolls it back,
+      // and the statements above that report success inside it kept nothing.
+      await this.refuseOpenTransaction(client, query).catch(() => {
+        notices.push({
+          severity: 'WARNING',
+          message: 'The script left a transaction open, so the statements after its BEGIN were rolled back. End it with COMMIT to keep them.',
+        });
+      });
       return out;
     });
     const duration = Date.now() - t0;
@@ -997,6 +1003,21 @@ export class SqlService implements OnModuleDestroy {
     return { ok: results.every((r) => r.ok), results };
   }
 
+  /**
+   * A script that opened a transaction and never closed it has saved nothing: its
+   * connection is rolled back before anyone else uses it. Reported as an error, because
+   * "success" would tell the caller that the changes are there.
+   */
+  private async refuseOpenTransaction(client: import('pg').PoolClient, query: string): Promise<void> {
+    if (!findTransactionControl(query)) return;
+    // Outside a transaction block both are the start of this very statement.
+    const { rows } = await client.query<{ open: boolean }>('SELECT now() <> statement_timestamp() AS open');
+    if (rows[0]?.open !== true) return;
+    throw new Error(
+      'the script opened a transaction and did not end it, so its changes were rolled back. Add COMMIT at the end to keep them, or ROLLBACK to discard them.',
+    );
+  }
+
   /** Postgres 15 or later (views take security_invoker), remembered per project once seen. */
   private readonly invokerSupport = new Map<string, boolean>();
 
@@ -1098,8 +1119,8 @@ export class SqlService implements OnModuleDestroy {
    * Run `fn` against the project database under the right authority.
    *
    * With no RLS context the caller is a dashboard team member: the statement
-   * runs as the database owner, on a pooled connection, with no transaction —
-   * byte for byte what the SQL editor did before.
+   * runs as the database owner, on a pooled connection, with no transaction of
+   * ours; the session is put back to how it logged in afterwards.
    *
    * With an RLS context the caller authenticated by API key. The work runs in a
    * transaction that first switches to the key's role and publishes the JWT
@@ -1128,7 +1149,20 @@ export class SqlService implements OnModuleDestroy {
       const client = await pool.connect();
       let broken = false;
       try {
-        if (!readOnly) return await fn(client);
+        if (!readOnly) {
+          try {
+            return await fn(client);
+          } finally {
+            // The pool is shared: a transaction the script left open (no COMMIT, or a
+            // statement that failed after its BEGIN) would refuse the next caller's
+            // statements, or take in their writes and lose them. A SET or a temp table
+            // would change what the next caller's statement means. So the connection goes
+            // back as it logged in, and one that cannot be put back is destroyed.
+            await client.query(`ROLLBACK; ${SqlService.SESSION_RESET_SQL}`).catch(() => {
+              broken = true;
+            });
+          }
+        }
         // Postgres refuses every write in this transaction, and it is never
         // committed. A connection whose ROLLBACK failed is destroyed, not reused.
         await client.query('BEGIN READ ONLY');
