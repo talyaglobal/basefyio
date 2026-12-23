@@ -22,6 +22,12 @@ import type { PublicStatus } from "@/lib/status-types";
  */
 const UPSTREAM_BUDGET_MS = 1500;
 
+/**
+ * Plans and rates are kept as long as the launch pricing (launch-pricing.ts): a price changed in the console shows
+ * within two minutes (upstream-json.ts), and a visit does not wait for two API calls.
+ */
+const PRICES_TTL_S = 60;
+
 // ── Plans and rates ─────────────────────────────────────────────────────────
 
 export type PublicPlan = {
@@ -59,7 +65,7 @@ export async function getPublicPlans(): Promise<PlansReading | null> {
   const data = await fetchFirstJson<PublicPlan[]>(
     "plans",
     getBillingPlansFetchEndpoints(),
-    { cache: "no-store" },
+    { next: { revalidate: PRICES_TTL_S } },
     UPSTREAM_BUDGET_MS,
     (v) => Array.isArray(v) && v.length > 0,
   );
@@ -82,7 +88,7 @@ export async function getPublicRates(): Promise<RatesReading | null> {
   const rates = await fetchFirstJson<PublicRates>(
     "rates",
     getBillingPlansFetchEndpoints().map((url) => url.replace(/\/plans$/, "/rates")),
-    { cache: "no-store" },
+    { next: { revalidate: PRICES_TTL_S } },
     UPSTREAM_BUDGET_MS,
     (v) => Array.isArray(v?.computeTiers),
   );

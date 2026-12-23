@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { SqlService } from './sql.service';
+import { wantsExactValues } from '../../common/pg/exact-values';
 import { ExecuteSqlDto } from './dto/execute-sql.dto';
 import { CancelSqlDto, CreateSavedQueryDto, UpdateSavedQueryDto } from './dto/sql-workbench.dto';
 import { SqlWorkbenchService } from './sql-workbench.service';
@@ -69,6 +70,7 @@ export class SqlController {
       readOnly: dto.readOnly === true,
       separateStatements: dto.separateStatements === true,
       runId: key ? undefined : dto.runId,
+      exactValues: !key && wantsExactValues(req.headers),
     });
   }
 

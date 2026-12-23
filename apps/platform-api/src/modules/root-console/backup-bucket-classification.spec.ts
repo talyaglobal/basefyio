@@ -18,14 +18,14 @@ describe('basefyio-pg-backups classification', () => {
     expect(PLATFORM_BUCKETS).toContain('basefyio-pg-backups');
   });
 
-  it('categorize() treats the archive bucket as platform, not orphan', () => {
-    expect(categorize('basefyio-pg-backups', undefined)).toBe('platform');
+  it('categorize() treats the archive bucket as backups, not orphan', () => {
+    expect(categorize('basefyio-pg-backups', undefined)).toBe('backups');
     expect(categorize('bf-someone-files', undefined)).toBe('orphan');
   });
 
   it('categorize() follows a renamed PITR_ARCHIVE_BUCKET', () => {
     process.env.PITR_ARCHIVE_BUCKET = 'custom-archive';
-    expect(categorize('custom-archive', undefined)).toBe('platform');
+    expect(categorize('custom-archive', undefined)).toBe('backups');
   });
 
   it('splitBuckets() counts the archive bucket under backups', () => {

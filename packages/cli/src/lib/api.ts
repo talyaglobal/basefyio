@@ -8,7 +8,8 @@ import { pipeline } from 'stream/promises';
 import type { BucketSummary, S3ConnectionInfo, S3KeyCreated, S3KeyView } from './storage.js';
 import type { LogItem } from './functions.js';
 import type { DbRole } from '../commands/db-roles.js';
-import { envAccessToken, getApiUrl, getAccessToken, setAccessToken, getRefreshToken, setRefreshToken, clearAuthTokens } from './config.js';
+import { envAccessToken, getApiUrl, getAccessToken, getUserConfig, setUserConfig, clearAuthTokens } from './config.js';
+import { createRefresher } from './refresh.js';
 import {
   buildImportForm,
   type ArchiveImportResult,
@@ -16,6 +17,29 @@ import {
   type ExportJobStatus,
   type RestoreFields,
 } from './backups.js';
+
+export interface SqlHistoryEntry {
+  id: string;
+  query: string;
+  rowCount: number | null;
+  duration: number | null;
+  error: string | null;
+  createdAt: string;
+}
+
+const refreshSavedSession = createRefresher(
+  {
+    read: () => {
+      const { accessToken, refreshToken } = getUserConfig();
+      return { accessToken, refreshToken };
+    },
+    // Both in one write, so another command never sees a new token beside an old one.
+    save: ({ accessToken, refreshToken }) => setUserConfig({ accessToken, ...(refreshToken ? { refreshToken } : {}) }),
+    clear: clearAuthTokens,
+  },
+  async (refreshToken) =>
+    (await axios.post(`${getApiUrl()}/api/auth/refresh`, { refreshToken }, { timeout: 20_000 })).data,
+);
 
 /**
  * Proactively refresh the access token if it expires within the next 60 seconds.
@@ -41,18 +65,8 @@ export async function ensureFreshToken(): Promise<void> {
     // Can't decode — try refreshing anyway
   }
 
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return;
-
-  try {
-    const { data } = await axios.post(`${getApiUrl()}/api/auth/refresh`, { refreshToken });
-    if (data?.accessToken) {
-      setAccessToken(data.accessToken);
-      if (data.refreshToken) setRefreshToken(data.refreshToken);
-    }
-  } catch {
-    // Silent — the 401 interceptor will handle it on the actual request
-  }
+  // A failure stays silent here: the 401 interceptor handles it on the actual request.
+  await refreshSavedSession();
 }
 
 
@@ -245,12 +259,7 @@ export class ApiClient {
     //     the process before the calling command can present a coherent
     //     message and prevents tests from observing the failure. Throw an
     //     AuthError instead and let the command handler surface it.
-    //   * Don't clear tokens on a transient refresh failure (e.g. network
-    //     blip, 5xx). Only clear them when Keycloak/the platform-api has
-    //     authoritatively rejected the refresh token (4xx).
-    //   * Don't overwrite tokens with `undefined`. setAccessToken /
-    //     setRefreshToken in config.ts now refuse non-string values so a
-    //     malformed refresh response can't wipe the saved session.
+    //   * Which failures end the session is decided in one place: refresh.ts.
     this.client.interceptors.response.use(
       (response) => response,
       async (error: AxiosError) => {
@@ -271,69 +280,28 @@ export class ApiClient {
           );
         }
 
-        const refreshToken = getRefreshToken();
-        if (!refreshToken) {
-          // No refresh token saved → user really must log in.
-          return Promise.reject(
-            new AuthError('NOT_LOGGED_IN', 'Not logged in. Run: basefyio login'),
-          );
+        const outcome = await refreshSavedSession();
+        switch (outcome.kind) {
+          case 'ok':
+            originalRequest.headers!.Authorization = `Bearer ${outcome.accessToken}`;
+            return this.client(originalRequest);
+          case 'none':
+            return Promise.reject(new AuthError('NOT_LOGGED_IN', 'Not logged in. Run: basefyio login'));
+          case 'refused':
+            return Promise.reject(
+              new AuthError(
+                'SESSION_EXPIRED',
+                `Session expired (${outcome.status}: ${outcome.message}). Run: basefyio login`,
+              ),
+            );
+          case 'transient':
+            return Promise.reject(
+              new AuthError(
+                'REFRESH_TRANSIENT',
+                `Could not refresh session (${outcome.message}). Check your network and try again; if the problem persists, run: basefyio login`,
+              ),
+            );
         }
-
-        let refreshed: { accessToken?: string; refreshToken?: string } | null = null;
-        let refreshFailure: AxiosError | Error | null = null;
-        try {
-          const { data } = await axios.post(`${getApiUrl()}/api/auth/refresh`, {
-            refreshToken,
-          });
-          refreshed = data;
-        } catch (err) {
-          refreshFailure = err as AxiosError | Error;
-        }
-
-        if (refreshed?.accessToken) {
-          setAccessToken(refreshed.accessToken);
-          // Keycloak rotates refresh tokens by default but some configs reuse
-          // the same value or omit it. Only persist if the server gave us a
-          // new one; setRefreshToken in config.ts ignores undefined anyway.
-          if (refreshed.refreshToken) setRefreshToken(refreshed.refreshToken);
-
-          originalRequest.headers!.Authorization = `Bearer ${refreshed.accessToken}`;
-          return this.client(originalRequest);
-        }
-
-        // Refresh failed. Distinguish authoritative rejection (token revoked /
-        // expired) from transient failures (network, 5xx). Only the former
-        // should wipe credentials.
-        const refreshAxiosErr =
-          refreshFailure && axios.isAxiosError(refreshFailure)
-            ? (refreshFailure as AxiosError)
-            : null;
-        const refreshStatus = refreshAxiosErr?.response?.status;
-        const refreshBody = refreshAxiosErr?.response?.data as any;
-        const refreshMessage =
-          refreshBody?.message ||
-          refreshBody?.error ||
-          refreshAxiosErr?.message ||
-          (refreshFailure as Error | null)?.message ||
-          'Refresh failed';
-
-        if (refreshStatus && refreshStatus >= 400 && refreshStatus < 500) {
-          clearAuthTokens();
-          return Promise.reject(
-            new AuthError(
-              'SESSION_EXPIRED',
-              `Session expired (${refreshStatus}: ${refreshMessage}). Run: basefyio login`,
-            ),
-          );
-        }
-
-        // Transient — don't wipe tokens, let the user retry.
-        return Promise.reject(
-          new AuthError(
-            'REFRESH_TRANSIENT',
-            `Could not refresh session (${refreshMessage}). Check your network and try again; if the problem persists, run: basefyio login`,
-          ),
-        );
       },
     );
   }
@@ -449,6 +417,12 @@ export class ApiClient {
   }
 
   // SQL endpoints
+  /** The signed-in user's own runs on the project, newest first. */
+  async sqlHistory(projectId: string): Promise<SqlHistoryEntry[]> {
+    const { data } = await this.client.get('/api/sql/history', { params: { projectId } });
+    return data;
+  }
+
   async executeSQL(
     projectId: string,
     query: string,
@@ -468,7 +442,7 @@ export class ApiClient {
       ...(opts?.limit != null ? { limit: opts.limit } : {}),
       ...(opts?.countTotal != null ? { countTotal: opts.countTotal } : {}),
       ...(opts?.params != null ? { params: opts.params } : {}),
-    });
+    }, { headers: { 'x-basefyio-values': 'exact' } }); // microseconds and large numbers as stored
     return data;
   }
 

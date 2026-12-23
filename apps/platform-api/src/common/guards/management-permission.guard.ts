@@ -23,7 +23,8 @@ export class ManagementPermissionGuard implements CanActivate {
       MANAGEMENT_PERMISSION_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (!requiredPermission) return true;
+    // A route that uses this guard without naming a permission is a mistake: refuse it, never let it through.
+    if (!requiredPermission) throw new ForbiddenException('Forbidden');
 
     const req = context.switchToHttp().getRequest();
     const sub: string | undefined = req.user?.sub;

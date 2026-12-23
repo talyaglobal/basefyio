@@ -1758,6 +1758,9 @@ belongs to the project and that the caller is a member of it.
 | GET | `/api/projects/:id/pitr/status` | session · token `backups:read` | the project's newest restore job, `{ job: … \| null }` |
 | POST | `/api/projects/pitr/run-base-backup` | root | take a physical base backup of the whole cluster now |
 
+Storage in an export: a file that cannot be read is left out and listed with its reason in
+`storage/not-exported.json`; `result.storage.missing` is the number of such files.
+
 **Export.** Each part defaults to included. A manual export is kept for 24 hours and then removed
 automatically (an hourly sweep); taking a new export does not delete the previous one, but an export older
 than 24 hours is gone by then. Download it before then. A job `state` is `waiting`, `active`, `completed`

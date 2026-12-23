@@ -11,6 +11,7 @@ import { ProjectDatabaseService } from './project-database.service';
 import { ProjectProvisioningService } from './project-provisioning.service';
 import { ProjectReadonlyRoleService } from './project-readonly-role.service';
 import { ProjectExtraRoleService } from './project-extra-role.service';
+import { ExtraRoleDriftService } from './extra-role-drift.service';
 import { ProjectPoliciesController } from './project-policies.controller';
 import { ProjectPoliciesService } from './project-policies.service';
 import { ProjectDataService } from './project-data.service';
@@ -136,6 +137,7 @@ import { DbCertificatesModule } from '../db-certificates/db-certificates.module'
     ProjectProvisioningService,
     ProjectReadonlyRoleService,
     ProjectExtraRoleService,
+    ExtraRoleDriftService,
     ProjectPoliciesService,
     ProjectsService,
     ProjectDataService,

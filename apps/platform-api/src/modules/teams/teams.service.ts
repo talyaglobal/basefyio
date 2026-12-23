@@ -7,6 +7,7 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+import { activeTeamOf } from './active-team';
 import { PrismaService } from '../../prisma/prisma.service';
 import { EdgeFunctionsCleanupService } from '../edge-functions/edge-functions-cleanup.service';
 import { EmailService } from '../email/email.service';
@@ -106,6 +107,8 @@ export class TeamsService {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
+    // A name without a Latin letter or digit leaves nothing.
+    if (!slug) slug = `team-${newPublicId().slice(0, 8).toLowerCase()}`;
 
     const existing = await this.prisma.team.findUnique({ where: { slug } });
     if (existing) {
@@ -237,21 +240,9 @@ export class TeamsService {
   }
 
   async getActiveTeamId(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { activeTeamId: true },
-    });
-
-    if (user?.activeTeamId) return user.activeTeamId;
-
-    const firstTeam = await this.prisma.teamMember.findFirst({
-      where: { userId },
-      select: { teamId: true },
-      orderBy: { createdAt: 'asc' },
-    });
-
-    if (!firstTeam) throw new NotFoundException('No team found');
-    return firstTeam.teamId;
+    const teamId = await activeTeamOf(this.prisma, userId);
+    if (!teamId) throw new NotFoundException('No team found');
+    return teamId;
   }
 
   async updateTeamName(teamId: string, userId: string, name: string) {
@@ -732,7 +723,9 @@ export class TeamsService {
       throw new ForbiddenException('Transfer ownership before leaving this team');
     }
 
-    await this.prisma.teamMember.deleteMany({ where: { teamId, userId } });
+    // Asked again in the delete: ownership may have been handed over since the check.
+    const { count } = await this.prisma.teamMember.deleteMany({ where: { teamId, userId, role: { not: 'OWNER' } } });
+    if (count === 0) throw new ForbiddenException('Transfer ownership before leaving this team');
     this.usageService.decrementMemberCount(teamId).catch(() => {});
     await this.realtime.publish({
       entityType: 'team_member',
@@ -761,16 +754,16 @@ export class TeamsService {
       throw new ForbiddenException('Target user is not a member of this team');
     }
 
-    await this.prisma.$transaction([
-      this.prisma.teamMember.update({
-        where: { teamId_userId: { teamId, userId: currentOwnerId } },
+    // The first write is the claim: of two transfers at the same moment only one still finds an owner to replace.
+    await this.prisma.$transaction(async (tx) => {
+      const released = await tx.teamMember.updateMany({
+        where: { teamId, userId: currentOwnerId, role: 'OWNER' },
         data: { role: 'MEMBER' },
-      }),
-      this.prisma.teamMember.update({
-        where: { teamId_userId: { teamId, userId: newOwnerId } },
-        data: { role: 'OWNER' },
-      }),
-    ]);
+      });
+      if (released.count === 0) throw new ForbiddenException('Only the team owner can do this');
+      const taken = await tx.teamMember.updateMany({ where: { teamId, userId: newOwnerId }, data: { role: 'OWNER' } });
+      if (taken.count === 0) throw new ForbiddenException('Target user is not a member of this team');
+    });
 
     this.logger.log(`Team ${teamId}: ownership transferred from ${currentOwnerId} to ${newOwnerId}`);
     await this.realtime.publish({
@@ -1034,10 +1027,11 @@ export class TeamsService {
       throw new ForbiddenException('Cannot change the role of an owner');
     }
 
-    await this.prisma.teamMember.update({
-      where: { teamId_userId: { teamId, userId: targetUserId } },
+    const { count } = await this.prisma.teamMember.updateMany({
+      where: { teamId, userId: targetUserId, role: { not: 'OWNER' } },
       data: { role: newRole },
     });
+    if (count === 0) throw new ConflictException('This member changed at the same moment. Reload and try again.');
 
     this.logger.log(`Team ${teamId}: ${targetUserId} role changed to ${newRole} by ${ownerUserId}`);
     await this.realtime.publish({

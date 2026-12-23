@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { allVercelProjects } from './provider-lists';
 
 export interface VercelProject {
   id: string;
@@ -52,7 +53,10 @@ export class VercelService {
       );
       return { username: data.user?.username || data.user?.name || 'unknown' };
     } catch (err: any) {
-      throw new BadRequestException('Invalid Vercel token');
+      const status = err?.response?.status;
+      if (status === 401 || status === 403) throw new BadRequestException('Invalid Vercel token');
+      this.logger.warn(`Vercel token check failed: ${this.vercelErrorReason(err)}`);
+      throw new BadGatewayException('Vercel did not answer the token check. Try again in a moment.');
     }
   }
 
@@ -63,7 +67,7 @@ export class VercelService {
   ): Promise<string | null> {
     try {
       const { data: proj } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/v9/projects/${projectId}`, {
+        this.http.get(`${this.baseUrl}/v9/projects/${encodeURIComponent(projectId)}`, {
           headers: this.headers(token),
           params: { ...this.teamParam(teamId) },
           timeout: 10000,
@@ -111,15 +115,18 @@ export class VercelService {
 
   async listProjects(token: string, teamId?: string | null): Promise<VercelProject[]> {
     try {
-      const { data } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/v9/projects`, {
-          headers: this.headers(token),
-          params: { limit: 100, ...this.teamParam(teamId) },
-          timeout: 15000,
-        }),
-      );
+      const projects = await allVercelProjects(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get(`${this.baseUrl}/v9/projects`, {
+            headers: this.headers(token),
+            params: { limit: 100, ...this.teamParam(teamId), ...page },
+            timeout: 15000,
+          }),
+        );
+        return data;
+      });
 
-      return (data.projects || []).map((p: any) => ({
+      return projects.map((p: any) => ({
         id: p.id,
         name: p.name,
         framework: p.framework || null,
@@ -200,7 +207,7 @@ export class VercelService {
     let existing: any;
     try {
       const res = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/v9/projects/${projectId}/env`, {
+        this.http.get(`${this.baseUrl}/v9/projects/${encodeURIComponent(projectId)}/env`, {
           headers: hdrs,
           params: tp,
           timeout: 15000,
@@ -241,7 +248,7 @@ export class VercelService {
           for (const envId of ids) {
             await firstValueFrom(
               this.http.patch(
-                `${this.baseUrl}/v9/projects/${projectId}/env/${envId}`,
+                `${this.baseUrl}/v9/projects/${encodeURIComponent(projectId)}/env/${envId}`,
                 { value },
                 { headers: hdrs, params: tp, timeout: 10000 },
               ),
@@ -251,7 +258,7 @@ export class VercelService {
         } else {
           await firstValueFrom(
             this.http.post(
-              `${this.baseUrl}/v10/projects/${projectId}/env`,
+              `${this.baseUrl}/v10/projects/${encodeURIComponent(projectId)}/env`,
               { key, value, target: targets, type: 'encrypted' },
               { headers: hdrs, params: tp, timeout: 10000 },
             ),

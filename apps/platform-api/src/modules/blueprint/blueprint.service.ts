@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -199,6 +200,9 @@ export function rowsForTable(table: DataModelTable, sheet: BlueprintSheet) {
   return { columns: cols.map((x) => x.c.name), rows, skipped };
 }
 
+/** A Generate still marked as running after this long was cut off by a restart. */
+const GENERATION_LOST_MS = 30 * 60_000;
+
 /**
  * Excel/CSV → application blueprint. This slice covers the analyze → draft →
  * approve lifecycle (data-model inference + heuristic business/application
@@ -279,6 +283,23 @@ export class BlueprintService {
     });
     if (!blueprint) throw new NotFoundException('Blueprint not found');
     await this.assertTeam(blueprint.teamId, userId);
+    // A restart in the middle of Generate left the status on GENERATING for good, and every action refused.
+    if (blueprint.status === 'GENERATING' && Date.now() - new Date(blueprint.updatedAt).getTime() > GENERATION_LOST_MS) {
+      await this.prisma.blueprint.updateMany({
+        where: { id, status: 'GENERATING', updatedAt: blueprint.updatedAt },
+        data: { status: 'FAILED' },
+      });
+      return { ...blueprint, status: 'FAILED' as const };
+    }
+    return blueprint;
+  }
+
+  /** The blueprint, for a change that must not cross a run of Generate. */
+  private async getIdle(id: string, userId?: string) {
+    const blueprint = await this.get(id, userId);
+    if (blueprint.status === 'GENERATING') {
+      throw new BadRequestException('Tables are being generated; try again in a moment');
+    }
     return blueprint;
   }
 
@@ -288,10 +309,7 @@ export class BlueprintService {
    * a draft must be approved again; a generated blueprint stays migratable.
    */
   async update(id: string, input: UpdateBlueprintInput, userId?: string) {
-    const blueprint = await this.get(id, userId);
-    if (blueprint.status === 'GENERATING') {
-      throw new BadRequestException('Tables are being generated; try again in a moment');
-    }
+    const blueprint = await this.getIdle(id, userId);
     if (input?.dataModel === undefined && input?.name === undefined) {
       throw new BadRequestException('dataModel or name is required');
     }
@@ -317,7 +335,7 @@ export class BlueprintService {
 
   /** Approve (or edit) the ApplicationModel; records an immutable version. */
   async approve(id: string, applicationModel: ApplicationModel, userId?: string) {
-    const blueprint = await this.get(id, userId);
+    const blueprint = await this.getIdle(id, userId);
     if (!applicationModel?.name || !Array.isArray(applicationModel.tables)) {
       throw new BadRequestException('a valid applicationModel is required');
     }
@@ -361,12 +379,13 @@ export class BlueprintService {
     userId?: string,
     sheets?: BlueprintSheet[],
   ) {
-    const blueprint = await this.get(id, userId);
+    const blueprint = await this.getIdle(id, userId);
     const targetProjectId = projectId || blueprint.projectId || undefined;
     if (!targetProjectId) {
       throw new BadRequestException('A target projectId is required to generate');
     }
-    if (blueprint.status !== 'APPROVED' && blueprint.status !== 'GENERATED') {
+    // FAILED was approved before its run started; trying again is what the page offers.
+    if (!['APPROVED', 'GENERATED', 'FAILED'].includes(blueprint.status)) {
       throw new BadRequestException('Blueprint must be approved before generation');
     }
     const dataModel = blueprint.dataModel as unknown as DataModel;
@@ -374,10 +393,12 @@ export class BlueprintService {
       throw new BadRequestException('Blueprint has no tables to generate');
     }
 
-    await this.prisma.blueprint.update({
-      where: { id: blueprint.id },
+    // One request generates; a second click meanwhile would run into the first one's half-made tables.
+    const taken = await this.prisma.blueprint.updateMany({
+      where: { id: blueprint.id, status: blueprint.status },
       data: { status: 'GENERATING', projectId: targetProjectId },
     });
+    if (taken.count === 0) throw new ConflictException('Tables are being generated; try again in a moment');
 
     const results: Array<{ table: string; created: boolean; reason?: string }> = [];
     try {
@@ -489,7 +510,7 @@ export class BlueprintService {
     input: { sheets: AnalyzeBlueprintInput['sheets']; name?: string },
     userId?: string,
   ) {
-    const blueprint = await this.get(id, userId);
+    const blueprint = await this.getIdle(id, userId);
     if (!Array.isArray(input?.sheets) || input.sheets.length === 0) {
       throw new BadRequestException('at least one sheet is required');
     }
@@ -516,7 +537,7 @@ export class BlueprintService {
   }
 
   async remove(id: string, userId?: string) {
-    const blueprint = await this.get(id, userId);
+    const blueprint = await this.getIdle(id, userId);
     await this.prisma.blueprint.delete({ where: { id: blueprint.id } });
     return { deleted: true };
   }

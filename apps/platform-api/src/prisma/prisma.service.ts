@@ -36,6 +36,10 @@ export class PrismaService
     this.backfillProjectCredentials().catch((e) =>
       this.logger.warn(`Project credential backfill skipped: ${e?.message ?? e}`),
     );
+    // Same for the secrets customers saved before v5.18.1.
+    this.backfillCustomerSecrets().catch((e) =>
+      this.logger.warn(`Customer secret backfill stopped: ${e?.code ?? e?.name ?? 'error'}`),
+    );
   }
 
   async onModuleDestroy() {
@@ -101,7 +105,59 @@ export class PrismaService
     }
     this.logger.log(`Encrypted ${migrated} project DB credential(s) at rest.`);
   }
+
+  /**
+   * Encrypt secrets stored in clear by versions before v5.18.1. Plain SQL, so `updated_at` does not move. Each value is
+   * decrypted again before it is written, and it is written only while the row still holds the value that was read: a
+   * customer who saves at that moment, or the other API pod doing the same work, always wins.
+   */
+  async backfillCustomerSecrets(batch = 200): Promise<number> {
+    if (!isEncryptionEnabled()) return 0;
+    let total = 0;
+    for (const [table, columns] of Object.entries(CUSTOMER_SECRET_COLUMNS)) {
+      for (const column of columns) {
+        let after = '';
+        for (;;) {
+          const rows = await this.$queryRawUnsafe<Array<{ id: string; value: string }>>(
+            `SELECT id, ${column} AS value FROM ${table} WHERE id > $1 AND ${column} <> '' AND ${column} NOT LIKE 'enc:v1:%' ORDER BY id LIMIT ${batch}`,
+            after,
+          );
+          for (const { id, value } of rows) {
+            const encrypted = encryptRequired(value);
+            if (decryptField(encrypted) !== value) throw new Error('A secret did not survive encryption; nothing was written for it.');
+            total += await this.$executeRawUnsafe(`UPDATE ${table} SET ${column} = $1 WHERE id = $2 AND ${column} = $3`, encrypted, id, value);
+          }
+          if (rows.length < batch) break;
+          after = rows[rows.length - 1].id;
+        }
+      }
+    }
+    if (total) this.logger.log(`Encrypted ${total} customer secret(s) at rest.`);
+    return total;
+  }
 }
+
+/** The columns behind CUSTOMER_SECRET_FIELDS; a spec compares them with the schema. */
+export const CUSTOMER_SECRET_COLUMNS: Record<string, readonly string[]> = {
+  teams: ['github_oauth_token', 'vercel_oauth_token'],
+  projects: ['github_token', 'vercel_token'],
+  project_auth_configs: [
+    'smtp_pass',
+    'resend_api_key',
+    'tsmartsend_api_key',
+    'sendgrid_api_key',
+    'ses_access_key',
+    'ses_secret_key',
+    'google_client_secret',
+    'github_client_secret',
+    'microsoft_client_secret',
+    'apple_client_secret',
+    'gitlab_client_secret',
+    'linkedin_client_secret',
+    'facebook_client_secret',
+    'twitter_client_secret',
+  ],
+};
 
 const PROJECT_CREDENTIAL_FIELDS = ['dbPassword', 'dbReadonlyPassword'] as const;
 const EXTRA_ROLE_FIELDS = ['password'] as const;
@@ -147,7 +203,7 @@ function encryptExtraRolePassword(obj: any) {
 }
 
 /** Secrets a customer gives us. Every version since v5.17.2 reads these encrypted or not. */
-const CUSTOMER_SECRET_FIELDS: Partial<Record<string, readonly string[]>> = {
+export const CUSTOMER_SECRET_FIELDS: Partial<Record<string, readonly string[]>> = {
   Project: PROJECT_TOKEN_FIELDS,
   Team: TEAM_TOKEN_FIELDS,
   ProjectAuthConfig: AUTH_CONFIG_SECRET_FIELDS,

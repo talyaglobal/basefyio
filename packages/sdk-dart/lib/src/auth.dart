@@ -71,8 +71,8 @@ class AuthClient {
     return (data as Map).cast<String, dynamic>();
   }
 
-  /// Exchange the refresh token for new tokens. A refusal from the server (4xx) ends the session; a
-  /// transport failure keeps it so the caller can retry.
+  /// Exchange the refresh token for new tokens. A refusal of the token (400 or 401) ends the
+  /// session; any other failure (no connection, 429, 5xx) keeps it so the caller can retry.
   Future<Tokens> refresh() async {
     final s = _session;
     if (s == null || s.refreshToken.isEmpty)
@@ -81,12 +81,18 @@ class AuthClient {
     try {
       final data = await _http.json('POST', '/rest/v1/auth/refresh',
           json: {'refreshToken': s.refreshToken}, auth: false);
+      // Signed out, or somebody else signed in, while the request was under way.
+      if (_session?.refreshToken != s.refreshToken) {
+        throw BasefyioException('The session has ended');
+      }
       final tokens = Tokens((data as Map).cast<String, dynamic>());
       _setSession(tokens);
       return tokens;
     } on BasefyioException catch (e) {
-      if (e.status != null && e.status! >= 400 && e.status! < 500)
+      if ((e.status == 400 || e.status == 401) &&
+          _session?.refreshToken == s.refreshToken) {
         _session = null;
+      }
       rethrow;
     } finally {
       _refreshing = false;

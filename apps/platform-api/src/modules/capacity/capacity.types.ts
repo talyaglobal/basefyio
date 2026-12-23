@@ -32,6 +32,8 @@ export interface CapacityMetrics {
     dueToSleep: number | null;
     warned: number | null;
     apiRequestsMonth: number | null;
+    /** Teams marked internal: left out of every figure above, counted here so nothing is hidden. Absent in older samples. */
+    internal?: { organizations: number; projects: number };
   } | null;
 }
 

@@ -1,4 +1,4 @@
-import { auditAlertEventId, auditAlertFor, isPlainRead, PlainReadLimiter, plainReadLimitFromEnv } from './audit-policy';
+import { auditAlertEventId, auditAlertFor, isPlainRead, isSkippedPollingRead, SKIPPED_POLLING_READS, PlainReadLimiter, plainReadLimitFromEnv } from './audit-policy';
 
 describe('audit alert rules (#188)', () => {
   it('a permanent project deletion is critical, a refused one a warning, plain events raise nothing', () => {
@@ -46,5 +46,48 @@ describe('plain GET log policy (#188)', () => {
     expect(plainReadLimitFromEnv({ AUDIT_GET_LOG_PER_MINUTE: '5' } as any)).toBe(5);
     expect(plainReadLimitFromEnv({ AUDIT_GET_LOG_PER_MINUTE: '0' } as any)).toBe(0);
     expect(plainReadLimitFromEnv({ AUDIT_GET_LOG_PER_MINUTE: 'x' } as any)).toBe(60);
+  });
+});
+
+describe('skipped console polling reads', () => {
+  it('names exactly the five routes, so a change to the list is a visible diff', () => {
+    expect([...SKIPPED_POLLING_READS]).toEqual([
+      '/auth/profile',
+      '/admin/console/alerts',
+      '/admin/careers/summary',
+      '/notifications',
+      '/admin/capacity/overview',
+    ]);
+  });
+
+  it.each(SKIPPED_POLLING_READS)('skips a successful GET and HEAD of %s, with or without /api and a query', (route) => {
+    expect(isSkippedPollingRead('GET', `/api${route}`, true)).toBe(true);
+    expect(isSkippedPollingRead('get', `/api${route}?limit=50`, true)).toBe(true);
+    expect(isSkippedPollingRead('HEAD', route, true)).toBe(true);
+  });
+
+  it.each(SKIPPED_POLLING_READS)('still records a failed %s, and any write to it', (route) => {
+    expect(isSkippedPollingRead('GET', `/api${route}`, false)).toBe(false);
+    for (const m of ['POST', 'PUT', 'PATCH', 'DELETE']) expect(isSkippedPollingRead(m, `/api${route}`, true)).toBe(false);
+  });
+
+  it.each([
+    '/api/observability/audit-logs',
+    '/api/observability/audit-logs/3f2c6d3e-1b1a-4c5e-9d2b-0a1b2c3d4e5f',
+    '/api/observability/root-alerts',
+    '/api/account/api-tokens',
+    '/api/projects/3f2c6d3e-1b1a-4c5e-9d2b-0a1b2c3d4e5f/api-keys',
+    '/api/admin/console/auth-users',
+    '/api/admin/careers/applications',
+    '/api/admin/careers/applications/abc/cv',
+    '/api/admin/console/overview',
+    '/api/auth/profile/product-news',
+    '/api/notifications/read-all',
+    '/api/Auth/Profile',
+    '/api//auth/profile',
+    '/api/auth/profile/',
+    '/api/admin/capacity/overview/extra',
+  ])('does not skip other reads such as %s', (url) => {
+    expect(isSkippedPollingRead('GET', url, true)).toBe(false);
   });
 });

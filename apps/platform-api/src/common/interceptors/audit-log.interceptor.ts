@@ -13,7 +13,7 @@ import { Observable, tap, catchError, throwError, from, switchMap } from 'rxjs';
 import { AuditSinkService } from '../audit/audit-sink.service';
 import { toAuditEvent } from '../audit/audit-event';
 import { classifyHttpAudit } from './http-audit-class';
-import { auditAlertEventId, auditAlertFor, isPlainRead, PlainReadLimiter, plainReadLimitFromEnv } from '../audit/audit-policy';
+import { auditAlertEventId, auditAlertFor, isPlainRead, isSkippedPollingRead, PlainReadLimiter, plainReadLimitFromEnv } from '../audit/audit-policy';
 import { PlatformAlertsService } from '../../modules/platform-alerts/platform-alerts.service';
 import { AuditLogWriterService } from '../db/audit-log-writer.service';
 import { randomUUID } from 'crypto';
@@ -166,6 +166,8 @@ export class AuditLogInterceptor implements NestInterceptor {
     const ipAddress = (input.metadataJson?.ipAddress as string | undefined) ?? null;
     const userAgent = (input.metadataJson?.userAgent as string | undefined) ?? null;
     const query = input.metadataJson?.query as string | undefined;
+    // Allow-listed console polling reads are not recorded when they succeed (see SKIPPED_POLLING_READS).
+    if (isSkippedPollingRead(method, path, input.success)) return;
     const classified = classifyHttpAudit({ method, path, query, success: input.success, statusCode });
 
     if (isPlainRead(method, input.success, classified) && !this.readLimiter.allow(input.actorUserId)) return;

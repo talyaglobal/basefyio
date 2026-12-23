@@ -5,6 +5,23 @@ const col = (name: string, type = 'text') => ({ name, originalName: name, type, 
 const model = (tables: unknown) => ({ tables }) as never;
 
 describe('sanitizeDataModel', () => {
+  it('generates once when two requests come together', async () => {
+    const createRelationalTable = jest.fn();
+    const prisma = {
+      blueprint: {
+        findUnique: async () => ({ id: 'b', teamId: 't', projectId: 'p', status: 'APPROVED', dataModel: { tables: [{ name: 'x', label: 'x', columns: [] }] } }),
+        update: jest.fn(),
+        updateMany: jest.fn(async () => ({ count: 0 })),
+      },
+      teamMember: { findUnique: async () => ({ id: 'm' }) },
+    };
+    const svc = new BlueprintService(prisma as never, { createRelationalTable } as never);
+    await expect(svc.generate('b', undefined, 'u')).rejects.toMatchObject({ status: 409 });
+    expect(prisma.blueprint.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 'b', status: 'APPROVED' } }));
+    expect(createRelationalTable).not.toHaveBeenCalled();
+    expect(prisma.blueprint.update).not.toHaveBeenCalled();
+  });
+
   it('accepts edited names and types and drops unknown fields', () => {
     const dm = sanitizeDataModel(model([{ name: 'clients', label: 'Müşteriler', evil: 1, columns: [col('full_name'), col('total', 'numeric')] }]));
     expect(dm.tables[0]).toEqual({
@@ -145,7 +162,7 @@ describe('generate keeps the migration snapshot', () => {
     };
     const updates: any[] = [];
     const prisma = {
-      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp) },
+      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp), updateMany: async () => ({ count: 1 }) },
       teamMember: { findUnique: async () => ({ id: 'm' }) },
     };
     const collections = { createRelationalTable: async () => ({ created: false, reason: 'exists' }) };
@@ -172,7 +189,7 @@ describe('generate with keys and links (#111)', () => {
     };
     const updates: any[] = [];
     const prisma = {
-      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp) },
+      blueprint: { findUnique: async () => bp, update: async (a: any) => (updates.push(a.data), bp), updateMany: async () => ({ count: 1 }) },
       teamMember: { findUnique: async () => ({ id: 'm' }) },
     };
     const createRelationalTable = jest.fn(async () => ({ created: true }));
@@ -228,5 +245,56 @@ describe('sourceRowCount (#628)', () => {
     expect(sourceRowCount(sheet(5))).toBe(5);
     expect(sourceRowCount(sheet(5, 2))).toBe(5);
     expect(sourceRowCount({ ...sheet(5), totalRows: 'x' as never })).toBe(5);
+  });
+});
+
+describe('a Generate that was cut off or failed', () => {
+  const NOW = new Date('2026-12-23T10:00:00Z').getTime();
+  beforeEach(() => jest.spyOn(Date, 'now').mockReturnValue(NOW));
+  afterEach(() => jest.restoreAllMocks());
+
+  const make = (status: string, minutesAgo: number) => {
+    const updatedAt = new Date(NOW - minutesAgo * 60_000);
+    const prisma = {
+      blueprint: {
+        findUnique: async () => ({
+          id: 'b', teamId: 't', projectId: 'p', name: 'App', status, updatedAt,
+          dataModel: { tables: [{ name: 'x', label: 'x', columns: [col('a')] }] },
+        }),
+        update: jest.fn(async () => ({})),
+        updateMany: jest.fn(async () => ({ count: 1 })),
+        delete: jest.fn(),
+      },
+      teamMember: { findUnique: async () => ({ id: 'm' }) },
+    };
+    const createRelationalTable = jest.fn(async () => ({ created: true }));
+    return { prisma, createRelationalTable, svc: new BlueprintService(prisma as never, { createRelationalTable } as never) };
+  };
+
+  it('reads as failed once it has run for half an hour, and can be started again', async () => {
+    const { prisma, svc, createRelationalTable } = make('GENERATING', 31);
+    expect((await svc.get('b', 'u')).status).toBe('FAILED');
+    expect(prisma.blueprint.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: 'b', status: 'GENERATING' }), data: { status: 'FAILED' } }),
+    );
+    expect(await svc.generate('b', undefined, 'u')).toMatchObject({ status: 'GENERATED', created: 1 });
+    expect(createRelationalTable).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves a running one alone and refuses every change meanwhile', async () => {
+    const { prisma, svc } = make('GENERATING', 5);
+    expect((await svc.get('b', 'u')).status).toBe('GENERATING');
+    const app = { name: 'App', tables: [] } as never;
+    await expect(svc.approve('b', app, 'u')).rejects.toThrow('being generated');
+    await expect(svc.generate('b', undefined, 'u')).rejects.toThrow('being generated');
+    await expect(svc.resync('b', { sheets: [] }, 'u')).rejects.toThrow('being generated');
+    await expect(svc.remove('b', 'u')).rejects.toThrow('being generated');
+    expect(prisma.blueprint.updateMany).not.toHaveBeenCalled();
+    expect(prisma.blueprint.delete).not.toHaveBeenCalled();
+  });
+
+  it('can be started again after it failed, but a draft still needs approval', async () => {
+    expect(await make('FAILED', 1).svc.generate('b', undefined, 'u')).toMatchObject({ status: 'GENERATED' });
+    await expect(make('DRAFT', 1).svc.generate('b', undefined, 'u')).rejects.toThrow('must be approved');
   });
 });

@@ -85,6 +85,8 @@ curl -s -X POST $API/embeddings/search \
 
 ## Retrieval over your documents
 
+> **Hosted service.** This document index is not switched on in basefyio Cloud yet: its routes answer `503` with `code: "FEATURE_NOT_AVAILABLE"`. The embeddings routes above work today: split your text, store the pieces with `POST /embeddings` and look them up with `POST /embeddings/search`.
+
 Register files that are already in a storage bucket; they are chunked and embedded in the background, and you search the whole corpus. Because the vector store has no row-level policy, these routes need the **service key** or a dashboard session, and indexing and searching are metered against the embedding budget.
 
 ```bash

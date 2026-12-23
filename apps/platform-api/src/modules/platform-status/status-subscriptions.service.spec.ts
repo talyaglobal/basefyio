@@ -17,21 +17,20 @@ function world(o: { redisDown?: boolean } = {}) {
     },
   };
   const counters = new Map<string, number>();
-  const client = {
-    incr: jest.fn(async (k: string) => {
+  const redis: any = {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       if (o.redisDown) throw new Error('down');
       counters.set(k, (counters.get(k) ?? 0) + 1);
       return counters.get(k)!;
     }),
-    expire: jest.fn(async () => 1),
   };
   const email: any = { sendRawHtml: jest.fn(async () => undefined) };
-  const service = new StatusSubscriptionsService(prisma, { getClient: () => client } as any, email);
+  const service = new StatusSubscriptionsService(prisma, redis, email);
   const incident: any = {
     id: 'i1', title: '<img src=x onerror=1>', status: 'INVESTIGATING', impact: 'MAJOR', components: ['api'],
     startedAt: new Date(0).toISOString(), resolvedAt: null, excludedFromSlo: false, updates: [{ text: '<script>x</script>' }],
   };
-  return { service, rows, email, incident, notify: () => service.notifyIncident(incident, 'opened', { api: 'API' }) };
+  return { service, rows, email, counters, incident, notify: () => service.notifyIncident(incident, 'opened', { api: 'API' }) };
 }
 
 const mail = 'person@example.com';
@@ -84,3 +83,14 @@ it.each([undefined, '', 'unknown', ['a', 'b'], { x: 1 }])('token %j is not found
 
 it.each([null, '', 'a@b', 'a b@c.io', 'x@y.z', 'a@b@c.io', `${'a'.repeat(320)}@b.io`, { a: 1 }])('refuses the address %j', (v) =>
   expect(normalizeEmail(v)).toBeNull());
+
+it('stops one client that sends other people mail, without closing the form to everybody else', async () => {
+  const w = world();
+  for (let i = 0; i < 10; i++) await w.service.subscribe(`p${i}@example.com`, '203.0.113.7');
+  for (let i = 10; i < 300; i++) {
+    await expect(w.service.subscribe(`p${i}@example.com`, '203.0.113.7')).rejects.toMatchObject({ status: 429 });
+  }
+  expect(w.email.sendRawHtml).toHaveBeenCalledTimes(10);
+  expect(w.counters.get('pstatus:sub:all')).toBe(10);
+  await expect(w.service.subscribe(mail, '203.0.113.8')).resolves.toEqual({ state: 'pending' });
+});

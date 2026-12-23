@@ -2,6 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
+- A refresh that meets a rate limit (429) or any other passing error no longer signs the user out: only a refused token
+  (400 or 401) ends the session. A refresh that answers after `signOut` no longer brings the session back.
 - First version: `BasefyioClient` with table queries (`from`, filters, `order`, `limit`, `range`, `single`), `rpc`,
   `sql` with bound values, end-user auth (`signUp`, `signIn`, `signOut`, `getUser`, `refresh`, `setAccessToken`,
   `session`, `sessionFlow`, refresh before expiry shared by concurrent calls) and storage (buckets, upload, download,

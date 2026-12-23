@@ -746,6 +746,11 @@ export default function ProjectExportPage() {
                               : `Storage: ${result.storage.objects} file${result.storage.objects === 1 ? '' : 's'} in ${result.storage.buckets} bucket${result.storage.buckets === 1 ? '' : 's'} (${fmtBytes(result.storage.bytes)})`}
                           </div>
                         )}
+                        {!!result.storage?.missing && (
+                          <div className="text-xs text-warning-text">
+                            {`${result.storage.missing} file${result.storage.missing === 1 ? '' : 's'} could not be read. The archive lists them in storage/not-exported.json.`}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">

@@ -15,4 +15,9 @@ describe('clipLogMessage (feedback #616)', () => {
     expect(out.startsWith('z'.repeat(10_000) + '…')).toBe(true);
     expect(out.endsWith('[truncated 10000 chars]')).toBe(true);
   });
+
+  it('replaces characters Postgres refuses, a pair cut in half included', () => {
+    expect(clipLogMessage('a\u0000b')).toBe('a\ufffdb');
+    expect(clipLogMessage('x'.repeat(9_999) + '😀'.repeat(100)).slice(9_998, 10_002)).toBe('x\ufffd… ');
+  });
 });

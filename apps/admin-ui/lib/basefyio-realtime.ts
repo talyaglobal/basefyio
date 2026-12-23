@@ -32,6 +32,8 @@ function attachHub(channelName: string, hub: ChannelHub) {
   // URL (#15). Reconnects use this hub's own backoff below.
   const params = new URLSearchParams({ channels: channelName });
   const source = openEventStream(`/api/proxy/realtime/stream?${params.toString()}`, {
+    // The server pings every 25 s.
+    silenceMs: 75_000,
     onOpen: () => {
       hub.retryMs = 1000;
     },
@@ -47,7 +49,14 @@ function attachHub(channelName: string, hub: ChannelHub) {
             if (first) hub.seenEventIds.delete(first);
           }
         }
-        for (const fn of [...hub.listeners]) fn(event);
+        for (const fn of [...hub.listeners]) {
+          try {
+            fn(event);
+          } catch (err) {
+            // One screen's error must not keep the event from the others.
+            console.error('A realtime listener failed', err);
+          }
+        }
       } catch {
         // Ignore malformed event payloads.
       }

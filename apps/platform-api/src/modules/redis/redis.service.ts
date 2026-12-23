@@ -17,6 +17,17 @@ export interface DurableCommands {
   getdel(key: string): Promise<string | null>;
 }
 
+/**
+ * Count a hit and give the window its end in one step. As two commands, a stop between INCR and
+ * EXPIRE left a counter that never ends: a client locked out until someone noticed. A counter
+ * found without an end gets one, so one left behind by that repairs itself on the next hit.
+ */
+export const COUNT_HIT = `
+local n = redis.call('INCR', KEYS[1])
+if n == 1 or redis.call('TTL', KEYS[1]) < 0 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return n
+`;
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(RedisService.name);
@@ -33,6 +44,15 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
   constructor(private readonly config: ConfigService) {}
 
   onModuleInit() {
+    this.connect();
+  }
+
+  /**
+   * Also called by the getters: a queue worker can report ready, and ask for a lock, before Nest has run
+   * this module's init hook.
+   */
+  private connect(): void {
+    if (this.client) return;
     const url = this.config.get<string>('redis.url') || 'redis://localhost:6379';
     this.client = new Redis(url);
     const queueUrl = this.config.get<string>('redis.queueUrl') || url;
@@ -57,6 +77,7 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
 
   /** The connection for state that must not be evicted. */
   getDurableClient(): Redis {
+    this.connect();
     return this.durableClient;
   }
 
@@ -110,6 +131,20 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
     await this.client.set(key, value, 'EX', ttlSeconds);
   }
 
+  /**
+   * Cross-replica mutex on the durable (noeviction) instance. Returns true when
+   * the lock was taken; `releaseLock` frees it only if `token` still owns it.
+   */
+  async tryLock(key: string, token: string, ttlSeconds: number): Promise<boolean> {
+    const res = await this.durableClient.set(key, token, 'EX', ttlSeconds, 'NX');
+    return res === 'OK';
+  }
+
+  async releaseLock(key: string, token: string): Promise<void> {
+    const script = `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`;
+    await this.durableClient.eval(script, 1, key, token);
+  }
+
   async get(key: string): Promise<string | null> {
     return this.client.get(key);
   }
@@ -120,6 +155,11 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
 
   async incr(key: string): Promise<number> {
     return this.client.incr(key);
+  }
+
+  /** Counts one hit in a window that starts with the first one; the count so far. */
+  async hit(key: string, windowSeconds: number): Promise<number> {
+    return Number(await this.client.eval(COUNT_HIT, 1, key, String(windowSeconds)));
   }
 
   async incrby(key: string, value: number): Promise<number> {
@@ -156,6 +196,7 @@ export class RedisService implements OnModuleInit, OnApplicationShutdown {
   }
 
   getClient(): Redis {
+    this.connect();
     return this.client;
   }
 

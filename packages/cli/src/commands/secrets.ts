@@ -22,16 +22,7 @@ export async function listSecrets() {
       return;
     }
 
-    // Hide sensitive values
-    const masked = Object.entries(env).reduce((acc, [key, value]) => {
-      const sensitive = ['PASSWORD', 'SECRET', 'KEY', 'TOKEN'].some(s => 
-        key.toUpperCase().includes(s)
-      );
-      
-      acc[key] = sensitive ? maskValue(value) : value;
-      return acc;
-    }, {} as Record<string, string>);
-
+    const masked = Object.fromEntries(Object.entries(env).map(([key, value]) => [key, shownValue(key, value)]));
     printKeyValue(masked);
     
     console.log();
@@ -60,6 +51,7 @@ export async function setSecret(key: string, value: string) {
     info('This is your local .env only. Functions read their secrets from the server:  basefyio functions secrets set NAME=value');
   } catch (err: any) {
     error(`Failed to set secret: ${err.message}`);
+    process.exitCode = 1;
   }
 }
 
@@ -77,6 +69,7 @@ export async function unsetSecret(key: string) {
     success(`Secret ${chalk.cyan(key)} removed successfully`);
   } catch (err: any) {
     error(`Failed to remove secret: ${err.message}`);
+    process.exitCode = 1;
   }
 }
 
@@ -86,4 +79,10 @@ function maskValue(value: string): string {
   }
   
   return value.substring(0, 4) + '*'.repeat(value.length - 8) + value.substring(value.length - 4);
+}
+
+/** What `secrets list` prints: a sensitive value masked, and the password inside a connection URL hidden. */
+export function shownValue(key: string, value: string): string {
+  if (['PASSWORD', 'SECRET', 'KEY', 'TOKEN'].some((s) => key.toUpperCase().includes(s))) return maskValue(value);
+  return value.replace(/^([a-z][a-z0-9+.-]*:\/\/[^:@/\s]*:)[^\s]*(?=@)/i, '$1****');
 }

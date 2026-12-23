@@ -9,11 +9,13 @@ import {
   Query,
   Body,
   Req,
+  Headers,
   UseGuards,
   ParseIntPipe,
   DefaultValuePipe,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { EXACT_VALUES_HEADER, wantsExactValues } from '../../common/pg/exact-values';
 import { ProjectDataService } from './project-data.service';
 import { ProjectsService } from './projects.service';
 import { ProjectSecretsService } from './project-secrets.service';
@@ -89,6 +91,7 @@ export class ProjectDataController {
     @Query('search') search?: string,
     @Query('orderBy') orderBy?: string,
     @Query('orderDir') orderDir?: 'asc' | 'desc',
+    @Headers(EXACT_VALUES_HEADER) values?: string,
   ) {
     return this.dataService.getRows(
       projectId,
@@ -100,6 +103,7 @@ export class ProjectDataController {
       search,
       orderBy,
       orderDir === 'desc' ? 'desc' : orderDir === 'asc' ? 'asc' : undefined,
+      !!user?.sub && wantsExactValues({ [EXACT_VALUES_HEADER]: values }),
     );
   }
 

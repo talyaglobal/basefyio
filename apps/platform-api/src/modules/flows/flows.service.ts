@@ -11,6 +11,7 @@ import { Queue } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import axios from 'axios';
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { storable } from '../../common/pg/storable';
 import { RedisService } from '../redis/redis.service';
 import { SIGNATURE_HEADER, verifyTimestampedSignature, webhookToleranceSeconds } from './flow-webhook-signature';
 
@@ -178,6 +179,8 @@ function sanitizeFlow(flow: any) {
   };
 }
 
+const seenKey = (flowId: string, signature: string) => `flow:webhook:seen:${flowId}:${signature}`;
+
 /** Generate a cryptographically random 32-byte hex webhook secret. */
 function generateWebhookSecret(): string {
   return randomBytes(32).toString('hex');
@@ -320,7 +323,12 @@ export class FlowsService {
       if (!dto.trigger.cron?.trim()) {
         throw new BadRequestException('trigger.cron is required for schedule triggers');
       }
-      parseCron(dto.trigger.cron.trim()); // throws BadRequestException on bad expression
+      const cron = dto.trigger.cron.trim();
+      // The parser fills missing fields in on its own: "5" would run on Fridays at midnight.
+      if (!cron.startsWith('@') && cron.split(/\s+/).length < 5) {
+        throw new BadRequestException('A cron expression has five fields: minute, hour, day of month, month, day of week');
+      }
+      parseCron(cron); // throws BadRequestException on bad expression
     }
     if (!Array.isArray(dto.actions) || dto.actions.length === 0) {
       throw new BadRequestException('at least one action is required');
@@ -540,6 +548,7 @@ export class FlowsService {
       // Should never happen for webhook flows, but guard defensively.
       throw new BadRequestException('Webhook secret not configured');
     }
+    let seen: string | undefined;
     if (sigs.timestamped) {
       // #316: the timestamp is signed, so a captured request expires after the tolerance window.
       const verdict = verifyTimestampedSignature(
@@ -562,13 +571,20 @@ export class FlowsService {
       if (!(await this.firstUse(flow.id, verdict.signature))) {
         throw new UnauthorizedException('Webhook request already received (replay)');
       }
+      seen = verdict.signature;
     } else if (!sigs.legacy || !verifyWebhookSignature(flow.webhookSecret, rawBody, sigs.legacy)) {
       throw new UnauthorizedException('Invalid webhook signature');
     }
     // Asked after the signature, so only the holder of the secret learns that the project is gone.
     if (await this.projectDeleted(flow.projectId)) throw new NotFoundException('Flow not found');
     await this.entitlement.assertCan(flow.projectId, EntitlementKey.FLOWS);
-    return this.enqueue(flow.id, flow.projectId, input);
+    try {
+      return await this.enqueue(flow.id, flow.projectId, input);
+    } catch (err) {
+      // Not taken: the sender may deliver the same signed request again.
+      if (seen) await this.redis?.getDurableClient().del(seenKey(flow.id, seen)).catch(() => undefined);
+      throw err;
+    }
   }
 
   /**
@@ -580,7 +596,7 @@ export class FlowsService {
     if (!this.redis) return true;
     try {
       const ttl = webhookToleranceSeconds() * 2;
-      const res = await this.redis.getDurableClient().set(`flow:webhook:seen:${flowId}:${signature}`, '1', 'EX', ttl, 'NX');
+      const res = await this.redis.getDurableClient().set(seenKey(flowId, signature), '1', 'EX', ttl, 'NX');
       return res === 'OK';
     } catch (err: any) {
       this.logger?.warn?.(`Webhook replay cache unavailable: ${err?.message ?? err}`);
@@ -602,8 +618,17 @@ export class FlowsService {
    */
   async triggerScheduled(flow: { id: string; projectId: string; nextRunAt: Date | null }, cron: string): Promise<string | null> {
     if (!(await this.advanceSchedule(flow, cron))) return null;
-    const { runId } = await this.enqueue(flow.id, flow.projectId, null);
-    return runId;
+    try {
+      const { runId } = await this.enqueue(flow.id, flow.projectId, null);
+      return runId;
+    } catch (err) {
+      // Nothing was started: the slot is due again at the next tick, unless the flow was changed or switched off meanwhile.
+      await this.prisma.flow.updateMany({
+        where: { id: flow.id, enabled: true, nextRunAt: { gt: new Date() } },
+        data: { nextRunAt: flow.nextRunAt },
+      });
+      throw err;
+    }
   }
 
   /** Move a due schedule to its next slot without running it. False when another replica already did. */
@@ -619,10 +644,10 @@ export class FlowsService {
         flowId,
         projectId,
         status: 'queued',
-        input: (input ?? null) as Prisma.InputJsonValue,
+        input: storable(input ?? null) as Prisma.InputJsonValue,
       },
     });
-    await this.queue.add(
+    const job = this.queue.add(
       'execute',
       { flowRunId: run.id },
       {
@@ -635,6 +660,13 @@ export class FlowsService {
         removeOnFail: false,
       },
     );
+    try {
+      await job;
+    } catch (err) {
+      // Without a job the run would say "queued" for ever; the caller is told that nothing started.
+      await this.prisma.flowRun.deleteMany({ where: { id: run.id, status: 'queued' } }).catch(() => undefined);
+      throw err;
+    }
     return { runId: run.id, status: run.status };
   }
 
@@ -652,7 +684,8 @@ export class FlowsService {
       where: { id: flowRunId },
       include: { flow: true },
     });
-    if (!run) return;
+    // Finished, but the worker stopped before the queue heard of it: its steps are not sent a second time.
+    if (!run || run.status === 'success') return;
 
     // Queued before the project went to the trash. Not thrown: a retry would not change it.
     if (await this.projectDeleted(run.projectId)) {
@@ -690,9 +723,10 @@ export class FlowsService {
     try {
       for (const action of actions) {
         const r = await this.runAction(action, run.projectId, ctx);
-        results.push(r);
+        results.push(storable(r));
         if (!r.ok && !action.continueOnError) {
-          throw new Error(r.detail || `action ${action.type} failed`);
+          const what = `action ${results.length} (${action.type})`;
+          throw new Error(storable(r.detail) || (r.status ? `${what} was answered with HTTP ${r.status}` : `${what} failed`));
         }
       }
       await this.prisma.flowRun.update({
@@ -724,6 +758,14 @@ export class FlowsService {
       );
       throw e; // surface to BullMQ so retry policy applies
     }
+  }
+
+  /** A run whose job failed without recording an end (the process was lost, or the database did not answer). */
+  async markLost(flowRunId: string, reason: string): Promise<void> {
+    await this.prisma.flowRun.updateMany({
+      where: { id: flowRunId, status: { in: ['queued', 'running'] } },
+      data: { status: 'failed', error: storable(reason).slice(0, 500), finishedAt: new Date() },
+    });
   }
 
   /** The end of a run in the project log (#165); the log never fails the run. */

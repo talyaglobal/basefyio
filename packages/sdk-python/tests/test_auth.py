@@ -106,6 +106,29 @@ def test_refresh_rejection_clears_session_but_transport_error_keeps_it(client, r
     assert client.auth.get_session() is None
 
 
+def test_a_rate_limit_or_an_outage_does_not_end_the_session(client, recorder):
+    recorder.queue(json_body=TOKENS)
+    client.auth.sign_in("a@example.com", "pw")
+    for status in (403, 429, 503):
+        recorder.queue(status, json_body={"statusCode": status, "message": "later"})
+        assert client.auth.refresh().error.status == status
+        assert client.auth.get_session() is not None
+
+
+def test_a_refresh_that_answers_after_sign_out_does_not_sign_back_in(client, recorder, monkeypatch):
+    recorder.queue(json_body=TOKENS)
+    client.auth.sign_in("a@example.com", "pw")
+
+    def answer_late(*args, **kwargs):
+        client.auth.sign_out()
+        return {**TOKENS, "accessToken": "late"}
+
+    monkeypatch.setattr(client.auth._http, "json", answer_late)
+    resp = client.auth.refresh()
+    assert resp.data is None and "ended" in resp.error.message
+    assert client.auth.get_session() is None
+
+
 def test_refresh_without_session(client, recorder):
     resp = client.auth.refresh()
     assert resp.error is not None

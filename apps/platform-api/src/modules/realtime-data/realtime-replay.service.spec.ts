@@ -31,4 +31,15 @@ describe('RealtimeReplayService (no Redis)', () => {
     s.markWarm('p1');
     expect(await s.isWarm('p1')).toBe(true);
   });
+  it('forgets the events of a project that went quiet, and only those', () => {
+    const s = svc();
+    const held = () => [...(s as any).local.keys()];
+    s.record(msg('old', { projectId: 'quiet' }));
+    s.record(msg('old', { projectId: 'busy' }));
+    (s as any).local.get('quiet')[0].at -= s.windowMs + 1;
+    s.sweep();
+    expect(held()).toEqual(['busy']);
+    s.sweep(Date.now() + s.windowMs + 1);
+    expect(held()).toEqual([]);
+  });
 });

@@ -128,6 +128,16 @@ describe('PublicCollectionApiService reads under row-level security', () => {
     expect(client.query.mock.calls.some((c: any[]) => String(c[0]).includes('pg_policies'))).toBe(false);
   });
 
+  it('breaks ties of a sorted list, and does not make an unsorted one read the whole collection', async () => {
+    const sql = async (options: any) => {
+      const { svc, client } = reader({ count: 1, rls: true, hasPolicy: true });
+      await svc.findDocuments('p1', 'orders', options, { role: 'anon' } as any);
+      return client.query.mock.calls.map((c: any[]) => String(c[0])).find((q) => q.includes('LIMIT'));
+    };
+    expect(await sql({ sort: { created_at: -1 } })).toContain('ORDER BY "created_at" DESC NULLS LAST, created_at, id LIMIT');
+    expect(await sql({})).not.toContain('ORDER BY');
+  });
+
   it('a malformed document id is a 404 without touching the database', async () => {
     const { svc } = reader({ count: 0, rls: true, hasPolicy: true });
     await expect(svc.findDocumentById('p1', 'orders', 'not-a-uuid', { role: 'anon' } as any)).rejects.toBeInstanceOf(

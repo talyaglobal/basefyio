@@ -334,3 +334,82 @@ describe('warning frames and source', () => {
     expect(room.source).toBeUndefined();
   });
 });
+
+describe('a stream that must survive', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('a handler that throws is reported and does not drop the connection or the other handlers', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const f = fakeFetch();
+    const client = new RealtimeClient(API, 'k', { transport: 'fetch', fetch: f.fetchImpl });
+    const other = vi.fn();
+    const boom = new Error('bug in the app');
+    const room = client
+      .channel('room-1')
+      .on('broadcast', {}, () => { throw boom; })
+      .on('broadcast', {}, other);
+    const sub = client.subscribe({ table: 'orders' }, () => { throw boom; });
+    room.subscribe().catch(() => undefined);
+    await f.settle();
+    f.frame('broadcast', { channel: 'room-1', event: 'a', payload: 1 });
+    f.frame('broadcast', { channel: 'room-1', event: 'b', payload: 2 });
+    await f.settle();
+    expect(other).toHaveBeenCalledTimes(2);
+    expect(f.calls).toHaveLength(2); // one stream each, none reopened
+    expect(report).toHaveBeenCalledWith(expect.stringContaining('handler'), boom);
+    room.unsubscribe();
+    sub.unsubscribe();
+  });
+
+  it('subscribe() reports an error of its handler too, and stays quiet about a malformed frame', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const client = new RealtimeClient(API, 'k');
+    client.subscribe({ table: 'orders' }, () => { throw new Error('bug'); });
+    const es = FakeEventSource.instances[0];
+    for (const cb of es.listeners.get('data_change')!) cb({ data: '{broken' });
+    expect(report).not.toHaveBeenCalled();
+    es.emit('data_change', { type: 'INSERT', entity: 'orders' });
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the stream again when the server has gone silent, and not while pings arrive', async () => {
+    vi.useFakeTimers();
+    const f = fakeFetch();
+    // The fake body does not know the signal, a real one ends with it.
+    const signals: AbortSignal[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      signals.push(init.signal!);
+      const res = await f.fetchImpl(url, init);
+      const reader = res.body!.getReader();
+      return new Response(new ReadableStream<Uint8Array>({
+        start(c) {
+          init.signal!.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')));
+          void (async () => {
+            for (;;) {
+              const { value, done } = await reader.read();
+              if (done || init.signal!.aborted) return;
+              c.enqueue(value);
+            }
+          })();
+        },
+      }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const client = new RealtimeClient(API, 'k', { transport: 'fetch', fetch: fetchImpl });
+    const sub = client.subscribe({ table: 'orders' }, vi.fn());
+    for (let i = 0; i < 6; i++) {
+      await vi.advanceTimersByTimeAsync(25_000);
+      f.frame('ping', { ok: true });
+    }
+    await vi.advanceTimersByTimeAsync(10);
+    expect(signals).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(77_000);
+    expect(signals).toHaveLength(2);
+    expect(signals[0].aborted).toBe(true);
+    sub.unsubscribe();
+    await vi.advanceTimersByTimeAsync(200_000);
+    expect(signals).toHaveLength(2);
+  });
+});

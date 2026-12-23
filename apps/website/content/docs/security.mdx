@@ -90,7 +90,7 @@ Every project database has RLS enabled with three pre-installed roles:
 
 The API automatically switches to the correct role based on the request's authentication context using `SET LOCAL ROLE` inside a transaction.
 
-All three are **data** roles: they hold table and function privileges, not schema privileges. None of them — `service_role` included — can run DDL such as` CREATE TABLE` or `CREATE VIEW`, so a project key cannot change your schema even if it leaks. Schema changes belong to the database owner; see[schema migrations](/docs#schema-migrations).
+All three are **data** roles: they hold table and function privileges, not schema privileges. None of them — `service_role` included — can run DDL such as `CREATE TABLE` or `CREATE VIEW`, so a project key cannot change your schema even if it leaks. Schema changes belong to the database owner; see[schema migrations](/docs#schema-migrations).
 
 ### Writing RLS Policies
 
@@ -184,7 +184,7 @@ Over the API, `PATCH /api/projects/:id/data-access` takes `{ dataApi?, autoGrant
 
 - **`auth.uid()` returns uuid** in projects created since December 2026, so `DEFAULT auth.uid()` and `user_id = auth.uid()` on uuid columns work unchanged. An older project returns text: `user_id = auth.uid()` on a uuid column then fails with `operator does not exist: uuid = text`. While nothing uses it yet, open Database → Policies and choose *Switch to uuid*; otherwise compare with `user_id::text = auth.uid()`. Check with `select pg_typeof(auth.uid())`. Projects imported from Supabase already have the uuid version. A text column compares with `owner_id = auth.uid()::text` in either case.
 - **`auth.email()`**, `auth.jwt()` and `auth.role()` exist and read the signed-in user's token.
-- **No `auth.users` table.** Users live in the project's auth service, so drop` REFERENCES auth.users(id)` and keep `user_id uuid NOT NULL DEFAULT auth.uid()`. Keep names or emails you need in your own `profiles` table.
+- **No `auth.users` table.** Users live in the project's auth service, so drop `REFERENCES auth.users(id)` and keep `user_id uuid NOT NULL DEFAULT auth.uid()`. Keep names or emails you need in your own `profiles` table.
 - **`CREATE EXTENSION`**: turn extensions on from Database → Extensions. After that a `CREATE EXTENSION IF NOT EXISTS` line for the same extension is skipped with a notice, so the script runs unchanged; any other form is still refused.
 - **`GRANT`, `REVOKE`, `ALTER DEFAULT PRIVILEGES`** are refused in the SQL Editor. Settings → Data access grants new tables to `anon` and `authenticated`; for your own grants, run the migration with psql over the direct database connection, as the project owner.
 - **`SET ROLE service_role`**: use `SET LOCAL ROLE service_role;` (see above).

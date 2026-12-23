@@ -31,7 +31,12 @@ export class FlowExecuteProcessor extends WorkerHost {
   }
 
   @OnWorkerEvent('failed')
-  onFailed(job: Job<FlowJobData>, err: Error) {
-    this.logger.warn(`flow run ${job?.data?.flowRunId} failed (attempt ${(job?.attemptsMade ?? 0) + 1}): ${err?.message}`);
+  async onFailed(job: Job<FlowJobData> | undefined, err: Error): Promise<void> {
+    this.logger.warn(`flow run ${job?.data?.flowRunId} failed (attempt ${job?.attemptsMade ?? 0}): ${err?.message}`);
+    if (!job?.data?.flowRunId) return;
+    // A run that recorded its own end is left as it is; a retry that follows sets it to running again.
+    await this.flows
+      .markLost(job.data.flowRunId, `The run was interrupted: ${err?.message ?? 'unknown error'}`)
+      .catch((e) => this.logger.warn(`flow run ${job.data.flowRunId}: its end could not be recorded: ${e?.message}`));
   }
 }

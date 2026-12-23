@@ -14,7 +14,7 @@ function build(existingMemberships: string[] = []) {
     query: jest.fn(async (text: string) => {
       sql.push(text);
       if (text.startsWith('SELECT 1 FROM pg_roles')) return { rows: [] };
-      if (text.includes('FROM pg_auth_members')) return { rows: existingMemberships.map((rolename) => ({ rolename })) };
+      if (text.includes('FROM pg_auth_members')) return { rows: existingMemberships.map((member_of) => ({ role_name: 'x', member_of, grantor: 'postgres' })) };
       return { rows: [] };
     }),
   };
@@ -86,7 +86,7 @@ describe('ProjectExtraRoleService.provision', () => {
       'ALTER ROLE "kb_xr_0123456789" SET lock_timeout = 5000',
     ]);
     expect(sql.indexOf(limits[0])).toBeGreaterThan(reset);
-    expect(sql).toContain('REVOKE "service_role" FROM "kb_xr_0123456789" CASCADE');
+    expect(sql).toContain('REVOKE "service_role" FROM "kb_xr_0123456789" GRANTED BY "postgres" CASCADE');
     expect(sql).toContain('GRANT "anon" TO "kb_xr_0123456789" WITH INHERIT FALSE, SET TRUE, ADMIN FALSE');
     expect(sql).toContain('GRANT "authenticated" TO "kb_xr_0123456789" WITH INHERIT FALSE, SET TRUE, ADMIN FALSE');
   });
@@ -127,7 +127,7 @@ describe('group roles', () => {
     await svc.provisionGroup({ ...target, roleName: 'kb_xg_0123456789', ownerRole: 'kb_user_owner' });
     const create = sql.find((q) => q.startsWith('CREATE ROLE "kb_xg_0123456789"'))!;
     for (const attr of ['NOLOGIN', 'NOSUPERUSER', 'NOCREATEROLE', 'NOBYPASSRLS', 'NOINHERIT']) expect(create).toContain(attr);
-    expect(sql).toContain('REVOKE "service_role" FROM "kb_xg_0123456789" CASCADE');
+    expect(sql).toContain('REVOKE "service_role" FROM "kb_xg_0123456789" GRANTED BY "postgres" CASCADE');
     expect(sql).toContain('GRANT "kb_xg_0123456789" TO "kb_user_owner" WITH INHERIT FALSE, SET TRUE, ADMIN FALSE');
   });
 

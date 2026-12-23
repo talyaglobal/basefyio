@@ -325,6 +325,7 @@ class FakeRedis {
   async del(k: string) { this.store.delete(k); }
   async getdel(k: string) { const v = this.store.get(k) ?? null; this.store.delete(k); return v; }
   async incr(k: string) { const n = Number(this.store.get(k) ?? '0') + 1; this.store.set(k, String(n)); return n; }
+  async hit(k: string, _windowSeconds: number) { return this.incr(k); }
   async expire() { /* no-op */ }
   async keys(pattern: string) { const p = pattern.replace('*', ''); return [...this.store.keys()].filter((k) => k.startsWith(p)); }
 }

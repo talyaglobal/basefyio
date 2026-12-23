@@ -6,9 +6,11 @@ import {
   Query,
   Body,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { RagService } from './rag.service';
 import { JwtOrApiKeyGuard } from '../../common/guards/jwt-or-apikey.guard';
+import { MissingTablesInterceptor } from '../../common/interceptors/missing-tables.interceptor';
 import { ServiceKeyOnly } from '../../common/decorators/api-key-scope.decorator';
 import {
   CurrentUser,
@@ -27,6 +29,7 @@ import { RagSearchQuery } from './dto/rag-search.query';
  */
 @Controller('projects/:projectId/rag')
 @UseGuards(JwtOrApiKeyGuard)
+@UseInterceptors(MissingTablesInterceptor)
 @ServiceKeyOnly()
 export class RagController {
   constructor(private readonly rag: RagService) {}

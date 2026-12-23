@@ -150,6 +150,19 @@ describe('ProvisioningExecutorService — invalid transitions', () => {
   });
 });
 
+describe('ProvisioningExecutorService — two requests at once', () => {
+  it.each(['CREATE', 'ROLLBACK'])('the second one starts no %s and buys nothing', async (type) => {
+    const prisma = makePrisma();
+    prisma.provisioningOperation.findUnique.mockResolvedValue({ ...stubOp('PENDING'), type });
+    prisma.teamMember.findUnique.mockResolvedValue(memberOf());
+    prisma.provisioningOperation.update.mockRejectedValue(Object.assign(new Error('not found'), { code: 'P2025' }));
+    const provider = makeProvider();
+    await expect(makeSvc(prisma, makeRegistry(provider)).executeOperation(USER_ID, OP_ID)).rejects.toMatchObject({ status: 409 });
+    expect(prisma.provisioningOperation.update.mock.calls[0][0].where).toEqual({ id: OP_ID, status: 'PENDING' });
+    expect(provider.apply).not.toHaveBeenCalled();
+  });
+});
+
 // ── Noop success ─────────────────────────────────────────────
 
 describe('ProvisioningExecutorService — noop success', () => {

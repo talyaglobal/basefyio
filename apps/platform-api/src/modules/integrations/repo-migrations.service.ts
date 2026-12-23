@@ -5,9 +5,11 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 import { SqlService } from '../sql/sql.service';
 import { ProjectActivityKind, ProjectActivityService } from '../projects/project-activity.service';
 import { GitHubService, isRepoName } from './github.service';
@@ -18,6 +20,10 @@ export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 /** One dry run or apply at most. */
 export const MAX_BATCH_FILES = 100;
 export const MAX_BATCH_BYTES = 8 * 1024 * 1024;
+
+/** The apply lock lapses this long after its holder stops renewing it (a stopped pod). */
+const APPLY_LOCK_TTL_SECONDS = 90;
+const APPLY_LOCK_RENEW_MS = 30_000;
 
 const SEGMENT_RE = /^[A-Za-z0-9._-]+$/;
 
@@ -65,6 +71,7 @@ export class RepoMigrationsService {
     private readonly github: GitHubService,
     private readonly sql: SqlService,
     private readonly activity: ProjectActivityService,
+    private readonly redis: RedisService,
   ) {}
 
   private async connectedProject(projectId: string, userId: string) {
@@ -167,9 +174,51 @@ export class RepoMigrationsService {
    * transaction that is rolled back; if any file fails there, nothing is applied. Then each file
    * runs through SqlService.execute (one transaction per file, the editor's guard, audit log and
    * activity) and is recorded at once. The first failure stops the run; files before it stay
-   * applied and recorded.
+   * applied and recorded. One apply per project at a time.
    */
   async apply(projectId: string, userId: string, rawPath: string | undefined, names: string[]) {
+    await this.connectedProject(projectId, userId);
+    return this.withApplyLock(projectId, () => this.applySelection(projectId, userId, rawPath, names));
+  }
+
+  /**
+   * A file is recorded only after its SQL ran, so two applies at once (a double click, two members)
+   * both found it pending and ran it twice. The check and the run happen under this lock; a second
+   * request meanwhile gets 409. Redis unreachable: refused, because running a migration twice
+   * cannot be taken back and trying again a moment later can.
+   */
+  private async withApplyLock<T>(projectId: string, fn: () => Promise<T>): Promise<T> {
+    const key = `repo-migrations:apply:${projectId}`;
+    const token = randomUUID();
+    let taken: string | null;
+    try {
+      taken = await this.redis.getClient().set(key, token, 'EX', APPLY_LOCK_TTL_SECONDS, 'NX');
+    } catch (err: any) {
+      this.logger.warn(`Migration lock unavailable for project ${projectId}: ${err?.message ?? err}`);
+      throw new ServiceUnavailableException('Migrations cannot be applied at the moment. Nothing was run; try again shortly.');
+    }
+    if (taken !== 'OK') {
+      throw new ConflictException('Migrations are already being applied to this project. Wait for that run to finish.');
+    }
+    // Only while the lock is still ours: it may have lapsed and been taken by another request.
+    const ifOurs = (command: string, ...args: string[]) =>
+      this.redis
+        .getClient()
+        .eval(`if redis.call('get', KEYS[1]) == ARGV[1] then return ${command} else return 0 end`, 1, key, token, ...args)
+        .catch(() => undefined);
+    const renew = setInterval(
+      () => void ifOurs("redis.call('expire', KEYS[1], ARGV[2])", String(APPLY_LOCK_TTL_SECONDS)),
+      APPLY_LOCK_RENEW_MS,
+    );
+    try {
+      return await fn();
+    } finally {
+      clearInterval(renew);
+      await ifOurs("redis.call('del', KEYS[1])");
+    }
+  }
+
+  private async applySelection(projectId: string, userId: string, rawPath: string | undefined, names: string[]) {
     const { listing, files } = await this.loadSelection(projectId, userId, rawPath, names);
     const dry = await this.sql.dryRunScripts(projectId, files.map((f) => ({ name: f.name, sql: f.sql })), userId);
     if (!dry.ok) {
@@ -184,8 +233,10 @@ export class RepoMigrationsService {
         continue;
       }
       const t0 = Date.now();
+      let ran = false;
       try {
         await this.sql.execute(projectId, f.sql, userId);
+        ran = true;
         const durationMs = Date.now() - t0;
         await this.prisma.projectRepoMigration.create({
           data: {
@@ -203,9 +254,11 @@ export class RepoMigrationsService {
         applied.push({ name: f.name, ok: true, duration: durationMs });
       } catch (err: any) {
         failed = true;
-        const message = err?.response?.message ?? err?.message ?? String(err);
+        const message = ran
+          ? 'The file ran, but it could not be recorded as applied. Do not apply it again.'
+          : (err?.response?.message ?? err?.message ?? String(err));
         applied.push({ name: f.name, ok: false, error: String(message), duration: Date.now() - t0 });
-        this.logger.warn(`Repo migration ${f.path} failed on project ${projectId}: ${message}`);
+        this.logger.warn(`Repo migration ${f.path} failed on project ${projectId}: ${message}${ran ? ` (${err?.message ?? err})` : ''}`);
       }
     }
 

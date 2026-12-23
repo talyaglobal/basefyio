@@ -97,7 +97,7 @@ Errors:
 | A policy refuses an insert, update or delete | `403`, `code` `collection_rls_denied`, naming the role and the operation |
 | A read policy exists but matches no document | `200` with `{ "data": [], "count": 0 }` |
 | The body is not a JSON object (or an array of objects) | `400` |
-| `filter`, `sort` or `project` is not valid JSON | `400` naming the parameter |
+| `filter`, `sort` or `project` is not valid JSON, or `limit` or `offset` is not a number | `400` naming the parameter |
 | The collection does not exist, or the document id is not a UUID | `404` |
 
 ## Administrative routes (`/api/projects/:projectId/collections`)
@@ -125,7 +125,8 @@ Only a `removable` index can be removed: a non-unique field index made through t
 collection's GIN index, unique indexes and indexes you made in SQL are refused (`400`); an unknown name is a
 `404`. The administrative document list orders by your `sort` and then by creation time and id (creation time
 and id alone without `sort`), so paging through it does not repeat or skip documents. The public
-`/api/rest/v1/collections` list has no default order: pass `sort` there.
+`/api/rest/v1/collections` list has no default order, so a large collection answers fast: pass `sort` there
+when you read page by page. Documents with equal `sort` values follow by creation time and id.
 
 Collection names must match `^[A-Za-z_][A-Za-z0-9_]*$` (400 `Invalid collection name`).
 

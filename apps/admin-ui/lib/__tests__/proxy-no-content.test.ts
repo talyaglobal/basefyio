@@ -56,4 +56,33 @@ describe('dashboard proxy', () => {
     const res = await call('v1/projects/p/functions/f/versions/1/source');
     expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
   });
+
+  // Only JSON answers may be read as text: decoding anything else replaces every byte that is not UTF-8.
+  it.each(['audio/mpeg', 'video/mp4', 'font/woff2', 'application/wasm', 'application/x-custom', 'text/csv; charset=iso-8859-9'])(
+    'passes a stored %s file through byte for byte',
+    async (type) => {
+      const bytes = new Uint8Array([0xef, 0xbb, 0xbf, 0x49, 0xff, 0xfb, 0x90, 0x00, 0xfd, 0x80]);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () =>
+          new Response(bytes, {
+            status: 200,
+            headers: { 'content-type': type, 'content-length': '10', 'content-disposition': 'attachment; filename="a"', 'x-export-errors': '2' },
+          }),
+        ),
+      );
+      const res = await call('projects/p/storage/buckets/b/objects/download');
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(bytes);
+      expect(res.headers.get('content-type')).toBe(type);
+      expect(res.headers.get('content-disposition')).toBe('attachment; filename="a"');
+      expect(res.headers.get('x-export-errors')).toBe('2');
+    },
+  );
+
+  it('tells the browser how long to wait after a 429', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ message: 'slow down' }, { status: 429, headers: { 'retry-after': '30' } })));
+    const res = await call('projects/p');
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('30');
+  });
 });

@@ -172,8 +172,7 @@ export class ProjectAnonymousAuthService {
     const perIp = this.limit('ANON_SIGNIN_PER_IP_HOURLY', DEFAULT_PER_IP_HOURLY);
     if (clientIp && perIp > 0) {
       const key = `anon_signin_ip:${projectId}:${clientIp}`;
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 3600);
+      const n = await this.redis.hit(key, 3600);
       if (n > perIp) {
         throw new HttpException(
           { message: 'Too many anonymous sign-ins from this address. Try again later.', code: 'rate_limited' },
@@ -185,8 +184,7 @@ export class ProjectAnonymousAuthService {
     if (perDay > 0) {
       const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
       const key = `anon_signin_day:${projectId}:${day}`;
-      const n = await this.redis.incr(key);
-      if (n === 1) await this.redis.expire(key, 86400);
+      const n = await this.redis.hit(key, 86400);
       if (n > perDay) {
         throw new HttpException(
           { message: 'This project has reached its daily limit of anonymous sign-ins.', code: 'rate_limited' },

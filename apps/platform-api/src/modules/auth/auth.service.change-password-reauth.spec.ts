@@ -41,7 +41,7 @@ function build(opts: { hasPasswordAuth?: boolean; forced?: boolean; mfa?: boolea
   };
   const counters = new Map<string, number>();
   const redis = {
-    incr: jest.fn(async (k: string) => {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       const n = (counters.get(k) ?? 0) + 1;
       counters.set(k, n);
       return n;
@@ -122,7 +122,7 @@ describe('change password: current password is verified', () => {
         svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid', { currentPassword: 'wrong' }),
       ).rejects.toBeInstanceOf(BadRequestException);
     }
-    expect(redis.expire).toHaveBeenCalledWith('platform_pwchange_attempts:u-1', 900);
+    expect(redis.hit).toHaveBeenCalledWith('platform_pwchange_attempts:u-1', 900);
     await expect(
       codeOf(svc.changePassword('u-1', 'a@example.test', STRONG, false, 'sid', { currentPassword: 'right' })),
     ).resolves.toEqual({ status: 429, code: 'PASSWORD_CHANGE_RATE_LIMITED' });

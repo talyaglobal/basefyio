@@ -42,6 +42,9 @@ import { buildRestorePsqlArgs, minimalPgEnv, writeRestoreScript } from './archiv
 const DUMP_ENTRY = 'database/dump.sql';
 /** Throwaway databases are named `bfverify_<unix seconds>_<hex>` so a leftover can be aged. */
 const VERIFY_DB_PREFIX = 'bfverify_';
+/** One ROOT alert per project and day for failed restore drills. */
+const BACKUP_ALERT_KIND = 'backup.verification_failed';
+const BACKUP_ALERT_DEDUP_MS = 24 * 60 * 60 * 1000;
 const STALE_VERIFY_DB_MS = 6 * 60 * 60 * 1000;
 /** A backup older than this is not "the nightly backup" any more; the project is skipped in rotation. */
 const ROTATION_MAX_BACKUP_AGE_MS = 48 * 60 * 60 * 1000;
@@ -215,7 +218,7 @@ export class BackupVerificationService {
   }
 
   /**
-   * Which projects to drill this week. BACKUP_VERIFY_PROJECT_IDS wins when set;
+   * Which projects to drill on this run (the cron is daily; each run takes `limit` of them). BACKUP_VERIFY_PROJECT_IDS wins when set;
    * otherwise the eligible project that has gone longest without a verdict.
    */
   async pickProjects(limit: number): Promise<string[]> {
@@ -792,19 +795,47 @@ export class BackupVerificationService {
       detail: summary,
       metadata: { verificationId, status, trigger: opts.trigger },
     });
-    if (failed) {
-      await this.prisma.rootAlert
-        .create({
-          data: {
-            kind: 'backup.verification_failed',
-            severity: 'HIGH',
-            title: 'A backup could not be restored cleanly',
-            message: `Project ${projectId}: ${summary} (verification ${verificationId})`,
-          },
-        })
-        .catch(() => undefined);
-    }
+    if (failed) await this.raiseFailureAlert(projectId, summary, verificationId);
     this.logger.log(`Restore verification ${status} for project ${projectId}: ${summary}`);
+  }
+
+  /**
+   * One ROOT alert per project per 24 hours. The drill runs daily, so a project whose backup stays broken
+   * used to add a new row (and a new bell entry) every day. Root alerts carry no project column, so the
+   * project is matched by its id inside the message; a repeat inside the window refreshes that row's text
+   * (latest summary and verification id) and leaves its read state alone instead of raising it again.
+   */
+  private async raiseFailureAlert(projectId: string, summary: string, verificationId: string): Promise<void> {
+    try {
+      const project = await this.prisma.project
+        .findFirst({ where: { id: projectId }, select: { name: true } })
+        .catch(() => null);
+      const name = project?.name ? ` "${String(project.name).replace(/\s+/g, ' ').trim().slice(0, 80)}"` : '';
+      // "(id …)" rather than a bare "(uuid)": the console hides ids written that way (humanizeMessage).
+      const message = `Project${name} (id ${projectId}): ${summary} (verification ${verificationId})`;
+      const since = new Date(Date.now() - BACKUP_ALERT_DEDUP_MS);
+      const existing = await this.prisma.rootAlert
+        .findFirst({
+          where: { kind: BACKUP_ALERT_KIND, createdAt: { gte: since }, message: { contains: projectId } },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        })
+        .catch(() => null);
+      if (existing) {
+        await this.prisma.rootAlert.update({ where: { id: existing.id }, data: { message } });
+        return;
+      }
+      await this.prisma.rootAlert.create({
+        data: {
+          kind: BACKUP_ALERT_KIND,
+          severity: 'HIGH',
+          title: 'A backup could not be restored cleanly',
+          message,
+        },
+      });
+    } catch {
+      // An alert that cannot be written must not fail the drill's own report.
+    }
   }
 
   private toSummary(r: {

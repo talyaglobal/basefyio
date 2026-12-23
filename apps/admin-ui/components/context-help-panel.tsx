@@ -6,13 +6,14 @@ import { CircleHelp, X, ExternalLink, Lightbulb, BookOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getHelpForPath } from '@/lib/context-help-data';
 import type { HelpContent } from '@/lib/context-help-data';
+import { readPreference, savePreference } from '@/lib/preferences';
 
 const STORAGE_KEY = 'basefyio_context_help_open';
 const DOCS_BASE = process.env.NEXT_PUBLIC_DOCS_URL || 'https://basefyio.com';
 
 function readStored(): boolean {
   if (typeof window === 'undefined') return false;
-  return localStorage.getItem(STORAGE_KEY) === 'true';
+  return readPreference(STORAGE_KEY) === 'true';
 }
 
 export function ContextHelpPanel() {
@@ -21,7 +22,7 @@ export function ContextHelpPanel() {
   const help = getHelpForPath(pathname);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, String(isOpen));
+    savePreference(STORAGE_KEY, String(isOpen));
   }, [isOpen]);
 
   // Allow external components to open the panel via a custom DOM event.

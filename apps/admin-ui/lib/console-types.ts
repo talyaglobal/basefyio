@@ -17,7 +17,7 @@ export interface ConsoleTopProject {
   storageBytes: number;
 }
 
-export type StorageCategory = 'project' | 'deleted_project' | 'platform' | 'orphan';
+export type StorageCategory = 'project' | 'deleted_project' | 'backups' | 'platform' | 'orphan';
 
 export interface ConsoleStorageSummary {
   measuredAt: string | null;
@@ -55,6 +55,10 @@ export interface ConsolePlanMix {
 export interface ConsoleOverview {
   generatedAt: string;
   period: { start: string; end: string; elapsedFraction: number; daysLeft: number };
+  /** Customer KPIs cover customer teams only. */
+  scope?: 'customer teams only';
+  /** Organizations marked internal: left out of every customer figure, counted here. */
+  internal?: { teams: number; projects: number; payingSubscriptions: number };
   counts: {
     users: number;
     usersLast30d: number;
@@ -66,7 +70,10 @@ export interface ConsoleOverview {
     projects: { active: number; paused: number; deactivated: number; deleted: number; permanentlyDeleted?: number };
   };
   money: {
+    /** Contracted MRR: plan list price of every paying subscription, not what was collected. */
     mrrUsd: number;
+    /** The part of mrrUsd on PAST_DUE subscriptions. */
+    pastDueMrrUsd?: number;
     actualMonthlyBillUsd: number;
     allocatedRawUsd: number;
     allocatedPricedUsd: number;

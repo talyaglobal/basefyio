@@ -401,8 +401,7 @@ export class ProjectMfaService {
     }
 
     const attemptsKey = this.attemptsKey(projectId, challengeId);
-    const attempts = await this.redis.incr(attemptsKey);
-    if (attempts === 1) await this.redis.expire(attemptsKey, this.challengeTtlSeconds);
+    const attempts = await this.redis.hit(attemptsKey, this.challengeTtlSeconds);
 
     const exhaust = async () => {
       await this.redis.del(this.challengeKey(projectId, challengeId));
@@ -531,8 +530,7 @@ export class ProjectMfaService {
 
   private async countUserAttempt(projectId: string, userId: string): Promise<void> {
     const key = this.userAttemptsKey(projectId, userId);
-    const n = await this.redis.incr(key);
-    if (n === 1) await this.redis.expire(key, USER_ATTEMPT_WINDOW_SECONDS);
+    const n = await this.redis.hit(key, USER_ATTEMPT_WINDOW_SECONDS);
     if (n > USER_ATTEMPT_LIMIT) {
       throw new ForbiddenException({
         message: 'Too many attempts. Wait a few minutes before trying again.',

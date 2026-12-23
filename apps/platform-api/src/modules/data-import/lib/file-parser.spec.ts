@@ -219,3 +219,31 @@ describe('file-parser', () => {
     expect(seen).toEqual([['İstanbul']]);
   });
 });
+
+describe('columns and numbers arrive as they are in the file', () => {
+  const read = async (text: string, format: 'csv' | 'json', firstRowIsHeader = true) => {
+    const out: Array<{ headers: string[]; rows: unknown[][] }> = [];
+    await streamRows(Buffer.from(text), format, async (headers, rows) => void out.push({ headers, rows }), { firstRowIsHeader });
+    return out;
+  };
+
+  it('names repeated and blank headers apart, the same way in the preview and the import', async () => {
+    const csv = 'Name,,Name,Name (2)\n1,2,3,4\n';
+    const headers = ['Name', 'column_2', 'Name (3)', 'Name (2)'];
+    expect(samplePreview(Buffer.from(csv), 'csv').headers).toEqual(headers);
+    expect((await read(csv, 'csv'))[0].headers).toEqual(headers);
+  });
+
+  it('without a header row reads the cells past a short first row', async () => {
+    expect(await read('1\n2,b,c\n', 'csv', false)).toEqual([
+      { headers: ['column_1', 'column_2', 'column_3'], rows: [['1'], ['2', 'b', 'c']] },
+    ]);
+  });
+
+  it('keeps every digit of a JSON number', async () => {
+    const json = '[{"id":9007199254740993,"n":1.5,"o":{"x":12345678901234567890,"y":[1]}}]';
+    const row = ['9007199254740993', 1.5, '{"x":12345678901234567890,"y":[1]}'];
+    expect((await read(json, 'json'))[0].rows).toEqual([row]);
+    expect((await read('{"id":9007199254740993}\n{"id":1}', 'json'))[0].rows).toEqual([['9007199254740993'], [1]]);
+  });
+});

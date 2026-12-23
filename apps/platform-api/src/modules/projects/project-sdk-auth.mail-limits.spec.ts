@@ -12,7 +12,7 @@ import { SupabaseAuthCompatService } from './supabase-auth-compat.service';
 function build() {
   const store = new Map<string, number>();
   const redis = {
-    incr: jest.fn(async (k: string) => {
+    hit: jest.fn(async (k: string, _windowSeconds: number) => {
       store.set(k, (store.get(k) ?? 0) + 1);
       return store.get(k)!;
     }),

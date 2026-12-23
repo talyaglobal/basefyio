@@ -1,11 +1,12 @@
 jest.mock('../../prisma/prisma.service', () => ({ PrismaService: class {} }));
 jest.mock('../sql/sql.service', () => ({ SqlService: class {} }));
+jest.mock('../redis/redis.service', () => ({ RedisService: class {} }));
 jest.mock('../projects/project-activity.service', () => ({
   ProjectActivityService: class {},
   ProjectActivityKind: { SQL_CHANGED: 'sql.changed' },
 }));
 
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { RepoMigrationsService, normalizeRepoPath } from './repo-migrations.service';
 import { findTransactionControl } from '../sql/sql-transaction-control';
 
@@ -95,8 +96,27 @@ function make(opts: { applied?: any[]; dryOk?: boolean; failOn?: string; entries
     }),
   };
   const activity = { append: jest.fn().mockResolvedValue(undefined) };
-  const svc = new RepoMigrationsService(prisma as any, github as any, sql as any, activity as any);
-  return { svc, prisma, github, sql };
+  const locks = new Map<string, string>();
+  const redis = {
+    set: jest.fn(async (key: string, token: string) => {
+      if (locks.has(key)) return null;
+      locks.set(key, token);
+      return 'OK';
+    }),
+    eval: jest.fn(async (script: string, _n: number, key: string, token: string) => {
+      if (locks.get(key) !== token) return 0;
+      if (script.includes("'del'")) locks.delete(key);
+      return 1;
+    }),
+  };
+  const svc = new RepoMigrationsService(
+    prisma as any,
+    github as any,
+    sql as any,
+    activity as any,
+    { getClient: () => redis } as any,
+  );
+  return { svc, prisma, github, sql, redis, locks };
 }
 
 describe('RepoMigrationsService', () => {
@@ -154,5 +174,46 @@ describe('RepoMigrationsService', () => {
       ref: 'main',
     });
     expect(res.ok).toBe(false);
+  });
+
+  it('runs a file once when two applies arrive together', async () => {
+    const { svc, sql, locks } = make();
+    const both = await Promise.allSettled([
+      svc.apply('p1', 'u1', undefined, ['20240101_a.sql']),
+      svc.apply('p1', 'u2', undefined, ['20240101_a.sql']),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect((both.find((r) => r.status === 'rejected') as PromiseRejectedResult).reason).toBeInstanceOf(ConflictException);
+    expect(sql.execute).toHaveBeenCalledTimes(1);
+    expect(locks.size).toBe(0);
+  });
+
+  it('gives the lock back when the run fails, and leaves a lock that is no longer its own', async () => {
+    const { svc, sql, locks } = make();
+    sql.dryRunScripts.mockRejectedValueOnce(new Error('gone'));
+    await expect(svc.apply('p1', 'u1', undefined, ['20240101_a.sql'])).rejects.toThrow('gone');
+    expect(locks.size).toBe(0);
+    sql.execute.mockImplementationOnce(async () => {
+      locks.set('repo-migrations:apply:p1', 'another request');
+      return {};
+    });
+    await svc.apply('p1', 'u1', undefined, ['20240101_a.sql']);
+    expect(locks.get('repo-migrations:apply:p1')).toBe('another request');
+  });
+
+  it('runs nothing when the lock cannot be taken', async () => {
+    const { svc, sql, redis } = make();
+    redis.set.mockRejectedValueOnce(new Error('ECONNREFUSED'));
+    await expect(svc.apply('p1', 'u1', undefined, ['20240101_a.sql'])).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(sql.execute).not.toHaveBeenCalled();
+  });
+
+  it('says that a file ran when only recording it failed', async () => {
+    const { svc, prisma } = make();
+    prisma.projectRepoMigration.create.mockRejectedValueOnce(new Error('connection lost'));
+    const res = await svc.apply('p1', 'u1', undefined, ['20240101_a.sql', '20240102_b.sql']);
+    expect(res.ok).toBe(false);
+    expect(res.applied[0]).toMatchObject({ ok: false, error: expect.stringContaining('The file ran') });
+    expect(res.applied[1]).toMatchObject({ skipped: true });
   });
 });

@@ -1,5 +1,6 @@
 import { createHighlighterCore, type HighlighterCore, type ThemeRegistration } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import { keep } from "@/lib/keep";
 
 /*
  * Build-time syntax highlighting for CodeBlock. Server code only: import it from server
@@ -111,8 +112,14 @@ export interface CodeToken {
   italic?: boolean;
 }
 
-/** Splits code into lines of coloured tokens. "text" returns the lines unhighlighted. */
-export async function highlight(code: string, lang: CodeLanguage): Promise<CodeToken[][]> {
+const kept = keep(500, (key) => tokenize(key.slice(key.indexOf("\n") + 1), key.slice(0, key.indexOf("\n")) as CodeLanguage));
+
+/** Splits code into lines of coloured tokens; "text" returns the lines unhighlighted. The result is shared: do not change it. */
+export function highlight(code: string, lang: CodeLanguage): Promise<CodeToken[][]> {
+  return kept(`${lang}\n${code}`);
+}
+
+async function tokenize(code: string, lang: CodeLanguage): Promise<CodeToken[][]> {
   const source = code.replace(/\n+$/, "");
   if (lang === "text") return source.split("\n").map((line) => [{ content: line }]);
   const h = await getHighlighter();

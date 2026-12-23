@@ -57,6 +57,7 @@ import {
   ProjectActivityKind,
   ProjectActivityService,
 } from '../projects/project-activity.service';
+import { sendStream } from '../../common/utils/send-stream';
 
 /**
  * Default ceiling for a single-request upload; STORAGE_MAX_UPLOAD_MB overrides
@@ -691,7 +692,7 @@ export class StorageController {
       ...cacheHeaders,
     });
 
-    stream.pipe(res);
+    sendStream(res, stream);
   }
 
   // Resize and re-encode an image on the way out. Reachable like the download
@@ -765,7 +766,10 @@ export class StorageController {
       ETag: etag,
       'X-Content-Type-Options': 'nosniff',
     });
-    res.once('close', release);
+    res.once('close', () => {
+      release();
+      out.destroy();
+    });
     out.once('error', (err: Error) => {
       release();
       if (res.headersSent) {
