@@ -21,3 +21,19 @@ export function englishFallback(english: Messages, path: string): string {
   for (const part of path.split(".")) node = typeof node === "object" ? node[part] : undefined;
   return typeof node === "string" && !/[{<]/.test(node) ? node : "";
 }
+
+/**
+ * The parts of a catalog a client subtree reads, by path: "ui" for a whole namespace, "ui.copy" for
+ * one group of it. A path the catalog does not have is a mistake in the code and throws.
+ */
+export function pickMessages(messages: Messages, paths: readonly string[]): Messages {
+  let out: Messages = {};
+  for (const path of paths) {
+    const parts = path.split(".");
+    let node: string | Messages | undefined = messages;
+    for (const part of parts) node = typeof node === "object" ? node[part] : undefined;
+    if (node === undefined) throw new Error(`pickMessages: no messages under "${path}"`);
+    out = mergeMessages(out, parts.reduceRight<string | Messages>((value, part) => ({ [part]: value }), node) as Messages);
+  }
+  return out;
+}

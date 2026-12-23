@@ -28,6 +28,9 @@ const nextConfig = {
     '/api/docs-search': ['./content/docs/**/*'],
     '/llms-full.txt': ['./content/docs/**/*'],
   },
+  // Reading a message on the server must not put next-intl's browser provider, and with it the
+  // message formatter (13 kB gzipped), on the page: only the subtrees of ClientMessages load it.
+  experimental: { optimizePackageImports: ['next-intl'] },
   // No page uses next/image, so the optimizer (/_next/image) stays off.
   images: { unoptimized: true },
   async headers() {

@@ -1,10 +1,7 @@
 import { getRequestConfig } from "next-intl/server";
 import { getSiteLocale } from "@/lib/i18n/server";
 import { englishFallback, mergeMessages, type Messages } from "@/lib/i18n/messages";
-import language from "../../messages/en/language.json";
-
-/** The English source, one file per namespace: messages/en/<namespace>.json. Add a namespace here. */
-const ENGLISH = { language };
+import { ENGLISH } from "./english";
 
 async function translated(locale: string, namespace: string): Promise<Messages | undefined> {
   if (locale === "en") return undefined;

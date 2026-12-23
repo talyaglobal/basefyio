@@ -1,0 +1,104 @@
+{
+  "skipLink": "Skip to content",
+  "breadcrumb": {
+    "label": "Breadcrumb"
+  },
+  "copy": {
+    "copy": "Copy<hidden> {subject}</hidden>",
+    "copied": "Copied<hidden> {subject}</hidden>",
+    "failed": "Copy failed<hidden> {subject}</hidden>",
+    "copiedStatus": "Copied to the clipboard.",
+    "failedStatus": "Could not copy: the clipboard is not available here. Select the text and copy it instead."
+  },
+  "commandPill": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "failed": "Copy failed",
+    "copyCommand": "Copy the command {command}",
+    "copiedCommand": "Copied the command {command}",
+    "failedCommand": "Copy failed the command {command}"
+  },
+  "code": {
+    "terminal": "Terminal",
+    "text": "Text",
+    "files": "Files",
+    "request": "Request",
+    "response": "Response",
+    "responseStatus": "Response <code>{status}</code>"
+  },
+  "tabs": {
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "callout": {
+    "note": "Note",
+    "warning": "Warning",
+    "danger": "Danger"
+  },
+  "statusLabel": {
+    "preview": "Preview",
+    "optIn": "Opt-in",
+    "planBound": "Plan-bound",
+    "planBoundTo": "Plan-bound<names>: {plans}</names>"
+  },
+  "sourceLine": {
+    "source": "Source: <link>{source}</link>",
+    "asOf": "As of <time>{date}</time>",
+    "read": "Read <time>{date}</time>",
+    "recorded": "Recorded <time>{date}</time>",
+    "written": "Written <time>{date}</time>",
+    "lastReviewed": "Last reviewed <time>{date}</time>"
+  },
+  "docLine": {
+    "version": "Version <link>{version}</link>",
+    "updated": "Updated <time>{date}</time>",
+    "released": "Released <time>{date}</time>",
+    "licence": "Licence <link>{licence}</link>",
+    "region": "Region {region}",
+    "appliesToBoth": "Applies to hosted and self-hosted",
+    "hostedOnly": "Hosted only",
+    "selfHostedOnly": "Self-hosted only",
+    "since": "Since {version}",
+    "markdown": "View as Markdown",
+    "edit": "Edit this page on GitHub"
+  },
+  "fact": {
+    "source": "(source)",
+    "sourceNamed": "Source: {source}"
+  },
+  "limitsTable": {
+    "capability": "Capability",
+    "limit": "Limit",
+    "plan": "Plan",
+    "docs": "Docs",
+    "docsLink": "Docs",
+    "docsLinkFor": "{capability}: docs",
+    "notIncluded": "Not included"
+  },
+  "dataGrid": {
+    "row": "Row"
+  },
+  "proseTable": "Table",
+  "field": {
+    "required": "(required)"
+  },
+  "input": {
+    "prefix": "<hidden>Starts with </hidden>{prefix}"
+  },
+  "countedTextarea": {
+    "short": "<hidden>Characters: </hidden>{count, number} of at least {min, number}",
+    "count": "<hidden>Characters: </hidden>{count, number} / {max, number}"
+  },
+  "errorSummary": {
+    "title": "{count, plural, one {Fix # field to continue} other {Fix # fields to continue}}"
+  },
+  "fileDrop": {
+    "defaultNoun": "a file",
+    "prompt": "Drop {noun} here, or <choose>choose a file</choose>",
+    "release": "Drop to add {noun}",
+    "replace": "Replace<hidden> {name}</hidden>",
+    "remove": "Remove<hidden> {name}</hidden>",
+    "unknownType": "FILE",
+    "bytes": "{count, plural, one {{size} bytes} other {{size} bytes}}"
+  }
+}
