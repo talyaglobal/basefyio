@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 import { PASSWORD_MIN_LENGTH, passwordRule, termsRule } from '../../../common/errors/auth-errors';
@@ -31,10 +32,12 @@ export class SignupDto {
   password!: string;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   firstName?: string;
 
   @IsString()
+  @MaxLength(100)
   @IsOptional()
   lastName?: string;
 
