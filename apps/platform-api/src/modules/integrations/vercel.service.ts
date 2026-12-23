@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { allVercelProjects } from './provider-lists';
 
 export interface VercelProject {
   id: string;
@@ -114,15 +115,18 @@ export class VercelService {
 
   async listProjects(token: string, teamId?: string | null): Promise<VercelProject[]> {
     try {
-      const { data } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/v9/projects`, {
-          headers: this.headers(token),
-          params: { limit: 100, ...this.teamParam(teamId) },
-          timeout: 15000,
-        }),
-      );
+      const projects = await allVercelProjects(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get(`${this.baseUrl}/v9/projects`, {
+            headers: this.headers(token),
+            params: { limit: 100, ...this.teamParam(teamId), ...page },
+            timeout: 15000,
+          }),
+        );
+        return data;
+      });
 
-      return (data.projects || []).map((p: any) => ({
+      return projects.map((p: any) => ({
         id: p.id,
         name: p.name,
         framework: p.framework || null,

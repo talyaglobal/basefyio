@@ -1,6 +1,7 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { allGitHubBranches, isProviderRateLimit } from './provider-lists';
 
 export interface GitHubRepo {
   id: number;
@@ -176,6 +177,9 @@ export class GitHubService {
     } catch (err: any) {
       const status = err?.response?.status;
       if (status === 404) return null;
+      if (isProviderRateLimit(err)) {
+        throw new BadRequestException('GitHub is limiting requests for this connection. Try again in a few minutes.');
+      }
       if (status === 401 || status === 403) {
         throw new BadRequestException(
           'GitHub refused to read this repository with the connected token. Reconnect GitHub with access to it.',
@@ -220,18 +224,16 @@ export class GitHubService {
   async getBranches(token: string, owner: string, repo: string): Promise<GitHubBranch[]> {
     if (!isRepoName(owner, repo)) return [];
     try {
-      const { data } = await firstValueFrom(
-        this.http.get(`${this.baseUrl}/repos/${owner}/${repo}/branches`, {
-          headers: this.headers(token),
-          params: { per_page: 100 },
-          timeout: 10000,
-        }),
-      );
-
-      return (data || []).map((b: any) => ({
-        name: b.name,
-        protected: b.protected || false,
-      }));
+      return await allGitHubBranches(async (page) => {
+        const { data } = await firstValueFrom(
+          this.http.get(`${this.baseUrl}/repos/${owner}/${repo}/branches`, {
+            headers: this.headers(token),
+            params: { per_page: 100, page },
+            timeout: 10000,
+          }),
+        );
+        return data;
+      });
     } catch (err: any) {
       this.logger.warn(`Failed to fetch branches: ${err.message}`);
       return [];
