@@ -666,7 +666,7 @@ exports[`English mails are the ones that were always sent: function quota: 85000
         </div>
         <h1 class="greeting">Acme &amp; Co / Shop has used 80% of a plan limit</h1>
         <p class="text">
-          Function calls for this organization is at <strong>85,000</strong> of the Free plan's <strong>100,000</strong>.
+          Function calls this month: <strong>85,000</strong> of the Free plan's <strong>100,000</strong>.
         </p>
 
         <div class="info-card">
@@ -707,7 +707,7 @@ Next-gen database
 
 Acme & Co / Shop has used 80% of a plan limit
 
-Function calls for this organization is at 85,000 of the Free plan's 100,000.
+Function calls this month: 85,000 of the Free plan's 100,000.
 
 What happens next
 
@@ -745,7 +745,7 @@ exports[`English mails are the ones that were always sent: function quota: 10025
         </div>
         <h1 class="greeting">Acme &amp; Co / Shop has reached a plan limit</h1>
         <p class="text">
-          Function calls for this organization is at <strong>100,000</strong> of the Free plan's <strong>100,000</strong>.
+          Function calls this month: <strong>100,000</strong> of the Free plan's <strong>100,000</strong>.
         </p>
 
         <div class="info-card">
@@ -786,7 +786,7 @@ Next-gen database
 
 Acme & Co / Shop has reached a plan limit
 
-Function calls for this organization is at 100,000 of the Free plan's 100,000.
+Function calls this month: 100,000 of the Free plan's 100,000.
 
 What happens next
 
@@ -1422,7 +1422,7 @@ exports[`English mails are the ones that were always sent: plan usage: api_reque
         </div>
         <h1 class="greeting">Acme &amp; Co has reached a plan limit</h1>
         <p class="text">
-          API requests this month for this organization is at <strong>45,000</strong> of the Free plan's <strong>50,000</strong>.
+          API requests this month: <strong>45,000</strong> of the Free plan's <strong>50,000</strong>.
         </p>
 
         <div class="info-card">
@@ -1454,7 +1454,7 @@ exports[`English mails are the ones that were always sent: plan usage: api_reque
   </div>
 </body>
 </html>",
-  "subject": "Acme & Co has reached its api requests this month limit",
+  "subject": "Acme & Co has reached its monthly API request limit",
   "text": "basefyio
 
 Next-gen database
@@ -1463,7 +1463,7 @@ Next-gen database
 
 Acme & Co has reached a plan limit
 
-API requests this month for this organization is at 45,000 of the Free plan's 50,000.
+API requests this month: 45,000 of the Free plan's 50,000.
 
 What happens next
 
@@ -1501,7 +1501,7 @@ exports[`English mails are the ones that were always sent: plan usage: api_reque
         </div>
         <h1 class="greeting">Acme &amp; Co has used 80% of a plan limit</h1>
         <p class="text">
-          API requests this month for this organization is at <strong>45,000</strong> of the Free plan's <strong>50,000</strong>.
+          API requests this month: <strong>45,000</strong> of the Free plan's <strong>50,000</strong>.
         </p>
 
         <div class="info-card">
@@ -1533,7 +1533,7 @@ exports[`English mails are the ones that were always sent: plan usage: api_reque
   </div>
 </body>
 </html>",
-  "subject": "Acme & Co has used 80% of its api requests this month limit",
+  "subject": "Acme & Co has used 80% of its monthly API request limit",
   "text": "basefyio
 
 Next-gen database
@@ -1542,7 +1542,7 @@ Next-gen database
 
 Acme & Co has used 80% of a plan limit
 
-API requests this month for this organization is at 45,000 of the Free plan's 50,000.
+API requests this month: 45,000 of the Free plan's 50,000.
 
 What happens next
 
@@ -1580,7 +1580,7 @@ exports[`English mails are the ones that were always sent: plan usage: db_size, 
         </div>
         <h1 class="greeting">Acme &amp; Co has reached a plan limit</h1>
         <p class="text">
-          Database size for this organization is at <strong>450 MB</strong> of the Free plan's <strong>500 MB</strong>.
+          Database size: <strong>450 MB</strong> of the Free plan's <strong>500 MB</strong>.
         </p>
 
         <div class="info-card">
@@ -1621,7 +1621,7 @@ Next-gen database
 
 Acme & Co has reached a plan limit
 
-Database size for this organization is at 450 MB of the Free plan's 500 MB.
+Database size: 450 MB of the Free plan's 500 MB.
 
 What happens next
 
@@ -1659,7 +1659,7 @@ exports[`English mails are the ones that were always sent: plan usage: db_size, 
         </div>
         <h1 class="greeting">Acme &amp; Co has used 80% of a plan limit</h1>
         <p class="text">
-          Database size for this organization is at <strong>450 MB</strong> of the Free plan's <strong>500 MB</strong>.
+          Database size: <strong>450 MB</strong> of the Free plan's <strong>500 MB</strong>.
         </p>
 
         <div class="info-card">
@@ -1700,7 +1700,7 @@ Next-gen database
 
 Acme & Co has used 80% of a plan limit
 
-Database size for this organization is at 450 MB of the Free plan's 500 MB.
+Database size: 450 MB of the Free plan's 500 MB.
 
 What happens next
 
@@ -1738,7 +1738,7 @@ exports[`English mails are the ones that were always sent: plan usage: egress, l
         </div>
         <h1 class="greeting">Acme &amp; Co has reached a plan limit</h1>
         <p class="text">
-          Egress this month for this organization is at <strong>4.5 GB</strong> of the Free plan's <strong>5 GB</strong>.
+          Egress this month: <strong>4.5 GB</strong> of the Free plan's <strong>5 GB</strong>.
         </p>
 
         <div class="info-card">
@@ -1770,7 +1770,7 @@ exports[`English mails are the ones that were always sent: plan usage: egress, l
   </div>
 </body>
 </html>",
-  "subject": "Acme & Co has reached its egress this month limit",
+  "subject": "Acme & Co has reached its monthly egress limit",
   "text": "basefyio
 
 Next-gen database
@@ -1779,7 +1779,7 @@ Next-gen database
 
 Acme & Co has reached a plan limit
 
-Egress this month for this organization is at 4.5 GB of the Free plan's 5 GB.
+Egress this month: 4.5 GB of the Free plan's 5 GB.
 
 What happens next
 
@@ -1817,7 +1817,7 @@ exports[`English mails are the ones that were always sent: plan usage: egress, w
         </div>
         <h1 class="greeting">Acme &amp; Co has used 80% of a plan limit</h1>
         <p class="text">
-          Egress this month for this organization is at <strong>4.5 GB</strong> of the Free plan's <strong>5 GB</strong>.
+          Egress this month: <strong>4.5 GB</strong> of the Free plan's <strong>5 GB</strong>.
         </p>
 
         <div class="info-card">
@@ -1849,7 +1849,7 @@ exports[`English mails are the ones that were always sent: plan usage: egress, w
   </div>
 </body>
 </html>",
-  "subject": "Acme & Co has used 80% of its egress this month limit",
+  "subject": "Acme & Co has used 80% of its monthly egress limit",
   "text": "basefyio
 
 Next-gen database
@@ -1858,7 +1858,7 @@ Next-gen database
 
 Acme & Co has used 80% of a plan limit
 
-Egress this month for this organization is at 4.5 GB of the Free plan's 5 GB.
+Egress this month: 4.5 GB of the Free plan's 5 GB.
 
 What happens next
 
@@ -1896,7 +1896,7 @@ exports[`English mails are the ones that were always sent: plan usage: mau, limi
         </div>
         <h1 class="greeting">Acme &amp; Co has reached a plan limit</h1>
         <p class="text">
-          Monthly active users for this organization is at <strong>900</strong> of the Free plan's <strong>1,000</strong>.
+          Monthly active users: <strong>900</strong> of the Free plan's <strong>1,000</strong>.
         </p>
 
         <div class="info-card">
@@ -1937,7 +1937,7 @@ Next-gen database
 
 Acme & Co has reached a plan limit
 
-Monthly active users for this organization is at 900 of the Free plan's 1,000.
+Monthly active users: 900 of the Free plan's 1,000.
 
 What happens next
 
@@ -1975,7 +1975,7 @@ exports[`English mails are the ones that were always sent: plan usage: mau, warn
         </div>
         <h1 class="greeting">Acme &amp; Co has used 80% of a plan limit</h1>
         <p class="text">
-          Monthly active users for this organization is at <strong>900</strong> of the Free plan's <strong>1,000</strong>.
+          Monthly active users: <strong>900</strong> of the Free plan's <strong>1,000</strong>.
         </p>
 
         <div class="info-card">
@@ -2016,7 +2016,7 @@ Next-gen database
 
 Acme & Co has used 80% of a plan limit
 
-Monthly active users for this organization is at 900 of the Free plan's 1,000.
+Monthly active users: 900 of the Free plan's 1,000.
 
 What happens next
 
@@ -3640,7 +3640,7 @@ exports[`English mails are the ones that were always sent: team invite, has an a
         <div class="info-card">
           <div class="info-card-title">What happens next?</div>
           <p style="font-size: 14px; color: #475569; line-height: 1.6; margin: 0;">
-            Once you accept, you'll have access to all projects and resources shared within the <strong>Acme &amp; Co</strong> team. You can also decline the invitation from your dashboard.
+            Once you accept, you'll have access to all projects and resources shared within the <strong>Acme &amp; Co</strong> organization. You can also decline the invitation from your dashboard.
           </p>
         </div>
       </div>
@@ -3675,7 +3675,7 @@ Or go to your dashboard (https://app.example.test/dashboard/team) to view all pe
 
 What happens next?
 
-Once you accept, you'll have access to all projects and resources shared within the Acme & Co team. You can also decline the invitation from your dashboard.
+Once you accept, you'll have access to all projects and resources shared within the Acme & Co organization. You can also decline the invitation from your dashboard.
 
 (c) 2026 basefyio. All rights reserved.
 basefyio.com (https://basefyio.com)",

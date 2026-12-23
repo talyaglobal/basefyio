@@ -9,7 +9,7 @@
     "member": {
       "accept": "Accept Invitation →",
       "link": "Or go to your <link>dashboard</link> to view all pending invitations.",
-      "next": "Once you accept, you'll have access to all projects and resources shared within the <b>{team}</b> team. You can also decline the invitation from your dashboard."
+      "next": "Once you accept, you'll have access to all projects and resources shared within the <b>{team}</b> organization. You can also decline the invitation from your dashboard."
     },
     "newcomer": {
       "accept": "Create Account & Join →",
