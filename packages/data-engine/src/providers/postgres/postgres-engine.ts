@@ -261,21 +261,25 @@ class PgEntityCollection implements EntityCollection {
     return this.toDocResult(result.rows[0]);
   }
 
+  /** Why a write pinned to a version matched nothing: the record moved on, or it is not there. */
+  private async missOf(id: string, expected?: number): Promise<Error> {
+    if (expected !== undefined) {
+      const pool = await this.pool();
+      const current = await pool.query(
+        `SELECT version FROM ${SCHEMA}.${RECORDS_TABLE}
+         WHERE id = $1 AND project_id = $2 AND entity = $3 AND status != 'deleted'`,
+        [id, this.projectId, this.entity],
+      );
+      if (current.rows.length > 0) {
+        return new ConcurrencyError(this.entity, id, expected, Number(current.rows[0].version));
+      }
+    }
+    return new DocumentNotFoundError(this.entity, id);
+  }
+
   async update(id: string, patch: JsonObject, opts?: WriteOpts): Promise<DocResult> {
     this.checkDocSize(patch);
     const pool = await this.pool();
-
-    if (opts?.ifMatch !== undefined) {
-      const current = await pool.query(
-        `SELECT version FROM ${SCHEMA}.${RECORDS_TABLE} WHERE id = $1 AND project_id = $2 AND entity = $3`,
-        [id, this.projectId, this.entity],
-      );
-      if (current.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
-      const actualVersion = current.rows[0].version as number;
-      if (actualVersion !== opts.ifMatch) {
-        throw new ConcurrencyError(this.entity, id, opts.ifMatch, actualVersion);
-      }
-    }
 
     const result = await pool.query(
       `UPDATE ${SCHEMA}.${RECORDS_TABLE}
@@ -284,28 +288,17 @@ class PgEntityCollection implements EntityCollection {
            event_sequence = event_sequence + 1,
            updated_at = now()
        WHERE id = $2 AND project_id = $3 AND entity = $4 AND status != 'deleted'
+         AND ($5::int IS NULL OR version = $5::int)
        RETURNING *`,
-      [JSON.stringify(patch), id, this.projectId, this.entity],
+      [JSON.stringify(patch), id, this.projectId, this.entity, opts?.ifMatch ?? null],
     );
-    if (result.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
+    if (result.rowCount === 0) throw await this.missOf(id, opts?.ifMatch);
     return this.toDocResult(result.rows[0]);
   }
 
   async replace(id: string, doc: JsonObject, opts?: WriteOpts): Promise<DocResult> {
     this.checkDocSize(doc);
     const pool = await this.pool();
-
-    if (opts?.ifMatch !== undefined) {
-      const current = await pool.query(
-        `SELECT version FROM ${SCHEMA}.${RECORDS_TABLE} WHERE id = $1 AND project_id = $2 AND entity = $3`,
-        [id, this.projectId, this.entity],
-      );
-      if (current.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
-      const actualVersion = current.rows[0].version as number;
-      if (actualVersion !== opts.ifMatch) {
-        throw new ConcurrencyError(this.entity, id, opts.ifMatch, actualVersion);
-      }
-    }
 
     const result = await pool.query(
       `UPDATE ${SCHEMA}.${RECORDS_TABLE}
@@ -314,10 +307,11 @@ class PgEntityCollection implements EntityCollection {
            event_sequence = event_sequence + 1,
            updated_at = now()
        WHERE id = $2 AND project_id = $3 AND entity = $4 AND status != 'deleted'
+         AND ($5::int IS NULL OR version = $5::int)
        RETURNING *`,
-      [JSON.stringify(doc), id, this.projectId, this.entity],
+      [JSON.stringify(doc), id, this.projectId, this.entity, opts?.ifMatch ?? null],
     );
-    if (result.rowCount === 0) throw new DocumentNotFoundError(this.entity, id);
+    if (result.rowCount === 0) throw await this.missOf(id, opts?.ifMatch);
     return this.toDocResult(result.rows[0]);
   }
 
